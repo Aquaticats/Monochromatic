@@ -399,3 +399,292 @@ fn a_pipe_at_the_record_name_does_not_wait_for_a_writer() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].contains("starts at the front"), "{notes:?}");
 }
+
+/// What:
+/// `fn names_in(directory: &Path) -> Vec<String>` is every entry of a folder by name,
+/// sorted,
+/// so a control says which files are there without depending on the order a file system lists them in.
+/// Why:
+/// The control of a write that failed is about which entries a folder holds and not about how many,
+/// and a staging file left behind has a name that begins where the record's name does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesIn = (directory: string): string[] => readdirSync(directory).sort()
+/// ```
+fn names_in(directory: &Path) -> Vec<String> {
+    // What: `names` is one entry name per line of the folder's listing, as text.
+    // Why: a control compares names, and a name is read as a string.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names: string[] = []
+    // ```
+    let mut names: Vec<String> = fs::read_dir(directory)
+        .expect("the folder")
+        // What: `entry` is one directory entry, and `.expect` panics with the kernel's own reason when the listing failed for it.
+        // Why: a listing that fails partway is not a state this control can judge.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .map((entry) => { if (entry === undefined) throw new Error('entry'); return entry })
+        // ```
+        .map(|entry| {
+            return entry.expect("entry");
+        })
+        // What: `.file_name()` is the entry's last component and `.to_string_lossy()` reads it as text even when it is not UTF-8.
+        // Why: a staging name is ASCII, and the record's name is one of these entries too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .map((entry) => entry.name.toString())
+        // ```
+        .map(|entry| {
+            return entry.file_name().to_string_lossy().to_string();
+        })
+        // What: `.collect()` gathers the iterator into the `Vec<String>` the caller gets.
+        // Why: sorting is the next step, and a vector can be sorted in place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .toArray()
+        // ```
+        .collect();
+    // What: `.sort()` orders the names lexicographically in place, and the call returns nothing.
+    // Why: the assertion compares the whole list, so the order has to be the same on every run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // names.sort()
+    // ```
+    names.sort();
+    // What: `names` is the tail expression, so the sorted list is the answer.
+    // Why: the caller asserts on exactly this list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return names
+    // ```
+    return names;
+}
+
+/// A write that failed is a write whose staging file this process made and did not publish.
+/// Nothing else knows the name it made,
+/// so the write itself is the only thing that can remove it:
+/// a file left there is named after a process number and a count,
+/// no reader of the record opens it,
+/// and no remover of that name exists.
+/// The failure is made with a folder at the record's name,
+/// which the rename onto it refuses,
+/// so the bytes of the record are written and staged and the publish is what fails.
+#[test]
+fn a_write_that_failed_leaves_no_staging_file_behind() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `record` is the name the record is published under.
+    // Why: the failure is built at that name, so the control holds the very rename a write makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = join(root, PROGRESS_FILE_NAME)
+    // ```
+    let record: PathBuf = root.path().join(PROGRESS_FILE_NAME);
+    // What: `fs::create_dir(&record)` makes a folder where the record's name is, and `.expect` panics with the kernel's reason if it
+    // cannot.
+    // Why: a rename of a file onto a folder that is not empty is refused, which is the failed publish this control needs, and a
+    // fixture cannot fill a disk to make the write itself fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(record)
+    // ```
+    fs::create_dir(&record).expect("a folder at the record's name");
+    // What: `fs::write(record.join("kept"), ...)` puts a file inside that folder, so the folder is not empty.
+    // Why: a rename onto an empty folder is refused too, but a file inside makes the state one a person could have made by accident.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(record, 'kept'), 'a file inside it\n')
+    // ```
+    fs::write(
+        record.join("kept"),
+        "a file inside it, so the folder is not empty\n",
+    )
+    .expect("a file inside the folder at the record's name");
+    // What: `progress` is a position this control asks to be saved.
+    // Why: the save is what makes the staging file, so the control needs something to save.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const progress = { trees: '/base/00/bbbb', units: undefined }
+    // ```
+    let mut progress: Progress = Progress::default();
+    // What: `.set(LongPass::Trees, Some(...))` records the position of the idle-trees pass.
+    // Why: a record with one line is enough for the write to be staged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // progress.trees = '/base/00/bbbb'
+    // ```
+    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    // What: `failed` is the answer of the save, which must be the error variant.
+    // Why: the publish is what this control breaks, and a save that answered success would mean it wrote somewhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let failed: string | undefined
+    // try { progress.save(root) } catch (error) { failed = String(error) }
+    // ```
+    let failed: Result<(), String> = progress.save(root.path());
+    assert!(
+        failed.is_err(),
+        "a write whose rename was refused reports that it failed: {failed:?}"
+    );
+    // What: `names` is every entry of the state directory after the failed write, sorted.
+    // Why: the record's own name is the folder this control made, and a staging file is the second entry the failed write leaves
+    // today.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = namesIn(root)
+    // ```
+    let names: Vec<String> = names_in(root.path());
+    assert_eq!(
+        names,
+        vec![String::from(PROGRESS_FILE_NAME)],
+        "a write that failed leaves nothing behind, so the record's name is all the directory holds: {names:?}"
+    );
+}
+
+/// What:
+/// `fn one_more_than_this_kernels_largest_process_number() -> u32` is a process number no process of this kernel can have.
+/// Why:
+/// A staging file whose writer is gone is removed,
+/// and a control that wrote such a file needs a number that is certainly gone:
+/// `pid_max` is where this kernel's numbers wrap,
+/// so no process is given it and no process is given the number after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const oneMoreThanThisKernelsLargestProcessNumber = (): number => Number(readFileSync('/proc/sys/kernel/pid_max', 'utf8').trim()) + 1
+/// ```
+fn one_more_than_this_kernels_largest_process_number() -> u32 {
+    // What: `largest` is the kernel's own ceiling for a process number, read from the file that holds it.
+    // Why: the ceiling belongs to the kernel and is not a number this control may type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const largest: number = Number(readFileSync('/proc/sys/kernel/pid_max', 'utf8').trim())
+    // ```
+    let largest: u32 = fs::read_to_string("/proc/sys/kernel/pid_max")
+        .expect("this kernel's ceiling for a process number")
+        .trim()
+        .parse()
+        .expect("a number");
+    return largest.saturating_add(1);
+}
+
+/// A staging file a pass that was killed left is not the record,
+/// and no reader of the record opens it,
+/// so a pass that runs later is the only thing that can ever remove one.
+/// It may not remove a file a process that is still running is writing:
+/// another copy of the tool,
+/// or another pass of this one,
+/// holds the staging file it made open until its rename publishes the record.
+/// The number in a staging name is the number of the process that made it,
+/// so a name whose process is not there any more is a name nothing is writing.
+#[test]
+fn a_staging_file_left_by_a_process_that_is_gone_is_removed_and_one_a_live_process_made_is_left() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `gone` is a process number nothing on this kernel has.
+    // Why: the file named with it is the leftover of a pass that was killed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = oneMoreThanThisKernelsLargestProcessNumber()
+    // ```
+    let gone: u32 = one_more_than_this_kernels_largest_process_number();
+    // What: `live` is this test process's own number, which is a process that is certainly running.
+    // Why: the file named with it is the file a live pass would be writing at this moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const live = process.pid
+    // ```
+    let live: u32 = std::process::id();
+    // What: `left` is the four names this control puts in the state directory before the pass writes:
+    // a staging file of the progress record whose writer is gone,
+    // a staging file of the clock record whose writer is gone,
+    // a staging file of the progress record whose writer is this process,
+    // and a file of another name that no record of this tool stages.
+    // Why:
+    // The first two are the leftovers a killed pass leaves and a later pass removes;
+    // the third is what a live pass is writing, which may not be removed;
+    // the fourth is not this tool's name, which no pass may take for its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = [`lean-progress.${gone}-0.new`, `lean-clock.${gone}-3.new`, `lean-progress.${live}-0.new`, `someone-elses-file.${gone}-0.new`]
+    // ```
+    let left: [String; 4] = [
+        format!("lean-progress.{gone}-0.new"),
+        format!("lean-clock.{gone}-3.new"),
+        format!("lean-progress.{live}-0.new"),
+        format!("someone-elses-file.{gone}-0.new"),
+    ];
+    for name in &left {
+        fs::write(root.path().join(name), "the bytes a stopped write left\n")
+            .expect("a staging file a stopped write left");
+    }
+    // What: `retired` is the name versions before this one staged the record under, which this version neither opens nor
+    // removes.
+    // Why: it is a file a killed run of an older version left, and the record's own documentation says nothing takes it away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retired = join(root, RETIRED_STAGING_FILE_NAME)
+    // ```
+    let retired: PathBuf = root.path().join(RETIRED_STAGING_FILE_NAME);
+    fs::write(&retired, "bytes a killed run of another version left at a staging name\n")
+        .expect("the name an older version staged under");
+    // What: `progress` is a position this control asks to be saved.
+    // Why: the save is the write a pass makes, and it is where a leftover is removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const progress = { trees: '/base/00/bbbb' }
+    // ```
+    let mut progress: Progress = Progress::default();
+    progress.set(LongPass::Trees, Some(PathBuf::from("/base/00/bbbb")));
+    progress.save(root.path()).expect("saved");
+    // What: `names` is every entry of the state directory after the save, sorted.
+    // Why: the leftovers of a gone process are gone, the live process's file and the two files no pass staged are still there,
+    // and the record is there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = namesIn(root)
+    // ```
+    let names: Vec<String> = names_in(root.path());
+    // What: `wanted` is the list of names this state directory holds after one pass wrote its own record.
+    // Why: one sorted list says both what went and what stayed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = [PROGRESS_FILE_NAME, `lean-progress.${live}-0.new`, `someone-elses-file.${gone}-0.new`, RETIRED_STAGING_FILE_NAME].sort()
+    // ```
+    let mut wanted: Vec<String> = vec![
+        String::from(PROGRESS_FILE_NAME),
+        format!("lean-progress.{live}-0.new"),
+        format!("someone-elses-file.{gone}-0.new"),
+        String::from(RETIRED_STAGING_FILE_NAME),
+    ];
+    wanted.sort();
+    assert_eq!(
+        names, wanted,
+        "a pass removes the staging files of processes that are gone and leaves every other file where it was: {names:?}"
+    );
+}

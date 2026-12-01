@@ -693,3 +693,9 @@ mod one_warning_lead_tests;
 /// it reads the sources through the crate's own walk of them.
 #[cfg(test)]
 mod path_read_as_text_guard_tests;
+
+/// The guard that every variant of the run's error is constructed by the crate's own shipped code.
+/// It sits here for the same reason as the guards above:
+/// it reads the sources through the crate's own walk of them.
+#[cfg(test)]
+mod run_error_construction_tests;

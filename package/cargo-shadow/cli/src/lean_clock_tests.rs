@@ -20,6 +20,7 @@ use super::{
     uptime_seconds,
 };
 use crate::lean_policy::CLOCK_STEP_TOLERANCE_SECONDS;
+use rustix::process::Rlimit;
 use crate::test_scratch::scratch;
 
 /// The clock's own second in this fixture,
@@ -768,5 +769,299 @@ fn the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_le
             return one.contains(WHAT_THE_THREE_STATES_COST);
         }),
         "the README states the three accepted clock limits and gives no sentence of its own for what they can cost, in the owner's words: {WHAT_THE_THREE_STATES_COST}"
+    );
+}
+
+/// What:
+/// `fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit` lowers this process's limit on open files to zero,
+/// and puts the limit back when the value is dropped.
+/// Why:
+/// A read that fails because the process is out of descriptors is a failure of the moment and not of the file:
+/// the next pass opens the same record and reads it.
+/// No other way of making `open` answer that failure exists in a control,
+/// and a recorder of the limit that is a value rather than a stored number cannot forget to put it back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withNoDescriptorLeft = <T>(work: () => T): T => { const saved = getrlimit(RLIMIT_NOFILE); setrlimit(RLIMIT_NOFILE, 0); try { return work() } finally { setrlimit(RLIMIT_NOFILE, saved) } }
+/// ```
+struct DescriptorLimit {
+    /// The limit this process had before the control took it away.
+    saved: Rlimit,
+}
+
+/// What:
+/// `impl Drop for DescriptorLimit` puts this process's limit on open files back.
+/// Why:
+/// The test binary starts other work after this control,
+/// and a limit of zero would fail every one of those opens.
+impl Drop for DescriptorLimit {
+    fn drop(&mut self) {
+        // What: `rustix::process::setrlimit` asks the kernel for the saved limit and answers an error when it refuses.
+        // Why: a limit that could not be put back would leave every later open of this test binary failing, so its failure must
+        // not pass silently.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // setrlimit(RLIMIT_NOFILE, this.saved)
+        // ```
+        rustix::process::setrlimit(rustix::process::Resource::Nofile, self.saved)
+            .expect("put this process's limit on open files back");
+    }
+}
+
+/// What:
+/// `fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit` is the guard above: it takes the limit away and answers
+/// the value that puts it back.
+/// Why:
+/// A read of one file needs one descriptor, and a limit of zero refuses it whatever else the process holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aDescriptorLimitNothingMayOpenPast = (): DescriptorLimit => { const saved = getrlimit(RLIMIT_NOFILE); setrlimit(RLIMIT_NOFILE, 0); return { saved } }
+/// ```
+fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit {
+    // What: `saved` is the limit this process has now, which is what the value puts back.
+    // Why: a control may not leave the test binary unable to open a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saved = getrlimit(RLIMIT_NOFILE)
+    // ```
+    let saved: Rlimit = rustix::process::getrlimit(rustix::process::Resource::Nofile);
+    // What: `setrlimit` sets both numbers of the limit at once, so the hard maximum is given back unchanged and the working
+    // limit is set to zero.
+    // Why: only the working limit is this control's to take away, and zero is a number no open can be had past.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setrlimit(RLIMIT_NOFILE, { current: 0, maximum: saved.maximum })
+    // ```
+    rustix::process::setrlimit(rustix::process::Resource::Nofile, Rlimit {
+        current: Some(0),
+        maximum: saved.maximum,
+    })
+    .expect("take this process's limit on open files away");
+    // What: the guard is the tail expression, so it is the answer.
+    // Why: the caller holds it for as long as the read that has to fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { saved }
+    // ```
+    return DescriptorLimit {
+        saved,
+    };
+}
+
+/// A record cut short, a record a mode refuses and a name a folder is at are states no later pass reads differently:
+/// the file is the same at the next pass,
+/// so the line may send a person to remove it.
+/// The pass withholds everything in each of them,
+/// because a step the file held would otherwise be dropped on the strength of one unreadable file.
+#[test]
+fn a_record_no_later_pass_reads_is_told_to_be_removed() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `path` is the record's own name inside that folder.
+    // Why: each arm of this control puts a different state at the name and reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = join(root, CLOCK_RECORD_FILE_NAME)
+    // ```
+    let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
+    // What: `cut` is a record whose write stopped inside its last line, so its text does not end with a line feed.
+    // Why: that is the state the parse refuses, and nothing a later pass does changes the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = 'cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew '
+    // ```
+    let cut: &str = "cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew ";
+    fs::write(&path, cut).expect("a record a write stopped inside its last line");
+    // What: `unreadable` is the pass's answer for that state.
+    // Why: the answer carries the line a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cutAnswer = judgeThisPass(root, WALL, 1000)
+    // ```
+    let cut_answer: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    assert!(
+        cut_answer.keeps_everything,
+        "a record cut short keeps everything the pass would have judged by age"
+    );
+    assert_eq!(cut_answer.lines.len(), 1, "{:?}", cut_answer.lines);
+    assert!(
+        cut_answer.lines[0].contains("then remove that file"),
+        "a record no later pass reads is one a person is told to remove: {}",
+        cut_answer.lines[0]
+    );
+    assert_eq!(
+        fs::read_to_string(&path).expect("the record"),
+        cut,
+        "the pass leaves a record it could not read exactly as it was"
+    );
+    // What: a mode that refuses this user the read, which no later pass changes.
+    // Why: the state is a file that is there and cannot be read at all, which the README counts among the three kinds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path, recordText({ wall: 1, uptime: 2, skew: 3 })); chmodSync(path, 0o000)
+    // ```
+    fs::write(
+        &path,
+        record_text(&ClockRecord {
+            wall: 1,
+            uptime: 2,
+            skew: 3,
+        }),
+    )
+    .expect("a whole record");
+    // What: `permissions` is the mode of that file, and `set_mode` writes a new one.
+    // Why: a file this user may not read is the state a refusal by mode is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(path, 0o000)
+    // ```
+    let mut permissions = fs::metadata(&path).expect("the record").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
+    fs::set_permissions(&path, permissions).expect("a mode that refuses the read");
+    // What: `refused` is the pass's answer for that state.
+    // Why: the refusal is a property of the file and not of the moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = judgeThisPass(root, WALL, 1000)
+    // ```
+    let refused: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    assert!(
+        refused.keeps_everything,
+        "a record a mode refuses keeps everything the pass would have judged by age"
+    );
+    assert_eq!(refused.lines.len(), 1, "{:?}", refused.lines);
+    assert!(
+        refused.lines[0].contains("then remove that file"),
+        "a record a mode refuses is one a person is told to remove: {}",
+        refused.lines[0]
+    );
+    // What: `restored` is the mode of the file put back, so the folder can be removed when this control ends.
+    // Why: a temporary directory whose file may not be read is one a later removal of the folder has to walk into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(path, 0o600)
+    // ```
+    let mut restored = fs::metadata(&path).expect("the record").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut restored, 0o600);
+    fs::set_permissions(&path, restored).expect("the mode put back");
+}
+
+/// A read that failed because the process was out of descriptors is a failure of the moment.
+/// The record is the one the next pass would have read,
+/// and a line that told a person to remove it would forget a counted step for a fault that repairs itself.
+/// The pass still withholds everything,
+/// because this pass has no reading to weigh ages by.
+#[test]
+fn a_read_that_failed_for_a_reason_that_passes_says_a_later_pass_reads_it_again() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `record` is a whole record of this version's shape, which the next pass reads as it stands.
+    // Why: the state under test is a good record read during a moment without a descriptor, so the file has to be one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = recordText({ wall: WALL, uptime: 1000, skew: 0 })
+    // ```
+    let record: String = record_text(&ClockRecord {
+        wall: WALL,
+        uptime: 1_000,
+        skew: 0,
+    });
+    // What: `path` is the record's own name inside that folder.
+    // Why: the control writes the record there and reads it back through the pass's own reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = join(root, CLOCK_RECORD_FILE_NAME)
+    // ```
+    let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
+    fs::write(&path, &record).expect("a whole record");
+    // What: `under` is the guard that has taken this process's descriptors away, and both answers below are read while it
+    // lasts.
+    // Why: the reader answers a moment's failure only while the open fails, and the pass's own read is the same open again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const under = aDescriptorLimitNothingMayOpenPast()
+    // ```
+    let under: DescriptorLimit = a_descriptor_limit_nothing_may_open_past();
+    // What: `reading` is what the reader answers while this process may open no file at all.
+    // Why: the shape of the answer is the fact the line rests on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reading = readRecord(root)
+    // ```
+    let reading: ClockReading = read_record(root.path());
+    // What: `answer` is the pass's own answer for that reading, which is where the line a person reads is built.
+    // Why: the withhold and the sentence are decided by the pass, and this is the pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = judgeThisPass(root, WALL, 1000)
+    // ```
+    let answer: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    // What: `drop(under)` puts the limit on open files back before any assertion can panic.
+    // Why: a panic unwinds through this value's own drop in any case, and dropping it here makes the order plain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(under)
+    // ```
+    drop(under);
+    // What: `why` is the reason the reader gave, which has to be the kernel's own answer about descriptors.
+    // Why: the arm this control is for is reached only when the open failed, and the words name it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = reading.kind === 'unreadable' ? reading.why : ''
+    // ```
+    let why: String = match &reading {
+        ClockReading::Unreadable(found) => found.clone(),
+        other => panic!("a read with no descriptor left is not a first pass: {other:?}"),
+    };
+    assert!(
+        why.to_lowercase().contains("too many open files"),
+        "the reason the reader gave is the kernel's answer about descriptors: {why}"
+    );
+    assert!(
+        answer.keeps_everything,
+        "a record this pass could not read keeps everything the pass would have judged by age, for both kinds of failure"
+    );
+    assert_eq!(answer.lines.len(), 1, "{:?}", answer.lines);
+    assert!(
+        !answer.lines[0].contains("remove that file"),
+        "a record a later pass reads is never one a person is told to remove: {}",
+        answer.lines[0]
+    );
+    assert!(
+        answer.lines[0].contains("the next pass reads that file again"),
+        "the line says what happened and that the next pass reads the record again: {}",
+        answer.lines[0]
+    );
+    assert!(
+        answer.lines[0].contains("weighs no age and removes nothing"),
+        "the line says this pass removes nothing: {}",
+        answer.lines[0]
+    );
+    assert_eq!(
+        fs::read_to_string(&path).expect("the record"),
+        record,
+        "the pass leaves the record exactly as it was, so the next pass reads the same bytes"
     );
 }
