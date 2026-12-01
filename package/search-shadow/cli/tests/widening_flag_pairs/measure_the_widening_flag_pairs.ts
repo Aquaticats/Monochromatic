@@ -89,7 +89,7 @@ const HELP_EVIDENCE: ReadonlyArray<readonly [string, string,]> = [
 
 /**
  One place ripgrep reads ignore rules from, with the file of the fixture it hides.
- The `part` is the name the crate's walk reader answers for that place (`WalkPart` in `src/policy.rs`).
+ The `part` is the name the crate's walk reader answers for that place (`WalkPart` in `src/walk_reader.rs`).
  */
 type Mark = {
   part: string;
