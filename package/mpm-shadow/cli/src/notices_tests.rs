@@ -2170,3 +2170,45 @@ fn a_write_after_the_bound_was_spent_says_it_made_one_attempt() {
         "the line says what this write did, not what an earlier one did: {line}"
     );
 }
+
+/// What:
+/// The control that a line this crate prints carries no character a reader cannot see,
+/// while the line ends a text of several lines carries are the ones the text had.
+/// Why:
+/// The rule is what keeps a path holding a line break from ending the line and a path holding a terminal
+/// escape from repainting it,
+/// and it is applied where a line becomes bytes,
+/// so what it does is measured on the writers themselves rather than on a sentence's own text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(sayOn(capture, 'a\nb')).toBe('a\\nb\n');
+/// ```
+#[test]
+fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
+    // What: a stream this control reads back, which the process's own standard error cannot be made into.
+    // Why: the writer takes any `Write`, so the control reads the bytes the rule produced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = new CapturedStream();
+    // ```
+    let mut said: Vec<u8> = Vec::new();
+    say_on(&mut said, "a home named a\nline and an \u{1b}[31m escape", &TheBoundAStreamRanOut::not_yet());
+    assert_eq!(
+        String::from_utf8_lossy(said.as_slice()),
+        "a home named a\\nline and an \\u{1b}[31m escape\n",
+        "the notice's one line ends once, and the two characters nobody can see are shown"
+    );
+    // What: the line a report of one line writes, which is the other writer a sentence leaves by.
+    // Why: the two writers are the whole rule's reach, so a control for one of them leaves the other unheld.
+    let mut reported: Vec<u8> = Vec::new();
+    let reached: TheReportReachedTheStream =
+        report_line_on(&mut reported, "a home named a\nline", &TheBoundAStreamRanOut::not_yet());
+    assert_eq!(reached, TheReportReachedTheStream::Whole);
+    assert_eq!(
+        String::from_utf8_lossy(reported.as_slice()),
+        "a home named a\\nline\n",
+        "the report line ends once"
+    );
+}

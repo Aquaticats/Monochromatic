@@ -20,6 +20,14 @@
 //!  Every arm runs where the guest's own variable names the machine,
 //!  prints `SKIP` everywhere else,
 //!  and ends every child it started on every path.
+//!  The first two shapes show the unmount refusing before any act is asked.
+//!  The third shows the act asked and weighing the copy's own task:
+//!  the task sets no working directory in the clone,
+//!  and it holds no file of it,
+//!  so the read shows it holding nothing,
+//!  and the act ends nothing and refuses the whole namespace,
+//!  which is the state a two-force removal leaves for a copy that only a
+//!  namespace holds (the release read's M6 of 2026-12-01).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,6 +45,7 @@ use super::zfs_sweep_guest::{
     mount_row,
     unmount_at,
 };
+use git_policy_cli::subvolume_command::REFUSED_EXIT_CODE;
 use std::path::{
     Path,
     PathBuf,
@@ -130,6 +139,40 @@ const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
 const THE_FILES_NAME: &str = "a.txt";
 
 /// What:
+///  The clause the act's sentence for one ending begins its ending with.
+/// Why:
+///  The record names the sentence the act printed for an ending,
+///  and not the arm's summary of it,
+///  so the search reads the clause the sentence is built with
+///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
+///  `the_line_of_one_ending`):
+///  `two forces were given, so this removal ended process`.
+///  It searched for an older wording,
+///  and answered `none` for every ending the act made
+///  (the release read's M6).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ENDING_CLAUSE = 'so this removal ended process ';
+/// ```
+const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
+
+/// What:
+///  The clause the weighing's refusal carries its reason with,
+///  for a namespace whose tasks hold nothing.
+/// Why:
+///  The arm asserts the refusal the act prints and not a summary of it,
+///  and the clause is copied from the sentence's producer
+///  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+///  the `cannot_end` call in `the_tasks_the_act_weighs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_REFUSALS_REASON = 'no task of that namespace is shown to hold it';
+/// ```
+const THE_REFUSALS_REASON: &str = "no task of that namespace is shown to hold it";
+
+/// What:
 ///  One arm's reading of what the typed command did:
 ///  its exit status,
 ///  its words,
@@ -160,6 +203,9 @@ struct TheReading {
     clone_stands: bool,
     /// Whether a mount of the clone still stands at the slot.
     mounted_at_the_slot: bool,
+    /// How many entries the removal's plan folder holds after the command,
+    /// which says whether a destruction plan stands.
+    plans: usize,
     /// The command's own standard output and error,
     /// joined.
     said: String,
@@ -186,6 +232,42 @@ fn the_word_of(pid: u32) -> String {
 }
 
 /// What:
+///  One mount namespace's kernel identity,
+///  read from the link that names it.
+/// Why:
+///  The arm proves a holder's namespace is not this process's,
+///  before it asks the removal anything.
+///  It asserts afterwards that the act's refusal names that holder's identity,
+///  so one read answers both,
+///  and neither keeps a second spelling of the link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = readlinkSync('/proc/1234/ns/mnt');   // 'mnt:[4026532001]'
+/// ```
+fn the_mount_namespace_the_link_names(at: &str) -> Option<String> {
+    return match std::fs::read_link(Path::new(at)) {
+        Ok(link) => Some(link.display().to_string()),
+        Err(_refused) => None,
+    };
+}
+
+/// What:
+///  The mount namespace one process number stands in,
+///  or nothing when the kernel refuses the read.
+/// Why:
+///  A holder's own namespace tells this arm which of the shapes it measures,
+///  and its identity is what the assertion about the refusal compares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theirs = theMountNamespaceOf(held.pid);
+/// ```
+fn the_mount_namespace_of(pid: u32) -> Option<String> {
+    return the_mount_namespace_the_link_names(format!("/proc/{pid}/ns/mnt").as_str());
+}
+
+/// What:
 ///  Whether one process's mount namespace is another one's,
 ///  read by the two links the kernel publishes.
 /// Why:
@@ -200,13 +282,11 @@ fn the_word_of(pid: u32) -> String {
 /// expect(theirs).not.toBe(ours);
 /// ```
 fn has_a_namespace_of_its_own(pid: u32) -> bool {
-    let ours: String = match std::fs::read_link(Path::new("/proc/self/ns/mnt")) {
-        Ok(link) => link.display().to_string(),
-        Err(_refused) => return false,
+    let Some(theirs) = the_mount_namespace_of(pid) else {
+        return false;
     };
-    let theirs: String = match std::fs::read_link(PathBuf::from(format!("/proc/{pid}/ns/mnt"))) {
-        Ok(link) => link.display().to_string(),
-        Err(_refused) => return false,
+    let Some(ours) = the_mount_namespace_the_link_names("/proc/self/ns/mnt") else {
+        return false;
     };
     return theirs != ours;
 }
@@ -373,14 +453,24 @@ fn what_became_of(child: &mut Child) -> (String, bool) {
 /// Why:
 ///  The one durable trace of an ended holder is the sentence the act prints,
 ///  and the record has to carry that sentence and not the arm's summary of it.
+///  The sentence reads "two forces were given,
+///  so this removal ended process
+///  <number> (<command>) in mount namespace <identity>, <why> (<result>)"
+///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`,
+///  `the_line_of_one_ending`),
+///  and the search read an older wording of it,
+///  so every record said `none` even where the act had ended a holder
+///  (the release read's M6).
+///  The clause is the one the refusal sentences do not carry,
+///  so a refusal is never read as an ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = said.split('\n').find((one) => one.includes('ended the holder')) ?? 'none';
+/// const line = said.split('\n').find((one) => one.includes(THE_ENDING_CLAUSE)) ?? 'none';
 /// ```
 fn the_acts_own_line(said: &str) -> String {
     for line in said.lines() {
-        if line.contains("ended the holder") || line.contains("ended those holders") {
+        if line.contains(THE_ENDING_CLAUSE) {
             return line.trim().to_string();
         }
     }
@@ -473,6 +563,7 @@ fn the_typed_command(
         holder_ended,
         clone_stands,
         mounted_at_the_slot,
+        plans,
         said,
     };
 }
@@ -621,18 +712,36 @@ fn zfs_removal_force_guest_an_open_files_arm() {
 ///  which is the only thing left holding a copy of the slot's mount once the removal unmounts this process's one,
 ///  and the typed command at that clone with two forces.
 /// Why:
-///  This is the shape the act was built for:
-///  the scan can name the namespace,
-///  the representative thread it names is the child,
-///  and the pool answers `busy` until that task ends,
-///  so the arm is where the release's own choice of a process to end can be
-///  read from a typed command and not from a stage a control drove.
+///  The scan names that namespace,
+///  and the pool answers `busy` until its copy is freed,
+///  but the child holds the clone through no path of its own:
+///  its working directory is outside the clone,
+///  and it has no file of it open.
+///  The weighing ends a task only where a read shows it holds the clone,
+///  so it marks this one `DoesNotHold`,
+///  and refuses the whole act for that namespace
+///  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
+///  after this removal unmounted the clone at the slot and wrote its plan.
+///  So the arm asserts what the weighing does and the state it leaves:
+///  the command refused,
+///  the refusal names the holder's own namespace and its reason,
+///  no process was ended,
+///  the clone's dataset stands,
+///  nothing is mounted at the slot,
+///  and the plan stands.
+///  What it asserted before was the opposite of that in every fact,
+///  which was true of the wrapper of `012c437ae4`,
+///  and false since the weighing `420f1a8050` replaced it
+///  (the release read's M6).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const held = aChildInAMountNamespaceOfItsOwn();
 /// expect(waitForItsOwnNamespace(held.pid)).toBe(true);
 /// const said = arm.wrapperGit(['worktree', 'remove', '--force', '--force', shown(slot)]);
+/// expect(ended(held)).toBe(false);
+/// expect(said.status).toBe(REFUSED_EXIT_CODE);
+/// expect(said.words).toContain(THE_REFUSALS_REASON);
 /// ```
 #[test]
 fn zfs_removal_force_guest_a_holders_namespaces_arm() {
@@ -643,6 +752,18 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
     arm.attach_at_the_slot();
     let mut held: Child = a_child_in_a_mount_namespace_of_its_own();
     let own: bool = wait_for_its_own_namespace(held.id());
+    // What: the identity the kernel gave the holder's namespace, read before the removal runs.
+    // Why:  the refusal the act prints names the namespace its scan saw and never the process, so an arm that asserted
+    //  the reason alone would pass on a refusal about another holder's namespace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const namespace = readlinkSync(`/proc/${held.pid}/ns/mnt`);
+    // ```
+    let namespace: String = match the_mount_namespace_of(held.id()) {
+        Some(identity) => identity,
+        None => String::from("a namespace the kernel would not name"),
+    };
     let mut bystander: Child = a_bystander_of_the_run();
     let reading: TheReading = the_typed_command(
         &arm,
@@ -658,19 +779,95 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
         reading.line
     );
     assert!(
-        reading.holder_ended,
-        "the act ended the one task of the namespace that held the copy, so the clone's destroy could finish: {}",
+        !reading.holder_ended,
+        "the act ends no task no read shows to hold the clone, so this holder is alive after the command: {}",
         reading.line
     );
     assert_eq!(
         reading.exit,
-        Some(0),
-        "the removal finished with two forces: {}",
+        Some(REFUSED_EXIT_CODE),
+        "the act refused the whole namespace, so the command ended in a refusal and finished no removal: {}",
         reading.line
     );
     assert!(
-        !reading.clone_stands,
-        "the clone's dataset went: {}",
+        reading.said.contains(THE_REFUSALS_REASON),
+        "the command printed the weighing's own refusal for a namespace no task of which holds the clone: {}",
         reading.line
+    );
+    assert!(
+        reading.said.contains(namespace.as_str()),
+        "the refusal names the mount namespace the holder stands in ({namespace}): {}",
+        reading.line
+    );
+    assert!(
+        reading.clone_stands,
+        "a refusal destroys nothing, so the clone's dataset stands: {}",
+        reading.line
+    );
+    assert!(
+        !reading.mounted_at_the_slot,
+        "this removal unmounted the clone at the slot before it weighed the holders, and the refusal leaves it unmounted: {}",
+        reading.line
+    );
+    assert!(
+        reading.plans > 0,
+        "the destruction plan this removal wrote before the act stands after the refusal: {}",
+        reading.line
+    );
+}
+
+/// What:
+///  A control that the arm's reading of the act's own line finds an ending:
+///  the search must answer that sentence whole,
+///  and it must answer `none` for a refusal.
+/// Why:
+///  That reading is the whole of the `act-line` field a record carries,
+///  and it searched for a wording the sentence stopped using,
+///  so a record said `none` where the act had ended a holder
+///  (the release read's M6).
+///  Both samples are built the way their producers build them,
+///  and no committed run of these arms has printed an ending since then,
+///  so they are written here rather than quoted from a log:
+///  the ending from `the_line_of_one_ending`
+///  (`src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`)
+///  and the refusal from the `cannot_end` call in `the_tasks_the_act_weighs`
+///  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`),
+///  each with this control's own numbers and paths filled in.
+///  It runs on every machine and needs no guest,
+///  because its subject is one string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theActsOwnLine(anEnding)).toBe(anEnding);
+/// expect(theActsOwnLine(aRefusal)).toBe('none');
+/// ```
+#[test]
+fn the_act_lines_search_finds_the_sentence_the_act_prints_for_an_ending() {
+    // What: one ending as `the_line_of_one_ending` builds it, with this control's numbers filled in.
+    // Why:  the search has to find it where the act printed it, and no other line of the command's words may be taken
+    //  for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ending = 'two forces were given, so this removal ended process 42119 (sleep) in mount namespace mnt:[4026532001], which held the clone at /slot through its working directory (exited-after-the-ask)';
+    // ```
+    let ending: &str = "two forces were given, so this removal ended process 42119 (sleep) in mount namespace mnt:[4026532001], which held the clone at /slot through its working directory (exited-after-the-ask)";
+    // What: one refusal as the weighing builds it, in the same words a run of the third arm printed.
+    // Why:  a refusal is not an ending, and the search must answer `none` for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = `two forces were given, and this removal could not name the processes that hold the clone in mount namespace mnt:[4026532363]: the clone stands at /slot and no task of that namespace is shown to hold it, so ending nothing is the whole of what this act may do there, and this build has no route that unmounts inside a namespace. Nothing was ended and nothing else was changed`;
+    // ```
+    let refused: &str = "two forces were given, and this removal could not name the processes that hold the clone in mount namespace mnt:[4026532363]: the clone stands at /slot and no task of that namespace is shown to hold it, so ending nothing is the whole of what this act may do there, and this build has no route that unmounts inside a namespace. Nothing was ended and nothing else was changed";
+    assert_eq!(
+        the_acts_own_line(ending),
+        ending,
+        "the record carries the act's own sentence for an ending, whole"
+    );
+    assert_eq!(
+        the_acts_own_line(refused),
+        "none",
+        "a refusal is no ending, so the record names none"
     );
 }
