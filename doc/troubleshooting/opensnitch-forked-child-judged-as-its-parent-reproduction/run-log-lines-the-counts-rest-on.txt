@@ -34,12 +34,12 @@
 #
 # How the lines read.  Each kept line is one line, and it carries the number of its run,
 # the short name of its job, the job's step where the line belongs to one, and then the
-# log's own line as the log prints it: its own timestamp and its own text.  Two things
-# were taken out of a line and nothing else: the colour escape codes the runner leaves in
-# a step's output, and the byte-order mark the runner puts at the start of a step's group.
-# Neither is part of a line's text.  A job's result is two lines in the log because the
-# step prints it as two, and both are kept, so a line ending in as the is finished by the
-# line under it.
+# log's own text for that line.  Three things were taken out of a line and nothing else:
+# the timestamp the runner puts before every line, the colour escape codes the runner
+# leaves in a step's output, and the byte-order mark the runner puts at the start of a
+# step's group.  None is part of a line's text.  Where a job's result is the fault, the
+# step prints it as two lines and only the first is kept here, so such a line ends in
+# "as the"; the second line is not in this file.
 #
 # Addresses and host names.  The hosted runner's log holds the runner's own internal
 # addresses and its host name.  Every line kept here was read for one: the reader took
