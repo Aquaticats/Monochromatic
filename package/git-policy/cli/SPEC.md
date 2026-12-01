@@ -6828,9 +6828,9 @@ What it never ends is the never-end set:
   of ending in the command's own process
   (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
   `runs_in_the_units_cgroup`).
-  A group below such a root is a case no sentence above decides:
-  the root's own group is spared and a group below it is compared as it was
-  before the root was spared at all.
+  Every other group of that container sits below its root,
+  so the removal spares those too,
+  as it spares a group below a unit's own group.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder

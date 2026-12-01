@@ -498,8 +498,8 @@ fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
 }
 
 /// What:
-///  A control-group line that is the root of its own namespace spares a task
-///  standing in that group,
+///  A control-group line that is the root of its own namespace spares every
+///  task of that namespace,
 ///  which is the shape a container gives every command.
 /// Why:
 ///  A container with a cgroup namespace of its own prints `0::/` of every task,
@@ -508,14 +508,13 @@ fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
 ///  and a rule that answered no group there ended a holder standing where the
 ///  removal itself stood,
 ///  which the gate's container showed on 2026-11-30.
-///  That the root also holds every group below it is a case the design's
-///  sentence does not decide,
-///  so this control holds the answer the tree gave before this round,
-///  and the report puts the question to the project.
+///  Every group of that container sits below the root,
+///  so the control states a group below it as the container has one,
+///  which is the reading the unit half already takes of a group below a unit.
 ///  The line is the input, so the control holds in a container and on a machine
 ///  alike.
 #[test]
-fn a_line_that_is_the_root_of_its_namespace_spares_the_group_it_prints() {
+fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
     assert_eq!(
         the_unit_the_line_names(THE_CONTAINERS_OWN_LINE),
         Err(NoUnitNamesThisCommand::NoComponent {
@@ -541,7 +540,7 @@ fn a_line_that_is_the_root_of_its_namespace_spares_the_group_it_prints() {
     );
     assert_eq!(
         set.why_spared(&record(A_CHILD, 900, 950), THE_HARNESSS_OWN_PATH),
-        None,
-        "a group below the root is a case the design's sentence does not decide, and this answers it as it answered one before this round: no path shares itself with a path of no component"
+        Some(SparedBy::RequesterUnit),
+        "and a group below the root is one the root holds, as the unit half already spares a group below the unit"
     );
 }
