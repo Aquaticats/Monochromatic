@@ -160,7 +160,8 @@ pub enum SparedBy {
     RequesterUnit,
     /// A process of the manager,
     /// of an enclosing unit,
-    /// or of a control group above the requester's own unit.
+    /// or of a control group above the requester's own unit,
+    /// including a group the command's own control-group namespace does not hold at all.
     AboveTheRequesterUnit,
     /// The machine's first process.
     TheFirstProcess,
@@ -433,8 +434,47 @@ fn is_the_root_of_its_hierarchy(path: &str) -> bool {
 }
 
 /// What:
+///  Whether a control-group path holds a `..` part,
+///  which is the part the kernel writes for each ancestor level outside the root of the namespace that printed it.
+/// Why:
+///  A group outside the reading process's root is printed as a climb and never as a path below that root.
+///  `cgroup_namespaces(7)` states the rule:
+///  the path shows `../` entries,
+///  one for each ancestor level in the cgroup hierarchy.
+///  No other reading of the text tells the two apart:
+///  `/..` and `/a` both begin at a slash and hold no empty part,
+///  so a rule that asked only for the first byte spared a group outside the namespace as one inside it,
+///  and handed it to the child that ends a task of the removal's own group (issue 6825).
+///  One part is enough,
+///  because the kernel writes the climb first and a path holding a `..` anywhere names no group below the root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const climbsOutOfTheRoot = (path: string): boolean => components(path).includes('..');
+/// ```
+fn climbs_out_of_the_root(path: &str) -> bool {
+    // What: the path's own components, taken through the same split the two comparisons use.
+    // Why:  the question is asked of whole names, so a group whose own name holds two dots is no climb.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = components(path);
+    // ```
+    let parts: Vec<&str> = components_of(path);
+    // What: whether one of them is the kernel's own name for the level above the root.
+    // Why:  the kernel writes that name and nothing else for a climb, so the test is its own text and not a guess.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parts.includes('..');
+    // ```
+    return parts.contains(&"..");
+}
+
+/// What:
 ///  Whether a process runs in the requester's unit's own control group,
-///  or in a control group below it.
+///  or in a control group below it,
+///  or anywhere in that group's hierarchy where the group is the root of its namespace.
 /// Why:
 ///  The kernel's own tasks file names the processes of one control group and not of the groups below it,
 ///  and a process that moved into a group of its own under the unit is still one the unit holds,
@@ -445,17 +485,19 @@ fn is_the_root_of_its_hierarchy(path: &str) -> bool {
 ///  the design hands such a holder to the child the command detaches,
 ///  and a rule that answered no group there ended a holder that stood exactly where the removal itself stood,
 ///  which the gate's container showed on 2026-11-30.
-///  Every group of that container sits below the root,
-///  which is why the root's answer is every path of its hierarchy:
+///  Every group of that container that descends from the root sits below it,
+///  which is why the root's answer is every path of its hierarchy that holds no climb:
 ///  the unit half above already spares a group below the unit,
-///  and a root answers its groups the same way.
+///  and a root answers its own groups the same way.
+///  A path that climbs out of the root is no group of that hierarchy,
+///  so it takes the answer above and not this one (`climbs_out_of_the_root`).
 ///  Whether a group below a command's own group is the command's own group is the one reading this rests on,
 ///  and the design's sentence names only the group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const runsInTheUnitsCgroup = (where: string, unit: string): boolean => {
-///   if (isTheRootOfItsHierarchy(unit)) return where.startsWith('/');
+///   if (isTheRootOfItsHierarchy(unit)) return !climbsOutOfTheRoot(where) && where.startsWith('/');
 ///   const held = components(where); const mine = components(unit);
 ///   return held.length >= mine.length && mine.every((part, at) => held[at] === part);
 /// };
@@ -464,17 +506,20 @@ pub(crate) fn runs_in_the_units_cgroup(
     where_it_runs: &str,
     the_requesters_cgroup: &str,
 ) -> bool {
-    // What: the root of the hierarchy spares every path of it, as the unit's own group spares every group below it.
+    // What: the root of the hierarchy spares every path of it that holds no climb, as the unit's own group spares
+    //       every group below it.
     // Why:  a component-wise prefix cannot place a path of no component at all, and dropping the test there answered no
     //  group for the one group a container's command stands in; sparing every path of that hierarchy is what the
     //  unit half answers, applied to a group every other group of the container sits under.
+    //  A path that climbs out of the root names a group outside that hierarchy, and the kernel prints it with the same
+    //  leading slash, so the climb is the one thing this answer must not spare.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (isTheRootOfItsHierarchy(theRequestersCgroup)) return whereItRuns.startsWith('/');
+    // if (isTheRootOfItsHierarchy(theRequestersCgroup)) return !climbsOutOfTheRoot(whereItRuns) && whereItRuns.startsWith('/');
     // ```
     if is_the_root_of_its_hierarchy(the_requesters_cgroup) {
-        return where_it_runs.starts_with('/');
+        return !climbs_out_of_the_root(where_it_runs) && where_it_runs.starts_with('/');
     }
     let holder: Vec<&str> = components_of(where_it_runs);
     let requester: Vec<&str> = components_of(the_requesters_cgroup);
@@ -497,7 +542,9 @@ pub(crate) fn runs_in_the_units_cgroup(
 ///  The manager's own processes live in `init.scope` inside its unit,
 ///  which is beside the requester's unit rather than inside its path,
 ///  so a prefix test alone would leave the manager endable.
-///  Two facts answer it:
+///  Three facts answer it:
+///  the holder's path climbs out of the root of the command's own control-group namespace,
+///  which is a group that namespace does not hold at all,
 ///  the holder's control group is one the requester's own sits inside,
 ///  which is what a component-wise prefix says,
 ///  and the holder's group is the account's own manager's unit or the group
@@ -505,12 +552,19 @@ pub(crate) fn runs_in_the_units_cgroup(
 ///  which is worked out from the `user-<number>.slice` the requester's path names.
 ///  A unit beside the requester's,
 ///  under the same manager and the same slices,
-///  is neither,
+///  is none of the three,
 ///  so the rule does not spare the account's own units and the act still has something to end.
+///  A climb is above whatever the requester is:
+///  the manager's `init.scope` reaches a reader rooted below it as a climb that then names a group,
+///  and that path holds no `user-<number>.slice` component to work the manager out from
+///  (the design's accepted cost,
+///  "a container's removal has no manager clause"),
+///  so refusing every climb is the one reading under which the README's promise that no count ends the manager stays true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const above = (where: string, requester: string): boolean => {
+///   if (climbsOutOfTheRoot(where)) return true;
 ///   if (isAProperPrefixOf(where, requester)) return true;
 ///   const manager = theAccountsManagersGroup(requester);
 ///   return manager !== undefined && (where === manager || where === `${manager}/${THE_MANAGERS_OWN_GROUP}`);
@@ -520,6 +574,19 @@ pub(crate) fn runs_above_the_unit(
     where_it_runs: &str,
     the_requesters_cgroup: &str,
 ) -> bool {
+    // What: whether the holder's printed path climbs out of the root of the namespace the two paths were read in.
+    // Why:  such a path names a group that namespace does not hold,
+    //  which lies above the requester by the only reading of the text there is,
+    //  and it is the whole cost this rule takes: a task of a unit beside the requester's own,
+    //  seen through a namespace rooted below it, is refused and not ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (climbsOutOfTheRoot(whereItRuns)) return true;
+    // ```
+    if climbs_out_of_the_root(where_it_runs) {
+        return true;
+    }
     let holder: Vec<&str> = components_of(where_it_runs);
     let requester: Vec<&str> = components_of(the_requesters_cgroup);
     // What: whether the holder's whole path is a proper part of the requester's, which is a control group the
