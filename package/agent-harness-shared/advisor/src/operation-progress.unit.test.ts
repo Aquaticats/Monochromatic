@@ -3,6 +3,8 @@ import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   createAdvisorOperationLedger,
   type AdvisorAttemptRecord,
+  type AdvisorAttemptStartReason,
+  type AdvisorAttemptState,
   formatAdvisorProgress,
   runAdvisorOperation,
 } from '../dist/final/node/index.mjs';
@@ -48,9 +50,20 @@ const PRIVATE_REVIEW_TEXT = 'PRIVATE_REVIEW_TEXT';
 //region Attempt records
 
 /**
- Fields one fixture attempt must state, with every other published field defaulted.
+ Fields one fixture attempt states, with the ledger fields a claim does not name defaulted.
  */
-type AttemptOverrides = Partial<AdvisorAttemptRecord> & Pick<AdvisorAttemptRecord, 'id' | 'model' | 'state'>;
+type AttemptOverrides = {
+  readonly id: number;
+  readonly model: string;
+  readonly state: AdvisorAttemptState;
+  readonly attempt?: number;
+  readonly dispatchedAtMs?: number;
+  readonly endedAtMs?: number;
+  readonly reasoning?: string;
+  readonly stopReason?: string;
+  readonly diagnostic?: string;
+  readonly startReason?: AdvisorAttemptStartReason;
+};
 
 /**
  Build one attempt record through the ledger's own record shape.
