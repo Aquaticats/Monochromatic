@@ -25,7 +25,7 @@
 //!  and the locked kind,
 //!  and it reads the lock to tell the third
 //!  (`namespace_owner.rs`,
-//!  which the weighing asks through `is_locked`).
+//!  which `the_tasks_the_act_weighs.rs` asks through `is_locked`).
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and a row whose evidence is a stand-in says so rather than calling it the thing itself.

@@ -2931,6 +2931,9 @@ and the reads that scan could not complete):
 a command the service manager started whose control-group line names no unit,
 a namespace the scan could not read whole,
 a holder's record this account may not read,
+a namespace whose tasks could not be listed,
+a read of what a task holds that was refused,
+a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
 A refusal there leaves the worktree mounted at its slot,
 with no plan written and no process ended
@@ -3158,7 +3161,7 @@ which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is ended through the signal stage
 where a removal of that account refuses the act at it
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`).
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
@@ -3206,14 +3209,14 @@ so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
 so a holder the table ends by ending its blockers is ended by a command of this release.
-A locked holder is met by one refusal there,
-and the act reads the lock to know it:
+A locked holder is met by one refusal in a two-force removal,
+and the same read makes it before the unmount and after the plan:
 the act asks the kernel which user namespace owns each holder namespace's mounts,
 counts every task of a locked namespace as one that namespace's locked copy is freed by,
 whether or not a read shows it holding the clone,
 and refuses the whole act where one of those tasks is a service unit of this account's own user manager,
 because the stop through that manager is not made in this build
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`,
 over `namespace_owner.rs`).
 No other lock refuses the act,

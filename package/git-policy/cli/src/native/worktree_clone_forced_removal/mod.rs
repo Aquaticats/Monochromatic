@@ -654,7 +654,7 @@ pub use the_namespace_listing::{
     pages_until_the_end,
     the_mount_namespaces_on_this_machine,
 };
-/// The processes a forced removal never ends.
+/// The two halves of the processes a forced removal spares.
 pub use the_never_end_set::{
     FIRST_PROCESS_NUMBER,
     SparedBy,

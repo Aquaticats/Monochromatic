@@ -6927,7 +6927,7 @@ takes one of two routes on its kind of holder:
   through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
   and a locked holder that is a service unit of this account's own user manager refuses the whole act there
-  (`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+  (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
   `names_the_accounts_own_unit`),
   because the stop that should come first is not made.
   Every other locked holder is ended the way every other holder the scan named is:
@@ -7113,7 +7113,7 @@ so such a removal is shown a task of another account holding the clone,
 where a removal without that privilege is shown no such thing.
 The one read of the caller's own account is a locked holder's unit,
 which names the manager whose number the effective user carries
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is ended through the signal stage
@@ -7140,6 +7140,9 @@ it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
 a namespace the scan could not read whole,
 a holder's record this account may not read,
+a namespace whose tasks could not be listed,
+a read of what a task holds that was refused,
+a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
 Those are the reads `the_tasks_the_act_weighs`
@@ -7279,7 +7282,7 @@ which the act's weighing makes and no command's preflight does:
 a task of a locked namespace refuses the whole act,
 where it is a service unit of this account's own user manager,
 because the stop through that manager is not made here
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`),
 and the word the preflight answers is `holder-locked`,
 which no command reads.
@@ -7380,7 +7383,7 @@ which the act's own weighing makes:
 the act asks the kernel which user namespace owns the holder's mounts,
 counts every task of a locked namespace as one its copy is freed by,
 and refuses the whole act where such a task is a service unit of this account's own user manager
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`,
 over `namespace_owner.rs`),
 so `namespace_owner.rs` does answer a caller.
