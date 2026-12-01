@@ -121,6 +121,12 @@ type FakeVirsh = AsyncDisposable & {
 
 /**
  Puts a fake `virsh` first on `PATH`, driven by `scenario`.
+
+ A scenario declares the machines libvirt holds, in its `domains` key: the source
+ asks `virsh domstate` about a machine once a guest-agent request goes unanswered,
+ and the stand-in answers that question only for a declared domain, as libvirt
+ answers only a definition it holds. A scenario that leaves the machine out makes
+ every status poll look like a domain that went away.
  */
 async function installFakeVirsh(scenario: Readonly<Record<string, unknown>>,): Promise<FakeVirsh> {
   const directory = await mkdtemp(join(
@@ -199,13 +205,18 @@ await describe({
     it({
       name: 'returns the command result when one status poll times out while the command still runs',
       fn: async () => {
+        /**
+         Name of the machine, whose libvirt domain is `mvm-` followed by it.
+         */
+        const guest = 'slow-poll';
         await using _fake = await installFakeVirsh({
+          domains: [{ name: `mvm-${guest}`, },],
           runningPolls: 1,
           statusFailures: [AGENT_TIMEOUT_STDERR,],
         },);
         const result = await exec({
           command: 'printf \'still here\'',
-          name: 'slow-poll',
+          name: guest,
         },);
         expect(result,).toEqual({
           exitCode: 0,
@@ -420,14 +431,21 @@ await describe({
     it({
       name: 'stops when the domain shut off while the command ran',
       fn: async () => {
+        /**
+         Name of the machine, whose libvirt domain is `mvm-` followed by it.
+         */
+        const guest = 'powered-off';
         await using _fake = await installFakeVirsh({
-          domstate: 'shut off',
+          domains: [{
+            name: `mvm-${guest}`,
+            state: 'shut off',
+          },],
           statusFailures: ['error: Requested operation is not valid: domain is not running',],
         },);
         const error = await caught(() =>
           exec({
             command: 'true',
-            name: 'powered-off',
+            name: guest,
           },)
         );
         expect(error,).toBeInstanceOf(GuestExecStatusUnavailableError,);
@@ -438,14 +456,19 @@ await describe({
     it({
       name: 'gives up with the process ID once status requests stay unanswered past the limit',
       fn: async () => {
+        /**
+         Domain of the machine, which is `mvm-` and its name.
+         */
+        const domain = 'mvm-silent';
         await using _fake = await installFakeVirsh({
+          domains: [{ name: domain, },],
           pids: [77,],
           statusFailures: [AGENT_TIMEOUT_STDERR,],
         },);
         const error = await caught(() =>
           runGuestCommand({
             command: 'true',
-            domain: 'mvm-silent',
+            domain,
             limits: {
               ...DEFAULT_GUEST_EXEC_LIMITS,
               unresponsiveLimitMs: 0,
