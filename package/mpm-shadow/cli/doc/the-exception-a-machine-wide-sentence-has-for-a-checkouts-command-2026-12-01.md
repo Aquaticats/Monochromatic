@@ -88,10 +88,10 @@ which are the test modules the crate mounts under `#[cfg(test)]`.
 
 ### The seven calls of the two builders, and what each prints
 
-Every call below is read from the source and none of them was run to produce the words;
-what was run is the two controls that print these sentences,
-named in the section "The tasks this round ran".
-
+Every call below is read from the source,
+and the words the seven print are confirmed by a run:
+the red runs of the listing control and of the old-copy control quote the printed sentence,
+and the kept logs named in the sections for those two controls hold it whole.
 1. `src/toolchain/old_copies/why_the_copy_stays.rs:125`,
    `the_command_in_a_checkout("update", &word)`.
    Prints `` `mpm update <tool id>` ``.
@@ -304,7 +304,58 @@ and this list is the only place that can see it.
 
 ## The assertion beside the command without `-g`
 
-Pending.
+The control for the machine-wide arm of the old-copy sentence
+(`tests/old_copies/the_printed_steps_remove_the_old_copy_machine_wide.rs`)
+decided where each command runs by the scope word it carries and by nothing else about the sentence.
+So a sentence that told a person to run a checkout's install in a machine-wide run,
+without the words that say where it belongs,
+would have passed it.
+
+The loop now names that decision once,
+in a `machine_wide` binding,
+and for a command without the scope word it asserts the words beside the command:
+
+`let place_the_sentence_gives: String = format!("`{command}` inside a checkout");`
+
+and the sentence must contain it,
+so `mpm-shadow install` has to be followed by ` inside a checkout` in the printed sentence,
+and not merely somewhere in it.
+The words are the ones the exception rests on,
+so the assertion is written against them and not against the whole sentence:
+a round that rewrites the sentence to name commands only keeps them,
+and a round that drops them fails this control by the printed sentence it quotes.
+
+### The assertion is shown red first
+
+The plant was the words taken out of the source's sentence:
+the string `and then {} inside a checkout` became `and then {}`,
+and nothing else changed.
+The control failed with status 100:
+
+`the sentence says where `mpm-shadow install` belongs, in the words beside the command: ... and then `mpm-shadow install`, which is the run that removes this copy: a machine-wide install keeps it, because it does not search the checkouts`
+
+The failure quotes the whole printed sentence,
+which is also the run that shows what the machine-wide arm prints:
+the two commands with `-g` and then `mpm-shadow install` with none.
+The whole output is kept as `the-inside-a-checkout-assertion-red-with-the-words-taken-out-of-the-sentence.log`.
+The plant was then removed,
+`git status --short package/mpm-shadow/cli/src/` shows no change under `src`,
+and the control passed again in the run the section "The tasks this round ran" names.
+
+### What was chosen, and what it costs
+
+"Beside" means immediately after the command,
+which is the shape both places that use the exception have:
+`run `mpm-shadow install` inside a checkout` in `src/toolchain/old_copy_places.rs`
+and ``and then `mpm-shadow install` inside a checkout`` in the old-copy sentence.
+The way not taken is asserting only that the sentence contains the words somewhere,
+which stays green if a round moves them beside another command or into a clause of their own far from the command they
+explain;
+the cost of the assertion chosen is that a round which puts the words before the command,
+as "inside a checkout,
+run ...",
+fails this control and has to change this line with it,
+which is a change a reader sees in the diff rather than a silence.
 
 ## The tasks this round ran
 
