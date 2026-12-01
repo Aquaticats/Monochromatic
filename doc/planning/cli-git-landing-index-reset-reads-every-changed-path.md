@@ -38,6 +38,100 @@ The walk is mended now,
 in the fourth run's branch,
 and issue 6744 stays open until the owner declares it done.
 
+The walk is mended now,
+in the fourth run's branch,
+and issue 6744 stays open until the owner declares it done.
+
+### What was built and measured, on 2026-12-01
+
+This section is the page's status after the fifth mending run,
+the round of branch
+`feat/git-policy-cli-a-landing-carries-the-staging-indexs-stat-data-for-a-path-it-can-vouch-for-in-place-of-the-read-inside-the-index-lock`,
+whose work is unapproved and non-final:
+the owner declares completion.
+It is the first run that changed what a landing **writes**,
+and it built the answer this page recorded as taken with the owner's veto open:
+a landing carries the staging index's stat data for a path it can vouch for.
+
+What was built:
+
+- A path's entry records the stat data the index the commit was staged through recorded,
+  and the landing opens,
+  reads and hashes no file for it,
+  only where all five conditions below hold.
+  Every other path keeps the proof,
+  with the fifth condition this page owed it,
+  or the all-zero value where the proof cannot vouch.
+- The commit request names that index in a `staging` field,
+  which the reader accepts only as the `commit.index` inside the request's own scratch tree,
+  and the journaled intent records the same path,
+  so a restarted service finishes the same update from it or keeps the proof when it is gone.
+  The field is optional in both records,
+  so a request or an intent of a release before it reads as a landing with no staging index.
+- `package/git-policy/cli/SPEC.md` says what a landing writes for a path now,
+  with the fifth condition,
+  and the design line of `doc/planning/cli-git-main-commit-within-native-plus-five.md` keeps its text
+  with what holds now and since `b46d9e2e5f` beside it.
+
+What was measured,
+on one rented `c3-16-flex` machine,
+the build of `11cdf582ad` and the build of that branch alternating pass by pass in one round,
+with native Git's own commit as the third arm,
+four passes a shape:
+
+- **Shape `a`:**
+  one wrapped `git commit --all` of 4,096 rewritten paths nobody had staged.
+  The time inside `.git/index.lock` was 98 to 126 ms with carrying and 132 to 170 ms without,
+  a paired ratio of 0.58 to 0.91 of the build at the base,
+  and the index update itself 87 to 111 ms against 124 to 156 ms.
+  The wrapped command's own time was 1,727 to 1,887 ms against 1,710 to 1,939 ms,
+  a ratio of 0.89 to 1.10,
+  which is the machine's own noise and not a difference;
+  every pair was inside `max(5,000 ms, 2 x native time)`,
+  and native Git's commit of the same state took 517 to 568 ms.
+- **Shape `b`:**
+  one wrapped `git commit` of 4,096 paths a native `git add --all` staged first.
+  The lock holds were 86 to 117 ms with carrying and 70 to 115 ms without,
+  a paired ratio of 0.75 to 1.67,
+  so this shape shows no difference at all:
+  its landing finds the live index's entries already naming the commit's mode and object for every path,
+  writes no entry,
+  and pays neither the proof nor a carry.
+  The figure is recorded because a reader would otherwise read shape `a`'s gain as the whole of the change.
+- **What a plain `git status` reads after such a landing.**
+  An `strace` of `openat` counted 4,098 of the landed files opened by the next `git status`
+  in both arms,
+  so this page's earlier finding stands and this round claims nothing for `git status`:
+  the landing installs the index with the live index's older times,
+  and Git hashes every landed file either way.
+  The count answered 0 before its reader was taught both spellings of the call's first argument
+  and 4,098 after,
+  which is that count's own control.
+- **The reads inside the lock.**
+  The committed control lands sixty-four paths twice:
+  the arm with no staging index reads every one of them,
+  which is sixty-four files and their bytes,
+  and the arm whose staging index can vouch for all sixty-four reads no file and no byte,
+  with the entries equal to the file's `lstat` in both.
+
+What this does not settle,
+and a reader should not read into the figures:
+
+- The gain is the proof's read and nothing else,
+  and on a machine whose file system answers as fast as this one's it is 30 to 45 ms of a lock hold
+  that is 100 to 170 ms,
+  because the walk of issue 6744 is mended and the proof was never the large part of it.
+- One machine and one round.
+  Each shape ran four passes,
+  and the ranges above are the spread of those passes and not a claim about other hardware.
+- No arm measured a file system whose change time carries no nanoseconds,
+  a replay whose landed object differs,
+  or a restarted service whose staging index was removed.
+  The first two are refused by the conditions this round's controls hold,
+  and the third by the control that lands with a staging index that is gone,
+  each in one process on the same machine rather than on a whole landing.
+
+
 The third mending run measured the installed wrapper,
 `0.6.1-alpha.57`,
 and not a build of its branch:

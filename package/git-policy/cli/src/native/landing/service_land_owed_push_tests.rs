@@ -282,6 +282,7 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
         cleanup: None,
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
+        staging_index: None,
     };
     let programs: crate::service_push_programs_held_in_memory::PushPrograms =
         crate::service_push_programs_held_in_memory::of(&[(
@@ -342,6 +343,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
         transports: Vec::new(),
+        staging_index: None,
     };
     crate::service_server_land_group::hold_the_pushes_of(&intent);
     let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
@@ -405,6 +407,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
         cleanup: None,
         index: git_dir.join("index"),
         git_dir: git_dir.clone(),
+        staging_index: None,
     };
     let programs: crate::service_push_programs_held_in_memory::PushPrograms =
         crate::service_push_programs_held_in_memory::of(&[(
