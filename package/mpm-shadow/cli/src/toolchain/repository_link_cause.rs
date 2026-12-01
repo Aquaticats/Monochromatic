@@ -342,6 +342,9 @@ fn wait_for_check(
 /// The bound is read before each ask and not after it,
 /// so a clock that has already spent the bound answers at once
 /// rather than spending one more ask on a program the system has not reported gone.
+/// It asks at the same pause the wait above polls at (`CHECK_POLL`),
+/// so the 100 ms bound is about ten asks of the same cost as the poll's,
+/// and a person waits a hundredth of a second past the stop before the answer comes.
 /// What it does not do:
 /// reap the program when the bound runs out.
 /// That program is the state the sentence describes,
@@ -349,7 +352,7 @@ fn wait_for_check(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWaitAfterTheStop(child: Child, now: () => Instant): TheChecksAnswer { child.kill(); const asked = now(); for (;;) { if (now() - asked >= THE_BOUND_ON_ENDING_THE_CHECK) return { kind: 'did-not-answer', stillThere: true }; const status = child.tryWait(); if (status !== undefined) return { kind: 'did-not-answer', stillThere: false }; sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES); } }
+/// function theWaitAfterTheStop(child: Child, now: () => Instant): TheChecksAnswer { child.kill(); const asked = now(); for (;;) { if (now() - asked >= THE_BOUND_ON_ENDING_THE_CHECK) return { kind: 'did-not-answer', stillThere: true }; const status = child.tryWait(); if (status !== undefined) return { kind: 'did-not-answer', stillThere: false }; sleep(CHECK_POLL); } }
 /// ```
 fn the_wait_after_the_stop(
     child: &mut std::process::Child,
@@ -399,7 +402,7 @@ fn the_wait_after_the_stop(
                 };
             }
         }
-        std::thread::sleep(super::runner::THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
+        std::thread::sleep(CHECK_POLL);
     }
 }
 

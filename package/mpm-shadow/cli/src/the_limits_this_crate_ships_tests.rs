@@ -270,23 +270,23 @@ fn the_limits() -> Vec<AShippedLimit> {
         },
         AShippedLimit {
             name: "A_WAIT_LONGER_THAN_ORDINARY",
-            file: "toolchain/runner.rs",
-            source: include_str!("toolchain/runner.rs"),
+            file: "toolchain/runner/the_bounds_on_a_wait.rs",
+            source: include_str!("toolchain/runner/the_bounds_on_a_wait.rs"),
         },
         AShippedLimit {
             name: "THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS",
-            file: "toolchain/runner.rs",
-            source: include_str!("toolchain/runner.rs"),
+            file: "toolchain/runner/the_bounds_on_a_wait.rs",
+            source: include_str!("toolchain/runner/the_bounds_on_a_wait.rs"),
         },
         AShippedLimit {
             name: "THE_BOUND_ON_ENDING_A_PROGRAM",
-            file: "toolchain/runner.rs",
-            source: include_str!("toolchain/runner.rs"),
+            file: "toolchain/runner/the_bounds_on_a_wait.rs",
+            source: include_str!("toolchain/runner/the_bounds_on_a_wait.rs"),
         },
         AShippedLimit {
             name: "THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES",
-            file: "toolchain/runner.rs",
-            source: include_str!("toolchain/runner.rs"),
+            file: "toolchain/runner/the_bounds_on_a_wait.rs",
+            source: include_str!("toolchain/runner/the_bounds_on_a_wait.rs"),
         },
     ];
 }

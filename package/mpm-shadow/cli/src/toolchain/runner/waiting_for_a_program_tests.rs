@@ -27,6 +27,7 @@ use std::time::Duration;
 /// the clock,
 /// and the wait that reads a shell's answer.
 use super::the_stand_ins_the_controls_of_a_wait_share_tests::{
+    a_clock_that_counts_its_readings,
     a_clock_that_jumps_by,
     start_a_shell,
     the_lines_said,
@@ -400,35 +401,46 @@ fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
 }
 
 /// What:
-/// A request with no deadline never reaches the asking loop,
-/// so a program that closed its pipes and keeps running is waited for with no timer at all.
+/// A request with no deadline never reaches the asking loop:
+/// the blocking wait answers it,
+/// and the clock the loop reads on every pass is read at most a handful of times.
 /// Why:
-/// This is the other half of L-8:
+/// This is the other half of the earlier read's L-8:
 /// the release asked about a program that closed its pipes every millisecond for as long as it ran,
 /// and a request with no deadline is most of the programs this tool starts.
+/// The count of the clock's readings is the one thing that tells the two paths apart from outside:
+/// the blocking wait reads the clock at the start and once when it asks whether a deadline has passed,
+/// and the asking loop reads it once on every pass,
+/// so half a second of asking is hundreds of readings and the blocking wait is two.
+/// The earlier control asserted only that the program ended on its own within its own half second,
+/// which the asking loop answers exactly as the blocking wait does,
+/// so putting the loop back left it green (L-11 of the second pass of `0.2.7-alpha.31`).
 #[test]
 fn a_request_with_no_deadline_is_waited_for_without_asking() {
     // What:
     // a program that closes both pipes at once and then runs for a measured half second,
-    // with no deadline on the request.
+    // with no deadline on the request,
+    // and a clock that counts its own readings.
     // Why:
     // The state the asking loop was written for is exactly this one,
-    // and the blocking wait has to be the one that answers it.
+    // and the count is what says whether that loop ran.
     // In TS you'd write (pseudocode):
     // ```ts
     // const request = RunRequest::new('sh', ['-c', 'exec 1>&- 2>&-; exec sleep 0.5']);
+    // const [readings, clock] = aClockThatCountsItsReadings();
     // ```
     let request: RunRequest =
         RunRequest::new("sh", &["-c", "exec 1>&- 2>&-; exec sleep 0.5"]);
     let child: std::process::Child = start_a_shell("exec 1>&- 2>&-; exec sleep 0.5");
     let (said, say) = the_lines_said();
+    let (readings, clock) = a_clock_that_counts_its_readings();
     let started: std::time::Instant = std::time::Instant::now();
     let answer = wait_for_the_program(
         child,
         &request,
         A_WAIT_LONGER_THAN_ORDINARY,
         &say,
-        &std::time::Instant::now,
+        &clock,
     )
     .expect("the wait answers");
     let took: Duration = started.elapsed();
@@ -446,6 +458,22 @@ fn a_request_with_no_deadline_is_waited_for_without_asking() {
         said.borrow().is_empty(),
         "half a second is inside the notice's bound: {:?}",
         said.borrow()
+    );
+    // What:
+    // how many times the wait read the clock it was given,
+    // which is two on the blocking wait and one per pass on the asking loop.
+    // Why:
+    // A loop that asks every millisecond for half a second reads the clock hundreds of times,
+    // so a handful is what "without asking" means in a figure a control can hold.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readings.value).toBeLessThan(10);
+    // ```
+    assert!(
+        readings.get() < 10,
+        "the blocking wait read the clock {} times in {:?}; the asking loop reads it once a millisecond, which is hundreds",
+        readings.get(),
+        took
     );
 }
 

@@ -45,20 +45,24 @@ use super::{
 /// This is M-2's state:
 /// `SIGKILL` to a program in an uninterruptible wait is pending until the call returns,
 /// so the old `wait()` waited for as long as the kernel took and printed nothing.
-/// A stand-in stands in for that program by refusing to be waited for,
-/// which is exactly the one fact this code reads:
-/// `try_wait` answers nothing,
-/// however long it is asked.
+/// The state is stated by the clock, not by the program:
+/// the wait reads the bound before it asks the system about the program,
+/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop`
+/// whatever the kernel has done with the program meanwhile.
+/// That is what the earlier control lacked (L-11 of the second pass of `0.2.7-alpha.31`):
+/// it relied on the first ask still answering "not yet",
+/// which a descheduled test thread,
+/// or a kernel that reaped the program before the ask,
+/// turns into a failure on a correct build.
 #[test]
 fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for() {
     // What:
-    // a stand-in that has a process behind it,
-    // so the call has something to ask about,
-    // and a clock that never reports the system ending it.
+    // a real program behind the child handle, so the call has something to ask about,
+    // and a clock that reports the bound spent on its first reading after the stop.
     // Why:
-    // The state under test is "the system does not report this program gone",
+    // The state under test is "the system does not report this program gone inside the bound",
     // which no stand-in on this machine produces without a stalled disk;
-    // the clock is the control's, so the bound runs out in a few readings rather than a tenth of a second.
+    // the clock is the control's, so the state is reached without the program's help at all.
     // In TS you'd write (pseudocode):
     // ```ts
     // const child = spawn('sh', ['-c', 'exec sleep 300']);
