@@ -3994,6 +3994,17 @@ which skipped that folder.
   were copied to a fresh folder of the scratch tree.
   They expire a day after that copy,
   like everything else there.
+- That count was made against the wrong cutoff,
+  files unchanged for a day at 20:34,
+  and the owner was asked with it.
+  The run at 05:24 removes what is unchanged since 05:24 the day before.
+  Counted again against that cutoff at about 20:50,
+  it would also have taken the nine files of a scripts folder that every brief script and the resume loop load,
+  so the loop's resumes would have failed from 05:24 on.
+  Those nine were given a new modification time in place,
+  and 42 prompts of rounds that were running or unmerged,
+  29 kept files of one unmerged round,
+  and 307 files of the two merge owners' notes were copied to the same fresh folder.
 - The rule covers the whole path,
   as the read and write line beside it does,
   and has no `owner` qualifier,
