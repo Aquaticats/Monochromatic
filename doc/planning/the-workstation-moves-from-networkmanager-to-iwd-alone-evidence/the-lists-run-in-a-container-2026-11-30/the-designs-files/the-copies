@@ -2,9 +2,14 @@
 # /root/iwd-alone/the-copies, which the second moment runs as its step 2.
 #
 # Copies into /var/cache/iwd-alone-way-back every package file an offline reinstall of NetworkManager
-# needs, at the version installed now.  The set is worked out, not taken from the page: the two packages,
-# and of everything a reinstall of them needs, every package that the removal would leave unrequired, so
-# that an orphan clean-up afterwards cannot take a library the reinstall would then ask a repository for.
+# needs, at the version installed now, and records beside them the names and the versions the folder is for.
+# The set is worked out, not taken from the page: the two packages, and of everything a reinstall of them
+# needs, every package that the removal would leave unrequired, so that an orphan clean-up afterwards cannot
+# take a library the reinstall would then ask a repository for.
+#
+# The record is the whole of what iwd-alone-copies.service compares the repositories against at every
+# refresh: after the removals `pacman --query` answers nothing for these names, so nothing else on the
+# machine remembers which versions the folder was made for.
 #
 # It refuses rather than copying a different version: a copy at another version is a daemon the week of
 # iwd alone did not test.
@@ -23,7 +28,7 @@ pacman --query --info |
 	awk '
 	BEGIN {
 		split("plasma-nm networkmanager-qt networkmanager-openvpn networkmanager-vpn-plugin-openvpn " \
-			"libnma-gtk4 libnma-common networkmanager wpa_supplicant", removal, " ")
+			"libnma-gtk4 libnma-common networkmanager wpa_supplicant libnm lib32-libnm", removal, " ")
 		for (i in removal) removed[removal[i]] = 1
 	}
 	/^Name *:/ { name = $3; names[++count] = name; next }
@@ -61,6 +66,10 @@ pacman --query --info |
 
 		print "networkmanager"
 		print "wpa_supplicant"
+		# libnm is in the closure above; lib32-libnm is not, because no dependency of NetworkManager names
+		# it, and the stand-in that provides the two names goes when the real libraries come back, so both
+		# files are kept.
+		print "lib32-libnm"
 		for (pkg in seen) if ((pkg in removed) && pkg != "networkmanager" && pkg != "wpa_supplicant")
 			print pkg
 	}
@@ -108,6 +117,10 @@ while IFS= read -r name; do
 		exit 1
 	fi
 done <"$list"
+
+# The record the refresh reads, beside the files it is about: the names, and the version of each.
+install -m 0644 "$list" "$copies/the-set"
+install -m 0644 "$staged/the-copies-installed" "$copies/the-versions"
 
 echo "the copies hold, at the versions installed now:"
 while IFS= read -r name; do

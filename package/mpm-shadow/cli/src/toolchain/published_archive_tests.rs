@@ -603,7 +603,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
         None,
         "an unfinished install is not counted"
     );
-    let before = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools);
+    let before = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools)
+        .expect("the observer answers");
     assert!(!before[0].in_sync);
     assert_eq!(before[0].observed, None);
 
@@ -624,7 +625,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
         Some("0.2.1"),
         "a program without the marker is not finished"
     );
-    let after = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools);
+    let after = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools)
+        .expect("the observer answers");
     assert!(
         after[0].in_sync,
         "the newer install satisfies an older lock"
@@ -633,10 +635,8 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
 
     // Rejected fixture: an older install does not satisfy a newer lock.
     let lock_newer = lock_at(&rig, "0.3.0");
-    let behind = observe_all(
-        &context_of(&rig, &rig.scope, &lock_newer),
-        &lock_newer.tools,
-    );
+    let behind = observe_all(&context_of(&rig, &rig.scope, &lock_newer), &lock_newer.tools)
+        .expect("the observer answers");
     assert!(!behind[0].in_sync);
 }
 
@@ -1061,10 +1061,12 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
     );
     assert!(
         third_party.is_dir(),
-        "an archive directory no lock names as a release archive is never judged"
+        "a copy of another archive tool whose install did not finish is left alone"
     );
 
-    // Rejected fixture: with no lock naming the tool, its directories are not judged at all.
+    // The other half of the same rule: a finished copy of a tool no lock names as a release archive is removed,
+    // by the rule over the version directories at the toolchain root, so emptying it takes what a lock still
+    // naming it would run.
     let unnamed = Rig::new();
     finish_archive(&unnamed.scope.toolchain_root, "0.2.0");
     finish_archive(&unnamed.scope.toolchain_root, "0.2.1");
@@ -1078,13 +1080,21 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
         &format!("worktree {}\nHEAD a\n\n", unnamed.scope.root.display()),
         0,
     );
-    assert!(
-        prune_toolchain(&unnamed.scope, &unnamed.runner, &[], false)
-            .expect("pruned")
-            .is_empty()
+    let unnamed_root = unnamed.scope.toolchain_root.clone();
+    assert_eq!(
+        prune_toolchain(&unnamed.scope, &unnamed.runner, &[], false).expect("pruned"),
+        vec![
+            tool_directory(&unnamed_root, ID)
+                .expect("a plain name")
+                .join("0.2.1"),
+            tool_directory(&unnamed_root, ID)
+                .expect("a plain name")
+                .join("0.2.0")
+        ],
+        "no lock names either copy, so both go"
     );
     assert!(
-        tool_directory(&unnamed.scope.toolchain_root, ID)
+        !tool_directory(&unnamed_root, ID)
             .expect("a plain name")
             .join("0.2.0")
             .is_dir()
@@ -1139,7 +1149,8 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     );
 
     // A newer install does not satisfy an older pin as drift-free, and no warning names the tool.
-    let behind = observe_all(&context_of(&rig, &rig.scope, &old_lock), &old_lock.tools);
+    let behind = observe_all(&context_of(&rig, &rig.scope, &old_lock), &old_lock.tools)
+        .expect("the observer answers");
     assert_eq!(
         behind[0].observed.as_deref(),
         Some("0.2.0"),
@@ -1148,7 +1159,8 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     let warnings = older_lock_warnings(&rig.scope, &old_lock.tools, Some(OsFamily::Linux));
     assert!(warnings.is_empty(), "{warnings:?}");
 
-    // The cleanup does not judge it, even when a known lock names it with the same prefix.
+    // The cleanup reads it as a third-party archive: the version a known lock names stays, and the one it does not
+    // is removed, while the newest-only rule of this repository's own releases is not inherited.
     let named = named_lock("0.2.1").replace("Aquaticats/Monochromatic", "other-owner/other-repo");
     fs::write(rig.scope.root.join("toolchain.lock.json"), named).expect("write");
     rig.runner.answer(
@@ -1156,16 +1168,27 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
+    assert_eq!(
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned"),
+        vec![
+            tool_directory(&root, ID)
+                .expect("a plain name")
+                .join("0.2.0")
+        ],
+        "the version the lock does not name goes, and the one it names stays"
+    );
     assert!(
-        prune_toolchain(&rig.scope, &rig.runner, &[], false)
-            .expect("pruned")
-            .is_empty()
+        !tool_directory(&root, ID)
+            .expect("a plain name")
+            .join("0.2.0")
+            .is_dir()
     );
     assert!(
         tool_directory(&root, ID)
             .expect("a plain name")
-            .join("0.2.0")
-            .is_dir()
+            .join("0.2.1")
+            .is_dir(),
+        "the version the known lock names stays"
     );
 }
 

@@ -38,17 +38,12 @@ use crate::child_environment::CHILD_SET_PREFIX;
 /// What a stopped operation is,
 /// which options stop it,
 /// and how to end it.
-use crate::merge_second_pass_finish::{
-    Finish,
-    without_conflicts_hint,
-};
+use crate::merge_second_pass_finish::Finish;
 use crate::merge_second_pass_finish_stops::Operation;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
 use std::io::Write;
-/// The file operations that clean Git's prepared message.
-use std::path::Path;
 
 /// A command of this invocation run through the wrapper's own path,
 /// nested one level deeper.
@@ -166,44 +161,6 @@ fn with(
 }
 
 /// What:
-///  Cut Git's conflict hint from the message a merge kept,
-///  as a clean run leaves it.
-/// Why:
-///   The hint names the conflicted files,
-///  which the second pass has just resolved,
-///  so a prepared message that keeps it tells the person to resolve what is already resolved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withoutTheConflictHint(gitDir): void
-/// ```
-fn clean_the_prepared_message(git_dir: &Path) {
-    let message_file = git_dir.join("MERGE_MSG");
-    let Ok(message) = std::fs::read(&message_file) else {
-        return;
-    };
-    let cleaned: Vec<u8> = without_conflicts_hint(message.as_slice());
-    if cleaned == message {
-        return;
-    }
-    let result = if cleaned.is_empty() {
-        std::fs::remove_file(&message_file)
-    } else {
-        std::fs::write(&message_file, cleaned)
-    };
-    if let Err(error) = result {
-        crate::diagnostic_log::warn(
-            "wordMergeFinish",
-            format!(
-                "the conflict hint could not be cut from {}: {error}",
-                message_file.display()
-            )
-            .as_str(),
-        );
-    }
-}
-
-/// What:
 ///  The words of the commit that ends a stopped merge or pick,
 ///  after `commit`.
 /// Why:
@@ -283,9 +240,6 @@ pub(crate) fn finishing_step(
     let mut resume: Finishing = state;
     return match (resume.answering, answered) {
         (Answering::Nothing, _) => {
-            if resume.plan.operation != Operation::Rebase {
-                clean_the_prepared_message(resume.plan.git_dir.as_path());
-            }
             match resume.plan.operation {
                 Operation::Rebase => {
                     let quiet: Vec<(OsString, OsString)> =

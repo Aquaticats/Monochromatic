@@ -1,0 +1,792 @@
+# Second pass of `monochromatic-mpm-shadow` 0.2.7-alpha.30, read on 2026-11-30
+
+Second pass (same vendor),
+not an independent review.
+
+Unapproved and non-final.
+A Claude Sonnet reader wrote this for the session that released the version;
+the session copied it here from scratch that expires,
+with one clause about the reading machine's own folders taken out.
+A round that mends a finding writes what it did under that finding's own heading and nowhere else in this file.
+
+## The read as its reader wrote it
+
+Status:
+**unapproved and non-final**.
+Written by one agent of the same vendor as the code's writers.
+It is a second pass,
+not an independent review,
+and the owner declares completion.
+Everything below is from reading code,
+tests,
+README and records at the two tags.
+Nothing was compiled,
+no test was run,
+and no code of the release under read was run.
+Programs run:
+`git` (read verbs only),
+`mpm-shadow --version` (it answered `mpm-shadow 0.2.7-alpha.28`,
+so the installed one is not the release under read),
+`findmnt` (to see what is mounted under this home,
+for L-6),
+`node` (to print the ids and routes of the repository's own lock at the newer tag,
+for L-1),
+`man` (for M-2) and `date`.
+Every finding below is marked "read,
+not run" on its last line,
+because none of them was reproduced.
+
+Finished at the time given in the last line of this file.
+
+## What was read
+
+- Older tag `monochromatic-mpm-shadow-v0.2.7-alpha.29`:
+  commit `9b72bcc12e67a23ae7042b6feba9fb68a61442f6`.
+- Newer tag `monochromatic-mpm-shadow-v0.2.7-alpha.30`:
+  commit `44357ebd702adaf33083059d6b383c53297b3b63`.
+- The change set between them,
+  `package/mpm-shadow` only:
+  ten first-parent entries,
+  one hundred and six files changed.
+  Oldest first:
+  `7bf0ed6b5b` (deadline for the two read-only rustup questions),
+  `5939438fd6` (a lock behind an unreachable folder and an unreadable rustup answer remove nothing),
+  `2222a88b53` (test-only names narrowed),
+  `70d52f333a` (plan insert modules moved into their own folder),
+  `102558c2b3` (`prune --toolchain` removes the version directories of every route that installs one),
+  `7c85f16143` (`egrep` and `fgrep` through the shadow,
+  arrival marker with two new fields),
+  `f9c9ad9609` (the copies check over the whole shared folder),
+  `f8b344947e` (a start the kernel refuses as busy is tried again inside a budget),
+  `0ca3635369` (`list` reads a rustup-components row),
+  `44357ebd70` (the release commit:
+  the version string in `Cargo.toml` and `Cargo.lock`,
+  nothing else).
+- Source files read at the newer tag (with `git show <tag>:<path>`;
+  the `In TS you'd write (pseudocode)` blocks,
+  which restate the code,
+  were skipped on screen):
+  `runner.rs`,
+  the new `prune_cargo/the_version_directories_under_the_toolchain_root.rs`,
+  `prune_cargo/the_prune_itself.rs`,
+  `prune_cargo/what_the_known_locks_name.rs`,
+  `worktrees/the_machine_wide_lock_that_is_not_there.rs`,
+  `worktrees/the_locks_this_tool_has_read.rs`,
+  `worktrees/the_mounts_this_process_sees.rs`,
+  `worktrees/the_state_of_a_lock_that_cannot_be_read.rs`,
+  `worktrees.rs` (diff and `known_locks`),
+  `shadow_identity/arrival_marker.rs`,
+  `start_retry.rs`,
+  `observe/what_a_rustup_components_row_holds.rs`,
+  `sync/the_parts_step.rs`,
+  `install_rust_android/the_parts_a_rust_toolchain_lacks.rs`,
+  `manager_installs/the_plan/the_notice_about_a_question_that_could_not_be_read.rs`,
+  `tests/shadow_identity_copies.rs`,
+  `tests/retry_lines/read_from_a_message.rs`.
+  The other changed source files were read as diffs against the older tag:
+  `context.rs`,
+  `install_support.rs`,
+  `install_bin.rs`,
+  `install_cargo.rs`,
+  `install_managers.rs`,
+  `managed_losers.rs`,
+  `old_copies.rs`,
+  `old_copy_places.rs`,
+  `exposure.rs`,
+  `exposure/the_postinstall_steps.rs`,
+  `observe.rs`,
+  `observe/what_a_program_prints.rs`,
+  `status_cmd.rs`,
+  `sync_report_text.rs`,
+  `sync.rs`,
+  `sync/*`,
+  `update/the_update_itself.rs`,
+  `load.rs`,
+  `scope.rs`,
+  `mod.rs`,
+  `shim.rs`,
+  `cli.rs`,
+  `lib.rs`,
+  `shadow_identity.rs`,
+  `start_failure/cause_and_remedy.rs`,
+  `launcher/starting_it.rs`,
+  `fakes/the_fake_runner.rs`,
+  `manager_installs/*` and `prune_cargo/the_prune_command.rs`.
+  The visibility-only diffs of the narrowing and the module move were read line by line.
+  The test-file diffs were read only where a finding rests on them (see "Not verified").
+- The README passages each change touches,
+  and the record of the alpha.29 read in `package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+  section "The alpha.29 read".
+- There is no `SPEC.md` for this package:
+  `package/mpm-shadow/` holds only `cli/`,
+  and no `SPEC.md` was ever added there (checked at both tags and in history).
+  The only specification a reader has is `package/mpm-shadow/cli/README.md` and the files in its `doc/`.
+  The two `SPEC.md` mentions in the source point at `package/git-policy/cli/SPEC.md`,
+  which is another package and was not read.
+
+## Findings by rank
+
+No high findings.
+Four medium.
+Nine low.
+
+### Medium
+
+#### M-1: the new version-directory prune lists the tool folders after the locks are read, which the README says no concurrent install can hit
+
+Where,
+at the newer tag:
+
+- `package/mpm-shadow/cli/src/toolchain/prune_cargo/the_prune_itself.rs:204` says "the versions installed now are listed before any lock is read",
+  and line 207 does that for the cargo walk (`present_versions`),
+  line 212 then reads the locks (`known_locks`).
+- The same function calls `prune_version_directories` at line 364,
+  after the locks,
+  after the cargo deletions and after `prune_archives`.
+- `prune_cargo/the_version_directories_under_the_toolchain_root.rs:228` lists the tool folders (`tool_directories(&scope.toolchain_root)?`) and line 270 lists each folder's versions (`version_names`),
+  both after the lock snapshot.
+- `README.md:2731` to `2733`:
+  "A version that arrives after the installed versions are listed,
+  which is any concurrent install,
+  is never in the plan at all."
+
+Input and state:
+a worktree B whose lock names `zig` at one version runs `update` and `install` for a newer `zig` after this prune read the locks and before it reaches the walk.
+The new copy is finished (marker and first program),
+no lock in the snapshot names it,
+and the copy is not hidden.
+`the_copy_finished` is true and `fs::remove_dir_all(&path)` (line 297) removes it.
+B's install reported success and its links now dangle until the next install puts the copy back.
+The window runs from the lock read to the walk and includes the `remove_dir_all` of every cargo and archive version this run deletes first,
+so it is as long as those deletions take.
+For the cargo walk the code and the README close the "version that arrives after the listing" window;
+for the four new routes they do not,
+and the README sentence at 2731 to 2733 is now false for them.
+`README.md:2726` to `2730` already concedes the neighbouring case (a lock another command replaces between this run's read and its deletions,
+so the plan can delete a version the newer lock names,
+and "the next `install` puts the version back");
+this finding is narrower than that.
+The concession covers a version that was already on disk when the run listed.
+The sentence at 2731 to 2733,
+and the comment at `the_prune_itself.rs:204` to `206`,
+cover a version that arrives after the listing,
+and listing first is what makes that true for cargo;
+the new walk gives up that guarantee without saying so.
+The new bullet at `README.md:2679` to `2695` says a copy is judged "only once its own finish shows",
+which protects an install still running,
+not one that finished after the snapshot.
+
+Mend:
+list the tool folders and their versions before reading the locks (as line 207 does for cargo) and hand that listing to the walk,
+or say in the README that these routes lack that guarantee.
+Likelihood is low (a lock write and a finished install inside one prune) and the cost is one reinstall,
+so this is medium for a documented guarantee dropped on a deletion path,
+not for the harm.
+
+Read,
+not run.
+
+#### M-2: after a deadline the runner waits for the killed program with no bound, so a hung read can still hang the run, silently
+
+Where:
+`package/mpm-shadow/cli/src/toolchain/runner.rs:768` and `:778`:
+
+```text
+let _ = child.kill();
+...
+let status: ExitStatus = child.wait()?;
+```
+
+State:
+`rustup which ...` or `rustup component list ...` blocked in a call that does not return,
+on a file system that has stalled (the cause the code's own text names:
+"a toolchain folder on a network file system",
+`runner.rs:298`;
+a failing disk or a hung user-space file system are others).
+What I can show from here:
+`child.wait()` has no bound,
+and nothing is printed while it waits,
+because the 2 s notice is never reached (the deadline,
+0.5 s,
+is smaller) and `end_the_program_at_its_deadline` prints nothing itself.
+What I am recalling and did not verify:
+a process in uninterruptible sleep (`D` in `ps`,
+"Waiting in uninterruptible disk sleep" in `proc_pid_stat(5)`,
+both of which I read) does not die on `SIGKILL` until the call it is in returns,
+and a wait that the kernel marks killable (the usual hard NFS wait) does.
+`signal(7)` as installed here does not say either;
+the claim is kernel knowledge,
+not something this read checked.
+So the unbounded `wait()` is certain from the code,
+and whether a real stall reaches it depends on the stall.
+The property the README states at `README.md:802` to `813` and the doc comment at `runner.rs:409` to `410` ("an unattended run cannot hang on the two read-only `rustup` questions") holds for a program that dies on `SIGKILL`.
+The package's text never considers a program that does not (a search of `package/mpm-shadow` for "uninterruptible",
+"killable" and "unkillable" finds nothing).
+I kept this at medium because the bound is the feature's whole point;
+if the stall is only the killable kind it drops to low.
+
+Mend:
+after `kill`,
+poll `try_wait` for a short second bound,
+then give up on reaping,
+return the deadline failure with a clause saying the program could not be ended and is still running,
+and leave the reader threads detached (they already are).
+Ending the program this way costs a zombie or a stuck process that the failure sentence names,
+which is better than a silent wait.
+
+Read,
+not run.
+
+#### M-3: the README still says a shadow started by a shadow always stops, and `mpm`'s shim no longer does
+
+Where:
+`package/mpm-shadow/cli/src/shim.rs:485` stops only when `arrival_stop(&arrival, SHADOWED_NAME)` answers a reason (same tool name,
+eight starts,
+or a marker that names no tool).
+`README.md:3555` to `3556` ("A shadow never starts a shadow of any version as its real tool"),
+`3596` to `3599` ("was started by a shadow:
+it does nothing,
+prints one line and exits with status 2") and `3608` to `3610` ("a shadow that a shadow started stops at once") were not touched by the change;
+none of the README's changed hunks reach those lines,
+and a search of the README for `hop`,
+`egrep` and `fgrep` finds nothing.
+
+State:
+a script of another shadow's tool that runs `mpm` (the marker then holds that tool's name and a count below eight) now runs the `mpm` shim,
+where alpha.29 stopped with exit 2.
+The change is deliberate and bounded (see "Sound" below),
+so the code is not at fault;
+the README states the old contract as current and points the reader to the other package's README for "the full description".
+
+Mend:
+change the three README passages to the new rule (stop on the same name,
+on eight starts,
+or on a marker that names no tool) and say what an installed older shadow does with the new marker (see "What alpha.30 does to someone on alpha.29").
+
+Read,
+not run.
+
+#### M-4: the README calls the one state the lock rule cannot close "the state before anyone ran `--global`", and the record says the README names it
+
+Where:
+`README.md:2640` to `2641`:
+"Anything else is the state before anyone ran `--global`.
+That lock names nothing."
+The record says the opposite of what the README holds.
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md:4842` to `4850` describes a state "this rule cannot close" (a mount point whose file system is away,
+whose folder something wrote into while it was away,
+on an account whose record has never named the lock,
+so the folder holds entries and the table does not name it),
+says "The README names that state and the answer that would close it",
+and says that answer "is a register of mounts".
+I read the README passages on the known locks (`README.md:2583` to `2745` and `2905` to `3040`) and searched it for "register",
+"fstab",
+"wrote into",
+"never read the lock there" and every use of "mount":
+the mount-point states it names are the empty folder (line 2637) and the worktree slots (lines 2934 to 2963),
+and no passage names a non-empty,
+unmounted,
+unrecorded folder.
+
+State:
+that state reaches `the_word_for_a_machine_wide_lock_that_is_not_there` (`worktrees/the_machine_wide_lock_that_is_not_there.rs:262`) with a folder that exists,
+is not in the table,
+has no recorded lock below it and is not empty;
+the function answers `None` (line 413),
+`known_locks` adds nothing,
+and `install`,
+`prune --managers` and `prune --toolchain` remove what only the machine-wide lock named.
+That is the same removal F1 reported,
+now reachable only on an account that has not yet run a writing verb with the lock reachable,
+or one whose record was deleted;
+and the README tells the person it is the harmless state.
+A person who reads the README to decide whether to trust this rule is told the open state does not exist.
+
+Mend:
+add the state and the record's own answer to the README next to line 2640,
+and correct the sentence in the record.
+The mend does not change code,
+and the alternative the record rejects (a register of mounts) stays a choice for the owner.
+
+Read,
+not run.
+
+### Low
+
+#### L-1: a tool whose id is rewritten into its folder name is never judged, and the "nothing to delete" line then says every version is named
+
+Where:
+`the_version_directories_under_the_toolchain_root.rs:257`:
+
+```text
+if copies.is_some_and(|found| return found.ids.iter().any(|id| return id != &name)) {
+```
+
+The comment (lines 247 to 250) and `README.md:2691` to `2693` say the guard is for a folder two different ids share.
+The condition is true for one id as well whenever `install_dir_name` rewrites it (`:`,
+`/`,
+`@` become `-`),
+because the id then differs from the folder name.
+This repository's own lock has such a row on the `archive` route:
+`conda:bubblewrap` (checked in `toolchain.lock.json` at the newer tag;
+the `cargo:monochromatic-*` ids on the same route are this repository's own release archives and `published_here` skips them at line 231).
+When its version moves,
+the old version directory is never removed while any lock names the tool,
+which defeats the aim of issue 6695 for it.
+The only control of the guard (`a_directory_name_two_different_tool_ids_share_is_not_judged`,
+test file line 539) uses two ids and does not pin the single-id case.
+`the_prune_command.rs:119` then prints "nothing to delete under ...:
+every cargo version and every tool version there is named by a known lock",
+which is false for the kept old version.
+
+This errs toward keeping,
+so it loses nothing.
+Mend:
+test `found.ids.len() > 1`,
+add a control for one rewritten id,
+and make the empty-run line say that unjudged copies may remain.
+
+Read,
+not run.
+
+#### L-2: the "finished" shapes are looser than the README and the tests say
+
+Where:
+`the_version_directories_under_the_toolchain_root.rs:131` to `192`,
+`the_copy_finished`.
+
+- A copy with no completion marker is still judged by the Go shape (lines 179 to 190):
+  a `bin` folder holding any executable counts as finished when no lock names the tool.
+  An `archive` or `cargo-git` copy that an earlier release unpacked in place,
+  or that a kill cut short after `tar` wrote an executable,
+  usually has `bin/`;
+  it is then removed,
+  while `README.md:2686` to `2688` says a copy is judged only once its marker and program show,
+  and the test comment at test line 504 to 506 says such a copy "stays".
+  The control (`a_cut_short_archive`,
+  test line 512) is a folder with only `lib/`,
+  so it never meets this shape.
+- An Android copy whose tool no lock names counts as finished once `cmdline-tools/<version>/bin` holds any executable (lines 159 to 162),
+  which is true right after the unzip,
+  before `android sdk install` has run its packages.
+  The source comment at lines 151 to 153 says that moment is the one still running.
+  With a lock naming the tool the declared programs are required (lines 164 to 168),
+  so this is only the no-lock state.
+  The test helper's own doc (test lines 119 to 127) says a finished copy "has to hold the programs the packages put there",
+  and the code does not require it.
+
+State that shows it:
+only a version no known lock names,
+so the removal is of a copy nothing asks for;
+the harm is a copy an unknown install is still writing.
+Mend:
+require the marker for any copy that has a `bin` folder and a `cmdline-tools` folder only on the route shapes that write no marker,
+or say in the README which shapes are judged without one.
+
+Read,
+not run.
+
+#### L-3: a failed listing of the toolchain root after earlier deletions names neither what was already removed nor the pass that failed
+
+Where:
+`the_version_directories_under_the_toolchain_root.rs:228` propagates `tool_directories(...)?` without `after_removing`,
+and the error text built at `the_prune_itself.rs:120` to `123` says "cannot list <root> for the hidden installs it holds".
+`prune_toolchain` has already removed cargo and archive versions by then (lines 332 to 363),
+and `run_prune_command` prints an `Err` as `mpm-shadow: <message>` and nothing else (`the_prune_command.rs:131` to `134`),
+so the removed paths reach a person only through `after_removing`.
+The sibling pass at `the_hidden_installs_it_names.rs:257` wraps its other errors with `after_removing`;
+this call,
+and its own call at line 255,
+do not.
+A root that can be searched but not listed (the cargo walk needs only search permission on it) gives a failure that says nothing was said about the earlier removals and names "hidden installs" as the cause.
+The failure messages that do go through `after_removing` end "nothing was deleted" or "already removed: <paths>",
+so a person reading this one has no way to tell which of the two is true.
+Mend:
+wrap the call in `after_removing(error, removed)` and make the message name the folder and the pass.
+
+Read,
+not run.
+
+#### L-4: a lock row whose route this build does not know is read as naming nothing, in a deletion command
+
+Where:
+`prune_cargo/what_the_known_locks_name.rs:258` to `267` (`Route::parse` fails,
+then `continue`).
+The comment says such a route "installs no version directory at this place",
+which a build cannot know about a route a newer release added.
+Mixed releases do meet in one toolchain root (the README has an older-lock warning for that reason).
+If a later route uses the same `<root>/<id>/<version>` layout and writes a marker,
+an alpha.30 prune in another worktree removes its versions.
+Today there is no such route,
+so this is a forward-compatibility gap.
+Mend:
+keep the folder an unknown-route row names (add its id with no versions and let the walk skip a folder that has a known-unjudgeable id),
+or refuse as the cargo reader does for a row with no version.
+
+Read,
+not run.
+
+#### L-5: the deadline sentence says "a measurement on this machine" on every machine
+
+Where:
+`install_support.rs:218` to `224` (`the_deadline_failure`),
+also the README block at `README.md:807`.
+The measurement was taken on the writer's machine.
+A person who sees "about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine" reads it as a fact about their own machine,
+which is the opposite of what the sentence needs to teach (their machine may be slower).
+Mend:
+say "in a measurement on the machine this tool was built on" or name the record.
+
+Read,
+not run.
+
+#### L-6: a mount that the table names is checked before the record of read locks, so a mounted ancestor can hide a removed folder
+
+Where:
+`worktrees/the_machine_wide_lock_that_is_not_there.rs:324` to `329` returns "names nothing" when the deepest existing folder is a mount point,
+before the record is consulted (lines 346 to 393).
+The deepest existing folder is the first ancestor of the lock path that exists,
+not the lock's own folder.
+State:
+`~/.config` is its own mount (a state the reader did not find on the machine it read from),
+`~/.config/monochromatic-dev` is missing,
+and the record names the lock below it.
+The folder `~/.config` is in the mount table,
+so the rule answers "a file system is mounted there now and holds no lock" and the machine-wide lock's installs are removed,
+although the record knows a lock was read below that folder.
+The README order (`README.md:2629` to `2640`) matches the code,
+so this is a design edge,
+not a divergence.
+The control `a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away` (`the_machine_wide_lock_that_is_not_there_tests.rs:194` to `230`) pins "the table names the folder,
+so no keep" with the table naming the lock's own folder;
+the case where the table names a folder above it is not covered by a control.
+Mend:
+consult the record first when the mounted folder is above the lock's own folder;
+the cost is a keep that a person ends by deleting one record line,
+which the line already tells them how to do.
+
+Read,
+not run.
+
+#### L-7: the busy-start budget is a sum of requested pauses, and the message reports that sum as the wait
+
+Where:
+`start_retry.rs:408` and `:415` (`self.tally.paused + self.next_pause > self.terms.budget`,
+`self.tally.paused += taken`),
+reported by `retry_line` (line 616) as "it started after N ms of waiting" and by `tried_again_note` as "over N ms of waiting".
+`std::thread::sleep` only promises at least the requested time,
+and each try also costs a fork and an exec,
+so the real wait can be longer than the stated 20 ms on a loaded host.
+The integration test asserts `waited <= BUSY_FILE_RETRY_BUDGET` on the figure the message itself states (`tests/launcher.rs`,
+`a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_it_tried`),
+so it cannot see an overshoot,
+and `elapsed >= waited` can only fail if the tool waited less than it asked.
+The loop itself cannot spin:
+at most five tries and four pauses (1,
+2,
+4 and 8 ms),
+and the two causes keep separate tallies,
+so alternating refusals cannot reset each other's budget.
+Mend:
+either measure elapsed time with `Instant` and report that,
+or word the README and the message as "pauses of at most N ms in total".
+
+Read,
+not run.
+
+#### L-8: two bounds have no measurement or owner decision beside them
+
+- `MAX_ARRIVAL_HOPS = 8` (`shadow_identity/arrival_marker.rs:49`).
+  The comment gives the reason for a count,
+  not for eight;
+  the number matches the launcher's separate "at most eight hops" and no record of the shadow chain's longest honest length was found (searched `package/search-shadow`,
+  `doc/` and this package).
+- `THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1 ms` (`runner.rs:675`).
+  The comment says shorter buys nothing and longer delays only that state;
+  it has no figure.
+  With no deadline the loop at `runner.rs:635` to `643` polls `try_wait` every millisecond for as long as a program that closed both pipes keeps running,
+  which the older blocking wait did not do.
+The repository's rule for shipped limits is a measurement or an owner decision beside the value;
+  both are cheap to add.
+
+Read,
+not run.
+
+#### L-9: documentation that the change left behind
+
+- `README.md:869` to `871`,
+  the verb list,
+  still says `prune --toolchain` "deletes the cargo tool versions no known lock names and the superseded versions of this repository's release archives".
+  It now also deletes the version directories of the `archive`,
+  `cargo-git`,
+  `go-install` and `android-sdk` routes (`--help` says so,
+  `cli.rs:94`;
+  the "Cleanup" section says so at `README.md:2679`).
+  The first place a person reads under-states the deletion.
+- `README.md:309` to `313` says an ended parts question on a `rustup-toolchain` row makes the row drift with "its components and targets could not be read" (code:
+  `status_cmd.rs:166` to `172`,
+  the report is printed),
+  while `README.md:811` says `list` "prints no report and exits 1" for the same two questions.
+  Both are true,
+  for different questions (the second question of a rust row,
+  and the first question of any row),
+  and the README joins them as one.
+- The record `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` still says at line 4729 "First shipped:
+  none yet" for the alpha.29 read,
+  although this release ships those fixes.
+
+Read,
+not run.
+
+## What the alpha.29 read found, and whether this release answers it
+
+The record's own list is at `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+"The alpha.29 read".
+
+- F1 (Medium,
+  a lock behind a folder that cannot be reached):
+  answered.
+  The new rule (`worktrees/the_machine_wide_lock_that_is_not_there.rs`) and the record of read locks cover a dangling link,
+  a folder that cannot be listed,
+  a file where a folder belongs,
+  a recorded lock,
+  an unreadable record and an empty folder inside the tool's own config area.
+  Every state I traced ends in "keep" except the mounted ancestor of L-6 and the residual state of M-4,
+  which the record says the README names and the README does not.
+  `known_locks` consults it only when `symlink_metadata` of the lock fails (`worktrees.rs:581`),
+  and `prune --toolchain` refuses before any deletion (`the_prune_itself.rs:235` to `237`).
+- F2 (Medium,
+  the host tuple unreadable):
+  answered.
+  `plan_the_retirement` keeps every rustup entry before any manager is asked (`the_plan.rs`,
+  `the_entry_no_comparison_can_decide`),
+  and the one place that runs `rustup toolchain uninstall` (`the_removal.rs:138`) is reached only through that plan.
+  The notice is printed before any removal line in `install`,
+  `list` and `prune --managers`.
+- F9 (Medium,
+  a misleading record):
+  answered in the record alone,
+  as the record says;
+  the corrected paragraph is at the record's lines 4914 to 4932.
+- F3,
+  F4,
+  F5,
+  F7:
+  answered in code (`worktrees.rs`,
+  `the_remedy_for_a_lock_that_cannot_be_read`,
+  `the_missing_lock_refusal` at `the_prune_itself.rs:248`,
+  `old_copy_places.rs`).
+- F6 and F10:
+  left open and named open in `README.md:3166` and `3184`;
+  nothing in this release touches them.
+- F8 (guards whose controls pass with the guard removed):
+  not checkable by running,
+  and only partly by reading.
+  The unit controls of the machine-wide lock rule (`the_machine_wide_lock_that_is_not_there_tests.rs`) assert on the rule's answer,
+  a refusal word or none,
+  which is what that rule decides;
+  none of them asserts that an install stands.
+  The record says the removal-level assertions are in `manager_installs_tests.rs`,
+  which I did not read.
+  For the new prune walk I read the unit controls and the end-to-end test in `tests/toolchain.rs`:
+  they assert that the directories stand or go,
+  and the shared-name control fails if its guard is removed (the unnamed third version would be removed).
+
+## What alpha.30 does to someone on alpha.29
+
+- No file format changed that alpha.29 reads.
+  The one new file,
+  `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
+  is read only by alpha.30.
+  The first alpha.30 run on a machine has no record,
+  so the F1 rule's record-based states are open until a writing verb has read the machine-wide lock once.
+  The README does not say so:
+  it calls everything the four facts do not catch "the state before anyone ran `--global`" (M-4).
+- Version directories written by alpha.29 on the four routes have their completion marker or `bin` folder,
+  so alpha.30's `prune --toolchain` will judge them (see M-1,
+  L-1,
+  L-2).
+  This is the largest change in what a command a person already runs will remove,
+  and `prune --toolchain` is run by hand only (no caller outside this package was found:
+  a search of the repository outside `package/mpm-shadow` and `doc/` finds none).
+  The repository-scope root is shared by every checkout on the account,
+  and the known locks are only this repository's worktrees and the machine-wide lock,
+  so a second repository's tools are removed unless its lock is passed with `--lock`.
+  The README says so for cargo versions (`README.md:2725`);
+  the new bullet does not repeat it.
+- The arrival marker now ends with two keyed fields (` hop=N tool=NAME`).
+  An older shadow's `parse_arrival` takes everything after the birth as the starter's identity text,
+  so it still parses and still stops when the marker is meant for it;
+  the cost is a starter that reads "monochromatic-... 0.2.7-alpha.30 hop=1 tool=egrep" in its one-line message.
+  I read alpha.29's `parse_arrival` at the older tag to confirm this.
+  The other direction:
+  a marker without the fields (an older starter) is read by alpha.30 as `NoToolName` and stops,
+  as alpha.29 did.
+  So a chain where an older shadow starts a newer one keeps stopping,
+  and `egrep` through a shadow only passes when every shadow in the chain is alpha.30 or newer.
+  Only `mpm-shadow`'s copy was read;
+  the other three crates' copies are outside `package/mpm-shadow`.
+- A `rustup-components` row was read from a directory no install makes in alpha.29,
+  so `list` showed drift every time;
+  alpha.30 reads rustup.
+  No state moves.
+
+## Which of the ten changes I judge sound
+
+- `44357ebd70`,
+  the release commit:
+  sound,
+  a version string in two files.
+- `2222a88b53`,
+  test-only names narrowed:
+  sound.
+  The diff is seven names and ten re-export lines,
+  each `pub(crate)` to `pub(in crate::toolchain)`,
+  and the compiler decides it.
+  (The branch name says five;
+  the merge message says seven names.
+  Not worth a finding.)
+- `70d52f333a`,
+  plan insert modules moved:
+  sound.
+  The diff is the two module declarations,
+  two `use` paths (`self::` and `super::super::`) and a file move;
+  no behaviour line moved.
+- `f9c9ad9609`,
+  the copies check:
+  sound.
+  `files_under` walks the whole folder,
+  compares the file sets both ways and compares bytes of every common file and of the three listed files,
+  and every read failure panics instead of passing.
+- `f8b344947e`,
+  the busy-start retry:
+  sound,
+  apart from L-7 and L-8.
+  The loop is bounded by tries and by its own budget per cause,
+  the two causes keep separate tallies,
+  `exec` in a launcher is retried only for the busy cause,
+  and the launcher says nothing on success because it cannot.
+- `0ca3635369`,
+  `list` reads a rustup-components row:
+  sound,
+  apart from L-9.
+  The row is read only through `RUSTUP_AUTO_INSTALL=0` questions,
+  a failed listing with a failed or silent toolchain list becomes an error and not "absent",
+  and `install` adds only a part the listing misses.
+- `5939438fd6`,
+  a lock behind an unreachable folder and an unreadable answer remove nothing:
+  sound in code,
+  apart from L-6;
+  the README leaves out the open state (M-4).
+  I traced each state to a keep or a refusal and traced the one removal of a rustup toolchain.
+- `7bf0ed6b5b`,
+  the deadline:
+  sound for a program that dies on `SIGKILL`.
+  I traced every caller of the two questions (`the_toolchains_bin_dir`,
+  `find_bin_of`,
+  `observe_*`,
+  `the_parts_a_rust_toolchain_lacks`,
+  `status_cmd`,
+  the exposure pass,
+  postinstall links and commands,
+  managed losers,
+  old copies):
+  an ended question is a failure or a keep in each,
+  never "absent",
+  never "add",
+  never "remove".
+  Not sound as a bound until M-2 is mended.
+- `7c85f16143`,
+  `egrep` and `fgrep` and the marker:
+  sound in code (tests cover the name,
+  the count and the old marker);
+  the mpm-shadow README is stale (M-3).
+- `102558c2b3`,
+  `prune --toolchain` on every route:
+  the guards are right where I traced them and the change is not sound as released.
+  Right:
+  symlinked tool folders are skipped (`DirEntry::file_type` does not follow links),
+  symlinked version folders are skipped,
+  a folder with a `current` link is left to the archive rule,
+  dot names and the five reserved names are skipped,
+  a version any known lock names stays,
+  a lock that cannot be read or is missing refuses before any deletion,
+  and the removal uses `remove_dir_all` on a path built from a plain name.
+  Not right:
+  M-1 (listing order),
+  and L-1 to L-3.
+
+## Considered and left out
+
+- The non-UTF-8 lock path is dropped from the record file without a line (`the_locks_this_tool_has_read.rs:305`).
+  It needs a home folder with non-UTF-8 bytes;
+  I would not fix it this round.
+- `managed_losers.rs` `plan_root` asks the deadline question once per root even when a root has no copies,
+  and `precondition_reason` asks it again,
+  so a failure can print the same reason twice.
+  Only a `rustup-toolchain` row can reach it and no such row has older copies here.
+- `<root>/bin` is the `bin` manager's folder and also the `bin` CLI's own tool folder (its row is on the `archive` route in this repository's lock) and is not among the five reserved names.
+  The walk treats it as the tool `bin`,
+  so only its version folders are judged,
+  and a version a lock names stays.
+  I found no way for it to remove a program the `bin` CLI placed there,
+  but the folder is doing two jobs.
+- `rustup toolchain list` and `rustup show` carry no deadline.
+  The owner's decision named two questions,
+  and the README says so.
+- `update/the_update_itself.rs:243` reads an ended question as "not installed" (`observe_tool(...).unwrap_or_default().is_none()`) to decide whether a failed lookup is retried after a sync.
+  It is reachable only for `mpm-pnpm` and `mpm-uvx` rows,
+  whose observation never asks `rustup`,
+  and the sync it starts refuses with the question's own sentence,
+  so I left it out.
+- The measurement behind 0.5 s:
+  I recomputed the ratios the README quotes (0.5 s over 34.559 ms is 14.5,
+  2 s over it is 57.9,
+  2 s over 21.081 ms is 94.9) and they agree;
+  I did not re-measure.
+
+## Not verified, and why
+
+- No code was compiled and no test was run (instruction),
+  so every claim that a control "fails with the guard removed" is the record's,
+  not mine.
+  Where I judged a control,
+  I did it by reading what the assertion would see with the guard gone.
+- No release binary of alpha.29 or alpha.30 was run,
+  so no state was reproduced.
+  Each finding names the input and the lines and was not run;
+  M-2 depends on kernel behaviour for a process in uninterruptible sleep that I did not provoke.
+- The other three shadow crates' copies of the arrival rule and the four-crate copies check were not read;
+  only this package's copy and the test that compares them.
+- `package/git-policy/cli/SPEC.md` (named by two comments) was not read.
+- The record's measurements (the 1,200 answers,
+  the 1 to 3 ms fork window,
+  the 144-entry fixture account) were not re-taken.
+- The doc files `the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`,
+  `the-reach-of-a-name-only-a-test-under-toolchain-reads.md` and the rustup answers text file were read only as far as the README and the code quote them.
+- These test files were not read,
+  or read by name only:
+  `the_two_questions_end_at_their_deadline_tests.rs`,
+  `a_rustup_components_row_is_read_from_the_toolchain_its_channel_names_tests.rs`,
+  `start_retry_tests.rs`,
+  `start_failure_tests.rs`,
+  `observe_tests.rs`,
+  `prune_cargo_tests.rs`,
+  `manager_installs_tests.rs`,
+  `worktrees/the_locks_this_tool_has_read_tests.rs`,
+  `worktrees/the_mounts_this_process_sees_tests.rs`,
+  `tests/a_start_that_fails_and_the_nesting_bound.rs` and `tests/the_retry_of_a_refused_start.rs` (test names and a few assertions only).
+  So I did not check,
+  control by control,
+  that each assertion fails for the reason it claims,
+  beyond the controls named in the findings.
+- The README was read for the passages each change touches (the plan questions,
+  the verb list,
+  Cleanup,
+  the known locks,
+  the shadow rules,
+  the busy-start passage),
+  not end to end.
+
+Finished at 2026-11-30T18:30:50-05:00 (`date --iso-8601=seconds`),
+second pass of the older tag `9b72bcc12e67a23ae7042b6feba9fb68a61442f6` against the newer tag `44357ebd702adaf33083059d6b383c53297b3b63`.

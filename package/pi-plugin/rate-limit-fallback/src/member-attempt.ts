@@ -18,16 +18,22 @@ import {
 } from './member-admission.ts';
 import {
   capacityOf,
+  noteFailedRequest,
   noteRateLimit,
   noteSizeRefusal,
-  noteUnreachable,
   occupySeat,
   readAtRefusal,
 } from './member-capacity.ts';
 import type { Member, } from './model-pools.ts';
-import type { PoolObservations, } from './pool-observations.ts';
+import {
+  noteAdmission,
+  type PoolObservations,
+} from './pool-observations.ts';
 import { policyStopMessage, } from './policy-stop-message.ts';
-import { NO_TRANSPORT_CODE, } from './provider-wire-text.ts';
+import {
+  NO_SERVER_ERROR_STATUS,
+  NO_TRANSPORT_CODE,
+} from './provider-wire-text.ts';
 import {
   hasOpenAiPolicyOpening,
   headerReset,
@@ -35,7 +41,7 @@ import {
   isSizeRefusal,
   refusalReset,
   type ResponseEvidence,
-  UNREACHABLE_MEMBER_HOLD_MS,
+  FAILED_REQUEST_HOLD_MS,
 } from './rate-limit-evidence.ts';
 import {
   PoolDispatchError,
@@ -166,17 +172,14 @@ export async function* attemptOf({
     memberWindow: physical.contextWindow,
     requestTokens,
   },);
-  if (admission.deferMember) {
-    deferred.push(member,);
+  if (!noteAdmission({
+    admission,
+    observations,
+    deferred,
+    member,
+    label,
+  },))
     return false;
-  }
-  if (admission.stop !== '') {
-    observations.admissionStops
-      .push(admission.stop,);
-    if (!admission.tooLarge)
-      observations.everyStopTooLarge = false;
-    return false;
-  }
   rl.debug(`${poolId}: dispatching to ${label}`,);
   /**
    Caller options stripped of credentials and scoped to the physical model.
@@ -335,6 +338,18 @@ export async function* attemptOf({
             capacity.retryAt,
             evidence.resetAt,
           );
+        else if (refusal.serverError !== NO_SERVER_ERROR_STATUS) {
+          // The member's own serving failed and it named no time to come back, so the pool holds it
+          // for a while of its own: otherwise the very next request hands it the attempt again, which
+          // on 2026-11-30 is what ended three rounds on one member's 500.
+          noteFailedRequest({
+            capacity,
+            now: movedAt,
+          },);
+          rl.warn(`${poolId}: ${label} answered HTTP ${String(refusal.serverError,)} before any output; holding it ${FAILED_REQUEST_HOLD_MS} ms and trying the next member`,);
+          observations.lastRefusal = event;
+          return false;
+        }
         rl.debug(`${poolId}: ${label} refused with a transient provider status before output; trying the next member`,);
         observations.lastRefusal = event;
         return false;
@@ -393,11 +408,11 @@ export async function* attemptOf({
           === 0))
         {
         signal?.throwIfAborted();
-        noteUnreachable({
+        noteFailedRequest({
           capacity,
           now: Date.now(),
         },);
-        rl.warn(`${poolId}: ${label} could not be reached before any output (${refusal.unreachableCode}); holding it ${UNREACHABLE_MEMBER_HOLD_MS} ms and trying the next member`,);
+        rl.warn(`${poolId}: ${label} could not be reached before any output (${refusal.unreachableCode}); holding it ${FAILED_REQUEST_HOLD_MS} ms and trying the next member`,);
         observations.lastRefusal = event;
         return false;
       }

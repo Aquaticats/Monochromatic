@@ -1,6 +1,7 @@
 //! What:
 //!  The act's own caller:
-//!  the unit a two-force removal spares,
+//!  the never-end set a two-force removal spares,
+//!  the blind reads a scan could not make,
 //!  the requester it records,
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
@@ -9,24 +10,17 @@
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
-//!  and round 7 built the child that takes the act out of the command's session;
-//!  none of them had a caller outside its own tests
-//!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
-//!  the rounds of 2, 3, 4 and 7).
-//!  This file is that caller:
-//!  the removal's order asks it once,
-//!  before the first unmount request, holder scan or destroy,
-//!  with the plan the order wrote and the holders one fresh scan saw.
 //!  It ends nothing the table does not end,
 //!  it refuses whole rather than ending part of a request,
-//!  and a holder the command's own protected set names is ended only by the detached child,
+//!  and a holder the command's own session or an ancestor names is ended only
+//!  by the detached child,
 //!  because a command cannot end the session it prints into.
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const where = makeTheAct({ slot, dataset, commonDir, datasetGuid, planPath, holders, reread });
+//! const where = makeTheAct({ slot, dataset, commonDir, datasetGuid, holders, blind, reread, rest, recordsRoot, namespaces });
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -43,31 +37,44 @@ use crate::worktree_clone_forced_removal::caller_property::{
 };
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
-    AHolderTheActWeighed,
-    TheActTheArmMakes,
-    end_here,
-    weigh_the_holders,
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
+use crate::worktree_clone_forced_removal::the_childs_act::detach_the_act;
+use crate::worktree_clone_forced_removal::the_never_end_set::{
+    SparedBy,
+    TheNeverEndSet,
 };
+use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
 };
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::the_weighing_the_act_makes;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
+};
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
 /// What:
 ///  Make the act once:
+///  refuse a blind read,
 ///  name the requester,
-///  read the unit it spares,
-///  weigh every holder the scan named,
+///  read the set it spares,
+///  weigh every task of every holder namespace,
 ///  and end the ones the table ends,
 ///  here or in a child of the command's own session.
 /// Why:
-///  The order asks once before its first act,
-///  so a refusal here changes nothing,
-///  and a detach is the only answer that lets a command go on to end
-///  a process it could not end itself.
+///  This is the act a person's two-force removal makes:
+///  it reads the unit the command's own line names and refuses a manager's child whose line names none,
+///  weighs every holder a fresh scan named,
+///  and ends the ones the table ends by ending their blockers,
+///  here or in a child of the command's own session.
+///  It runs after the entry's unmount and plan,
+///  so a refusal here has already changed the slot,
+///  and a holder that holds the clone through its working directory in the command's own namespace is
+///  named by no read of this file:
+///  an unmount such a holder refuses stops the removal before this act is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,10 +107,35 @@ fn make_the_act_of_one_requester<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    let nonce: RequestNonce = RequestNonce::fresh().map_err(|refusal| {
+    // What: one namespace the scan meant to read and could not, in the scan's own words.
+    // Why:  a namespace whose mounts are unknown is a state force has nothing to pass: the act does not know what
+    //  stands, so it refuses before any signal rather than ending what it happened to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request.blind.length > 0) throw { said: `... ${request.blind[0]} ...` };
+    // ```
+    if let Some(blind) = request.blind.first() {
+        return Err(AHolderItCannotEnd {
+            said: format!(
+                "two forces were given, and the scan that names the holders of {} could not read every namespace it meant to ({blind}), so the act does not know what stands: nothing was ended and nothing else was changed",
+                request.slot
+            ),
+        });
+    }
+    // What: the request this act answers, which is the plan's own unmount nonce and not one the act makes.
+    // Why:  the next command matches the act's answer against the plan's nonce,
+    //  so a fresh one here answered no plan and the line a person is owed never printed
+    //  (the alpha.58 read's finding 5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nonce = RequestNonce.parse(request.trace.nonce);
+    // ```
+    let nonce: RequestNonce = RequestNonce::parse(request.trace.nonce).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the forced removal cannot name its own request, so nothing was ended: {}",
+                "the plan's own request could not be named for the act, so nothing was ended: {}",
                 refusal.message()
             ),
         };
@@ -130,13 +162,46 @@ where
             ),
         };
     })?;
-    let weighed: Vec<AHolderTheActWeighed<'_>> = weigh_the_holders(request, &read, &chain)?;
-    if !request.detached && weighed.iter().any(|holder| return holder.protected) {
-        return crate::worktree_clone_forced_removal::the_childs_act::detach_the_act(
-            request, &weighed, &read, &chain, &requester,
-        );
+    // What: the command's own record, which is the set's first half.
+    // Why:  the caller is compared by number and start time, and the walk's own record of it is the one the property
+    //  proved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const caller = read(mine);
+    // ```
+    let caller = match read(mine) {
+        ReadOutcome::Found(record) if !record.has_exited() => record,
+        _other => {
+            return Err(AHolderItCannotEnd {
+                said: format!(
+                    "the record of the process that asked for the removal of {} could not be read, so the processes a removal never ends could not be proved: nothing was ended",
+                    request.slot
+                ),
+            });
+        }
+    };
+    let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
+    let weighed: Vec<AHolderTheActWeighed> =
+        the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
+    // What: the two states one holder asks the detach for, and the only route either of them is ended by.
+    // Why:  a command cannot end the session it prints into, and it cannot end a task of the group it runs in
+    //  without ending the job that asked; the child the fifth answer describes is beneath neither, and the sixth
+    //  decision hands the child the tasks of the unit that asked while it keeps the manager, the first process and
+    //  every group above the unit refused. Without this the child's own half of that rule would answer no command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = weighed.some((h) => h.protected || h.spared === 'requester-unit');
+    // if (!request.detached && asked) return detachTheAct(request, weighed, read, chain, requester);
+    // ```
+    let asks_the_child: bool = weighed.iter().any(|holder| {
+        return holder.protected || holder.spared == Some(SparedBy::RequesterUnit);
+    });
+    if !request.detached && asks_the_child {
+        return detach_the_act(request, &weighed, &read, &chain, &requester);
     }
-    return end_here(request, &weighed, &requester, unit.is_some());
+    return end_here(request, &weighed, &requester, request.detached);
 }
 
 /// Controls stay out of the release executable.

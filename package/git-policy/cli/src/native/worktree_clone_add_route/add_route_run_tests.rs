@@ -5,6 +5,7 @@
 //!  in the plan stop's own sentence,
 //!  and a checkout whose source the fill's own restore would refuse makes the
 //!  runner decline before the claim,
+//!  with the one line that names the check and the paths it found,
 //!  so the add reaches the ladder with nothing of the route's own written,
 //!  and it reaches the ladder with the person's own lock words too,
 //!  which a rule of the route that is not serving it would otherwise refuse.
@@ -35,6 +36,10 @@ use crate::testing::the_destruction_plan_a_control_plants::{
 };
 use crate::transaction_git::GitContext;
 use crate::worktree_clone_add_route::add_preflight::Preflight;
+use crate::worktree_clone_add_route::add_route_decline::{
+    Answered,
+    Decline,
+};
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
 use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_add_route::add_zfs::OpenedDevice;
@@ -385,7 +390,7 @@ fn an_untracked_repository_makes_the_runner_decline_before_the_claim() {
     .iter()
     .map(OsString::from)
     .collect();
-    let answer: Result<Option<Vec<String>>, StepRefusal> = run_the_route(
+    let answer: Result<Answered<Vec<String>>, StepRefusal> = run_the_route(
         &route,
         &plan,
         &context,
@@ -393,16 +398,23 @@ fn an_untracked_repository_makes_the_runner_decline_before_the_claim() {
         arguments.as_slice(),
         &[],
     );
-    match answer {
-        Ok(None) => {}
-        Ok(Some(lines)) => panic!(
+    // What: the decline the runner answers, or a panic naming the add it served or the refusal it printed, ...
+    let decline: Decline = match answer {
+        Ok(Answered::Declined(decline)) => decline,
+        Ok(Answered::Served(lines)) => panic!(
             "the route served an add from a source its own restore cannot prove and printed {lines:?}"
         ),
         Err(refusal) => panic!(
             "the route fails the add instead of leaving it to the ladder: {}",
             refusal.message
         ),
-    }
+    };
+    // What: the one line a person reads for this decline, ...
+    let line: String = decline.line();
+    assert!(
+        line.contains("nested/ holds a Git repository of its own"),
+        "the decline names the path the check found: {line}"
+    );
     assert!(
         !home_folder(route.common_dir.as_path()).exists(),
         "the claim, and the record written after it, stay unwritten"
@@ -431,7 +443,7 @@ fn an_untracked_repository_makes_the_runner_decline_before_the_claim() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(runTheRoute(nestedRepositoryCheckout, addPlan, ['worktree','add','--lock',slot,'main'])).toBeNull();
+/// expect(runTheRoute(nestedRepositoryCheckout, addPlan, ['worktree','add','--lock',slot,'main']).kind).toBe('declined');
 /// ```
 #[test]
 fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
@@ -470,7 +482,7 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
     .iter()
     .map(OsString::from)
     .collect();
-    let answer: Result<Option<Vec<String>>, StepRefusal> = run_the_route(
+    let answer: Result<Answered<Vec<String>>, StepRefusal> = run_the_route(
         &route,
         &plan,
         &context,
@@ -478,16 +490,23 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
         arguments.as_slice(),
         &[],
     );
-    match answer {
-        Ok(None) => {}
-        Ok(Some(lines)) => panic!(
+    // What: the decline the runner answers, or a panic naming the add it served or the refusal it printed, ...
+    let decline: Decline = match answer {
+        Ok(Answered::Declined(decline)) => decline,
+        Ok(Answered::Served(lines)) => panic!(
             "the route served an add from a source its own restore cannot prove and printed {lines:?}"
         ),
         Err(refusal) => panic!(
             "the route fails an add given `--lock` from a source it declines, so the ladder never makes the worktree Git's `--lock` asks for: {}",
             refusal.message
         ),
-    }
+    };
+    // What: the one line a person reads for this decline, ...
+    let line: String = decline.line();
+    assert!(
+        line.contains("nested/ holds a Git repository of its own"),
+        "the decline names the path the check found: {line}"
+    );
     assert!(
         !home_folder(route.common_dir.as_path()).exists(),
         "the claim, and the record written after it, stay unwritten"

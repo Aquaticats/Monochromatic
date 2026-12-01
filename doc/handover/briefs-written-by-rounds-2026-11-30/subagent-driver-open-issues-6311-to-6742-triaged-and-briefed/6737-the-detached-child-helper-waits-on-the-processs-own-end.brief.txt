@@ -1,0 +1,107 @@
+NAME: subagent-driver-the-detached-child-helper-waits-on-the-processs-own-end
+KIND: test
+ISSUES: 6737
+TITLE: The helper that ends a detached child waits for that process's own end, and its message names the state it saw.
+  CPU: 400
+MEMORY: 12G
+QUOTE: package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts :: Every look the driver makes at a process folder answers for a process that ended and was not yet reaped exactly as it answers for one that runs, so a wait built out of those looks is a wait on whoever reaps that process, and a test that owns the process has an event to wait for instead.
+QUOTE: package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts :: Reads the state a process is in, as `/proc/<pid>/stat` writes it, or nothing when the process folder no longer holds it.
+QUOTE: package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts :: The bound is not the subject of any test here: it is what turns a shell that never ends into a failed test rather than a held suite.
+REPORT: what the old wait read and the message it gave, what the new wait reads and the message it gives for each state, the control red and then green, the bound and its recorded reason, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` starts and supervises Pi runs.
+A run that ends its turn while work it started still runs is kept open until that work ends
+(`src/work-the-run-left-running.ts`), so the package's own suite has to make work that outlives a turn:
+`startAProcessThatLeavesTheRun` in `src/work-the-run-left-running.unit.test.ts`
+starts a `sleep` from a shell that then exits,
+so the work is reparented and no chain of parents reaches the test,
+which is the shape an agent leaves behind with a background job.
+The helper returns a `stop()` that ends that work, and the test calls it through `await using`.
+
+The issue reports how `stop()` decides the work is over:
+
+> `startAProcessThatLeavesTheRun.stop()` ends its `sleep` by the process number its shell got, then waits, bounded at 20 s, for that number to leave the process folder, so the failure it reports is about the number and not about the process.
+
+The code is at `src/work-the-run-left-running.unit.test.ts:541-559`:
+it kills the number,
+then loops on `cgroupShownByMachine({ pid })` until the control group reads empty,
+and throws `` `${String(pid,)} is still there after the test ended it` `` when
+`HANDOVER_WAIT_MILLISECONDS` (20,000 ms, `:295`) is spent.
+Its defect is one the same file already writes down for its other wait
+(`:631-634`):
+
+> Every look the driver makes at a process folder answers for a process that ended and was not yet reaped exactly as it answers for one that runs, so a wait built out of those looks is a wait on whoever reaps that process, and a test that owns the process has an event to wait for instead.
+
+The detached `sleep` is not the test's child,
+so there is no `exit` event to wait for;
+the process's own state is the evidence the issue names
+("wait on the process's own end as `/proc/<pid>/stat` writes it (`Z` or `X`) and assert that"),
+and the same file already reads it:
+`statShownByMachine` (`:674` onward) returns the state letter, or nothing when the entry has gone.
+
+## Your task
+
+One thing: the helper's wait answers for the process, not for the number, and its failure message names the state it saw.
+
+1. The wait in `stop()` reads the process's own state:
+   `/proc/<pid>/stat`'s state letter after the command word,
+   which `statShownByMachine` already parses,
+   and treats `Z` and `X` as ended,
+   and an entry that is gone (`ENOENT` or `ESRCH`, which the module reads as ended)
+   as ended too.
+   The kill stays where it is and stays the only signal the helper sends.
+2. The message names what was seen when the bound is spent:
+   the number, the state letter it read, and what the bound and its figure are,
+   so a reader can tell a process that did not die from one that died and was not reaped.
+   The figure keeps the reason the file already gives it (`:633-634`);
+   if you change the figure, record the measurement that changed it beside it.
+3. The wait is the helper's own, not a second copy of it:
+   the file's `endWithinTheHandoverWait` waits on an event for a process the test owns,
+   which this child is not,
+   so say in your report whether the two waits can be one function with the two evidences,
+   and why you did or did not join them.
+4. Nothing else in the file's fixtures changes:
+   the reparenting the helper arranges, the folder it reports, and the `stop()` the
+   `await using` calls are the same, and the tests that use it keep their names.
+
+## What the work has to meet
+
+The control is shown red first,
+over process-folder reads the test stands in for
+(the package's own seam is `READS_OF_A_PROCESS_FOLDER` in `src/reads-of-a-process-folder.ts`,
+and the file's fixtures already read a real folder beside it):
+
+- a number whose control group reads empty while its state says the process runs,
+  which the old wait calls ended and the new one calls still running;
+- a number whose control group still reads non-empty while its state is `Z`,
+  which is the state the suite met and the one the new wait calls ended;
+- a number whose entry is gone, which both call ended;
+- the real detached `sleep`, which the helper still starts, ends and waits for.
+
+The first two controls are what shows the answer changed from the number to the process.
+Each one's failing and passing output goes in the report.
+
+Then, once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:test:unit -- src/work-the-run-left-running.unit.test.ts`
+  run at least twice, because the file holds real processes and a single green says less than two;
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`.
+  That task is red on `main` for findings that are not this task's (issue 6726),
+  so run it and say whether your files add a finding,
+  and mend the ones in the lines you write.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change.
+
+## What your report must say
+
+The old wait and its message, quoted from the code as it stands;
+the new wait, what it reads, and the message for each state;
+each of the controls red and then green, with both outputs;
+the bound and the reason recorded beside it;
+whether the two waits can be one function, and what you decided;
+the suite's two runs, with what each printed;
+and what you did not verify, and why.

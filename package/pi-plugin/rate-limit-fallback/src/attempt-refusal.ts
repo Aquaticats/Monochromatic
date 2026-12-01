@@ -9,7 +9,12 @@ import {
   isTransientRefusal,
   unreachableCode,
 } from './rate-limit-evidence.ts';
-import { NO_TRANSPORT_CODE, } from './provider-wire-text.ts';
+import {
+  isServerErrorStatus,
+  leadingStatus,
+  NO_SERVER_ERROR_STATUS,
+  NO_TRANSPORT_CODE,
+} from './provider-wire-text.ts';
 
 //region What a failure can be
 
@@ -21,9 +26,10 @@ type FailureEvidence = Pick<Readonly<AssistantMessage>, 'errorMessage' | 'stopRe
 /**
  What one failed attempt reported, as far as routing can read it.
 
- A refusal is at most one of these: an HTTP 429 the member states, a transient provider status it
- states, or a transport failure with no status at all. A 429 outranks the other two, because a body
- that names a transient status or a transport code cannot change the status the refusal opened with.
+ A refusal is at most one of these: an HTTP 429 the member states, a status it answers when it cannot
+ serve the request now, or a transport failure with no status at all. A 429 outranks the other two,
+ because a body that names a transient status or a transport code cannot change the status the refusal
+ opened with.
  */
 export type AttemptRefusal = {
   /**
@@ -34,6 +40,14 @@ export type AttemptRefusal = {
    Whether the member refused with a transient provider status the owner's decision moves on.
    */
   readonly transient: boolean;
+  /**
+   The status when the member's own serving failed before any output, or
+   {@link NO_SERVER_ERROR_STATUS}.
+
+   A server error is one of the 502 and 504 gateway failures and the plain 500: the provider could not
+   serve this request, and Pi's own retry would repeat it at the same member.
+   */
+  readonly serverError: number;
   /**
    Transport code the failure names when the request never reached the member, or
    {@link NO_TRANSPORT_CODE}.
@@ -52,6 +66,7 @@ export type AttemptRefusal = {
 export const NO_REFUSAL: AttemptRefusal = {
   rateLimited: false,
   transient: false,
+  serverError: NO_SERVER_ERROR_STATUS,
   unreachableCode: NO_TRANSPORT_CODE,
 };
 
@@ -94,11 +109,18 @@ export function refusalOf({
     message,
     ...exposed,
   },);
+  /**
+   Status the refusal reports, exposed by Pi's adapter or read from the text the refusal opens with.
+   */
+  const refusalStatus = status ?? leadingStatus(message.errorMessage ?? '',);
   // A refusal that carries a status is the member's answer, so a transport code inside its body is
   // not a member that could not be reached.
   return {
     rateLimited,
     transient,
+    serverError: isServerErrorStatus(refusalStatus,)
+      ? refusalStatus
+      : NO_SERVER_ERROR_STATUS,
     unreachableCode: (rateLimited || transient)
       ? NO_TRANSPORT_CODE
       : unreachableCode({

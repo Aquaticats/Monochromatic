@@ -423,6 +423,14 @@ async function endedWithin({
   readonly child: ReturnType<typeof spawn>;
   readonly boundMilliseconds: number;
 },): Promise<{ readonly code: number; readonly signal: string }> {
+  /**
+   The signal that ends this case's wait at its bound, which is cleared whichever way the wait ended.
+
+   The bound is this case's own patience, and a finished case leaves no timer of it behind: a timer that outlived its
+   case held this file's own process open after its suites had passed, which spends a worker's place in the package's
+   suite for a wait that already answered.
+   */
+  const gaveUp = new AbortController();
   return await Promise.race([
     new Promise<{ readonly code: number; readonly signal: string }>(function waitForTheEnd(resolve) {
       child.once(
@@ -435,11 +443,18 @@ async function endedWithin({
         },
       );
     },),
-    sleep(boundMilliseconds,)
-      .then(function gaveUp(): never {
+    sleep(
+      boundMilliseconds,
+      undefined,
+      { signal: gaveUp.signal, },
+    )
+      .then(function gaveUpAtTheBound(): never {
         throw new Error(`this case waited ${String(boundMilliseconds,)} ms for the driver program to end`,);
       },),
-  ],);
+  ],)
+    .finally(function theBoundIsDone() {
+      gaveUp.abort();
+    },);
 }
 
 /**

@@ -8,6 +8,7 @@ import type {
   SessionEntry,
   SessionMessageEntry,
 } from '@earendil-works/pi-coding-agent';
+import { estimateTextTokens, } from '@earendil-works/pi-ai/utils/estimate';
 import {
   describe,
   expect,
@@ -15,13 +16,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  ESTIMATED_CHARACTERS_PER_TOKEN,
   buildBudgetedGoalReviewPrompt,
   buildGoalReviewEvidence,
   parseGoalReviewVerdict,
   reduceGoalEvents,
   remainingWorkDescribesReview,
   ReviewerContextTooLargeError,
+  ReviewerOutputCapacityError,
   truncateTranscript,
   type ActiveGoalState,
   type BudgetedGoalReviewPrompt,
@@ -39,6 +40,51 @@ const INCIDENT_ANSWER = '67 is prime in these five ways:';
 
 /** Candidate context window used by reviewer rubric fixtures. */
 const REVIEWER_PROMPT_CONTEXT_WINDOW = 20_000;
+
+/** Candidate output cap used by reviewer rubric fixtures. */
+const REVIEWER_PROMPT_MAX_OUTPUT_TOKENS = 16_384;
+
+/** Cap a stand-in model publishes for the cap-reading controls. */
+const STAND_IN_PUBLISHED_CAP = 65_536;
+
+/**
+ Stand-in token estimator counting three characters per token, standing for a host whose
+ figure differs from Pi's.
+
+ This is a hand-written stand-in, not a capture of any program's output: it exists so the
+ budget can be shown to follow whichever estimator it is given.
+
+ @param text - probed text
+
+ @returns estimated tokens at three characters each
+ */
+function threeCharacterEstimator(text: string,): number {
+  return Math.ceil(text.length / 3,);
+}
+
+/**
+ Build a stand-in reviewer model record with the given capacity.
+
+ @param maxTokens - published output cap in tokens
+
+ @param contextWindow - published context window in tokens
+
+ @returns model capacity fixture
+ */
+function reviewerModel(
+  {
+    maxTokens,
+    contextWindow = REVIEWER_PROMPT_CONTEXT_WINDOW,
+  }: {
+    readonly maxTokens: number;
+    readonly contextWindow?: number;
+  },
+) {
+  return {
+    contextWindow,
+    maxTokens,
+  };
+}
 
 /** Interactive human-input clause promising the user question tool. */
 const INTERACTIVE_HUMAN_INPUT_CLAUSE = 'must directly instruct the primary model to use ask_user_question';
@@ -62,7 +108,7 @@ function reviewerPromptFixture(humanInputAvailable: boolean,): BudgetedGoalRevie
       objective: 'Explain why 67 is prime in five ways',
       transcriptChunks: ['Assistant:\n67 is prime in these five ways:',],
     },
-    contextWindow: REVIEWER_PROMPT_CONTEXT_WINDOW,
+    model: reviewerModel({ maxTokens: REVIEWER_PROMPT_MAX_OUTPUT_TOKENS, },),
     humanInputAvailable,
   },);
 }
@@ -306,7 +352,7 @@ await describe({
             objective: 'Exact objective',
             transcriptChunks: ['x'.repeat(20_000,),],
           },
-          contextWindow: 20_000,
+          model: reviewerModel({ maxTokens: REVIEWER_PROMPT_MAX_OUTPUT_TOKENS, },),
           humanInputAvailable: true,
         },);
         expect(prompt.userContent,).toContain('Exact objective',);
@@ -317,7 +363,7 @@ await describe({
             objective: 'Objective',
             transcriptChunks: [],
           },
-          contextWindow: 100,
+          model: reviewerModel({ maxTokens: 100, contextWindow: 100, },),
           humanInputAvailable: true,
         },),).toThrow(ReviewerContextTooLargeError,);
       },
@@ -408,14 +454,225 @@ await describe({
         expect(nonInteractive.transcriptTruncated,).toBe(false,);
         expect(nonInteractive.userContent,).toBe(interactive.userContent,);
         expect(interactive.estimatedInputTokens,).toBe(
-          Math.ceil(interactiveCharacters / ESTIMATED_CHARACTERS_PER_TOKEN,),
+          estimateTextTokens(`${interactive.systemPrompt}${interactive.userContent}`,),
         );
         expect(nonInteractive.estimatedInputTokens,).toBe(
-          Math.ceil(nonInteractiveCharacters / ESTIMATED_CHARACTERS_PER_TOKEN,),
+          estimateTextTokens(`${nonInteractive.systemPrompt}${nonInteractive.userContent}`,),
         );
         expect(nonInteractiveCharacters,).toBeGreaterThan(interactiveCharacters,);
         expect(nonInteractive.estimatedInputTokens,).toBeGreaterThan(interactive.estimatedInputTokens,);
       },
     },),
+    //region Output reserve read from the candidate
+
+    it({
+      name: 'reserves the cap the candidate model publishes',
+      fn: async () => {
+        /** Reviewer prompt for a candidate publishing a large cap. */
+        const prompt = buildBudgetedGoalReviewPrompt({
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence',],
+          },
+          model: reviewerModel({
+            maxTokens: STAND_IN_PUBLISHED_CAP,
+            contextWindow: STAND_IN_PUBLISHED_CAP * 2,
+          },),
+          humanInputAvailable: true,
+        },);
+        expect(prompt.maxOutputTokens,).toBe(STAND_IN_PUBLISHED_CAP,);
+      },
+    },),
+    it({
+      name: 'budgets a narrower window for a larger published cap',
+      fn: async () => {
+        /** Evidence shared by both candidates, longer than either budget. */
+        const evidence = {
+          objective: 'Objective',
+          transcriptChunks: ['Evidence '.repeat(12_000,),],
+        };
+        /** Candidate reserving one cap from a shared window. */
+        const narrow = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model: reviewerModel({ maxTokens: 1_024, },),
+          humanInputAvailable: true,
+        },);
+        /** Candidate reserving a larger cap from the same window. */
+        const wider = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model: reviewerModel({ maxTokens: 4_096, },),
+          humanInputAvailable: true,
+        },);
+        expect(narrow.maxOutputTokens,).toBe(1_024,);
+        expect(wider.maxOutputTokens,).toBe(4_096,);
+        expect(wider.userContent.length,).toBeLessThan(narrow.userContent.length,);
+      },
+    },),
+    it({
+      name: 'refuses a candidate record with no published cap',
+      fn: async () => {
+        for (const unusable of [0, Number.NaN, Number.POSITIVE_INFINITY,]) {
+          /** Failure raised for a record whose cap cannot size a reserve. */
+          let caught: unknown;
+          try {
+            buildBudgetedGoalReviewPrompt({
+              evidence: {
+                objective: 'Objective',
+                transcriptChunks: [],
+              },
+              model: reviewerModel({ maxTokens: unusable, },),
+              humanInputAvailable: true,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(ReviewerOutputCapacityError,);
+          expect((caught as Error).message,).toContain('no usable output cap',);
+        }
+      },
+    },),
+    it({
+      name: 'refuses a cap that leaves no room in its own window',
+      fn: async () => {
+        for (const cap of [REVIEWER_PROMPT_CONTEXT_WINDOW, REVIEWER_PROMPT_CONTEXT_WINDOW * 2,]) {
+          /** Failure raised for a cap sharing all of its window. */
+          let caught: unknown;
+          try {
+            buildBudgetedGoalReviewPrompt({
+              evidence: {
+                objective: 'Objective',
+                transcriptChunks: [],
+              },
+              model: reviewerModel({ maxTokens: cap, },),
+              humanInputAvailable: true,
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(ReviewerContextTooLargeError,);
+          expect((caught as Error).message,).toContain('leaves no room',);
+        }
+      },
+    },),
+    it({
+      name: 'follows whichever estimator it is given',
+      fn: async () => {
+        /** Evidence shared by both estimators, longer than either budget. */
+        const evidence = {
+          objective: 'Objective',
+          transcriptChunks: ['Evidence '.repeat(12_000,),],
+        };
+        /** Candidate record shared by both estimators. */
+        const model = reviewerModel({ maxTokens: 1_024, },);
+        /** Prompt budgeted with Pi's own estimator. */
+        const piBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: true,
+        },);
+        /** Prompt budgeted with a stand-in counting three characters per token. */
+        const standInBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: true,
+          estimateTokens: threeCharacterEstimator,
+        },);
+        expect(standInBudgeted.userContent.length,).toBeLessThan(piBudgeted.userContent.length,);
+        expect(piBudgeted.userContent.length
+          / standInBudgeted.userContent.length,).toBeGreaterThan(1.15,);
+        expect(piBudgeted.estimatedInputTokens,).toBe(
+          estimateTextTokens(`${piBudgeted.systemPrompt}${piBudgeted.userContent}`,),
+        );
+        expect(standInBudgeted.estimatedInputTokens,).toBe(
+          threeCharacterEstimator(`${standInBudgeted.systemPrompt}${standInBudgeted.userContent}`,),
+        );
+        expect(piBudgeted.framingTokens,).toBe(
+          estimateTextTokens(piBudgeted.framingText,),
+        );
+        expect(standInBudgeted.framingTokens,).toBe(
+          threeCharacterEstimator(standInBudgeted.framingText,),
+        );
+      },
+    },),
+
+    //endregion Output reserve read from the candidate
+
+    //region Framing counted with the estimator
+
+    it({
+      name: 'counts its own framing with the estimator and reserves nothing else',
+      fn: async () => {
+        /** Evidence shared by both session capabilities, longer than either budget. */
+        const evidence = {
+          objective: 'Objective',
+          transcriptChunks: ['Evidence '.repeat(12_000,),],
+        };
+        /** Candidate record shared by both session capabilities. */
+        const model = reviewerModel({ maxTokens: 1_024, },);
+        /** Prompt whose rubric may offer the user question tool. */
+        const interactive = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: true,
+        },);
+        /** Prompt whose rubric forbids asking the user. */
+        const nonInteractive = buildBudgetedGoalReviewPrompt({
+          evidence,
+          model,
+          humanInputAvailable: false,
+        },);
+        // The framing figure is the estimator's own count of the request's fixed text.
+        expect(interactive.framingTokens,).toBe(estimateTextTokens(interactive.framingText,),);
+        expect(nonInteractive.framingTokens,).toBe(estimateTextTokens(nonInteractive.framingText,),);
+        // A framing text made longer moves the evidence budget the other way.
+        expect(nonInteractive.framingText.length,).toBeGreaterThan(interactive.framingText.length,);
+        expect(interactive.evidenceRoom.evidenceCharacters,).toBeGreaterThan(
+          nonInteractive.evidenceRoom.evidenceCharacters,
+        );
+        // The whole request fits the window beside the verdict, so the framing was counted
+        // rather than reserved by a typed allowance of its own.
+        for (const prompt of [interactive, nonInteractive,]) {
+          expect(prompt.estimatedInputTokens + prompt.maxOutputTokens,).toBeLessThanOrEqual(
+            model.contextWindow,
+          );
+        }
+      },
+    },),
+    it({
+      name: 'leaves the evidence room to the estimator in hand',
+      fn: async () => {
+        /** Candidate record shared by both estimators. */
+        const model = reviewerModel({ maxTokens: 1_024, },);
+        /** Prompt budgeted with Pi's own estimator. */
+        const piBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence '.repeat(12_000,),],
+          },
+          model,
+          humanInputAvailable: true,
+        },);
+        /** Same request budgeted by a stand-in counting three characters per token. */
+        const standInBudgeted = buildBudgetedGoalReviewPrompt({
+          evidence: {
+            objective: 'Objective',
+            transcriptChunks: ['Evidence '.repeat(12_000,),],
+          },
+          model,
+          humanInputAvailable: true,
+          estimateTokens: threeCharacterEstimator,
+        },);
+        // A tighter estimator counts the same framing text as more tokens, so the framing
+        // costs more of the same window and leaves less of the evidence.
+        expect(standInBudgeted.framingTokens,).toBeGreaterThan(piBudgeted.framingTokens,);
+        expect(standInBudgeted.evidenceRoom.evidenceCharacters,).toBeLessThan(
+          piBudgeted.evidenceRoom.evidenceCharacters,
+        );
+      },
+    },),
+
+    //endregion Framing counted with the estimator
   ],
 },);

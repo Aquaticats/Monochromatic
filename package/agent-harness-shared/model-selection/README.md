@@ -46,7 +46,18 @@ It counts UTF-16 code units and rounds up once using `TOKEN_ESTIMATE_CHARS_PER_T
 The implementation reads string lengths without constructing a combined message.
 This preserves the former text-only Pi `1.5.0` wrapper's behavior;
 it is a budgeting heuristic rather than a model tokenizer.
+That typed figure belongs to this estimator alone:
+the pi advisor adapter binds pi's own estimator instead,
+and both advisor variants read a character budget from whichever estimator their host port
+carries through `maximumTextCharactersForTokens`.
 
+`maximumTextCharactersForTokens({ estimateTokens, tokens })`
+returns the largest text length whose estimated tokens fit a budget.
+It doubles a probe until the estimate exceeds the budget,
+then halves the gap,
+so the characters-per-token figure is the estimator's own rather than a typed number.
+An estimator whose count stops rising when the probe doubles cannot express a larger budget,
+and the last verified length stands.
 The built-entry regression rejects every Pi package during module resolution,
 then imports the public entry and calls the estimator.
 

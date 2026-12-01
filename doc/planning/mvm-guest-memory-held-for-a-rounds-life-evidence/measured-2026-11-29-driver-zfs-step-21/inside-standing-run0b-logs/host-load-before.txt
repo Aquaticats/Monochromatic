@@ -1,0 +1,4 @@
+clock=2026-11-30T08:17:56-05:00
+processors=32
+load-average=16.99 20.98 22.96
+mem-available-kib=30485008

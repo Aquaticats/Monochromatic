@@ -4,6 +4,7 @@
  @module
  */
 
+import { isAbsolute, } from 'node:path';
 import { parseArgs, } from 'node:util';
 import {
   IDLE_SECONDS_OF_A_RUN,
@@ -25,7 +26,7 @@ import {
  The driver's command line, for the error message.
  */
 export const DRIVER_USAGE =
-  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
+  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--scratch-folder=<folder>] [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
 
 /**
  A command line the driver cannot use.
@@ -132,6 +133,54 @@ function retryCapOf({
 }
 
 /**
+ Reads the scratch folder a launcher made for a run.
+
+ A launcher names the folder it made, absolute: the path is read by the run as the place everything it writes outside its worktree
+ goes, and a name that is no place would send that work to whichever folder Pi happened to start in. A driver started by hand is
+ handed none, which is the empty answer here rather than an absent member.
+
+ @param value - the option's value as the command line parser read it
+
+ @param name - the option's name, without the leading dashes
+
+ @param usage - the command's usage, for the message
+
+ @param errorOf - builds the error this command answers a refused option with
+
+ @returns the option's value under the member it fills, which is nothing at all when this run was not handed one
+
+ @throws the error this command answers a refused option with, when the value is not an absolute path
+
+ @example
+ ```ts
+ const option = scratchFolderOfAnOption({ value: '/home/a/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
+ ```
+ */
+function scratchFolderOfAnOption({
+  value,
+  name,
+  usage,
+  errorOf,
+}: RequiredOption,): { readonly scratchFolder?: string } {
+  if (value === undefined) {
+    return {};
+  }
+  /**
+   The option's text.
+   */
+  const text = requiredText({
+    value,
+    name,
+    usage,
+    errorOf,
+  },);
+  if (!isAbsolute(text,)) {
+    throw errorOf(`--${name} must be an absolute path, because the run writes there whatever folder it starts in; it was "${text}".\nUsage: ${usage}`,);
+  }
+  return { scratchFolder: text, };
+}
+
+/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -158,6 +207,7 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         'run-folder': { type: 'string', },
         'working-folder': { type: 'string', },
         'prompt-file': { type: 'string', },
+        'scratch-folder': { type: 'string', },
         provider: { type: 'string', },
         model: { type: 'string', },
         session: { type: 'string', },
@@ -185,6 +235,10 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
       promptFile: requiredText(optionOf({
         value: values['prompt-file'],
         name: 'prompt-file',
+      },),),
+      ...scratchFolderOfAnOption(optionOf({
+        value: values['scratch-folder'],
+        name: 'scratch-folder',
       },),),
       provider: requiredText(optionOf({
         value: values.provider,

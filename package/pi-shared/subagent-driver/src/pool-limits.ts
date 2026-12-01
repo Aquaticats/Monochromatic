@@ -80,6 +80,12 @@ export const CLOSED_POOL_LIMIT = 0;
  eight agents on its largest personal tier, and a retry after about a minute as what lets a run live through the answer. Nothing
  has measured this model, so nothing argues for a different number.
 
+ No session lowers this row, and neither row of this plan moves without the owner. The owner's answer of 2026-11-30, "Only your
+ word (Recommended)", decides both: "both rows stay at 5 and change only when you say so; a session that sees a quota ending reports
+ it to you, with the runs going counted by hand from the run feeds (no tool counts them)"
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "The two rows on the Qwen
+ Token Plan"). So a quota ending is reported and this number stands until those words change it.
+
  `takesDefaultRuns` is true since 2026-11-26, because the owner's order of that day puts this pool first for writers and for
  short reviews:
 
@@ -148,10 +154,20 @@ export const NEURALWATT_STANDARD: ProviderPool = {
  around 100% slower than standard in practice." A flex run therefore gets twice the wall clock, which is what `wallFactor` is
  for.
 
- The owner, 2026-11-11T17:0x-05:00 then set its limit: "Change flex concurrency to 22-2=20 per model and normal concurrency to
- 20-2=18 per model. Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your client sees the
- response finish, so a request sent straight away can land as the 23rd\"." The Kimi flex 429 at 2026-11-11T21:4xZ ("max 22 in
- flight at once") was that race, so the two slots left free are what covers it.
+ The limit a start counts this lane at is not this number: it is the account's own `flex_floor`, read from Neuralwatt's endpoint
+ before the run starts, less the owner's margin of 2 (`flex-floor-of-a-lane.ts`, `pools-at-the-accounts-flex-floor.ts`). The owner
+ decided that on 2026-11-30, "Read flex_floor at start (Recommended)"
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "The two Neuralwatt
+ flex limits"), and the 2 stays typed because it is the owner's margin. So the 20 here is the last number on record, the reading of
+ 2026-11-09 less that margin, and it is what the row carries for a caller that builds the table without a read (a test, or
+ `poolsWithTheseLimits` alone): a start of this machine never counts the lane at it. A start whose read fails counts this lane at
+ no run and says why on standard error, and a run that names no model of its own goes on to the next pool of the owner's order.
+
+ The owner, 2026-11-11T17:0x-05:00 set that last reading's number: "Change flex concurrency to 22-2=20 per model and normal
+ concurrency to 20-2=18 per model. Neuralwatt said to keep 1 to 2 below the limit because \"a slot frees up a moment after your
+ client sees the response finish, so a request sent straight away can land as the 23rd\"." The Kimi flex 429 at 2026-11-11T21:4xZ
+ ("max 22 in flight at once") was that race, so the two slots left free are what covers it. The reading of 2026-11-09
+ (`doc/planning/pi-agent-concurrency-limit-and-the-2026-11-09-trial.md`) is where its 22 comes from.
  */
 export const NEURALWATT_DEEPSEEK_FLEX: ProviderPool = {
   name: 'neuralwatt-flex',
@@ -205,6 +221,12 @@ export const OPENCODE_GO: ProviderPool = {
  assumption never measured, and the owner restored 22 the same night with "Why did you downgrade everything to 6 and 7?". The
  owner then set every flex pool with "Change flex concurrency to 22-2=20 per model", which is where 20 comes from: 20 of 28
  reviews on it ended at turn 16 to 37 while the table read 22. Only a measured refusal seen since sets any lower number.
+
+ A start that names this lane while the lane is open counts it at the account's own `flex_floor`, read before the run starts, less
+ the owner's margin of 2, exactly as the DeepSeek flex lane is read (the owner's answer of 2026-11-30, "Read flex_floor at
+ start (Recommended)", `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The two Neuralwatt flex limits"). While the owner's closure stands, a start reads no floor for this lane at all: the lane takes
+ no new run, so nothing could be set by a reading, and no request is spent on it.
  */
 export const NEURALWATT_KIMI_FLEX: ProviderPool = {
   name: 'neuralwatt-kimi-flex',
@@ -239,6 +261,12 @@ export const NEURALWATT_KIMI_FLEX: ProviderPool = {
  only two and three runs on this model going (by minute then: two of the 297 minutes at five or fewer held an ending, against
  eight of the 67 at six or more), and the runs it ended had contexts from 27,598 to 523,600 tokens while runs of 118,179 to
  599,191 finished, so neither the count of runs nor the size of a run's context tells which request is refused.
+
+ That lowering is past and this row does not move that way again: the owner's answer of 2026-11-30, "Only your word (Recommended)",
+ decides that "both rows stay at 5 and change only when you say so; a session that sees a quota ending reports it to you, with the
+ runs going counted by hand from the run feeds (no tool counts them)"
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "The two rows on the Qwen
+ Token Plan"). So a session reports a quota ending and lowers nothing.
 
  What the provider says of the plan (its Token Plan FAQ, read 2026-11-13,
  https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-personal-faq): the rate limits "are adjusted

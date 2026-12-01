@@ -1,0 +1,116 @@
+== the worktrees place, from the du files (row ending /worktrees, and its entries)
+   19:00          total 97025334784 = 90.36 GiB; entries 25
+   20:00          total 388001075200 = 361.35 GiB; entries 93
+   23:00          total 460716622848 = 429.08 GiB; entries 97
+   live 02:35:56  total 221804242944 = 206.57 GiB; entries 42
+   growth 19:00 to 23:00: 363691288064 = 338.71 GiB
+   net change 23:00 to the live du: 238912379904 = 222.50 GiB
+== the whole of home, from the two reduced whole-home du files
+   20:00: home folder 694263275008 = 646.58 GiB; Monochromatic 370.59; temp 28.19; temp/agent 28.17; other folders 266075257344 = 247.80 GiB
+   00:00: home folder 619035752960 = 576.52 GiB; Monochromatic 288.36; temp 33.91; temp/agent 33.90; other folders 272995904000 = 254.25 GiB
+   the home folder's own content fell -75227522048 = -70.06 GiB between 20:00 and 00:00
+== the scratch place, summed per folder from the five scratch files
+   19:00: 27411723776 = 25.53 GiB over 3237 folders
+   20:00: 30248174592 = 28.17 GiB over 3281 folders
+   21:00: 29980518912 = 27.92 GiB over 3305 folders
+   22:00: 35067507712 = 32.66 GiB over 3317 folders
+   23:00: 32103989248 = 29.90 GiB over 3335 folders
+   growth 19:00 to 23:00: 4692265472 = 4.37 GiB
+   at 00:00, from the whole-home file's temp/agent row: 33.90 GiB
+== what the evening's snapshots hold in scratch that the 23:00 tree does not, per folder
+   held at the peak of a snapshot and absent or smaller at 23:00: 9832809472 = 9.16 GiB (a floor: churn inside a folder that ends the window the same size is invisible)
+   gross folder-hour growth 19:00 to 23:00: 14525074944 = 13.53 GiB, 2.09 percent of the 646.10 GiB
+   the five folders that held most:
+         2.69 GiB  monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch
+         1.71 GiB  guest-build-measurement-the-sanoid-coverage-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch
+         1.16 GiB  troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch
+         1.03 GiB  cargo-shadow-alpha-25-read-a-copys-lock-is-read-above-the-ledgers-folder-and-a-folder-that-cannot-be-listed-keeps-every-nightly-scratch
+         0.72 GiB  cargo-shadow-alpha-25-read-member-folders-are-read-where-cargo-builds-them-and-the-pattern-matcher-neither-recurses-nor-hangs-scratch
+== the largest growth of one scratch folder in one hour of the window
+   the hour to 20:00: 2.69 GiB monochromatic-lint-measured-whether-dylint-built-from-upstre; 0.23 GiB pi-runs; 0.17 GiB mpm-shadow-alpha-28-read-a-lock-behind-a-dangling-link-keeps
+   the hour to 21:00: 1.16 GiB troubleshooting-openzfs-relatime-records-a-read-at-most-once; 0.59 GiB troubleshooting-dylint-linting-6-4-0-does-not-compile-on-a-n; 0.16 GiB cargo-shadow-alpha-25-read-a-copys-lock-is-read-above-the-le
+   the hour to 22:00: 2.07 GiB guest-build-measurement-the-sanoid-coverage-drivers-round-wi; 0.87 GiB cargo-shadow-alpha-25-read-a-copys-lock-is-read-above-the-le; 0.77 GiB cargo-shadow-alpha-25-read-member-folders-are-read-where-car
+   the hour to 23:00: 0.66 GiB troubleshooting-record-owed-jiff-1-0-and-an-offline-cargo-ca; 0.23 GiB guest-build-measurement-the-doctor-zfs-route-drivers-round-w; 0.13 GiB guest-build-measurement-the-removal-lineage-proof-drivers-ro
+== the 68 entries that appeared in the worktrees place, 19:00 to 20:00
+   entries 68; staging 17; round-named 51
+   all entrants 291228632576 = 271.23 GiB
+   staging 70.24 GiB, mean 4.13 GiB over 17
+   round-named 200.99 GiB, mean 3.94 GiB over 51
+   round-named entries over 3 GiB (the ones that carry the image): 31, 188.99 GiB, mean 6.10 GiB
+   the three largest round-named entries:
+         6.31 GiB  pi-git-policy-cli-the-nested-namespace-lock-control-runs-in-the-gates-
+         6.20 GiB  pi-monochromatic-lint-the-test-image-names-its-base-through-the-cachyo
+         6.17 GiB  pi-git-policy-cli-the-commit-from-a-pid-namespace-control-runs-in-the-
+   31 images by apparent size: 122953400320 bytes = 122.953 GB = 114.51 GiB
+   round-named entries over 3 GiB less the 31 images: 74.48 GiB; staging 70.24 GiB; together 144.72 GiB
+== the hour 19:00 to 20:00, against the snapshot's own written
+   the place grew 270.99 GiB; 96.1 percent of 281.96 GiB
+== the four evening snapshots' written and used, as the committed zfs read recorded them
+   see zfs-readings-of-2026-11-30.txt; this script does not read zfs itself
+== the fall, and what is not divided into it
+   1524.1 - 1236.87 = 287.23 GiB
+   one copy measured twice: control 3740114944 bytes, gate read 3744153600 bytes; 0.11 percent apart
+   the apparent size 3966238720 bytes = 3.69 GiB = 3.97 GB
+   48 x the smaller measured cost = 179525517312 = 167.20 GiB
+   95 x the smaller measured cost = 355310919680 = 330.91 GiB
+   101 x the smaller measured cost = 377751609344 = 351.81 GiB
+   95 x the larger measured cost = 355694592000 = 331.27 GiB
+   48 x the apparent size = 190379458560 = 177.30 GiB, 27.4 percent of 646.10
+== the two shares this page can state, each gross against gross
+   worktrees place growth / 646.10 = 52.4 percent
+   scratch place growth / 646.10 = 0.676 percent
+   held scratch / 646.10 = 9.16 / 646.10 = 1.42 percent
+== the pool identity, from the sampler's 02:12:19 row
+   the first sample is 2026-11-30T02:12:19-05:00; it holds 14 datasets, 10 of them leaves
+   leaf sum of used 5819470192640; sum over all 14 datasets 18996732518400
+   allocated 2367100440576; bclonesaved 3455929126912
+   leaf sum minus bclonesaved = 2363541065728; against allocated 2367100440576 that is 0.15 percent apart
+== the two six-minute windows the record quotes, from the same file
+   02:34:42 to 02:40:43
+      allocated 3463454720 = 3.23 GiB; bclonesaved 1598054400 = 1.49 GiB
+      home used 2075574272 = 1.93 GiB
+      home referenced -4717621248 = -4.39 GiB
+      home usedbysnapshots 6793195520 = 6.33 GiB
+      cargo-build used 2802552832 = 2.61 GiB
+      the two datasets' growth less bclonesaved growth = 3.05 GiB
+   02:24:42 to 02:30:42
+      allocated 3169132544 = 2.95 GiB; bclonesaved 1985200128 = 1.85 GiB
+      home used 3529506816 = 3.29 GiB
+      home referenced -3247616000 = -3.02 GiB
+      home usedbysnapshots 6777122816 = 6.31 GiB
+      cargo-build used 1601122304 = 1.49 GiB
+      the two datasets' growth less bclonesaved growth = 2.93 GiB
+   02:24:42 to 02:26:42
+      allocated -2960379904 = -2.76 GiB; bclonesaved 31657984 = 0.03 GiB
+      home used -3847462912 = -3.58 GiB
+      home referenced -10470469632 = -9.75 GiB
+      home usedbysnapshots 6623006720 = 6.17 GiB
+      cargo-build used 900460544 = 0.84 GiB
+      the two datasets' growth less bclonesaved growth = -2.77 GiB
+== the image files caught by the evening's snapshots, from the gate read's recount
+   19:00 entries 25 worktree images 11 (full size 11; sizes seen [3966238720]) staging folders with an image 5 (full 4, partial 1) distinct inodes 16
+   20:00 entries 93 worktree images 42 (full size 42; sizes seen [3966238720]) staging folders with an image 22 (full 13, partial 9) distinct inodes 64
+   21:00 entries 88 worktree images 56 (full size 56; sizes seen [3966238720]) staging folders with an image 17 (full 16, partial 1) distinct inodes 71
+   22:00 entries 85 worktree images 53 (full size 53; sizes seen [3966238720]) staging folders with an image 17 (full 16, partial 1) distinct inodes 68
+   23:00 entries 97 worktree images 59 (full size 59; sizes seen [3966238720]) staging folders with an image 15 (full 11, partial 4) distinct inodes 72
+   00:00 entries 64 worktree images 42 (full size 42; sizes seen [3966238720]) staging folders with an image 7 (full 6, partial 1) distinct inodes 47
+   01:00 entries 59 worktree images 37 (full size 37; sizes seen [3966238720]) staging folders with an image 7 (full 6, partial 1) distinct inodes 42
+   02:00 entries 42 worktree images 35 (full size 35; sizes seen [3966238720]) staging folders with an image 2 (full 2, partial 0) distinct inodes 35
+   03:00 entries 43 worktree images 33 (full size 33; sizes seen [3966238720]) staging folders with an image 2 (full 2, partial 0) distinct inodes 33
+   distinct image files (by inode) caught by the 20:00 to 23:00 snapshots and not in the 19:00 snapshot: 101
+      of them seen at full size in at least one snapshot: 95
+      of them seen only in a staging folder and only partial: 6
+   images in the 19:00 snapshot and absent at 23:00: 2
+   net at 23:00 minus 19:00, worktrees only: 48
+   first seen at {'20:00': 48, '21:00': 20, '22:00': 11, '23:00': 22}
+   of the new ones, still standing at some snapshot after 23:00: 32
+   images first seen in a snapshot after 23:00 (created after the 23:00 snapshot): 5
+   == breakdown of the new image files (by inode)
+   {'worktree only': 69, 'staging only': 22, 'staging then worktree (same inode)': 10}
+   staging-only files seen at full size: 16
+   staging-only files seen only partial: 6
+   new files that stand in a worktree in some snapshot: 79
+   distinct worktree names with an image in the 20:00 to 23:00 snapshots and not in the 19:00 one: 78
+   distinct worktree names with an image in the 19:00 snapshot: 11
+   staging folders with an image that stood in two or more snapshots: 17 of 37
+   [('7ca676b026d7', ['19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00']), ('625df7268c37', ['19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00']), ('c714d2db601a', ['19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00'])]

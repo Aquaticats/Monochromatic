@@ -360,13 +360,13 @@ fn conflicted_autostash(world: &World) -> crate::service_protocol::Cleanup {
         );
         lines.push_str(format!("100644 {blob} {}\tc.txt\n", stage + 1).as_str());
     }
-    let mut child = std::process::Command::new(crate::test_support::REAL_GIT)
+    let mut command = std::process::Command::new(crate::test_support::REAL_GIT);
+    command
         .current_dir(world.repo.as_path())
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))
         .args(["update-index", "--index-info"])
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .expect("update-index");
+        .stdin(std::process::Stdio::piped());
+    let mut child = crate::test_support::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()
@@ -438,8 +438,7 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     let landed: CommitRequest = request(&world, "landed", "a.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
-    let mut child = std::process::Command::new("true")
-        .spawn()
+    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let dead: u32 = child.id();
     child.wait().expect("reaped");

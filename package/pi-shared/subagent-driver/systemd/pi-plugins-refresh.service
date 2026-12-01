@@ -1,0 +1,27 @@
+# Source of the account's user service that rebuilds the built file Pi loads of every plugin of this repository, for the commit `main`
+# of the main checkout stands at, and again for a move of `main` that lands while an earlier pass runs.
+# `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` renders the at-sign placeholders and copies it,
+# and the path unit beside it, into the account's `~/.config/systemd/user`.
+# There is deliberately no [Install] section: only pi-plugins-refresh.path starts this service, never a login and never a boot.
+[Unit]
+Description=Rebuild the built files Pi loads, for the commit main of @REPOSITORY@ stands at
+Documentation=file://@REPOSITORY@/package/pi-shared/subagent-driver/README.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPOSITORY@
+# The rebuild asks git for the commit, so git has to be on PATH. `@HOME@/.local/bin` is deliberately left out: this repository installs
+# its own git wrapper there, and a rebuild that reads git's state is not to wait behind the wrapper's ordering of other sessions.
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# The program is the checkout's own source, run by the interpreter the install found on PATH, so a stale build can never be what runs
+# here (the daily update's service runs its source the same way).
+ExecStart=@NODE@ @PROGRAM@ --repository @REPOSITORY@
+# Every build inside a pass is bounded by the code that starts it (120 s a plugin, and the plugins build at once), and the program
+# bounds the passes it takes: see "The unit that rebuilds them when main moves" in the package's README for the measurement each value
+# below is sized from.
+TimeoutStartSec=@TIMEOUT_START@
+CPUQuota=@CPU_QUOTA@
+MemoryMax=@MEMORY_MAX@
+TasksMax=@TASKS_MAX@
+IOWeight=10
+Nice=10

@@ -35,16 +35,20 @@
 use super::commit::COMMIT_BOUND_SECONDS;
 use super::commit::{
     assert_nothing_left,
-    git_text,
     keep_maintenance_in_the_foreground,
     run_commit,
 };
 use super::strace::strace_program;
 use super::support::{
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     Observed,
+    RECOVERY_QUERY_BOUND_SECONDS,
     bounded_for,
     git,
+    git_within,
+    native_git_bound,
+    native_git_output,
     repository,
     wrapper_first_path,
 };
@@ -253,7 +257,10 @@ pub(super) fn run_injected_with_environment(
 
 /// Whether a panic payload is a message,
 /// and the message.
-fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
+///  The reader of both spellings a `panic!` leaves,
+/// for every control that judges what a failed read said,
+///  and for the control that holds the recovery query's bound.
+pub(super) fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<String>() {
         return text.clone();
     }
@@ -297,6 +304,72 @@ fn names_in_git_directory(repo: &Path) -> String {
     return names.join(", ");
 }
 
+/// What:
+///  The text one Git query answers while a control checks that a killed or failed run left the repository
+///  recoverable,
+///  under the bound such a query carries.
+/// Why a window of its own:
+///  a query of this kind walks commits and writes nothing,
+///  and the twelve one sweep made took 3.05 ms to 62.4 ms
+///  (`RECOVERY_QUERY_BOUND_SECONDS` holds that measurement and the reason for its ten seconds),
+///  while the fixture's shared sixty is sized for a command that flushes its bytes:
+///  a query that hangs fails in its own window and says so,
+///  instead of spending the fixture's and failing under the fixture's name
+///  (cause P of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+/// # Panics
+///  When the query did not answer inside `RECOVERY_QUERY_BOUND_SECONDS`:
+///  the failure is `native_git_output`'s,
+///  and it names the bounded command line,
+/// the checkout and the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = runBoundedGit(fixture, repo, arguments, RECOVERY_QUERY_BOUND_SECONDS).stdout;
+/// ```
+pub(super) fn recovery_query_text(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> String {
+    let output: Output = git_within(fixture, repo, arguments, RECOVERY_QUERY_BOUND_SECONDS);
+    return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+}
+
+/// What:
+///  What one `git fsck` of a checkout a fault left says,
+///  run under the fixture's own bound rather than with no bound at all.
+/// Why a bound,
+/// and why this one:
+///  it was the one Git of a recovery check that carried no bound,
+///  so a Git that stopped answering held its control until the test runner ended the run and named nothing;
+///  it reads every object and every ref,
+///  so its honest cost grows with the database and with the disk under it,
+///  which is what the fixture's shared sixty is for.
+/// Why this helper and not a bare `timeout`:
+///  `Command::output` also waits for the captured streams to reach their end,
+///  and a program a hook of Git started keeps them open past Git's own bound;
+///  this read keeps both streams in files and answers at the bound
+///  (`native_git_bound` and `native_git_output`).
+/// # Panics
+///  When `fsck` did not answer inside `NATIVE_GIT_BOUND_SECONDS`:
+///  the failure names the bounded command line,
+/// the checkout and the bound.
+///  A `fsck` that answers with a failure is returned as it answered,
+///  so its caller reports that beside the state it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checked = runBoundedGit(fixture, repo, ['fsck', '--strict', '--no-dangling'], NATIVE_GIT_BOUND_SECONDS);
+/// ```
+pub(super) fn fsck_after_a_fault(
+    fixture: &Fixture,
+    repo: &Path,
+) -> Output {
+    let mut command: Command = native_git_bound(fixture, NATIVE_GIT_BOUND_SECONDS);
+    command.args(["fsck", "--strict", "--no-dangling"]);
+    return native_git_output(fixture, &mut command, repo, NATIVE_GIT_BOUND_SECONDS);
+}
+
 /// What the repository must show after any first run that met a fault,
 /// whatever the fault was:
 ///  the next ordinary command succeeds with the commit landed or not made,
@@ -338,7 +411,7 @@ pub(super) fn verify_recovery_with(
             said.chars().take(600).collect::<String>()
         ));
     }
-    let commits: String = git_text(fixture, repo, &["rev-list", "--count", "HEAD"]);
+    let commits: String = recovery_query_text(fixture, repo, &["rev-list", "--count", "HEAD"]);
     let status: String = String::from_utf8_lossy(next.stdout.as_slice()).into_owned();
     match commits.trim() {
         "1" if status == "A  a.txt\n" => {}
@@ -349,14 +422,7 @@ pub(super) fn verify_recovery_with(
             ));
         }
     }
-    let checked: Output = Command::new("/usr/bin/git")
-        .current_dir(repo)
-        .args(["fsck", "--strict", "--no-dangling"])
-        .env_clear()
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .output()
-        .expect("git fsck starts");
+    let checked: Output = fsck_after_a_fault(fixture, repo);
     if !checked.status.success() || !checked.stderr.is_empty() {
         return Err(format!(
             "{label}: git fsck: {}",

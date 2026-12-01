@@ -22,6 +22,7 @@ use super::{
     receipt_of,
     refusal_answer,
 };
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_forced_removal::forced_removal_words::{
     FAILED_STEP_MAXIMUM_BYTES,
@@ -32,9 +33,9 @@ use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 
 /// A canonical dataset GUID for a control's receipt.
 fn a_dataset() -> DatasetGuid {
@@ -46,20 +47,37 @@ fn a_nonce() -> RequestNonce {
     return RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce");
 }
 
-/// A receipts folder at a fixture directory,
-/// owned by this account.
-fn a_folder(name: &str) -> ReceiptsFolder {
-    use std::os::unix::fs::MetadataExt;
+/// What:
+///  The folder a forced act's trace is filed in,
+///  under a fixture's own common Git directory,
+///  and the two paths an answer is filed at.
+/// Why:
+///  The account owns the wrapper's record home and cannot write the handler's `/run` folder,
+///  so a control files where the release files rather than under `/run`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const traces = ForcedActTraces.home(fixture('forced_receipt_done'));
+/// ```
+fn a_traces(name: &str) -> ForcedActTraces {
     let directory: std::path::PathBuf = fixture(name);
-    let owner: u32 = std::fs::metadata(directory.as_path())
-        .expect("the fixture folder's own facts")
-        .uid();
-    return ReceiptsFolder::at(directory, owner);
+    let traces: ForcedActTraces = ForcedActTraces::home(directory.as_path());
+    std::fs::create_dir_all(traces.directory()).expect("the wrapper's own record home");
+    return traces;
+}
+
+/// The two files and the request one clone's answer is filed with.
+fn a_trace(traces: &ForcedActTraces) -> TheForcedActsTrace<'_> {
+    return TheForcedActsTrace {
+        receipt: Box::leak(traces.receipt_path(a_dataset()).into_boxed_path()),
+        lines: Box::leak(traces.lines_path(a_dataset()).into_boxed_path()),
+        nonce: "00112233445566778899aabbccddeeff",
+    };
 }
 
 #[test]
 fn a_finished_act_files_done_under_the_unmount_intent() {
-    let folder: ReceiptsFolder = a_folder("forced_receipt_done");
+    let traces: ForcedActTraces = a_traces("forced_receipt_done");
     let answer: TheActsAnswer = TheActsAnswer {
         dataset: a_dataset(),
         nonce: a_nonce(),
@@ -67,9 +85,9 @@ fn a_finished_act_files_done_under_the_unmount_intent() {
         failed_step: None,
         errno: None,
     };
-    file_the_receipt(&folder, &answer).expect("the folder takes the answer");
-    let read: CloneMountReceipt = folder
-        .read(a_dataset())
+    file_the_receipt(a_trace(&traces), &answer).expect("the folder takes the answer");
+    let read: CloneMountReceipt = traces
+        .read_receipt(a_dataset())
         .expect("the folder reads its own receipt")
         .expect("the receipt is there");
     assert_eq!(read.outcome, ReceiptOutcome::Done);
@@ -89,16 +107,16 @@ fn a_finished_act_files_done_under_the_unmount_intent() {
 
 #[test]
 fn a_refusal_files_its_own_word_in_the_failed_step() {
-    let folder: ReceiptsFolder = a_folder("forced_receipt_refused");
+    let traces: ForcedActTraces = a_traces("forced_receipt_refused");
     let answer: TheActsAnswer = refusal_answer(
         a_dataset(),
         a_nonce(),
         RefusalWord::HolderLocked,
         Some(libc::EINVAL),
     );
-    file_the_receipt(&folder, &answer).expect("the folder takes the refusal");
-    let read: CloneMountReceipt = folder
-        .read(a_dataset())
+    file_the_receipt(a_trace(&traces), &answer).expect("the folder takes the refusal");
+    let read: CloneMountReceipt = traces
+        .read_receipt(a_dataset())
         .expect("the folder reads its own refusal")
         .expect("the receipt is there");
     assert_eq!(read.outcome, ReceiptOutcome::Refused);

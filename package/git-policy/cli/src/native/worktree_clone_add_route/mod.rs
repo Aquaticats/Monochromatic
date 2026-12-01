@@ -86,6 +86,9 @@
 //! - `add_route_gate.rs`:
 //!   which add the route serves,
 //!   and its facts.
+//! - `add_route_decline.rs`:
+//!   why the route declined an add after its gate,
+//!   and the one line a person reads for it.
 //! - `add_route_git.rs`:
 //!   the Git runner the fill's own restore steps start.
 //! - `add_route_plan.rs`:
@@ -214,6 +217,9 @@ pub mod add_registration_clearing;
 pub mod add_registration_lock;
 /// What the scan of the registrations reads.
 pub mod add_registration_reads;
+/// Why the route declined an add after its gate,
+/// and the one line a person reads for it.
+mod add_route_decline;
 /// Which add the route serves,
 /// and the facts every step uses.
 pub mod add_route_gate;

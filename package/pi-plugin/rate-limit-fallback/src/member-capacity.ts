@@ -17,7 +17,7 @@ import {
 } from './quota-endpoints.ts';
 import {
   type SizeBound,
-  UNREACHABLE_MEMBER_HOLD_MS,
+  FAILED_REQUEST_HOLD_MS,
 } from './rate-limit-evidence.ts';
 import { digitsEnd, } from './provider-wire-text.ts';
 
@@ -48,13 +48,14 @@ export type MemberCapacity = {
    */
   retryAt: number;
   /**
-   Time before which the pool asks this member last, because its request could not be delivered.
+   Time before which the pool asks this member last, because its last request failed and the failure
+   named no time: the request never reached the member, or the member answered a server error.
 
    Separate from {@link retryAt}: that time is a provider's own statement about when it will serve a
    request, while this one is the pool's, so the member may still be tried when nothing else can
    answer.
    */
-  unreachableUntil: number;
+  holdUntil: number;
   /**
    Most recent published limits and subscription facts.
    */
@@ -139,7 +140,7 @@ export function capacityOf({
     lastReadAt: 0,
     concurrencyReadAt: 0,
     retryAt: 0,
-    unreachableUntil: 0,
+    holdUntil: 0,
     evidence: {},
   };  members.set(
     label,
@@ -155,9 +156,10 @@ export function capacityOf({
 /**
  Minimum wait between two reads of one member, from the endpoint's own published rate.
 
- NeuralWatt's guide says `/v1/rate_limits` is rate-limited to 2 requests per second per customer and
- asks clients to poll at most once per second
- (https://docs.neuralwatt.com/guides/rate-limits.md, "Checking your current limit").
+ Neuralwatt's rate-limit guide ends its description of `/v1/rate_limits` in the section
+ "Checking your current limit" with, read 2026-11-30:
+ "This endpoint is rate-limited to 2 requests per second per customer — poll at most once per second."
+ https://docs.neuralwatt.com/guides/rate-limits#:~:text=poll%20at%20most%20once%20per%20second
  */
 export const QUOTA_READ_INTERVAL_MS = 1_000;
 
@@ -449,12 +451,15 @@ export async function readAtRefusal({
 }
 
 /**
- Record that a request never reached this member, and hold it from the next one for a while.
+ Record that a member's request failed without naming a time, and hold it from the next one for a
+ while.
 
- The hold is the pool's own guess, not a provider's timing: the failure carries no status and names
- no time, and {@link UNREACHABLE_MEMBER_HOLD_MS} says how long it lasts and why. A member held this
- way is asked last rather than refused, so a request no member answered still returns that member's
- refusal and Pi's own retry can ride out the outage.
+ The hold is the pool's own guess, not a provider's timing: a request that never reached the member
+ carries no status and names no time, and a member that answered a server error before any output
+ expects the same request to come back at once. {@link FAILED_REQUEST_HOLD_MS} says how long the hold
+ lasts and what that length rests on. A member held this way is asked last rather than refused, so a
+ request no member answered still returns that member's refusal and Pi's own retry can ride out the
+ failure.
 
  @param capacity - admitted member's per-session state
 
@@ -462,19 +467,19 @@ export async function readAtRefusal({
 
  @example
  ```ts
- noteUnreachable({ capacity, now: Date.now() });
+ noteFailedRequest({ capacity, now: Date.now() });
  ```
  */
-export function noteUnreachable({
+export function noteFailedRequest({
   capacity,
   now,
 }: {
   capacity: MemberCapacity;
   readonly now: number;
 },): void {
-  capacity.unreachableUntil = Math.max(
-    capacity.unreachableUntil,
-    now + UNREACHABLE_MEMBER_HOLD_MS,
+  capacity.holdUntil = Math.max(
+    capacity.holdUntil,
+    now + FAILED_REQUEST_HOLD_MS,
   );
 }
 

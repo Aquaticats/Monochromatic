@@ -104,6 +104,10 @@ pub use self::the_sentences::{
 pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 /// Re-exports the channel a listed rustup toolchain's name stands for.
 pub use self::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+/// Re-exports the channel text rustup settles a version on (`1.8` reads `1.8.0`),
+/// which the `rustup-components` route compares a listed toolchain with,
+/// kept crate-internal because no caller outside needs it.
+pub(crate) use self::what_a_rustup_name_names::the_channel_rustup_settles_on;
 /// Re-exports uv's own name rule,
 /// which the listing,
 /// the record and the raw lock reader share.
@@ -114,6 +118,8 @@ pub use self::what_the_known_locks_name::{
     NamedInstalls,
     named_installs,
     names_in_lock,
+    the_remedy_for_a_lock_that_cannot_be_read,
+    the_remedy_for_a_lock_that_is_not_a_lock,
 };
 /// Re-exports what a manager answered,
 /// and what a `list` prints about the records,

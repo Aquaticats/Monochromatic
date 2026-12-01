@@ -22,7 +22,7 @@ import { recordedHost, } from './test-host.ts';
  machine-check tree and a PCIe device with a corrected-error counter.
  */
 const HOST: Readonly<Record<string, string>> = {
-  '/proc/sys/kernel/random/boot_id': 'e3a5152b-aa5c-4ebc-be74-921bb86ea809\n',
+  '/proc/sys/kernel/random/boot_id': '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f\n',
   '/proc/stat': 'cpu 1 2 3\nbtime 1795947535\n',
   '/proc/uptime': '2562.16 70941.80\n',
   '/proc/interrupts': 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',
@@ -130,7 +130,7 @@ await describe({
              The state a watcher would have left in this boot.
              */
             const state = {
-              bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+              bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
               bootTimeSeconds: 1_795_947_535,
               startedAt: '2026-11-29T10:19:40.000Z',
               bootCounters: {
@@ -225,7 +225,7 @@ await describe({
              The state a watcher would have left in this boot.
              */
             const state = {
-              bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+              bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
               bootTimeSeconds: 1_795_947_535,
               startedAt: '2026-11-29T10:19:40.000Z',
               bootCounters: {
@@ -291,7 +291,7 @@ await describe({
              The state a watcher would have left in this boot, with one source read and one whose command failed.
              */
             const state = {
-              bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+              bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
               bootTimeSeconds: 1_795_947_535,
               startedAt: '2026-11-29T10:19:40.000Z',
               bootCounters: {

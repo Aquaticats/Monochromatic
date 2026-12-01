@@ -31,10 +31,10 @@ Its KWin script still matched Helium and called the daemon,
 and the daemon logged one error per press:
 
 ```text
-Nov 18 10:25:47 cachyos-pc1 key-helper[3260]: [error] [2026-11-18T15:25:47.721Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
-Nov 18 10:25:57 cachyos-pc1 key-helper[3260]: [error] [2026-11-18T15:25:57.823Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
-Nov 18 10:25:58 cachyos-pc1 key-helper[3260]: [error] [2026-11-18T15:25:58.659Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
-Nov 18 10:25:59 cachyos-pc1 key-helper[3260]: [error] [2026-11-18T15:25:59.508Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
+Nov 18 10:25:47 <host name> key-helper[3260]: [error] [2026-11-18T15:25:47.721Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
+Nov 18 10:25:57 <host name> key-helper[3260]: [error] [2026-11-18T15:25:57.823Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
+Nov 18 10:25:58 <host name> key-helper[3260]: [error] [2026-11-18T15:25:58.659Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
+Nov 18 10:25:59 <host name> key-helper[3260]: [error] [2026-11-18T15:25:59.508Z] [kwin-key-helper-keys] [sendKeys] ydotool/key error: 'ydotool key 29:1 17:1 17:0 29:0' exited with code 2
 ```
 
 The ydotool client exits 2 when it cannot connect to the daemon's socket
@@ -64,21 +64,21 @@ and `journalctl --user -b -u ydotool.service` showed five identical cycles withi
 then the start limit:
 
 ```text
-Nov 18 10:14:09 cachyos-pc1 systemd[1670]: Started Starts ydotoold service.
-Nov 18 10:14:09 cachyos-pc1 ydotoold[1720]: failed to open uinput device: Permission denied
-Nov 18 10:14:09 cachyos-pc1 ydotoold[1720]: You're advised to run this program as root, or YMMV.
-Nov 18 10:14:09 cachyos-pc1 systemd[1670]: ydotool.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
-Nov 18 10:14:09 cachyos-pc1 systemd[1670]: ydotool.service: Failed with result 'exit-code'.
-Nov 18 10:14:09 cachyos-pc1 systemd[1670]: ydotool.service: Scheduled restart job, restart counter is at 1.
+Nov 18 10:14:09 <host name> systemd[1670]: Started Starts ydotoold service.
+Nov 18 10:14:09 <host name> ydotoold[1720]: failed to open uinput device: Permission denied
+Nov 18 10:14:09 <host name> ydotoold[1720]: You're advised to run this program as root, or YMMV.
+Nov 18 10:14:09 <host name> systemd[1670]: ydotool.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 18 10:14:09 <host name> systemd[1670]: ydotool.service: Failed with result 'exit-code'.
+Nov 18 10:14:09 <host name> systemd[1670]: ydotool.service: Scheduled restart job, restart counter is at 1.
 ...
-Nov 18 10:14:10 cachyos-pc1 ydotoold[2179]: failed to open uinput device: Permission denied
-Nov 18 10:14:10 cachyos-pc1 ydotoold[2179]: You're advised to run this program as root, or YMMV.
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: ydotool.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: ydotool.service: Failed with result 'exit-code'.
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: ydotool.service: Scheduled restart job, restart counter is at 5.
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: ydotool.service: Start request repeated too quickly.
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: ydotool.service: Failed with result 'start-limit-hit'.
-Nov 18 10:14:10 cachyos-pc1 systemd[1670]: Failed to start Starts ydotoold service.
+Nov 18 10:14:10 <host name> ydotoold[2179]: failed to open uinput device: Permission denied
+Nov 18 10:14:10 <host name> ydotoold[2179]: You're advised to run this program as root, or YMMV.
+Nov 18 10:14:10 <host name> systemd[1670]: ydotool.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Nov 18 10:14:10 <host name> systemd[1670]: ydotool.service: Failed with result 'exit-code'.
+Nov 18 10:14:10 <host name> systemd[1670]: ydotool.service: Scheduled restart job, restart counter is at 5.
+Nov 18 10:14:10 <host name> systemd[1670]: ydotool.service: Start request repeated too quickly.
+Nov 18 10:14:10 <host name> systemd[1670]: ydotool.service: Failed with result 'start-limit-hit'.
+Nov 18 10:14:10 <host name> systemd[1670]: Failed to start Starts ydotoold service.
 ```
 
 When this was investigated at about 10:28,

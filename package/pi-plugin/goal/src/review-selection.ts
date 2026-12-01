@@ -12,19 +12,22 @@ import type { ExtensionContext, } from '@earendil-works/pi-coding-agent';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {
-  buildCostRanking,
   canonicalSlug,
+  compareCostScores,
+  type ModelCostScore,
   resolveEffectiveScope,
+  scoreModel,
 } from '@monochromatic-dev/agent-harness-shared-model-selection/ts';
-import { REVIEW_OUTPUT_TOKENS, } from './constants.ts';
 import type {
   GoalReviewEvidence,
   GoalReviewerCandidate,
 } from './completion-types.ts';
+import { buildBudgetedGoalReviewPrompt, } from './review-contract.ts';
+import type { BudgetedGoalReviewPrompt, } from './review-prompt-types.ts';
 import {
-  buildBudgetedGoalReviewPrompt,
   ReviewerContextTooLargeError,
-} from './review-contract.ts';
+  ReviewerOutputCapacityError,
+} from './reviewer-budget-errors.ts';
 
 //region Pool contracts
 
@@ -34,10 +37,7 @@ import {
 type PromptedReviewer = {
   readonly model: ForeignBorrowed<Model<Api>>;
   readonly canonicalSlug: string;
-  readonly systemPrompt: string;
-  readonly userContent: string;
-  readonly transcriptTruncated: boolean;
-  readonly estimatedInputTokens: number;
+  readonly prompt: BudgetedGoalReviewPrompt;
 };
 
 /**
@@ -156,8 +156,12 @@ async function promptedReviewers(
          */
         const prompt = buildBudgetedGoalReviewPrompt({
           evidence,
-          contextWindow: entry.model
-            .contextWindow,
+          model: {
+            contextWindow: entry.model
+              .contextWindow,
+            maxTokens: entry.model
+              .maxTokens,
+          },
           humanInputAvailable: context.mode === 'tui',
         },);
         return {
@@ -165,12 +169,13 @@ async function promptedReviewers(
           prompted: {
             model: entry.model,
             canonicalSlug: entry.canonicalSlug,
-            ...prompt,
+            prompt,
           },
         };
       }
       catch (error) {
-        if (!(error instanceof ReviewerContextTooLargeError))
+        if ((!(error instanceof ReviewerContextTooLargeError))
+          && (!(error instanceof ReviewerOutputCapacityError)))
           throw error;
         return {
           eligible: false as const,
@@ -214,44 +219,47 @@ function rankPromptedReviewers(
   if (prompted.length === 0)
     return [];
   /**
-   Per-model input estimates keyed by canonical slug.
+   Each candidate's expected call cost, priced at its own output reserve.
    */
-  const estimates = new Map(
-    prompted.map(function estimateEntry(candidate,) {
-      return [
-        candidate.canonicalSlug,
-        candidate.estimatedInputTokens,
-      ] as const;
-    },),
-  );
-  /**
-   Expected-cost ranking from shared Advisor-style selection policy.
-   */
-  const ranking = buildCostRanking({
-    scope: {
-      source: 'live',
-      entries: prompted.map(function scopedCandidate(candidate,) {
-        return {
-          model: candidate.model,
-          canonicalSlug: candidate.canonicalSlug,
-        };
-      },),
-    },
-    estimatedInputTokensBySlug: estimates,
-    maxOutputTokens: REVIEW_OUTPUT_TOKENS,
-    errorPrefix: 'goal reviewer selection',
-  },);
-  return ranking.map(function rankedCandidate(score,) {
+  const scores: ModelCostScore[] = prompted.map(function scoreCandidate(candidate,) {
     /**
-     Prompted candidate matching ranked score identity.
+     Candidate's own model record, priced at the prompt it would send.
      */
-    const candidate = prompted.find(function matchesScore(candidateToCheck,) {
-      return candidateToCheck.canonicalSlug === score.slug;
+    const { model, } = candidate;
+    /**
+     Prompt the candidate would send, and so the request it is priced for.
+     */
+    const { prompt, } = candidate;
+    return scoreModel({
+      entry: {
+        model,
+        canonicalSlug: candidate.canonicalSlug,
+      },
+      estimatedInputTokens: prompt.estimatedInputTokens,
+      maxOutputTokens: prompt.maxOutputTokens,
     },);
-    if (candidate === undefined)
-      throw new Error(`Ranked reviewer disappeared from prompted scope: ${score.slug}`,);
-    return candidate;
   },);
+  return scores
+    .toSorted(function compareCandidateCost(
+      left,
+      right,
+    ) {
+      return compareCostScores({
+        left,
+        right,
+      },);
+    },)
+    .map(function rankedCandidate(score,) {
+      /**
+       Prompted candidate matching ranked score identity.
+       */
+      const candidate = prompted.find(function matchesScore(candidateToCheck,) {
+        return candidateToCheck.canonicalSlug === score.slug;
+      },);
+      if (candidate === undefined)
+        throw new Error(`Ranked reviewer disappeared from prompted scope: ${score.slug}`,);
+      return candidate;
+    },);
 }
 
 //endregion Ranking
@@ -307,9 +315,7 @@ async function authenticateReviewers(
             ...(auth.apiKey === undefined ? {} : { apiKey: auth.apiKey, }),
             ...(auth.headers === undefined ? {} : { headers: auth.headers, }),
           },
-          systemPrompt: candidate.systemPrompt,
-          userContent: candidate.userContent,
-          transcriptTruncated: candidate.transcriptTruncated,
+          prompt: candidate.prompt,
         },
       };
     }

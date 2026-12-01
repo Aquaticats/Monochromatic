@@ -216,7 +216,11 @@ fn serve(
     if let Some(protocol) = headers.get("git-protocol") {
         cgi.env("GIT_PROTOCOL", protocol);
     }
-    let Ok(mut child) = cgi.spawn() else { return };
+    // The backend is started through `spawn_owned`, so a request that returns early leaves no
+    // `git http-backend` holding this process's output open.
+    let Ok(mut child) = super::test_support::spawn_owned(&mut cgi) else {
+        return;
+    };
     if let Some(mut input) = child.stdin.take() {
         let _written = input.write_all(&body);
     }

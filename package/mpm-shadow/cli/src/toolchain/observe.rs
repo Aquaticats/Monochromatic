@@ -11,8 +11,9 @@
 //!           already match and `update` uses it to find npm and PyPI tools that are not installed.
 //! The observers are files of their own,
 //! named for the record each route leaves:
-//! what a program prints (`what_a_program_prints`)
-//! and what the file system holds (`what_the_file_system_holds`).
+//! what a program prints (`what_a_program_prints`),
+//! what the file system holds (`what_the_file_system_holds`),
+//! and what a `rustup` toolchain holds (`what_a_rustup_components_row_holds`).
 //! This file keeps the name a row installs as,
 //! the switch over the routes,
 //! the comparison with the lock and the report.
@@ -33,6 +34,9 @@ use super::across_roots::winning_version;
 use super::cargo_installs::is_repository_published;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports `ToolchainError` from `super::error`,
+/// which carries the failure of a question this command ended at its deadline.
+use super::error::ToolchainError;
 /// Imports `applies_to_family` from `super::layout`.
 use super::layout::applies_to_family;
 /// Imports what this module uses from `super::model`.
@@ -53,6 +57,9 @@ use std::cmp::Ordering;
 
 /// What a program prints about the tools it installed.
 mod what_a_program_prints;
+/// What the parts of a `rustup` toolchain are,
+/// for a row that installs nothing of its own.
+mod what_a_rustup_components_row_holds;
 /// What the file system holds for the routes that leave a record there.
 mod what_the_file_system_holds;
 
@@ -62,6 +69,14 @@ use self::what_a_program_prints::{
     observe_mpm_pnpm,
     observe_mpm_uvx,
     observe_rustup_toolchain,
+};
+/// Imports the reading of a `rustup-components` row,
+/// which `list` and `install` both take from `rustup`:
+/// the parts its channel's toolchain holds,
+/// and why the row is not at them.
+use self::what_a_rustup_components_row_holds::{
+    AComponentsRow,
+    read_a_components_row,
 };
 /// Imports the observers that read a file the installer left.
 use self::what_the_file_system_holds::{
@@ -132,42 +147,86 @@ pub fn the_name_a_row_installs(
 /// Each route leaves its record somewhere different;
 /// this is the one switch over them.
 ///
+/// A question this command ended at its deadline,
+/// and a `rustup-components` row that no question could answer,
+/// are the failures here:
+/// the route's answer would otherwise read as "the tool is not installed",
+/// which is the state an install acts on.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function observeTool(ctx: Context, tool: LockedTool): string | undefined
+/// export function observeTool(ctx: Context, tool: LockedTool): string | undefined  // throws when nothing could be read
 /// ```
 pub fn observe_tool(
     ctx: &Context,
     tool: &LockedTool,
-) -> Option<String> {
+) -> Result<Option<String>, ToolchainError> {
     match tool.declaration.route {
         Route::BinSourced => return observe_bin_sourced(ctx, tool),
-        Route::CargoBinstall => return observe_cargo_binstall(ctx, tool),
+        Route::CargoBinstall => return Ok(observe_cargo_binstall(ctx, tool)),
         // A build from a Git source is finished when its marker and the plan's own executables are there,
         // because `cargo install --root` makes the directory before it fetches anything.
-        Route::CargoGit => return observe_cargo_git(ctx.scope, tool),
+        Route::CargoGit => return Ok(observe_cargo_git(ctx.scope, tool)),
         Route::MpmPnpm => return observe_mpm_pnpm(ctx, tool),
         Route::MpmUvx => return observe_mpm_uvx(ctx, tool),
-        Route::GoInstall => return observe_go_install(ctx, tool),
+        Route::GoInstall => return Ok(observe_go_install(ctx, tool)),
         Route::RustupToolchain => return observe_rustup_toolchain(ctx, tool),
-        Route::AndroidSdk => return observe_android_sdk(ctx, tool),
-        // A release archive of this repository: the newest finished version, as for a `monochromatic-` crate.
+        Route::AndroidSdk => return Ok(observe_android_sdk(ctx, tool)),
+        // What: a release archive of this repository is the newest finished version,
+        // as for a `monochromatic-` crate.
+        // Why: its record is a version directory like the route below,
+        // and the lock asks for the newest one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'archive': if (isPublishedArchive(tool)) return winningVersion(ctx.scope, tool); break;
+        // ```
         Route::Archive if is_published_archive(tool) => {
-            return winning_version(ctx.scope, tool);
+            return Ok(winning_version(ctx.scope, tool));
         }
-        Route::Archive | Route::RustupComponents => {
-            return observe_version_directory(ctx, tool);
+        Route::Archive => {
+            return Ok(observe_version_directory(ctx, tool));
+        }
+        // What:
+        // a `rustup-components` row is what the toolchain its channel names holds,
+        // and it is present only when every declared part is there.
+        // Why:
+        // The row writes nothing of its own to the toolchain root,
+        // so the version directory an archive install leaves is no record of it (issue 6789);
+        // `rustup` is, and a row whose parts are all there is present rather than retried every run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'rustup-components': { const row = readAComponentsRow(ctx, tool); return row.missingParts.length === 0 ? row.toolchain : undefined; }
+        // ```
+        Route::RustupComponents => {
+            // What: this row's reading,
+            // or the failure of a question that could not be read.
+            // Why: `install` acts on an absent row by running its step,
+            // so a question nobody answered must not be read as that absence.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const row = readAComponentsRow(ctx, tool);  // throws the question's failure
+            // ```
+            let row: AComponentsRow = read_a_components_row(ctx, tool)?;
+            if row.missing_parts.is_empty() {
+                return Ok(row.toolchain);
+            }
+            return Ok(None);
         }
     }
 }
 
 /// What:
 /// The text an observation of `tool` is compared against:
-/// the rustup channel a `rustup-toolchain` row names,
+/// the rustup channel a `rustup-toolchain` or `rustup-components` row names,
 /// else the locked version.
 /// Why:
 /// `rustup` reports its toolchains by channel plus host triple,
-/// while every other route reports the version the lock pins.
+/// while every other route reports the version the lock pins;
+/// a `rustup-components` row installs nothing of its own either,
+/// so the channel it names is the identity `rustup` answers with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,7 +234,7 @@ pub fn observe_tool(
 /// ```
 pub fn compared_with_lock(tool: &LockedTool) -> &str {
     return match tool.declaration.route {
-        Route::RustupToolchain => tool.rustup_channel(),
+        Route::RustupToolchain | Route::RustupComponents => tool.rustup_channel(),
         _ => &tool.version,
     };
 }
@@ -222,6 +281,9 @@ pub struct Observation {
     /// What `install` would change although the version matches:
     /// one sentence per declared Rust component or target the toolchain lacks,
     /// or the failure that stopped `list` reading them.
+    /// For a `rustup-components` row it is also the reason the row is not present when the toolchain itself is
+    /// missing,
+    /// and that sentence names the command which installs the toolchain.
     /// Empty for every other route,
     /// and for a toolchain that holds every declared part.
     pub missing_parts: Vec<String>,
@@ -235,18 +297,56 @@ pub struct Observation {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function observeAll(ctx: Context, tools: LockedTool[]): Observation[]
+/// export function observeAll(ctx: Context, tools: LockedTool[]): Observation[]  // throws when a question ended
 /// ```
 pub fn observe_all(
     ctx: &Context,
     tools: &[LockedTool],
-) -> Vec<Observation> {
+) -> Result<Vec<Observation>, ToolchainError> {
     let mut observations: Vec<Observation> = Vec::new();
     for tool in tools {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {
             continue;
         }
-        let observed: Option<String> = observe_tool(ctx, tool);
+        // What:
+        // the whole reading of a `rustup-components` row,
+        // which `rustup` answers rather than the file system.
+        // Why:
+        // The row writes no version directory,
+        // so its own line has to carry what the toolchain holds (`missing_parts`) beside whether the toolchain is
+        // there at all (`observed`),
+        // and both facts come from one question.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (tool.route === 'rustup-components') { const row = readAComponentsRow(ctx, tool); observations.push({...}); continue; }
+        // ```
+        if tool.declaration.route == Route::RustupComponents {
+            let row: AComponentsRow = read_a_components_row(ctx, tool)?;
+            let in_sync: bool = match row.toolchain.as_deref() {
+                Some(found) => satisfies_lock(tool, found) && row.missing_parts.is_empty(),
+                None => false,
+            };
+            observations.push(Observation {
+                id: tool.declaration.id.clone(),
+                locked: tool.version.clone(),
+                observed: row.toolchain,
+                in_sync,
+                missing_parts: row.missing_parts,
+            });
+            continue;
+        }
+        // What:
+        // this tool's installed version, or the failure of a `rustup` question this command ended.
+        // Why:
+        // A report that named such a tool `absent` would state a fact nobody observed,
+        // so the whole observation stops with the question's own sentence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const observed = observeTool(ctx, tool);  // throws the deadline failure
+        // ```
+        let observed: Option<String> = observe_tool(ctx, tool)?;
         let in_sync: bool = match observed.as_deref() {
             Some(version) => satisfies_lock(tool, version),
             None => false,
@@ -259,7 +359,7 @@ pub fn observe_all(
             missing_parts: Vec::new(),
         });
     }
-    return observations;
+    return Ok(observations);
 }
 
 /// What:

@@ -155,7 +155,8 @@ fn unit_of(
 fn a_set_in_a_persons_own_scope() -> TheNeverEndSet {
     return TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
-        unit_of(A_PERSONS_OWN_SCOPE_PATH, &[A_CALLER, A_CHILD]),
+        Some(unit_of(A_PERSONS_OWN_SCOPE_PATH, &[A_CALLER, A_CHILD])),
+        None,
     );
 }
 
@@ -222,7 +223,8 @@ fn the_scopes_own_tasks_are_spared_and_the_shell_that_launched_it_is_not() {
 fn a_units_own_tasks_are_spared() {
     let set: TheNeverEndSet = TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
-        unit_of(THE_RUNS_OWN_PATH, &[A_CALLER, A_CHILD]),
+        Some(unit_of(THE_RUNS_OWN_PATH, &[A_CALLER, A_CHILD])),
+        None,
     );
     assert_eq!(
         set.why_spared(&record(A_CHILD, 1200, 950), THE_RUNS_OWN_PATH),
@@ -240,7 +242,8 @@ fn a_units_own_tasks_are_spared() {
 fn a_session_leader_in_the_unit_is_spared_and_one_outside_it_is_not() {
     let set: TheNeverEndSet = TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
-        unit_of(THE_RUNS_OWN_PATH, &[A_CALLER]),
+        Some(unit_of(THE_RUNS_OWN_PATH, &[A_CALLER])),
+        None,
     );
     let leader_in_the_unit: ProcessRecord = record(A_CALLER, A_CALLER, 900);
     assert_eq!(
@@ -298,7 +301,8 @@ fn the_manager_and_the_first_process_are_never_among_what_the_act_may_end() {
     );
     let a_shells_session: TheNeverEndSet = TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
-        unit_of(A_LOGIN_SESSION_SCOPE, &[A_CALLER]),
+        Some(unit_of(A_LOGIN_SESSION_SCOPE, &[A_CALLER])),
+        None,
     );
     assert_eq!(
         a_shells_session.why_spared(&a_task_of_the_manager, THE_USER_MANAGERS_OWN_SCOPE),
@@ -328,7 +332,8 @@ fn a_number_the_kernel_gave_another_process_is_not_the_caller() {
     );
     let unlisted: TheNeverEndSet = TheNeverEndSet::of(
         record(A_CALLER, 900, 900),
-        unit_of(A_PERSONS_OWN_SCOPE_PATH, &[A_CHILD]),
+        Some(unit_of(A_PERSONS_OWN_SCOPE_PATH, &[A_CHILD])),
+        None,
     );
     assert_eq!(
         unlisted.why_spared(&record(A_CALLER, 1200, 1200), A_UNIT_BESIDE_THE_REQUESTER),

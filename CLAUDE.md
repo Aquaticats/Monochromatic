@@ -518,7 +518,8 @@ Flagged choices (veto-open adoptions,
 QWP:
  While the owner has set a priority,
  owner questions off its path wait in `doc/handover/questions-for-the-owner.md`
- until its work is moving;
+ until its work is moving,
+ then go to the owner that turn;
  say they wait.
 
 GXD:
@@ -595,12 +596,24 @@ QRX:
  batch them in the question tool and re-explain each item's context in plain words;
  never rely on the user recalling earlier messages.
 
+QNF:
+ A question reworded for the owner adds no fact its source lacks:
+ check every added who,
+ where and to-whom against the source before asking.
+
 UQT:
  Anything the user must see or answer (handoffs,
  proposals,
  flagged choices):
  put it in the question tool;
  transcript prose may go unread.
+
+QBP:
+ The owner picks against your recommendation,
+ you judge the pick bad,
+ and no reason given convinces you:
+ put them on the spot that turn;
+ say why and ask their reason before building it.
 
 YKZ:
  Before ranking options:
@@ -793,6 +806,13 @@ A1T:
  and a different task goes to a fresh agent,
  never into a running or resumed one.
 
+GPW:
+ Before work runs unattended,
+ open every gate on this machine that waits for a person (firewall prompt,
+ password dialog,
+ AppArmor denial,
+ provider quota) for each program the work starts.
+
 ## Before running a command
 
 ### Command execution conventions
@@ -853,6 +873,16 @@ AAQ:
  AppArmor denials on this machine are written to `/var/log/audit/audit.log`,
  never the kernel log:
  read that file before saying a profile denied nothing.
+
+OSW:
+ Answer an OpenSnitch deny by adding an allow rule for the program its log names,
+ never by moving the work;
+ log the rule and its saved copy in `doc/troubleshooting/`.
+
+OSQ:
+ OpenSnitch records each deny in `/var/log/opensnitchd.log` as `Added new rule: deny`,
+ and a prompt nobody answers becomes one:
+ read that log before saying the firewall blocked nothing.
 
 EDR:
  Parallel tool calls may run in any order,
@@ -974,7 +1004,7 @@ RXI:
 
 RXS:
  Per-command cgroups:
- `systemd-run --user --scope` with `CPUQuota`,
+ `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
  `MemoryMax`,
  `TasksMax`,
  `IOWeight=1`.

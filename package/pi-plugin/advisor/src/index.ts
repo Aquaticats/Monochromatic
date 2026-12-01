@@ -414,6 +414,20 @@ export { prepareAdvisorArguments, } from '@monochromatic-dev/agent-harness-share
 export { runAdvisor, } from './tool.ts';
 
 /**
+ Internal pi run-context adapter exported for built-artifact verification.
+ 
+ @internal
+ */
+export { toAdvisorRunContext, } from './run-context.ts';
+
+/**
+ Internal pi run-context source type exported for built-artifact verification.
+ 
+ @internal
+ */
+export type { PiAdvisorRunContextSource, } from './run-context.ts';
+
+/**
  Internal Advisor data types exported for built-artifact verification.
  
  @internal

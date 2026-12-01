@@ -6,11 +6,16 @@
 //! a launcher with no record)
 //! is stopped by the start itself:
 //! the marker names the starting process and its birth identity,
-//! and only that process or its direct child stops.
+//! the name of the tool that start looked up,
+//! and how many shadow starts this chain has made,
+//! and only that process or its direct child decides on it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function arrivalAtThisProcess(): Arrival | undefined { /* env marker + own/parent pid and birth */ }
+//! function arrivalStop(arrival: Arrival, ownTool: string): ArrivalStop | undefined {
+//!   /* the same name, or a chain too long */
+//! }
 //! ```
 /// Imports the file-system module that reads `/proc/<pid>/stat`.
 use std::fs;
@@ -26,6 +31,23 @@ pub const ARRIVAL_VARIABLE: &str = "MONOCHROMATIC_SHADOW_STARTED_BY";
 /// The exit status of a shadow that was started by a shadow.
 pub const ARRIVAL_EXIT_CODE: i32 = 2;
 
+/// What:
+/// `pub const MAX_ARRIVAL_HOPS: u32 = 8;` is how many shadow starts one chain of starts may make,
+/// counted as `u32`
+/// (the sibling widths a reader might expect are `u16` and `u64` for counting,
+/// and `i32` for a signed count).
+/// Why:
+/// A chain whose programs keep leading to one another under other names never reaches a program that runs no shadow,
+/// so a count of starts is what ends it;
+/// it is `u32` because it is written into the marker as decimal text and parsed back,
+/// and a narrower width would need a conversion at each side while a wider one buys nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_ARRIVAL_HOPS = 8;
+/// ```
+pub const MAX_ARRIVAL_HOPS: u32 = 8;
+
 /// How a shadow starts the program it chose.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StartMode {
@@ -35,6 +57,30 @@ pub enum StartMode {
     /// The shadow runs the program as a child and waits:
     /// the child's parent is the shadow.
     Spawn,
+}
+
+/// What:
+/// `pub enum ArrivalStop { SameTool, TooManyHops, NoToolName }` declares a type whose value is exactly one of the three
+/// listed cases (a TS union of three string literals).
+/// Why:
+/// An arrival is stopped for three different reasons,
+/// and the one line the shadow prints names the repair each of them needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ArrivalStop = 'same-tool' | 'too-many-hops' | 'no-tool-name';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ArrivalStop {
+    /// The name this shadow runs as is the name the marker holds:
+    /// looking the real tool up again would reach this very program once more.
+    SameTool,
+    /// The chain has made as many shadow starts as `MAX_ARRIVAL_HOPS` allows,
+    /// and its names keep changing.
+    TooManyHops,
+    /// The marker was written by a release that did not say which tool it looked up,
+    /// so this shape of it cannot be told apart from a loop.
+    NoToolName,
 }
 
 /// What an arrival marker says,
@@ -50,6 +96,33 @@ pub struct Arrival {
     pub birth: String,
     /// The crate name and version of the starting shadow.
     pub starter: String,
+    /// What:
+    ///     `tool` is the name of the tool the starting shadow looked up,
+    ///     such as `grep` or `egrep`,
+    ///     held as `Option<String>`.
+    ///     Its siblings are `String`,
+    ///     which cannot say "this marker does not name one",
+    ///     and `&str`,
+    ///     which would borrow text the environment does not keep.
+    /// Why:
+    ///     A shadow reached under a name other than this one got there through a script of the family,
+    ///     as GNU's `egrep` does with its last line `exec grep`,
+    ///     and that is not a loop and must run.
+    ///     `None` means the marker was written by a release before this field existed.
+    pub tool: Option<String>,
+    /// What:
+    ///     `hops` is how many shadow starts this chain of starts has made,
+    ///     the first one counted as one,
+    ///     held as `Option<u32>`.
+    ///     Its siblings are `u32`,
+    ///     which cannot say "this marker does not count",
+    ///     and `u64`,
+    ///     which would need a conversion for no reachable gain.
+    /// Why:
+    ///     A chain that changes its name at every start never repeats one,
+    ///     and only a count ends it.
+    ///     `None` means the marker was written by a release before this field existed.
+    pub hops: Option<u32>,
 }
 
 /// What:
@@ -83,19 +156,121 @@ pub fn process_birth(pid: u32) -> String {
 }
 
 /// What:
-/// `pub fn arrival_value(mode: StartMode) -> String` is the marker a shadow puts in the environment of the program it starts.
+/// `pub fn arrival_value(mode: StartMode, tool: &str, hops: u32) -> String` is the marker a shadow puts in the
+/// environment of the program it starts:
+/// the start mode,
+/// the process number and birth identity of this shadow,
+/// its identity text,
+/// the number of shadow starts of this chain
+/// and the name of the tool this start looked up.
 /// Why:
 /// The program,
 /// if it is a shadow,
-/// finds that it was started by this process,
-/// and stops.
-pub fn arrival_value(mode: StartMode) -> String {
+/// finds that a shadow started it,
+/// and whether the name it runs as is the one this start looked up;
+/// the two last fields sit at the end,
+/// where a release that predates them reads them as part of the starter's identity and still stops.
+pub fn arrival_value(
+    mode: StartMode,
+    tool: &str,
+    hops: u32,
+) -> String {
     let word: &str = match mode {
         StartMode::Exec => "exec",
         StartMode::Spawn => "spawn",
     };
     let pid: u32 = std::process::id();
-    return format!("{word} {pid} {} {}", process_birth(pid), own_identity());
+    return format!(
+        "{word} {pid} {} {} hop={hops} tool={tool}",
+        process_birth(pid),
+        own_identity()
+    );
+}
+
+/// What:
+/// `fn new_fields(text: &str) -> Option<(String, u32, String)>` reads the two fields this release appends to the
+/// marker (the number of starts and the tool name),
+/// or answers nothing when the text does not carry them.
+/// Why:
+/// Both fields are read off the end,
+/// where an identity text cannot look like them,
+/// and any text that does not carry both is read as the whole tail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newFields(text: string): [string, number, string] | undefined { /* off the end, or undefined */ }
+/// ```
+fn new_fields(text: &str) -> Option<(String, u32, String)> {
+    // What:     `text.rsplit_once(" tool=")?` cuts the text at its LAST " tool=" (rsplit_once searches from the end)
+    // and answers `Some([before, after])`, or `None` when there is no such cut; the `?` operator on an `Option`
+    // returns `None` from this function right away in that case.
+    // Why:      The older shape of the marker has no such cut, and this function then answers "not here" instead of
+    // guessing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toolCut = lastSplit(text, ' tool=');
+    // if (toolCut === undefined) return undefined;
+    // ```
+    let (before_tool, tool) = text.rsplit_once(" tool=")?;
+    let (before_hop, hop) = before_tool.rsplit_once(" hop=")?;
+    // What:     `hop.parse::<u32>()` reads the text as a `u32` and answers a `Result`; `.ok()` turns `Ok(n)` into
+    // `Some(n)` and `Err(...)` into `None`, and the `?` returns `None` from this function on the absent case.
+    // Why:      A field that is not a number was written by nothing here, and the whole tail is then read as the
+    // starter's identity.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hops = Number.parseInt(hop, 10);
+    // if (!Number.isInteger(hops) || hops < 0) return undefined;
+    // ```
+    let hops: u32 = hop.parse().ok()?;
+    if tool.is_empty() {
+        return None;
+    }
+    // What:     This tuple is the return value: the tool name as a new owned `String`, the count, and the part that is
+    // left as a borrowed `&str` (it points into `text`, which the caller still holds).
+    // Why:      The caller needs the identity text unchanged and the two fields apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [String(tool), hops, beforeHop];
+    // ```
+    return Some((tool.to_string(), hops, before_hop.to_string()));
+}
+
+/// What:
+/// `fn split_tail(text: &str) -> (Option<String>, Option<u32>, String)` splits the part of the marker that follows the
+/// birth identity into the two new fields and the identity text of the starting shadow.
+/// Why:
+/// A marker from a release before those fields carries only the identity text,
+/// and that whole text is what the older release wrote there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function splitTail(text: string): [string | undefined, number | undefined, string] { ... }
+/// ```
+fn split_tail(text: &str) -> (Option<String>, Option<u32>, String) {
+    let Some((tool, hops, starter)) = new_fields(text) else {
+        // What:     This tuple is the return value for a marker from an older release: no tool name, no count, and the
+        // whole tail as the starter's identity, copied into an owned `String` because the caller keeps it.
+        // Why:      A shadow then stops on it as that release intends, instead of running the real tool once more.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [undefined, undefined, text];
+        // ```
+        return (None, None, text.to_string());
+    };
+    // What:     `Some(tool)` and `Some(hops)` are the present cases of `Option`; this tuple is the return value for a
+    // marker of this release.
+    // Why:      Hand the caller the two fields and the identity text apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [tool, hops, starter];
+    // ```
+    return (Some(tool), Some(hops), starter);
 }
 
 /// What:
@@ -106,6 +281,8 @@ pub fn arrival_value(mode: StartMode) -> String {
 /// or a damaged one,
 /// is never believed:
 /// the shadow behaves as if started fresh.
+/// The tool name and the count are absent for a marker a release before them wrote,
+/// which is still a marker.
 pub fn parse_arrival(text: &str) -> Option<Arrival> {
     let mut fields = text.splitn(4, ' ');
     let mode: StartMode = match fields.next()? {
@@ -115,13 +292,65 @@ pub fn parse_arrival(text: &str) -> Option<Arrival> {
     };
     let pid: u32 = fields.next()?.parse().ok()?;
     let birth: String = fields.next()?.to_string();
-    let starter: String = fields.next()?.to_string();
+    // What:     `fields.next()?` takes the whole remainder of the text as one borrowed `&str`, the fourth and last
+    // piece `splitn(4, ' ')` makes, and answers `None` when the text had only three fields.
+    // Why:      The identity text holds a space of its own, so the remainder is one piece and the two appended fields
+    // are split off it afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tail = text.split(' ', 4)[3];
+    // if (tail === undefined) return undefined;
+    // ```
+    let tail: &str = fields.next()?;
+    let (tool, hops, starter): (Option<String>, Option<u32>, String) = split_tail(tail);
     return Some(Arrival {
         mode,
         pid,
         birth,
         starter,
+        tool,
+        hops,
     });
+}
+
+/// What:
+/// `pub fn arrival_stop(arrival: &Arrival, own_tool: &str) -> Option<ArrivalStop>` says whether this shadow stops the
+/// run the marker describes,
+/// and why.
+/// Why:
+/// The process the marker names is in one chain of starts:
+/// it stops when the name it runs as is the name the marker holds,
+/// because looking the real tool up again would reach this very program once more;
+/// when the chain has made as many starts as `MAX_ARRIVAL_HOPS` allows,
+/// because a chain that changes names never repeats one;
+/// and when the marker is too old to say which tool was looked up.
+/// A name that differs under the limit is a script that runs another tool of the family,
+/// which must run.
+pub fn arrival_stop(
+    arrival: &Arrival,
+    own_tool: &str,
+) -> Option<ArrivalStop> {
+    let Some(tool) = &arrival.tool else {
+        return Some(ArrivalStop::NoToolName);
+    };
+    // `tool.as_str()` borrows the same text as a `&str`, the shape `own_tool` has.
+    if tool.as_str() == own_tool {
+        return Some(ArrivalStop::SameTool);
+    }
+    // What:     `.unwrap_or(0)` takes the number out of the `Option` and substitutes `0` for the absent case.
+    // Why:      A marker that names a tool but no count is not one this release wrote; it gets the smallest count
+    // rather than a stop, because the name is already known to differ.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hops = arrival.hops ?? 0;
+    // ```
+    let hops: u32 = arrival.hops.unwrap_or(0);
+    if hops >= MAX_ARRIVAL_HOPS {
+        return Some(ArrivalStop::TooManyHops);
+    }
+    return None;
 }
 
 /// What:
@@ -150,7 +379,7 @@ pub fn is_meant_for(
 /// when there is one.
 /// Why:
 /// It reads the environment and the two process identities once;
-/// the shim stops when it answers `Some`.
+/// the shim asks whether to stop on the answer and whether this shadow sits inside a chain of starts.
 pub fn arrival_at_this_process() -> Option<Arrival> {
     let text: String = std::env::var(ARRIVAL_VARIABLE).ok()?;
     let arrival: Arrival = parse_arrival(&text)?;
@@ -165,19 +394,41 @@ pub fn arrival_at_this_process() -> Option<Arrival> {
 }
 
 /// What:
-/// `pub fn arrival_line(tool: &str, arrival: &Arrival) -> String` is the one line printed when a shadow was started by a shadow.
+/// `pub fn arrival_line(tool: &str, arrival: &Arrival, stop: ArrivalStop) -> String` is the one line printed when a
+/// shadow was started by a shadow.
 /// Why:
 /// It names the stopped shadow,
 /// the shadow that started it,
-/// the tool and what to do,
+/// the tool,
+/// the reason this arrival is a loop
+/// and what to do,
 /// so a reader who knows nothing about shadows can act.
 pub fn arrival_line(
     tool: &str,
     arrival: &Arrival,
+    stop: ArrivalStop,
 ) -> String {
+    // What:     `match stop { ... }` picks the sentence for the reason; each arm is a `&'static str`, text baked into
+    // the program (the owned sibling is `String`).
+    // Why:      The repair differs: one names the program on PATH, the other names a chain of programs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = stop === 'same-tool' ? '...' : stop === 'too-many-hops' ? '...' : '...';
+    // ```
+    let reason: &str = match stop {
+        ArrivalStop::SameTool => {
+            "the program on PATH that runs it leads back to this shadow under the same name"
+        }
+        ArrivalStop::TooManyHops => {
+            "this chain of starts has changed names as many times as one chain of starts may"
+        }
+        ArrivalStop::NoToolName => {
+            "the shadow that started it is an older release, whose marker does not say which name it looked up"
+        }
+    };
     return format!(
-        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow. \
-         Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status {ARRIVAL_EXIT_CODE} means this stop.",
+        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow, and {reason}. Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status {ARRIVAL_EXIT_CODE} means this stop.",
         own = own_identity(),
         starter = arrival.starter,
         pid = arrival.pid,
@@ -185,14 +436,43 @@ pub fn arrival_line(
 }
 
 /// What:
-/// `pub fn mark_start(command: &mut Command, mode: StartMode)` adds the arrival marker to the environment of a command that starts the real program.
+/// `pub fn mark_start(command: &mut Command, mode: StartMode, tool: &str)` adds the arrival marker to the environment
+/// of a command that starts the real program.
 /// Why:
 /// Every start of a real program carries it,
 /// so a shadow among the programs reached (a launcher with no record,
-/// a script) stops on arrival.
+/// a script) decides on arrival;
+/// the count continues the one this shadow inherited,
+/// so a chain that changes names still ends.
 pub fn mark_start(
     command: &mut Command,
     mode: StartMode,
+    tool: &str,
 ) {
-    command.env(ARRIVAL_VARIABLE, arrival_value(mode));
+    // What:     This starts at zero and is overwritten by the count this shadow inherited, when it inherited one.
+    // Why:      The first shadow of a chain writes one, and each further start of the same chain writes the next
+    // number, so the count never restarts inside a chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hopsIn = 0;
+    // ```
+    let mut hops_in: u32 = 0;
+    // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when both are present: the
+    // marker names this very process, and that marker counts the starts of its chain.
+    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
+    // would limit an unrelated run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = arrivalAtThisProcess();
+    // if (found !== undefined && found.hops !== undefined) hopsIn = found.hops;
+    // ```
+    if let Some(found) = arrival_at_this_process()
+        && let Some(hops) = found.hops
+    {
+        hops_in = hops;
+    }
+    // `hops_in + 1` counts this start, and the marker goes into the child's environment only.
+    command.env(ARRIVAL_VARIABLE, arrival_value(mode, tool, hops_in + 1));
 }

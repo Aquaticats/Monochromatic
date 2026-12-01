@@ -502,6 +502,14 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
 /// or ran
 ///  a round of work for the clock alone,
 /// spends far more than that.
+///  Both readings are `cpu_ticks`,
+/// which is the process-wide number of `/proc/<pid>/stat` and holds an ended thread's time
+/// (`binary_support_process_cpu_counters.rs`),
+/// so they cannot fall while the service runs.
+/// The subtraction is `saturating_sub` beside that:
+/// a number that fell anyway would read as no time spent,
+/// which is the only answer a fall can mean for a number the kernel never lowers,
+/// and a debug build's panic on an `u64` that ran backwards would be no answer at all about an idle service.
 #[test]
 fn an_idle_service_runs_no_work() {
     let setup: Setup = setup("nothing-announced-idle");
@@ -517,7 +525,16 @@ fn an_idle_service_runs_no_work() {
         std::thread::sleep(Duration::from_millis(100));
     }
     let after: u64 = cpu_ticks(pid).expect("the service is still there");
-    let used: Duration = Duration::from_secs_f64((after - before) as f64 / ticks_per_second());
+    // What: `saturating_sub` answers the difference, or zero when the second reading is the smaller.
+    // Why: the process-wide number cannot fall, so a fall that arrived anyway is no time spent; a plain
+    //      subtraction would panic here in a debug build and read as a huge count in a release one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const usedTicks = Math.max(0, after - before);
+    // ```
+    let used_ticks: u64 = after.saturating_sub(before);
+    let used: Duration = Duration::from_secs_f64(used_ticks as f64 / ticks_per_second());
     let log: String = crate::support_fixture_service_log::service_log(setup.fixture.root.as_path());
     assert!(
         !log.contains("pushed branch="),
@@ -535,7 +552,7 @@ fn an_idle_service_runs_no_work() {
     );
     assert!(
         used * 10 < waited,
-        "an idle service used {used:?} of {waited:?}, which is more than a tenth: {}",
+        "an idle service used {used:?} of {waited:?}, which is more than a tenth: it went from {before} to {after} clock ticks, which is {used_ticks} of them: {}",
         log.lines()
             .filter(|line| {
                 return !line.contains("ready") && !line.contains("started");

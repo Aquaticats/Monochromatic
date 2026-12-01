@@ -85,8 +85,7 @@ impl Drop for LetsGoOnEveryPath<'_> {
 /// The number of a process that has exited and been reaped,
 /// so nothing runs under it.
 fn dead_pid() -> i64 {
-    let mut child = std::process::Command::new("true")
-        .spawn()
+    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
@@ -627,9 +626,7 @@ impl Drop for Holder {
 fn a_live_service_holders_lock_is_never_taken_over() {
     let (root, index) = index_in("index-lock-live-holder");
     let holder: Holder = Holder(
-        std::process::Command::new("sleep")
-            .arg("30")
-            .spawn()
+        crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a live holder"),
     );
     let pid: i64 = i64::from(holder.0.id());
@@ -1222,12 +1219,13 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
     let lock_path: PathBuf = lock_path_of(&index);
     std::fs::write(&lock_path, "").expect("a lock");
     let holder: Holder = Holder(
-        std::process::Command::new("sh")
-            .arg("-c")
-            .arg("exec 3<\"$0\"; exec sleep 30")
-            .arg(&lock_path)
-            .spawn()
-            .expect("a holder"),
+        crate::test_support::spawn_owned(
+            std::process::Command::new("sh")
+                .arg("-c")
+                .arg("exec 3<\"$0\"; exec sleep 30")
+                .arg(&lock_path),
+        )
+        .expect("a holder"),
     );
     let pid: u32 = holder.0.id();
     let began: Instant = Instant::now();
@@ -2374,12 +2372,13 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
     std::fs::write(&lock_path, "").expect("foreign lock");
     // A process that has the lock open, as a Git that writes the index has.
     let holder: Holder = Holder(
-        std::process::Command::new("sh")
-            .arg("-c")
-            .arg("exec 3<\"$0\"; exec sleep 30")
-            .arg(&lock_path)
-            .spawn()
-            .expect("a holder"),
+        crate::test_support::spawn_owned(
+            std::process::Command::new("sh")
+                .arg("-c")
+                .arg("exec 3<\"$0\"; exec sleep 30")
+                .arg(&lock_path),
+        )
+        .expect("a holder"),
     );
     let pid: u32 = holder.0.id();
     let began: Instant = Instant::now();

@@ -26,6 +26,7 @@ import {
   PROVIDER_ID,
 } from './model-pools.ts';
 import type { RoutingRegistry, } from './quota-endpoints.ts';
+import { retryWaitsOf, } from './provider-window-wait.ts';
 import {
   PoolDispatchError,
   type RoutingSession,
@@ -62,6 +63,17 @@ export {
 } from './virtual-models.ts';
 
 /**
+ Pi's own fallback window and output cap, as the build read them from the installed release, exported
+ so the suites hold the pool's advertisement to what the build took rather than to a typed copy.
+
+ @internal
+ */
+export {
+  PI_FALLBACK_CONTEXT_WINDOW,
+  PI_FALLBACK_MAX_TOKENS,
+} from './pi-fallback-limits.generated.ts';
+
+/**
  Response timing parsed into a reset time, exported so the built-artifact tests reach it.
 
  @internal
@@ -69,12 +81,32 @@ export {
 export { headerReset, } from './rate-limit-evidence.ts';
 
 /**
- How long the pool holds a member whose request it could not deliver, exported so the suites use the
- shipped value.
+ How long the pool holds a member whose last request failed without naming a time, exported so the
+ suites use the shipped value.
 
  @internal
  */
-export { UNREACHABLE_MEMBER_HOLD_MS, } from './rate-limit-evidence.ts';
+export { FAILED_REQUEST_HOLD_MS, } from './rate-limit-evidence.ts';
+
+/**
+ Pi's longest wait between two tries of one request, exported so the suites derive their fixtures from
+ the shipped reading rather than a copy of it.
+
+ @internal
+ */
+export {
+  longestRetryWaitMs,
+  retryWaitsOf,
+  waitDuration,
+} from './provider-window-wait.ts';
+
+/**
+ Pi's retry settings as the pool reads them, exported so a stand-in host reports the same shape a real
+ one does.
+
+ @internal
+ */
+export type { RetryWaitSettings, } from './provider-window-wait.ts';
 
 /**
  The lane reading of one NeuralWatt rate-limit response, exported because no shipped pool asks the
@@ -190,6 +222,13 @@ type FallbackHost = {
       context: SessionContext
     ) => void
   ) => () => void;
+  /**
+   Pi's effective settings, read for the retry timing Pi owns.
+
+   Only the retry policy is named: the pool bounds the one wait it takes by the longest delay Pi's own
+   retry sleeps between two tries, and reads no other setting.
+   */
+  readonly getSettings: () => { readonly retry?: { readonly maxAgentDelayMs?: number; }; };
 };
 
 //region Register the provider before startup model selection
@@ -353,6 +392,9 @@ export default function rateLimitFallbackExtension(pi: FallbackHost,): void {
       binding.session = {
         registry: context.modelRegistry,
         members: new Map(),
+        waits: retryWaitsOf(
+          function piSettings() { return pi.getSettings(); },
+        ),
       };
       // Pi composes its model snapshot from getModels() when a provider is registered, so the pool
       // registers again now that the registry is known and the catalog can carry the head registered

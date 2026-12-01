@@ -91,7 +91,7 @@ export function startFeed({
   }
 
   return {
-    note: function note(entry: PiRecord,) {
+    note: function note(entry: PiRecord,): void {
       if (state.problem === undefined) {
         feed.write(`${JSON.stringify({
           t: now() - startedAt,
@@ -99,13 +99,13 @@ export function startFeed({
         },)}\n`,);
       }
     },
-    problem: function problem() {
+    problem: function problem(): RunFailure {
       return (state.problem === undefined) ? NO_RUN_FAILURE : {
         failed: true,
         problem: state.problem,
       };
     },
-    close: async function close() {
+    close: async function close(): Promise<void> {
       feed.end();
       /**
        The feed's last write, whose failure is the feed's problem wherever it shows.

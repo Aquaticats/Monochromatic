@@ -257,7 +257,10 @@ impl Refusal {
             Refusal::Scratch {
                 message,
             } => {
-                format!("managed add refused: the account companion's scratch failed: {message}")
+                // What: the scratch refusal names the failing variable and what to do, and the route the slot takes beside them, ...
+                format!(
+                    "managed add refused: the account companion's scratch failed: {message}; this slot takes {THE_FALLBACK_ROUTE}."
+                )
             }
         };
     }

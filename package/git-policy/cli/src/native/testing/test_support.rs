@@ -305,23 +305,24 @@ pub(crate) fn shown_notices(notices: Vec<crate::push_failure_notice::Notice>) ->
     return texts;
 }
 
-/// Create a repository with one empty commit on `main` inside a fixture directory.
-pub(crate) fn repository(
-    parent: &Path,
-    name: &str,
-) -> PathBuf {
-    let root: PathBuf = parent.join(name);
-    std::fs::create_dir(&root).expect("repository directory");
-    git(
-        root.as_path(),
-        &["init", "--quiet", "--initial-branch=main"],
-    );
-    git(
-        root.as_path(),
-        &["commit", "--quiet", "--allow-empty", "--message=initial"],
-    );
-    return root;
-}
+/// What:
+///  The two repositories a fixture can be given:
+///  one a Git whose configuration is exactly a person's makes,
+///  and one made with Git's automatic maintenance off.
+/// Why:
+///  A control that must see every name below a fixture's Git directory
+///  must not meet the maintenance run that a commit starts
+///  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`),
+///  and a control whose subject is what such a run does asks for it itself.
+#[path = "fixture_repository_makers.rs"]
+mod fixture_repository_makers;
+
+/// The fixture every control takes,
+/// and the fixture whose commit starts no automatic maintenance.
+pub(crate) use self::fixture_repository_makers::{
+    repository,
+    repository_without_automatic_maintenance,
+};
 
 /// The one writer of executable fixture files,
 /// shared with the binary-level controls.

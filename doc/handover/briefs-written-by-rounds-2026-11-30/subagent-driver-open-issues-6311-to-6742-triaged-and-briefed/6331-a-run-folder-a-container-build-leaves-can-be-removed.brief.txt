@@ -1,0 +1,125 @@
+NAME: subagent-driver-a-run-folder-a-container-build-leaves-can-be-removed
+KIND: fix
+ISSUES: 6331
+TITLE: A run's scratch folder can be removed when the run ends, and by a person with `rm -r`, whatever a container build left inside it.
+  CPU: 400
+MEMORY: 12G
+QUOTE: package/pi-shared/subagent-driver/README.md :: An entry the operating system refuses to remove is reported as it is: the line says the folder is cleared only in part, how many entries went, and what was answered for those that stayed.
+QUOTE: doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md :: all but keep/ .
+QUOTE: package/pi-shared/subagent-driver/README.md :: The owner's word for the end of a run is "At run end, all but keep/ ."
+REPORT: what the fixture showed before the change, which candidate was built and why the others were not, the line a person now reads, each control red and then green, and what you did not verify
+BODY:
+## What this is
+
+`package/pi-shared/subagent-driver` is the driver that starts and supervises Pi runs,
+and `start-pi-run-in-a-worktree` is the launcher a round is started through.
+Every run is given one scratch folder,
+`${HOME}/temp/agent/<the run's name>-scratch`,
+which is handed to Pi as `TMPDIR`,
+so a build the agent runs inside the run writes its temporary files there.
+When the run's unit has ended,
+the launcher clears that folder,
+everything beside a `keep/` subfolder,
+in `clearScratchFolderOfARun` (`src/scratch-folder-of-a-run.ts`),
+on the owner's word for the end of a run
+(`doc/decision/owner-instructions-of-2026-11-13-after-the-restart-the-cap-of-four-and-the-scratch-rules.md`,
+recorded from the owner's message,
+and quoted at `README.md:1266-1272`).
+
+The issue reports what one of those builds leaves behind.
+Its words:
+
+> Seen three times on 2026-11-20 and 2026-11-21: after a Pi run whose agent built a container image with podman (buildah), `rm -r <run-folder>` stops with `Permission denied` on `<run-folder>/temporary-files-pi-wrote/buildah<number>/mnt`, a directory of mode `d--x------` owned by the account and not mounted (`findmnt` prints nothing).
+
+and it says what would settle it:
+"The driver owns the folder it hands out,
+so it should leave it removable when the run ends
+(or document the step beside its cleanup advice in `package/pi-shared/subagent-driver/README.md`)."
+
+What the code does with such an entry today:
+the removal is `rm(joined, { recursive: true, force: true })`
+for each entry beside `keep/` (`src/scratch-folder-of-a-run.ts:477-486`),
+and when one is refused the folder is left whole in part,
+with a line that says so (`:505-513`),
+which `README.md:1335-1337` states as the answer for
+"An entry the operating system refuses to remove".
+
+Measured on 2026-11-30 on a throwaway tree in this round's scratch folder
+(a folder of mode `0o100` holding one file, inside two other folders):
+
+- `rm -r` on the tree answers `rm: cannot remove '.../mnt': Permission denied` and exits 1;
+- `node`'s `rm(<the tree>, { recursive: true, force: true })`,
+  the call the launcher makes, refuses with `EACCES: permission denied, scandir '.../mnt'`;
+- the same tree with an empty folder of mode `0o100` removes cleanly with both.
+
+So the unreadable entry defeats both the launcher and a person,
+and only when it holds anything, which is why three runs of two days reported it.
+
+## Your task
+
+One thing: the folder the launcher hands a run at its end is a folder that can be removed,
+by the launcher's own clear and by a person typing `rm -r`,
+without a `chmod` of their own first.
+
+The issue allows either outcome, a folder that can be removed or a documented step.
+The project's own sentence about what the launcher does at a run's end is that it deletes the folder,
+so the first is the one to build while it can be built;
+document the step only for a state the code cannot mend,
+and say in your report which state that was.
+
+1. Make the fixture first, red: a scratch folder built the way the README says one is
+   (`src/scratch-folder-of-a-run.unit.test.ts` shows how the existing cases build one),
+   holding a folder of mode `0o100` with a file inside it,
+   and another one empty.
+   Show the launcher's line for each, and show a person's `rm -r` failing on the first.
+2. Design each candidate until its disqualifying problem shows,
+   rank them by what each gives a person standing over a folder that will not go,
+   with the reason for every adjacent pair,
+   and build the best one that needs no decision the project has not made.
+   A suggestion, not a requirement:
+   an entry the operating system refuses may be read for whether the account owns it and can enter it,
+   given back its own owner bits,
+   and tried once more,
+   with the line saying what was repaired and what still stands.
+   The candidate that runs a person's `chmod` for them must keep the rule that nothing outside the run's own folder is touched,
+   and the one that only documents the step must say what it gives up.
+3. What a person sees at the end: the launcher's line says whether the folder is gone,
+   and, when an entry stays, which entry, what was tried, and the exact command that removes it.
+   Keep the promises `README.md:1289-1342` already makes about what stays and what is removed.
+4. `README.md`'s paragraphs on what is removed say what the code now does,
+   and no more, and the section keeps the owner's word it quotes.
+
+## What the work has to meet
+
+Every control is shown red before the change and green after it:
+the folder with the unreadable entry, the empty one,
+one a person's `rm -r` now removes,
+and one the launcher must still leave whole
+(a path that is a symbolic link, a folder a process still works in,
+a newer run of the same name, `keep/`),
+which are the cases `README.md:1289-1342` lists and the suite already covers.
+
+How this package's code and tests are written: `.agents/skills/testing-practices/SKILL.md`.
+Read it before the first change.
+The unit tests import the package's built entry,
+so the suite's own task builds it.
+
+Once after the last change:
+
+- `mise run //package/pi-shared/subagent-driver:test:unit -- src/scratch-folder-of-a-run.unit.test.ts`
+  and the file of every module you touched;
+- `mise run //package/pi-shared/subagent-driver:lint:types`;
+- `mise run //package/pi-shared/subagent-driver:lint:oxlint`.
+  That task is red on `main` for findings that are not this task's (issue 6726),
+  so run it and say whether your files add a finding,
+  and mend the ones in the lines you write.
+
+## What your report must say
+
+What the fixture showed before any change,
+with the failing output quoted;
+which candidate you built, and of each other one what it gives up;
+the line a person now reads, whole, before and after;
+each control red and then green;
+every case you left as a documented step, and why the code could not mend it;
+and what you did not verify, and why.

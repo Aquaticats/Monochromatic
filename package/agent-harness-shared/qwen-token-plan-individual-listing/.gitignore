@@ -1,0 +1,5 @@
+# Written by the package's build step out of the installed Pi
+# (`mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate`).
+# Never checked in: every fact in it is a limit or a capability Pi owns, so it is
+# read from Pi at build time rather than copied by hand (rule `OLR`).
+/src/generated/

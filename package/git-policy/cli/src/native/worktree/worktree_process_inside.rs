@@ -38,20 +38,33 @@
 //!  so a scan is what the truth costs.
 //!  A process that ended while it was being read is skipped:
 //!  it cannot be working there any more.
-//!  A process of this account whose working folder cannot be read keeps the worktree
-//!  when nothing shows it started before the worktree was made,
-//!  because a program can hide its working folder from every other reader
+//!  A process of this account whose working folder cannot be read is judged by two reads,
+//!  and the first of them is a fact rather than a guess:
+//!  a program can hide its working folder from every other reader
 //!  (`PR_SET_DUMPABLE` 0 makes `/proc/<pid>/cwd` unreadable to the account that owns the process),
-//!  and skipping it removed a worktree under a live process,
+//!  and skipping such a process removed a worktree under a live one,
 //!  which a cross-vendor review of the landed sweep reproduced
 //!  with the same process keeping its worktree while the link was readable.
-//!  The kernel answers nothing else about such a process,
-//!  and the processes that hide their folders on a desktop are the services that start at login
-//!  (measured here:
-//! `systemd --user`,
-//! `(sd-pam)` and four more),
-//!  so an answer that kept every worktree a hidden process might be in would remove none.
-//!  What decides instead is the process's start:
+//!  The kernel still answers the process's mount table (`/proc/<pid>/mountinfo`),
+//!  and a mount table is a fact about where a path leads for that process:
+//!  two processes share a mount namespace only when their tables name the same mounts,
+//!  because a mount's number is unique on the machine and never reused while it is mounted,
+//!  so a process whose table shares no mount with this command's stands in a namespace of its own,
+//!  where the folder at this worktree's path is not this worktree at all.
+//!  Such a process is taken to work outside the worktree and the removal goes on
+//!  (measured on this host,
+//!  2026-11-30:
+//!  `cwd`,
+//!  `root`,
+//!  `exe`,
+//!  `fd` and `ns/mnt` are refused with `EACCES` for a process that is not dumpable,
+//!  and `mountinfo`,
+//!  `stat`,
+//!  `status` and `cmdline` are answered;
+//!  `doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`).
+//!  What the mount table cannot show is whether a process in this command's own namespace stands in the worktree,
+//!  which is the case every desktop program that hides its folder is in,
+//!  so the process's start decides the rest:
 //!  a process of this account whose working folder cannot be read is taken to be working inside the worktree
 //!  when it started after the worktree was made,
 //!  when its age and the worktree's own are equal,
@@ -59,7 +72,7 @@
 //!  or when the age of the worktree cannot be read,
 //!  and taken to be outside when it started before the worktree was made,
 //!  and the reason names the process when the answer is that it may be inside.
-//!  That is a guess at which processes change into a worktree,
+//!  That second rule is a guess at which processes change into a worktree,
 //!  not a proof:
 //!  a process that started before the worktree was made can change into it afterwards,
 //!  and one that does is the miss this rule leaves.
@@ -67,6 +80,12 @@
 //!  (`doc/handover/cli-git-rust-implementation.md`,
 //! `Questions kept for the owner's return`,
 //!  the item added 2026-11-15T03:06:17-05:00).
+//!  The processes that hide their folders on a desktop are the services that start at login
+//!  (measured here:
+//! `systemd --user`,
+//! `(sd-pam)`,
+//! `kwin_wayland` and three more),
+//!  so an answer that kept every worktree a hidden process might be in would remove none.
 //!  A refused read of the files a process holds open is never none either:
 //!  a program can keep its working folder readable and stop every other reader of its descriptor table
 //!  (measured on this host with a password manager that runs from login:
@@ -106,6 +125,7 @@
 //! const working = processWorkingInside(worktree, '/proc'); // undefined: nothing works there
 //! ```
 
+use crate::worktree_process_mount_namespace::stands_in_its_own_mount_namespace;
 use std::path::Path;
 use std::time::Duration;
 
@@ -120,6 +140,7 @@ pub enum WorkingFolder {
     /// and it holds a file open inside the worktree.
     OpenFile,
     /// Its working folder could not be read,
+    /// its mount table shows no mount of another namespace,
     /// and the process is this account's,
     /// so nothing proves it is outside the worktree.
     Unreadable,
@@ -131,12 +152,17 @@ pub enum WorkingFolder {
 }
 
 /// One process that keeps a worktree.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorkingProcess {
     /// Its process id.
     pub pid: u32,
     /// What the reads of this process showed.
     pub folder: WorkingFolder,
+    /// The name the kernel shows for the program it runs,
+    /// empty when the kernel showed none because the process had ended.
+    /// Private because it is only ever words for a person:
+    /// the answer the caller decides by does not read it.
+    name: String,
 }
 
 impl WorkingProcess {
@@ -144,8 +170,13 @@ impl WorkingProcess {
     ///  The words that say why this process keeps the worktree.
     /// Why:
     ///   A person reads the reason and decides,
-    ///  so it names the process and says whether its folder or the files it holds could not be read at all,
-    ///  and this command's own process is named as itself:
+    ///  so it names the process and its own command line,
+    ///  says whether its folder or the files it holds could not be read at all,
+    ///  names what the kernel refused and what it still answers,
+    ///  and gives the way on:
+    ///  a program that hides its working folder shows it again once it has ended,
+    ///  and the notice that prints these words adds the command that removes the worktree by hand.
+    ///  This command's own process is named as itself:
     ///  "process 4242 is working in it" about the command a person just ran says nothing to them.
     ///
     /// In TS you'd write (pseudocode):
@@ -165,14 +196,46 @@ impl WorkingProcess {
                 self.pid
             ),
             WorkingFolder::Unreadable => format!(
-                "process {} belongs to this account, hides its working folder, and nothing shows it started before this worktree was made, so nothing proves it is outside it",
-                self.pid
+                "process {} ({}) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before the worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid {} --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker",
+                self.pid,
+                self.name_text(),
+                self.pid,
             ),
             WorkingFolder::OpenFilesUnreadable => format!(
-                "process {} belongs to this account, works elsewhere, and the files it holds open could not be read, and nothing shows it started before this worktree was made, so nothing proves it holds none in it",
-                self.pid
+                "process {} ({}) belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open, so nothing proves it holds none in this worktree, and nothing shows it started before the worktree was made, so it may be holding one in it. `ps --pid {} --format lstart=,args=` names the program and when it started for a person to read. End that program (unlocking the screen ends the screen locker) and run the command again",
+                self.pid,
+                self.name_text(),
+                self.pid,
             ),
         };
+    }
+
+    /// What:
+    ///  The name the kernel shows for the program this process runs,
+    ///  or words saying it shows none.
+    /// Why:
+    ///   A number says nothing to a person,
+    ///  and the program's own name is what tells them whether it could have been working in a worktree at all:
+    ///  a screen locker's is obviously not,
+    ///  and a shell's obviously is.
+    ///  `/proc/<pid>/comm` is one file the kernel answers for a process that hides the rest
+    ///  (measured on this host,
+    ///  2026-11-30),
+    ///  and it may also be gone by the time the words are written,
+    ///  which is said rather than left as an empty bracket.
+    ///  It is the kernel's name for the program and never its arguments,
+    ///  so no folder a person's arguments name reaches this line:
+    ///  these words are written into a record beside the person's repository.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nameText() // 'kscreenlocker_greet'
+    /// ```
+    fn name_text(&self) -> String {
+        if self.name.is_empty() {
+            return String::from("which the kernel no longer shows, having ended");
+        }
+        return self.name.clone();
     }
 }
 
@@ -211,19 +274,21 @@ pub fn process_working_inside(
         };
         match std::fs::read_link(entry.path().join("cwd")) {
             Ok(working) if working.starts_with(root) => {
-                return Some(WorkingProcess {
+                return Some(working_process(
+                    entry.path().as_path(),
                     pid,
-                    folder: WorkingFolder::Inside,
-                });
+                    WorkingFolder::Inside,
+                ));
             }
             Ok(_elsewhere) => {
                 // A folder outside the worktree can still hold a file open in it, and that process is working there.
                 match open_files_in(entry.path().as_path(), root, git_dir) {
                     OpenFiles::Inside => {
-                        return Some(WorkingProcess {
+                        return Some(working_process(
+                            entry.path().as_path(),
                             pid,
-                            folder: WorkingFolder::OpenFile,
-                        });
+                            WorkingFolder::OpenFile,
+                        ));
                     }
                     OpenFiles::Outside => {}
                     // A descriptor table this account may not read hides what the process holds, so the age of the
@@ -239,10 +304,11 @@ pub fn process_working_inside(
                             uptime,
                             worktree_age,
                         ) {
-                            return Some(WorkingProcess {
+                            return Some(working_process(
+                                entry.path().as_path(),
                                 pid,
-                                folder: WorkingFolder::OpenFilesUnreadable,
-                            });
+                                WorkingFolder::OpenFilesUnreadable,
+                            ));
                         }
                     }
                 }
@@ -250,23 +316,97 @@ pub fn process_working_inside(
             // The process went while it was being read, so it cannot be working in the worktree any more.
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_refused) => {
+                // A program that hides its working folder can still be one of another mount namespace, where this
+                // worktree's path names a folder that has nothing to do with this worktree. The kernel answers its mount
+                // table, and a table that shares no mount with this command's puts it in such a namespace, which is the
+                // one fact that places it: the removal goes on past it. Nothing else does, so a table the kernel refuses
+                // or one that shares a mount with this command's leaves the age of the process deciding, as before.
                 if could_be_working_inside(
                     entry.path().as_path(),
                     proc_root,
                     pid,
                     uptime,
                     worktree_age,
-                ) {
-                    return Some(WorkingProcess {
+                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root)
+                {
+                    return Some(working_process(
+                        entry.path().as_path(),
                         pid,
-                        folder: WorkingFolder::Unreadable,
-                    });
+                        WorkingFolder::Unreadable,
+                    ));
                 }
             }
         }
     }
     return None;
 }
+
+/// What:
+///  One process that keeps the worktree,
+///  with the name the kernel shows for the program it runs.
+/// Why:
+///   The words a person reads name the program,
+///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
+///  (measured on this host,
+///  2026-11-30:
+///  `/proc/<pid>/comm` and `cmdline` are answered while `cwd`,
+///  `exe` and `fd` are refused).
+///  The name carries no argument,
+///  so a folder a person's command line holds stays out of a line this program prints.
+///  A process that ended between the read and this one shows nothing,
+///  and its words say it has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// workingProcess('/proc/4242', 4242, 'unreadable') // { pid, folder, name }
+/// ```
+fn working_process(
+    entry: &Path,
+    pid: u32,
+    folder: WorkingFolder,
+) -> WorkingProcess {
+    return WorkingProcess {
+        pid,
+        folder,
+        name: name_of(entry),
+    };
+}
+
+/// What:
+///  The name the kernel shows for what one process runs,
+///  or nothing when it shows none.
+/// Why:
+///  `/proc/<pid>/comm` holds the program's name as the kernel keeps it,
+///  and it is one of the files a process that hides its working folder still answers
+///  (measured on this host,
+///  2026-11-30).
+///  It holds no argument,
+///  so nothing a person typed reaches a line this program prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nameOf('/proc/4242') // 'kscreenlocker_greet'
+/// ```
+fn name_of(entry: &Path) -> String {
+    let Ok(text) = crate::plain_file::read_plain_text_at(
+        entry.join("comm").as_path(),
+        THE_KERNEL_S_COMM_LIMIT,
+    ) else {
+        return String::new();
+    };
+    return String::from(text.trim_end_matches(['\n', '\r']));
+}
+
+/// How many bytes of a process's name this reads.
+/// Why:
+///  The kernel holds a process's name in `TASK_COMM_LEN`,
+/// which is 16 bytes including its end,
+///  so a name and the newline after it fit in far less than this;
+///  the bound is stated rather than derived from that constant because the name is another program's text and a
+///  bound is all this read needs.
+///  The file is read through `plain_file`,
+/// which opens without blocking and refuses anything but a plain file.
+const THE_KERNEL_S_COMM_LIMIT: u64 = 64;
 
 /// What a read of one process's open files showed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -294,6 +434,9 @@ enum OpenFiles {
 ///  which is the miss the module doc names.
 ///  An age that cannot be read excuses nothing,
 ///  so the worktree stays.
+///  What a hidden working folder is judged by besides this is the mount table the kernel answers for it,
+///  and that reading belongs to the answer that keeps the worktree rather than here,
+///  because the files a process holds open are read through paths this command's own namespace resolves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

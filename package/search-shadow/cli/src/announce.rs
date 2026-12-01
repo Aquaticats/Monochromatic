@@ -283,8 +283,15 @@ fn behaviour_lines(name: &str) -> String {
              - refuses a pipe on standard input beside a named search path (ripgrep reads the path and never the pipe, so the piped lines would be dropped)\n\
              - refuses --hidden, --no-ignore*, -u or -. with no search path and no piped input from a git repository root, {escape}\n",
         ),
-        "grep" | "egrep" | "fgrep" => format!(
+        "grep" => format!(
             "- refuses a recursive search with no path or a wide path (a git repository root, the home directory or /), {escape}\n",
+        ),
+        // GNU installs `egrep` and `fgrep` as short scripts whose last line hands the search to `grep`, so the help a
+        // reader of this section asked for is that script's own output and the search runs through this shadow's
+        // `grep`.
+        "egrep" | "fgrep" => format!(
+            "- refuses a recursive search with no path or a wide path (a git repository root, the home directory or /), {escape}\n\
+             - runs the real {name} script, whose last line is `exec grep`: the search runs through this shadow's `grep`, and {name} still answers `--version` with one line\n",
         ),
         "find" | "bfs" => format!(
             "- refuses a start at a wide path (a git repository root, the home directory or /) without -maxdepth 3 or less, {escape}\n",
@@ -384,7 +391,8 @@ pub fn run_announced(
     // ```ts
     // try { status = spawnSync(real, args, { stdio: 'inherit' }); } catch (error) { console.error(...); return 126; }
     // ```
-    // The program is checked while open and started through that file, and the child carries the arrival marker (`shadow_identity.rs`).
+    // The program is checked while open and started through that file, and the child carries the arrival marker with
+    // this tool's name (`shadow_identity.rs`).
     let vetted: Vetted = match vet(real) {
         Ok(checked) => checked,
         // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
@@ -396,7 +404,7 @@ pub fn run_announced(
     };
     let mut command: Command = vetted.command();
     command.args(arguments);
-    mark_start(&mut command, StartMode::Spawn);
+    mark_start(&mut command, StartMode::Spawn, name);
     let status: ExitStatus = match command.status() {
         Ok(status) => status,
         Err(error) => {

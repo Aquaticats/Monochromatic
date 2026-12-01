@@ -124,6 +124,21 @@ pub(crate) const RETIRE_BOUND: Duration = Duration::from_secs(5);
 /// and no second question is needed to tell it from a manager that refused for another reason.
 const UNIT_NOT_LOADED: i32 = 5;
 
+/// What a request to stop a unit answered when the manager did not refuse it.
+/// Why:
+/// The two answers mean different things to a caller that says so to a person:
+/// a scope the recovery stopped is worth one line,
+/// and a unit the manager had already collected was not stopped by that request at all.
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum StopAnswer {
+    /// The manager carried the stop out.
+    Stopped,
+    /// The manager does not load the unit:
+    /// it was collected before the request,
+    /// so nothing was stopped.
+    AlreadyNotLoaded,
+}
+
 /// What the run's last look at its scope says about the unit behind it.
 #[derive(Debug)]
 pub(crate) enum Emptiness {
@@ -595,7 +610,7 @@ pub(crate) fn retire(
         // retire has nothing to add, and the ordinary run ends without a program start here.
         Emptiness::Collected | Emptiness::EmptiedAfterAProcess => None,
         Emptiness::EmptiedWithoutAProcess => match retire_unit(systemctl, &unit, bound) {
-            Ok(()) => None,
+            Ok(_answered) => None,
             Err(reason) => Some(format!(
                 "the scope unit {unit} of the run that just ended may still be loaded ({reason})"
             )),
@@ -632,9 +647,9 @@ pub(crate) fn retire(
 }
 
 /// What:
-/// `pub(crate) fn retire_unit(systemctl: &str, unit: &str, bound: Duration) -> Result<(), String>` asks the manager to stop
+/// `pub(crate) fn retire_unit(systemctl: &str, unit: &str, bound: Duration) -> Result<StopAnswer, String>` asks the manager to stop
 /// `unit` once,
-/// and answers `Ok` when the unit is gone afterwards or was already gone,
+/// and answers which of the two ways the unit went,
 /// or the reason it may still be loaded.
 /// Why:
 /// The run's scope is already shown empty,
@@ -651,13 +666,13 @@ pub(crate) fn retire(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function retireUnit(systemctl: string, unit: string, boundMs: number): void  // throws the reason
+/// export function retireUnit(systemctl: string, unit: string, boundMs: number): 'stopped' | 'already-not-loaded'  // throws the reason
 /// ```
 pub(crate) fn retire_unit(
     systemctl: &str,
     unit: &str,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<StopAnswer, String> {
     // What:     `run_asking(...)` starts `systemctl` with these arguments under `bound`, and answers its status and both streams
     //           or the reason it could not be read. The flags are the ones the machine's rules require of every `systemctl`
     //           call: `--user` keeps it on this account's manager, and `--no-ask-password` never opens a password dialog on a
@@ -672,11 +687,27 @@ pub(crate) fn retire_unit(
     let arguments: [&str; 4] = ["--user", "--no-ask-password", "stop", unit];
     let text: String = command_text(systemctl, &arguments);
     return match run_asking(systemctl, &arguments, &[], bound) {
-        // The manager ran the stop job, or it does not load the unit: either way the unit is gone.
-        Ok(answered)
-            if answered.status.success() || answered.status.code() == Some(UNIT_NOT_LOADED) =>
-        {
-            Ok(())
+        // The manager ran the stop job: the unit is gone, and it was this request that ended it.
+        Ok(answered) if answered.status.success() => {
+            // What:     `Ok(StopAnswer::Stopped)` wraps the answer that the manager carried the stop out.
+            // Why:      A caller that reports what it did can say that this unit was stopped.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'stopped'
+            // ```
+            Ok(StopAnswer::Stopped)
+        }
+        // The manager does not load the unit: it was collected before the request, so the unit is gone and this request did not end it.
+        Ok(answered) if answered.status.code() == Some(UNIT_NOT_LOADED) => {
+            // What:     `Ok(StopAnswer::AlreadyNotLoaded)` wraps the answer that there was nothing to stop.
+            // Why:      A caller that reports what it did must not claim a stop it did not make.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'already-not-loaded'
+            // ```
+            Ok(StopAnswer::AlreadyNotLoaded)
         }
         Ok(answered) => Err(format!("`{text}` failed ({})", first_line(&answered.err))),
         Err(reason) => Err(format!(
@@ -754,9 +785,12 @@ pub(crate) fn first_line(text: &[u8]) -> String {
 }
 
 /// The controls of this module (issue 6578).
+/// Crate-visible because the one control that plants a real leftover unit is shared with the controls of the stop a recovery makes
+/// (`journal_abandoned_scope_tests.rs`),
+/// and one way of making that state is better than two.
 #[cfg(test)]
 #[path = "control_group_retire_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 /// The control of what a run's last look at its scope answers when the scope's directory was never made,
 /// which is the state a launcher that exits before the manager makes the group leaves.

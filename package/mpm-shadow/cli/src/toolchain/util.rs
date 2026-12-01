@@ -387,7 +387,7 @@ pub fn write_atomically_with_mode(
 /// ```ts
 /// function writeAtomicallyAt(target: string, bytes: Uint8Array, mode: number | undefined, beforeRename: BeforeRename): void
 /// ```
-pub(crate) fn write_atomically_at(
+pub(in crate::toolchain) fn write_atomically_at(
     target: &Path,
     bytes: &[u8],
     mode: Option<u32>,

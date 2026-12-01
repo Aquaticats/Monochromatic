@@ -107,6 +107,42 @@ so the pool reads this text itself (`SIZE_REFUSAL_WORDINGS` in `src/rate-limit-e
 Pi's own detector,
 and the text is replayed by `src/size-refusal-fixture.ts` as `SIZE_REFUSAL`.
 
+## A member's server error, quoted form
+
+Three rounds ended on 2026-11-30 on one member's 500,
+each with the field `modelError` in `summary.json`,
+and the same 61 characters on every assistant record that failed:
+
+- `pi-runs/git-policy-cli-alpha-58-read-another-file-system-is-decided-by-the-mount-and-not-by-a-device-number-alone-1/summary.json`,
+  its `summary.json` last written 2026-11-30T06:24:27-05:00,
+  101 failed assistant entries.
+- `pi-runs/git-policy-cli-alpha-58-read-the-forced-acts-detached-child-keeps-the-slots-claim-and-its-receipt-reaches-the-next-command-1/summary.json`,
+  its `summary.json` last written 2026-11-30T06:39:26-05:00,
+  144 failed assistant entries.
+- `pi-runs/cargo-shadow-two-tests-that-fail-when-the-suite-runs-inside-a-round-pass-or-are-shown-to-catch-a-real-defect-1/summary.json`,
+  its `summary.json` last written 2026-11-30T06:36:54-05:00,
+  159 failed assistant entries.
+
+```text
+500 "Error from inference backend: 500 Internal server error"
+```
+
+Every one of the 404 entries came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+and no other error text appears in those sessions.
+The quoted shape is the `openai` SDK's `APIError.makeMessage` printing a JSON-string body
+(`openai` `core/error.mjs`,
+`makeMessage`),
+the same shape the recorded size refusal carries;
+the sentence inside the body is the provider's own,
+naming its inference backend and repeating the status.
+Synthetic's documentation publishes no table of error statuses,
+so what the wording means beyond the 500 it states is not documented.
+The page read on 2026-11-30 is [its API overview](https://dev.synthetic.new/docs/api/overview).
+
+The suite replays it from `src/server-error-fixture.ts` as `SERVER_ERROR_500_QUOTED`,
+and the command-line verifier from its own copy,
+which is the same 61 characters.
+
 ## Transport failures the installed adapters report
 
 Captured on 2026-11-26 on this machine,
@@ -167,13 +203,17 @@ each line was
 read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.2 in this worktree's
 `node_modules`.
 
-- The pool's provisional window and output limit,
-  128000 and 16384
-  (`src/stand-in-pi-fixture.ts`,
-  `src/model-pools.ts`):
+- The pool's provisional window and output limit
+  (`src/model-pools.ts`):
   Pi's own fallback for a model that declares
   no window,
   `dist/core/provider-composer.js` `modelFromJson`.
+  No file in this package states it as a literal since 2026-11-30.
+  The build asks the installed release for the pair,
+  and writes it into `src/pi-fallback-limits.generated.ts`,
+  which Git ignores (`doc/pi-fallback-limits.md`).
+  The two numbers this line used to list were read at Pi 1.5.2.
+  The build that wrote the pair for this package's last check read them at 1.7.0.
 - The `<provider> API error (<status>): <body>` and `<status>: <body>` refusal shapes,
   and the `unknown: <body>` form a failure with no status takes
   (`src/stand-in-pi-fixture.ts` `rateLimitRefusal`,
@@ -311,6 +351,24 @@ Each is here so a reader never mistakes it for evidence.
   begins with 429 all end the request at that member.
   A refusal for the size of the request is not one of these any more:
   `src/size-refusal.unit.test.ts` decides that case.
+- `500: {"error":{"message":"Internal server error","type":"server_error"}}`,
+  `502: {"error":{"message":"Bad gateway","type":"server_error"}}` and
+  `504: {"error":{"message":"Gateway timeout","type":"server_error"}}`
+  (`src/server-error-fixture.ts` `SERVER_ERROR_500_COMPOSED` and `GATEWAY_ERRORS_COMPOSED`):
+  a member's server error and the two gateway failures in a Completions body.
+  Boundary:
+  the status the refusal opens with,
+  which is the only part the pool reads.
+  The `<status>: ` prefix is the installed adapter's formatting
+  (`@earendil-works/pi-ai` dist/utils/error-body.js,
+  `formatProviderError`);
+  the bodies are this fixture's own.
+- `500: upstream closed the connection (ECONNRESET)`
+  (`src/server-error-fixture.ts` `SERVER_ERROR_NAMING_A_TRANSPORT_CODE`):
+  boundary:
+  a member that answered with a status is not one that could not be reached,
+  whatever its body names,
+  so the request is answered further along rather than counted as a transport failure.
 - `400 "Request rejected"` (`src/size-refusal-fixture.ts` `UNRECOGNIZED_REFUSAL`,
   the command-line control arm):
   a 400 in the recorded refusal's quoted shape whose text names no size.

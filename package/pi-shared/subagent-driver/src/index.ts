@@ -372,6 +372,12 @@ export {
 } from './write-summary.ts';
 
 /**
+ The name of the note a start's launcher writes into the run folder before it starts the driver, which the check for an earlier
+ attempt's records leaves out because it is this start's own.
+ */
+export { PI_PLUGINS_REFRESH_FILE_NAME, } from './saying-what-the-refresh-owed-a-start.ts';
+
+/**
  The library surface of reading a run's own records, kept in a file of its own for the same reason.
  */
 export * from './index-of-reading-a-run.ts';
@@ -385,6 +391,11 @@ export * from './index-of-starting-a-run.ts';
  The library surface of the built files Pi loads of this repository's plugins, kept in a file of its own for the same reason.
  */
 export * from './index-of-the-built-files-of-the-pi-plugins.ts';
+
+/**
+ The library surface of the two units that rebuild those files at each move of `main`, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-pi-plugins-rebuild-unit.ts';
 
 /**
  The library surface of the review commands, kept in a file of its own for the same reason.

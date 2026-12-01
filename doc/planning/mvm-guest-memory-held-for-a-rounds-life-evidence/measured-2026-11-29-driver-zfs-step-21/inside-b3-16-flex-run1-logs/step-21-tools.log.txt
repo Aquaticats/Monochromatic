@@ -1,0 +1,8 @@
+v18.19.1
+12.23.0
+ ubuntu @ user manager service: systemd[1143]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+added 3 packages in 2s
+DONE=0
