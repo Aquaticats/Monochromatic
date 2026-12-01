@@ -68,6 +68,7 @@ use super::support::{
     ServiceLaunch,
     fixture,
     fixture_root,
+    git,
     git_within,
     hermetic,
     service_runtime,
@@ -1363,9 +1364,68 @@ fn a_merge_killed_at_each_openat_leaves_a_recoverable_checkout() {
 }
 
 /// A repository whose committed configuration names an ignored rules file,
-/// as the worktree-copy controls make it.
+/// as the worktree-copy controls make it,
+/// with an index the placement ladder's clone rung may vouch for.
+/// Why:
+///  The rung refuses every tracked entry whose stat data proves nothing,
+///  and Git's own rule is that an entry as new as the index is racy
+///  (`worktree_clean_stat_verdicts::stat_finding`).
+///  A fixture that writes its files and commits them inside one second therefore makes every entry racy,
+///  the rung ends and Git's own checkout writes the worktree instead,
+///  so the calls these controls count are not the calls the rung makes.
+///  The flow's `ioctl` is the `FICLONE` of that rung and of the ignored-state copy,
+///  so a round of the suite that read a rung refused at a racy entry counted two `ioctl` calls
+///  where a round that read the entries clean counted the clones (see the report of 2026-11-30).
 fn copy_setup(fixture: &Fixture) -> PathBuf {
-    return super::worktree_copy::repository_with_rules(fixture, true);
+    let repo: PathBuf = super::worktree_copy::repository_with_rules(fixture, true);
+    rewrite_the_index_after_the_files_it_records(fixture, repo.as_path());
+    return repo;
+}
+
+/// How long the wait for the clock to pass the index's own second may last.
+/// Why:
+///  A wait has a bound and says what it waited for;
+///  this one waits on the system clock's own second, which nothing of ours can hurry.
+const CLOCK_SECOND_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How long one turn of that wait sleeps.
+const CLOCK_SECOND_PAUSE: std::time::Duration = std::time::Duration::from_millis(10);
+
+/// How much later than its entries an index must be written for the clone rung to vouch for them,
+/// which is one whole second:
+/// the rule compares the whole seconds of the two times (`stored.mtime_seconds >= index_seconds`),
+/// so an index written in the same second as its entries proves nothing,
+/// and one written in any later second proves them.
+const A_WHOLE_SECOND_LATER: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Rewrites `repo`'s index once the clock's own second is past the one the index was written in,
+/// which is what makes each tracked file provably clean to the clone rung.
+/// Why:
+///  The racy rule compares a file's whole modification second with the index file's own second,
+///  so the index has to be written in a later second than its files were.
+///  `git update-index --force-write-index` rewrites the same entries and gives the index file that later time.
+fn rewrite_the_index_after_the_files_it_records(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let index: PathBuf = repo.join(".git/index");
+    let written: std::time::SystemTime = std::fs::metadata(index.as_path())
+        .and_then(|held| held.modified())
+        .expect("the index's own time");
+    let began: std::time::Instant = std::time::Instant::now();
+    while std::time::SystemTime::now()
+        .duration_since(written)
+        .unwrap_or_default()
+        < A_WHOLE_SECOND_LATER
+    {
+        assert!(
+            began.elapsed() < CLOCK_SECOND_WAIT,
+            "the clock did not pass the second the index of {} was written in, so its entries stay racy",
+            repo.display()
+        );
+        std::thread::sleep(CLOCK_SECOND_PAUSE);
+    }
+    git(fixture, repo, &["update-index", "--force-write-index"]);
 }
 
 /// The names a directory holds,
@@ -1820,4 +1880,162 @@ fn a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository() {
         return;
     }
     sweep_wrapper_kill(&copy_flow(), "ioctl");
+}
+
+/// Probe (temporary, removed before any commit):
+/// a repository whose files and commit were written inside one second, as `copy_setup` made it until now.
+fn copy_setup_as_the_round_of_2026_11_30_made_it(fixture: &Fixture) -> PathBuf {
+    return super::worktree_copy::repository_with_rules(fixture, true);
+}
+
+/// Probe (temporary, removed before any commit):
+/// the ioctl calls the copy flow makes and the state a kill at each leaves.
+#[test]
+fn probe_the_copy_flow_ioctls() {
+    let root: PathBuf = fixture_root();
+    if !flow_makes(&copy_flow(), "ioctl", root.as_path()) {
+        return;
+    }
+    let mut report: String = format!("fixture root {}\n", root.display());
+    let rounds: usize = 2;
+    for round in 0..rounds {
+        let fixture: Fixture = fixture(format!("probe-count-{round}").as_str());
+        let repo: PathBuf = if round == 0 {
+            copy_setup_as_the_round_of_2026_11_30_made_it(&fixture)
+        } else {
+            copy_setup(&fixture)
+        };
+        let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
+        let output: Output = run_watched(
+            &fixture,
+            &mut traced_wrapper(
+                &fixture,
+                repo.as_path(),
+                copy_flow().arguments,
+                trace.as_path(),
+                "ioctl",
+                None,
+                &[("MONOCHROMATIC_VERBOSE", "true")],
+            ),
+        );
+        let counted: String = std::fs::read_to_string(trace.as_path()).unwrap_or_default();
+        report.push_str(&format!(
+            "\n== counting round {round}: exit {:?}\n-- ioctl lines:\n{counted}\n-- wrapper stderr:\n{}\n-- one/ listing:\n{}\n",
+            output.status.code(),
+            String::from_utf8_lossy(output.stderr.as_slice()),
+            probe_listing(&fixture.root.join("one")),
+        ));
+        remove_settled(&fixture);
+    }
+    let count: usize = flow_call_count(&copy_flow(), "ioctl");
+    report.push_str(&format!("\n== measured ioctl count {count}\n"));
+    for position in 1..=count {
+        let label: String = format!("probe-kill-{position}");
+        let fixture: Fixture = fixture(label.as_str());
+        let repo: PathBuf = copy_setup(&fixture);
+        let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
+        let fault: Injection = Injection {
+            syscall: "ioctl",
+            effect: Effect::Kill,
+            when: When::Nth(position),
+            follow_forks: false,
+        };
+        let mut command: Command = traced_wrapper(
+            &fixture,
+            repo.as_path(),
+            copy_flow().arguments,
+            trace.as_path(),
+            "ioctl",
+            Some(&fault),
+            &[("MONOCHROMATIC_VERBOSE", "true")],
+        );
+        let killed: Output = spawn_watched(&fixture, &mut command).finish_after_stragglers();
+        let traced: String = std::fs::read_to_string(trace.as_path()).unwrap_or_default();
+        let verdict: Result<(), String> = (copy_flow().recovered)(&fixture, repo.as_path(), &killed);
+        let status = run_unsettled(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let one: PathBuf = fixture.root.join("one");
+        let inside = run_unsettled(&fixture, one.as_path(), &["rev-parse", "--is-inside-work-tree"]);
+        report.push_str(&format!(
+            "\n== kill at ioctl {position}: exit {:?} took_effect {}\n-- verdict {verdict:?}\n-- trace:\n{traced}\n-- killed run stderr:\n{}\n-- one/ listing:\n{}\n-- source repo stderr of status:\n{}\n-- worktree stderr of rev-parse:\n{}\n",
+            killed.status.code(),
+            took_effect(traced.as_str()),
+            String::from_utf8_lossy(killed.stderr.as_slice()),
+            probe_listing(one.as_path()),
+            String::from_utf8_lossy(status.stderr.as_slice()),
+            String::from_utf8_lossy(inside.stderr.as_slice()),
+        ));
+        remove_settled(&fixture);
+    }
+    panic!("{report}");
+}
+
+/// Probe (temporary, removed before any commit):
+/// the count two rounds apart in the same fixture root, and the state a kill at the copy's own `FICLONE` leaves.
+#[test]
+fn probe_the_count_of_two_rounds() {
+    let root: PathBuf = fixture_root();
+    if !flow_makes(&copy_flow(), "ioctl", root.as_path()) {
+        return;
+    }
+    let mut report: String = format!("fixture root {}\n", root.display());
+    for label in ["probe-round-early", "probe-round-late"] {
+        let fixture: Fixture = fixture(label);
+        let repo: PathBuf = copy_setup_as_the_round_of_2026_11_30_made_it(&fixture);
+        let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
+        let output: Output = run_watched(
+            &fixture,
+            &mut traced_wrapper(
+                &fixture,
+                repo.as_path(),
+                copy_flow().arguments,
+                trace.as_path(),
+                "ioctl",
+                None,
+                &[("MONOCHROMATIC_VERBOSE", "true")],
+            ),
+        );
+        let counted: String = std::fs::read_to_string(trace.as_path()).unwrap_or_default();
+        let count: usize = busiest_count(counted.as_str(), "ioctl");
+        report.push_str(&format!(
+            "\n== {label}: exit {:?} ioctl count {count}\n-- ioctl lines:\n{counted}\n-- wrapper stderr:\n{}\n",
+            output.status.code(),
+            String::from_utf8_lossy(output.stderr.as_slice()),
+        ));
+        remove_settled(&fixture);
+    }
+    panic!("{report}");
+}
+
+
+/// Probe (temporary): every entry below `directory`, to two levels, with its size.
+fn probe_listing(directory: &Path) -> String {
+    let mut text: String = String::new();
+    let Ok(names) = std::fs::read_dir(directory) else {
+        return String::from("<no directory>\n");
+    };
+    let mut sorted: Vec<PathBuf> = names.flatten().map(|entry| entry.path()).collect();
+    sorted.sort();
+    for path in sorted {
+        let held = std::fs::symlink_metadata(path.as_path());
+        let size: u64 = held.as_ref().map(std::fs::Metadata::len).unwrap_or(0);
+        let kind: &str = match held.as_ref().map(std::fs::Metadata::file_type) {
+            Ok(found) if found.is_symlink() => "link",
+            Ok(found) if found.is_dir() => "dir",
+            Ok(_) => "file",
+            Err(_) => "gone",
+        };
+        text.push_str(&format!("{} {kind} {size}\n", path.display()));
+        let Ok(below) = std::fs::read_dir(path.as_path()) else {
+            continue;
+        };
+        let mut inner: Vec<PathBuf> = below.flatten().map(|entry| entry.path()).collect();
+        inner.sort();
+        for deeper in inner {
+            let size: u64 = std::fs::symlink_metadata(deeper.as_path())
+                .map(|held| held.len())
+                .unwrap_or(0);
+            text.push_str(&format!("  {} {size}\n", deeper.display()));
+        }
+    }
+    return text;
 }
