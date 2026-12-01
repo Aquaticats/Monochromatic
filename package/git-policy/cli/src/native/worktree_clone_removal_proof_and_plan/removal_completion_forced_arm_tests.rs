@@ -825,7 +825,11 @@ fn an_unfinished_read_before_the_unmount_does_not_stop_a_two_force_removal() {
     // expect(waitForOwnChild(theChildTheLineNames(said))).toBe(0);
     // ```
     let number: i32 = the_child_the_line_names(said.as_str());
-    assert_eq!(wait_for_own_child(number), 0, "the child ended as one that finished");
+    assert_eq!(
+        wait_for_own_child(number),
+        0,
+        "the child ended as one that finished"
+    );
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
@@ -858,8 +862,7 @@ fn an_unfinished_read_after_the_plan_does_not_stop_a_two_force_removal() {
         a_holder_holding_the_clone("forced-act-unfinished-read-after-the-plan");
     let reads: Vec<IncompleteRead> = every_kind_of_unfinished_read();
     let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
-    let before_the_act: HolderScan =
-        a_scan_of_the_holder_with_unfinished_reads(&held, reads);
+    let before_the_act: HolderScan = a_scan_of_the_holder_with_unfinished_reads(&held, reads);
     let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-unfinished-read-after-the-plan",
@@ -881,7 +884,11 @@ fn an_unfinished_read_after_the_plan_does_not_stop_a_two_force_removal() {
     // expect(waitForOwnChild(theChildTheLineNames(said))).toBe(0);
     // ```
     let number: i32 = the_child_the_line_names(said.as_str());
-    assert_eq!(wait_for_own_child(number), 0, "the child ended as one that finished");
+    assert_eq!(
+        wait_for_own_child(number),
+        0,
+        "the child ended as one that finished"
+    );
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
@@ -921,11 +928,7 @@ fn a_removal_that_goes_on_prints_how_many_reads_of_its_scans_were_unfinished() {
     let before_the_destroy: HolderScan = a_scan(Vec::new(), reads.clone());
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-unfinished-reads-in-the-report",
-        ScriptedHolders::in_order(vec![
-            before_the_unmount,
-            before_the_act,
-            before_the_destroy,
-        ]),
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, before_the_destroy]),
     );
     // What: an arm that answers every holder with no ending,
     //       so the removal reaches its destroys and the report a finished removal prints.
