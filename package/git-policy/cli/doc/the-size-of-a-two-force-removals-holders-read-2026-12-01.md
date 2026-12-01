@@ -543,7 +543,9 @@ which is what a bound on the population would multiply:
 ### The five processes this read cannot place
 
 The census the program took outside the arms,
-on 628 and 640 of this account's processes:
+after the fixture was stopped,
+when this account held 628 and 640 processes
+(the rounds' walk saw 765 and 766 while the fixture stood and other sessions of the machine came and went):
 
 - 620 and 632 held a thread in the command's own mount namespace;
 - 3 and 3 held their threads in another mount namespace;
@@ -733,7 +735,7 @@ What makes each figure checkable inside this page:
   `check-the-records-numbers-output.txt`,
   whose last line says how many figures agreed;
 - the quotation check beside this page (`check-quotation.ts.txt`) and its output,
-  which compare the two quotations above with the files they name.
+  which compare every quotation above with the file it names.
 
 Each run was taken under its own `systemd-run --user --scope --slice=agent-work.slice` with a memory limit,
 a CPU quota of two processors,
