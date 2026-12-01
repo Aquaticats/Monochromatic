@@ -389,6 +389,13 @@ fn a_path_in_a_printed_sentence_cannot_end_the_line() {
             printed.contains(&format!("home{shown_value}")),
             "the sentence carries the home folder's name shown, for a value {value:?}: {printed:?}"
         );
+        // What: the machine-wide lock the same sentence names, which the run could not record.
+        // Why: the sentence is about two files under this account's home, and both of them carry the value.
+        let lock: PathBuf = account.lock();
+        assert!(
+            lock.starts_with(account.home()) && printed.contains("toolchain.lock.json"),
+            "the sentence names the machine-wide lock this account's home holds: {lock:?} in {printed:?}"
+        );
         // What: the value's own unseeable characters, which must not stand in the sentence raw.
         // Why: a raw line break is what made five lines, and a raw escape is what repaints the terminal, so the shown
         //  form is the only form of them a sentence may hold.

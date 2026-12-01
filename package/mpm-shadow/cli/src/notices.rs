@@ -500,11 +500,11 @@ pub(crate) fn say_on(
 /// A command's report is the toolchain lock's text,
 /// the lock check's own words or the IDE launcher's
 /// JSON document,
-/// all of which already carry their line ends
-/// and whose structure is the reader's grammar rather than a sentence's;
-/// what a report says about a path is shown where the path is interpolated
-/// (`crate::a_path_in_a_printed_line::shown_in_a_sentence`), because a report's own line ends and a
-/// character a path carries are one and the same byte by the time either reaches this writer;
+/// all of which already carry their line ends,
+/// and each line about a path is shown where the path is interpolated
+/// (`crate::a_path_in_a_printed_line::shown_in_a_sentence`),
+/// because a report's own line ends and a character a path carries are the same byte by the time
+/// either reaches this writer;
 /// writing the text as it is keeps one line's bytes in one write
 /// (`say` is for a single line),
 /// and a stream that refuses it must not end the command,

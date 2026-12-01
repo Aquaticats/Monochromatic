@@ -103,6 +103,10 @@ use super::what_a_failed_run_says_it_removed::{
 /// which the prune lists once for this walk and the one over hidden names.
 use super::the_prune_itself::tool_directories;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What a listing of the toolchain root is made for,
 /// in the words the failure of one ends with.
 /// Why:
@@ -594,7 +598,7 @@ pub(super) fn prune_version_directories(
                         return Err(after_removing(
                             ToolchainError::failure(format!(
                                 "cannot move {} aside to remove it: {error}",
-                                path.display()
+                                shown_in_a_sentence(&path)
                             )),
                             removed,
                         ));
@@ -612,8 +616,8 @@ pub(super) fn prune_version_directories(
                     return Err(after_removing(
                         ToolchainError::failure(format!(
                             "cannot remove the copy at {} that this run moved aside from {}: {error}; {}",
-                            taken_aside.display(),
-                            path.display(),
+                            shown_in_a_sentence(&taken_aside),
+                            shown_in_a_sentence(&path),
                             what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
                         )),
                         removed,

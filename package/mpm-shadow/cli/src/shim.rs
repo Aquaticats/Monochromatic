@@ -151,6 +151,10 @@ use crate::toolchain::scope::{
     toolchain_roots,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// `pub fn exit_code_of(status: ExitStatus) -> i32` declares a public function turning a finished child's
 ///           status into the number the shim exits with.
@@ -563,7 +567,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         } => {
             crate::notices::say(&format!(
                 "mpm-shadow: started {} for `{}` but waiting for it failed ({error}); whether the command finished is unknown, and the post-run cleanup did not run",
-                program.display(),
+                shown_in_a_sentence(&program),
                 command_line(&arguments)
             ));
             return EXEC_FAILED_EXIT_CODE;

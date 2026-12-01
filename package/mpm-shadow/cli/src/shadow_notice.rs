@@ -32,6 +32,10 @@ use std::ffi::OsString;
 /// Imports `Path`.
 use std::path::Path;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The top-level options of mpm 8.2.0 that take a separate value
 /// (read from `mpm --help`).
 /// `--color` is not here:
@@ -198,7 +202,7 @@ pub fn version_line(real_mpm: &Path) -> String {
     // ```ts
     // const at = shownInASentence(realMpm);
     // ```
-    let at: String = crate::a_path_in_a_printed_line::shown_in_a_sentence(real_mpm);
+    let at: String = shown_in_a_sentence(real_mpm);
     return format!("mpm-shadow {}, shadowing mpm at {at}\n", shadow_version());
 }
 
@@ -229,7 +233,7 @@ pub fn help_section(real_mpm: &Path) -> String {
          cleanup as one summary line on standard error;\n  \
          `MPM_SHADOW_VERBOSE=1` adds one `mpm-shadow: deleted stale <path>` line per path.\n",
         version = shadow_version(),
-        path = crate::a_path_in_a_printed_line::shown_in_a_sentence(real_mpm),
+        path = shown_in_a_sentence(real_mpm),
         verbs = pnpm_verb_words()
     );
 }

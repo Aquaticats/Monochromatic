@@ -84,6 +84,10 @@ use super::the_uv_name::the_uv_name;
 /// so two locks that spell one toolchain two ways agree about which toolchain it is.
 use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The route text a lock row holds for each manager that installs outside the toolchain root,
 /// in declaration order;
 /// `names_in_lock` reads this one table.
@@ -314,7 +318,7 @@ pub fn named_installs(
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; no manager install was removed",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )));
             }
             // What: a lock git reported that exists and cannot be read.

@@ -40,6 +40,10 @@ use std::path::Path;
 /// Imports the shape of a lock the run could not read.
 use super::super::worktrees::UnreadableLock;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The line a removal prints:
 /// what left,
@@ -418,7 +422,7 @@ pub(super) fn the_lock_names_it_sentence(
         "left the {} {} alone: the lock {} still names it (it was installed for the row {})",
         entry.manager.what(),
         the_name_and_version(entry),
-        lock.display(),
+        shown_in_a_sentence(lock),
         entry.id
     );
 }
@@ -568,7 +572,7 @@ pub(super) fn the_unreadable_lock_sentence(
         "left the {} {} alone: the lock {} {}, so nothing it might still ask for is removed; {}",
         entry.manager.what(),
         the_name_and_version(entry),
-        first.file.display(),
+        shown_in_a_sentence(&first.file),
         first.state,
         first.remedy
     );
@@ -661,7 +665,7 @@ pub(super) fn the_unreadable_locks_sentences(unreadable: &[UnreadableLock]) -> V
     for lock in unreadable {
         lines.push(format!(
             "a known lock could not be read: the lock {} {}; {}",
-            lock.file.display(),
+            shown_in_a_sentence(&lock.file),
             lock.state,
             lock.remedy
         ));

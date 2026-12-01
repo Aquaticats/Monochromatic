@@ -26,6 +26,10 @@ use crate::real_binary::{
     SkipReason,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The line that introduces the `mpm` commands a lookup read,
 /// and one line per candidate under it,
@@ -52,7 +56,7 @@ pub(super) fn commands_on_path(lookup: &Lookup) -> String {
     for candidate in &lookup.candidates {
         lines.push(format!(
             "    {}: {}",
-            candidate.path.display(),
+            shown_in_a_sentence(&candidate.path),
             candidate_note(candidate)
         ));
     }
@@ -105,7 +109,7 @@ fn skipped_note(reason: &SkipReason) -> String {
             target,
         } => format!(
             "skipped: a symbolic link that leads to no file (it points at {})",
-            target.display()
+            shown_in_a_sentence(target)
         ),
         SkipReason::NotARegularFile => "skipped: not a regular file".to_string(),
     };

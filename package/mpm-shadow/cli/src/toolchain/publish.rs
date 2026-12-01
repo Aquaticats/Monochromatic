@@ -45,6 +45,10 @@ use super::util::{
     write_atomically_with_mode,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The content hash of one file,
 /// or `None` when the file does not exist.
@@ -84,7 +88,7 @@ pub fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ToolchainError> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(ToolchainError::config(format!(
             "cannot read {}: {error}",
-            path.display()
+            shown_in_a_sentence(path)
         ))),
     };
 }
@@ -134,7 +138,7 @@ fn open_guard_file(path: &Path) -> Result<File, ToolchainError> {
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {} for the scope lock: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     return match OpenOptions::new()
@@ -146,7 +150,7 @@ fn open_guard_file(path: &Path) -> Result<File, ToolchainError> {
         Ok(file) => Ok(file),
         Err(error) => Err(ToolchainError::failure(format!(
             "cannot open the scope lock file {}: {error}",
-            path.display()
+            shown_in_a_sentence(path)
         ))),
     };
 }
@@ -158,7 +162,7 @@ pub fn acquire_guard(scope: &Scope) -> Result<Guard, ToolchainError> {
     if let Err(error) = file.lock() {
         return Err(ToolchainError::failure(format!(
             "cannot take the scope lock {}: {error}",
-            scope.guard_file.display()
+            shown_in_a_sentence(&scope.guard_file)
         )));
     }
     return Ok(Guard {
@@ -177,7 +181,7 @@ pub fn try_acquire_guard(scope: &Scope) -> Result<Option<Guard>, ToolchainError>
         Err(std::fs::TryLockError::WouldBlock) => Ok(None),
         Err(std::fs::TryLockError::Error(error)) => Err(ToolchainError::failure(format!(
             "cannot test the scope lock {}: {error}",
-            scope.guard_file.display()
+            shown_in_a_sentence(&scope.guard_file)
         ))),
     };
 }
@@ -261,7 +265,7 @@ pub fn publish_lock(
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     write_atomically(&scope.lock_file, text)?;
@@ -314,7 +318,7 @@ fn write_atomically_keeping_mode(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot read the mode of {}: {error}",
-                target.display()
+                shown_in_a_sentence(target)
             )));
         }
     };
@@ -361,7 +365,7 @@ pub fn publish_plan(
         return Err(ToolchainError::drift(format!(
             "{} changed while this command was running, so the new entry was not written; \
              run the command again to start from the current file",
-            scope.plan_file.display()
+            shown_in_a_sentence(&scope.plan_file)
         )));
     }
     let result: Result<(), ToolchainError> = write_atomically_keeping_mode(&scope.plan_file, text);

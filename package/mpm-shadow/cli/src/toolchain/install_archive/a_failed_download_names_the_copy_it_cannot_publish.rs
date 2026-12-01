@@ -34,6 +34,10 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The hidden name of a finished copy of this version whose installer this build cannot judge,
 /// or nothing when there is none.
@@ -143,8 +147,8 @@ pub(super) fn adding_the_copy_this_build_cannot_publish(
             error.message,
             tool.declaration.id,
             tool.version,
-            copy.display(),
-            version_dir.display()
+            shown_in_a_sentence(&copy),
+            shown_in_a_sentence(version_dir)
         ),
     };
 }
