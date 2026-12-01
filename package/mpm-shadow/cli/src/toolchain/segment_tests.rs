@@ -11,6 +11,7 @@
 use std::fs;
 use std::path::Path;
 
+use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::{
     Rig,
@@ -62,7 +63,7 @@ fn the_names_of_the_shipped_lock_are_accepted() {
         "github:docker/docker-language-server",
         "pipx:slopo",
     ] {
-        assert_eq!(check_tool_id(id), Ok(()), "{id}");
+        assert_eq!(check_tool_id(ScopeKind::Repo, id), Ok(()), "{id}");
     }
     for version in [
         "26.13.0",
@@ -82,7 +83,7 @@ fn the_names_of_the_shipped_lock_are_accepted() {
         "wrangler2",
         "cf-wrangler",
     ] {
-        assert_eq!(check_bin_name(name), Ok(()), "{name}");
+        assert_eq!(check_bin_name(ScopeKind::Repo, name), Ok(()), "{name}");
     }
 }
 
@@ -99,7 +100,7 @@ fn a_crafted_tool_id_is_refused_and_the_message_names_it() {
         "launchers",
         "bin.config.json",
     ] {
-        let message = check_tool_id(id).expect_err(id);
+        let message = check_tool_id(ScopeKind::Repo, id).expect_err(id);
         assert!(
             message.contains(&format!("{id:?}")),
             "the message names the id {id:?}: {message}"
@@ -110,11 +111,11 @@ fn a_crafted_tool_id_is_refused_and_the_message_names_it() {
         );
     }
     for reserved in RESERVED_TOOL_DIRECTORIES {
-        assert!(check_tool_id(reserved).is_err(), "{reserved}");
+        assert!(check_tool_id(ScopeKind::Repo, reserved).is_err(), "{reserved}");
     }
     // An id with separators is not refused: `install_dir_name` turns them into a single dash.
-    assert_eq!(check_tool_id("a/../b"), Ok(()));
-    assert_eq!(check_tool_id("a\\b\0c"), Ok(()));
+    assert_eq!(check_tool_id(ScopeKind::Repo, "a/../b"), Ok(()));
+    assert_eq!(check_tool_id(ScopeKind::Repo, "a\\b\0c"), Ok(()));
 }
 
 #[test]
@@ -143,7 +144,7 @@ fn a_crafted_version_is_refused_and_the_message_names_it() {
 #[test]
 fn a_crafted_bin_name_is_refused() {
     for name in ["", ".", "..", "../x", "a/b", "a\\b", "a\0b"] {
-        assert!(check_bin_name(name).is_err(), "{name:?}");
+        assert!(check_bin_name(ScopeKind::Repo, name).is_err(), "{name:?}");
     }
     assert_eq!(
         name_problem(".hidden"),
@@ -180,7 +181,7 @@ fn the_path_builders_refuse_a_name_that_leaves_the_directory() {
 
 #[test]
 fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
-    let accepted = parse_plan(
+    let accepted = parse_plan(ScopeKind::Repo, 
         &plan_with("tools-ok", ", \"bins\": [\"ok\"]"),
         "toolchain.plan.jsonc",
     )
@@ -197,7 +198,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
         ("..", "{\"schemaVersion\": 1, \"tools\": {\"cargo:x\": {\"request\": \"cargo:x@latest\", \"route\": \"cargo-binstall\", \"packageId\": \"..\"}}}".to_string()),
     ];
     for (named, source) in cases {
-        let error = parse_plan(&source, "toolchain.plan.jsonc").expect_err(&source);
+        let error = parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(&source);
         assert_eq!(error.kind, ErrorKind::Config, "{source}");
         assert!(
             error.message.contains(&format!("{named:?}")),
@@ -206,7 +207,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
     }
     let by_request = "{\"schemaVersion\": 1, \"tools\": {\"cargo:x\": {\"request\": \"cargo:..@latest\", \"route\": \"cargo-binstall\"}}}";
     assert!(
-        parse_plan(by_request, "toolchain.plan.jsonc").is_err(),
+        parse_plan(ScopeKind::Repo, by_request, "toolchain.plan.jsonc").is_err(),
         "the crate name in the request becomes a directory too"
     );
 }
@@ -214,14 +215,14 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
 #[test]
 fn the_lock_refuses_a_version_or_id_that_leaves_the_tool_directory() {
     let rendered = render_lock(&super::fixtures::sample_lock());
-    assert!(parse_lock(&rendered, "toolchain.lock.json").is_ok());
+    assert!(parse_lock(ScopeKind::Repo, &rendered, "toolchain.lock.json").is_ok());
     for crafted in ["../x", "..", "a/b", "a\\b", ".hidden", "current"] {
         let source = rendered.replacen(
             "\"version\": \"1.2.3\"",
             &format!("\"version\": {crafted:?}"),
             1,
         );
-        let error = parse_lock(&source, "toolchain.lock.json").expect_err(crafted);
+        let error = parse_lock(ScopeKind::Repo, &source, "toolchain.lock.json").expect_err(crafted);
         assert!(error.message.contains(&format!("{crafted:?}")), "{error}");
         assert!(
             error.message.contains(".version"),
@@ -230,7 +231,7 @@ fn the_lock_refuses_a_version_or_id_that_leaves_the_tool_directory() {
     }
     let renamed = rendered.replacen("\"node\": {", "\"..\": {", 1);
     assert!(
-        parse_lock(&renamed, "toolchain.lock.json").is_err(),
+        parse_lock(ScopeKind::Repo, &renamed, "toolchain.lock.json").is_err(),
         "the lock's tool id is checked too"
     );
 }

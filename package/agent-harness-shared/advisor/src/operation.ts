@@ -184,6 +184,7 @@ export async function runAdvisorOperation(options: ForeignHostCapability<Advisor
       attempt: records.filter(function sameModel(record: AdvisorAttemptRecord,): boolean { return record.model === candidate.model; },)
         .length
         + 1,
+      requests: [],
       state: 'preparing',
       startedAtMs: now(),
       usageIncomplete: true,

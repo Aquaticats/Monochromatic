@@ -255,5 +255,108 @@ await describe({
     },),
 
     //endregion Backend selection
+
+    //region What the built command does with --network, without making a machine
+
+    it({
+      name: 'prints the network option in both commands\' own help',
+      fn: async () => {
+        const helps = await Promise.all(
+          ['create', 'run',].map(function helpOf(command,) {
+            return runMvm({ args: [command, '--help',], },);
+          },),
+        );
+        for (const result of helps) {
+          expect(result.exitCode,).toBe(0,);
+          // The line names the mode word, the default, and what `none` takes away.
+          expect(result.stdout,).toContain('--network MODE',);
+          expect(result.stdout,).toContain('user (the default)',);
+        }
+      },
+    },),
+
+    it({
+      name: 'refuses a network mode this build does not implement, naming the ones it does',
+      fn: async () => {
+        const result = await runMvm({
+          args: ['create', '--network', 'bridge', 'dev-01',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // The words come from the option's own list, so the refusal is about the value
+        // rather than about anything a backend would have been asked.
+        expect(result.stderr,).toContain('Expected one of "user" and "none", but got "bridge"',);
+        expect(result.stderr,).not.toContain('virsh',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none beside --from on create before the clone is read',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'create', '--from', 'base-01', '--network', 'none', 'clone-01',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // A clone's definition takes the user-mode interface, so the ask cannot be
+        // honoured. Nothing was defined or copied: the local backend's own tool is never
+        // looked for.
+        expect(result.stderr,).toContain('base-01',);
+        expect(result.stderr,).toContain('network device',);
+        expect(result.stderr,).not.toContain('virsh',);
+        expect(result.stderr,).not.toContain('qemu-img',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none beside --from on run before the clone is read',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'run', '--from', 'base-01', '--network', 'none', '--', 'echo', 'hi',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('base-01',);
+        expect(result.stderr,).toContain('network device',);
+        expect(result.stderr,).not.toContain('virsh',);
+      },
+    },),
+
+    it({
+      name: 'refuses --network none on a rented backend, naming the one whose domain is written here',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'ovh', 'create', '--network', 'none', 'quiet-01',],
+          env: {
+            ...NO_BACKEND_ENV,
+            OVH_ENDPOINT: '',
+          },
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // Refused before the OVHcloud keys are read, so a missing key cannot be what
+        // stopped it.
+        expect(result.stderr,).toContain('network interface',);
+        expect(result.stderr,).toContain('--backend libvirt',);
+        expect(result.stderr,).not.toContain('OVH_APPLICATION_KEY',);
+      },
+    },),
+
+    it({
+      name: 'refuses a network mode on the command that bakes the templates, which no caller can name',
+      fn: async () => {
+        const result = await runMvm({
+          args: [BACKEND_FLAG, 'libvirt', 'update', '--network', 'none',],
+          env: NO_BACKEND_ENV,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        // `--network` is `create`'s and `run`'s word: a bake's machine takes the user-mode
+        // device and no argument reaches it, so the command that rebuilds the templates
+        // does not accept the word at all.
+        expect(result.stderr,).toContain('Unexpected option or subcommand: `--network`',);
+        expect(result.stderr,).toContain('Usage: mvm update',);
+      },
+    },),
+
+    //endregion What the built command does with --network, without making a machine
   ],
 },);

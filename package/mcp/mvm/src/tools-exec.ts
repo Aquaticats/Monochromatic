@@ -9,10 +9,18 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
+  NETWORK_MODES,
+  isNetworkMode,
+  networkNoneOnACloneMessage,
+  type NetworkMode,
+} from '@monochromatic-dev/mvm-cli/ts';
+
+import {
   BACKEND_ARGUMENT,
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalChoice,
   optionalPositiveInteger,
   optionalString,
   requiredString,
@@ -20,6 +28,7 @@ import {
 import {
   errorResponse,
   formatExecResult,
+  invalidArgumentsResponse,
   textResponse,
 } from './response.ts';
 import { requiredStringArgument, } from './required-string-argument.ts';
@@ -84,7 +93,7 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. Runs on the selected backend.',
+      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
         'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner and ovh: remote login shell)',
@@ -98,6 +107,10 @@ export const runTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
       ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleRunInVm(args,) {
@@ -117,6 +130,24 @@ export const runTool: ToolEntry = defineTool({
        Optional floor on memory, in gibibytes.
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
+      /**
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so the
+       ephemeral guest gets the device every guest got before this argument existed.
+       */
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
+      // A clone's definition is built from its source's disk and image with the
+      // user-mode interface every guest got before this argument existed, so `none`
+      // cannot be honoured beside `from`. Dropped, it would run the command in a guest
+      // that reaches the network while the caller asked for one that cannot.
+      if ((from !== undefined) && (network.network === 'none')) {
+        return invalidArgumentsResponse({
+          tag: 'run_in_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
+        },);
+      }
       try {
         /**
          Backend this call names in its required `backend` argument; there is no default
@@ -133,6 +164,7 @@ export const runTool: ToolEntry = defineTool({
         } = await backend.run({
           command,
           ...(from !== undefined ? { from, } : {}),
+          ...network,
           ...(vcpus !== undefined ? { vcpus, } : {}),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
         },);

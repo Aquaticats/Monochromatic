@@ -46,6 +46,7 @@ use super::install_support::{
 use super::model::LockedTool;
 /// Imports what this module uses from `super::runner`.
 use super::runner::{
+    TheEndOfAProgram,
     RunOutcome,
     RunRequest,
 };
@@ -239,7 +240,7 @@ pub fn install_bin_sourced(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
-    let artifact = artifact_for_host(tool, &ctx.host.platform)?;
+    let artifact = artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)?;
     let tag_url: String = release_tag_url(&artifact.url)?;
     let asset: String = artifact.url.rsplit('/').next().unwrap_or("").to_string();
     let aliases: Vec<(String, String)> = tool
@@ -314,7 +315,7 @@ pub fn install_bin_sourced(
                 stderr: "no attempt ran".to_string(),
                 code: 1,
                 // Nothing ran here, so no deadline ended anything.
-                ended_at_the_deadline_after: None,
+                end: TheEndOfAProgram::EndedOnItsOwn,
             });
             return Err(failed_step(
                 &format!("bin install ({name})"),

@@ -28,6 +28,11 @@ use super::agree::Disagreement;
 use super::error::ToolchainError;
 /// Imports `Plan` from `super::plan`.
 use super::plan::Plan;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan the named `update` was run for.
+use super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// What:
 /// Whether `text` matches `pattern`,
@@ -192,22 +197,29 @@ pub fn unnamed_needing_resolution(
 }
 
 /// What:
-/// The refusal for a named `update` that left out tools the lock cannot hold.
+/// The refusal for a named `update` that left out tools the lock cannot hold,
+/// in the scope of the run that refused.
 /// Why:
 /// It tells the caller both ways forward:
 /// name those tools too,
-/// or update everything.
+/// or update everything,
+/// and both commands are verbs of this tool run where the plan is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function leftOutRefusal(ids: string[]): ToolchainError
+/// export function leftOutRefusal(scope: 'repo' | 'global', ids: string[]): ToolchainError
 /// ```
-pub fn left_out_refusal(ids: &[String]) -> ToolchainError {
+pub fn left_out_refusal(
+    scope: ScopeKind,
+    ids: &[String],
+) -> ToolchainError {
     return ToolchainError::drift(format!(
         "update was given tool names but the plan also has entries the lock cannot hold as they are (new, or edited in a way \
-         that moves their version or artifacts): {}; add them to the names (`mpm-shadow update ... {}`) or run `mpm-shadow update` \
+         that moves their version or artifacts): {}; add them to the names (`{} ... {}`) or run `{}` \
          with no names",
         ids.join(", "),
-        ids.join(" ")
+        the_command(scope, "update", ""),
+        ids.join(" "),
+        the_command(scope, "update", "")
     ));
 }

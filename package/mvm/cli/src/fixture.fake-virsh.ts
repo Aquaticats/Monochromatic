@@ -71,9 +71,12 @@ type ProcessEntry = {
  - `statusFailures`: standard-error texts for status reads that fail, consumed one per read before any succeeds.
  - `launchFailure`: standard-error text making every launch fail.
  - `loseLaunchedEntry`: when true a launch reports a process ID but the agent keeps no entry for it.
- - `domstate`: state reported by `domstate`; an object with a `failure` text makes it fail.
- - `domains`: list of `{ name, state }` printed by `list --all`, and the domains
-   `destroy` and `undefine` accept; a domain `define` was given is accepted too.
+ - `domstate`: an object whose `failure` text makes the state query fail. The state a
+   query answers is the one the machine's `domains` entry gives, so a case says the
+   state once, in the list that holds the machine.
+ - `domains`: list of `{ name, state }` printed by `list --all`, answered by `domstate`,
+   and the domains `destroy` and `undefine` accept; a domain `define` was given is
+   accepted too, and `running` is the state of an entry that names none.
    Any other name fails the way libvirt answers for a domain it does not hold.
  - `stopFailure`: standard-error text making `destroy` of a defined domain fail
    instead of stopping it, as a domain libvirt could not end does.
@@ -1374,7 +1377,11 @@ else if (subcommand === 'qemu-agent-command') {
 }
 else if (subcommand === 'domstate') {
   /**
-   Scripted domain state: a state name, or an object whose `failure` text makes the query fail.
+   The machine's state, or the query's scripted failure.
+
+   The query answers only for a domain the scenario declares, as libvirt answers only
+   a definition it holds, so the state a case wants is the `state` its `domains` entry
+   gives the machine and never a second key beside it.
    */
   const {domstate} = scenario;
   if (isRecord(domstate,)) {
@@ -1398,12 +1405,10 @@ else if (subcommand === 'domstate') {
        */
       process.stdout
         .write(`${
-          ((typeof domstate) === 'string')
-            ? domstate
-            : declaredState({
-              domain,
-              scenario,
-            },)
+          declaredState({
+            domain,
+            scenario,
+          },)
         }\n\n`,);
     }
   }

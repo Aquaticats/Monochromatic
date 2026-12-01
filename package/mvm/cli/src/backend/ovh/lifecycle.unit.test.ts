@@ -1179,6 +1179,57 @@ await describe({
 
     //endregion The ways a refusal names a size
 
+    //region A guest with no network device, which a rented machine cannot be
+
+    it({
+      name: 'a create asking for no network device is refused before anything is read',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhCreate({
+            name: 'quiet',
+            network: 'none',
+          },),
+        },);
+        /**
+         What the refusal says: the backend, why its machine cannot lack an
+         interface, and the backend that can.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('machine on the ovh backend is an instance the provider starts with a network interface',);
+        expect(message,).toContain('--backend libvirt',);
+        // Refused before a key was used or a region read, so nothing was created or billed.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a clone asking for no network device is refused before anything is read',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhClone({
+            destination: 'dev-2',
+            network: 'none',
+            source: 'dev',
+          },),
+        },);
+        /**
+         What the refusal says: the same limit, before the source is snapshotted.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('machine on the ovh backend is an instance the provider starts with a network interface',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+
+    //endregion A guest with no network device, which a rented machine cannot be
+
     //endregion Create
 
     //region Clone

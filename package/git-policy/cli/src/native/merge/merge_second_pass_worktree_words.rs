@@ -17,8 +17,27 @@
 use crate::merge_second_pass::REPORT_MARK;
 use std::path::Path;
 
-/// The line prefix of every line this module writes.
+/// The line prefix of every line the word-level second pass writes.
 pub(super) const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
+
+/// What:
+///  The sentence for a command that stopped with an index of its own,
+///  which the pass cannot read the conflicts from.
+/// Why:
+///   The pass reads the conflicts a command leaves from the worktree's own index,
+/// so `GIT_INDEX_FILE` leaves it off;
+///  a person whose command stopped on a conflict otherwise sees Git's markers and none of the pass's lines,
+/// and the sentence names the variable to unset and the way on that needs no variable changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = anIndexOfItsOwnWords('merge'); // 'monochromatic-git-policy-cli: the word-level merge pass did not run: ...'
+/// ```
+pub(super) fn an_index_of_its_own_words(operation: &str) -> String {
+    return format!(
+        "{LINE_PREFIX}the word-level merge pass did not run: GIT_INDEX_FILE names an index other than the worktree's own, and the pass reads the conflicts a {operation} leaves from the worktree's index. Unset GIT_INDEX_FILE to give this {operation} the word pass, or resolve the conflicts Git listed and finish as you would with Git alone.\n"
+    );
+}
 
 /// The sentence after the list of staged files.
 pub(super) fn closing_words(

@@ -116,6 +116,7 @@ pub use crate::merge_second_pass_worktree_watch::{
 use crate::merge_second_pass_worktree_watch::{
     index_entries,
     layout_of,
+    why_no_second_pass,
 };
 
 /// Import the tag this module's diagnostics carry.
@@ -143,12 +144,22 @@ pub(crate) fn resolve_after(
     stderr: &mut dyn Write,
     finishes: &mut crate::merge_second_pass_finish_nesting::FinishingDepth,
 ) -> Resolution {
-    let Some(watch) = watched else {
-        return Resolution::Nothing;
-    };
     if code == 0 {
         return Resolution::Nothing;
     }
+    let Some(watch) = watched else {
+        // What: the pass is off, and a command that stopped with an index of its own is told so when it holds conflicts.
+        // Why:  the words name the variable to unset, and a person who sees only Git's markers has none to look for.
+        if let Some(words) = why_no_second_pass(forward)
+            && let Err(error) = stderr.write_all(words.as_bytes())
+        {
+            debug(
+                TAG,
+                format!("standard error did not take the words about the pass: {error}").as_str(),
+            );
+        }
+        return Resolution::Nothing;
+    };
     let Some(layout) = layout_of(forward) else {
         debug(
             TAG,
@@ -183,11 +194,16 @@ pub(crate) fn resolve_after(
         step_record: CurrentStepRecord::nothing(),
     };
     // From the top of the worktree, so the paths of the stages mean what they say.
+    //  The repository is the one the invocation located, named by its own Git directory and worktree top: a Git directory
+    //  beside the work tree is found only when it is named, and the pair Git answered is the per-worktree directory a
+    //  linked worktree needs rather than the common one.
+    let repository: Vec<std::ffi::OsString> =
+        crate::repository_selection::of_identity(&forward.identity);
     let runner: ContextRunner<'_> = ContextRunner {
         context: &context,
         cwd: layout.worktree_root.as_path(),
         without_prefix: false,
-        repository: Vec::new(),
+        repository,
         object_directory: None,
         environment: Vec::new(),
     };
@@ -400,3 +416,9 @@ async fn branch_merge_options(
 #[cfg(test)]
 #[path = "merge_second_pass_worktree_tests.rs"]
 mod tests;
+
+/// Controls for the layouts a person's merge names its repository with,
+/// and the one that leaves the pass off.
+#[cfg(test)]
+#[path = "merge_second_pass_worktree_a_named_repository_tests.rs"]
+mod a_named_repository_tests;

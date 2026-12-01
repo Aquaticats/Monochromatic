@@ -79,6 +79,7 @@ use serde_json::{
 // ```ts
 // import { Rig, writeExecutable } from './fakes.ts';
 // ```
+use super::scope::ScopeKind;
 use super::fakes::{
     Rig,
     write_executable,
@@ -832,7 +833,7 @@ fn the_repository_rust_row() -> LockedTool {
     // ```ts
     // const parsed = parseLock(text, label);
     // ```
-    let parsed = parse_lock(&text, &label).expect("the repository's lock decodes");
+    let parsed = parse_lock(ScopeKind::Repo, &text, &label).expect("the repository's lock decodes");
     for tool in parsed.lock.tools {
         if tool.declaration.id == "rust" {
             return tool;

@@ -10,7 +10,11 @@
 //! so it carries the identity and is the shadow-shaped fixture;
 //! `/usr/bin/echo` is the compiled program whose loader is made missing.
 
-/// Imports a fixed-size array of bytes from memory and the borrowed and owned path types.
+/// Imports the borrowed operating-system text type,
+/// which carries the name a tool is started under
+/// (its sibling `String` only holds valid UTF-8).
+use std::ffi::OsStr;
+/// Imports the borrowed and owned path types.
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -207,7 +211,7 @@ fn copy_with_a_missing_loader(
 #[test]
 fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
     let shadow: PathBuf = test_program();
-    let refusal = vet(&shadow).err().expect("the test program is a shadow");
+    let refusal = vet(&shadow, OsStr::new("rg")).err().expect("the test program is a shadow");
 
     let line: String = refused_start(&shadow, StartFault::from(refusal)).line();
 
@@ -230,6 +234,10 @@ fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
 fn a_gone_program_says_no_file_is_there_and_what_to_run() {
     let folder: tempfile::TempDir = scratch();
     let missing: PathBuf = folder.path().join("no-such-rg");
+    // What:     the reason as this crate builds it for a program the system could not open, which is
+    // what the check answers for a program that is no longer there.
+    // Why:      the test reads the line's words, and the refusal that produces them is covered where the
+    // check itself is tested.
     let fault: StartFault = StartFault::System {
         error: std::io::Error::from_raw_os_error(NO_SUCH_FILE),
     };
@@ -397,5 +405,5 @@ fn a_fault_no_arm_knows_keeps_the_systems_words_alone() {
 fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     let real: &Path = Path::new("/usr/bin/true");
 
-    assert!(vet(real).is_ok(), "a real program was refused");
+    assert!(vet(real, OsStr::new("rg")).is_ok(), "a real program was refused");
 }

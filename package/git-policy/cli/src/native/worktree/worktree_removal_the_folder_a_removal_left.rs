@@ -24,6 +24,12 @@
 //!  there,
 //!  so the one line names what wrote into the folder instead of saying that
 //!  something did.
+//!  Who owes the look:
+//!  a removal Git performed owes it after the walk ends,
+//!  and a removal this program performed answers for the name itself,
+//!  because a worktree it went around a volume someone else put inside it stands by design,
+//!  and its own report says so
+//!  (`worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

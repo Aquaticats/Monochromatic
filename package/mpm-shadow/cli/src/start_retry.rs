@@ -199,23 +199,39 @@ pub const BUSY_FILE_TERMS: RetryTerms = RetryTerms {
 };
 
 /// What:
-/// One cause's refusals and the pauses they spent,
+/// One cause's refusals,
+/// the pauses they asked for,
+/// and the wait they really took,
 /// as the retry counts them.
 /// Why:
 /// A message says how often the start was refused and how long it waited,
 /// and it has to say that for the cause it is about and no other,
 /// because one start can be refused for both causes in turn.
+/// The two figures are kept apart because they are two different facts:
+/// the pauses are what the budget rules on, and each of them promises at least the time it asks for
+/// (`std::thread::sleep`), so their sum is a floor of the wait and never the wait itself.
+/// A message that reported the sum as the wait claimed a figure it had not measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RetryTally = { refusals: number; paused: number };
+/// type RetryTally = { refusals: number; paused: number; waited: number };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RetryTally {
     /// How many starts this cause refused.
     pub refusals: u32,
-    /// The total time paused between those tries.
+    /// What:
+    /// The total time the pauses this cause took asked for.
+    /// Why:
+    /// This is what the budget holds, so it is the figure the stopping rule is stated in.
     pub paused: Duration,
+    /// What:
+    /// How long it was from this cause's first refusal to the answer,
+    /// measured with `Instant` as the tries and the pauses went by.
+    /// Why:
+    /// This is the wait a person had, and a sentence that gives the asked pauses as the wait would be
+    /// understating it by however late each pause woke.
+    pub waited: Duration,
 }
 
 /// What:
@@ -454,6 +470,42 @@ fn report_of(
     };
 }
 
+/// The methods of `RetryReport`.
+impl RetryReport {
+    /// What:
+    /// `fn measure_the_waits(&mut self, first_refusal)` fills in each cause's measured wait
+    /// from that cause's own first refusal to now.
+    /// Why:
+    /// The loop answers at four places and every one of them has to carry the same figures,
+    /// so the reading is one method rather than four copies that could drift.
+    /// A wait begins at the first refusal that caused it,
+    /// and a cause that was never refused waits nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// measureTheWaits(firstRefusal: (number | undefined)[]): void {
+    ///   if (firstRefusal[0] !== undefined) this.processLimit.waited = now() - firstRefusal[0];
+    ///   if (firstRefusal[1] !== undefined) this.fileBusy.waited = now() - firstRefusal[1];
+    /// }
+    /// ```
+    fn measure_the_waits(
+        &mut self,
+        first_refusal: [Option<std::time::Instant>; 2],
+    ) {
+        // What:     the moment of this reading, taken once so both causes are measured against one clock.
+        // Why:      Two readings could fall either side of a tick, and the two figures would then disagree about the same moment.
+        let now: std::time::Instant = std::time::Instant::now();
+        // What:     each cause's own wait, measured from its own first refusal.
+        // Why:      The two causes are counted apart everywhere else, so their waits are too.
+        if let Some(from) = first_refusal[0] {
+            self.process_limit.waited = now.duration_since(from);
+        }
+        if let Some(from) = first_refusal[1] {
+            self.file_busy.waited = now.duration_since(from);
+        }
+    }
+}
+
 /// What:
 /// `fn cause_of(error: &Error) -> Option<RefusalCause>` answers which cause a refused start was refused for,
 /// or nothing when this module does not try that refusal again.
@@ -504,18 +556,33 @@ pub fn retry_refused_start_with<T>(
     // What:     The same accounting for the busy-file cause.
     // Why:      Its own tally is what its message reports.
     let mut file_busy: Option<SpendingTerms> = causes.file_busy.map(SpendingTerms::new);
+    // What:     the moment this cause was first refused, or nothing while it has not been.
+    // Why:      A cause's own wait is counted from its own first refusal, so a wait for the other cause
+    //           is never inside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstRefusal: Record<string, Instant> = {};
+    // ```
+    let mut first_refusal: [Option<std::time::Instant>; 2] = [None, None];
     loop {
         // What:     `start.attempt()` is one try, and `Err(error)` keeps the system's answer to count and classify.
         // Why:      Every branch below needs the error, except the one that answers a started child.
         let error: Error = match start.attempt() {
-            Ok(started) => return (Ok(started), report_of(&no_process, &file_busy)),
+            Ok(started) => {
+                let mut report = report_of(&no_process, &file_busy);
+                report.measure_the_waits(first_refusal);
+                return (Ok(started), report);
+            }
             Err(error) => error,
         };
         // What:     `let Some(cause) = cause_of(&error) else` leaves the loop with the error when this module
         //           does not retry that refusal (`else` is the branch a failed pattern match runs).
         // Why:      A refusal nobody retries is the caller's to explain, and no pause is owed to it.
         let Some(cause) = cause_of(&error) else {
-            return (Err(error), report_of(&no_process, &file_busy));
+            let mut report = report_of(&no_process, &file_busy);
+            report.measure_the_waits(first_refusal);
+            return (Err(error), report);
         };
         // What:     `chosen` is the place the cause this error belongs to is accounted in (a borrow, not a copy).
         // Why:      The pause and the tally are per cause, so the loop must write into the right one.
@@ -527,13 +594,31 @@ pub fn retry_refused_start_with<T>(
         //           the caller left out.
         // Why:      A cause the caller did not ask to retry gives up at once, with no pause and no count.
         let Some(accounting) = chosen.as_mut() else {
-            return (Err(error), report_of(&no_process, &file_busy));
+            let mut report = report_of(&no_process, &file_busy);
+            report.measure_the_waits(first_refusal);
+            return (Err(error), report);
         };
         // What:     `accounting.refused()` answers the pause owed after this refusal, or `None` when that pause
         //           does not fit in the budget.
         // Why:      `None` is the give-up, and the message for the cause follows.
+        // What:     the place in `first_refusal` this cause's own first refusal is kept in,
+        //           0 for a shortage of processes and 1 for a busy file.
+        // Why:      The two causes are counted apart everywhere else, so their waits are too.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = cause === RefusalCause::NoProcess ? 0 : 1;
+        // ```
+        let slot: usize = match cause {
+            RefusalCause::NoProcess => 0,
+            RefusalCause::FileBusy => 1,
+        };
+        if first_refusal[slot].is_none() {
+            first_refusal[slot] = Some(std::time::Instant::now());
+        }
         let Some(delay) = accounting.refused() else {
-            return (Err(error), report_of(&no_process, &file_busy));
+            let mut report = report_of(&no_process, &file_busy);
+            report.measure_the_waits(first_refusal);
+            return (Err(error), report);
         };
         // What:     The injected pause, then the next try.
         // Why:      A test records the pause instead of taking it, and the tool takes it for real.
@@ -586,15 +671,18 @@ pub fn retry_busy_refused_start<T>(start: &mut dyn StartAttempt<T>) -> (Result<T
 /// or nothing when the start was not refused for that cause.
 /// Why:
 /// A person who watched a command take a moment longer than usual learns why,
-/// and the count and the wait are the ones the retry measured,
-/// so the line cannot disagree with what happened.
+/// and the two figures are named for what they are:
+/// the wait the retry measured from the first refusal,
+/// and the pauses it asked for inside that wait,
+/// which is the figure its budget holds and therefore a floor of the wait and not the wait.
+/// Saying the sum of the pauses was "the waiting" claimed a measurement for a figure that was only the asking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function retryLine(program: string, cause: RefusalCause, tally: RetryTally): string | undefined {
 ///   if (tally.refusals === 0) return undefined;
 ///   const why = cause === RefusalCause.NoProcess ? 'for lack of processes' : 'because a file it needs was open for writing by another process';
-///   return `mpm-shadow: starting ${program} was refused ${tally.refusals} times ${why}; it started after ${tally.paused} ms of waiting`;
+///   return `mpm-shadow: starting ${program} was refused ${tally.refusals} times ${why}; it started ${tally.waited} ms after the first refusal, of which ${tally.paused} ms were the pauses it asked for`;
 /// }
 /// ```
 pub fn retry_line(
@@ -614,9 +702,10 @@ pub fn retry_line(
         }
     };
     return Some(format!(
-        "mpm-shadow: starting {} was refused {} times {why}; it started after {} ms of waiting",
+        "mpm-shadow: starting {} was refused {} times {why}; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
         program.display(),
         tally.refusals,
+        tally.waited.as_millis(),
         tally.paused.as_millis()
     ));
 }
