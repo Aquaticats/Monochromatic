@@ -7785,6 +7785,18 @@ and a copy that ended always leaves its record.
   the same bound),
   waits for the round on `mpm-shadow`'s machine-wide sentence,
   and then starts the round that builds `update <tool id>@<version>`.
+  The first unit started both of its rounds at 09:15:54 and 09:17:40 and has ended.
+  A third unit,
+  `start-the-shared-lookup-round-once-the-round-on-pnpm-shadow-issue-6754-has-merged-2026-12-01`
+  (started 2026-12-01T09:19:41-05:00,
+  the same bound),
+  waits for the round on `pnpm-shadow` issue 6754,
+  and then starts the one round allowed to change the shadow tools' shared folder `src/shadow_identity/`:
+  the lookup of a real tool answers three ways,
+  so that a candidate whose identity cannot be read is passed over and named,
+  never started blind
+  (the finding the round on issue 6767 left,
+  merge `51115b0ce9`).
   If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
@@ -8048,9 +8060,14 @@ and a copy that ended always leaves its record.
   an issue or a heading for the owner
   (its page goes to `package/git-policy/cli/doc/`);
   rounds on the issues it files follow its merge.
-  The prefixes `xa-` to `xz-` are all taken;
-  the next free one is `wa-`,
+  The prefixes `xa-` to `xz-`,
+  `wa-` and `wb-` are all taken;
+  the next free one is `wc-`,
   which the brief scripts' own scan finds.
+  The count of standing machines against running rounds is one script,
+  `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
+  (scratch;
+  it prints counts and two-letter prefixes and no name).
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
@@ -8119,11 +8136,43 @@ and a copy that ended always leaves its record.
   a later command says that a handed-on removal finished only when its report names something left to do.
   The read found the plan's later waves unbuildable as written,
   and one placement that would end a process before a refusal.
-  So no round of the second wave or later starts from the plan as it stands.
-  A round corrects the page first
-  (started at 08:18:21;
-  its name begins `planning-the-build-plan-of-the-read-before-the-first-unmount-is-corrected`),
-  and the second wave's briefs are written from the corrected sections once it has merged.
+  A round corrected the page,
+  and its merge is `4ecdb362c1` (2026-12-01T09:07:05-05:00);
+  every later brief is written from the corrected sections.
+  The corrected order,
+  by each round's own "Waits for":
+  B4 waits for B1 and B2,
+  and C3 for B5;
+  C2 waits for C1 and B4,
+  and C7 for C3 and B5;
+  C4 waits for C2 and C3;
+  C5 waits for C4,
+  and E3 for C4 and B5;
+  C6 waits for C5,
+  and C9 for C1 and C5;
+  D1 waits for C5,
+  C6,
+  C7 and B3;
+  D2 waits for every round before it;
+  E1 and E2 come last.
+  A1 has merged (`0c32040da0`),
+  A2 and C8 are retired,
+  and B1,
+  B2,
+  B3,
+  B5,
+  B6 and C1 run.
+  So the next briefs are B4 and C3,
+  written when the wrapper's merge owner reports B1,
+  B2 and B5 merged.
+  The page says of E1 that it waits for the owner's answer.
+  It does not:
+  the answer of 2026-11-28 decides that a holder which is a service of the person's own user manager
+  is stopped through that manager first,
+  and the two-forces design page takes it as decided.
+  What E1 lacks is a way to make a locked unit of an unprivileged account in a test,
+  which a measurement settles before a build;
+  correct its section when it is briefed.
   Two first-wave rounds got a note in their inbox at about 08:24,
   because their plan sections carried a name that no longer exists and a path that is wrong:
   the round that refuses before it forks,
@@ -8138,6 +8187,15 @@ and a copy that ended always leaves its record.
   The correcting round places both as rounds.
   Issue 6744's round merged as `d9d3599ea8`,
   and `cargo fmt --check` on `main` after it exited 0.
+  The merge owners run no format check,
+  so the session runs the package's `format:rust` task with `--check` after every wrapper merge that changes Rust.
+  Merge `f339eb66bb` is the round on the copy killed at each ioctl:
+  it found that a kill at the third clone call left the repository's configuration file at no bytes,
+  which every command then refused,
+  the printed remedy among them,
+  and it mended the recovery's proof.
+  After that merge the check was red on one line,
+  and `dc74c70fd5` is the formatter's mend.
 - **A failure nobody can show is not filed.**
   A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01,
   the test `the_replacing_start_names_the_process_after_the_tool`,
@@ -8147,8 +8205,39 @@ and a copy that ended always leaves its record.
   No issue was filed.
   Since `6c7c99ef78` the page of rules every Pi brief carries says what would have kept it:
   a failed run keeps its output under a name of its own.
-  If that test fails again with a kept log,
-  it is an issue and a round.
+  It failed again at about 09:14 in the shadow merge owner's whole run on `main` at `4ebe1175ac`,
+  with the log kept,
+  and passed in the next run:
+  its one read of the process's command line came back empty.
+  That is issue 6826,
+  and its round runs since 09:18
+  (its name begins `search-shadow-cli-issue-6826-`).
+  Two more failures with kept logs came the same hour.
+  The wrapper's control of the subvolume migration failed in two of five whole runs of its target on rented machines,
+  the migration refusing for one entry absent from the destination:
+  issue 6827,
+  whose round runs since 09:18 with the prefix `wb-`.
+  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run:
+  a comment on that issue says so,
+  and its round got the kept log's path by an inbox note.
+  One more name failed once with no issue yet,
+  `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
+  the wrapper's merge owner keeps the log if it shows again.
+- **A gate read of `cargo-shadow`'s new rule for its record of mount points runs** since about 09:20.
+  Merge `2aa4235aff` mended what matching a path against that record costs,
+  and also made a pass drop a line whose folder is gone and which no pass saw mounted for seven days,
+  so trees below such a mount point are then removed at the seven-day bar.
+  A Sonnet reader judges that against the owner's bar for the cleanup service,
+  the figure's grounds,
+  and what an older release does with the record's new line shape;
+  its review is scratch
+  (`~/temp/agent/gate-read-of-cargo-shadows-mount-record-drop-rule-2026-12-01/keep/review.md`).
+  No `cargo-shadow` release is made before it has returned and been read whole.
+  The bar itself stands as the owner amended it at 09:11:48,
+  and what it still needs is a release with the running mends,
+  that release installed,
+  a dry run listing neither named tree,
+  and a read naming no wrong removal outside the four accepted states.
 - **The daily update of 2026-12-01** landed the pnpm lock and not Cargo's:
   its commit `d5b529111a` quotes cargo refusing `sha2`,
   whose `0.11.2` is yanked and whose `0.11.3` it calls unavailable.
