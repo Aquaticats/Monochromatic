@@ -33,40 +33,46 @@ and its container check hung on exactly this.
 
 ## Why, from the kernel's source
 
-`begin_new_exec` in `fs/exec.c` names the process at the end of the start:
+`begin_new_exec` in `fs/exec.c` names the process at the end of every start.
+At `v6.13` that is one line:
 
 ```c
-	if (bprm->comm_from_dentry) {
-		struct file *comm_file = bprm_identity_file(bprm);
-		...
-		__set_task_comm(me, smp_load_acquire(&comm_file->f_path.dentry->d_name.name),
-				true);
-		...
-	} else {
-		__set_task_comm(me, kbasename(bprm->filename), true);
-	}
+	__set_task_comm(me, kbasename(bprm->filename), true);
 ```
 
-and `alloc_bprm` decides what `bprm->filename` is:
+and `alloc_bprm` decides what `bprm->filename` holds,
+including the path it makes up for a start by a descriptor:
 
 ```c
 	if (fd == AT_FDCWD || filename->name[0] == '/') {
 		bprm->filename = filename->name;
 	} else {
-		if (filename->name[0] == '\0') {
+		if (filename->name[0] == '\0')
 			bprm->fdpath = kasprintf(GFP_KERNEL, "/dev/fd/%d", fd);
-			bprm->comm_from_dentry = 1;
-		} else {
-			bprm->fdpath = kasprintf(GFP_KERNEL, "/dev/fd/%d/%s",
-						  fd, filename->name);
-		}
 ```
 
-Copied from `fs/exec.c` at `v6.13` lines 1344 and 1521-1549,
-and the same text stands at `v6.12.20` lines 1360 and 1553
-(`git.kernel.org`:
-`/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/exec.c?h=v6.13`,
-`/pub/scm/linux/kernel/git/stable/linux.git/plain/fs/exec.c?h=v6.12.20`).
+At `v6.14` the same function asks the file instead,
+for a start by a descriptor with an empty name:
+
+```c
+	if (bprm->comm_from_dentry) {
+		/*
+		 * Hold RCU lock to keep the name from being freed behind our back.
+		 */
+		rcu_read_lock();
+		__set_task_comm(me, smp_load_acquire(&bprm->file->f_path.dentry->d_name.name),
+				true);
+		rcu_read_unlock();
+	} else {
+```
+
+The `v6.13` passage is that tag's `fs/exec.c` line 1344,
+its second is lines 1520-1522,
+and the `v6.14` passage is that tag's lines 1343-1355;
+each was copied from the file it names and checked against it
+(`git.kernel.org`,
+`/pub/scm/linux/kernel/git/torvalds/linux.git/plain/fs/exec.c?h=v6.13` and `...?h=v6.14`),
+and the same code stands at `v6.12.20` lines 1360 and 1553 of the stable tree.
 
 What that comes to,
 route by route:

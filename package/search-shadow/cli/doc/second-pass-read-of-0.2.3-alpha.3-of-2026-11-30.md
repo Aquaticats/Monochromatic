@@ -892,7 +892,9 @@ a reader of the tracker cannot tell the release answered them.
 The hang is mended and the finding about the record stands.
 
 `mise run //package/search-shadow/cli:test:container` now runs to its end:
-46 PASS, 0 FAIL, `Finished in 7.60s`.
+it prints `PASS` 46 times,
+fails no check,
+and its last line is `Finished in 7.60s`.
 Its two lines that looked a process up by the kernel's own name
 (`pgrep --newest --exact grep`,
 `pgrep --newest --exact find`)
@@ -902,17 +904,24 @@ which is right on a kernel that names the process after the link the start was g
 and on one that names it after the descriptor,
 and each of them prints the name the kernel gave the process,
 so the log says which kernel the check ran on.
-The run's whole output is kept in
-`doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`,
-and a second run of the same check from the merge commit of 2026-11-30 (`1523a8880c`) is kept in
-`doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`
-(46 PASS, 0 FAIL, `Finished in 7.56s`).
+The whole output of that run is kept as
+`doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`.
+A second run of the same check,
+from the merge commit `1523a8880c`,
+is kept as
+`doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`;
+it prints `PASS` 46 times,
+fails no check,
+and its last line is `Finished in 7.56s`.
 Beside the first run's output in that file are the two lines as 0.2.3-alpha.3 shipped them,
 run in the same container image against a program started the way that release started one:
 there `comm` was `3` and `pgrep --newest --exact grep` found 0 processes,
-which is the hang, while a start through a link named `grep` was found.
-The runner was this workstation's kernel, `7.3.6-3-cachyos`;
-a container shares its host's kernel, so a container run cannot show the older behaviour.
+which is the hang,
+while a start through a link named `grep` was found.
+The runner was this workstation's kernel,
+`7.3.6-3-cachyos`;
+a container shares its host's kernel,
+so a container run cannot show the older behaviour.
 
 ## Earlier findings this release does not answer
 
