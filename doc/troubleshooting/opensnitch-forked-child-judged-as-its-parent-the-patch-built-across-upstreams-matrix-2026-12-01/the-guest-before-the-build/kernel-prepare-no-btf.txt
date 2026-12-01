@@ -1,0 +1,17 @@
+  SYNC    include/config/auto.conf
+  HOSTCC  arch/x86/tools/relocs_32.o
+  HOSTCC  arch/x86/tools/relocs_64.o
+  HOSTCC  arch/x86/tools/relocs_common.o
+[...]
+  CC      scripts/mod/devicetable-offsets.s
+  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/mod/sumversion.o
+  HOSTLD  scripts/mod/modpost
+  CC      kernel/bounds.s
+  CC      arch/x86/kernel/asm-offsets.s
+  CALL    scripts/checksyscalls.sh
+  CALL    scripts/atomic/check-atomics.sh
+  DESCEND objtool
+gcc   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep-in.o
+rm -f /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a && ar rcs /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd-in.o
+gcc /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool-in.o -lelf /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool

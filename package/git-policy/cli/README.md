@@ -2934,7 +2934,10 @@ a destroy that has still met a holder when the bound passes stops the removal wi
 `holder-still-holds` and the pool's own words.
 With `--force`,
 a removal ends the holders other than the process it runs in,
-and other than the groups the never-end set names,
+and other than the processes no force count ends,
+which are the command itself,
+the machine's first process,
+and the account's own user manager with every control group above the command's own unit,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks the forced arm twice.
 Before it asks the root handler for the unmount it makes the refusals a read can make
@@ -2944,6 +2947,9 @@ and the reads that scan could not complete):
 a command the service manager started whose control-group line names no unit,
 a namespace the scan could not read whole,
 a holder's record this account may not read,
+a namespace whose tasks could not be listed,
+a read of what a task holds that was refused,
+a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers.
 A refusal there leaves the worktree mounted at its slot,
 with no plan written and no process ended
@@ -2964,33 +2970,44 @@ it asks `before_the_removal_acts` again,
 and it reads every holder the second fresh scan named,
 refuses the whole act when a scan's read fell short,
 when a record cannot be read,
+when a namespace's tasks cannot be listed,
+when no task of a namespace that is not locked is shown to hold it,
+when a read of what a task holds is refused,
+when a locked holder is a service unit of this account's own user manager,
 or when a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
-What it ends is never a process a read does not show to hold the clone:
+What it ends is never a process a read does not show to hold the clone,
+except in a namespace the kernel locked,
+whose copy no unmount reaches and whose tasks are what free it:
 the act weighs each task of each holder namespace,
 and a task counts only where the namespace it is in now is the namespace the scan named,
 one read of that task shows the clone in its working directory,
 its root,
 an open file,
-a mapping,
-or a locked namespace whose copy its tasks free,
+or a mapping,
+and a task of a locked namespace counts with no such read at all,
 and its own control-group line is read.
-Every ending prints two lines:
+Every ending leaves two lines:
 the sentence a person reads,
 naming the process,
 the mount namespace it stood in,
 where that namespace kept the clone,
 and what became of it,
-and the journal's own `blocker-ended` line.
+and the act's own `forced-removal blocker-ended` line.
+Both stand in the lines of the removal's report where the act stays in the command,
+and in the lines file the detached child files beside its receipt where the act goes to the child,
+and this build writes no journal for either
+(`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
+`TheActsJournal::a_blocker_ended`).
 The unmount comes after the refusals and before the plan:
 a holder that refuses it stops the removal before the plan is written,
 and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors,
-or one the never-end set spares by the control group the removal itself runs in,
+or one the never-end set spares by the unit that command's own line names or by the control group the removal itself runs in,
 is ended by a child of the command's own session
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
 over `the_detached_child.rs`):
@@ -3013,34 +3030,37 @@ which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
 and never to add one:
 the executable builds the arm and threads it down the removal's own command path.
-What it never ends is the never-end set:
+What no force count ends in the command and in the child alike is one half of the never-end set:
 the command itself,
-the tasks the kernel lists in the unit that command's own control-group line names,
-and every process above that unit,
+every process above the unit that command's own control-group line names,
 which is the account's own user manager,
 an enclosing unit,
-or a control group the unit's own sits inside;
-the machine's first process is in the set by its number.
-A holder there refuses the removal where the command reads the set,
+or a control group the unit's own sits inside,
+and the machine's first process,
+which is in the set by its number.
+A holder of that half refuses the removal where the command reads the set,
 with a sentence that names the process,
 the half of the set that spared it,
 and the group that half read.
-One half of the set is a route and not a refusal:
-a task of the control group the removal itself runs in is ended by the child of the act's own session,
+The other half of the set is a route and not a refusal:
+a task the kernel lists in that unit,
+a task of the control group the removal itself runs in,
+and a task of a control group below the unit's own,
+are ended by the child of the act's own session,
 which is beneath neither the session the command prints into,
 nor the ancestry it walked,
-and every other half,
-the command itself,
-the manager,
-the first process and every group above the unit,
-refuses both reads.
+and the half above refuses both reads,
+because the manager,
+the first process and every group above the unit are ended by no count.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
-and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
+and the tasks the kernel lists in that unit's control group are the processes the removal spares in place there,
+which the command hands to its child rather than ending itself,
+and every process above that unit is one no force count ends.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
 a command no manager started,
@@ -3056,6 +3076,7 @@ and the rounds beside this one build the two stages.
 
 The child the act runs in is reached by a command whose holder is the command's own session leader,
 one of its ancestors,
+a task the kernel lists in the unit that command's own control-group line names,
 or a task of the control group the removal itself runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
 after the destruction plan is written,
@@ -3105,8 +3126,10 @@ A receipt the reader cannot read is said to be so and stops no command,
 and a receipt of an act that finished,
 or one whose nonce is not the unmount request the plan records,
 prints nothing.
-The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
-that child's read and stays a refusal for the command's.
+The preflight's refusal for a holder the never-end set's own half holds stays a refusal in both reads,
+and the one half it routes is the set's own unit half;
+the act's own refusal for a holder that is the command's own session leader or an ancestor is a route
+for that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
 The one mechanism every holder the act ends takes,
 and the kinds it tells apart,
@@ -3158,7 +3181,7 @@ which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is ended through the signal stage
 where a removal of that account refuses the act at it
-(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`).
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
@@ -3206,9 +3229,18 @@ so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
 so a holder the table ends by ending its blockers is ended by a command of this release.
-A locked holder is met by no refusal there:
-the act weighs each holder the scan named by the account its task runs as and reads no lock,
-so a locked namespace's copy goes when the act ends the task the scan named there.
+A locked holder is met by one refusal in a two-force removal,
+and the same read makes it before the unmount and after the plan:
+the act asks the kernel which user namespace owns each holder namespace's mounts,
+counts every task of a locked namespace as one that namespace's locked copy is freed by,
+whether or not a read shows it holding the clone,
+and refuses the whole act where one of those tasks is a service unit of this account's own user manager,
+because the stop through that manager is not made in this build
+(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+`names_the_accounts_own_unit`,
+over `namespace_owner.rs`).
+No other lock refuses the act,
+so a locked namespace's copy goes when the act ends the tasks of its namespace.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,
@@ -8020,6 +8052,11 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+The record is named after the journal of the copy it describes,
+so the command that finishes that journal takes the record with it:
+a copy the ceiling stopped writes its record before it removes its journal and its stage,
+and a kill between the two leaves the whole journal and its stage beside the record,
+which the next command installs and ends the record with.
 An add records the worktree its ignored state comes from and which of that worktree's ignored paths it takes,
 so a command killed after the checkout and before the copy's own records leaves enough for the next command run in that
 worktree to make
@@ -8040,7 +8077,21 @@ and when the wrapper removes one").
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
  common Git directory.
-Every command that runs the recovery before it prints one line on standard error about that worktree,
+The recovery finishes that checkout itself where everything standing at the destination is provably the interrupted add's
+own,
+and the line below is the answer for a destination holding something else.
+A file of no bytes at a name the source holds a file at is the add's own copy of it:
+the placement ladder's clone creates the destination file and then clones the source's bytes into it,
+so a kill at that clone leaves the file empty,
+and filling it replaces no byte of anyone's
+(`src/native/worktree_copying/worktree_copy_interrupted_checkout.rs`,
+`is_the_adds_unfilled_copy`).
+A file of one byte of other bytes is still the person's and is named,
+never replaced.
+That matters because the empty file can be the repository's own configuration,
+which every command of this program reads before it does anything,
+so a worktree left unfinished that way refuses even the reset line below with `config-invalid`.
+Every command that runs the recovery before it prints one line on standard error about a worktree it did not finish,
 with `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` to finish the checkout and
 `git worktree remove --force <path>` to remove it,
 and names the worktree's `index.lock` first when a Git killed inside the index install left one,

@@ -1019,14 +1019,24 @@ because only a worktree's own install links that name (`tests/printed_remedy/` r
 One of these sentences is the old-copy cleanup's.
 Its two arms are the two scopes,
 as the heading "When a copy stays" under "Old copies of this repository's tools" says:
-a checkout's run names this tree's lock and `mpm update <tool id>`,
-and a machine-wide run names this machine's global lock and `mpm-shadow update -g <tool id>`.
+a checkout's run names this tree's plan,
+`mpm update <tool id>` and `mpm install`,
+and a machine-wide run names this machine's plan,
+`mpm-shadow update -g <tool id>`,
+`mpm-shadow install -g`,
+and the `mpm-shadow install` a checkout runs,
+which is the run that removes the copy.
 `tests/old_copies/` runs the built binary as a machine-wide run,
 in a directory outside every checkout and over a disposable home,
-and holds three things about that arm:
+and holds five things about that arm:
 a cargo record above the managed version prints the machine's own words and leaves the copy and its link untouched,
 a record that only ties it prints no upgrade at all and moves the link to the managed copy,
-and `list --global` prints the same words and writes nothing.
+`list --global` prints the same words and writes nothing,
+and the sentence's own commands,
+read out of the printed text and run as printed,
+end with the copy removed and the link on the managed copy.
+The checkout's arm has the same control,
+in that tree.
 
 ### Bins the exposure folder links nowhere
 
@@ -2432,6 +2442,21 @@ and it holds one link per declared bin
 (`.cache/toolchain-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
 
+A program a toolchain command starts reads a `PATH` built here,
+which holds the scope's exposure,
+toolchain and manager `bin` directories,
+then every entry of the environment's own `PATH`.
+That inherited list is read as operating-system text,
+so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command.
+`mpm-shadow list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
+and it now reads the toolchain as it does from a list of text alone.
+The child's own environment is text,
+so an inherited entry whose bytes are not valid UTF-8 is written there as its nearest text,
+which names a directory the program finds nothing in;
+every other entry stands as it was,
+and the one entry it cannot read costs no other entry its place.
+A `PATH` that is not set at all gives the child the scope's directories alone.
+
 - A link is named after the bin its row declares,
   and points at the program that row's route finds.
   A repository-published tool's link points at this tree's launcher instead,
@@ -3798,8 +3823,17 @@ when:
   or no finished managed copy of the bin exists (a version directory that cargo never recorded does not count),
   because the old copy may be the only working one.
 - cargo's record says the old copy is newer than the managed one:
-  upgrade this tree's lock with `mpm update <tool id>` in a checkout,
-  or this machine's global lock with `mpm-shadow update -g <tool id>` in a machine-wide run.
+  the version a scope installs is the version its plan's `request` names,
+  and the lock keeps that entry until the plan's text changes,
+  so this copy goes only after a person raises the request in the plan file the sentence names,
+  and then runs an install:
+  `mpm update <tool id>` then `mpm install` in a checkout,
+  and for a machine-wide run `mpm-shadow update -g <tool id>`,
+  `mpm-shadow install -g`,
+  and then `mpm-shadow install` inside a checkout,
+  because a machine-wide run searches no checkout and so never removes the copy itself.
+  No command of this tool raises a pinned request:
+  that edit is the person's.
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,
@@ -4004,6 +4038,18 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   A path that could not be removed is always listed,
   with the system's reason,
   and the summary line counts it.
+- Finds the real `mpm` by reading `PATH` as operating-system text:
+  an entry whose bytes are not valid UTF-8 is an entry like any other,
+  and the real `mpm` behind it is found and started as it would be from any other entry
+  (issue 6803).
+  An entry that is empty is skipped on purpose,
+  because a shell reads it as the folder the run stands in,
+  so a plain file named `mpm` in that folder would otherwise become the real tool.
+  A `PATH` that is not set at all is its own state,
+  never an empty list:
+  the shadow prints a line that names the missing variable,
+  says it keeps no default path of its own,
+  and ends with status `127`.
 - Skips every candidate that resolves to its own executable when it looks for the real `mpm`,
   and every launcher whose record names its own executable.
   `install` links `mpm` to a per-tree launcher (a copy or hard link of this binary with a `.launch` record beside it),
@@ -4091,6 +4137,14 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   every start writes the next start of the chain it inherited,
   whoever the marker was written for,
   so no chain of starts reaches a ninth shadow.
+  A stop at the cap says the count the marker holds,
+  the cap,
+  and the variable the count rides in,
+  `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and the two ways past it for a chain a person meant to run;
+  the tool it names is the one the marker was written for,
+  not only the one this shadow runs as
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
   is a script of the family that handed this shadow another name,
   as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
@@ -4419,7 +4473,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the shadow refused to start it because the program was or led to a shadow,
   or the shadow refused to start it because too many shadows were nested.
 - `127`:
-  (shadow mode) no real `mpm` on `PATH`.
+  (shadow mode) no real `mpm` on `PATH`,
+  or `PATH` is not set at all.
+  The line says which of the two states it is:
+  a list that was read and holds no real `mpm`,
+  or a variable that is not there,
+  in which case the shadow keeps no default path of its own.
 - Anything else in shadow mode:
   mpm's own exit code.
 

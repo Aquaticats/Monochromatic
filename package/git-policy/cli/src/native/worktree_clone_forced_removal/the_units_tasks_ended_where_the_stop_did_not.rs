@@ -115,9 +115,9 @@ pub enum WhyTheStopDidNotEndIt {
 
 impl WhyTheStopDidNotEndIt {
     /// What:
-    ///  The word the act's journal line and a report name this answer by.
+    ///  The word the act's `units-tasks-ended` line and a report name this answer by.
     /// Why:
-    ///  A reader of a journal searches one spelling,
+    ///  A reader of that line searches one spelling,
     ///  and the three words are the design's own states.
     ///
     /// In TS you'd write (pseudocode):
@@ -170,7 +170,7 @@ impl WhyTheStopDidNotEndIt {
 ///  the stage's own endings,
 ///  and the one read of the unit after the last signal.
 /// Why:
-///  The act files one journal line per stopped unit and one for a unit whose tasks it ended,
+///  The act makes one line per stopped unit and one for a unit whose tasks it ended,
 ///  so the answer has to carry the cause and the evidence together.
 ///
 /// In TS you'd write (pseudocode):

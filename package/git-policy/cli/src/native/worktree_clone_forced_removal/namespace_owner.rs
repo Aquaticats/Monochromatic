@@ -160,7 +160,7 @@ pub fn open_a_namespace(path: &Path) -> Result<std::fs::File, OwnerRefusal> {
 ///  A namespace's kernel identity,
 ///  as `/proc` spells it.
 /// Why:
-///  Every journal line and refusal names the namespace it acted on,
+///  Every line the act makes and every refusal names the namespace it acted on,
 ///  and the identity is the inode of the namespace object,
 ///  which names one object across the machine.
 ///

@@ -1,0 +1,18 @@
+{
+ "created": "2026-12-01T00:00:00-05:00",
+ "updated": "2026-12-01T00:00:00-05:00",
+ "name": "20-allow-any",
+ "description": "Matches everything and allows it, so that every connection, whatever program the daemon judges it as, prints a verdict line naming that program.",
+ "action": "allow",
+ "duration": "always",
+ "operator": {
+  "type": "simple",
+  "operand": "true",
+  "data": "",
+  "sensitive": false,
+  "list": []
+ },
+ "enabled": true,
+ "precedence": false,
+ "nolog": false
+}

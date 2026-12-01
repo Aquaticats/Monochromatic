@@ -1,2 +1,4 @@
+ok doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1108-1109
+ok doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110
 ok doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4694-4699
-1 quotations checked, 0 mismatched
+3 quotations checked, 0 mismatched

@@ -205,7 +205,7 @@ pub(crate) fn start_in_scope_with_deadline(
 ) -> TestScope {
     let route: Route = delegated_route();
     let group: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
-    let mut launch: Command = group.launcher(&route, command, false, runtime_max);
+    let mut launch: Command = group.launcher(&route, command, false, runtime_max, None);
     launch
         .stdin(Stdio::null())
         .stdout(Stdio::null())
