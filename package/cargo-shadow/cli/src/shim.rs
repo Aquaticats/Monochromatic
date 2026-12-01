@@ -86,6 +86,7 @@ use crate::constants::{
     NOT_FOUND_EXIT_CODE,
     SHADOWED_NAME,
     SIGNAL_EXIT_CODE_OFFSET,
+    WARNING_LEAD,
 };
 /// Imports the loop guard.
 use crate::guard::{
@@ -334,7 +335,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         eprintln!("{message}");
         if !asserts_lock(&arguments) {
             eprintln!(
-                "cargo-shadow: warning: the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
             );
         }
         arguments = with_locked(&arguments);

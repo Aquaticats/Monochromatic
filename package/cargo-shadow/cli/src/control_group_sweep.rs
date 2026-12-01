@@ -83,6 +83,17 @@
 //! because each such unit then reads D seconds older than it is.
 
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The three lines this step words as warnings begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::Route;` imports the way this host can be given a scope:
 /// the manager's programs,
 /// the slice,
@@ -451,7 +462,7 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
         Err(reason) => {
             return SweepReport {
                 lines: vec![format!(
-                    "cargo-shadow: warning: the scopes an earlier run may have left were not looked for ({reason})"
+                    "{WARNING_LEAD}the scopes an earlier run may have left were not looked for ({reason})"
                 )],
             };
         }
@@ -470,7 +481,7 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
         let left: Duration = settings.total.saturating_sub(began.elapsed());
         if left.is_zero() {
             lines.push(format!(
-                "cargo-shadow: warning: the sweep stopped looking after its {} s budget, with {} of {} scope(s) not judged, because a stop it asked was not answered in time",
+                "{WARNING_LEAD}the sweep stopped looking after its {} s budget, with {} of {} scope(s) not judged, because a stop it asked was not answered in time",
                 settings.total.as_secs(),
                 listed.len() - judged,
                 listed.len()
@@ -743,7 +754,7 @@ fn stop_and_report(
         // Why: nothing was stopped, and nothing is left to read, so the sweep says nothing.
         Ok(StopAnswer::AlreadyNotLoaded) => None,
         Err(reason) => Some(format!(
-            "cargo-shadow: warning: the scope {unit} may still be loaded: {reason}"
+            "{WARNING_LEAD}the scope {unit} may still be loaded: {reason}"
         )),
     };
 }

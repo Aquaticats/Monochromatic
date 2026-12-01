@@ -126,6 +126,17 @@ use crate::bounded_run::{
     find_route,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The two lines printed when a scope cannot be shown empty and when the end of a run cannot be recorded begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::{ControlGroup, GroupUnavailable, Record, Route};` imports the scope itself,
 /// the reason a scope cannot be had,
 /// the journal record and the route a scope is planned on.
@@ -497,7 +508,7 @@ pub(crate) fn stop_containment(
                 Ok(found) => found,
                 Err(error) => {
                     eprintln!(
-                        "cargo-shadow: warning: the scope {} could not be shown empty ({error})",
+                        "{WARNING_LEAD}the scope {} could not be shown empty ({error})",
                         group.directory().display()
                     );
                     return Err(format!(
@@ -607,7 +618,7 @@ pub(crate) fn settle(
         )
     {
         eprintln!(
-            "cargo-shadow: warning: the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
+            "{WARNING_LEAD}the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
             group.directory().display()
         );
     }

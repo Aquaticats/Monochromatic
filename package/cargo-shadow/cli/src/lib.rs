@@ -673,3 +673,10 @@ pub mod lean_text;
 /// The tests of the ban on the lean-folder tools starting cargo or themselves.
 #[cfg(test)]
 mod lean_no_recursion_tests;
+
+/// The guard that every warning of this crate takes its lead from one constant.
+/// It sits here and not in `tests/` because it reads the sources through the crate's own walk of them
+/// (`src/test_scratch/source_tree_files.rs`),
+/// which a build of the crate's tests alone does not compile.
+#[cfg(test)]
+mod one_warning_lead_tests;

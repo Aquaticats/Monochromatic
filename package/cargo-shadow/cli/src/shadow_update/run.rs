@@ -94,6 +94,7 @@ use crate::constants::{
     CATALOG_MARKER,
     INSTALL_FAILED_EXIT_CODE,
     LOCKFILE_NAME,
+    WARNING_LEAD,
 };
 /// What:
 /// `use crate::shadow_step::{Prepared, now_millis};` imports the prepared catalog and the clock reading.
@@ -352,7 +353,7 @@ fn remove_placeholder(
             Err(code) => {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
                 eprintln!(
-                    "cargo-shadow: warning: the stand-in {} could not be taken for removal: {code}",
+                    "{WARNING_LEAD}the stand-in {} could not be taken for removal: {code}",
                     lock_path.display()
                 );
                 return;
@@ -370,7 +371,7 @@ fn remove_placeholder(
     let Some(taken) = taken_name else {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
         eprintln!(
-            "cargo-shadow: warning: no free name to take the stand-in {} under; it was left in place",
+            "{WARNING_LEAD}no free name to take the stand-in {} under; it was left in place",
             lock_path.display()
         );
         return;
@@ -380,7 +381,7 @@ fn remove_placeholder(
         Ok(None) => return,
         Err(error) => {
             eprintln!(
-                "cargo-shadow: warning: {} could not be read, so it is kept: {error}",
+                "{WARNING_LEAD}{} could not be read, so it is kept: {error}",
                 taken.display()
             );
             false
@@ -405,7 +406,7 @@ fn remove_placeholder(
         Err(error) => {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
             eprintln!(
-                "cargo-shadow: warning: the lockfile taken from {} is kept as {} because it could not be given a kept name ({error})",
+                "{WARNING_LEAD}the lockfile taken from {} is kept as {} because it could not be given a kept name ({error})",
                 lock_path.display(),
                 taken.display()
             );
@@ -428,7 +429,7 @@ fn remove_placeholder(
     if !is_placeholder && let Err(error) = std::fs::hard_link(&taken, lock_path) {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
         eprintln!(
-            "cargo-shadow: warning: a lockfile written during the run is kept as {} ({error})",
+            "{WARNING_LEAD}a lockfile written during the run is kept as {} ({error})",
             kept.display()
         );
     }
@@ -438,7 +439,7 @@ fn remove_placeholder(
     if let Err(error) = std::fs::remove_file(&taken) {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
         eprintln!(
-            "cargo-shadow: warning: {} could not be removed after it was kept as {}: {error}",
+            "{WARNING_LEAD}{} could not be removed after it was kept as {}: {error}",
             taken.display(),
             kept.display()
         );
