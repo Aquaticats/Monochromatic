@@ -351,7 +351,7 @@ where
             };
             if weighed[before..]
                 .iter()
-                .any(|already| return already.proved.pid == pid)
+                .any(|already| return already.holder.proved.pid == pid)
             {
                 continue;
             }

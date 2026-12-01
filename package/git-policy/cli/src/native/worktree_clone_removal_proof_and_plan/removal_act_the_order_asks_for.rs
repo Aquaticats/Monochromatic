@@ -46,7 +46,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::Rem
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::the_holders_the_scan_named;
 use std::path::Path;
 
 /// What:
