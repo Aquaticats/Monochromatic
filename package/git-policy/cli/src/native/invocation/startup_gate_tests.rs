@@ -186,7 +186,7 @@ fn the_removal_command_names_a_registry_that_is_not_utf8_by_its_bytes() {
 #[test]
 fn a_shell_word_quotes_a_single_quote_and_leaves_nothing_to_expand() {
     assert_eq!(shell_word(Path::new("/a b/c")), "'/a b/c'");
-    assert_eq!(shell_word(Path::new("/it's")), "'/it'\\'s'");
+    assert_eq!(shell_word(Path::new("/it's")), "'/it'\\''s'");
     assert_eq!(shell_word(Path::new("$HOME")), "'$HOME'");
     // What: a word that begins with `=` is quoted, because zsh reads a bare one as a program's name.
     // Why:  this is the one bare byte the four shells do not read the same in a word's first place.

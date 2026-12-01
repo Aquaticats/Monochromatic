@@ -42,7 +42,15 @@ fn each_kind_of_value_gets_its_form() {
         shell_quote(b"/mnt/work; sudo reboot"),
         "'/mnt/work; sudo reboot'"
     );
-    assert_eq!(shell_quote(b"it's"), "'it'\\'s'");
+    // What: `'it'`, then the escaped quote `\\'`, then `'s'`, so the text holds two quotes side by side.
+    // Why:  the closing quote of one run and the opening quote of the next stand either side of the escaped quote,
+    //       and a reader who expects one quote there would edit the form of the text and not the form of the word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("it's"))).toBe("'it'\\''s'");
+    // ```
+    assert_eq!(shell_quote(b"it's"), "'it'\\''s'");
     assert_eq!(shell_quote("naïve dir".as_bytes()), "'naïve dir'");
     assert_eq!(
         shell_quote(b"$(id)`id`\"x\" \\y"),
@@ -82,7 +90,7 @@ fn controls_are_written_by_a_printf_and_a_line_break_is_printed() {
     );
     assert_eq!(
         shell_quote(b"it's \\ \xff"),
-        "'it'\\'s '\\\\' '\"$(printf '\\377')\""
+        "'it'\\''s '\\\\' '\"$(printf '\\377')\""
     );
     assert_eq!(shell_quote(b"a\n\n"), "'a\n\n'");
 }
