@@ -78,6 +78,10 @@ pub enum WhyNotConfirmed {
     /// A pass of this tool saw a file system mounted at the folder,
     /// and none is mounted there now.
     APassSawItMounted,
+    /// The mount table this pass read named the folder as the mount point of a file system,
+    /// and the kernel says no file system is mounted there now,
+    /// so the file system left while the pass ran.
+    AFileSystemLeftSinceThePassStarted,
     /// The folder holds nothing and is no mount point of a mounted file system,
     /// so a file system that is not mounted there answers as it does.
     TheFolderHoldsNothing,

@@ -109,6 +109,33 @@ mod remembered_mount_points;
 /// export { Spellings, ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
+/// Whether a file system is mounted at a folder now,
+/// as the kernel answers it at the moment the question is asked.
+/// Why:
+/// The three readings are taken once when a pass starts and a pass may last five hours,
+/// so a folder a reading names as a mount point may have lost its file system since,
+/// and a reading may not answer a removal about it (H-1 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+mod is_a_file_system_mounted_there_now;
+/// Re-exports the answer a control hands in for the question whether a file system is mounted at a folder now,
+/// and the install that makes it this process's.
+/// Why:
+/// A control outside this module builds a state a host cannot build without mounting something,
+/// and every control of this crate hands in its state through a name this module publishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TheAnswerAProcessIsGiven, installTheAnswerAboutMountsNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+#[cfg(test)]
+pub use self::is_a_file_system_mounted_there_now::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 /// The deepest entry at or above a path that is there,
 /// and the deepest folder at or above a path that is there.
 /// Why:

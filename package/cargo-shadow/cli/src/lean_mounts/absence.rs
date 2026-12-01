@@ -209,6 +209,14 @@ impl Absence {
                     "mount it and run again, or delete its line in the state file lean-mount-points if nothing will be mounted there again",
                 ),
             ),
+            WhyNotConfirmed::AFileSystemLeftSinceThePassStarted => (
+                format!(
+                    "the mount table this pass read named {named} as the mount point of a file system and none is mounted there now, so it left while the pass ran"
+                ),
+                String::from(
+                    "mount it and run again: the next pass reads the mount table when it starts, and the tree whose workspace it holds is judged then",
+                ),
+            ),
             WhyNotConfirmed::TheFolderHoldsNothing => (
                 format!(
                     "the folder {named} that held it is empty and is no mount point of a mounted file system"
