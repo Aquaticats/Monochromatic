@@ -94,7 +94,7 @@ pub fn record_that_this_run_read_the_machine_wide_lock(
     if fs::symlink_metadata(lock).is_err() {
         return None;
     }
-    // What: whether this run can read the lock's bytes now, which is what "read" means for a record of reads.
+    // What: whether this run can read the lock's bytes now, which is what "read" means for a record line.
     // Why: a record that said "a lock was read here" about a path this run could not read would keep every install for
     //  ever on evidence no run ever had.
     if fs::read(lock).is_err() {
