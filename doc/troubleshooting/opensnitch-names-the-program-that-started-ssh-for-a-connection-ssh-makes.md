@@ -30,14 +30,10 @@ Nothing was filed in either round,
 and filing is still the owner's decision.
 Brought up to what the public repository is and what its runs showed
 by a third Pi round on 2026-11-30T20:41:45-05:00 (the clock's),
-and given the counts of the five later runs at 2026-11-30T20:53:27-05:00.
+and given the counts of runs 12 to 17 at 2026-11-30T20:58:08-05:00.
 That round read the runs of the workflow saved by the coordinating session,
-and runs 12 to 16,
-which ended later and were read from GitHub itself.
-Runs 12 to 16 all had ended by 2026-11-30T20:49:19-05:00,
-and a seventeenth run,
-the first of the tenth commit that takes the wait out again,
-was running when this was written and is not counted.
+and runs 12 to 17,
+which ended later and were read from GitHub itself,
 and it changed the places that spoke of the repository as a plan:
 the readiness check's item 7,
 the draft's "To Reproduce",
@@ -2262,16 +2258,12 @@ an item that did not run says so.
     and a run that is red before it is a machine that could not build the thing.
 
     Eleven runs had ended by 2026-11-30T20:26-05:00,
-    and five more,
-    runs 12 to 16,
-    ended between 2026-11-30T20:32:26-05:00 and 2026-11-30T20:49:19-05:00,
+    and six more,
+    runs 12 to 17,
+    ended between 2026-11-30T20:32:26-05:00 and 2026-11-30T20:56:07-05:00,
     and are counted here as they stand.
-    A seventeenth run,
-    the first of the tenth commit,
-    was running when this was written,
-    and no result is written for it.
     The logs of runs 1 to 11 are kept with their job listings in the coordinating session's own folder,
-    and runs 12 to 16 were read from GitHub itself with `gh run view --log`.
+    and runs 12 to 17 were read from GitHub itself with `gh run view --log`.
     Each line quoted here carries no address.
 
     - Run 1 (`46547603013`) is red in both jobs on the setup step,
@@ -2376,7 +2368,11 @@ an item that did not run says so.
       So in not one of those eight jobs did the daemon's log stand still for three seconds,
       and what the four runs measure is a delay of two minutes and not a quiet daemon.
       The tenth commit takes the wait out again,
-      and no run of it is counted here.
+      and run 17 (`46556623316`) is its run:
+      its `stock` job judged the child as something else on the first of the ten tries
+      and failed on the asserting step with every step before it green,
+      and its `patched` job judged the child as itself on all ten,
+      over a `lru_hash` table of 897 entries.
 
     What the hosted runner shows is counted run by run.
     Every run that made tries,
@@ -2391,10 +2387,11 @@ an item that did not run says so.
     run 13 none of ten;
     run 14 six of ten;
     run 15 four of ten;
-    and run 16 one of ten.
-    Counted over the six runs of ten tries,
-    the `stock` job showed the fault in four of the six runs and on 14 of 60 tries,
-    and the `patched` job on none of 60.
+    run 16 one of ten;
+    and run 17 one of ten.
+    Counted over the seven runs of ten tries,
+    the `stock` job showed the fault in five of the seven runs and on 15 of 70 tries,
+    and the `patched` job on none of 70.
     The tries of one run are not independent:
     run 11's three misjudged tries are three in a row,
     and the runs after it range from none to six of ten.
@@ -2509,13 +2506,14 @@ What the public runs remove:
   which was that the reproduction was a folder in this repository
   and no run of it had been made on a runner anyone else can reach.
   The repository is public since 2026-11-30T19:43:36-05:00,
-  and seven of its runs failed on the stock job's asserting step,
+  and eight of its runs failed on the stock job's asserting step,
   with every step before them green (runs 5,
   6,
   7,
   11,
   14,
-  15 and 16),
+  15,
+  16 and 17),
   the `patched` job of every one of them passing,
   so a maintainer can see the fault and the mend without building anything
   ("Readiness check",
@@ -2532,7 +2530,7 @@ What stands:
 - The fault is a race,
   and a green run of the reproduction is a miss:
   the hosted runner's `stock` job showed it on three of seven single tries,
-  and then on 14 of the 60 tries of six runs of ten,
+  and then on 15 of the 70 tries of seven runs of ten,
   while run 12's ten tries and run 13's ten showed none.
   That is why "To Reproduce" now states the counts per run,
   and a maintainer who reads only a green run has read a miss.
@@ -2629,10 +2627,10 @@ with the fix.
 
 The assertion makes one try with the table empty, ten with the table full, and
 one after the sleeping programs have ended, because the fault is a race: on that
-runner the `stock` job showed it on three of seven single tries, and then on 14 of
-the 60 tries of six runs of ten, while two of those six runs showed none. A green
-`stock` job is therefore not a refutation; read its ten tries and the table count
-each one prints. Every run's link and what its log shows are listed in that
+runner the `stock` job showed it on three of seven single tries, and then on 15 of
+the 70 tries of seven runs of ten, while two of those seven runs showed none. A
+green `stock` job is therefore not a refutation; read its ten tries and the table
+count each one prints. Every run's link and what its log shows are listed in that
 repository's `README.md`.
 
 The whole of this reproduction, sources included, is one script:
