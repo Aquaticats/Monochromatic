@@ -5,7 +5,8 @@
 //! The kernel names a process after the last segment of the path the start was given
 //! (`kbasename(bprm->filename)` in `fs/exec.c`),
 //! so a start through `/proc/self/fd/<n>` shows `<n>` where a person expects `rg`,
-//! and `pgrep`, `pkill` and `killall` by name find nothing
+//! and `pgrep`,
+//! `pkill` and `killall` by name find nothing
 //! (issue M1 of the second-pass read of 0.2.3-alpha.3,
 //! `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`).
 //! A symbolic link whose own name is the tool's name,
@@ -72,16 +73,17 @@ const ROOT_FOLDER_PREFIX: &str = "monochromatic-shadow-start-names-";
 const START_FOLDER_PREFIX: &str = "start-";
 
 /// How many folder names one start tries before it gives up on naming itself.
-/// A folder name is this process's number and a counter, and a name can already exist when an
-/// earlier process had this number;
-/// a hundred tries is far more than the collision needs and still ends (owner rule: nothing waits without end).
+/// A folder name is this process's number and a counter,
+/// and a name can already exist when an /// earlier process had this number;
+/// a hundred tries is far more than the collision needs and still ends (owner rule:
+/// nothing waits without end).
 const START_FOLDER_ATTEMPTS: u32 = 100;
 
-/// The age at which a start's folder is taken for one whose process was replaced before it could
-/// remove it.
+/// The age at which a start's folder is taken for one whose process was replaced before it could /// remove it.
 /// The folder's own life is the few lines of `command()` before the start:
 /// measured at 24 microseconds for one start on 2026-11-30
-/// (rides along with the start, much shorter than the check it belongs to),
+/// (rides along with the start,
+/// much shorter than the check it belongs to),
 /// so a minute is thousands of times longer than any live folder,
 /// and short enough that a killed run's folder is removed by the next start.
 const ABANDONED_AFTER: Duration = Duration::from_secs(60);
@@ -98,7 +100,8 @@ const ABANDONED_REMOVED_PER_START: u32 = 4;
 /// and removes both when it is dropped.
 /// Why:
 /// The path is only needed until the start;
-/// a start that is a child (`spawn`) returns to this process, which then removes the link and the folder,
+/// a start that is a child (`spawn`) returns to this process,
+/// which then removes the link and the folder,
 /// so a shadowed run leaves nothing behind.
 /// A start that replaces this process (`exec`) never returns here,
 /// and its folder is removed by the sweep of a later start.
@@ -124,7 +127,8 @@ pub struct StartName {
 /// `impl StartName { pub fn make(...) -> Option<StartName> }` declares the constructor of one start's name.
 /// Why:
 /// A start that cannot be named must go on unnamed rather than fail:
-/// the search is what the caller asked for, and the missing name is the older behaviour.
+/// the search is what the caller asked for,
+/// and the missing name is the older behaviour.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,7 +141,8 @@ impl StartName {
     /// and hands both back.
     /// Why:
     /// The start needs a path whose last segment is the tool's name and whose file is the checked one;
-    /// `None` says the machine gave us no such path, and the caller starts through the descriptor instead.
+    /// `None` says the machine gave us no such path,
+    /// and the caller starts through the descriptor instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -173,9 +178,11 @@ impl StartName {
 
     /// What:
     /// `pub fn path(&self) -> &Path` is the path to hand the start:
-    /// the link, whose final segment is the tool's name.
+    /// the link,
+    /// whose final segment is the tool's name.
     /// Why:
-    /// The start names itself after that segment, and follows the link to the checked file.
+    /// The start names itself after that segment,
+    /// and follows the link to the checked file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -191,8 +198,8 @@ impl StartName {
 /// however the start ended.
 /// Why:
 /// A child start returns here and must not leave a folder behind;
-/// the removal is ignored when it fails, because a failed removal is the sweep's to repair and never
-/// a reason to fail the search.
+/// the removal is ignored when it fails,
+/// because a failed removal is the sweep's to repair and never /// a reason to fail the search.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +209,9 @@ impl Drop for StartName {
     /// What:
     /// `fn drop(&mut self)` is the removal itself.
     /// Why:
-    /// It runs when the checked program's owner (`Vetted`) goes out of scope, which for a child start is
-    /// right after the child was created, and which a replacing start never reaches.
+    /// It runs when the checked program's owner (`Vetted`) goes out of scope,
+    /// which for a child start is /// right after the child was created,
+    /// and which a replacing start never reaches.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -243,7 +251,8 @@ fn is_one_file_name(name: &OsStr) -> bool {
 /// Why:
 /// The two behaviours a person can meet are the named start and the unnamed one,
 /// and a test cannot take a machine's own folders away from it.
-/// It is compiled for tests only, so no shipped start reads it.
+/// It is compiled for tests only,
+/// so no shipped start reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +262,10 @@ fn is_one_file_name(name: &OsStr) -> bool {
 #[derive(Clone)]
 pub enum RootChoice {
     /// Make the start's folder in this one.
-    Use(PathBuf),
+    Use(
+        /// The folder the test hands the start.
+        PathBuf,
+    ),
     /// Answer as a machine that gives no folder.
     Unavailable,
 }
@@ -269,14 +281,16 @@ pub enum RootChoice {
 // ```
 #[cfg(test)]
 thread_local! {
-    /// The choice a test made, or nothing for the machine's own folders.
+    /// The choice a test made,
+    /// or nothing for the machine's own folders.
     static ROOT_CHOICE: std::cell::RefCell<Option<RootChoice>> = const { std::cell::RefCell::new(None) };
 }
 
 /// What:
 /// `pub fn use_root_for_test(choice: Option<RootChoice>)` sets this thread's choice of folder.
 /// Why:
-/// A test needs a folder of its own, and a test of the unnamed start needs a machine that gives none.
+/// A test needs a folder of its own,
+/// and a test of the unnamed start needs a machine that gives none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +307,8 @@ pub fn use_root_for_test(choice: Option<RootChoice>) {
 /// `fn chosen_root() -> Option<Option<PathBuf>>` is what the tests said,
 /// or nothing when they said nothing.
 /// Why:
-/// The three answers are "use this folder", "give none" and "as the machine is",
+/// The three answers are "use this folder",
+/// "give none" and "as the machine is",
 /// and the last one must be told apart from the second.
 ///
 /// In TS you'd write (pseudocode):
@@ -310,7 +325,8 @@ fn chosen_root() -> Option<RootChoice> {
 /// made when it is not there yet.
 /// Why:
 /// The link must live where this account may write and where an execution is allowed;
-/// the first candidate that answers is used, and `None` says this machine gave none,
+/// the first candidate that answers is used,
+/// and `None` says this machine gave none,
 /// which is a start through the descriptor and the older process name.
 ///
 /// In TS you'd write (pseudocode):
@@ -421,7 +437,8 @@ fn usable_root(folder: &Path) -> Option<PathBuf> {
 /// Why:
 /// The randomness the name needs sits in the folder,
 /// because the link inside it must carry the tool's name exactly;
-/// a name that already exists is passed over, so a folder this start did not make is never used.
+/// a name that already exists is passed over,
+/// so a folder this start did not make is never used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

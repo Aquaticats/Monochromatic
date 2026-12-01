@@ -540,7 +540,8 @@ fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors
     assert!(program.is_file());
 }
 
-/// A folder a start left behind, because the start replaced its process and never returned,
+/// A folder a start left behind,
+/// because the start replaced its process and never returned,
 /// is removed by the next start;
 /// a folder young enough to belong to a start that is running right now is left alone.
 /// Taking the sweep out of a start turns the first half red.

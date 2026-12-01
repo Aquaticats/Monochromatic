@@ -70,7 +70,8 @@ mod identity_text;
 mod launcher_chain;
 /// The comparison of two paths by device and inode.
 mod same_file;
-/// The path one start is given, whose last segment is the tool's own name.
+/// The path one start is given,
+/// whose last segment is the tool's own name.
 pub(crate) mod start_name_directory;
 /// The program chosen as the real tool,
 /// opened and checked before it starts.

@@ -76,7 +76,8 @@ pub struct Vetted {
     spelled: PathBuf,
     /// The name the tool is started under,
     /// which is the name the caller used,
-    /// kept as `argv[0]`: some programs pick what to do by the name they were started under,
+    /// kept as `argv[0]`:
+    /// some programs pick what to do by the name they were started under,
     /// and the tool's own messages name the program with it.
     named: PathBuf,
     /// Whether the file can be started through the open file:
@@ -85,8 +86,10 @@ pub struct Vetted {
     /// The path this start is given,
     /// whose last segment is the tool's name and which points at the same checked file,
     /// or none when this machine gave the start no such path.
-    /// It is made once, so every command built from this value starts the same way,
-    /// and it removes itself when the value goes, which a child start returns to.
+    /// It is made once,
+    /// so every command built from this value starts the same way,
+    /// and it removes itself when the value goes,
+    /// which a child start returns to.
     start_name: Option<StartName>,
 }
 
@@ -300,7 +303,8 @@ impl Vetted {
     /// Why:
     /// A compiled program is started through the path made for this start,
     /// whose last segment is the tool's name and which points at the open file that was checked
-    /// (`/proc/self/fd/<n>` names the inode that was checked, wherever the path points now).
+    /// (`/proc/self/fd/<n>` names the inode that was checked,
+    /// wherever the path points now).
     /// A start that has no such path falls back to that `/proc/self/fd/<n>` path itself,
     /// which is the older behaviour and shows the descriptor's number as the process's name.
     /// A script,

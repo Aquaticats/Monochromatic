@@ -5,13 +5,14 @@
 //! A shadowed start is a start of the real tool by another program,
 //! and two things a person reads about that process come from the start itself:
 //! the name the kernel shows in a process list (`/proc/<pid>/comm`),
-//! which `pgrep`, `pkill` and `killall` match,
+//! which `pgrep`,
+//! `pkill` and `killall` match,
 //! and the name the tool prints in its own messages (`argv[0]`).
-//! Both were wrong before this release: the process showed the number of the descriptor the
-//! program was started through,
-//! and the tool named its own full path
-//! (issue 6779, and finding M1 of
-//! `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`).
+//! Both were wrong before this release.
+//! The process showed the number of the descriptor it was started through,
+//! and the tool named its own full path:
+//! issue 6779,
+//! and finding M1 of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +25,8 @@
 #[path = "written_programs/through_a_child_process.rs"]
 mod through_a_child_process;
 
-/// Imports `fs` to read `/proc`, make folders and links.
+/// Imports `fs` to read `/proc`,
+/// make folders and links.
 use std::fs;
 
 /// Imports `Path` and `PathBuf`,
@@ -34,8 +36,9 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports `Command` (start a program), `Output` (a finished run) and `Stdio` (where its
-/// standard streams go).
+/// Imports `Command` (start a program),
+/// `Output` (a finished run),
+/// and `Stdio` (where its standard streams go).
 use std::process::{
     Child,
     Command,
@@ -46,19 +49,23 @@ use std::process::{
 /// Imports the duration type the poll below waits in.
 use std::time::Duration;
 
-/// The freshly built shadow program's path, pasted in by Cargo for this test binary.
+/// The freshly built shadow program's path,
+/// pasted in by Cargo for this test binary.
 const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");
 
-/// Reads `/proc/<process>/comm`: the name the kernel gave the process.
+/// Reads `/proc/<process>/comm`:
+/// the name the kernel gave the process.
 fn process_name(process: u32) -> Option<String> {
     let path: PathBuf = PathBuf::from(format!("/proc/{process}/comm"));
     let text: String = fs::read_to_string(path).ok()?;
     return Some(text.trim_end_matches('\n').to_string());
 }
 
-/// Reads the fields of `/proc/<process>/cmdline`: the argument list the process was started with,
+/// Reads the fields of `/proc/<process>/cmdline`:
+/// the argument list the process was started with,
 /// each field separated by a NUL byte in the file.
-/// An unreadable file answers no fields, which is what a process being replaced reads as.
+/// An unreadable file answers no fields,
+/// which is what a process being replaced reads as.
 fn command_line_or_nothing(process: u32) -> Vec<String> {
     let path: PathBuf = PathBuf::from(format!("/proc/{process}/cmdline"));
     let bytes: Vec<u8> = match fs::read(path) {
@@ -133,7 +140,8 @@ fn make_world() -> (tempfile::TempDir, String) {
     return (root, path_variable);
 }
 
-/// Starts a program with a chosen `argv[0]`, exactly as a shell passes the word the person typed,
+/// Starts a program with a chosen `argv[0]`,
+/// exactly as a shell passes the word the person typed,
 /// and with the given PATH.
 fn start_named(
     program: &Path,
