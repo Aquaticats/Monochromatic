@@ -146,9 +146,9 @@ with two forces given
 "The typed command against a held clone,
 three shapes",
 arm `7a`,
-read at lines 3440 to 3467):
+read at lines 3453 to 3480):
 
-<!-- quote-block: package/git-policy/cli/e2e/README.md:3447-3449 -->
+<!-- quote-block: package/git-policy/cli/e2e/README.md:3460-3462 -->
 ```text
   removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.
   The staging folder, its record and its claim are kept and reported (claim-folder: the claim folder /root/removal-force-arm-13/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging could not be held (No such file or directory (os error 2))).
@@ -159,11 +159,26 @@ That arm's own row reads `exit=1 clone-after=stands mounted-at-the-slot-after=ye
 and the arm's record says nothing was ended,
 by number or by command word,
 and that the holder and the run's own bystander both stood after it
-[read `package/git-policy/cli/e2e/README.md:3433-3434` and `:3460-3467`].
+[read `package/git-policy/cli/e2e/README.md:3426-3434` and `:3473-3480`].
 Arm `7b`,
 an open file held on a descriptor,
 is "the same three facts,
-in the same words" [read `package/git-policy/cli/e2e/README.md:3468-3473`].
+in the same words" [read `package/git-policy/cli/e2e/README.md:3481-3486`].
+The run is the code at commit `012c437ae4`,
+and every file that builds that cancellation and that unmount answer is unchanged between that commit and this
+branch's tree:
+`git diff --stat 012c437ae4 HEAD --` over `the_cancelled_removal.rs`,
+`removal_self_cancelling_step.rs`,
+`the_self_cancelling_seam.rs`,
+`the_self_cancelling_answer.rs`,
+`the_cancelling_sequence.rs`,
+`unmount_turn.rs`,
+`unmount_pair.rs`,
+`unmount_record.rs`,
+`sweep_unmount_answers.rs`,
+`sweep_one_clone.rs`
+and `sweep_unmount_under_the_claim.rs` printed nothing [run].
+That the recorded output is this tree's follows from that comparison and from no run at this tree.
 
 So what a person meets for a shell in the clone is the cancellation,
 not the sentence about a refused unmount.
@@ -218,6 +233,48 @@ and a claim a later command takes over under the claim's own rule
 That is the state the third revision described as "the state today's `EBUSY` already leaves",
 by a sentence saying the staging folder and the intent stand:
 a sentence about a different stop.
+
+### What the build tells a person about a handed-on removal
+
+When two forces hand the rest of a removal to a child of the command's own session,
+the command answers with `REFUSED_EXIT_CODE`,
+which is 1,
+and not `REMOVED_EXIT_CODE`,
+which is 0 and "says the worktree is gone"
+[read `src/native/subvolume/subvolume_command.rs:80` and `src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs:77`,
+`pub const REFUSED_EXIT_CODE: i32 = 1;`,
+and `pub const REMOVED_EXIT_CODE: i32 = 0;`,
+with the stop's own mapping at `:250-267` and its reason in the doc comment at `:238-243`].
+A test asserts that mapping [read `removal_command_path_tests.rs:163-171`,
+not run here].
+The sentence the child's act prints still says status 0
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs:171-173`,
+quoted under "The three pieces every option reuses"),
+and two tests still assert that sentence
+[read `the_childs_act_tests.rs:178` and `removal_completion_forced_arm_tests.rs:441`,
+and `rg 'ends here with status'` over `src/native/`].
+So the sentence and the code disagree today,
+and that disagreement is the build's,
+not this page's:
+another round mends the sentence.
+
+The line a person reads about a handed-on act's outcome is printed by the next command that reads the slot,
+and that reader starts from the slot's destruction plan:
+it matches the receipt against the plan's own unmount nonce and clone identity,
+prints only for an act whose outcome word is not `done`,
+which is to say that a finished act is no news,
+and prints nothing for a slot whose record or plan does not read
+[read `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs:1-31` and `:279-301`].
+The act answers under the plan's own unmount nonce for the same reason:
+a fresh nonce there "answered no plan and the line a person is owed never printed"
+[read `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs:126-142`].
+No production code reads the progress file that the child writes:
+`ProgressFile::live` is called at `the_childs_act.rs:97` and at no other place in `src/native/`
+(`rg 'ProgressFile::live'` printed that one call).
+So an act that went on before any plan existed has nothing that could tell a person how it came out,
+and a success prints nothing for anyone.
+That is what the build does today,
+and the question at the end of this page names the reader it would need.
 
 ### What starts a sweep of the handler, and what a standing request gets
 
