@@ -108,13 +108,15 @@ so it is not part of this finding.
 
 ## Step 2: the state built on the rented machine, and the pass on `main`
 
-The machine was `vk-6842-r1`,
-an OVHcloud `b3-8-flex` (2 vCPUs,
+The machine was one OVHcloud `b3-8-flex` (2 vCPUs,
 8 GiB,
 Ubuntu,
 kernel `7.0.0-28-generic`),
-which holds one `sudo`-less account that may mount,
+rented for this round and destroyed by it,
+with one account that may mount through `sudo`,
 as a workstation of this repository may not.
+Its own name is not written here:
+the provider's listing refused every read while this page was written.
 Nothing was built or compiled for this crate on the workstation.
 
 The state,
