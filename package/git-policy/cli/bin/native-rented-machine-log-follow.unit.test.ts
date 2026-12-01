@@ -164,6 +164,19 @@ await describe({
             },);
           },
         },),
+        it({
+          name: 'ends the wait on the status line and drops what a straggler wrote after it',
+          fn: async () => {
+            expect(logPageOf({ chunk: 'one\nDONE=1\nlate line\nanother late line\n', },),).toEqual({
+              text: 'one\n',
+              lines: 2,
+              ended: {
+                found: true,
+                status: '1',
+              },
+            },);
+          },
+        },),
       ],
     },),
 

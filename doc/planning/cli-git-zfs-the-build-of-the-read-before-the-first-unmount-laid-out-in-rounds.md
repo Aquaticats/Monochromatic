@@ -675,6 +675,16 @@ What a reader of the old revision looked for in A2 is now here:
   the crate's fixtures.
 - Waits for:
   nothing.
+- Note of 2026-12-01T12:00:54-05:00,
+  after the round merged as `4a1a930181`:
+  `the_tasks_the_act_weighs_tests.rs` is in no commit and no tag,
+  and it could exist only with a `cfg(test)` module line added to a release file,
+  which this round's own rule forbids.
+  The round put the three controls of the weighed refusals into `the_weighing_the_act_makes_tests.rs`,
+  where they reach the same three release lines through the act's own call after the plan.
+  So a later round that this page sends to `the_tasks_the_act_weighs_tests.rs` finds no such file:
+  round E1 changes the release file beside it and may add the module line then,
+  and the list under "That no two rounds which may run beside each other name one file" reads with this note.
 
 ### Round B3: the guest arm asserts what the weighing does (finding M6)
 

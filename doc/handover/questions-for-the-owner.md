@@ -18,6 +18,100 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
+
+Your answer gave standard error a bound of its own,
+8 MiB on each stream,
+and the round that built it merged as `ad3b75f85d`.
+One case your answer did not name:
+a command typed at a terminal with one stream redirected,
+for example `rg x 2> messages`.
+Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
+Now each stream that is no terminal gets its own pipe and its own cap,
+so in that example the messages are cut at 8,388,608 bytes with the stop line,
+the tool runs as a child of the shadow,
+and what goes to the terminal stays unbounded.
+The session takes it as built,
+because it is your rule read plainly:
+a stream that is not a terminal is capped,
+and one that is a terminal never is.
+What it costs,
+by the round's own words:
+one more process and one pipe copy for a stream nothing watches,
+neither measured.
+The other ways the round did not take:
+pipe both streams whenever either is redirected,
+which would take the terminal from the tool,
+or cap nothing while either stream is a terminal,
+as before.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
+
+`mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
+not the named one alone.
+Issue 6834 asked which is meant.
+Its round searched the records (merge `76208dcbbb`):
+none decides it,
+and no version of the code ever converged the named tool alone.
+The session keeps today's behaviour,
+which is pnpm's shape (`pnpm add <package>` installs the whole lockfile beside the package),
+and the round made the README,
+the help text and the module docs say so:
+"A name never narrows the install:
+every locked tool this host applies to is converged either way,
+and a row that fails and was not named still makes the command exit 1".
+What it costs,
+measured by an earlier round:
+naming the Android tool alone took 71,321 ms and 1,299,641,373 bytes for the whole lock,
+against 45,677 ms for the Android row alone,
+with failures on rows beside it.
+The other way is that `install <tool>` converges only the rows named,
+as `update <tool id>@<version>` does.
+The round's record lays both out under "The choice this leaves to the owner".
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
+
+Two rounds that merged on 2026-12-01 left points for you in their reports.
+The session searched the decision records for an earlier answer to each,
+with a search that must hit,
+and takes these.
+
+- **A filling's leftovers at the name Git freed** (merge `ac490be730`).
+  When a worktree is removed and a folder still stands at its old path,
+  the wrapper now takes that folder away only when its own record names every file in it.
+  A copy's leftovers are taken that way.
+  A filling's leftovers are not,
+  so that folder is kept and the removal says what it kept.
+  It stays so:
+  taking them needs a change to which part of the code may read a filling's record,
+  and keeping a folder loses nothing.
+- **One status for "kept" and for "the registration could not be removed"**.
+  Both end with status 2,
+  and the printed line tells them apart.
+  It stays so:
+  no record asks for two statuses,
+  and a script that tests for a status other than zero reads both as "look at this".
+- **XFS takes the limits measured on ZFS**.
+  The round asked whether that is meant.
+  It is,
+  by your answer in the decision record on the clone rung
+  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`):
+  "Clone as main does on btrfs;
+  keep the rule on ZFS and on filesystems nobody measured."
+  What was missing is the measurement,
+  so issue 6837 has a round measure the clone against Git's own checkout on XFS,
+  changing no limit.
+
+To veto,
+write under this heading what you want,
+or say so in the session.
+
 ## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
 
 A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
