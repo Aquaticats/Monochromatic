@@ -1,0 +1,1036 @@
+rm -f opensnitch-dns.o opensnitch-procs.o opensnitch.o
+ref      v1.8.0
+variant  mended
+cell     i386
+cwd      /root/threadtable/work/matrix/v1.8.0-mended/ebpf_prog
+command  make KERNEL_DIR=/root/threadtable/kern/a-i386/linux-6.0 KERNEL_HEADERS=/root/threadtable/kern/a-i386/linux-6.0 ARCH=x86 KERNEL_ARCH=i686 CC=clang --target=i686-linux-gnu
+----
+clang --target=i686-linux-gnu -I. -I/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/generated/ -I/root/threadtable/kern/a-i386/linux-6.0/include -include /root/threadtable/kern/a-i386/linux-6.0/include/linux/kconfig.h -I/root/threadtable/kern/a-i386/linux-6.0/include -I/root/threadtable/kern/a-i386/linux-6.0/include/uapi -I/root/threadtable/kern/a-i386/linux-6.0/include/generated/uapi -I/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include -I/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/generated -I/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/uapi -I/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/generated/uapi -I/root/threadtable/kern/a-i386/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_x86 -Wno-compare-distinct-pointer-types  -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-dns.c
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/kernel.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/bitops.h:68:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/bitops.h:408:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/arch_hweight.h:49:15: error: invalid input size for constraint 'D'
+   49 |                          : REG_IN (w));
+      |                                    ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/kernel.h:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/math.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/div64.h:85:34: error: invalid output size for constraint '=a'
+   85 |         asm ("mulq %2; divq %3" : "=a" (q)
+      |                                         ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:12:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/page.h:12:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/page_64.h:86:22: warning: shift count >= width of type [-Wshift-count-overflow]
+   86 |                         [small] "i" ((1ul << 47)-PAGE_SIZE),
+      |                                           ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/page_64.h:87:22: warning: shift count >= width of type [-Wshift-count-overflow]
+   87 |                         [large] "i" ((1ul << 56)-PAGE_SIZE));
+      |                                           ^  ~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/math_emu.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:97:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/paravirt_types.h:38:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/desc_defs.h:101:35: warning: shift count >= width of type [-Wshift-count-overflow]
+  101 |                 ((unsigned long) g->offset_high << 32);
+      |                                                 ^  ~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/math_emu.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:97:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/paravirt_types.h:39:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:269:37: warning: shift count >= width of type [-Wshift-count-overflow]
+  269 |         return __pgprot(pgprot_val(prot) | _PAGE_NX);
+      |                                            ^~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:111:36: note: expanded from macro '_PAGE_NX'
+  111 | #define _PAGE_NX        (_AT(pteval_t, 1) << _PAGE_BIT_NX)
+      |                                           ^  ~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:177:37: note: expanded from macro '__pgprot'
+  177 | #define __pgprot(x)             ((pgprot_t) { (x) } )
+      |                                                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:408:10: warning: implicit conversion from 'phys_addr_t' (aka 'unsigned long long') to 'pudval_t' (aka 'unsigned long') changes value from 4503598553628672 to 3221225472 [-Wconstant-conversion]
+  408 |                 return PHYSICAL_PUD_PAGE_MASK;
+      |                 ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/page_types.h:27:62: note: expanded from macro 'PHYSICAL_PUD_PAGE_MASK'
+   27 | #define PHYSICAL_PUD_PAGE_MASK  (((signed long)PUD_PAGE_MASK) & __PHYSICAL_MASK)
+      |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/math_emu.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/ptrace.h:97:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/paravirt_types.h:39:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:426:10: warning: implicit conversion from 'phys_addr_t' (aka 'unsigned long long') to 'pmdval_t' (aka 'unsigned long') changes value from 4503599625273344 to 4292870144 [-Wconstant-conversion]
+  426 |                 return PHYSICAL_PMD_PAGE_MASK;
+      |                 ~~~~~~ ^~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/page_types.h:26:62: note: expanded from macro 'PHYSICAL_PMD_PAGE_MASK'
+   26 | #define PHYSICAL_PMD_PAGE_MASK  (((signed long)PMD_PAGE_MASK) & __PHYSICAL_MASK)
+      |                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:12:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/bitmap.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/string.h:20:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/string.h:5:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/string_64.h:52:15: error: invalid input size for constraint 'a'
+   52 |                      : "a" (v), "1" (s), "0" (n)
+      |                             ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:160:13: error: invalid output size for constraint '+q'
+  160 |         return i + xadd(&v->counter, i);
+      |                    ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:234:25: note: expanded from macro 'xadd'
+  234 | #define xadd(ptr, inc)          __xadd((ptr), (inc), LOCK_PREFIX)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:233:32: note: expanded from macro '__xadd'
+  233 | #define __xadd(ptr, inc, lock)  __xchg_op((ptr), (inc), xadd, lock)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:48:19: note: expanded from macro '__xchg_op'
+   48 |                                       : "+q" (__ret), "+m" (*(ptr))     \
+      |                                               ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:172:9: error: invalid output size for constraint '+q'
+  172 |         return xadd(&v->counter, i);
+      |                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:234:25: note: expanded from macro 'xadd'
+  234 | #define xadd(ptr, inc)          __xadd((ptr), (inc), LOCK_PREFIX)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:233:32: note: expanded from macro '__xadd'
+  233 | #define __xadd(ptr, inc, lock)  __xchg_op((ptr), (inc), xadd, lock)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:48:19: note: expanded from macro '__xchg_op'
+   48 |                                       : "+q" (__ret), "+m" (*(ptr))     \
+      |                                               ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:178:9: error: invalid output size for constraint '+q'
+  178 |         return xadd(&v->counter, -i);
+      |                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:234:25: note: expanded from macro 'xadd'
+  234 | #define xadd(ptr, inc)          __xadd((ptr), (inc), LOCK_PREFIX)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:233:32: note: expanded from macro '__xadd'
+  233 | #define __xadd(ptr, inc, lock)  __xchg_op((ptr), (inc), xadd, lock)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:48:19: note: expanded from macro '__xchg_op'
+   48 |                                       : "+q" (__ret), "+m" (*(ptr))     \
+      |                                               ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:184:9: error: invalid output size for constraint '=a'
+  184 |         return arch_cmpxchg(&v->counter, old, new);
+      |                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:149:2: note: expanded from macro 'arch_cmpxchg'
+  149 |         __cmpxchg(ptr, old, new, sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:134:2: note: expanded from macro '__cmpxchg'
+  134 |         __raw_cmpxchg((ptr), (old), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:95:17: note: expanded from macro '__raw_cmpxchg'
+   95 |                              : "=a" (__ret), "+m" (*__ptr)              \
+      |                                      ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:184:9: error: invalid output size for constraint '=a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:149:2: note: expanded from macro 'arch_cmpxchg'
+  149 |         __cmpxchg(ptr, old, new, sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:134:2: note: expanded from macro '__cmpxchg'
+  134 |         __raw_cmpxchg((ptr), (old), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:104:17: note: expanded from macro '__raw_cmpxchg'
+  104 |                              : "=a" (__ret), "+m" (*__ptr)              \
+      |                                      ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:184:9: error: invalid output size for constraint '=a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:149:2: note: expanded from macro 'arch_cmpxchg'
+  149 |         __cmpxchg(ptr, old, new, sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:134:2: note: expanded from macro '__cmpxchg'
+  134 |         __raw_cmpxchg((ptr), (old), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:113:17: note: expanded from macro '__raw_cmpxchg'
+  113 |                              : "=a" (__ret), "+m" (*__ptr)              \
+      |                                      ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:184:9: error: invalid output size for constraint '=a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:149:2: note: expanded from macro 'arch_cmpxchg'
+  149 |         __cmpxchg(ptr, old, new, sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:134:2: note: expanded from macro '__cmpxchg'
+  134 |         __raw_cmpxchg((ptr), (old), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:122:17: note: expanded from macro '__raw_cmpxchg'
+  122 |                              : "=a" (__ret), "+m" (*__ptr)              \
+      |                                      ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:190:9: error: invalid output size for constraint '+a'
+  190 |         return arch_try_cmpxchg(&v->counter, old, new);
+      |                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:225:2: note: expanded from macro 'arch_try_cmpxchg'
+  225 |         __try_cmpxchg((ptr), (pold), (new), sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:222:2: note: expanded from macro '__try_cmpxchg'
+  222 |         __raw_try_cmpxchg((ptr), (pold), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:172:23: note: expanded from macro '__raw_try_cmpxchg'
+  172 |                                [old] "+a" (__old)                       \
+      |                                            ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:190:9: error: invalid output size for constraint '+a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:225:2: note: expanded from macro 'arch_try_cmpxchg'
+  225 |         __try_cmpxchg((ptr), (pold), (new), sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:222:2: note: expanded from macro '__try_cmpxchg'
+  222 |         __raw_try_cmpxchg((ptr), (pold), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:184:23: note: expanded from macro '__raw_try_cmpxchg'
+  184 |                                [old] "+a" (__old)                       \
+      |                                            ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:190:9: error: invalid output size for constraint '+a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:225:2: note: expanded from macro 'arch_try_cmpxchg'
+  225 |         __try_cmpxchg((ptr), (pold), (new), sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:222:2: note: expanded from macro '__try_cmpxchg'
+  222 |         __raw_try_cmpxchg((ptr), (pold), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:196:23: note: expanded from macro '__raw_try_cmpxchg'
+  196 |                                [old] "+a" (__old)                       \
+      |                                            ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:190:9: error: invalid output size for constraint '+a'
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:225:2: note: expanded from macro 'arch_try_cmpxchg'
+  225 |         __try_cmpxchg((ptr), (pold), (new), sizeof(*(ptr)))
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:222:2: note: expanded from macro '__try_cmpxchg'
+  222 |         __raw_try_cmpxchg((ptr), (pold), (new), (size), LOCK_PREFIX)
+      |         ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:208:23: note: expanded from macro '__raw_try_cmpxchg'
+  208 |                                [old] "+a" (__old)                       \
+      |                                            ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:11:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpumask.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/cpumask.h:13:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/atomic.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic.h:269:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/atomic64_64.h:196:9: error: invalid output size for constraint '+q'
+  196 |         return arch_xchg(&v->counter, new);
+      |                ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:78:27: note: expanded from macro 'arch_xchg'
+   78 | #define arch_xchg(ptr, v)       __xchg_op((ptr), (v), xchg, "")
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cmpxchg.h:48:19: note: expanded from macro '__xchg_op'
+   48 |                                       : "+q" (__ret), "+m" (*(ptr))     \
+      |                                               ^
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:9:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/thread_info.h:60:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/thread_info.h:53:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/cpufeature.h:5:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/processor.h:22:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:89:9: warning: shift count >= width of type [-Wshift-count-overflow]
+   89 |         return EAX_EDX_VAL(val, low, high);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:137:26: warning: shift count >= width of type [-Wshift-count-overflow]
+  137 |                 do_trace_read_msr(msr, EAX_EDX_VAL(val, low, high), *err);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:138:9: warning: shift count >= width of type [-Wshift-count-overflow]
+  138 |         return EAX_EDX_VAL(val, low, high);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:186:9: warning: shift count >= width of type [-Wshift-count-overflow]
+  186 |         return EAX_EDX_VAL(val, low, high);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:222:9: warning: shift count >= width of type [-Wshift-count-overflow]
+  222 |         return EAX_EDX_VAL(val, low, high);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:231:27: warning: shift count >= width of type [-Wshift-count-overflow]
+  231 |                 do_trace_rdpmc(counter, EAX_EDX_VAL(val, low, high), 0);
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:232:9: warning: shift count >= width of type [-Wshift-count-overflow]
+  232 |         return EAX_EDX_VAL(val, low, high);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/msr.h:46:53: note: expanded from macro 'EAX_EDX_VAL'
+   46 | #define EAX_EDX_VAL(val, low, high)     ((low) | (high) << 32)
+      |                                                         ^  ~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/kref.h:16:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/spinlock.h:62:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/lockdep.h:14:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/smp.h:34:2: error: requested alignment is not a power of 2
+   34 |         __aligned(sizeof(struct __call_single_data));
+      |         ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/compiler_attributes.h:33:56: note: expanded from macro '__aligned'
+   33 | #define __aligned(x)                    __attribute__((__aligned__(x)))
+      |                                                        ^           ~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:10:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:296:1: error: static assertion failed due to requirement '__builtin_offsetof(struct page, _mapcount) == __builtin_offsetof(struct folio, _mapcount)': offsetof(struct page, _mapcount) == offsetof(struct folio, _mapcount)
+  296 | FOLIO_MATCH(_mapcount, _mapcount);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:289:16: note: expanded from macro 'FOLIO_MATCH'
+  289 |         static_assert(offsetof(struct page, pg) == offsetof(struct folio, fl))
+      |         ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/stddef.h:16:32: note: expanded from macro 'offsetof'
+   16 | #define offsetof(TYPE, MEMBER)  __builtin_offsetof(TYPE, MEMBER)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:77:50: note: expanded from macro 'static_assert'
+   77 | #define static_assert(expr, ...) __static_assert(expr, ##__VA_ARGS__, #expr)
+      |                                  ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:78:56: note: expanded from macro '__static_assert'
+   78 | #define __static_assert(expr, msg, ...) _Static_assert(expr, msg)
+      |                                                        ^~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:296:1: note: expression evaluates to '28 == 24'
+  296 | FOLIO_MATCH(_mapcount, _mapcount);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:289:42: note: expanded from macro 'FOLIO_MATCH'
+  289 |         static_assert(offsetof(struct page, pg) == offsetof(struct folio, fl))
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:77:50: note: expanded from macro 'static_assert'
+   77 | #define static_assert(expr, ...) __static_assert(expr, ##__VA_ARGS__, #expr)
+      |                                  ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:78:56: note: expanded from macro '__static_assert'
+   78 | #define __static_assert(expr, msg, ...) _Static_assert(expr, msg)
+      |                                                        ^~~~
+In file included from opensnitch-dns.c:23:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/in.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/uapi/linux/in.h:24:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/socket.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/uio.h:10:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:297:1: error: static assertion failed due to requirement '__builtin_offsetof(struct page, _refcount) == __builtin_offsetof(struct folio, _refcount)': offsetof(struct page, _refcount) == offsetof(struct folio, _refcount)
+  297 | FOLIO_MATCH(_refcount, _refcount);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:289:16: note: expanded from macro 'FOLIO_MATCH'
+  289 |         static_assert(offsetof(struct page, pg) == offsetof(struct folio, fl))
+      |         ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/stddef.h:16:32: note: expanded from macro 'offsetof'
+   16 | #define offsetof(TYPE, MEMBER)  __builtin_offsetof(TYPE, MEMBER)
+      |                                 ^
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:77:50: note: expanded from macro 'static_assert'
+   77 | #define static_assert(expr, ...) __static_assert(expr, ##__VA_ARGS__, #expr)
+      |                                  ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:78:56: note: expanded from macro '__static_assert'
+   78 | #define __static_assert(expr, msg, ...) _Static_assert(expr, msg)
+      |                                                        ^~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:297:1: note: expression evaluates to '32 == 28'
+  297 | FOLIO_MATCH(_refcount, _refcount);
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm_types.h:289:42: note: expanded from macro 'FOLIO_MATCH'
+  289 |         static_assert(offsetof(struct page, pg) == offsetof(struct folio, fl))
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:77:50: note: expanded from macro 'static_assert'
+   77 | #define static_assert(expr, ...) __static_assert(expr, ##__VA_ARGS__, #expr)
+      |                                  ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/build_bug.h:78:56: note: expanded from macro '__static_assert'
+   78 | #define __static_assert(expr, msg, ...) _Static_assert(expr, msg)
+      |                                                        ^~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:97:11: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+   97 |                 return (set->sig[3] | set->sig[2] |
+      |                         ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:97:25: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+   97 |                 return (set->sig[3] | set->sig[2] |
+      |                                       ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:113:11: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  113 |                 return  (set1->sig[3] == set2->sig[3]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:113:27: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  113 |                 return  (set1->sig[3] == set2->sig[3]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:114:5: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  114 |                         (set1->sig[2] == set2->sig[2]) &&
+      |                          ^         ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:114:21: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  114 |                         (set1->sig[2] == set2->sig[2]) &&
+      |                                          ^         ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:156:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  156 | _SIG_SET_BINOP(sigorsets, _sig_or)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:159:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  159 | _SIG_SET_BINOP(sigandsets, _sig_and)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:8: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:137:24: note: expanded from macro '_SIG_SET_BINOP'
+  137 |                 a3 = a->sig[3]; a2 = a->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:8: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'const unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:138:24: note: expanded from macro '_SIG_SET_BINOP'
+  138 |                 b3 = b->sig[3]; b2 = b->sig[2];                         \
+      |                                      ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:139:3: note: expanded from macro '_SIG_SET_BINOP'
+  139 |                 r->sig[3] = op(a3, b3);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:162:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  162 | _SIG_SET_BINOP(sigandnsets, _sig_andn)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:140:3: note: expanded from macro '_SIG_SET_BINOP'
+  140 |                 r->sig[2] = op(a2, b2);                                 \
+      |                 ^      ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:173:27: note: expanded from macro '_SIG_SET_OP'
+  173 |         case 4: set->sig[3] = op(set->sig[3]);                          \
+      |                                  ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 3 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:173:10: note: expanded from macro '_SIG_SET_OP'
+  173 |         case 4: set->sig[3] = op(set->sig[3]);                          \
+      |                 ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:174:20: note: expanded from macro '_SIG_SET_OP'
+  174 |                 set->sig[2] = op(set->sig[2]);                          \
+      |                                  ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/sched/signal.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:186:1: warning: array index 2 is past the end of the array (that has type 'unsigned long[2]') [-Warray-bounds]
+  186 | _SIG_SET_OP(signotset, _sig_not)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/signal.h:174:3: note: expanded from macro '_SIG_SET_OP'
+  174 |                 set->sig[2] = op(set->sig[2]);                          \
+      |                 ^        ~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/signal.h:24:2: note: array 'sig' declared here
+   24 |         unsigned long sig[_NSIG_WORDS];
+      |         ^
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:174:28: warning: shift count >= width of type [-Wshift-count-overflow]
+  174 |         return !(pte_flags(pte) & _PAGE_NX);
+      |                                   ^~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:111:36: note: expanded from macro '_PAGE_NX'
+  111 | #define _PAGE_NX        (_AT(pteval_t, 1) << _PAGE_BIT_NX)
+      |                                           ^  ~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:325:30: warning: shift count >= width of type [-Wshift-count-overflow]
+  325 |         return pte_clear_flags(pte, _PAGE_NX);
+      |                                     ^~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:111:36: note: expanded from macro '_PAGE_NX'
+  111 | #define _PAGE_NX        (_AT(pteval_t, 1) << _PAGE_BIT_NX)
+      |                                           ^  ~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:370:41: warning: implicit conversion from 'u64' (aka 'unsigned long long') to 'pteval_t' (aka 'unsigned long') changes value from 288230376151712256 to 512 [-Wconstant-conversion]
+  370 |         return pte_set_flags(pte, _PAGE_SPECIAL|_PAGE_DEVMAP);
+      |                ~~~~~~~~~~~~~      ~~~~~~~~~~~~~^~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:426:28: warning: implicit conversion from 'u64' (aka 'unsigned long long') to 'pmdval_t' (aka 'unsigned long') changes value from 288230376151711744 to 0 [-Wconstant-conversion]
+  426 |         return pmd_set_flags(pmd, _PAGE_DEVMAP);
+      |                ~~~~~~~~~~~~~      ^~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:112:35: note: expanded from macro '_PAGE_DEVMAP'
+  112 | #define _PAGE_DEVMAP    (_AT(u64, 1) << _PAGE_BIT_DEVMAP)
+      |                          ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:480:28: warning: implicit conversion from 'u64' (aka 'unsigned long long') to 'pudval_t' (aka 'unsigned long') changes value from 288230376151711744 to 0 [-Wconstant-conversion]
+  480 |         return pud_set_flags(pud, _PAGE_DEVMAP);
+      |                ~~~~~~~~~~~~~      ^~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:112:35: note: expanded from macro '_PAGE_DEVMAP'
+  112 | #define _PAGE_DEVMAP    (_AT(u64, 1) << _PAGE_BIT_DEVMAP)
+      |                          ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:894:19: warning: shift count >= width of type [-Wshift-count-overflow]
+  894 |                 ignore_flags |= _PAGE_NX;
+      |                                 ^~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:111:36: note: expanded from macro '_PAGE_NX'
+  111 | #define _PAGE_NX        (_AT(pteval_t, 1) << _PAGE_BIT_NX)
+      |                                           ^  ~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:902:18: warning: shift count >= width of type [-Wshift-count-overflow]
+  902 |         return (address >> P4D_SHIFT) & (PTRS_PER_P4D - 1);
+      |                         ^  ~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:940:19: warning: shift count >= width of type [-Wshift-count-overflow]
+  940 |                 ignore_flags |= _PAGE_NX;
+      |                                 ^~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:111:36: note: expanded from macro '_PAGE_NX'
+  111 | #define _PAGE_NX        (_AT(pteval_t, 1) << _PAGE_BIT_NX)
+      |                                           ^  ~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:1372:22: warning: shift count >= width of type [-Wshift-count-overflow]
+ 1372 |         return (pte_flags & _PAGE_PKEY_MASK) >> _PAGE_BIT_PKEY_BIT0;
+      |                             ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:69:26: note: expanded from macro '_PAGE_PKEY_MASK'
+   69 | #define _PAGE_PKEY_MASK (_PAGE_PKEY_BIT0 | \
+      |                          ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:58:43: note: expanded from macro '_PAGE_PKEY_BIT0'
+   58 | #define _PAGE_PKEY_BIT0 (_AT(pteval_t, 1) << _PAGE_BIT_PKEY_BIT0)
+      |                                           ^  ~~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:1372:22: warning: shift count >= width of type [-Wshift-count-overflow]
+ 1372 |         return (pte_flags & _PAGE_PKEY_MASK) >> _PAGE_BIT_PKEY_BIT0;
+      |                             ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:70:5: note: expanded from macro '_PAGE_PKEY_MASK'
+   70 |                          _PAGE_PKEY_BIT1 | \
+      |                          ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:59:43: note: expanded from macro '_PAGE_PKEY_BIT1'
+   59 | #define _PAGE_PKEY_BIT1 (_AT(pteval_t, 1) << _PAGE_BIT_PKEY_BIT1)
+      |                                           ^  ~~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:1372:22: warning: shift count >= width of type [-Wshift-count-overflow]
+ 1372 |         return (pte_flags & _PAGE_PKEY_MASK) >> _PAGE_BIT_PKEY_BIT0;
+      |                             ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:71:5: note: expanded from macro '_PAGE_PKEY_MASK'
+   71 |                          _PAGE_PKEY_BIT2 | \
+      |                          ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:60:43: note: expanded from macro '_PAGE_PKEY_BIT2'
+   60 | #define _PAGE_PKEY_BIT2 (_AT(pteval_t, 1) << _PAGE_BIT_PKEY_BIT2)
+      |                                           ^  ~~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:1372:22: warning: shift count >= width of type [-Wshift-count-overflow]
+ 1372 |         return (pte_flags & _PAGE_PKEY_MASK) >> _PAGE_BIT_PKEY_BIT0;
+      |                             ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:72:5: note: expanded from macro '_PAGE_PKEY_MASK'
+   72 |                          _PAGE_PKEY_BIT3)
+      |                          ^~~~~~~~~~~~~~~
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable_types.h:61:43: note: expanded from macro '_PAGE_PKEY_BIT3'
+   61 | #define _PAGE_PKEY_BIT3 (_AT(pteval_t, 1) << _PAGE_BIT_PKEY_BIT3)
+      |                                           ^  ~~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:29:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pgtable.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/pgtable.h:1372:39: warning: shift count >= width of type [-Wshift-count-overflow]
+ 1372 |         return (pte_flags & _PAGE_PKEY_MASK) >> _PAGE_BIT_PKEY_BIT0;
+      |                                              ^  ~~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:155:10: warning: no case matching constant switch condition '40'
+  155 |         switch (sizeof(struct page)) {
+      |                 ^~~~~~~~~~~~~~~~~~~
+In file included from opensnitch-dns.c:25:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/ptrace.h:10:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/pid_namespace.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/mm.h:703:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/huge_mm.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/fs.h:8:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/dcache.h:15:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/stringhash.h:7:
+/root/threadtable/kern/a-i386/linux-6.0/include/linux/hash.h:96:14: warning: shift count >= width of type [-Wshift-count-overflow]
+   96 |         val ^= (val >> 32);
+      |                     ^  ~~
+In file included from opensnitch-dns.c:27:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/net/sock.h:46:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/netdevice.h:38:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/net/net_namespace.h:43:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/skbuff.h:31:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/dma-mapping.h:7:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/device.h:32:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/device/driver.h:21:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/module.h:19:
+In file included from /root/threadtable/kern/a-i386/linux-6.0/include/linux/elf.h:6:
+/root/threadtable/kern/a-i386/linux-6.0/arch/x86/include/asm/elf.h:165:8: error: no member named 'r8' in 'struct pt_regs'
+  165 |         regs->r8 = regs->r9 = regs->r10 = regs->r11 = 0;
+      |         ~~~~  ^
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+56 warnings and 20 errors generated.
+make: *** [Makefile:67: opensnitch-dns.bc] Error 1
+exit 2
