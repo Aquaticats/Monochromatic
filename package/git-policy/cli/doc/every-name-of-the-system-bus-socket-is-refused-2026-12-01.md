@@ -176,6 +176,14 @@ and the failing arm is the `var/run` one.
 `mise run //package/git-policy/cli:format:rust -- --check` exits `0`,
 and the repository's linter over the two files this branch changed names no line this round wrote.
 
+The branch rode five merges of `main` while it worked,
+and the calls above were run again on the tree of the fifth:
+`check` and `clippy` exit `0`,
+and the test filter answers `Summary [ 21.587s] 326 tests run: 326 passed, 11688 skipped`
+(one more than the fourth merge's 325,
+which is a control another round's merge added to a module the filter names).
+None of the five merges changed a line of the two files this record is about.
+
 ## What this record does not verify
 
 - The change is read,
