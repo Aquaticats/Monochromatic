@@ -171,9 +171,8 @@ const NAMES_THE_WORKTREE_UNFILLED: &str = "holds less than";
 
 /// The words the recovery's own summary uses,
 /// copied from the line `report_recovered` prints (`worktree_copy_recovery.rs`),
-/// `monochromatic-git-policy-cli: recovered ignored-state copies for <count> worktree <noun>.`
-/// Why:
-/// A command that says it recovered a copy into a worktree which holds none of its ignored state
+/// `monochromatic-git-policy-cli: recovered ignored-state copies for <count> worktree <noun>.`,
+/// because a command that says it recovered a copy into a worktree which holds none of its ignored state
 /// tells the person the opposite of what stands on disk.
 const SAYS_IT_RECOVERED_A_COPY: &str = "recovered ignored-state copies";
 
