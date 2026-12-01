@@ -52,6 +52,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   in `src/real_binary.rs`,
   replace this process with the program,
   in `src/exec_directly.rs`,
+  which also puts the pipe signal back to its default action as the standard library's own start does,
+  so `egrep PATTERN FILE | head -1` ends the real tool quietly with `SIGPIPE` as it does without the shadow,
   and,
   in `src/output_cap/carrying_a_stop_signal.rs`,
   let a stop signal be recorded instead of ending the shadow and carry it to the tool.
@@ -662,9 +664,18 @@ So a run whose standard output is not a terminal passes that output through the 
   `SIGTERM`,
   `SIGHUP`,
   `SIGQUIT`) is carried to the tool,
-  and the run ends with `128 + signal`,
-  which is the code a shell printed for the same stop before the cap.
+  and the run then ends the way the tool ends:
+  a tool a signal ended is a run a signal ended,
+  so the shadow puts that signal's default action back and raises it on itself,
+  and a parent reads a death by the signal exactly as it does without the shadow
+  (a shell still prints `128 + signal` for it).
   A tool left running with nobody reading its output would keep reading the disk.
+- A signal the caller had already ignored stays ignored:
+  that is what `nohup`,
+  and a non-interactive shell's `&`,
+  leave behind,
+  and the tool inherits the disposition as it does when the caller starts it itself,
+  so `nohup rg PATTERN tree > out.txt &` survives the terminal's hangup.
 - A reader that stops listening (`rg PATTERN | head`) is not the cap:
   the shadow stops copying,
   the tool finds its pipe closed,
@@ -1092,6 +1103,14 @@ which holds the locked ripgrep.
   the cap stopped the real tool after it printed past 8,388,608 bytes.
   It is `124` whether the killed tool was reported gone or not;
   the line about a tool that did not go says which.
+  It is a status and not a signal because the shadow is what ended the tool,
+  and no signal of the caller's ended the run.
+- No code at all:
+  a signal the caller sent ended the run,
+  and the shadow ends by that signal as the real tool does,
+  so a parent that reads `WIFSIGNALED` (a shell,
+  Python's `subprocess`,
+  Node's `child_process`) sees what it sees without the shadow.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),
