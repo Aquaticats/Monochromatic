@@ -29,8 +29,11 @@ and its own commits are:
 - `9b79ed1b7e`,
   `git merge origin/main` again,
   which brought this branch onto `0ddc5bca8a`,
+- `2e66fb3fac`,
+  what the end-of-round scan found,
+  and the last two commits that carry this file,
 - and the commit that carries this text,
-  which is the record's last line break and the check of every quotation it makes.
+  which is its last line break and the check of every quotation it makes.
 
 ## What the linter said before
 
@@ -421,6 +424,8 @@ taken at 2026-12-01T05:07:01-05:00.
   the ten findings that file carries on its own,
 - `lint/lint-on-the-two-markdown-files.log`,
   the two Markdown files after the mending,
+- `lint/lint-on-the-second-pass-read.log`,
+  the second-pass read on its own,
 - `lint/code-line-count-with-a-limit-of-one.log`,
   each file's count as the rule measures it,
 - `lint/lint-task-after-the-merge.log` and `lint/clippy-task-after-the-merge.log`,
