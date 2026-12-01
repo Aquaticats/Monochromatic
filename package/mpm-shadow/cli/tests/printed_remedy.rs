@@ -79,6 +79,20 @@ mod the_commands_of_a_machine_wide_sentence_run_outside_every_checkout;
 #[path = "printed_remedy/every_command_the_source_prints_is_a_listed_site.rs"]
 mod every_command_the_source_prints_is_a_listed_site;
 
+/// The controls that the repairs printed when the record of locks cannot be read or written run as printed.
+#[path = "printed_remedy/the_record_repairs_run_as_printed_where_they_are_pasted.rs"]
+mod the_record_repairs_run_as_printed_where_they_are_pasted;
+
+/// The reader of a printed command:
+/// the words a shell's own parser makes of the text between two backticks.
+#[path = "printed_remedy/the_words_a_shell_makes_of_a_printed_command.rs"]
+mod the_words_a_shell_makes_of_a_printed_command;
+
+/// The controls that a path printed in a sentence cannot end the line and one printed in a command reaches a shell as
+/// one word.
+#[path = "printed_remedy/a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line.rs"]
+mod a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line;
+
 /// The writer of the program files these tests start,
 /// shared with the crate's other test binaries.
 #[path = "written_programs/through_a_child_process.rs"]

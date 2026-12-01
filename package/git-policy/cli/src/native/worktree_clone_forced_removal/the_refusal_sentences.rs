@@ -1,10 +1,9 @@
 //! What:
 //!  The sentences a forced removal prints:
-//!  one for each half of the processes a removal never ends,
+//!  one for each half of the never-end set,
 //!  one for a holder the act could not end,
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced act with,
-//!  and the one a command prints when its own control-group line names no unit.
 //!  and the one a command prints when its own control-group line names no unit.
 //! Why:
 //!  The design fixes each text whole,
@@ -15,8 +14,9 @@
 //!  "The refusal,
 //!  and what it leaves").
 //!  Each says what was and was not changed,
-//!  because a person's next act depends on whether the clone,
-//!  its snapshots and the Git registration are as they were.
+//!  read from `what_the_removal_has_changed`,
+//!  because a person's next act depends on whether the clone is still mounted at its slot
+//!  or has already left it with a plan standing.
 //!  A command's name is another program's text,
 //!  and it is escaped here and nowhere earlier:
 //!  the record keeps the kernel's own bytes,
@@ -289,6 +289,62 @@ pub fn a_locked_holder(
 }
 
 /// What:
+///  How far the removal had got when it refused,
+///  which decides what its sentence may say was already changed.
+/// Why:
+///  A refusal the account's own reads make before the unmount leaves the worktree mounted at its slot
+///  with no plan,
+///  and the same refusal made again by the act after the plan leaves the clone unmounted;
+///  a sentence built for one state is false in the other,
+///  and a person's next act depends on which state they are in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheRemovalHasChanged = 'nothing-yet' | 'the-clone-left-its-slot-and-a-plan-stands';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhatTheRemovalHasChanged {
+    /// Nothing was unmounted,
+    /// no plan was written and no process was ended:
+    /// the worktree stands mounted at its slot.
+    NothingYet,
+    /// The entry unmounted the clone from its slot and published its destruction plan,
+    /// which stands,
+    /// and nothing was destroyed.
+    TheCloneLeftItsSlotAndAPlanStands,
+}
+
+/// What:
+///  The clause a refusal's sentence carries about what the removal had already changed,
+///  and the way back from that state.
+/// Why:
+///  Every sentence on the removal's path says what is true at the moment it is printed,
+///  and the way back from a clone already out of its slot is the cancellation command
+///  and not another removal:
+///  a sentence that said "nothing was changed" of an unmounted clone sent a person to a
+///  state nothing had told them about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clause = whatTheRemovalHasChanged(slot, changed);
+/// ```
+pub(crate) fn what_the_removal_has_changed(
+    slot: &str,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    return match changed {
+        WhatTheRemovalHasChanged::NothingYet => format!(
+            "Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
+            slot = quoted(slot)
+        ),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => format!(
+            "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
+            slot = quoted(slot)
+        ),
+    };
+}
+
+/// What:
 ///  The sentence a `--force` removal prints,
 ///  when its own control-group line names no unit.
 /// Why:
@@ -307,6 +363,7 @@ pub fn a_locked_holder(
 pub fn the_refusal_text(
     slot: &str,
     refusal: &NoUnitNamesThisCommand,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
     // What: the kernel's own text of this refusal, escaped for the backticks the sentence wraps it in.
     // Why:  the name or path another program's kernel state holds is the one field of this sentence
@@ -367,7 +424,7 @@ pub fn the_refusal_text(
         }
     };
     // What: the whole sentence a person reads, with the slot quoted as a shell word.
-    // Why:  it says what the read found, that nothing changed, and the command that gives this removal a unit.
+    // Why:  it says what the read found, what the removal had already changed, and the command that gives this removal a unit.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -375,9 +432,10 @@ pub fn the_refusal_text(
     // ```
     return format!(
         "the removal of {} was asked to end the holders, and this command's own control-group line names no unit to take the processes it never ends from: {found}.\n\
-         Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were.\n\
+         {changed}\n\
          A forced removal spares every task of the unit its own control-group line names, so run it under `systemd-run --user --scope` from the shell that wants it, which names the removal's own scope, or run it from inside the unit whose tasks the removal must spare.\n",
-        quoted(slot)
+        quoted(slot),
+        changed = what_the_removal_has_changed(slot, changed)
     );
 }
 

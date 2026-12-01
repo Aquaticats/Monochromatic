@@ -17,6 +17,17 @@
 //!  because the removal's own folder may not be named by this one,
 //!  so the child makes the same order's remaining steps from a value the order handed it.
 //!
+//!  The design is that the line names the reason,
+//!  and the act hands a removal to a child for two of them:
+//!  a holder the command runs beneath,
+//!  and a holder of the unit or control group the command itself runs in.
+//!  So the reason is read from the weighing that made the decision (`TheReasonTheChildIsAsked`)
+//!  and never written into the line,
+//!  because a line naming the first reason for the second holder sent a person to look
+//!  for an ancestor that was not there
+//!  (the gate read of 2026-12-01,
+//!  item 1).
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const child = detach(handed, reread, (held) => makeTheChildsAnswer(request, dataset, held));
@@ -27,6 +38,23 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     ThePlanToReread,
     WhereTheActWasMade,
+};
+/// What:
+///  The escape a name written by another program goes through before it enters a line,
+///  and the wrapping this file's sentences put such a name in.
+/// Why:
+///  The unit or control group this command runs in is a name systemd or a launcher chose,
+///  so a byte of it that closes the backticks or starts a line would rewrite the sentence a person reads:
+///  the escape is the last step before that name reaches them
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shownSoItCannotRewriteTheLine, TheWrappingAroundTheName } from '.../shown_so_it_cannot_rewrite_the_line';
+/// ```
+use crate::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
 };
 /// What:
 ///  The status every removal that did not finish answers with,
@@ -56,7 +84,12 @@ use crate::worktree_clone_forced_removal::the_detached_child::{
     detach,
 };
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -86,6 +119,7 @@ use std::path::{
 pub(super) fn detach_the_act<'a, Read>(
     request: &TheActTheArmMakes<'_>,
     weighed: &[AHolderTheActWeighed],
+    reasons: &TheReasonTheChildIsAsked,
     read: &Read,
     chain: &CallerChain,
     requester: &CallerIdentity,
@@ -96,11 +130,16 @@ where
     let ancestry: RecordedAncestry = RecordedAncestry::of_the_caller(chain, read).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "a holder is the command's own session leader or one of its ancestors, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}"
+                "two forces were given, and {}, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}\n{}",
+                reasons.why(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
-    let dataset: DatasetGuid = the_guid(request.dataset_guid)?;
+    let dataset: DatasetGuid = the_guid(request)?;
     let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
         return AHolderItCannotEnd {
             said: refusal.to_string(),
@@ -142,8 +181,14 @@ where
     .map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "a holder is the command's own session leader or one of its ancestors, and the child that may end it could not be started ({}: {}), so nothing was ended",
-                refusal.calling, refusal.said
+                "two forces were given, and {}, and the child that may end it could not be started ({}: {}), so nothing was ended.\n{}",
+                reasons.why(),
+                refusal.calling,
+                refusal.said,
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
@@ -153,15 +198,17 @@ where
         session: child.session,
         group: child.group,
         receipt: receipt.clone(),
-        said: the_line_naming_a_child(request, &child, receipt.as_path()),
+        said: the_line_naming_a_child(request, reasons, &child, receipt.as_path()),
     });
 }
 
 /// What:
 ///  The one line the command prints when the rest of its removal went on in a child of its own session:
+///  the reason the act could not be made where it stood,
 ///  what that child is,
 ///  what this command had already done,
 ///  what the child does,
+///  what a person can do about the holder,
 ///  the status the command ends with,
 ///  and where a person reads what the act came to.
 /// Why:
@@ -172,28 +219,230 @@ where
 ///  The status is named because this command ends while the removal is unfinished,
 ///  so the line carries the status every unfinished removal answers with,
 ///  read from `REFUSED_EXIT_CODE` rather than written out.
+///  The reason is the weighing's own answer and not a sentence this file chose:
+///  the act is handed on for a holder the command runs beneath and for a holder of the group
+///  the command itself runs in,
+///  and from the release that first printed it until this line the second holder was told the first
+///  reason (the gate read of 2026-12-01,
+///  item 1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// console.error(theLineNamingAChild(request, child, receipt));
+/// console.error(theLineNamingAChild(request, reasons, child, receipt));
 /// ```
 fn the_line_naming_a_child(
     request: &TheActTheArmMakes<'_>,
+    reasons: &TheReasonTheChildIsAsked,
     child: &TheDetachedChild,
     receipt: &Path,
 ) -> String {
     return format!(
-        "two forces were given, and a holder is this command's own session leader or one of its ancestors, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
+        "two forces were given, and {}, so the rest of the removal of the slot `{slot}` ({dataset}) went on in a child of its own session (process {number}, session {session}, group {group}).\n\
          This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands. The child ends those holders, makes the rest of the removal, and files its own answer in the receipts folder at {receipt}.\n\
+         {can_do}\n\
          This command ends here with status {status} and says nothing further. While the plan stands, each command this repository forwards prints one line of that answer, and `git worktree remove {slot}` adopts the plan and finishes the removal.\n",
+        reasons.why(),
         slot = request.slot,
         dataset = request.dataset,
         number = child.number,
         session = child.session,
         group = child.group,
         receipt = receipt.display(),
+        can_do = reasons.what_a_person_can_do(),
         status = REFUSED_EXIT_CODE
     );
+}
+
+/// What:
+///  Why the act went on in a child of the command's own session,
+///  as the weighing found it:
+///  a holder the command may not end where it stands,
+///  a holder of the unit or control group the command itself runs in,
+///  or both together.
+/// Why:
+///  The two are different next acts for a person,
+///  so a line that named one for the other sends them to a process they cannot find.
+///  The other reasons a holder is spared are no reason to hand the act on:
+///  the machine's first process and anything above the command's own unit refuse the removal in both reads,
+///  so no answer of this shape names them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheReasonTheChildIsAsked = 'a-process-this-command-may-not-end' | { kind: 'in-this-commands-group'; group } | { kind: 'both'; group };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum TheReasonTheChildIsAsked {
+    /// A holder is a process this command may not end where it stands:
+    /// the command itself,
+    /// the leader of its own session,
+    /// or a program it was started from.
+    AProcessThisCommandMayNotEnd,
+    /// A holder stands in the unit or control group the command itself runs in,
+    /// which is the group's own name as the never-end set reads it.
+    AProcessOfItsOwnGroup {
+        /// The unit's name,
+        /// or the group's path where the line names no unit.
+        group: String,
+    },
+    /// Both of the above,
+    /// each by its own reading.
+    Both {
+        /// The unit's name,
+        /// or the group's path where the line names no unit.
+        group: String,
+    },
+}
+
+impl TheReasonTheChildIsAsked {
+    /// What:
+    ///  Why a child is asked for,
+    ///  in one clause a person who has not read this code understands:
+    ///  where such a process stands,
+    ///  how that place is the command's own,
+    ///  and why a process there cannot be ended from where the command stands.
+    /// Why:
+    ///  The clause is the same words in the line and in the two refusals beside it,
+    ///  so a person reads one reason rather than three spellings of it,
+    ///  and neither reason is stated in a word this package invented.
+    ///  The group's clause is `why_it_runs_in_group`'s,
+    ///  escaped there before it enters a line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.why();
+    /// ```
+    pub(super) fn why(&self) -> String {
+        let beneath: &str = "a process that holds the clone is one this command may not end from where it stands: this command itself, the leader of its own session, or a program it was started from, and a process that ends one of those does not go on to finish the removal";
+        return match self {
+            TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd => String::from(beneath),
+            TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
+                group,
+            } => format!(
+                "a process that holds the clone {}",
+                why_it_runs_in_group(group.as_str())
+            ),
+            TheReasonTheChildIsAsked::Both {
+                group,
+            } => format!(
+                "{beneath}, and another process that holds the clone {}",
+                why_it_runs_in_group(group.as_str())
+            ),
+        };
+    }
+
+    /// What:
+    ///  The one thing a person can do about the holder,
+    ///  in a sentence of its own.
+    /// Why:
+    ///  The child ends that holder either way,
+    ///  so the person's act is to keep the next one from being ended:
+    ///  a holder the command runs beneath cannot be kept at all,
+    ///  and a holder of the command's own group is kept by ending that job first or by giving the removal
+    ///  a unit or scope of its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.whatAPersonCanDo();
+    /// ```
+    pub(super) fn what_a_person_can_do(&self) -> String {
+        let beneath: &str = "Nothing keeps such a process: a program the child ends cannot be restored, and every command this removal was started from stops with it.";
+        let about_the_group: &str = "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`).";
+        return match self {
+            TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd => String::from(beneath),
+            TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
+                ..
+            } => String::from(about_the_group),
+            TheReasonTheChildIsAsked::Both {
+                ..
+            } => format!("{beneath} {about_the_group}"),
+        };
+    }
+}
+
+/// What:
+///  Why a holder of the command's own unit or control group is one no removal ends from there,
+///  said of whatever holds the clone there,
+///  with the group named.
+/// Why:
+///  The two variants that name a group say the same thing about it,
+///  so the words are written once here,
+///  and the group's name is the set's own answer,
+///  escaped for the backticks the clause wraps it in,
+///  because a person who has not read `/proc/self/cgroup` does not know the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `runs in this command's own unit or control group (\`${shown}\`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal`;
+/// ```
+fn why_it_runs_in_group(group: &str) -> String {
+    return format!(
+        "runs in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal",
+        shown_so_it_cannot_rewrite_the_line(group, TheWrappingAroundTheName::Backticks)
+    );
+}
+
+/// What:
+///  The reason the act went on in a child of this command's own session,
+///  read from the weighing that decided it,
+///  or nothing when no holder makes the act hand on.
+/// Why:
+///  The act's own decision is that a holder is one the command may not end where it stands or one the
+///  never-end set spares as the requester's own unit or group
+///  (`the_act_the_removal_asks_for.rs`),
+///  so one reading answers both whether a child is asked for and which reason the line gives,
+///  and the two can never describe two different weighings.
+///  The group named is the set's own answer rather than a second reading of the holder's line,
+///  and the first holder that gives it is enough because every holder of one weighing was spared by one set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reasons = theReasonsTheWeighingGave(weighed);   // one value, or nothing
+/// ```
+pub(super) fn the_reasons_the_weighing_gave(
+    weighed: &[AHolderTheActWeighed]
+) -> Option<TheReasonTheChildIsAsked> {
+    // What: whether each of the two reasons holds, and the group the second one's holder stands in.
+    // Why:  one pass over the weighing answers both,
+    //  and a group read only where a holder was spared by it keeps the two facts of one read together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let beneath = false; let group: string | undefined;
+    // for (const holder of weighed) {
+    //   beneath ||= holder.protected;
+    //   if (group === undefined && holder.spared === 'requester-unit') group = holder.sparedByGroup;
+    // }
+    // ```
+    let mut beneath: bool = false;
+    let mut group: Option<&str> = None;
+    for holder in weighed {
+        beneath = beneath || holder.protected;
+        if group.is_none() && holder.spared == Some(SparedBy::RequesterUnit) {
+            group = Some(holder.spared_by_group.as_str());
+        }
+    }
+    // What: the reason the weighing gives, which is one of three shapes and nothing where it gives none.
+    // Why:  a state with no reason is a state the act never asks a child in,
+    //  so it answers nothing rather than a sentence with a hole in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (group === undefined) return beneath ? 'a-process-this-command-may-not-end' : undefined;
+    // return beneath ? { kind: 'both', group } : { kind: 'in-this-commands-group', group };
+    // ```
+    let Some(named) = group else {
+        return beneath.then_some(TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd);
+    };
+    let the_group: String = String::from(named);
+    return Some(if beneath {
+        TheReasonTheChildIsAsked::Both {
+            group: the_group,
+        }
+    } else {
+        TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
+            group: the_group,
+        }
+    });
 }
 
 /// What:
@@ -275,22 +524,36 @@ fn make_the_childs_answer(
     let rest: TheRestOfTheAct = request.rest.make_the_rest();
     return match rest {
         // What: an act and a rest that finished, which the receipt files as `done`.
-        // Why:  a done answer is no news for the next command, and the lines say what it ended.
+        // Why:  a done answer is no news for the next command, and the lines say what it ended and destroyed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [{ outcome: 'done' }, lines];
+        // lines.push(...rest.report); return [{ outcome: 'done' }, lines];
         // ```
-        TheRestOfTheAct::Done => (
-            TheActsAnswer {
-                dataset,
-                nonce: requester.nonce.clone(),
-                outcome: ReceiptOutcome::Done,
-                failed_step: None,
-                errno: None,
-            },
-            lines,
-        ),
+        TheRestOfTheAct::Done => {
+            // What: the report the finished rest left, in the lines a removal prints for what it destroyed.
+            // Why:  the command's terminal is gone once the act went to a child,
+            //  and the report is the only trace of a destruction that outlives the removal beyond its
+            //  records, so the child files it beside the lines of its own endings
+            //  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // lines.push(...request.rest.theReportOfTheRest());
+            // ```
+            let report: Vec<String> = request.rest.the_report_of_the_rest();
+            lines.extend(report);
+            (
+                TheActsAnswer {
+                    dataset,
+                    nonce: requester.nonce.clone(),
+                    outcome: ReceiptOutcome::Done,
+                    failed_step: None,
+                    errno: None,
+                },
+                lines,
+            )
+        }
         // What: a step of the rest that refused files a failed answer under the word the design gives
         //       an ending this build did not make, and its own sentence goes among the lines.
         // Why:  the receipt's grammar refuses a failed answer that names no step,
@@ -325,18 +588,24 @@ fn make_the_childs_answer(
 /// Why:
 ///  The GUID is a number the plan proved,
 ///  and a value that is not one is a state no removal reaches,
-///  so the refusal says which value was handed in rather than guessing one.
+///  so the refusal says which value was handed in rather than guessing one,
+///  and it says what the removal had already changed,
+///  which is the clone's own unmount and the plan that stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theGuid(value: number): DatasetGuid
+/// function theGuid(request: TheActTheArmMakes): DatasetGuid
 /// ```
-fn the_guid(value: u64) -> Result<DatasetGuid, AHolderItCannotEnd> {
-    return DatasetGuid::parse(value.to_string().as_str()).map_err(|refusal| {
+fn the_guid(request: &TheActTheArmMakes<'_>) -> Result<DatasetGuid, AHolderItCannotEnd> {
+    return DatasetGuid::parse(request.dataset_guid.to_string().as_str()).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the clone's GUID could not be named for the act, so nothing was ended: {}",
-                refusal.message()
+                "the clone's GUID could not be named for the act, so nothing was ended: {}\n{}",
+                refusal.message(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     });

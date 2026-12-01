@@ -38,6 +38,20 @@ Policy:
    or HTTP 5xx failure while honoring `Retry-After`.
 - Retry one successful no-text response with lower reasoning effort rather than repeating the identical request.
 - Retry one recognized context-limit response unchanged because backend routing can vary.
+  (Amended 2026-12-01T06:32:19-05:00 by an agent,
+  after the owner's answer recorded at 2026-12-01T06:15:07-05:00,
+  which chose the option labelled `2: shorten at the first refusal`:
+  the advisor shortens the evidence at a refusal for size and asks the same model again,
+  and a second request repeating the first one unchanged is never sent
+  (`package/agent-harness-shared/advisor/src/evidence-size-retry.ts` shortens before every re-ask,
+  and ends when nothing shorter can be sent).
+  The order is the project's,
+  recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of the morning of 2026-12-01",
+  "What the Pi advisor does first when a provider refuses a review for its size".
+  How often an identical second request would be accepted stays unmeasured,
+  and the advisor's ledger keeps one entry for each request it sends,
+  so its re-asks can be counted.)
 - Return repeated context rejection with request metrics instead of inventing a global cap.
 - End at the shared operation deadline.
 
@@ -93,6 +107,14 @@ Policy:
    the latest compaction summary,
    and latest task evidence.
 - Reduce context only after repeated context rejection for that operation or from an explicit configured limit.
+  (Amended 2026-12-01T06:32:19-05:00 by an agent,
+  after the same answer:
+  one refusal for size is enough to shorten that operation's evidence,
+  and the first attempt still carries the model-aware context,
+  so the reduction starts at the first refusal rather than after a repeated one.
+  Record:
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of the morning of 2026-12-01".)
 - Record the attempted token budget and omitted entries.
 
 Pros:

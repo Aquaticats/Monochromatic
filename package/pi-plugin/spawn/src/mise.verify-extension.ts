@@ -1,6 +1,15 @@
 /**
- Verifies built spawn-pi extension and CLI artifacts.
- 
+ Verifies the built spawn-pi extension and its two command-line artifacts.
+
+ The extension half used to fake Pi's extension interface in this file; it now
+ calls the shared runner, which records what the built factory registered, and
+ drives the two lifecycle handlers the extension captured, the way the extension
+ meets them in a session.
+
+ The two points this package's own fake answered before 2026-12-01 stay its
+ answers: a provider registration recorded by name, and a thinking level of
+ `'off'`.
+
  @module
  */
 
@@ -13,14 +22,20 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import { promisify, } from 'node:util';
 
-import type { ExtensionFactory, } from '@earendil-works/pi-coding-agent';
+import type {
+  ExtensionHandler,
+  SessionShutdownEvent,
+  SessionStartEvent,
+} from '@earendil-works/pi-coding-agent';
+import {
+  verifyBuiltExtension,
+  type FakeExtensionHost,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 import {
   createExtensionContext,
   createSessionShutdownEvent,
   createSessionStartEvent,
-  fakePiApi,
-  onlyHandler,
 } from './pi-test-harness.ts';
 import {
   envVar,
@@ -30,32 +45,35 @@ import {
 //region Constants
 
 /**
- Built extension path consumed by Pi.
+ URL of the built file Pi loads, as this package's own build wrote it.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
 
 /**
- Built CLI path exposed by package bin.
+ Built CLI path exposed by this package's bin.
  */
 const BUILT_CLI_PATH = '../dist/final/node/cli.mjs';
 
 /**
- Source CLI path used by local source-mode symlink setup.
+ Source CLI path used by local development mode.
  */
 const SOURCE_CLI_PATH = './cli.ts';
 
 /**
- Node executable name used for source TypeScript CLI smoke check.
+ Node executable name used for the source TypeScript CLI check.
  */
 const NODE_EXECUTABLE = 'node';
 
 /**
- Expected Node shebang for built CLI artifact.
+ Expected Node shebang for the built CLI artifact.
  */
 const EXPECTED_NODE_SHEBANG = '#!/usr/bin/env node';
 
 /**
- Expected extension registrations from built spawn-pi entry point.
+ Registrations the built extension must make, in the names a verification compares.
  */
 const EXPECTED_REGISTRATIONS = [
   'event:session_start',
@@ -64,20 +82,6 @@ const EXPECTED_REGISTRATIONS = [
 ] as const;
 
 //endregion Constants
-
-//region Types
-
-/**
- Built spawn-pi extension module shape.
- */
-type SpawnPiExtensionModule = {
-  /**
-   Pi extension factory.
-   */
-  readonly default: ExtensionFactory;
-};
-
-//endregion Types
 
 //region Subprocess helpers
 
@@ -90,23 +94,23 @@ const execFileAsync = promisify(execFile,);
 
 /**
  Runs an inert CLI help invocation and throws with captured detail when it exits non-zero.
- 
+
  @param command - executable to invoke.
- 
+
  @param args - CLI arguments, expected to include an inert `--help`.
- 
+
  @param label - description used in failure message.
- 
+
  @throws when invocation exits non-zero or fails to spawn.
- 
+
  @mutates args - `execFileAsync` may inspect or retain argument storage across native process launch.
- 
+
  @example
  ```typescript
- await runHelpOrThrow({ command: '/pkg/cli.mjs', args: ['--help'], label: 'spawn-pi --help' });
+ await runHelpOrThrowAsync({ command: '/pkg/cli.mjs', args: ['--help'], label: 'spawn-pi --help' });
  ```
  */
-async function runHelpOrThrow(
+async function runHelpOrThrowAsync(
   {
     command,
     args,
@@ -134,71 +138,37 @@ async function runHelpOrThrow(
 
 //endregion Subprocess helpers
 
-//region Verification
+//region The extension half
 
 /**
- Verifies built extension and CLI shape via {@link verifyBuiltExtension}, {@link verifyBuiltCli},
- and {@link verifySourceCli}.
- 
- @returns verification result text.
- 
- @throws when any built artifact check fails.
- 
+ Drives the two lifecycle handlers the built extension registered.
+
+ The session-start handler starts this session's state; the shutdown handler stops
+ the completion monitor. Both handlers are read the way this package's own fake
+ read them, taking the first registered for an event.
+
+ @param host - the fake host the built extension registered against
+
+ @throws when a handler is missing or does not answer
+
  @example
  ```typescript
- console.log(await verifyBuiltSpawnPi());
+ await driveLifecycleHandlers({ host });
  ```
  */
-async function verifyBuiltSpawnPi(): Promise<string> {
-  await verifyBuiltExtension();
-  await verifyBuiltCli();
-  await verifySourceCli();
-
-  return 'spawn-pi verified: extension registrations, Node CLI artifact, source CLI help, and inert built CLI help';
-}
-
-/**
- Verifies built extension registers expected events and starts cleanly.
- 
- @throws when extension module shape or event registration is wrong.
- 
- @example
- ```typescript
- await verifyBuiltExtension();
- ```
- */
-async function verifyBuiltExtension(): Promise<void> {
+async function driveLifecycleHandlers(
+  {
+    host,
+  }: {
+    readonly host: FakeExtensionHost;
+  },
+): Promise<void> {
   /**
-   Built extension module namespace.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isSpawnPiExtensionModule(mod,))
-    throw new Error('built spawn-pi extension does not export a default extension factory',);
-
-  /**
-   Fake Pi API harness capturing built extension registrations.
-   */
-  const harness = fakePiApi();
-  await mod.default(harness.api,);
-
-  for (const registration of EXPECTED_REGISTRATIONS) {
-    /**
-     Whether built extension registered expected lifecycle event.
-     */
-    const hasRegistration = harness
-      .registrations
-      .includes(registration,);
-
-    if (!hasRegistration)
-      throw new Error(`missing spawn-pi registration: ${registration}`,);
-  }
-
-  /**
-   Temporary Pi agent directory for inert extension startup.
+   Temporary Pi agent directory the handlers write their state under.
    */
   await using dir = await tempDir({ prefix: 'spawn-pi-verify-', },);
   /**
-   Environment override routing extension state into temp directory.
+   Environment override routing the extension's state into that directory.
    */
   using _agentDir = envVar({
     name: 'PI_CODING_AGENT_DIR',
@@ -206,19 +176,21 @@ async function verifyBuiltExtension(): Promise<void> {
   },);
 
   /**
-   Built extension event handlers captured by fake API.
+   The extension's session-start handler.
    */
-  const { handlers, } = harness;
+  const sessionStart = host.handlerFor<ExtensionHandler<SessionStartEvent>>({
+    event: 'session_start',
+    lookup: 'first',
+  },);
   /**
-   Built extension session-start handler.
+   The extension's session-shutdown handler.
    */
-  const sessionStartHandler = onlyHandler(handlers.sessionStart,);
-  /**
-   Built extension session-shutdown handler.
-   */
-  const sessionShutdownHandler = onlyHandler(handlers.sessionShutdown,);
+  const sessionShutdown = host.handlerFor<ExtensionHandler<SessionShutdownEvent>>({
+    event: 'session_shutdown',
+    lookup: 'first',
+  },);
 
-  await sessionStartHandler(
+  await sessionStart(
     createSessionStartEvent(),
     createExtensionContext({
       sessionId: 'verify-session',
@@ -229,17 +201,60 @@ async function verifyBuiltExtension(): Promise<void> {
       cwd: dir.path,
     },),
   );
-  await sessionShutdownHandler(
+  await sessionShutdown(
     createSessionShutdownEvent(),
     createExtensionContext({ sessionId: 'verify-session', },),
   );
 }
 
 /**
- Verifies built CLI exists, carries Node shebang, and prints help without spawning a terminal.
- 
- @throws when CLI artifact shape or help invocation is wrong.
- 
+ Verifies the built extension registers the events Pi expects and starts cleanly.
+
+ @returns what the verification proved, naming every registration
+
+ @throws when the built module is not an extension, when a registration is
+ missing, or when a lifecycle handler fails
+
+ @example
+ ```typescript
+ await verifyExtension();
+ ```
+ */
+async function verifyExtension(): Promise<string> {
+  /**
+   What the verification proved.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: 'spawn-pi extension',
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // This package reported only the registrations it expected before 2026-12-01.
+    unexpectedRegistrations: 'accepted',
+    // This package's fake set no `HOME` and changed no working folder; the state
+    // it does change, `PI_CODING_AGENT_DIR`, is its own disposable below.
+    processState: 'unchanged',
+    host: {
+      recordsProviderAs: 'name-or-provider-id',
+      thinkingLevel: 'off',
+    },
+    afterRegistration: async function drivesTheHandlers({ host, }) {
+      await driveLifecycleHandlers({ host, },);
+    },
+  },);
+
+  return message;
+}
+
+//endregion The extension half
+
+//region The command-line artifacts
+
+/**
+ Verifies the built CLI exists, carries the Node shebang, and prints help without
+ opening a terminal.
+
+ @throws when the artifact is missing or its help invocation fails
+
  @example
  ```typescript
  await verifyBuiltCli();
@@ -247,7 +262,7 @@ async function verifyBuiltExtension(): Promise<void> {
  */
 async function verifyBuiltCli(): Promise<void> {
   /**
-   Absolute built CLI path.
+   Absolute path of the built CLI.
    */
   const builtCliPath = fileURLToPath(new URL(
     BUILT_CLI_PATH,
@@ -265,16 +280,16 @@ async function verifyBuiltCli(): Promise<void> {
   }
 
   /**
-   Built CLI source text for shebang verification.
+   Source text of the built CLI, for the shebang check.
    */
   const builtCliText = await readFile(
     builtCliPath,
     'utf8',
   );
   if (!builtCliText.startsWith(EXPECTED_NODE_SHEBANG,))
-    throw new Error('built spawn-pi CLI does not use Node shebang',);
+    throw new Error('built spawn-pi CLI does not use the Node shebang',);
 
-  await runHelpOrThrow({
+  await runHelpOrThrowAsync({
     command: builtCliPath,
     args: ['--help',],
     label: 'built spawn-pi --help',
@@ -282,10 +297,11 @@ async function verifyBuiltCli(): Promise<void> {
 }
 
 /**
- Verifies source CLI can be evaluated by Node in local development mode without spawning a terminal.
- 
- @throws when source CLI help invocation fails.
- 
+ Verifies the source CLI can be evaluated by Node in local development mode
+ without opening a terminal.
+
+ @throws when the source help invocation fails
+
  @example
  ```typescript
  await verifySourceCli();
@@ -293,14 +309,14 @@ async function verifyBuiltCli(): Promise<void> {
  */
 async function verifySourceCli(): Promise<void> {
   /**
-   Absolute source CLI path.
+   Absolute path of the source CLI.
    */
   const sourceCliPath = fileURLToPath(new URL(
     SOURCE_CLI_PATH,
     import.meta.url,
   ),);
 
-  await runHelpOrThrow({
+  await runHelpOrThrowAsync({
     command: NODE_EXECUTABLE,
     args: [
       sourceCliPath,
@@ -310,24 +326,29 @@ async function verifySourceCli(): Promise<void> {
   },);
 }
 
+//endregion The command-line artifacts
+
 /**
- Detects built spawn-pi extension module shape.
- 
- @param value - imported module namespace.
- 
- @returns whether module exports extension factory.
- 
+ Runs every check this package's verification makes and prints what it proved.
+
+ @throws when the extension or either command-line artifact is wrong
+
  @example
- ```typescript
- isSpawnPiExtensionModule(await import('../dist/final/node/index.mjs'));
+ ```sh
+ mise run //package/pi-plugin/spawn:verify:extension
  ```
  */
-function isSpawnPiExtensionModule(value: unknown,): value is SpawnPiExtensionModule {
-  if ((value === null) || ((typeof value) !== 'object'))
-    return false;
-  return ('default' in value) && ((typeof value.default) === 'function');
+async function main(): Promise<void> {
+  /**
+   What the extension half proved.
+   */
+  const extensionMessage = await verifyExtension();
+  await verifyBuiltCli();
+  await verifySourceCli();
+
+  console.log(
+    `spawn-pi verified: ${extensionMessage}; Node CLI artifact; source CLI help; inert built CLI help`,
+  );
 }
 
-//endregion Verification
-
-console.log(await verifyBuiltSpawnPi(),);
+await main();

@@ -632,12 +632,27 @@ impl RemoveOperations for HandingOverStand {
         &self,
         _context: &GitContext,
         _common_dir: &Path,
-        _held: &Held,
+        held: &Held,
         _target: &Path,
         _registration: &std::ffi::OsStr,
     ) -> Result<(), String> {
         self.handed.set(true);
-        return Ok(());
+        // What:     the one rename the real hand-over makes: the subvolume leaves the freed name for the
+        //           name of the delete the commit service still owes.
+        // Why:      the stand stands where that step lands, so the name the removal freed is free after it
+        //           exactly as it is after the real rename, and the look that follows has nothing to keep.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // fs.renameSync(join(held.parentPath, held.name), join(held.parentPath, 'cli-git-deleting-0000000000000001'));
+        // ```
+        return std::fs::rename(
+            held.parent_path.join(held.name.as_os_str()),
+            held.parent_path.join("cli-git-deleting-0000000000000001"),
+        )
+        .map_err(|error: std::io::Error| {
+            return error.to_string();
+        });
     }
 }
 

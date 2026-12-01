@@ -57,6 +57,13 @@ pub mod guard;
 /// The marker file that tells an outer shadow instance that an inner one already printed the notice.
 pub mod notice_marker;
 
+/// Why the PATH lookup passes a candidate over,
+/// and the one entry each reason belongs to.
+pub mod lookup_skip;
+
+/// The words the shadow prints for each entry the PATH lookup passed over.
+pub mod passed_over_line;
+
 /// The PATH lookup that finds the real `pnpm` while skipping the shadow itself.
 pub mod real_binary;
 
@@ -109,6 +116,14 @@ mod guard_tests;
 /// The unit tests of the notice marker.
 #[cfg(test)]
 mod notice_marker_tests;
+
+/// The unit tests of the reasons the PATH lookup passes a candidate over.
+#[cfg(test)]
+mod lookup_skip_tests;
+
+/// The unit tests of the words printed for each passed-over entry.
+#[cfg(test)]
+mod passed_over_line_tests;
 
 /// The unit tests of the PATH lookup.
 #[cfg(test)]

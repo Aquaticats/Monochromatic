@@ -281,6 +281,17 @@ use self::reading::{
     StopReading,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line printed when `cgroup.kill` cannot be written begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::ControlGroup;` imports the scope this stop acts on.
 /// Why:
 /// `stop`,
@@ -384,6 +395,12 @@ impl ControlGroup {
     /// so a scope that is absent from the directory that held it had no member.
     /// That holds only when the directory is seen as it was when the scope was planned (contract assumption c),
     /// and the end of a run reads an absence the same way the stop does.
+    /// The unreadable view a test build plants is answered here,
+    /// and in the run's last look too
+    /// (`control_group_retire.rs`,
+    /// `collected_or_unproven`):
+    /// the two steps ask one question,
+    /// so a control that stages the state a process in another view is in stages it for both.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -516,7 +533,7 @@ impl ControlGroup {
                 }
                 // The signal pass below does the stopping when the kill file cannot be written.
                 Err(error) => eprintln!(
-                    "cargo-shadow: warning: cgroup.kill of {} could not be written ({error}); signalling the members one by one",
+                    "{WARNING_LEAD}cgroup.kill of {} could not be written ({error}); signalling the members one by one",
                     self.directory.display()
                 ),
             }

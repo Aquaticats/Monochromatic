@@ -20,9 +20,10 @@ export const THE_GUARDS_SOURCE_FOLDER_NAME = 'the-guards-source';
 /**
  The entry of that copy, which the shell of this run's guard runs to ask what one call comes to.
 
- It is a file of its own rather than `system-manager-guard-stand-in.ts`, which stays exactly as it was on 2026-11-30 for the runs
- armed before this copy existed: a running run's links point at that file in the main checkout, so changing it changes the guard of a
- round already at work.
+ It is a file of its own rather than `system-manager-guard-stand-in.ts`, which every run armed before this copy existed reaches, and
+ whose answers are pinned by `the-old-stand-in-entry-answers-as-main-does.unit.test.ts`: the two entries read the link and the call's
+ words through one function (`the-call-a-stand-in-was-given.ts`), so neither shape of a link can lose a call's first word, and the
+ file beside the links keeps the answers a run already at work is given.
  */
 export const GUARD_ENTRY_FILE_NAME = 'system-manager-guard-of-a-run.ts';
 
@@ -53,7 +54,7 @@ export const ARMED_FROM_FILE_NAME = 'armed-from.json';
  Every name here is a file of this package's `src`, and a test reads the copy's entry and fails when this list lacks a file it
  reaches, because a missing file is a guard that cannot answer.
 
- `the-call-a-stand-in-runs.ts`, `refusal-of-a-call-to-the-system-manager.ts`,
+ `the-call-a-stand-in-runs.ts`, `the-call-a-stand-in-was-given.ts`, `refusal-of-a-call-to-the-system-manager.ts`,
  `reading-the-words-of-a-call-to-the-system-manager.ts`, `options-the-system-manager-tools-accept.data.ts`,
  `names-of-the-stand-ins.ts` and `error-code-of.ts` are the files the entry of a run armed before this copy existed also imports, so
  the copy holds them and the same decisions answer a call whether it reaches a run armed before this change or after it.
@@ -61,6 +62,7 @@ export const ARMED_FROM_FILE_NAME = 'armed-from.json';
 export const FILES_THE_GUARDS_COPY_HOLDS: readonly string[] = [
   GUARD_ENTRY_FILE_NAME,
   'the-call-a-stand-in-runs.ts',
+  'the-call-a-stand-in-was-given.ts',
   'refusal-of-a-call-to-the-system-manager.ts',
   'reading-the-words-of-a-call-to-the-system-manager.ts',
   'options-the-system-manager-tools-accept.data.ts',

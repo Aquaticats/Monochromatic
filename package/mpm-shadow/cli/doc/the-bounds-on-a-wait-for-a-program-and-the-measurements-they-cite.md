@@ -5,6 +5,10 @@ L-5,
 L-7 and L-8 of
 [the second pass of 0.2.7-alpha.30](second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md),
 on 2026-11-30.
+The round of 2026-12-01 added the section "The stop of the check program itself,
+2,226 stops",
+moved the bound on the wait after a stop from 100 ms to 300 ms on what that measurement shows,
+and brought each entry below up to date.
 **Unapproved and non-final**:
 the owner declares completion.
 What is open is named in the last section.
@@ -13,7 +17,8 @@ The repository's rule is that a shipped limit cites a workload measurement or an
 owner decision beside its value.
 This document holds the measurements the runner's three waits now cite,
 the kernel documentation the first of them rests on,
-and the two sentences this round rewrote.
+the two sentences the round of 2026-11-30 rewrote,
+and the stops of the program itself that the round of 2026-12-01 measured.
 
 ## What a stop does to a program the kernel is holding
 
@@ -142,7 +147,180 @@ and one that does not (`exec sleep 30`).
 
 So an ordinary stopped program is reported gone in a fifth of a millisecond,
 and the slowest of 1,200 was 5.8619 ms.
-This is what the 100 ms bound sits above.
+Those stand-ins are not the program the check's wait holds;
+the measurement below is of that program itself,
+and it is the one the bound sits above since 2026-12-01.
+
+### The stop of the check program itself, 2,226 stops
+
+Measured 2026-12-01T04:38:56-05:00 to 2026-12-01T04:47:45-05:00,
+by the round that measured it.
+Its log files are kept beside its report.
+
+#### Which program
+
+`src/toolchain/repository_link_cause.rs` starts the installed check at `~/.local/share/monochromatic-dev/repository-link/repository-link-check`,
+symlinked to the built `check.mjs` of `package/repository-link/check`,
+which is a module whose first line is `#!/usr/bin/env node` and which the kernel therefore runs as the `node` process the child holds.
+It starts it with nothing on standard input,
+standard output null,
+standard error piped,
+and `HOME` set to the home it asks about (`Command::new(program)` and `.env("HOME", home)` there).
+
+#### How it is stopped
+
+`the_wait_after_the_stop` calls `child.kill()`,
+which is `SIGKILL` to that process and no other,
+and then asks the system whether it has gone with `Child::try_wait`,
+reading the clock before each ask,
+asking at `CHECK_POLL` (10 ms) after each ask that found nothing,
+and giving up at `THE_BOUND_ON_ENDING_THE_CHECK`.
+No runner,
+no shell and no process group is involved:
+one process is signalled and one status is asked for.
+
+#### The fixture
+
+A `HOME` under the round's own scratch folder,
+with the check installed into it by the package's own `src/install-outside-repository.ts` and its `--data-home=` option,
+and an identity file in `phase: after` whose `linkPath` is a path that does not exist,
+which is the state a launcher asks the check about when the 860 drive is away:
+the check answers it with its `link-missing` refusal in 25 to 28 ms (three timed runs),
+and so its whole life is that measurement's length.
+A second `HOME` carries the same install and has its identity file as a FIFO nobody writes,
+so the check is not killed while it starts but while it waits in its own read of that file,
+which is a check nothing will ever answer and which only this launcher's deadline can end.
+
+The harness is the file this document is beside,
+`the-measurement-harness-of-the-bounds-on-a-wait.rs`,
+with the verb the round of 2026-12-01 added to it:
+`end-of-a-stopped-program <rounds> <pause-ms> <name> <spec> [<name> <spec> ...]`.
+Each round starts one program per arm,
+the check arm exactly as the module starts the check (nothing on standard input,
+standard output null,
+standard error piped) and the stand-in arm as the 1,200-stop measurement started it (both pipes captured),
+pauses,
+reads the state the kernel reports for it in field 3 of `/proc/<pid>/stat` (`R` running,
+`S` a wait a signal ends,
+`D` a wait it does not,
+`Z` already ended),
+sends `SIGKILL`,
+and times two shapes:
+`the-end`,
+a blocking `wait()` right after the stop,
+and `the-shipped-loop`,
+the loop above with the bound and the pause the code ships (100 ms and 10 ms when the runs were taken,
+300 ms and 10 ms since;
+no run spent the bound,
+so the two values give the same figures).
+A round whose program was already `Z` is not a stop and is counted apart.
+Each run had a `sleep` stand-in beside it,
+the same stand-in the 1,200-stop measurement used,
+as the control that the harness reports a program that dies on the signal at once.
+
+The shape of every run,
+in a capped scope of its own:
+
+```sh
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  --property=RuntimeMaxSec=20min --property=MemoryMax=1G --property=CPUQuota=100% \
+  --property=TasksMax=128 --property=IOWeight=1 -- \
+  bash -c 'cd <folder holding the built harness> && HOME=<fixture> \
+    ./the_measurements end-of-a-stopped-program <rounds> <pause-ms> \
+      the-check program:<fixture>/<check program> \
+      the-stand-in stand-in:exec\ sleep\ 30'
+```
+
+The five runs,
+all on 2026-12-01 between 04:36 and 04:48,
+in the same state of the machine as the measurement above (other sessions loading it,
+no load added):
+
+- 500 rounds,
+a 10 ms pause,
+the answering check:
+0.2693 ms at the median and 17.5065 ms at the slowest of 500 stops;
+the shipped loop saw them gone at 10.0893 ms at the median and 11.5701 ms at the slowest of 500,
+and never spent the bound.
+The 17.5065 ms stop is the one below that the kernel reported `D` for.
+- 300 rounds,
+a 100 ms pause,
+the check waiting in its own read of the identity file:
+1.6245 ms at the median and 3.5657 ms at the slowest of 300 stops;
+the loop 10.1005 ms and 10.2990 ms,
+no bound spent.
+- 700 rounds,
+a 10 ms pause,
+the answering check:
+0.2440 ms at the median and 1.6266 ms at the slowest of 700 stops;
+the loop 12.9341 ms at its slowest,
+no bound spent.
+- 700 rounds,
+a 20 ms pause,
+the answering check:
+638 stops,
+because 62 of the 700 programs had already answered before the pause ran out;
+0.2915 ms at the median and 26.1044 ms at the slowest stop;
+the loop 10.1936 ms at its slowest,
+no bound spent.
+- 700 rounds,
+a 25 ms pause,
+the answering check:
+88 stops,
+because 612 programs had already ended;
+0.3268 ms at the median and 2.3826 ms at the slowest;
+the loop 10.1143 ms at its slowest,
+no bound spent.
+
+The two runs at a 20 ms and a 25 ms pause are what says where the check's own life ends:
+at 20 ms it is still starting in 638 of 700 rounds and at 25 ms in 88 of 700,
+which matches the 25 to 28 ms the program took to answer.
+
+The figures in one line,
+over every run:
+
+- The check program,
+`the-end`:
+2,226 stops,
+0.2768 ms at the median,
+1.5352 ms at the 90th percentile,
+2.2225 ms at the 99th percentile,
+and 26.1044 ms at the slowest.
+- The check program,
+the shipped loop:
+2,232 stops,
+10.0853 ms at the median,
+10.1567 ms at the 99th percentile,
+12.9341 ms at the slowest,
+and the bound was never spent.
+- The `sleep` stand-in beside them,
+`the-end`:
+2,900 stops,
+0.1552 ms at the median,
+1.6462 ms at the slowest,
+which is the 0.18 to 0.19 ms at the median the 1,200-stop measurement above took.
+
+So an ordinary stop of this program is a quarter of a millisecond,
+and the slowest of 2,226 is 26.1044 ms,
+which is 15.9 times the slowest of the stand-ins.
+The 100 ms the bound was until this round is 3.8 times that stop;
+the 300 ms it is since is 11.5 times it.
+
+### Two stops the kernel reported `D` for
+
+Of the 2,900 states the harness read,
+two were `D`:
+one at the 10 ms pause that took 17.5065 ms to be reported gone,
+and one at the 25 ms pause that took 0.4690 ms.
+So the state this record's first section describes was not reproduced as a control,
+but it was not absent either:
+it happened twice by chance while the real check program was being stopped.
+What it says is narrow:
+a short uninterruptible wait (a page or a read on this machine's ZFS) is answered by `SIGKILL` in tens of milliseconds,
+and 17.5065 ms of that is the figure the bound's margin is really against.
+What it does not say:
+how long a wait that never returns takes,
+which is the state no bound ends.
 
 ### How far a pause overshoots, 800 pauses
 
@@ -257,19 +435,111 @@ not a second measurement.
 
 ## The bounds, each with the figure beside it
 
-### 100 ms between a stop and giving up on it
+### The nesting this repository's tasks make, one shadow start
 
-`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner/the_bounds_on_a_wait.rs`.
-100 ms is 17 times the slowest of the 1,200 waits measured above (5.8619 ms),
-which is the room an ordinary stop keeps on a machine slower than the one measured.
-It is below the 0.5 s a question waits before it is stopped at all,
-so a question that is ended and never answers costs under 0.6 s and then says so.
+Recorded 2026-12-01T06:38:02-05:00.
+Since merge `6d274caacf` a marker's count survives a hand-off through a child,
+so `MAX_ARRIVAL_HOPS` counts shadow starts nested across all four tools,
+not the starts of one process.
+The chain above is a rename between two names of one tool.
+This section measures the quantity the bound counts.
+
+The run put this branch's built shadows first on `PATH` and a logging stand-in for each real program after them,
+so every start of the task wrote its marker into the stand-in's environment and the stand-in printed it:
+
+```sh
+# <fixture>/bin-shadows holds the built cargo-shadow, pnpm-shadow, mpm-shadow and search-shadow
+# as `cargo`, `pnpm`, `mpm`, `rg` and `grep`;
+# <fixture>/bin-real holds one stand-in per real program, which prints the marker it inherited,
+# its own depth in the process tree, and then execs the toolchain's real program.
+env --unset=DBUS_SESSION_BUS_ADDRESS --unset=MONOCHROMATIC_SHADOW_STARTED_BY \
+  TMPDIR=<fixture>/tmp XDG_RUNTIME_DIR=<fixture>/xdg CHAIN_LOG=<fixture>/log \
+  bash -c 'PATH=<fixture>/bin-shadows:<fixture>/bin-real:$PATH mise run <task>'
+```
+
+`HOME` stayed the workstation's,
+and that is a measured limit of the run rather than a choice:
+`mise run` with a home folder of the run's own answered
+`mise ERROR failed to decrypt sops file` and ran no task,
+because this repository's `mise.toml` decrypts a store whose key is in the home folder.
+
+Three tasks ran,
+one at a time,
+each in a scope of its own:
+
+- `mise run //package/pnpm-shadow/cli:lint`,
+  a `cargo check`:
+  one shadow start,
+  a `cargo` one,
+  with the shadowed program started six processes from the first.
+- `mise run //package/or-throw/core:test:unit`,
+  a TypeScript package's unit tests:
+  no shadow start at all;
+  the log stayed empty,
+  so no shadowed tool stood on that chain.
+- `mise run //package/pnpm-shadow/cli:test`,
+  the crate's suite through `cargo nextest`:
+  one shadow start,
+  a `cargo` one,
+  six processes from the first.
+
+A fourth ran for the other tool the shadows cover:
+
+- `mise run npm:package:pack` with `NPM_PACKAGE=or-throw/core`,
+  which is a task that runs `pnpm --filter ... pack`:
+  one shadow start,
+  a `pnpm` one,
+  five processes from the first.
+
+What the stand-ins printed,
+one line per start:
+
+```text
+depth=6 tool=cargo marker=exec <process> <birth> monochromatic-cargo-shadow 0.1.5-alpha.29 hop=1 tool=cargo
+```
+
+So the deepest count any start of these tasks inherited is one shadow start,
+and the deepest process tree a shadowed program was started in is six processes from the first.
+The figure beside the bound is the first of those:
+a count of shadow starts is what the marker holds,
+and a process depth is not a count of starts.
+
+What this section does not measure:
+
+- A chain that nests a tool inside itself nine deep,
+  which is the chain the cap ends.
+  No task measured here makes one,
+  and the ring the cap was written for is measured in
+  `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
+- A `cargo` chain deeper than a build script,
+  which is what a nesting of two would be.
+- The two root tasks that install or approve builds (`prepare:pnpm:install`,
+  `approve-builds`),
+  which a round of this machine does not run.
+
+
+### 300 ms between a stop and giving up on it
+
+`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner/the_bounds_on_a_wait.rs`,
+and the value `THE_BOUND_ON_ENDING_THE_CHECK` in `src/toolchain/repository_link_cause.rs` takes from it.
+The figure was 100 ms until the round of 2026-12-01.
+That figure was set from the stand-in stops measured above (5.8619 ms at the slowest of 1,200),
+and it is 3.8 times the slowest stop of the check program itself,
+which the measurement below took (26.1044 ms).
+The check's own stops are 15.9 times slower at their slowest than the stand-ins' (1.6462 ms at the slowest of 2,900),
+so a bound set from the stand-ins was room for the stand-ins and not for the program it holds.
+300 ms is 11.5 times the slowest of those 2,226 stops,
+and 8.3 times the longest a stop can make the shipped loop wait (26.1044 ms of the stop plus 10 ms of the pause before the ask that sees it).
 What it gives up:
-a stop the kernel would have answered after 200 ms is reported as
-unanswered,
+a stop the kernel would have answered after 300 ms is reported as unanswered,
 and the sentence says the program may still be running.
 What no bound can do:
 end a program the kernel is holding.
+The margin is there for a machine slower than this one and for a stop the kernel holds longer than any measured here,
+not for an ordinary stop:
+an ordinary stop of this program is a fraction of a millisecond.
+It is below the 0.5 s a question waits before it is stopped at all,
+so a question that is ended and never answers costs under 0.8 s and then says so.
 This is the point at which the runner stops asking,
 and the sentence is the report.
 
@@ -306,8 +576,14 @@ it would delay that report ten times as far to save 0.365 ms of CPU per second a
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
 and the same figure in
 the other three shadow crates' copies of that file.
+Since merge `6d274caacf` the count rides through a hand-off,
+so it counts nesting across the four tools,
+and the deepest nesting this repository's own tasks were measured to make is one shadow start
+(the section "The nesting this repository's tasks make,
+one shadow start").
 Eight is four times the two starts the chain above made,
-which leaves room for two more hand-overs of the same shape before a stop that
+and eight times that nesting,
+which leaves room for more hand-overs of the same shape before a stop that
 would have been a loop.
 The four is the delegated pick:
 nothing measured stands behind it,
@@ -464,10 +740,16 @@ stopping rule can spend without waiting.
 
 ## What was not reproduced, and why
 
-The one thing this document does not carry is a run of the runner against a program
-the kernel is really holding in an uninterruptible wait.
-The reason is measured,
-and it is a property of this machine rather than of the code:
+The state this document's first section describes,
+a program the kernel holds in an uninterruptible wait that never returns,
+was not produced as a control.
+What the round of 2026-12-01 did instead of that control stands in its own section above:
+it stopped the real check program 2,226 times,
+and two of those stops found the program in a `D` wait,
+from which `SIGKILL` reported it gone in 17.5065 ms and 0.4690 ms.
+So the ordinary shape of that state on this machine is measured,
+and its unbounded shape still is not.
+Producing the unbounded shape is a property of this machine rather than of the code:
 
 - Both filesystems this round may write to are ZFS
   (`findmnt` names `zpcachyos/ROOT/cos/home` for `~`,
@@ -543,6 +825,28 @@ on a loaded host,
 and a slower
 host makes every figure larger.
 
+The verb that stops the real check program needs that program installed outside a repository and a home of its own to install it into:
+
+```sh
+# <fixture> is a home folder of the run's own;
+# the package's own installer copies the built bins and links the four names
+node package/repository-link/check/src/install-outside-repository.ts \
+  --data-home=<fixture>/.local/share
+# an identity file that names a link which is not there:
+# <fixture>/.config/monochromatic-dev/repository-link.json holds
+# {"linkPath": "<fixture>/no-drive/Monochromatic", "phase": "after", ...}
+# and for the arm stopped inside its own read, that path is a FIFO instead:
+mkfifo <fixture>/.config/monochromatic-dev/repository-link.json
+"${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-stopped-program 500 10 \
+  the-check program:<fixture>/.local/share/monochromatic-dev/repository-link/repository-link-check \
+  the-stand-in stand-in:exec\ sleep\ 30
+```
+
+A run of that verb starts one program per arm per round,
+so 500 rounds are 2,000 starts and about three minutes;
+the check answers in 25 to 28 ms on this machine and a pause past that makes rounds that are not stops at all,
+which the table counts apart.
+
 ## The file this record names, split
 
 `src/toolchain/runner.rs` held 457 code lines against the linter's 300,
@@ -575,12 +879,18 @@ so a path here that names a test names the new file.
 
 ## What is open
 
-- The measurement behind the 100 ms bound is of ordinary stops only.
-  A run against a program the kernel really holds would be the control the bound
-  deserves,
-  and it needs a block-backed filesystem this run may write to,
-  or a FUSE
-  writeback stall built for the purpose.
+- The bound's measurement is of stops this machine answers.
+A controlled run against a program the kernel holds in a call that never returns would be the control the bound deserves,
+and it needs a block-backed filesystem a run may write to,
+or a FUSE writeback stall built for the purpose;
+the two chance `D` stops above are not that control.
+- The 300 ms is 11.5 times the slowest of 2,226 stops,
+and 8.3 times the longest a stop can make the shipped loop wait.
+Nothing measured here says how far past 300 ms a machine loaded far harder than this one could push an ordinary stop of this program;
+a later round that sees one reported as unanswered should take that figure again.
+- The check's own sentences (the one that says the program may still be there) print `THE_BOUND_ON_ENDING_THE_CHECK` as it is,
+so they say 300 ms since this round without a measure of their own;
+a control holds that the figure they print is the constant's.
 - The 10 ms control arm of the grain is one arm on one machine,
 and its CPU figure is
   the 10 ms clock tick's resolution rather than a reading of its own.

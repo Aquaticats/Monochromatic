@@ -126,6 +126,17 @@ use crate::bounded_run::{
     find_route,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The two lines printed when a scope cannot be shown empty and when the end of a run cannot be recorded begin with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::{ControlGroup, GroupUnavailable, Record, Route};` imports the scope itself,
 /// the reason a scope cannot be had,
 /// the journal record and the route a scope is planned on.
@@ -380,12 +391,33 @@ pub(crate) fn weaker_notice(unavailable: &GroupUnavailable) -> String {
 /// so a scope made there is refused,
 /// and a scope launcher that waited for the job would wait
 /// with no bound of this tool's (`RouteRefused`).
+/// A manager that refuses the deadline a scope is given is not one of those:
+/// its refusal is read from the launcher's own answer
+/// (`crate::bounded_run_deadline_refusal`),
+/// and this function answers that memory before it discovers anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function contain(): Containment  // throws RunError when the route is refused
 /// ```
 pub(crate) fn contain() -> Result<Containment, RunError> {
+    // What:     `the_deadline_refusal()` is the reason a run of this process already met for the scope's deadline, or `None` for
+    //           a process whose manager took it.
+    // Why:      A manager that refuses `RuntimeMaxSec=` refuses every scope this run would make, so once one of its refusals was
+    //           read the process takes the weaker path without starting another launcher that would be refused again.
+    //           The refusal is the manager's answer about itself, exactly as a missing `systemd-run` is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusedTheDeadline = theDeadlineRefusal()
+    // if (refusedTheDeadline !== undefined) return weaker({ reason: refusedTheDeadline, stopsTheCall: false })
+    // ```
+    if let Some(reason) = crate::bounded_run_deadline_refusal::the_deadline_refusal() {
+        return Ok(weaker(GroupUnavailable {
+            reason,
+            stops_the_call: false,
+        }));
+    }
     return match find_route() {
         Ok(route) => match ControlGroup::plan(&route) {
             Ok(group) => {
@@ -476,7 +508,7 @@ pub(crate) fn stop_containment(
                 Ok(found) => found,
                 Err(error) => {
                     eprintln!(
-                        "cargo-shadow: warning: the scope {} could not be shown empty ({error})",
+                        "{WARNING_LEAD}{STOP_NOT_SHOWN_EMPTY_LEAD}{}{STOP_NOT_SHOWN_EMPTY_TAIL}{error})",
                         group.directory().display()
                     );
                     return Err(format!(
@@ -586,7 +618,7 @@ pub(crate) fn settle(
         )
     {
         eprintln!(
-            "cargo-shadow: warning: the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
+            "{WARNING_LEAD}the end of the run in {} could not be recorded ({error}); a recovery will ask for an acknowledgement",
             group.directory().display()
         );
     }
@@ -678,3 +710,34 @@ pub(crate) fn lose(
 pub(crate) fn open_pidfd(pid: Pid) -> Option<OwnedFd> {
     return pidfd_open(pid, PidfdFlags::empty()).ok();
 }
+
+//region the words the warning carries
+// What the region covers: the sentences the printer writes verbatim, so a control can quote the code that writes them
+// instead of retyping them.
+
+/// What:
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope "` is the beginning of the warning `stop_containment`
+/// prints when the stop of a scope could not be shown empty.
+/// Why:
+/// The control of a run whose scope the manager had already removed has to say that no such line was printed,
+/// and a retyped prefix would drift from the printer (issue 6804).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const STOP_NOT_SHOWN_EMPTY_LEAD = 'the scope '
+/// ```
+pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope ";
+
+/// What:
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty ("` is the middle of that warning:
+/// the group's own directory stands between this and the reason the read failed.
+/// Why:
+/// A control that judged the line by its first words alone would match another warning about a scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const STOP_NOT_SHOWN_EMPTY_TAIL = ' could not be shown empty ('
+/// ```
+pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty (";
+
+//endregion the words the statics above

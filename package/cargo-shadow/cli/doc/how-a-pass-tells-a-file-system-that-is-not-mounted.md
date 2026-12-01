@@ -132,6 +132,12 @@ The second and the seventh are what the second-pass read of `0.1.5-alpha.27` add
 the mount point is the fact wherever it stands above the path,
 because a folder written into the bare mount point puts a folder nothing names between the two,
 and what a build recreates there can be several folders deep.
+The folders of both questions are asked about under two spellings:
+the spelling the path was given and the spelling its symbolic links lead to,
+so a link that stands beside a mount point and leads to a folder below it is answered by the mount point
+(`src/lean_mounts/one_folder_in_two_spellings.rs`,
+`ancestors_under_every_spelling`;
+H-2 of the second-pass read of `0.1.5-alpha.29`).
 A path whose entry is there is asked steps two and seven only,
 and answers `Present` when neither fires:
 a bare mount point is an ordinary folder that holds what was written into it while its file system was away,
@@ -144,11 +150,22 @@ because what is missing below a mounted file system is missing.
 one `mount <path>` a line,
 written through the same created-and-renamed staging name the progress record uses
 (`lean_progress::save_staged`).
-A pass adds the mount points of the table it reads and drops none,
-and a pass that saw nothing new writes nothing.
+A pass adds the mount points of the table it reads and removes no line,
+so the record only grows,
+by every mount point a pass met that no earlier pass did.
+That is its stated limit:
+a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+and dropping a line is a person's decision about a file system the tool cannot see
+(Low 4 of the second-pass read of `0.1.5-alpha.27`).
+Mounting such a folder and running a pass adds its line again.
+A pass that saw nothing new writes nothing.
+A record a build that bounded the record wrote is read as well:
+its line `mount <ten digits> <path>` names the folder after its second,
+and the pass writes the whole file again as one line a folder,
+so the file a person opens is one shape.
 A record this pass cannot read is not overwritten:
-it is named in one line and every absence it would have qualified stays
-open.
+it is named in one line,
+and every absence it would have qualified stays open.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 
@@ -174,6 +191,26 @@ and a base whose own folder is not there at all is a third answer of the same ki
   The record closes it on any machine whose passes ran while the file system was mounted,
   and the service's own schedule is a pass a minute;
   the first pass after a mount point was created and unmounted within that window has no line to read.
+  The part of that state no pass can close is an accepted limit,
+  and the owner accepted it on 2026-12-01:
+  where the file system was away before any pass saw it mounted,
+  no pass holds a line to close the folder with,
+  and the absence under it stays gone with what stands on it.
+  Nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00;
+  the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on,
+  and the states the second-pass read of `0.1.5-alpha.29` names are not accepted:
+  a dated nightly weighed against the raw wall clock (H-1 of that read),
+  a path reached through a link to a folder below a recorded mount point (H-2),
+  a clock put back by less than the step counted (H-3),
+  and a clock record that cannot be read (H-4).
+  A fix round answers each of them,
+  because that record's section "The cleanup timer's bar" sends each finding to a fix round and a new alpha.
 - A path reached under a bind mount of a path written another way is matched with no line of the record,
   because a pass cannot make one without mounting anything,
   so no fixture of that state exists here.
@@ -184,7 +221,10 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
   under a link to it
   (Low 3 of the second-pass read of `0.1.5-alpha.27`,
-  and the fourth fault state of the read of `0.1.5-alpha.28`).
+  and the fourth fault state of the read of `0.1.5-alpha.28`),
+  and the folders above the folder a link leads to are asked about as well,
+  so a link that leads to a folder below the mount point is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
 - A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
   the rule keeps the absence under it and names the link,
   and a person mounts what it names or removes the link
@@ -208,6 +248,8 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   and a pass in that state keeps more than it removes
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
+  No pass drops a line,
+  whichever way the file system went and whether the mount point's own folder is still there.
 - A folder whose name is not valid UTF-8 is not written into the record,
   because a lossy copy would name a different folder.
   This account's pool refuses such a name (`utf8only=on`,

@@ -94,12 +94,36 @@ Pi session file the summary names.
 400 "Context limit exceeded"
 ```
 
-The quoted shape comes from the provider body being a JSON string rather than an object:
-the `openai` SDK's `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`, which puts the
-quotes there (`openai` `core/error.mjs`, `makeMessage`),
-and Pi's `normalizeProviderError` finds no plain object to unwrap and keeps the SDK's message
-(`@earendil-works/pi-ai` dist/utils/error-body.js).
+The quoted shape comes from the body's `error` field being a JSON string rather than an object:
+the `openai` SDK's `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`,
+which puts the quotes there (`openai` `core/error.mjs`,
+`makeMessage`),
+and Pi's `normalizeProviderError` finds no plain object to unwrap,
+so it keeps the SDK's message (`@earendil-works/pi-ai` dist/utils/error-body.js).
 It is not Pi's `formatProviderError` shape.
+
+The body that produces this text was not recorded,
+so this round measured it against the installed `@earendil-works/pi-ai` 1.7.0 Completions adapter,
+on 2026-12-01,
+by driving that adapter over a loopback origin and reading the terminal text back.
+`src/size-refusal.unit.test.ts` replays the shape that reproduced it,
+under the region "The answer as the recorded member gave it":
+
+- `{"error":"Context limit exceeded"}`,
+  an object whose `error` is a string,
+  composes this text exactly.
+- `"Context limit exceeded"`,
+  a bare JSON string,
+  composes `400 status code (no body)`.
+- `Context limit exceeded`,
+  unquoted,
+  composes `400 Context limit exceeded`.
+- `{"error":{"message":"Context limit exceeded"}}` composes,
+  as the whole text,
+  `400: {"message":"Context limit exceeded"}`.
+
+So the reading is a JSON object whose `error` value is a string,
+not a body that is itself a JSON string.
 
 Pi 1.7.0's overflow list reads none of its words
 (`@earendil-works/pi-ai` dist/utils/overflow.js),
@@ -142,6 +166,139 @@ The page read on 2026-11-30 is [its API overview](https://dev.synthetic.new/docs
 The suite replays it from `src/server-error-fixture.ts` as `SERVER_ERROR_500_QUOTED`,
 and the command-line verifier from its own copy,
 which is the same 61 characters.
+
+## A member's completion failure, quoted form
+
+Five rounds ended on this text on 2026-11-30,
+each with the field `modelError` in `summary.json`
+and the same 46 characters on the assistant record that failed:
+
+- `pi-runs/agent-harness-shared-advisor-keeps-no-typed-framing-margin-and-a-refusal-for-size-shortens-the-evidence-and-asks-again-1/summary.json`,
+  2026-11-30T12:11:22-05:00,
+  316 turns;
+the failing record holds thinking alone.
+- `pi-runs/search-shadow-link-keeps-the-bytes-of-its-directory-argument-1/summary.json`,
+  2026-11-30T13:34:10-05:00,
+  67 turns;
+thinking alone.
+- `pi-runs/mpm-shadow-cli-the-readme-says-what-0-2-7-alpha-30-does-with-a-shadow-a-shadow-started-and-with-prune-toolchain-1/summary.json`,
+  2026-11-30T19:02:50-05:00,
+  240 turns;
+a tool call with its arguments.
+- `pi-runs/git-policy-cli-the-packages-typescript-unit-tests-and-oxlint-are-clean-on-main-again-1/summary.json`,
+  2026-11-30T19:05:48-05:00,
+  270 turns;
+a tool call beginning.
+- `pi-runs/pi-shared-subagent-driver-the-rebuild-unit-task-finds-the-main-checkout-whatever-folder-it-is-started-in-1/summary.json`,
+  2026-11-30T20:00:47-05:00,
+  139 turns;
+thinking alone.
+
+```text
+"Completion request failed. Please try again."
+```
+
+Every one came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
+and no other error text appears in those sessions.
+The two quotation marks are the `openai` SDK's:
+a `data.error` whose value is a bare JSON string is thrown as `APIError` with no status
+(`openai` 7.59.0 `core/streaming.mjs:123`),
+and `APIError.makeMessage` prints `${status} ${JSON.stringify(error)}`,
+so a string body keeps its quotes while an object body's `message` prints bare
+(`openai` 7.59.0 `core/error.mjs:16`).
+Pi's `normalizeProviderError` finds no plain object to unwrap and keeps the SDK's message
+(`@earendil-works/pi-ai` dist/utils/error-body.js),
+so the pool reads a sentence with no status in it.
+None of `RETRYABLE_PROVIDER_ERROR_PATTERN`'s phrases is in that sentence
+(`@earendil-works/pi-ai` dist/utils/retry.js),
+which is why Pi ended those five rounds instead of repeating them.
+
+Driven through the installed Completions adapter over an in-memory body,
+both a named SSE frame `event: error` carrying that string and a plain `data:` frame whose `error`
+member is that string report the text byte for byte,
+while an `error` object with a `message` reports the same sentence without the marks.
+The suite therefore builds its body from the recorded text with the marks removed,
+in `src/completion-failure-fixture.ts` as `COMPLETION_FAILURE_TEXT`.
+What the sentence means beyond "this request failed" is not documented by the provider,
+and the adapter reports no status for it.
+
+The suite's four arms of exposed output are its own construction,
+not captures:
+the two rounds recorded a tool call and thinking,
+and no round on this machine recorded a member failing after prose or before any output at all.
+So `SHOWN_TEXT_DELTA`,
+`THINKING_DELTA` and the two tool-call frames in
+`src/completion-failure-fixture.ts` say in that file that they are stand-ins,
+and each bounds one branch of the rule:
+what the member had already written decides whether the request moves on,
+or whether the turn is left to Pi's own retry.
+
+## Synthetic's spent-balance answer, quoted form
+
+Two runs ended on this text on 2026-12-01,
+each with the field `modelError` in `summary.json`
+and the same 113 characters on the single failed assistant record of its Pi session file,
+whose `provider` and `model` fields name `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`:
+
+- `pi-runs/mpm-shadow-cli-two-more-source-files-come-under-the-linters-line-bound-each-split-by-what-its-parts-do-1/summary.json`,
+  its `summary.json` last written 2026-12-01T05:14:58-05:00,
+  238 turns;
+  `retries` 0,
+  `rateLimitErrors` 0,
+  `modelErrorAttempts` 1.
+- `pi-runs/git-policy-cli-a-rented-machines-preparation-builds-openssh-and-the-machine-still-answers-ssh-after-it-1/summary.json`,
+  its `summary.json` last written 2026-12-01T05:45:11-05:00,
+  358 turns;
+  the same three counts,
+  and a rented machine stood while the round ran.
+
+```text
+402 "Insufficient quota and token balance: consider upgrading your subscription on https://synthetic.new/billing"
+```
+
+Both failed records have an empty `content` array and zero input and output tokens,
+so the member had produced nothing when it answered,
+and neither run has any other error text.
+The pool's own log in each run's worktree holds no move for either answer.
+Those are the `[rate-limit-fallback]` lines of `node_modules/.monochromatic/2026-12-01/`:
+no member was named as handed on,
+no hold was recorded,
+and the answer went up as it arrived.
+
+The quoted shape is the `openai` SDK's `APIError.makeMessage`,
+printing a body whose `error` field is a JSON string,
+the shape the recorded size refusal and the recorded 500 carry as well
+(`openai` 7.59.0 `core/error.mjs`,
+`makeMessage`,
+and `APIError.generate` has no branch for 402,
+so it is the plain `APIError`).
+The body itself was not recorded,
+so this round measured which one composes the recorded text.
+On 2026-12-01 this round drove the Completions adapter of the installed `@earendil-works/pi-ai` 1.7.0,
+over a stubbed transport,
+and sent five candidate bodies at status 402,
+reading each terminal `errorMessage` back.
+
+- An object whose `error` is the sentence as a JSON string,
+  119 characters,
+  composed the recorded 113 characters byte for byte.
+- An object-form `error` composed a `402:` line holding that object's `message` and `type`,
+  without the sentence's quotation marks.
+- A bare JSON string composed `402 status code (no body)`.
+- The sentence alone and unquoted composed `402` and the sentence.
+- One character added to the sentence composed 114 characters,
+  a control that the equality above is a measurement and not an accident of the loop.
+
+So the body is a JSON object whose `error` value is a string,
+the same shape the recorded size refusal was measured to come from.
+The suite replays it from `src/spent-quota-fixture.ts` as `SPENT_QUOTA` and `SPENT_QUOTA_BODY_ERROR`,
+and the command-line verifier from its own copy,
+which is the same 113 characters.
+
+Neither run's record says why the plan's balance was spent,
+and Synthetic's documentation read on 2026-11-30 publishes no such status table
+([its API overview](https://dev.synthetic.new/docs/api/overview));
+what the sentence says is that no request can be served until the balance is paid.
 
 ## Transport failures the installed adapters report
 
@@ -337,6 +494,24 @@ Each is here so a reader never mistakes it for evidence.
   as `README.md` states under "Changing limits".
   Boundary:
   the header path the plugin keeps for an adapter that starts exposing failed responses.
+- `400 The request named 402 in a field`,
+  from `STATUS_MENTIONED_NOT_STATED` in `src/spent-quota-fixture.ts`,
+  which `src/member-spent-quota.unit.test.ts` replays:
+  a refusal that mentions the spent status inside its body.
+  Boundary:
+  the status is read from the answer's leading token or from the response the adapter exposed,
+  so a 400 whose body happens to name 402 ends the request at that member.
+- `Provider returned an error` (`src/member-spent-quota.unit.test.ts`,
+  the exposed-status case):
+  a failure whose text names no status.
+  Boundary:
+  the status the response hook exposed decides,
+  and without one the text does.
+- The `Retry-After` hold of `src/member-spent-quota.unit.test.ts` (`NAMED_HOLD_SECONDS`)
+  drives a hand-made `onResponse` call on a 402.
+  The recorded answer carries no timing,
+  so the boundary is the header path a refusal with a named time takes,
+  the same path `src/transient-refusal.unit.test.ts` pins for a 503.
 - `401 Unauthorized: contact support with request 429`,
   `Request timed out`,
   `400 The request was malformed`,

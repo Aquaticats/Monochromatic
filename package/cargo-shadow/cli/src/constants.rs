@@ -4,6 +4,7 @@
 //! the file that marks a catalog repository,
 //! the directories
 //! it never enters,
+//! the text every warning begins with,
 //! and the exit codes it uses when it cannot run cargo.
 //! Why:
 //! One place names each value,
@@ -69,6 +70,26 @@ pub const INSTALL_FAILED_EXIT_CODE: i32 = 1;
 /// where the notice handshake leaves its marker files.
 pub const RUNTIME_DIR_VARIABLE: &str = "XDG_RUNTIME_DIR";
 
+/// What:
+/// `pub const PATH_VARIABLE: &str = "PATH";` is the name of the environment variable that holds the list
+/// of folders a program is looked for in.
+/// `&str` is a borrowed text slice (sibling:
+/// `String`,
+/// the owned growable one);
+/// a constant lives for the whole program,
+/// so the borrowed form is enough.
+/// Why:
+/// The name is typed here once and every read of the list names this constant,
+/// so no second spelling of the variable can drift from the one the shadow reads.
+/// The guard `src/path_read_as_text_guard_tests.rs` fails on a text read of the variable anywhere in the crate's
+/// shipped code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const PATH_VARIABLE = 'PATH';
+/// ```
+pub const PATH_VARIABLE: &str = "PATH";
+
 /// The start of the name of a notice marker;
 /// the process id of the instance the marker is for follows it.
 pub const NOTICE_MARKER_PREFIX: &str = "cargo-shadow-notice-";
@@ -76,3 +97,24 @@ pub const NOTICE_MARKER_PREFIX: &str = "cargo-shadow-notice-";
 /// A child killed by signal `n` exits as `128 + n` in a shell,
 /// and the shadow reports it the same way.
 pub const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
+
+/// What:
+/// `pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";` is the text this program writes in front of every warning
+/// it prints:
+/// the program's own name,
+/// the word that marks the line as a warning,
+/// and the space between that word and the sentence.
+/// `&str` is a borrowed string slice;
+/// its sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
+/// Why:
+/// Every place in this crate that prints a warning writes this constant in front of its own sentence,
+/// so the words a person reads and the words a control looks for are one text that cannot drift apart.
+/// `src/one_warning_lead_tests.rs` reads this definition and fails when any other line of the crate spells the words again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WARNING_LEAD = 'cargo-shadow: warning: ';
+/// ```
+pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";

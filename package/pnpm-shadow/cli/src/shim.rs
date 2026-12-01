@@ -20,7 +20,7 @@
 //! // shim.ts
 //! export function runShim(args: string[]): number {
 //!   warnAboutWorkspace();
-//!   const real = findInPath('pnpm', process.env.PATH ?? '', ownPath);
+//!   const real = findInPath('pnpm', process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH), ownPath);
 //!   const result = spawnSync(real, args, { stdio: 'inherit' });
 //!   return result.status ?? 128 + signalNumber(result.signal);
 //! }
@@ -102,8 +102,15 @@ use crate::notice_marker::{
     leave_marker_in,
     runtime_dir,
 };
-/// Imports the PATH lookup.
-use crate::real_binary::find_in_path;
+/// Imports the list of entries the lookup passed over.
+use crate::lookup_skip::PassedOver;
+/// Imports the words printed for each of those entries.
+use crate::passed_over_line::passed_over_line;
+/// Imports the PATH lookup and the answer it gives.
+use crate::real_binary::{
+    Lookup,
+    find_in_path,
+};
 /// Imports the line a refused start prints and the error it hands a caller.
 use crate::refused_start::{
     describe_refused_start,
@@ -334,16 +341,119 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         warn_about_workspace(&current, &mut std::io::stderr());
     }
 
-    let path_variable: String = env::var("PATH").unwrap_or_default();
-    let mut skip_list: Vec<PathBuf> = vec![own_real_path()];
-    skip_list.extend(skipped.iter().cloned());
-    let program: PathBuf = match find_in_path(SHADOWED_NAME, &path_variable, &skip_list) {
-        Some(found) => found,
-        None => {
+    // What:     `env::var_os("PATH")` reads the PATH variable as operating-system text (an `OsString`, whose
+    // borrowed sibling is `OsStr` and whose text-only cousin is `String`) and answers `Option`: `Some(value)` when
+    // the variable is there, whatever its bytes, and `None` when it is not there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8 and answers the same error a missing variable gives,
+    // so it cannot tell the two apart and reads a list that is not text as an empty list (issue 6751).
+    // Gotcha:   `Some("")` and `None` are different states: an empty value is one empty entry, while `None` is no list
+    // at all, and the block below says which one it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
+    // ```
+    let path_variable: Option<OsString> = env::var_os("PATH");
+    // What:     `own_real_path()` is this shadow's own resolved program, and `skipped` holds the paths an earlier
+    // start in the same chain already picked (`guard.rs`); the lookup passes over both and names only the second.
+    // Why:      The shadow's own link on `PATH` is what started it and must stay, while a program that leads back to
+    // the shadow under another name is an entry the person can remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const own = ownRealPath();
+    // const skipList = [...skipped];
+    // ```
+    let own: PathBuf = own_real_path();
+    // What:     `let mut found: Option<PathBuf> = None;` starts the answer as the absent case (`None`, the sibling of
+    // `Some`); the `if let Some(value) = &path_variable` block below replaces it when the variable is there, and
+    // `value.as_os_str()` lends the owned value in the borrowed form the lookup reads.
+    // Why:      With no PATH there is no list of folders to search, and the shadow keeps no default path of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let found: string | undefined = undefined;
+    // if (pathVariable !== undefined) found = findInPath('pnpm', pathVariable, skipList);
+    // ```
+    let mut found: Option<PathBuf> = None;
+    // What:     `Vec::new()` starts an empty list of the entries the lookup passed over, and the block below replaces
+    // it with the list the lookup answered.
+    // Why:      With no `PATH` at all the lookup never runs, so the list stays empty and the line about the missing
+    // variable stands alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let passedOver: PassedOver[] = [];
+    // ```
+    let mut passed_over: Vec<PassedOver> = Vec::new();
+    if let Some(value) = &path_variable {
+        // What:     `find_in_path(...)` answers a `Lookup`: the program it found, or nothing, and every entry it
+        // passed over with the reason for each.
+        // Why:      Both halves of that answer are needed below: one decides whether the shadow runs pnpm at all, and
+        // the other is what the person reads when it does not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lookup: Lookup = findInPath(SHADOWED_NAME, value, skipList);
+        // ```
+        let lookup: Lookup = find_in_path(SHADOWED_NAME, value, &own, &skipped);
+        found = lookup.found;
+        passed_over = lookup.passed_over;
+    }
+    // What:     `if found.is_none()` runs for a lookup that answered the absent case; the `if path_variable.is_none()`
+    // inside chooses between the two states that produce it.
+    // Why:      A person whose search found nothing has to be told which state they are in: no `PATH` at all, or a
+    // `PATH` that was read and holds no real pnpm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === undefined) {
+    //   if (pathVariable === undefined) console.error('PATH is not set ...');
+    //   else console.error('no real pnpm found on PATH');
+    //   return 127;
+    // }
+    // ```
+    if found.is_none() {
+        if path_variable.is_none() {
+            eprintln!(
+                "pnpm-shadow: PATH is not set, so there is no list of folders to look for the real `{SHADOWED_NAME}` on. The shadow keeps no default path of its own; set PATH and run the command again."
+            );
+        } else {
             eprintln!("pnpm-shadow: no real {SHADOWED_NAME} found on PATH");
-            return NOT_FOUND_EXIT_CODE;
+            // What:     `passed_over_line(&passed_over, SHADOWED_NAME)` is the whole block about the entries the
+            // lookup passed over: one opening line and one line per entry, each naming the path and what to do about
+            // it, or an empty text when nothing was passed over.
+            // Why:      The line above alone left the person with nothing to remove or repair, because a dangling
+            // link, a folder and a file with no execute bit all produced it (issue 6754).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const block: string = passedOverLine(passedOver, SHADOWED_NAME);
+            // ```
+            let block: String = passed_over_line(&passed_over, SHADOWED_NAME);
+            if !block.is_empty() {
+                // What:     `eprint!` writes the block to standard error without adding anything of its own; the block
+                // already ends each of its lines with a newline.
+                // Why:      Standard output stays pnpm's own, and the block follows the line it belongs to.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // process.stderr.write(block);
+                // ```
+                eprint!("{block}");
+            }
         }
-    };
+        return NOT_FOUND_EXIT_CODE;
+    }
+    // What:     `.unwrap_or_default()` takes the path out of `Some`, and substitutes an empty path only in the absent
+    // case, which the block above already returned from.
+    // Why:      `program` holds the file this run hands over to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program: string = found;
+    // ```
+    let program: PathBuf = found.unwrap_or_default();
     let request: TopLevelRequest = top_level_request(&arguments);
 
     // The candidate's resolved path joins the skip list for the next instance: if the candidate is a launcher or another

@@ -2,8 +2,12 @@
 
 Status:
 **unapproved and non-final**.
-Written by the round that answered Medium 3 of the second-pass read of `0.1.5-alpha.28`;
+Written by the round that answered Medium 3 of the second-pass read of `0.1.5-alpha.28`,
+and brought up to the code by the round that answered the High 1 and the High 3 and the High 4 of the
+second-pass read of `0.1.5-alpha.29`;
 the owner declares completion.
+That round's record is
+[every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
 
 ## The question
 
@@ -39,8 +43,7 @@ so the two clocks tell each other apart by how far they moved between two reads.
 
 The rule is a pure function of two passes' readings (`judge`):
 
-1. no record,
-   or a record of another kind:
+1. no record at the name at all:
    a first pass trusts the wall clock,
    keeps no step,
    and says nothing;
@@ -56,14 +59,24 @@ The rule is a pure function of two passes' readings (`judge`):
    every age is weighed against the wall clock less the step,
    and one line says by how much;
 4. the wall clock moved back by more than the tolerance:
-   the clock was put back,
-   and the step is forgotten,
-   because the ages its files carry are the clock's own again;
+   the move back is subtracted from the step,
+   so the step a clock put right loses all of is gone and every age is weighed against the clock again,
+   and the step a clock put back part of the way loses only part of stays counted,
+   because those files are still written on a clock that is behind;
 5. otherwise the clocks agree,
    and the step the last pass found stays counted,
    because the files a step made look old stay old until somebody puts the clock back;
 6. a boot clock that could not be read keeps the step,
    and says which file it could not read.
+
+A record that is there and cannot be read is not rule 1:
+it may hold a step,
+so the pass weighs no age at all,
+no mechanism of it removes or retires anything,
+one line names the file and what to do about it,
+and the record is left as it was rather than written over with no step (`judge_this_pass`).
+That is the rule the mount record already answers a file it cannot read with:
+keep everything that file would have qualified.
 
 The tolerance is 60 s (`CLOCK_STEP_TOLERANCE_SECONDS` in `src/lean_policy.rs`).
 It was measured on this machine at 0.02 s of drift between the two clocks in 100 s,
@@ -75,9 +88,12 @@ the age rule and the older-compiler sweep,
 the size caps,
 the Podman grace,
 the run records,
-and the idle trees.
+the idle trees,
+and the dated nightlies' seven-day grace.
 So one step of the wall clock cannot reach one mechanism and miss another,
 and `lean run` and `lean records` both print the one line when there is one.
+No lean source but `src/lean_clock.rs` and `src/lean_identity.rs` may name the wall clock's reader,
+and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails when one does.
 
 ## What this closes, and what it does not
 
@@ -86,14 +102,32 @@ and `lean run` and `lean records` both print the one line when there is one.
   which is the state,
   and the passes after it while the clock stays where the step left it.
 - Closed:
-  a clock put back,
+  a clock set forward and then put back part of the way,
+  where the step that is left stays counted (High 3 of the second-pass read of `0.1.5-alpha.29`).
+- Closed:
+  a record of the two clocks that is there and cannot be read or parsed,
+  which now keeps everything the pass would have judged by age instead of being read as a first pass
+  (High 4 of the same read).
+- Closed:
+  a clock put back by the whole step,
   which forgets the step rather than keeping every age too young forever.
 - Not closed:
   a clock set forward with the machine booted in between.
   The boot clock starts again at zero,
   so the two clocks cannot be compared,
   and the pass believes the clock the machine booted with.
-  Nothing a process without privilege reads says which of the two is right.
+  Nothing this pass reads sets the two clocks against each other.
+  What a process without privilege can read is narrower than that sentence once claimed:
+  the kernel's own flag for whether the wall clock is synchronized to a time server,
+  which `adjtimex(2)` answers as `STA_UNSYNC` and `STA_CLOCKERR`
+  and reports as `TIME_ERROR` when either is set,
+  and whose `modes` an ordinary user may pass as 0 to read it (`man 2 adjtimex`).
+  That flag says whether the clock is synchronized now,
+  not what it read before a step,
+  and no source of this crate reads it.
+  Whether a pass that found the clock unsynchronized should keep everything,
+  and whether that closes the states above,
+  is not measured here and is not this page's answer.
 - Not closed:
   a machine with no state directory,
   where the record cannot be kept and every pass trusts the wall clock.
@@ -101,9 +135,36 @@ and `lean run` and `lean records` both print the one line when there is one.
 - Not closed:
   a machine whose `/proc/uptime` cannot be read,
   where a step the last pass found is kept and no new step is found.
+- Not closed but now loud rather than silent:
+  a record that stays unreadable.
+  Every pass keeps every age unweighed until a person removes that record,
+  and the line says so on every pass.
+  No later pass reads a record cut short,
+  so the line's remedy is to check the machine's date and then remove the file:
+  the pass after that finds no record,
+  which is the first-pass state,
+  and trusts the clock the machine reports.
 - Not the clock's:
   an access time in the future,
   which is a state of the mount rule and not of this file.
+
+Three of the states above are stated limits of the bar for turning the cleanup service on:
+ a first pass,
+ the first pass after a reboot,
+ and a machine with no state directory to keep the record in.
+In each of them the pass holds no earlier reading to compare with,
+and the owner accepted them on 2026-12-01,
+with the mount-point state and in the same way:
+ a clock set forward by days before the tool's first pass,
+ before a boot,
+ or on a machine with no state folder can make a pass delete what only the step made old,
+ and no line says so.
+An unreadable record is not among them;
+ it still withholds a pass.
+The decision is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "One answer of 2026-12-01T09:11:48-05:00",
+recorded at 2026-12-01T09:12:32-05:00.
 
 ## What an account without the state loses
 

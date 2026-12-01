@@ -692,6 +692,30 @@ The links point at `src/the-call-a-stand-in-passes-on.ts`,
 a shell written into that folder on every start,
 and that shell asks the copy of the guard described below in "The guard a run executes is its own",
 which is `src/system-manager-guard-of-a-run.ts`.
+Which link named an entry,
+and which words the call gave it,
+are read in one place,
+`src/the-call-a-stand-in-was-given.ts`,
+by both entries,
+because a guard folder reaches an entry in two shapes:
+a link that starts the entry itself,
+where `argv[1]` is the link and the call's words follow it,
+and the shell of a run armed today,
+which names the link as the entry's first word after its own path.
+An offset fixed for one shape drops a call's first word in the other,
+which is what the twelve minutes after `9741f787ee` measured:
+the rounds armed before that commit held links that started the entry themselves,
+and `systemd-run --user --scope -- true` reached their guard as `systemd-run --scope -- true`
+and was refused for a `--user` it had been given
+(`doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md`).
+The words are never read by counting them,
+because a call's own first word can be a name the folder holds:
+`systemctl reboot` is a verb,
+not a link.
+An entry that a link starts rather than the shell has nothing to run what it answers,
+so it says on its standard error that the call it read was not run,
+naming the call and the shell a run's guard folder writes beside its links,
+and ends with a status that is neither zero nor a refusal's.
 Either entry reads its words the way the tool's own parser reads them
 (`src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 from the option table in `src/options-the-system-manager-tools-accept.data.ts`,
@@ -889,6 +913,7 @@ The copy is
   `src/system-manager-guard-of-a-run.ts`,
   and every file it imports
   (`src/the-call-a-stand-in-runs.ts`,
+  `src/the-call-a-stand-in-was-given.ts`,
   `src/refusal-of-a-call-to-the-system-manager.ts`,
   `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
   `src/options-the-system-manager-tools-accept.data.ts`,
@@ -935,14 +960,19 @@ so the resumed run executes what `main` holds then and the earlier run keeps wha
 #### The files kept for runs armed before this copy, and how a later change may delete them
 
 The runs armed before 2026-11-30 hold links to `src/system-manager-guard-stand-in.ts` in the main checkout,
-so that file and every file it imports stay exactly as they are on `main`:
+so that file is kept for them,
+and its answers are pinned by `src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts`.
+The files it imports are the ones a run armed today executes as well,
+so they are not a second copy of anything:
 `src/the-call-a-stand-in-runs.ts`,
+`src/the-call-a-stand-in-was-given.ts`,
 `src/refusal-of-a-call-to-the-system-manager.ts`,
 `src/reading-the-words-of-a-call-to-the-system-manager.ts`,
 `src/options-the-system-manager-tools-accept.data.ts`,
 `src/names-of-the-stand-ins.ts` and `src/error-code-of.ts`.
-Nothing new calls them:
-they are kept only for those runs.
+They read the link and the call's words through one function,
+so no shape of a link can lose a word to either entry,
+and a change to any of them moves both entries together.
 
 `src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` is the control that keeps them honest.
 It starts the entry the way an old link starts it,
@@ -967,7 +997,8 @@ done | sort | uniq -c
 The answer names `system-manager-guard-stand-in.ts` for every run armed before this change and
 `passes-the-call-on-unchanged.sh` for every run armed after it,
 and once no line names the former,
-`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and the seven files it pins may go in one commit.
+`src/the-old-stand-in-entry-answers-as-main-does.unit.test.ts` and that one file may go in one commit,
+which leaves the files it imports in place because a run armed today executes them too.
 
 #### What it costs
 
@@ -2717,6 +2748,10 @@ before it makes anything
   so a reader takes whole lines only,
   and it is never written to the feed,
   which keeps the quiet a reader of the feed sees truthful.
+  The driver says each of those lines on its own standard error as well,
+  with the run's folder name in front of it,
+  so the run's unit journal names a stuck run without anyone opening the folder
+  (the section "What names a run with no watch running").
 - `pi-plugins-refresh.txt`:
   every line the refresh of the built Pi plugins owed a reader,
   from both checks a start makes
@@ -4018,6 +4053,10 @@ Nothing here ends,
 signals or steers a run.
 The feed is not written to either,
 so a run waiting in one call keeps the quiet a reader sees in it.
+The driver's own standard error is where each line also goes,
+so the run's unit journal holds it,
+and a session that reads a journal meets a stuck run there,
+without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
 which costs this machine's runs folder 2,882 ms a reading
 (3,128 finished runs and 191,119 finished calls, read with `evidenceFromRunsFolder` on 2026-11-30),
@@ -4033,7 +4072,50 @@ on the standard error of `start-pi-run-in-a-worktree` before its first refusal,
 which `start-pi-run-when-a-pool-has-room` and `retry-pi-run-start-until-a-pool-has-room` carry through
 and which a batch leaves in its unit's output file;
 - `check-in-on-pi-runs` prints the run's lines under the run it describes;
-- and the run folder holds them under a name that says what they are.
+- the run folder holds them under a name that says what they are;
+- and the driver writes each of them to its own standard error as it writes it to the file,
+which is the run's unit journal.
+
+The four places differ in when they answer.
+A start and `check-in-on-pi-runs` answer when someone asks them,
+and the run folder answers whenever it is read,
+so a run that hangs while no session starts anything is named by none of those three.
+The driver's own standard error is written while the run goes,
+so the unit journal holds the line from the moment the call passes the limit,
+for whoever reads the journal next:
+
+```text
+$ journalctl --user -u pi-copy-route.service
+[error] [2026-11-30T23:07:14.512Z] [sayTheCallPastTheLimit] copy-route-4: STUCK? bash open 25 min, and 99.9% of 24,728 finished calls ended within 19 min; started 4 min into the run
+```
+
+The level,
+the time and the tag are the logger's:
+`@monochromatic-dev/logger-core`,
+over the console sink alone,
+so no log file joins the run folder.
+The rest is the line the file holds,
+with the run's own folder name in front of it,
+so the same finding reads the same in both places.
+Above is the file's own example reading of 2026-11-30,
+with the prefix the logger writes,
+its time an illustration.
+A run's unit is the one its launcher started,
+from `unitNameOfGiven` in `src/running-pi-units.ts`,
+which names the run where the folder names the attempt,
+so `copy-route-4` is written to the journal of `pi-copy-route.service`.
+
+The record is an `error` one,
+which no environment setting drops,
+so a variable cannot take the line out of a journal:
+`MONOCHROMATIC_WARN` silences `warn` records,
+and this line is not one.
+It means what the level of an `error` record usually does not:
+nothing failed and nothing ended.
+It is written once per named call,
+after the file holds it,
+so a line the folder could not take is not one the journal claims,
+and it never reaches the feed.
 
 So a session that starts a run is told about a run that has not come back,
 which is the moment the owner's rule is about:
@@ -4062,6 +4144,44 @@ a run holds the limit of its last reading while every call it opens stays inside
 so a limit that shrank between two readings is noticed only at the next call past the limit held.
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
+
+### The desktop is told too, once per naming
+
+The same line also reaches this machine's desktop,
+once for each naming
+(the owner's answer of 2026-12-01 in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Four answers of the morning of 2026-12-01").
+It is sent from the driver and not from a start of a run:
+the driver holds the set of calls it has already named,
+so the one process that appends a line is also the one that can announce it once,
+while every start of every run prints the same lines again and keeps nothing by which it could leave one out.
+The notification is the kind `package/pi-plugin/agent-settled-notification` sends for a settlement:
+one `notify-send --app-name=Pi "Pi agent stuck?" "<run>: <line>"`,
+with the run named in front of the line because a desktop showing several runs has nothing else to tell them by.
+
+A delivery is started and never awaited,
+and one attempt is bounded the way the plugin bounds its own,
+so a desktop that is slow,
+refusing or absent neither ends nor delays a run.
+A delivery that did not go out leaves one line on the driver's standard error,
+which is the run's unit journal,
+and the run goes on as if it had been told;
+nothing about a run is ended,
+signalled or steered by a notification,
+and nothing about what was sent is kept anywhere.
+The call itself is announced as the folder holds it:
+a call the driver names in two starts is in the folder twice,
+and is announced twice for that reason alone.
+
+What the notification needs of the machine is the session bus,
+and a driver's unit has it:
+a unit is handed `HOME` and `PATH` of its own and inherits the rest of the user manager's environment,
+which on this machine carries `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
+(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes),
+so `notify-send` reached the session's notification server from inside such a unit and exited zero.
+A machine whose unit cannot reach that server says so in the one line on standard error,
+rather than failing the run.
 
 ### Checking in on one run
 

@@ -63,8 +63,8 @@ const OPENAI_POLICY_OPENING = 'this content was flagged for possible ';
 
  Capture: `400 "Context limit exceeded"`, 28 characters, recorded in `doc/captures.md` under
  "Synthetic's size refusal, quoted form", from four runs that ended on it on 2026-11-29. The quoted
- shape is the `openai` SDK's `APIError.makeMessage` printing a JSON-string body
- (`openai` `core/error.mjs`), not Pi's own formatting.
+ shape is the `openai` SDK's `APIError.makeMessage` printing a body whose `error` field is a JSON
+ string (`openai` `core/error.mjs`), not Pi's own formatting.
 
  `@earendil-works/pi-ai` 1.7.0 `dist/utils/overflow.js` reads `context window exceeded`,
  `context_length_exceeded`, `too many tokens` and `token limit exceeded`, and none of them matches
@@ -202,6 +202,55 @@ export function isSizeRefusal({ message, }: { readonly message: AssistantMessage
    */
   const text = foldProviderText(message.errorMessage ?? '',);
   return SIZE_REFUSAL_WORDINGS.some(function statesSize(wording,) {
+    return text.includes(wording,);
+  },);
+}
+
+/**
+ Refusal wordings in which a member says it could not complete the request at all, in the form a
+ member on this machine answered with and Pi's own retry classifier reads as no retry at all.
+
+ Capture: `"Completion request failed. Please try again."`, 46 characters, recorded in
+ `doc/captures.md` under "A member's completion failure, quoted form", from three runs that ended on
+ it on 2026-11-30. Every one came from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`, and no
+ other error text appears in those sessions.
+
+ The two quotation marks are the `openai` SDK's: a body whose `error` is a bare JSON string is
+ stringified by `APIError.makeMessage`, and the failed response carried no status for it to print in
+ front (`openai` 7.59.0 `core/error.mjs`; the frame is thrown by `core/streaming.mjs`). Pi keeps that
+ message and reads no status in it, so a member that answers this way is one Pi cannot decide about:
+ none of `RETRYABLE_PROVIDER_ERROR_PATTERN`'s phrases is in it (`@earendil-works/pi-ai`
+ dist/utils/retry.js), which is why Pi ended those three rounds instead of repeating them.
+
+ A wording in neither this list nor the readings above is not one of these: the request ends at the
+ member that answered it, and `doc/captures.md` says how a new wording is added once a capture exists.
+ */
+const COMPLETION_FAILURE_WORDINGS = ['completion request failed. please try again.',] as const;
+
+/**
+ Whether a member answered that it could not complete the request, without saying why.
+
+ Read after every refusal above, so a status the member stated outranks the sentence: a 500 whose body
+ quotes it is a server error, a 429 is a rate limit, and a refusal for size is still a refusal for
+ size. Folded, so a member that capitalizes it differently still reads.
+
+ @param message - terminal assistant result, which never represents a successful reply here
+
+ @returns whether the pool may hand the request to the next member
+
+ @example
+ ```ts
+ isCompletionFailure({ stopReason: 'error', errorMessage: '"Completion request failed. Please try again."' }); // true
+ ```
+ */
+export function isCompletionFailure({ message, }: { readonly message: FailureEvidence; },): boolean {
+  if (message.stopReason !== 'error')
+    return false;
+  /**
+   Case-folded refusal text, so a member that capitalizes it differently still reads.
+   */
+  const text = foldProviderText(message.errorMessage ?? '',);
+  return COMPLETION_FAILURE_WORDINGS.some(function statesCompletionFailure(wording,) {
     return text.includes(wording,);
   },);
 }

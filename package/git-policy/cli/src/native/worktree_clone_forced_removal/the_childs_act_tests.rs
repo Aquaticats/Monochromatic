@@ -1,24 +1,32 @@
 //! What:
 //!  The controls of the one line a command prints when its removal went on in a child:
+//!  the reason the weighing found,
 //!  what the child is,
 //!  what this command had already changed,
+//!  what a person can do about the holder,
 //!  and the status it ends with.
 //! Why:
 //!  A person reads this line instead of a removal's report,
 //!  and a line that said the command changed nothing was false of a slot whose clone was already
 //!  unmounted and whose plan already stood
 //!  (the alpha.58 read's Finding 10).
+//!  A line that gave one reason for both of the act's reasons sent a person to look for an ancestor
+//!  that was not there (the gate read of 2026-12-01,
+//!  item 1).
 //!  The line is built from values alone,
 //!  so no child,
 //!  no removal and no plan is started here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const said = theLineNamingAChild(request, child, receipt);
+//! const said = theLineNamingAChild(request, reasons, child, receipt);
 //! expect(said).toContain('had already unmounted the clone');
 //! ```
 
+use super::TheReasonTheChildIsAsked;
+use super::make_the_childs_answer;
 use super::the_line_naming_a_child;
+use super::the_reasons_the_weighing_gave;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -33,8 +41,28 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 ///  A control that wrote the number out itself would agree with whatever the line says,
 ///  so the number it expects is the one the command path reads.
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
+use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    THE_OUTSIDE_DIRECTORY,
+    TheChildsRequest,
+    TheHandedRequest,
+    ThePlanToReread as TheChildsPlan,
+};
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedProcess;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 /// What:
 ///  The one place the removal's command path turns a stop into the lines a person reads,
 ///  and the status the command ends in,
@@ -205,7 +233,8 @@ fn the_child() -> TheDetachedChild {
 fn the_line_says_what_this_command_already_did_and_where_the_act_goes_on() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the words the line ends the sentence with,
     //       which name the status the command path answers with.
     // Why:  a line naming another status sends a script's reader to another conclusion than the command's.
@@ -263,7 +292,8 @@ fn the_line_names_the_status_the_command_path_ends_with() {
         "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/forced-acts/7.forced-act-receipt",
     );
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     // What: the stop the act's own line travels in, copied so the assertion below can read the line too.
     // Why:  the answer takes the stop's line by value, and the control needs it for its own sentence.
     //
@@ -299,7 +329,437 @@ fn the_line_names_the_status_the_command_path_ends_with() {
 fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
     let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
     let act: TheActTheArmMakes<'_> = the_act();
-    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    let reasons: TheReasonTheChildIsAsked = TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd;
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(said.contains(SLOT), "the line names the slot: {said}");
     assert!(said.contains(DATASET), "the line names the clone: {said}");
+}
+
+/// What:
+///  One holder the act weighed,
+///  a process of the command's own unit or control group or one the command may not end,
+///  as that weighing states it.
+/// Why:
+///  The line's reason comes from the weighing and from nothing else,
+///  so a control states the weighing rather than the sentence it expects.
+///  The process number and the start time are this control's own made-up values:
+///  nothing is started and nothing is signalled here,
+///  because the line is a value and no act is made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = aWeighedHolder({ protected: false, spared: 'requester-unit', group: 'run-1.scope' });
+/// ```
+fn a_weighed_holder(
+    protected: bool,
+    spared: Option<SparedBy>,
+    group: &str,
+) -> AHolderTheActWeighed {
+    return AHolderTheActWeighed {
+        at: String::from("namespace mnt:[4026532001] holds it at /srv/holder"),
+        namespace: String::from("mnt:[4026532001]"),
+        mounts: Vec::new(),
+        proved: AHolderProvedEndable {
+            kind: HolderKind::SessionTask,
+            pid: 4242,
+            started: 1,
+        },
+        command: String::from("sleep"),
+        session: 4242,
+        how: HowItHolds::WorkingDirectory,
+        protected,
+        spared,
+        spared_by_group: String::from(group),
+    };
+}
+
+/// What:
+///  A removal whose only reason to hand the act on is a holder of the command's own
+///  unit or control group says that reason,
+///  and does not say the one about the command's own session leader and its ancestors.
+/// Why:
+///  The act hands the removal to a child in two cases,
+///  and on this workstation the common one is the second:
+///  every command of one Bash tool shares one control group,
+///  so a holder in it is spared as the requester's own group and the act detaches.
+///  The line said the first reason for that holder until this control
+///  (the gate read of 2026-12-01,
+///  item 1),
+///  which sends a person to look for an ancestor that is not there.
+#[test]
+fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(
+        false,
+        Some(SparedBy::RequesterUnit),
+        "run-1.scope",
+    )];
+    // What: the reason the act's own decision reads from that weighing, which is what the line takes.
+    // Why:  the act hands the removal on where this answers a reason, so a control that read the line
+    //  without it would prove nothing about the line the command prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reasons = theReasonsTheWeighingGave(weighed);
+    // const said = theLineNamingAChild(act, reasons, child, receipt);
+    // ```
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("a holder of the command's own group is a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    assert!(
+        said.contains("unit or control group"),
+        "the line names the unit or control group the holder is in: {said}"
+    );
+    assert!(
+        said.contains("run-1.scope"),
+        "the line names the group this command itself runs in: {said}"
+    );
+    assert!(
+        !said.contains("may not end from where it stands"),
+        "the line does not give the reason of a process this command may not end, which is not \
+         the reason here: {said}"
+    );
+    // What: the one act a person can take about that holder, which the line owes for this reason.
+    // Why:  the child ends the holder whatever the person does, so the sentence names the two things
+    //  that keep the next one, and a line that named neither leaves them with nothing to do.
+    assert!(
+        said.contains("end that job yourself before the removal runs again"),
+        "the line says the person can end that job first: {said}"
+    );
+    assert!(
+        said.contains("`systemd-run --user --scope`"),
+        "the line names the command that gives the removal a unit of its own: {said}"
+    );
+}
+
+/// What:
+///  A removal whose only reason to hand the act on is a process the command may not end says that reason,
+///  and says nothing about a unit or control group,
+///  because no holder stands in the command's own.
+/// Why:
+///  This is the reason the line already gave,
+///  and a mend that named the group for every holder would put a group in a line that has no such holder,
+///  which is the same defect in the other direction.
+#[test]
+fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(true, None, "")];
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("a process this command may not end is a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    assert!(
+        said.contains("may not end from where it stands"),
+        "the line names the process this command may not end: {said}"
+    );
+    assert!(
+        said.contains("the leader of its own session, or a program it was started from"),
+        "the line says which two processes those are, in words a person knows: {said}"
+    );
+    assert!(
+        !said.contains("unit or control group"),
+        "the line names no group, because no holder of it made the act hand on: {said}"
+    );
+    // What: what a person can do about a process the child ends whatever they do.
+    // Why:  the honest answer for this reason is that nothing keeps it, and a line that offered a
+    //  remedy here would promise something the child does not do.
+    assert!(
+        said.contains("Nothing keeps such a process"),
+        "the line says nothing keeps that process: {said}"
+    );
+}
+
+/// What:
+///  A removal with a holder of each kind says both reasons,
+///  each with its own words and its own group.
+/// Why:
+///  The two are different next acts for a person,
+///  so a line that named one left the other holder unnamed,
+///  and the group is the one fact of the second that a person acts on.
+#[test]
+fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![
+        a_weighed_holder(true, None, ""),
+        a_weighed_holder(false, Some(SparedBy::RequesterUnit), "run-1.scope"),
+    ];
+    let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
+        .expect("two holders that ask for a child are a reason the act hands the removal on for");
+    let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
+    // What: the first reason's own words, in the two parts a person acts on: what the process is and why
+    //       the command may not end it.
+    // Why:  one part without the other names a process without saying why it stops the command, and a
+    //  control that matched the whole sentence would break on every rewording of it.
+    for expected in [
+        "a process that holds the clone is one this command may not end from where it stands",
+        "this command itself, the leader of its own session, or a program it was started from",
+        "another process that holds the clone runs in this command's own unit or control group",
+        "run-1.scope",
+        "Nothing keeps such a process",
+        "end that job yourself before the removal runs again",
+    ] {
+        assert!(
+            said.contains(expected),
+            "the line says {expected:?}: {said}"
+        );
+    }
+}
+
+/// What:
+///  A weighing that spared no holder this way answers no reason,
+///  and the act hands nothing on for it.
+/// Why:
+///  A holder the machine's first process or a group above the command's own unit spared
+///  refuses the removal in both reads,
+///  so no child is asked for and the line is never made;
+///  a reason invented here would be a sentence about a removal that cannot happen.
+#[test]
+fn a_weighing_that_gives_neither_reason_answers_none() {
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(false, None, "")];
+    assert_eq!(
+        the_reasons_the_weighing_gave(weighed.as_slice()),
+        None,
+        "a holder outside the two reasons asks for no child"
+    );
+}
+
+/// The one line the report of a rest a control states holds,
+/// which no ending line of an act says.
+const A_DESTROYED_LINE: &str = "  destroyed snapshot tank/wt/fix-flaky-test@a-controls-own";
+/// The other line that report holds,
+/// which names the bookmark the destruction took with it.
+const A_BOOKMARKS_LINE: &str =
+    "  1 bookmark(s) went with the clone's head and cannot be restored: a-controls-own";
+
+/// A rest of a removal a control states,
+/// which finished and left the two lines of a report behind.
+struct ARestThatFinishedAndSaysWhatItDestroyed;
+
+impl TheRestOfTheRemoval for ARestThatFinishedAndSaysWhatItDestroyed {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Done;
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE),
+        ];
+    }
+}
+
+/// The rest the controls of this file hand the child,
+/// which finished and answered a report.
+static A_REST_THAT_SAYS_WHAT_IT_DESTROYED: ARestThatFinishedAndSaysWhatItDestroyed =
+    ARestThatFinishedAndSaysWhatItDestroyed;
+
+/// The sentence the rest that stopped stopped with.
+const A_STOP_SENTENCE: &str = "the settle refused the registration, so nothing else was destroyed";
+
+/// A rest of a removal a control states,
+/// which stopped at a step and would answer a report if it were asked for one.
+/// Why:
+///  A rest that did not finish has no report,
+///  so a stand-in that answers one anyway is what proves the child asks only after it finished.
+struct ARestThatStopped;
+
+impl TheRestOfTheRemoval for ARestThatStopped {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Stopped {
+            said: String::from(A_STOP_SENTENCE),
+        };
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![String::from(A_DESTROYED_LINE)];
+    }
+}
+
+/// The rest a control hands the child when its subject is a rest that stopped.
+static A_REST_THAT_STOPPED: ARestThatStopped = ARestThatStopped;
+
+/// The act one control makes the child's answer for,
+/// over the rest the control states.
+fn the_act_whose_rest_is(rest: &'static dyn TheRestOfTheRemoval) -> TheActTheArmMakes<'static> {
+    let mut act: TheActTheArmMakes<'static> = the_act();
+    act.rest = rest;
+    return act;
+}
+
+/// The GUID of the clone these controls' answers name.
+fn a_dataset() -> DatasetGuid {
+    return DatasetGuid::parse("7828944690444299989").expect("a canonical GUID");
+}
+
+/// The nonce these controls' answers name.
+fn a_nonce() -> RequestNonce {
+    return RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce");
+}
+
+/// The request the child is handed,
+/// in a control that never forks one.
+struct ARequestAControlBuildsTheChild {
+    /// The session and ancestors the act may end,
+    /// which this file's controls never read.
+    ancestry: RecordedAncestry,
+    /// The progress file the child publishes its stages in,
+    /// which these controls never write.
+    progress: ProgressFile,
+    /// The identity the command read of itself before the fork.
+    command: CallerIdentity,
+    /// The claim the command holds on the slot.
+    claim: TheClaimTheChildTakesOver,
+}
+
+impl ARequestAControlBuildsTheChild {
+    /// One request over the paths this module's act names,
+    /// with nothing recorded of a session or an ancestor.
+    fn over_the_paths_this_module_states() -> ARequestAControlBuildsTheChild {
+        return ARequestAControlBuildsTheChild {
+            ancestry: RecordedAncestry {
+                session: 1,
+                session_leader: RecordedProcess {
+                    number: 1,
+                    started: 1,
+                },
+                ancestors: Vec::new(),
+            },
+            progress: ProgressFile::at(
+                PathBuf::from("/repo/.git"),
+                0,
+                a_dataset(),
+                a_nonce(),
+                std::time::Duration::from_millis(1),
+            ),
+            command: CallerIdentity {
+                nonce: a_nonce(),
+                pid: 4242,
+                started: 900,
+                parent: 4241,
+                parent_started: 899,
+                // What: a boot identifier a control states, joined from its own groups.
+                // Why:  the boot is part of the identity the handler proves, and this control never reads one,
+                //  so the value is a control's own; it is joined rather than written in one piece because a boot
+                //  identifier written whole has the shape of a version-4 identifier, which a branch scan refuses.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // boot: ['00000000', '0000', '0000', '0000', '000000000000'].join('-'),
+                // ```
+                boot: ["00000000", "0000", "0000", "0000", "000000000000"].join("-"),
+            },
+            claim: TheClaimTheChildTakesOver {
+                file: PathBuf::from("/repo/.git/a-slot.claim.1"),
+                prefix: std::ffi::OsString::from("a-slot.claim"),
+            },
+        };
+    }
+
+    /// The value the child is handed.
+    fn handed(&self) -> TheHandedRequest<'_> {
+        return TheHandedRequest {
+            ancestry: &self.ancestry,
+            plan: TheChildsPlan {
+                common_dir: Path::new("/repo/.git"),
+                dataset: a_dataset(),
+            },
+            trace: TheForcedActsTrace {
+                receipt: Path::new("/repo/.git/7.forced-act-receipt"),
+                lines: Path::new("/repo/.git/7.forced-act-lines"),
+                nonce: "00112233445566778899aabbccddeeff",
+            },
+            progress: &self.progress,
+            command: &self.command,
+            outside: Path::new(THE_OUTSIDE_DIRECTORY),
+            claim: &self.claim,
+        };
+    }
+}
+
+/// What:
+///  The child files the report a rest that finished left,
+///  after the lines the act's own endings made.
+/// Why:
+///  The command's terminal is gone once the act went to a child,
+///  so the report a removal prints is thrown away for a removed slot unless the child files it
+///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+///  No holder is signalled here:
+///  the act weighs nothing,
+///  which is the shape of a removal whose holders a read found gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.outcome).toBe('done'); expect(lines).toEqual([A_DESTROYED_LINE, A_BOOKMARKS_LINE]);
+/// ```
+#[test]
+fn the_child_files_the_report_a_finished_rest_left() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_SAYS_WHAT_IT_DESTROYED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Done,
+        "the receipt names the rest that finished"
+    );
+    assert_eq!(
+        lines,
+        vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE)
+        ],
+        "the child's lines hold the report a person would otherwise have read at the terminal"
+    );
+}
+
+/// What:
+///  The child files the sentence of a rest that stopped and no report,
+///  because a rest that did not finish has none.
+/// Why:
+///  A step that refused leaves the clone in a state the rest did not reach the end of,
+///  and a report of what a removal destroyed would say it destroyed what it did not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.failedStep).toBe('holder-unendable'); expect(lines).toEqual([A_STOP_SENTENCE]);
+/// ```
+#[test]
+fn the_child_files_no_report_for_a_rest_that_stopped() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_STOPPED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Failed,
+        "the receipt names the rest that did not finish"
+    );
+    assert_eq!(
+        answer.failed_step,
+        Some(RefusalWord::HolderUnendable),
+        "the failed answer names the step the design files a rest's refusal under"
+    );
+    assert_eq!(
+        lines,
+        vec![String::from(A_STOP_SENTENCE)],
+        "the lines hold the sentence the rest stopped with and no report line"
+    );
 }

@@ -26,23 +26,38 @@ use crate::real_binary::{
     SkipReason,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The line that introduces the `mpm` commands a lookup read,
 /// and one line per candidate under it,
 /// each with the reason the lookup took it or passed it over.
+/// `path_variable_was_read` says whether there was a list to read,
+/// and it is the only thing that changes when there was not.
 /// Why:
 /// Every message that tells a person to sort out their `mpm` commands must show which ones were seen:
 /// a file without its execute bit and a directory of that name need different repairs,
 /// and neither can be guessed from "no real `mpm` found".
+/// A `PATH` that is not set holds neither files nor directories, so the list says that instead of "none"
+/// (issue 6803).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function commandsOnPath(lookup: Lookup): string
+/// function commandsOnPath(lookup: Lookup, pathVariableWasRead: boolean): string
 /// ```
-pub(super) fn commands_on_path(lookup: &Lookup) -> String {
+pub(super) fn commands_on_path(
+    lookup: &Lookup,
+    path_variable_was_read: bool,
+) -> String {
     let mut lines: Vec<String> = vec![format!(
         "  the `{SHADOWED_NAME}` commands this run found on PATH, in the order the lookup read them:"
     )];
+    if !path_variable_was_read {
+        lines.push("    none: PATH is not set, so no directory was read".to_string());
+        return lines.join("\n");
+    }
     if lookup.candidates.is_empty() {
         lines.push(format!(
             "    none: no directory on PATH holds a file named `{SHADOWED_NAME}`"
@@ -52,7 +67,7 @@ pub(super) fn commands_on_path(lookup: &Lookup) -> String {
     for candidate in &lookup.candidates {
         lines.push(format!(
             "    {}: {}",
-            candidate.path.display(),
+            shown_in_a_sentence(&candidate.path),
             candidate_note(candidate)
         ));
     }
@@ -105,7 +120,7 @@ fn skipped_note(reason: &SkipReason) -> String {
             target,
         } => format!(
             "skipped: a symbolic link that leads to no file (it points at {})",
-            target.display()
+            shown_in_a_sentence(target)
         ),
         SkipReason::NotARegularFile => "skipped: not a regular file".to_string(),
     };
@@ -115,6 +130,8 @@ fn skipped_note(reason: &SkipReason) -> String {
 /// The message for a lookup that found no real `mpm` at all:
 /// every candidate it saw with the reason it was passed over,
 /// and the remedy that fits what was found.
+/// `path_variable_was_read` says whether there was a `PATH` to look on at all,
+/// so the opening sentence never names directories a run could not read.
 /// Why:
 /// The message used to say that `mpm` is not installed,
 /// that every `mpm` is a shadow,
@@ -122,13 +139,22 @@ fn skipped_note(reason: &SkipReason) -> String {
 /// aside,
 /// and a file without its execute bit is none of the three:
 /// naming the file and its mode is the only sentence that leads to `chmod`.
+/// A `PATH` that is not set is a fourth state:
+/// the list the sentence would talk about was never there (issue 6803).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function describeMissingRealMpm(lookup: Lookup): string
+/// export function describeMissingRealMpm(lookup: Lookup, pathVariableWasRead: boolean): string
 /// ```
-pub fn describe_missing_real_mpm(lookup: &Lookup) -> String {
-    let opening: String = if lookup.candidates.is_empty() {
+pub fn describe_missing_real_mpm(
+    lookup: &Lookup,
+    path_variable_was_read: bool,
+) -> String {
+    let opening: String = if !path_variable_was_read {
+        format!(
+            "mpm-shadow: no real {SHADOWED_NAME} was looked for: PATH is not set, so there is no list of directories to look on, and this shadow keeps no default path of its own"
+        )
+    } else if lookup.candidates.is_empty() {
         format!(
             "mpm-shadow: no real {SHADOWED_NAME} found on PATH: nothing named `{SHADOWED_NAME}` is in any directory on PATH"
         )
@@ -139,25 +165,35 @@ pub fn describe_missing_real_mpm(lookup: &Lookup) -> String {
     };
     return format!(
         "{opening}\n{commands}\nmpm-shadow: what to do: {remedy}",
-        commands = commands_on_path(lookup),
-        remedy = missing_remedy(lookup),
+        commands = commands_on_path(lookup, path_variable_was_read),
+        remedy = missing_remedy(lookup, path_variable_was_read),
     );
 }
 
 /// What:
 /// The remedy for a lookup that found no real `mpm`,
-/// built from what the candidates are.
+/// built from what the candidates are;
+/// with no `PATH` read at all, it names setting the variable first.
 /// Why:
 /// A file that lost its execute bit is repaired by `chmod`,
 /// a directory of that name by replacing or dropping it,
 /// and a link that leads nowhere by pointing it somewhere;
-/// only when none of those is there is installing the real `mpm` the whole answer.
+/// only when none of those is there is installing the real `mpm` the whole answer,
+/// and a variable that was never read is repaired before any directory is sorted out (issue 6803).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function missingRemedy(lookup: Lookup): string
+/// function missingRemedy(lookup: Lookup, pathVariableWasRead: boolean): string
 /// ```
-fn missing_remedy(lookup: &Lookup) -> String {
+fn missing_remedy(
+    lookup: &Lookup,
+    path_variable_was_read: bool,
+) -> String {
+    if !path_variable_was_read {
+        return format!(
+            "set PATH to the directories that hold your programs, then run the command again; installing the real `{SHADOWED_NAME}` (this shadow starts it and never provides it) also ends this"
+        );
+    }
     let install: String = format!(
         "install the real `{SHADOWED_NAME}` (this shadow starts it and never provides it), or put its directory on PATH after this shadow's"
     );
@@ -167,7 +203,18 @@ fn missing_remedy(lookup: &Lookup) -> String {
         match &candidate.skipped_because {
             Some(SkipReason::NoExecuteBit {
                 ..
-            }) => steps.push(format!("make `{path}` runnable (`chmod +x {path}`)")),
+            }) => {
+                // What: the program's path inside the `chmod` command, as one word a shell reads back.
+                // Why: the step is a command a person pastes, and `PATH` is the account's own: a folder holding a space
+                //  would make `chmod +x` mark two files that are not there.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const quoted = quotedForAShell(candidate.path);
+                // ```
+                let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&candidate.path);
+                steps.push(format!("make `{path}` runnable (`chmod +x {quoted}`)"));
+            }
             Some(SkipReason::Directory) => steps.push(format!(
                 "replace the directory `{path}` with the real `{SHADOWED_NAME}`, or take its directory off PATH"
             )),

@@ -67,6 +67,10 @@ use super::the_frozen_policy::{
     LockPolicy,
     frozen_refusal,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// Resolves the plan entries the lock lacks or holds for an older request,
 /// and only those,
@@ -95,7 +99,17 @@ fn resolve_before_installing(
     if let Some(given) = ids {
         only = Some(given.iter().cloned().collect());
     }
-    let report = update_loaded(loaded, scope, env, runner, http, host, false, only.as_ref())?;
+    let report = update_loaded(
+        loaded,
+        scope,
+        env,
+        runner,
+        http,
+        host,
+        false,
+        only.as_ref(),
+        &the_command(scope.kind, "install", ""),
+    )?;
     if report.has_failures() {
         let mut message: String = String::from(
             "mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:\n",
@@ -183,7 +197,7 @@ pub fn prepare_lock(
                 return Err(ToolchainError::drift(format!(
                     "{} does not exist and `--frozen-lockfile` forbids install from creating it; \
                      run `{}`, or `{}`, to resolve the plan's tools and write it",
-                    scope.lock_file.display(),
+                    shown_in_a_sentence(&scope.lock_file),
                     the_command(scope.kind, "install", "--no-frozen-lockfile"),
                     the_command(scope.kind, "update", "")
                 )));
@@ -257,7 +271,7 @@ pub fn prepare_lock(
     // ```ts
     // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
     // ```
-    record_the_machine_wide_lock_a_writing_run_left(scope)?;
+    record_the_machine_wide_lock_a_writing_run_left(scope, &the_command(scope.kind, "install", ""))?;
     return Ok(LockPreparation {
         resolved,
         rewritten,

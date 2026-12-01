@@ -4,8 +4,11 @@
  */
 
 import type { AssistantMessageEvent, } from '@earendil-works/pi-ai';
+import type { FailureAnswer, } from './completion-failure-message.ts';
 import type { Admission, } from './member-admission.ts';
+import type { SpentQuotaAnswer, } from './member-capacity.ts';
 import type { Member, } from './model-pools.ts';
+import { withoutRetryWording, } from './policy-stop-message.ts';
 import type { ProviderRetryWindow, } from './provider-window-wait.ts';
 
 //region The observations one request keeps
@@ -33,6 +36,16 @@ export type PoolObservations = {
    */
   lastRefusal?: TerminalError;
   /**
+   Every member this request asked that answered it could not complete the request, in the order the
+   pool asked them, with what each said.
+
+   Kept apart from {@link lastRefusal} because one member's sentence of that kind is no failure Pi
+   can act on and no member's own answer may stand for every member's: when every asked member
+   answered this way, the pool raises one failure naming each of them
+   (`completion-failure-message.ts`).
+   */
+  completionFailures: FailureAnswer[];
+  /**
    Member that refused this request for its size, with the window it publishes, or absent when none
    did. The refusal's own text is not kept: the pool raises its own failure so Pi reads the event as
    the overflow it is, and Pi's recovery needs the wording rather than the member's.
@@ -42,7 +55,13 @@ export type PoolObservations = {
     readonly window: number
   };
   /**
-   Named reasons that registered members were not admitted, each naming its member and its state.
+   Named reasons a member could not answer this request, each naming its member and its state.
+
+   A member that was not admitted at all is named here when its admission decided, and so is a member
+   that was asked and answered that its quota or balance is spent: that answer is why the request ends,
+   and a request that finds no member to answer it owes what each member said rather than the last
+   member's raw refusal. Entries stand in the pool's order, because a member is either stopped at
+   admission or asked, never both.
    */
   admissionStops: string[];
   /**
@@ -125,3 +144,90 @@ export function noteAdmission({
 }
 
 //endregion Recording one member's admission
+
+//region The words a spent answer is named with
+
+/**
+ One member's stop, worded so a reader of a failure that asked nobody learns what it answered.
+
+ The member's own sentence is kept, because a request that finds every member in this state owes what
+ each of them said; the spans Pi's own retry classifier reads are replaced, as a policy stop's are, so
+ that failure cannot restart the request at the members that just said their accounts cannot pay for
+ it.
+
+ @param label - exact provider and model that answered
+
+ @param spent - the member's answer and the time it may be asked again
+
+ @returns the stop sentence for one member
+
+ @example
+ ```ts
+ spentQuotaStop({ label: 'synthetic/model', spent: { answer: '402 "no balance"', until: 0 } });
+ ```
+ */
+export function spentQuotaStop({
+  label,
+  spent,
+}: {
+  readonly label: string;
+  readonly spent: SpentQuotaAnswer;
+},): string {
+  /**
+   Time the member may be asked again, as a person reads it.
+   */
+  const until = new Date(spent.until,).toISOString();
+  /**
+   What the member answered, as the adapter reported it.
+   */
+  const answer = withoutRetryWording(spent.answer,);
+  /**
+   The same text without the surrounding space a body may carry.
+   */
+  const said = answer.trim();
+  /**
+   The member, its state and when it is asked again.
+   */
+  const head = `${label} answered that its quota or balance is spent and is not asked again until ${until}`;
+  return said === '' ? head : `${head}: ${said}`;
+}
+
+/**
+ Record that a member answered that its quota or balance is spent, so this request names it.
+
+ The member was asked, so nothing was recorded at admission; its answer is recorded here instead, for
+ the request that learns it. A request whose every able member answered this way raises one failure
+ naming each of them and what each said (`noEligibleMemberMessage`), which a person can act on and
+ which Pi's own retry does not repeat at those members.
+
+ @param observations - what this request has recorded so far, written here
+
+ @param label - exact provider and model that answered
+
+ @param spent - the member's answer and the time it may be asked again
+
+ @example
+ ```ts
+ noteSpentQuotaAnswer({ observations, label: 'synthetic/model', spent });
+ ```
+ */
+export function noteSpentQuotaAnswer({
+  observations,
+  label,
+  spent,
+}: {
+  readonly observations: PoolObservations;
+  readonly label: string;
+  readonly spent: SpentQuotaAnswer;
+},): void {
+  observations.admissionStops
+    .push(spentQuotaStop({
+      label,
+      spent,
+    },),);
+  // A spent balance is not the request's size, so a request whose other stops were all about size is
+  // not one Pi could answer by compacting.
+  observations.everyStopTooLarge = false;
+}
+
+//endregion The words a spent answer is named with

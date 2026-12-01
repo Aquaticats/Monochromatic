@@ -18,6 +18,134 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
+## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
+
+The four shadow tools look along `PATH` for the real tool.
+A file they cannot open to read gives them nothing to judge by,
+so they start it,
+as a shell would.
+If that file is a copy of a shadow,
+the copy stops with status 2 and one line,
+and the real tool behind it does not run.
+A gate read found that the tools' own READMEs and tests promise exactly this,
+and that you chose the stop for the nearest case on 2026-11-04.
+The session keeps the behaviour and has the stop line say that the file cannot be read and how to mend it.
+The one other way:
+pass such a file over when a readable real tool stands later on `PATH`.
+Example:
+with `/usr/local/bin/cargo` at mode 711 before `~/.cargo/bin/cargo`,
+you type `cargo build`.
+Today the first runs,
+as a shell would run it.
+Under the other way the second runs and no line says so;
+in return,
+an unreadable shadow copy second on `PATH` no longer stops the call.
+To veto,
+write under this heading "pass it over when a readable one stands later",
+or say so in the session.
+
+## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
+
+A merge of this morning made a cleanup pass forget a mount point,
+once its folder was gone and no pass had seen it mounted for seven days.
+Build folders on a drive that is away for longer than a week could then be removed.
+A gate read found that your bar for the cleanup service counts that as a wrong removal,
+and that the change was not needed for the speed fix it came with.
+The session takes it back before any release carries it:
+the record keeps every line,
+as the last release does.
+What that gives up:
+a line for a folder that will never hold a file system again stays until a person removes it.
+The decision record has the whole of it under its heading on the mount record's seven-day drop.
+To veto,
+write under this heading "bound the record" and how long,
+or say so in the session.
+
+## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
+
+The wrapper prints commands for you to paste.
+A word with a control character or a byte that is not UTF-8 is printed in a form bash,
+zsh and ksh read,
+and fish does not.
+Measured on fish 4.9.3:
+the pasted word ends with "Expected a variable name after this $" and status 127.
+A round's page left this as your choice because nobody had run the word in fish.
+The session ran it and filed issue 6833,
+whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
+each measured,
+or that the line says which shells it is for where no one form can carry a word.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
+
+`mvm push`,
+`exec` and `pull` find an OVHcloud machine by listing the project's machines once.
+On 2026-12-01 that listing answered 500 five times in one round,
+and each command ended there,
+while the same command a minute later worked
+(issue 6830;
+the record is `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`).
+The package already sends a failed read again inside a wait,
+and says nothing of a single read.
+The session's pick,
+given to the round on issue 6830 as a suggestion:
+the single read is sent again by the same rule,
+inside a bound the round can cite a reason for;
+a request that creates,
+changes or destroys a machine is never sent twice.
+If the round can cite no bound,
+it builds no second read,
+and the failure line says instead that the listing failed,
+that the machine was not touched,
+and that the command can be run again.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
+
+The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
+the cut stays at exact bytes;
+an Android copy with no completion marker stays kept and `prune` says so;
+the line for a tool that did not go stays on two more paths;
+the status stays 124;
+the process group is not signalled.
+To veto any of them,
+write under this heading which one and what you want,
+or say so in the session.
+
 ## Veto open: hand-built templates stay in mvm's data folder (recorded 2026-11-29T21:17:21-05:00)
 
 The owner chose the cache folder for mvm's images on a question that called every file there one that can be fetched again.

@@ -32,6 +32,7 @@
 //! the stop of a tool the cap caught (`stopping_the_tool.rs`),
 //! what each tool itself offers to print less (`ways_to_read_less.rs`),
 //! the lines a stopped or failed run prints (`what_a_stopped_or_failed_run_prints.rs`),
+//! the end of a run a caller's signal stopped (`ending_by_the_callers_signal.rs`),
 //! and this file,
 //! which starts the tool and decides the exit code.
 
@@ -45,6 +46,19 @@ use std::io;
 
 /// Imports the borrowed path type.
 use std::path::Path;
+
+/// What:
+/// `use std::os::unix::process::ExitStatusExt;` imports a trait that adds `.signal()` to an exit status:
+/// the signal the kernel says ended a child.
+/// Why:
+/// A tool a signal ended is a run a signal ended,
+/// and the ending below needs the number to die of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `status.signal` is a plain field of the object Node's `wait` answers.
+/// ```
+use std::os::unix::process::ExitStatusExt;
 
 /// Imports `Child` (the started real tool),
 /// `ChildStdout` (the pipe carrying its output),
@@ -90,10 +104,13 @@ use crate::shadow_identity::{
 /// re-exported because the shim asks it.
 pub use self::what_the_cap_applies_to::{
     cap_applies,
+    cap_never_applies_to,
     standard_output_is_terminal,
 };
 /// The line a failed delivery prints.
 use self::what_a_stopped_or_failed_run_prints::could_not_pass_on;
+/// The line a run prints when the tool it killed did not go.
+use self::what_a_stopped_or_failed_run_prints::did_not_go_line;
 /// The line a stopped run prints.
 use self::what_a_stopped_or_failed_run_prints::stopped_line;
 /// The copy that stops at a byte count.
@@ -108,8 +125,15 @@ use self::carrying_a_stop_signal::{
     listen_for_stop_signals,
     take_carried_signal,
 };
-/// The stop of a tool the cap caught.
-use self::stopping_the_tool::stop;
+/// The stop of a tool the cap caught,
+/// and the three states it can leave the tool in.
+use self::stopping_the_tool::{
+    HowTheToolEnded,
+    stop,
+};
+/// The end of a run a caller's signal stopped,
+/// which is a death by that signal and not a status.
+use self::ending_by_the_callers_signal::end_by_the_signal;
 
 /// The signals a caller sends to stop a search,
 /// carried to the tool.
@@ -121,6 +145,8 @@ mod passing_the_output_on;
 mod stopping_the_tool;
 /// The lines a stopped or failed run prints.
 mod what_a_stopped_or_failed_run_prints;
+/// The end of a run a caller's signal stopped.
+mod ending_by_the_callers_signal;
 /// What each shadowed tool itself offers to print less of a search.
 mod ways_to_read_less;
 /// The one decision the cap turns on.
@@ -255,7 +281,7 @@ pub fn run_capped(
         Some(pipe) => pipe,
         None => {
             eprintln!("{}", could_not_pass_on(real, "the pipe the tool writes to is missing"));
-            let _ = stop(&mut child);
+            let _: HowTheToolEnded = stop_and_say(name, real, &mut child);
             return OUTPUT_FAILED_EXIT_CODE;
         }
     };
@@ -318,9 +344,66 @@ pub fn run_capped(
 }
 
 /// What:
+/// `fn stop_and_say(name: &str, real: &Path, child: &mut Child) -> HowTheToolEnded` stops the tool and,
+/// when the system did not report the tool gone,
+/// writes the one line that says so.
+/// Why:
+/// Every path that ends a tool has to say the same thing when the kernel is holding it,
+/// and a path that stopped the tool without a word would leave it reading the disk with nobody watching its output.
+/// The line goes to standard error before the caller's own code is decided,
+/// so it is there whatever status the run ends with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopAndSay(name: string, real: string, child: ChildProcess): HowTheToolEnded {
+///   const ended = stop(child);
+///   if (ended.kind === 'did-not-go') console.error(didNotGoLine(name, real, ended.process));
+///   return ended;
+/// }
+/// ```
+fn stop_and_say(
+    name: &str,
+    real: &Path,
+    child: &mut Child,
+) -> HowTheToolEnded {
+    // What:     `stop(child)` is the one stop the crate makes, and its answer is one of the three states.
+    // Why:      The line below depends on which state it is, and the caller depends on the same answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = stop(child);
+    // ```
+    let ended: HowTheToolEnded = stop(child);
+    // What:     `if let HowTheToolEnded::DidNotGo { process } = &ended` matches the one state that needs a line, and
+    // `&ended` borrows the answer because the caller still needs the whole of it.
+    // Why:      A tool the kill ended says nothing extra: the cap's own line already named it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ended.kind === 'did-not-go') console.error(didNotGoLine(name, real, ended.process));
+    // ```
+    if let HowTheToolEnded::DidNotGo {
+        process,
+    } = &ended
+    {
+        eprintln!("{}", did_not_go_line(name, real, *process));
+    }
+    // What:     This tail hands the state back to the caller, which decides the status from it.
+    // Why:      The status rules live in `ending_code` beside the four endings, and one place is enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ended;
+    // ```
+    return ended;
+}
+
+/// What:
 /// `fn ending_code(name: &str, real: &Path, arguments: &[OsString], child: &mut Child, outcome: Forwarding) -> i32`
 /// turns how the copy ended into the code the run ends with,
-/// printing one line where the caller has to be told something.
+/// printing one line where the caller has to be told something;
+/// a run a caller's signal ended does not answer at all,
+/// because it ends by that signal.
 /// Why:
 /// The four endings differ in more than a number:
 /// a complete answer waits for the tool and keeps its status,
@@ -331,7 +414,7 @@ pub fn run_capped(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function endingCode(name, real, args, child, outcome): number {
-///   if (outcome.kind === 'complete') return shellExitCode(wait(child));
+///   if (outcome.kind === 'complete') return endTheRunAsTheToolEnded(wait(child));
 ///   if (outcome.kind === 'capped') { console.error(stoppedLine(name, args, real)); stop(child); return CAPPED_EXIT_CODE; }
 ///   if (outcome.kind === 'failed' && outcome.error.code === 'EPIPE') return shellExitCode(stop(child));
 ///   console.error(couldNotPassOn(real, outcome.error.message));
@@ -353,24 +436,46 @@ fn ending_code(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return shellExitCode(await wait(child));
+        // return endTheRunAsTheToolEnded(await wait(child));
         // ```
         Forwarding::Complete => match child.wait() {
             Ok(status) => {
-                // What:     A signal recorded but not yet carried while the tool was ending is what the caller sent,
-                // so the run reports the code a shell prints for that signal.
-                // Why:      `kill <pid>` and `timeout` read that code, and the tool's own status would hide the stop.
+                // What:     `status.signal()` is the signal the kernel says ended the tool, or the absent case for a
+                // tool that exited by itself.
+                // Why:      A direct run of a tool a signal ended is a process a parent reads as a death by that
+                // signal, and a status would be an ending a direct run never produces.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const signal = takeCarriedSignal();
-                // if (signal !== undefined) return 128 + signal;
-                // return shellExitCode(status);
+                // const diedOf = status.signal;
                 // ```
-                let Some(signal): Option<libc::c_int> = take_carried_signal() else {
-                    return shell_exit_code(status);
-                };
-                return 128 + signal;
+                let died_of: Option<libc::c_int> = status.signal();
+                if let Some(ending) = died_of {
+                    // What:     `end_by_the_signal(ending)` never returns: the kernel ends this process with that
+                    // signal's default action, so the `i32` this match arm owes the caller is never produced.
+                    // Why:      The tool has been collected by the `wait` above, so no tool is left behind when this
+                    // run ends, and a parent reads a death by the signal the tool died of.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // endByTheSignal(ending);
+                    // ```
+                    end_by_the_signal(ending);
+                }
+                // What:     `take_carried_signal()` answers a signal the handler recorded that no carry took, which is
+                // the caller's stop arriving as the search ended.
+                // Why:      Such a stop never reached the tool, so the tool's own status says nothing about it, and a
+                // direct run would have died of the signal.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const waiting = takeCarriedSignal();
+                // if (waiting !== undefined) endByTheSignal(waiting);
+                // ```
+                if let Some(waiting) = take_carried_signal() {
+                    end_by_the_signal(waiting);
+                }
+                return shell_exit_code(status);
             }
             Err(error) => {
                 eprintln!("{}", could_not_pass_on(real, &error.to_string()));
@@ -381,6 +486,8 @@ fn ending_code(
         // there even if the tool has to be killed, and `stop` ends the tool.
         // Why:      A caller that reads standard output gets the beginning of the answer and one line saying where it
         // stops and how to read the rest.
+        // The cap's own stop is the one end that is a status and not a signal: the shadow is what ended the tool, and
+        // no signal of the caller's ended the run, so `CAPPED_EXIT_CODE` says which of the two happened.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -388,21 +495,23 @@ fn ending_code(
         // ```
         Forwarding::Capped => {
             eprintln!("{}", stopped_line(name, arguments, real));
-            let _ = stop(child);
+            let _: HowTheToolEnded = stop_and_say(name, real, child);
             CAPPED_EXIT_CODE
         }
         // What:     `Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe` is a reader that stopped
         // listening, which is the ordinary close `rg PATTERN | head` gives the tool without a shadow.
-        // Why:      It is not the cap and not a failure of the shadow: the run keeps the tool's own status and adds no
-        // line.
+        // Why:      It is not the cap and not a failure of the shadow: the run keeps the tool's own status, and a tool
+        // that ends by itself inside the stop's grace adds no line at all. `stop_and_say` can still print one, for a
+        // tool the system does not report gone inside the bound: that tool may still be running, so the line about it
+        // is printed and the run ends `1`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (outcome.error.code === 'EPIPE') { const status = stop(child); return status === undefined ? OUTPUT_FAILED_EXIT_CODE : shellExitCode(status); }
         // ```
-        Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe => match stop(child) {
-            Some(status) => shell_exit_code(status),
-            None => OUTPUT_FAILED_EXIT_CODE,
+        Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe => match stop_and_say(name, real, child) {
+            HowTheToolEnded::ByItself(status) => shell_exit_code(status),
+            HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => OUTPUT_FAILED_EXIT_CODE,
         },
         // What:     `Forwarding::Interrupted` cannot reach here, because the loop above carries every interruption and
         // asks the copy for more output.
@@ -434,11 +543,11 @@ fn ending_code(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const toolCode = stop(child) === undefined ? 0 : shellExitCode(stop(child));
+            // const ended = stopAndSay(name, real, child); const toolCode = ended.kind === 'by-itself' ? shellExitCode(ended.status) : 0;
             // ```
-            let tool_code: i32 = match stop(child) {
-                Some(status) => shell_exit_code(status),
-                None => 0,
+            let tool_code: i32 = match stop_and_say(name, real, child) {
+                HowTheToolEnded::ByItself(status) => shell_exit_code(status),
+                HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => 0,
             };
             if tool_code == 0 {
                 return OUTPUT_FAILED_EXIT_CODE;

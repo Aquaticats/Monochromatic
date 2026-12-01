@@ -28,7 +28,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RunError, ScopeState, append_record, append_record_with, configure_stdio, trace } from 'crate/bounded_run';
+/// import { RunError, ScopeState, appendRecord, appendRecordWith, configureStdio, trace } from 'crate/bounded_run';
 /// ```
 use crate::bounded_run::{
     RunError,
@@ -37,6 +37,22 @@ use crate::bounded_run::{
     append_record_with,
     configure_stdio,
     trace,
+};
+/// What:
+/// `use crate::scope_start_mark::{ScopeStartMark, a_channel};` imports the mark of a start and the channel it is written on.
+/// Why:
+/// The start makes the channel,
+/// hands its descriptor to the launcher,
+/// and answers it with the child,
+/// so the run can tell afterwards whether the child's launcher became the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ScopeStartMark, aChannel } from 'crate/scope_start_mark';
+/// ```
+use crate::scope_start_mark::{
+    ScopeStartMark,
+    a_channel,
 };
 /// What:
 /// `use crate::bounded_run::{START_HOOK, trace_text};` imports the hook a test puts inside a start and the one way a test build turns a trace event into text.
@@ -73,6 +89,17 @@ use crate::bounded_run_containment::{
     stop_process_group,
 };
 /// What:
+/// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.
+/// Why:
+/// The line printed when the launcher cannot be recorded begins with the one lead,
+/// so the words are read here and not typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/constants';
+/// ```
+use crate::constants::WARNING_LEAD;
+/// What:
 /// `use crate::control_group::Record;` imports the journal record a scope or a process group writes about itself.
 /// Why:
 /// The launcher record and the process-group announcement are two of its variants.
@@ -104,6 +131,17 @@ use rustix::process::Pid;
 /// // an I/O failure is an ordinary thrown Error in TS
 /// ```
 use std::io;
+/// What:
+/// `use std::os::fd::AsRawFd;` imports the trait that reads a descriptor's number.
+/// Why:
+/// The marker's line names that number,
+/// and the launcher is given it as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a FileHandle has `.fd`
+/// ```
+use std::os::fd::AsRawFd;
 /// What:
 /// `use std::os::unix::process::CommandExt;` imports the trait that adds `process_group` to a command.
 /// Why:
@@ -155,6 +193,27 @@ use std::process::{
 /// ```
 use std::rc::Rc;
 /// What:
+/// `use std::sync::Arc;` imports the reference-counted pointer type that is safe to share between threads.
+/// Why:
+/// The mark's worker and the child's fork share the run's cancel flag,
+/// and the descriptor the child must inherit is held by the closure that runs in the child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a value handed to more than one owner
+/// ```
+use std::sync::Arc;
+/// What:
+/// `use std::sync::atomic::AtomicBool;` imports the flag the mark's worker looks at between reads.
+/// Why:
+/// A run that ends without asking for the mark must not leave a worker reading a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the `aborted` flag of an AbortSignal
+/// ```
+use std::sync::atomic::AtomicBool;
+/// What:
 /// `use std::time::Duration;` imports a span of time.
 /// Why:
 /// The scope's deadline is carried from the caller's bound to the launcher as a span.
@@ -191,13 +250,18 @@ pub(crate) fn program_resolves(command: &Command) -> bool {
     }
     let mut own_path: Option<std::ffi::OsString> = None;
     for (name, value) in command.get_envs() {
-        if name == "PATH" {
+        // What: `crate::constants::PATH_VARIABLE` is the name of the variable this loop compares each name against.
+        // Why: The name is spelled once in this crate, so a read of the list and this comparison cannot drift apart.
+        if name == crate::constants::PATH_VARIABLE {
             own_path = value.map(std::ffi::OsStr::to_os_string);
             break;
         }
     }
     if own_path.is_none() {
-        own_path = std::env::var_os("PATH");
+        // What: `std::env::var_os(...)` reads the list as operating-system text, whatever bytes its entries hold.
+        // Why: The command's own override is only one source of the list;
+        // the caller's environment is the other (issue 6802).
+        own_path = std::env::var_os(crate::constants::PATH_VARIABLE);
     }
     if let Some(search) = own_path {
         for directory in std::env::split_paths(&search) {
@@ -264,7 +328,7 @@ pub(crate) fn note_launcher(
     };
     if let Err(error) = noted {
         eprintln!(
-            "cargo-shadow: warning: the launcher of {} could not be recorded ({error}); if this wrapper is killed, a recovery will ask for an acknowledgement",
+            "{WARNING_LEAD}the launcher of {} could not be recorded ({error}); if this wrapper is killed, a recovery will ask for an acknowledgement",
             scope.display()
         );
     }
@@ -316,7 +380,7 @@ pub(crate) fn group_announcement_failed(error: io::Error) -> RunError {
 }
 
 /// What:
-/// `fn start_contained(command, containment, scope, has_input, clean_environment, runtime_max) -> Result<Child, RunError>` records the
+/// `fn start_contained(command, containment, scope, has_input, clean_environment, runtime_max, cancel) -> Result<(Child, ScopeStartMark), RunError>` records the
 /// containment in the journal and starts the child inside it.
 /// Why:
 /// For a scope the record is forced to disk before the program starts,
@@ -324,13 +388,18 @@ pub(crate) fn group_announcement_failed(error: io::Error) -> RunError {
 /// The scope also gets `runtime_max`,
 /// the deadline the manager enforces on it,
 /// which is why this function carries it from the caller's bound.
+/// A scope start also makes the channel of its mark here,
+/// so the launcher is given that descriptor and the run is given the channel,
+/// and the marker program between them writes the byte the run reads afterwards.
 /// For the weaker path the process group is only known once the child exists,
 /// so a `pgroup starting` line is forced to disk first and the group's line follows the start;
-/// a child whose group cannot be recorded is stopped at once.
+/// a child whose group cannot be recorded is stopped at once,
+/// and a process group leaves no mark,
+/// since it has no launcher to leave one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startContained(command: Command, containment: Containment, scope: ScopeState | undefined, hasInput: boolean, cleanEnvironment: boolean, runtimeMaxMs: number): ChildProcess  // throws RunError
+/// function startContained(command: Command, containment: Containment, scope: ScopeState | undefined, hasInput: boolean, cleanEnvironment: boolean, runtimeMaxMs: number, cancel: AbortSignal): [ChildProcess, ScopeStartMark]  // throws RunError
 /// ```
 pub(crate) fn start_contained(
     command: &mut Command,
@@ -339,7 +408,8 @@ pub(crate) fn start_contained(
     has_input: bool,
     clean_environment: bool,
     runtime_max: Duration,
-) -> Result<Child, RunError> {
+    cancel: Arc<AtomicBool>,
+) -> Result<(Child, ScopeStartMark), RunError> {
     match containment {
         Containment::Scope {
             group,
@@ -355,8 +425,45 @@ pub(crate) fn start_contained(
                 append_record(&state.log, &group.record()).map_err(scope_record_failed)?;
             }
             run_start_hook();
-            let mut launch: Command = group.launcher(route, command, clean_environment, runtime_max);
+            // What:     `a_channel` makes the pipe a mark is written on and answers the reading end with the write end at a number
+            //           no program of the launcher's own reaches.
+            // Why:      Without a channel the command still runs, and a question about its start stays open rather than
+            //           answered (`StartVerdict::Unknown`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [mark, writing] = aChannel(cancel)
+            // ```
+            let (mark, writing) = a_channel(cancel);
+            let mut launch: Command = group.launcher(
+                route,
+                command,
+                clean_environment,
+                runtime_max,
+                writing.as_ref().map(AsRawFd::as_raw_fd),
+            );
             configure_stdio(&mut launch, has_input);
+            // What:     `pre_exec` runs in the child between the fork and the exec, so it clears the close-on-exec flag of the
+            //           mark's descriptor there and nowhere else: this process keeps its own copy closing on exec, and no other
+            //           child of this process ever holds the channel.
+            // Why:      The marker program is what must inherit the descriptor, and a flag cleared in this process would hand the
+            //           channel to every program it starts meanwhile.
+            // Safety:   the closure runs between fork and exec, where only the calls of the async-signal-safe list may be made:
+            //           `fcntl` is one of them, it allocates nothing, and the descriptor it names is kept alive by the closure's
+            //           own reference.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (writing !== undefined) launch.preExec(() => clearCloseOnExec(writing))
+            // ```
+            if let Some(descriptor) = writing.map(Arc::new) {
+                unsafe {
+                    launch.pre_exec(move || {
+                        return rustix::io::fcntl_setfd(&*descriptor, rustix::io::FdFlags::empty())
+                            .map_err(io::Error::from);
+                    });
+                }
+            }
             // The text computes a file name, so this statement exists in a test build only.
             #[cfg(test)]
             trace_text(format!(
@@ -375,7 +482,7 @@ pub(crate) fn start_contained(
             if let Some(state) = scope {
                 note_launcher(&state.log, group.directory(), &child);
             }
-            return Ok(child);
+            return Ok((child, mark));
         }
         Containment::ProcessGroup => {
             if let Some(state) = scope {
@@ -418,7 +525,7 @@ pub(crate) fn start_contained(
                     ),
                 )));
             }
-            return Ok(child);
+            return Ok((child, ScopeStartMark::unwritten()));
         }
     }
 }

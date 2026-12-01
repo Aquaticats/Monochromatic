@@ -45,8 +45,15 @@ use super::lock::{
 use super::publish::publish_lock;
 /// Imports the sentence about a machine-wide lock this run left current and could not record.
 use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
+/// Imports the command a printed remedy names,
+/// which the machine-wide lock's record carries.
+use super::the_command_a_remedy_prints::the_command;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// What `install --lockfile-only` does with the files:
@@ -98,7 +105,7 @@ pub fn run_lock(
         return Ok(format!(
             "toolchain lock is current: {} tools, digest verified ({})",
             parsed.lock.tools.len(),
-            scope.lock_file.display()
+            shown_in_a_sentence(&scope.lock_file)
         ));
     }
     if verdict.digest_problem.is_some() || verdict.needs_update() {
@@ -118,18 +125,18 @@ pub fn run_lock(
         // const trouble = theErrorForAMachineWideLockItWroteAndCouldNotRecord('the command found the lock current', scope);
         // if (trouble) return Err(trouble);
         // ```
-        record_the_machine_wide_lock_a_writing_run_left(scope)?;
+        record_the_machine_wide_lock_a_writing_run_left(scope, &the_command(scope.kind, "install", ""))?;
         return Ok(format!(
             "toolchain lock already current: {}",
-            scope.lock_file.display()
+            shown_in_a_sentence(&scope.lock_file)
         ));
     }
     // The text must itself be a lock mpm-shadow accepts: decode what is about to be published.
     parse_lock(scope.kind, &text, "the new toolchain.lock.json")?;
-    publish_lock(scope, &loaded.revisions, &text)?;
+    publish_lock(scope, &loaded.revisions, &text, &the_command(scope.kind, "install", ""))?;
     return Ok(format!(
         "toolchain lock rewritten from the plan, {} tools, resolution kept ({})",
         projected.tools.len(),
-        scope.lock_file.display()
+        shown_in_a_sentence(&scope.lock_file)
     ));
 }

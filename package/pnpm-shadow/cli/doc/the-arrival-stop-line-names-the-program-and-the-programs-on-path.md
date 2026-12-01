@@ -50,6 +50,16 @@ are in the README's section "Never starts a shadow".
 A stop that a marker with no tool name caused still adds the sentence finding 4 of
 `doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md` asked for.
 
+A later change of 2026-12-01 added three more things to this line,
+and the record for it is
+`doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`:
+a stop at the cap names the tool the marker was written for,
+lists the programs of that name as well as of this shadow's own name,
+and says the count,
+the cap,
+the variable the count rides in and the ways past it.
+What this record describes is the line before that change.
+
 ## Why the entries and not a command
 
 Naming a command that lists them was the other way,
@@ -89,7 +99,10 @@ and it was rejected for two reasons:
 
 ## The escaping
 
-`path_text` in `src/shadow_identity/arrival_marker.rs` is `format!("{path:?}")`.
+`path_text` is `format!("{path:?}")`.
+It was in `src/shadow_identity/arrival_marker.rs` when this note was written,
+and commit `8b55d6861c` moved the stops to a part of their own,
+so it is `src/shadow_identity/arrival_stops.rs` today.
 One run of the same format on 2026-11-30 printed,
 for a path holding each of the characters a terminal acts on:
 
@@ -106,6 +119,44 @@ So a folder named with a newline cannot turn the one stop line into two,
 a quote cannot unbalance the quoted path,
 and a byte that is no text is named rather than replaced,
 which would make two folders that differ by it read alike.
+
+The line shows three texts this program did not write itself,
+and from 2026-12-01 all three are escaped by that one rule:
+
+- a path,
+  quoted,
+  as above;
+- the tool's name,
+  shown between the backticks the sentence already puts around it,
+  by the same escaping with a backtick of the name's own escaped as well;
+- the identity text the arriving marker carries,
+  shown unquoted,
+  by the same escaping without the quote characters a path is shown between.
+
+Before that change the name and the marker's identity text reached the terminal as they were,
+so a name holding a newline ended the one line,
+and a name holding a right-to-left override reordered the rest of it.
+The paths were already escaped,
+which was measured rather than assumed:
+a `PATH` whose folder name held a right-to-left override,
+a zero-width space or a newline printed one line,
+with each character escaped,
+in the sentence naming the stopped program and in the list of programs of that name.
+A marker whose starter text held each of the three printed two lines before the change and one after it.
+One probe over the code points a terminal can hide,
+reorder or act on (a direction mark,
+a zero-width space and joiner,
+the embedding and isolate controls,
+a soft hyphen,
+a combining mark,
+the non-ASCII spaces,
+the private-use range,
+a byte order mark) found the standard library's escaping covers every one of them,
+and that the only such code point it leaves as it is is `U+2800` BRAILLE PATTERN BLANK,
+which a font draws as nothing.
+So the rule here is the standard library's,
+and a character it calls printable stays as it is,
+even where a font draws it blank.
 
 ## The runs and the tests that hold them
 
@@ -127,7 +178,7 @@ so the whole line that holds such a name is held by the unit test of `path_text`
 The line is held end to end in this crate,
 by `tests/never_start_another_shadow/the_arrival_stop_line.rs`,
 three arms over the built shadow,
-and by four unit tests of the shared `src/shadow_identity_tests.rs`:
+and by seven unit tests of the shared `src/shadow_identity_tests.rs`:
 
 - `the_line_names_the_stopped_programs_own_path_when_a_wrapper_narrowed_path_and_execed_the_name`
 - `the_line_names_the_stopped_programs_own_path_when_an_unreadable_copy_came_second_on_path`
@@ -137,6 +188,19 @@ and by four unit tests of the shared `src/shadow_identity_tests.rs`:
 - `the_arrival_line_names_the_programs_of_the_tool_that_the_path_it_was_given_holds`
 - `the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not`
 
-Each of the first three was red before the change,
+Each of the first three was red before the change that wrote them,
 for the reason the issue gives:
 the line named no path.
+
+Three more hold the escaping of the two texts that are not paths,
+and all three are in the shared unit tests:
+
+- `a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped`
+- `a_tool_name_is_shown_escaped_as_a_path_is_shown`
+- `a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arrives_escaped`
+
+The first was red before this change,
+with the raw `U+202E` in the line it printed;
+the second could not be,
+because the helper it calls did not exist yet;
+and the third fails on the same raw text the first does.

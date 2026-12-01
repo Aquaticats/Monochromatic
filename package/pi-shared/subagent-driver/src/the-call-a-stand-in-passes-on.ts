@@ -2,6 +2,10 @@
  The shell this run's guard leaves in front of the real tool, and the words it puts there: the one program of the guard that becomes
  `systemctl` or `systemd-run`, so a call it lets through keeps the words and the descriptors its caller gave it.
 
+ The shell names the link it was reached by, and the call's words after that name, so the entry reads one shape of command line from
+ this shell and another from a link that starts it directly; `the-call-a-stand-in-was-given.ts` reads both, so neither can lose a
+ call's first word to a position.
+
  Why a shell and not the guard's own Node entry, measured on 2026-11-30:
 
  - a word that is not UTF-8 cannot be kept in a Node process: `process.argv` turns every byte the text cannot hold into U+FFFD, and

@@ -119,6 +119,7 @@ fn stops() -> Vec<RemovalStop> {
             said: String::from("the handler answered `refused` with errno 16"),
         },
         RemovalStop::TheForcedActEndedTheHoldersFirst {
+            slot: String::from("fix-flaky-test"),
             holders: vec![String::from(
                 "namespace mnt:[4026532001] holds it at /srv/holder",
             )],
@@ -152,10 +153,12 @@ fn a_holder_stop_prints_every_refused_link() {
     let holders: Vec<String> = vec![String::from("namespace mnt:[9] holds it at /srv/holder")];
     for stop in [
         RemovalStop::HoldersSeeTheClone {
+            slot: String::from("fix-flaky-test"),
             holders: holders.clone(),
             incomplete: counted,
         },
         RemovalStop::TheForcedActEndedTheHoldersFirst {
+            slot: String::from("fix-flaky-test"),
             holders: holders.clone(),
             incomplete: counted,
         },
@@ -251,6 +254,7 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
 #[test]
 fn the_stop_that_sees_a_holder_again_says_what_the_act_was_asked_and_what_ends_it() {
     let stop: RemovalStop = RemovalStop::TheForcedActEndedTheHoldersFirst {
+        slot: String::from("fix-flaky-test"),
         holders: vec![String::from(
             "namespace mnt:[4026532001] holds it at /srv/holder",
         )],

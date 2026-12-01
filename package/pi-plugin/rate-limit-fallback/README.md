@@ -254,7 +254,68 @@ with 101,
 144 and 159 entries of one member's recorded 500
 (`doc/troubleshooting/pi-virtual-writer-a-members-server-error-before-output-ended-three-rounds.md`).
 
-A status a provider documents as the request's own fault is not one of these:
+A member that answers it could not complete the request at all counts as the same kind of failure,
+and the sentence is the whole of what it says:
+`"Completion request failed. Please try again."`.
+No status is in it,
+so nothing Pi's own retry classifier reads is in it either,
+and Pi ended five rounds of 2026-11-30 on it instead of repeating them
+(`doc/troubleshooting/pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md`,
+which records the wire shape the installed adapter gives it).
+Before any output the request moves on with the same transcript,
+as after a server error,
+and the member is held for a minute.
+Once output was exposed the pool does not hand the request on:
+Pi pushes one assistant message per stream `start` and replaces it on every content event after that
+(`@earendil-works/pi-agent-core` `dist/agent-loop.js`,
+`streamAssistantResponse`),
+so a second member's events would leave the part-written answer in the transcript beside them.
+What it does instead is end the request at that member in a wording Pi's own retry repeats,
+`its stream was interrupted`,
+which the adapter's own report of a mid-stream failure is.
+Pi then appends a context edit that leaves that attempt out of the next request
+(`@earendil-works/pi-coding-agent` `dist/core/agent-session.js`,
+`prepareRetry` calling `_omitRecoveryAttempt`),
+waits its own backoff,
+and asks the request again;
+the hold makes that request start at the member after the one that failed.
+What that gives up is the part of the answer the reader already saw,
+Pi's retry budget (three attempts and a two-second first delay by Pi's defaults,
+`dist/core/settings-defaults.js`),
+and the run itself when that budget is spent or retry is turned off,
+which then ends on the pool's own wording naming the member and what it answered.
+A request every asked member answered that way ends in one failure naming each member and its answer,
+because a member's own sentence gives nobody anything to act on.
+
+A member's answer that its quota or balance is spent moves the request on the same way,
+and the member is not asked again for a while.
+The reading is HTTP 402 alone:
+HTTP's own name for a request the account behind it cannot pay for,
+read from the response the adapter exposed and otherwise from the status the answer opens with,
+exactly as a 429 and a server error are read.
+Two rounds ended on it on 2026-12-01,
+each with `endReason` `model-error` and this `modelError`,
+after the member had answered nothing at all:
+`402 "Insufficient quota and token balance: consider upgrading your subscription on https://synthetic.new/billing"`.
+The answer and the body measured to compose it are in `doc/captures.md`,
+under the capture of the spent-balance answer.
+The pool read the status as no refusal it knew,
+so its last branch handed the answer up and the run ended,
+although the other three members could still serve requests;
+one of the two rounds had a rented machine standing.
+The request goes on with the same transcript,
+and the member is passed over for the time its answer names when it names one,
+which is a `Retry-After` the adapter exposed,
+and otherwise for a minute:
+the hold of "Changing limits" for a failure that names no time,
+which the recorded answer needed,
+since its body names a billing page and no reset.
+The member is then stopped rather than asked last,
+because a spent balance is a state of the account that no request can wait out,
+so a request that finds every member spent or held ends in one failure naming each member,
+what it answered and when it will be asked again,
+as a request that finds every member held already ends.
+A status a provider documents as the request's own fault is still not one of these:
 a 400,
 a 401,
 a 403,
@@ -435,7 +496,11 @@ the pool names the held members and their state:
 a published
 concurrency ceiling of zero,
 a local concurrency ceiling with the count in use,
-or a hold until a provider-derived time.
+a hold until a provider-derived time,
+or a member that answered that its quota or balance is spent,
+with what it answered and when it will be asked again.
+A member that answered a spent balance is named whether or not another member was attempted,
+so a request every member answered that way reads as one failure naming each of them.
 When a provider's window is among those states,
 the failure also says how far off the window that ends first is,
 why the wait of "Order and refusal policy" was not taken,
@@ -616,6 +681,14 @@ and `doc/captures.md` records how a new wording is added once a capture exists.
 `src/size-refusal.unit.test.ts` holds both readings,
 and the command-line check measures an unrecognised 400 ending a turn unchanged.
 
+The suite also replays the refusal the way the runs met it:
+the installed Completions adapter answers with the member's own status 400 and a body whose `error`
+field carries the text,
+so the pool reads what Pi's adapter composed rather than a text the suite typed.
+It holds that shape for the writer and the reviewer pool,
+and for a refusing member that stands second in the order,
+and `doc/captures.md` records the body shapes measured through that adapter.
+
 The size a member refused is remembered against that member for the session:
 it is not asked for a request that size or larger,
 while every request below it is asked as before.
@@ -665,12 +738,18 @@ it can be retried on the next request.
 The plugin neither
 sleeps on a refused member nor permanently demotes it.
 
-Two failures name no time of their own,
-and the pool sets the hold itself for both:
+Three failures name no time of their own,
+and the pool sets the hold itself for each:
 a request that never reached the member,
-and a member that answered a server error before any output.
+a member that answered a server error before any output,
+and a member that answered that its quota or balance is spent.
 It holds that member for a minute
-(`FAILED_REQUEST_HOLD_MS` in `src/rate-limit-evidence.ts`).
+(`FAILED_REQUEST_HOLD_MS` in `src/rate-limit-evidence.ts`),
+except that a member which answered a spent balance is held for the time its answer names,
+which is a `Retry-After` the adapter exposed,
+and at the minute when the answer names none:
+the recorded answer of 2026-12-01 names a billing page and no reset,
+and its body carries no `retry_strategy`.
 The minute rests on the three rounds of 2026-11-30:
 after a 500 the very next request came back to the same member within 3.41 s,
 3.58 s and 4.71 s in the three sessions,
@@ -685,7 +764,12 @@ so a hold this pool sets never outlives one a provider could.
 The hold is not a demotion:
 once it passes,
 the member is asked again,
-and while no other member can be tried the pool asks the held ones anyway.
+and while no other member can be tried the pool asks the ones held after an undelivered request or a
+server error anyway.
+Spent balance is the one hold the pool never sets aside that way:
+the account has said it cannot pay for the request,
+so a request that finds every member spent or held ends in words naming each member rather than asking
+one of them again for an answer it just gave.
 
 A `Retry-After` reaches the plugin when an adapter exposes the failed response through its response
 hook, which the installed `@earendil-works/pi-ai` 1.7.0 does:
@@ -1046,6 +1130,35 @@ a member's own non-size error still ends the turn at that member either way.
   and that asks the first again once it passes,
   and the warning that names the member,
   the status and the hold.
+  `src/member-completion-failure.unit.test.ts` holds the member that could not complete the request,
+  built through the installed Completions adapter from an in-memory body:
+  the shipped reading of the recorded sentence,
+  and that it reads neither a request fault nor a successful message,
+  the move on before any output for the writer and the reviewer pool,
+  the warning that names the member and the hold,
+  the end at that member after a tool call and after thinking,
+  which are the output two rounds recorded,
+  and after prose,
+  that Pi's installed `isRetryableAssistantError` reads that terminal wording and does not read the
+  member's own sentence,
+  every member answering that way,
+  and the hold that makes the next request start after the member that failed.
+  `src/member-spent-quota.unit.test.ts` holds a member's answer that its quota or balance is spent:
+  the shipped reading of the status,
+  the recorded 402 and the answer the installed Completions adapter composes from the recorded status
+  and body,
+  the move on before any output for the writer and the reviewer pool,
+  a status the adapter exposed while the text named none,
+  a member standing second in the order,
+  a refusal that only mentions 402 inside a body,
+  an answer after output,
+  the hold that makes the next request start after the member that answered,
+  a hold taken from the time the answer named,
+  the warning that names the member,
+  the status and the hold,
+  every member answering that way,
+  that the next request inside the holds asks nobody and says so,
+  and that the members are asked again once the holds have passed.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,
   a wording neither reads,
@@ -1085,6 +1198,7 @@ a member's own non-size error still ends the turn at that member either way.
   checks that the selection stays `rate-limit-fallback/writer`,
   that a 429,
   a member's recorded 500,
+  a member's recorded answer that its balance is spent,
   a 503,
   a Cloudflare 523
   and the recorded refusal for size each move the request on inside one turn with no

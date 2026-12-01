@@ -1904,7 +1904,7 @@ and each fact below removed its own share of them:
   The action raises its soft limit to the machine's own hard limit,
   so no number is typed here.
 
-A whole run of the executable's own target found three more facts the same way,
+A whole run of the executable's own target found four more facts the same way,
 and each is now installed from its own release rather than from the image's packages.
 Measured on a `c3-16-flex` machine this round made for the proof,
 that first run started 1,434 controls,
@@ -1938,8 +1938,19 @@ so each count below is the controls one fact removed from that figure:
   No Node is installed beside it,
   because that tarball carries the runtime it needs.
 
-A fourth was not solved and is recorded under "What cannot run there":
-the image's `sshd` refuses a keyword four terminal controls write.
+- **an OpenSSH whose `sshd` reads what the terminal controls write.**
+  Four controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s configuration,
+  which the image's own 9.6p1 refuses as a bad option,
+  so that server never listened there.
+  The machine builds 10.6p2 into `/opt/openssh` and installs it with the release's own `install-nokeys`,
+  and the action names that prefix in `CLI_GIT_OPENSSH_DIRECTORY`,
+  so those four start the built `sshd` and never the machine's own.
+  Nothing of the preparation writes `/usr/sbin/sshd`,
+  `/etc/ssh`,
+  a host key or a unit:
+  that path is where the machine's own SSH package keeps its server,
+  and a preparation that linked its build over it took two machines' SSH away on 2026-11-30
+  (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
 
 What the ZFS guest recipe's own preparation does is left out,
 because no action here opens `/dev/zfs`:
@@ -1981,8 +1992,7 @@ mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests:
 mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id
 ```
 
-The executable's own target has twelve such controls on the same machine,
-in two groups:
+The executable's own target has eight such controls on the same machine:
 
 - eight ask for a ZFS fixture root,
   which a machine with no pool cannot give them,
@@ -1994,15 +2004,16 @@ in two groups:
   `worktree_clone_zfs::a_same_dataset_add_is_served_by_clones_that_share_blocks`,
   `worktree_clone_zfs::a_same_key_cross_dataset_pair_does_not_qualify`,
   `worktree_clone_zfs::a_slot_a_mounted_clone_occupies_is_refused`,
-  and `worktree_clone_zfs_measurement::a_clean_same_dataset_add_saves_disk_against_gits_checkout`;
-- four ask a real SSH question of a throwaway `sshd`,
-  and the image's OpenSSH is 9.6p1,
-  whose `sshd` refuses the `PerSourcePenalties` keyword those controls write as a bad configuration option,
-  so the server never listens:
-  `ssh_terminal::a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`,
-  `ssh_terminal::a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent`,
-  `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
-  and `ssh_terminal::an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`.
+  and `worktree_clone_zfs_measurement::a_clean_same_dataset_add_saves_disk_against_gits_checkout`.
+
+The four controls that ask a real SSH question of a throwaway `sshd` run on a rented machine as well as here,
+since the machine builds 10.6p2 into `/opt/openssh` and the action names it in `CLI_GIT_OPENSSH_DIRECTORY`:
+`ssh_terminal::a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`,
+`ssh_terminal::a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent`,
+`ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
+and `ssh_terminal::an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`.
+Those four ask their question of the `sshd` the prefix holds,
+which is what lets a machine run them at all.
 
 The ZFS eight cannot run on this workstation either,
 and the guard that stops them there is `on_zfs_or_acknowledged`
@@ -2010,8 +2021,6 @@ and the guard that stops them there is `on_zfs_or_acknowledged`
 it panics unless `CLI_GIT_ZFS_FIXTURE_GUEST` names the throwaway guest whose datasets may change,
 so the controls belong to the ZFS guest recipe's arms,
 which is where the recipe sets it.
-The terminal four belong here,
-where this workstation's OpenSSH is 10.6p2 and reads that keyword.
 A round names each group by its own filter:
 
 ```sh
@@ -2159,7 +2168,9 @@ It started 1,447 controls:
 1,430 passed,
 6 were skipped,
 and 17 failed,
-the twelve above that cannot do their work on that machine
+the twelve that could not do their work on that machine that day,
+which were the ZFS eight and the terminal four,
+the four having been made to run there since,
 and five that fail for the code's own reason.
 
 Two runs earlier the same day say what the preparation's three programs are worth.
@@ -2182,16 +2193,49 @@ so a whole run that must show every refusal takes that word after the machine's 
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
 ```
 
-The five of those seventeen that are faults of the code under test take the filesystem's own route
-where a root that cannot snapshot or reflink never does:
-three in `worktree_add_source_proof`,
-`a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
-`a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
-and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`;
-`worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`;
-and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
-Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
-so a machine whose fixture root can make subvolumes reaches a route this workstation's ZFS root cannot.
+The five of those seventeen that were faults each take a route an add reaches only on some roots,
+and a second round on 2026-12-01 mended each
+(`doc/the-five-controls-of-the-executables-target-where-the-fixture-root-can-snapshot-or-reflink.md`,
+which holds each failing assertion and both arms after):
+
+- three in `worktree_add_source_proof`,
+  `a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
+  `a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
+  and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
+  are reached where a root that can reflink has no mean-file limit,
+  which is a btrfs root,
+  so the clone rung reads the tree the variables move;
+  the code was at fault:
+  `worktree_clone_partial_tracked.rs`'s `read_tracked` asked the object database a command's environment names,
+  so a held `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned the rung's own
+  decline into the reader's refusal of a store the source never named.
+  It asks `ObjectDatabase::open_of_the_repository_alone` now,
+  as the clean check's reader already does;
+- `worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand` was reached on a root
+  the clone rung can serve an add from,
+  which is a btrfs root:
+  the rung's first step is real Git's `worktree add --no-checkout`,
+  which is no checkout of the tree and so carries no `-c checkout.workers=0`,
+  and the line the control read was that step rather than the person's `worktree add`.
+  The control was at fault:
+  its fixture said "an untracked file,
+  so neither rung serves an add",
+  and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
+  which the project gives no btrfs root.
+  The fixture now carries one tracked file with an uncommitted change,
+  which the clone rung's changed-path cut declines on every filesystem,
+  so Git's own checkout is the line the stand-in records;
+- `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned` was reached where the clone rung
+  has no whole-tree limit at all,
+  which the project gives a btrfs root:
+  the control's claim is the ZFS and unmeasured-filesystem arm.
+  It was at fault:
+  it asserted Git's own checkout on a root whose decision clones such a source whatever its size.
+  It asks the build's own limit function for the fixture root's filesystem now and runs only where that answer is a
+  limit,
+  saying so where it is not,
+  and `a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned` states that other arm.
 
 The ten controls of `worktree_removal_around_a_volume` failed in those two earlier runs
 and passed in this one,
@@ -2200,14 +2244,22 @@ each makes a volume or a mount point inside a worktree,
 expects the removal to end with status 0 after printing the report that names what it left,
 and the removal then exited 2 and named the path again as one it cannot take.
 
-One control alternates under a suite this size,
+One control alternated under a suite this size,
 as the library's two do:
 `fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in one whole run,
 passed alone in a run of its own,
-and passed in the whole run after it,
-where the machine's own load is what a kill at one of two ioctls races.
-Reading those was reading their own text and their own history;
-the rounds that mend them are not this section's subject.
+and passed in the whole run after it.
+The round of 2026-12-01 measured what it raced,
+and neither the machine's load nor a defect of the copy was it:
+the counting run and the killing run of one sweep are two runs of the flow,
+and a fixture whose index is as new as its files makes the placement ladder's clone rung refuse its entries
+(`worktree_clean_stat_verdicts::stat_finding`),
+so the two runs made different calls and an ordinal named a different call in each.
+The fixture now writes its index a whole second after its files,
+and the control follows the report the wrapper prints for a checkout a kill cut short
+instead of demanding a worktree the wrapper is forbidden to finish.
+The measurements and the two facts behind them are in
+`package/git-policy/cli/doc/git-policy-cli-a-fault-trace-sweep-counts-one-thread-and-a-racy-index-changes-the-route.md`.
 
 ## The whole gate runs on a rented machine, one command per run
 

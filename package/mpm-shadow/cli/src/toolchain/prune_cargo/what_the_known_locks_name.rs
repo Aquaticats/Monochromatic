@@ -50,6 +50,10 @@ use super::super::published_archive::{
     every_archive_named,
     named_archives,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The crate name a lock entry installs:
 /// `packageId`,
 /// else the origin of a `cargo:<crate>@<range>` request,
@@ -216,6 +220,44 @@ pub(crate) struct NamedByTheLocks {
     pub(crate) copies: BTreeMap<String, NamedCopies>,
     /// The directory names a lock row of a route this build does not know names.
     pub(crate) unknown_route_directories: BTreeSet<String>,
+}
+
+/// What:
+/// Whether any of these locks names this tool folder at all,
+/// in any version and through any row.
+/// Why:
+/// The version directories the routes that keep one copy per version install into are judged by the name their folder
+/// carries,
+/// and a folder no row of any of them names holds copies no lock this run reads can vouch for:
+/// that is the state a person is told about before this command deletes anything (`WDQ`),
+/// because the toolchain root is one per account and another repository's lock is none of the files such a run reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namesTheToolFolder(directoryName: string): boolean {
+///   return this.copies.has(directoryName) || this.everyArchive.has(directoryName) || this.unknownRouteDirectories.has(directoryName);
+/// }
+/// ```
+impl NamedByTheLocks {
+    /// What:
+    /// Whether any of these locks names this tool folder at all,
+    /// in any version and through any row.
+    /// Why:
+    /// The line this command says before it deletes asks one question of a folder,
+    /// and a folder a lock names keeps the versions it names and earns no line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// namesTheToolFolder(directoryName: string): boolean;
+    /// ```
+    pub(crate) fn names_the_tool_folder(
+        &self,
+        directory_name: &str,
+    ) -> bool {
+        return self.copies.contains_key(directory_name)
+            || self.every_archive.contains_key(directory_name)
+            || self.unknown_route_directories.contains(directory_name);
+    }
 }
 
 /// What:
@@ -431,7 +473,7 @@ pub(crate) fn named_by_all(
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; nothing was deleted",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )));
             }
             Err(error) => {
@@ -446,7 +488,7 @@ pub(crate) fn named_by_all(
                 // ```
                 return Err(ToolchainError::failure(format!(
                     "cannot read the lock {}: {error}; nothing was deleted; {}",
-                    file.display(),
+                    shown_in_a_sentence(file),
                     super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(&error)
                 )));
             }

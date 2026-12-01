@@ -1,5 +1,5 @@
 //! What:
-//! The lock files a run of this tool has read at or written,
+//! The lock files a run of this tool has read or written,
 //! kept in this tool's state directory between runs.
 //! Why:
 //! The machine-wide lock lives in the per-user config directory,
@@ -29,7 +29,7 @@
 //! `cargo-shadow` keeps the same kind of record for the mount points it has seen
 //! (`package/cargo-shadow/cli/doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`).
 //! Writing it is no privilege and no mount:
-//! a run that read a lock writes one file of this tool's own.
+//! a run that read a lock or wrote one writes one file of this tool's own.
 //! A caller imports from `worktrees` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -56,6 +56,13 @@ use std::path::{
 
 /// Imports the write that publishes a text without a reader ever seeing half of it.
 use super::super::util::write_atomically;
+/// Imports the sentence a repair prints after a person has mended the record by hand,
+/// which names the command that records the machine-wide lock once more.
+use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// The name of the record inside this tool's state directory.
@@ -165,7 +172,7 @@ pub(in crate::toolchain::worktrees) fn the_file_in(state_dir: &Path) -> PathBuf 
 /// What the record holds,
 /// read through `file` or through the account's own record when `file` is `None`.
 /// Why:
-/// A record that was never written is an account where no lock has been read yet,
+/// A record that was never written is an account where no lock has been read or written yet,
 /// which names nothing and is not a fault;
 /// a record that is there and cannot be read is a run that cannot tell a lock that was never there from one
 /// behind a folder it cannot reach,
@@ -180,7 +187,7 @@ pub(in crate::toolchain::worktrees) fn the_file_in(state_dir: &Path) -> PathBuf 
 ///     if (error.code === 'ENOENT') return { kind: 'names', locks: new Set() };
 ///     return { kind: 'could-not-be-read', why: `${file}: ${error}` };
 ///   }
-///   return locksNamed(text) ?? { kind: 'could-not-be-read', why: `${file} is not the record of the locks this tool has read` };
+///   return locksNamed(text) ?? { kind: 'could-not-be-read', why: `${file} is not the record of the locks this tool has read or written` };
 /// }
 /// ```
 pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLocksThisToolHasRead {
@@ -191,19 +198,19 @@ pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLoc
     // Why: the two failures behind an absence are different states, so each gets its own answer.
     let text: String = match fs::read_to_string(at) {
         Ok(text) => text,
-        // No record yet: no lock has been read on this account, which names nothing.
+        // No record yet: no lock has been read or written on this account, which names nothing.
         Err(error) if error.kind() == ErrorKind::NotFound => {
             return TheLocksThisToolHasRead::Names(BTreeSet::new());
         }
         Err(error) => {
-            return TheLocksThisToolHasRead::CouldNotBeRead(format!("{}: {error}", at.display()));
+            return TheLocksThisToolHasRead::CouldNotBeRead(format!("{}: {error}", shown_in_a_sentence(at)));
         }
     };
     return match the_locks_named(&text) {
         Some(locks) => TheLocksThisToolHasRead::Names(locks),
         None => TheLocksThisToolHasRead::CouldNotBeRead(format!(
-            "{} is not the record of the locks this tool has read",
-            at.display()
+            "{} is not the record of the locks this tool has read or written",
+            shown_in_a_sentence(at)
         )),
     };
 }
@@ -270,7 +277,7 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
 /// const record = (stateDir: string, lock: string): string | undefined => {
 ///   const file = theFileIn(stateDir);
 ///   const held = readApart(file);
-///   if (held.kind === 'could-not-be-read') return `the record of the locks this tool has read, ${held.why}, so this run could not record that a lock is at ${lock}, and a later run whose folder is not reachable will read that lock as not there`;
+///   if (held.kind === 'could-not-be-read') return `the record of the locks this tool has read or written, ${held.why}, so this run could not record that a lock is at ${lock}, and a later run whose folder is not reachable will read that lock as not there`;
 ///   if (held.locks.has(lock)) return undefined;
 ///   const next = new Set(held.locks); next.add(lock);
 ///   try { writeAtomically(file, recordText(next)); } catch (error) { return `...`; }
@@ -280,6 +287,7 @@ fn the_locks_named(text: &str) -> Option<BTreeSet<PathBuf>> {
 pub(in crate::toolchain::worktrees) fn record(
     state_dir: &Path,
     lock: &Path,
+    command: &str,
 ) -> Option<String> {
     let file: PathBuf = the_file_in(state_dir);
     // What: what the record holds now, which decides whether this lock has to be added at all.
@@ -289,10 +297,13 @@ pub(in crate::toolchain::worktrees) fn record(
         TheLocksThisToolHasRead::Names(locks) => locks,
         TheLocksThisToolHasRead::CouldNotBeRead(why) => {
             return Some(format!(
-                "the record of the locks this tool has read could not be read ({why}), so this run could not \
-                 record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that \
-                 is not there; make the record readable to keep this from happening again",
-                lock.display()
+                "the record of the locks this tool has read or written could not be read ({why}), so this run could \
+                 not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock \
+                 that is not there; make {} readable as this tool's record, or delete it if this account has never read \
+                 or written a lock, {}",
+                shown_in_a_sentence(lock),
+                shown_in_a_sentence(&file),
+                the_steps_after_the_record_is_mended(command)
             ));
         }
     };
@@ -305,11 +316,12 @@ pub(in crate::toolchain::worktrees) fn record(
         && let Err(error) = fs::create_dir_all(parent)
     {
         return Some(format!(
-            "cannot create {} for the record of the locks this tool has read ({error}), so this run could not \
-             record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
-             not there; check that this account may create that folder, then run the command again",
-            parent.display(),
-            lock.display()
+            "cannot create {} for the record of the locks this tool has read or written ({error}), so this run could \
+             not record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that \
+             is not there; check that this account may create that folder, and that the disk holding it has room, {}",
+            shown_in_a_sentence(parent),
+            shown_in_a_sentence(lock),
+            the_steps_after_the_record_is_mended(command)
         ));
     }
     // What: the record's whole text, whose bytes are what the atomic write publishes.
@@ -323,13 +335,13 @@ pub(in crate::toolchain::worktrees) fn record(
     return match write_atomically(&file, text.as_bytes()) {
         Ok(()) => None,
         Err(error) => Some(format!(
-            "cannot write the record of the locks this tool has read, {}: {}, so this run could not record that a \
-             lock is at {}, and a later run that cannot reach that lock will read it as a lock that is not there; \
-             check that this account may write that file and that the disk holding it has room, then run the command \
-             again",
-            file.display(),
+            "cannot write the record of the locks this tool has read or written, {}: {}, so this run could not \
+             record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
+             not there; check that this account may write that file and that the disk holding it has room, {}",
+            shown_in_a_sentence(&file),
             error.message,
-            lock.display()
+            shown_in_a_sentence(lock),
+            the_steps_after_the_record_is_mended(command)
         )),
     };
 }

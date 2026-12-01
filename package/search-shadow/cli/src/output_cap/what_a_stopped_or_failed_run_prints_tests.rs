@@ -15,9 +15,10 @@
 //! describe('stoppedLine', () => { ... });
 //! ```
 
-/// Imports the two lines under test.
+/// Imports the three lines under test.
 use super::{
     could_not_pass_on,
+    did_not_go_line,
     stopped_line,
 };
 
@@ -208,4 +209,235 @@ fn the_failed_delivery_line_names_the_tool_and_the_system_s_cause() {
     // ```
     let line: String = could_not_pass_on(Path::new("/real/path/rg"), "No space left on device");
     assert_eq!(line, "search-shadow: could not pass /real/path/rg's output on: No space left on device");
+}
+
+/// The stopped line says where `tree --filelimit` stops the walk.
+/// Why:
+/// `--filelimit N` ends the walk at the first folder between the command line and the rest that holds more than
+/// N entries,
+/// and not at every folder that does.
+/// So on a tree whose top folder holds ten it answered with one line:
+/// measured 2026-12-01T09:41:24Z in `localhost/monochromatic/search-shadow-test:latest`,
+/// `tree /fixture/forest` printed 33,046,996 bytes,
+/// and `tree --filelimit 3 /fixture/forest` printed 87,
+/// the folders eight levels down never reached.
+/// A reader told the option "does not descend folders holding more than N files" would expect the rest of the tree
+/// and get nothing.
+#[test]
+fn the_stopped_line_says_where_the_filelimit_stops_the_walk() {
+    // What:     `line.contains("stops at a folder holding more than N entries")` asks whether `tree`'s sentence says
+    // the bound is a stop at the first such folder, and that it counts entries rather than files.
+    // Why:      The measured run above is the shape a reader meets, so the sentence must not read as a filter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('stops at a folder holding more than N entries');
+    // ```
+    let line: String = stopped_line("tree", &words(&["."]), Path::new("/real/path/tree"));
+    assert!(
+        line.contains("stops at a folder holding more than N entries"),
+        "the line must say where --filelimit stops the walk: {line}"
+    );
+}
+
+/// The stopped line says that `tokei --compact` shortens only the table.
+/// Why:
+/// `-C` suppresses the embedded-language rows of the language table,
+/// and leaves a per-file listing alone.
+/// Measured 2026-12-01T09:41:24Z in that image:
+/// `tokei --files /fixture/forest` printed 358,432 bytes,
+/// and the same run with `--compact` printed 358,432,
+/// while a table of an HTML page with a script printed the page's JavaScript as an embedded row without `-C`,
+/// and one line per language with it.
+#[test]
+fn the_stopped_line_says_compact_shortens_only_the_table() {
+    // What:     `line.contains("shortens only the table")` asks whether `tokei`'s sentence says what `-C` does and
+    // does not claim it for a listing.
+    // Why:      A `--files` or `--output json` answer is what reaches the cap, and `-C` takes nothing off either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('shortens only the table');
+    // ```
+    let line: String = stopped_line("tokei", &words(&["."]), Path::new("/real/path/tokei"));
+    assert!(
+        line.contains("shortens only the table"),
+        "the line must say -C shortens only the table: {line}"
+    );
+}
+
+/// The stopped line says that `cloc --quiet` drops progress lines the cap never sees.
+/// Why:
+/// `cloc` writes its progress lines only when its standard output is a terminal,
+/// and there on standard error.
+/// Measured 2026-12-01T09:41:24Z in that image with `script --quiet --command`:
+/// the same `cloc --by-file /fixture/forest` run printed 13,043,364 bytes with them,
+/// and 13,041,835 without,
+/// while through a pipe both printed 13,037,428.
+/// So `--quiet` takes nothing off an answer the cap stopped.
+#[test]
+fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
+    // What:     `line.contains("only when the output is a terminal")` asks whether `cloc`'s sentence says when the
+    // progress lines exist at all.
+    // Why:      Every line of this table ends by saying a terminal is never capped, so a claim that `--quiet` reads
+    // less would send a reader to an option that changes nothing about the answer they were given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('only when the output is a terminal');
+    // ```
+    let line: String = stopped_line("cloc", &words(&["."]), Path::new("/real/path/cloc"));
+    assert!(
+        line.contains("only when the output is a terminal"),
+        "the line must say when --quiet's progress lines exist: {line}"
+    );
+}
+
+/// The stopped line says that the work of a tool that can also change what it walks is partial,
+/// because a capped `find -delete -print` has done half of what it was asked to do.
+#[test]
+fn the_stopped_line_says_the_work_of_a_tool_that_acts_is_partial() {
+    // What:     `for name in NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK` builds one line for each of the four finders,
+    // and the three assertions are the three facts a reader needs: the command was ended where it stood, its work is
+    // partial, and the same words run again repeat that work from its start.
+    // Why:      Measured 2026-12-01T08:20:26-05:00 with GNU find 4.11.0 over `/usr/share`: the same `find -fprintf FILE
+    // -print` made 237,584 actions run directly and 141,246 through the shadow, which ended 124 with 8,388,608 bytes,
+    // and the line said nothing about the work it had left partway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) { expect(stoppedLine(name, ['.'], path)).toContain('its work is partial'); }
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"));
+        assert!(
+            line.contains("was ended where it stood"),
+            "the line for {name} must say the command was ended where it stood: {line}"
+        );
+        assert!(
+            line.contains("its work is partial"),
+            "the line for {name} must say its work is partial: {line}"
+        );
+        assert!(
+            line.contains("repeats that work from its start"),
+            "the line for {name} must say a second run repeats the work: {line}"
+        );
+    }
+    // What:     `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty()` refuses a run in which the loop above visited
+    // nothing, which would leave this test green while no tool's line carried the sentence.
+    // Why:      The loop's assertions are exactly what a missing sentence would fail, so an empty list is the one
+    // change that would hide the defect from this test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK).not.toHaveLength(0);
+    // ```
+    assert!(
+        !super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.is_empty(),
+        "no name gets the sentence about work left partway, so nothing above was checked"
+    );
+}
+
+/// A tool that only reads is told nothing about work,
+/// because it has none to leave partway.
+#[test]
+fn the_stopped_line_says_nothing_about_work_to_a_tool_that_only_reads() {
+    // What:     `for name in SHADOWED_NAMES` visits every name the crate shadows and skips the four the sentence is for,
+    // so the list of tools that only read is derived from the shipped list rather than written here.
+    // Why:      A sentence about half-done work in a `rg` or `du` line would send its reader looking for a change that
+    // never happened, and a name added to the crate later must be told the right thing without this test being edited.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of SHADOWED_NAMES.filter((n) => !NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.includes(n))) { expect(stoppedLine(name, ['.'], path)).not.toContain('its work is partial'); }
+    // ```
+    for name in crate::constants::SHADOWED_NAMES {
+        if super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.contains(name) {
+            continue;
+        }
+        let line: String = stopped_line(name, &words(&["."]), Path::new("/real/path/tool"));
+        assert!(
+            !line.contains("its work is partial"),
+            "the line for {name} says the tool left work partway, which it cannot do: {line}"
+        );
+    }
+}
+
+/// Every name that gets the sentence is a name this crate shadows,
+/// so the sentence cannot sit beside a name the crate never runs.
+#[test]
+fn every_name_that_can_also_change_what_it_walks_is_shadowed() {
+    // What:     `SHADOWED_NAMES.contains(name)` asks whether the crate links that name at all.
+    // Why:      A name that is not shadowed can never reach this line, so a row for it would be dead text that reads as
+    // proof the tool is covered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK) expect(SHADOWED_NAMES).toContain(name);
+    // ```
+    for name in super::NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK {
+        assert!(
+            crate::constants::SHADOWED_NAMES.contains(name),
+            "{name} gets the sentence about partial work but the crate does not shadow it"
+        );
+    }
+}
+
+/// The line a run prints when the tool it killed did not go names the tool,
+/// the program,
+/// the process number,
+/// and the bound the code waits.
+#[test]
+fn the_line_about_a_tool_that_did_not_go_names_it_its_process_and_the_shipped_bound() {
+    // What:     `did_not_go_line("rg", "/real/path/rg", 4321)` is the line a shadow that killed `rg` and did not see it
+    // go writes; `STOP_KILL_BOUND.as_millis()` is the shipped figure the sentence must state.
+    // Why:      The state this line reports is the one where a tool may still be running,
+    // so a reader has to be able to look it up by number and know how long it was given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = didNotGoLine('rg', '/real/path/rg', 4321);
+    // ```
+    let line: String = did_not_go_line("rg", Path::new("/real/path/rg"), 4321);
+    // What:     Each assertion names one fact the line must carry: the tool the person typed, the program the lookup
+    // chose, the number the signal was sent to, and the shipped bound in milliseconds.
+    // Why:      A line missing any of them leaves the reader with a tool they cannot find.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('`rg`');
+    // expect(line).toContain('/real/path/rg');
+    // expect(line).toContain('4321');
+    // expect(line).toContain(`${STOP_KILL_BOUND} ms`);
+    // ```
+    assert!(line.contains("`rg`"), "the line must name the tool the person typed: {line}");
+    assert!(line.contains("/real/path/rg"), "the line must name the program that ran: {line}");
+    assert!(line.contains("4321"), "the line must name the process number: {line}");
+    let bound_in_milliseconds: String = super::STOP_KILL_BOUND.as_millis().to_string();
+    assert!(
+        line.contains(&format!("{bound_in_milliseconds} ms")),
+        "the line must state the figure the code waits: {line}"
+    );
+    // What:     `line.contains("did not go")` is not required, but `still there` and `may still be running` are the two
+    // ways the line has to say that the tool is not gone.
+    // Why:      The point of the line is that the tool outlived the shadow, and a sentence that only named it would read
+    // as an ordinary stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('may still be running');
+    // ```
+    assert!(
+        line.contains("may still be running"),
+        "the line must say the tool may still be running: {line}"
+    );
+    // What:     `line.starts_with("search-shadow: ")` holds that the line is the shadow's own, as every other line this
+    // crate prints is.
+    // Why:      A capture of both streams mixes them, so the first words are what tells a reader who is speaking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line.startsWith('search-shadow: ')).toBe(true);
+    // ```
+    assert!(line.starts_with("search-shadow: "), "the line speaks as the shadow: {line}");
 }

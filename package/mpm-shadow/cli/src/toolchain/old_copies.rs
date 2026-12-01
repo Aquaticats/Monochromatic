@@ -12,17 +12,24 @@
 //! and `~/.local/bin/git` and every checkout's `.cache/*-bin` links still run them.
 //! The decision is a plan over the file system and changes nothing,
 //! so `list` shows what `install` would do and `install` applies the same plan.
+//! The work is one file per part,
+//! named for what it holds:
+//! why a copy stays,
+//! and the steps the sentence names when it is newer than the managed one (`why_the_copy_stays`),
+//! and this file,
+//! which plans.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // old-copies.ts
+//! export * from './old_copies/why_the_copy_stays.ts';
 //! export function planOldCopies(ctx: Context, failed: [string, string][]): { plans: OldCopyPlan[]; places: Places }
 //! ```
 
-/// Imports `Ordering` from `std::cmp`.
-use std::cmp::Ordering;
 /// Imports `fs` from `std`.
 use std::fs;
+/// Imports what this module uses from `super::cargo_installs`.
+use super::cargo_installs::is_repository_published;
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -31,18 +38,9 @@ use std::path::{
 
 /// Imports `OWN_CRATE_PREFIX` from `crate::constants`.
 use crate::constants::OWN_CRATE_PREFIX;
-/// Imports `compare_versions` from `crate::version`.
-use crate::version::compare_versions;
 
 /// Imports what this module uses from `super::cargo_installs`.
 use super::across_roots::winning_version;
-/// Imports `is_repository_published`,
-/// and `shell_word` for the tool id inside the printed `mpm update` hint,
-/// from `super::cargo_installs`.
-use super::cargo_installs::{
-    is_repository_published,
-    shell_word,
-};
 /// Imports what this module uses from `super::cargo_record`.
 use super::cargo_record::{
     RecordedInstall,
@@ -51,15 +49,8 @@ use super::cargo_record::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports `ScopeKind` from `super::scope`,
-/// which chooses the lock the old-copy hint names.
-use super::scope::ScopeKind;
-/// Imports the two builders of the command a remedy prints,
-/// so the hint names the upgrade of the scope the run belongs to.
-use super::the_command_a_remedy_prints::{
-    the_command,
-    the_command_in_a_checkout,
-};
+/// Imports the roots the managed copies live under.
+use super::scope::toolchain_roots;
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     applies_to_family,
@@ -82,8 +73,14 @@ use super::old_copy_places::{
     links_to_copy,
     places_of,
 };
-/// Imports what this module uses from `super::scope`.
-use super::scope::toolchain_roots;
+
+/// Why an old copy is kept,
+/// and the steps the sentence names when it is newer than the managed one.
+mod why_the_copy_stays;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// A link the cleanup re-points at the managed copy.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -132,7 +129,7 @@ pub struct OldCopyPlans {
 }
 
 /// The entry named like a bin in the shared cargo bin directory.
-struct Candidate {
+pub(super) struct Candidate {
     /// The bin name.
     bin: String,
     /// `<cargo home>/bin/<bin>`.
@@ -208,71 +205,6 @@ fn kept_plan(
     };
 }
 
-/// Why a copy is kept before any link is looked at,
-/// or `None` when the managed copy is good enough to move links to.
-/// `scope` is the scope of the run that prints the reason,
-/// because the upgrade it names is that scope's own:
-/// a machine-wide `install` prints this line too,
-/// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
-/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
-fn precondition_reason(
-    scope: ScopeKind,
-    tool: &LockedTool,
-    candidate: &Candidate,
-    recorded: Option<&RecordedInstall>,
-    managed_version: Option<&str>,
-    failed: &[(String, String)],
-) -> Option<String> {
-    if candidate.is_link {
-        return Some(
-            "it is a symbolic link, not a copy of the program, so it is left as it is (remove or re-point it by hand if it should go)"
-                .to_string(),
-        );
-    }
-    for (id, _) in failed {
-        if *id == tool.declaration.id {
-            return Some(format!(
-                "the managed install of {id} failed in this run, so this may be the only working copy"
-            ));
-        }
-    }
-    let Some(version) = managed_version else {
-        return Some(
-            "there is no finished managed copy yet, so this may be the only working copy"
-                .to_string(),
-        );
-    };
-    if let Some(install) = recorded
-        && compare_versions(&install.version, version) == Ordering::Greater
-    {
-        // What: which lock this run upgrades, and with which command, in the run's own scope.
-        // Why: the same line is printed by `install` in a checkout and by `install --global`,
-        //  and only one of the two commands works in each shell.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [which, command] = scope === 'global'
-        //   ? ["this machine's global lock", theCommand('global', 'update', word)]
-        //   : ["this tree's lock", theCommandInACheckout('update', word)];
-        // ```
-        let word: String = shell_word(&tool.declaration.id);
-        let (which_lock, command): (&str, String) = match scope {
-            ScopeKind::Repo => ("this tree's lock", the_command_in_a_checkout("update", &word)),
-            ScopeKind::Global => (
-                "this machine's global lock",
-                the_command(ScopeKind::Global, "update", &word),
-            ),
-        };
-        return Some(format!(
-            "cargo's record says it is {} {}, newer than the managed {version}; upgrade {which_lock} with `{command}` \
-             so the newest copy is the managed one",
-            install.crate_name,
-            install.version
-        ));
-    }
-    return None;
-}
-
 /// The reasons the copy stays after its links were looked at:
 /// places that could not be seen or listed.
 fn scan_reasons(
@@ -286,7 +218,7 @@ fn scan_reasons(
     for directory in &scan.unreadable {
         reasons.push(format!(
             "{} could not be listed, so links in it are unseen",
-            directory.display()
+            shown_in_a_sentence(directory)
         ));
     }
     return reasons;
@@ -404,8 +336,8 @@ fn plan_cargo_bin_copies(
                 &[],
                 the_toolchains_bin.as_deref(),
             );
-            if let Some(reason) = precondition_reason(
-                ctx.scope.kind,
+            if let Some(reason) = why_the_copy_stays::why_the_copy_stays(
+                ctx.scope,
                 tool,
                 &candidate,
                 recorded,

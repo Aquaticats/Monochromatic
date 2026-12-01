@@ -298,6 +298,8 @@ pub(crate) fn namespace_id() -> io::Result<u64> {
 /// Why:
 /// A missing `systemd-run` is a missing capability to name,
 /// found without starting anything.
+/// The list is read as operating-system text and split at this platform's separator,
+/// so an entry whose bytes are not valid text is looked up like any other and never costs the rest of the list (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,9 +309,26 @@ pub(crate) fn on_path(program: &str) -> bool {
     if program.contains('/') {
         return is_executable_file(Path::new(program));
     }
-    let search: String = std::env::var("PATH").unwrap_or_default();
-    for directory in search.split(':') {
-        if !directory.is_empty() && is_executable_file(&Path::new(directory).join(program)) {
+    // What: `std::env::var_os(PATH_VARIABLE)` reads the list as operating-system text and answers `Option`:
+    // `Some(value)` when the variable is set, whatever its bytes, and `None` when it is not set at all.
+    // Why: `std::env::var` refuses a value that is not valid text and answers the same error an absent variable gives,
+    // so a list
+    // holding one entry that is not text would read as no list and this question would answer `false` about a program that is
+    // there (issue 6802).
+    let search: Option<std::ffi::OsString> = std::env::var_os(crate::constants::PATH_VARIABLE);
+    // What:
+    // `search.as_deref().unwrap_or_default()` lends the list as `&OsStr` and substitutes an empty list in the absent case,
+    // so the loop below runs over no entry at all when the variable is not set.
+    // Why: With no list there is no folder to look in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of (search ?? '').split(delimiter)) {
+    // ```
+    for directory in std::env::split_paths(search.as_deref().unwrap_or_default()) {
+        if !directory.as_os_str().is_empty()
+            && is_executable_file(&directory.join(program))
+        {
             return true;
         }
     }
@@ -676,25 +695,6 @@ fn names_the_slice(
 }
 
 /// What:
-/// `fn a_manager_too_old_for_the_deadline(settings: &RouteSettings) -> Option<String>` is the gate on the manager's version,
-/// as the discovery asks it,
-/// and `None` is a manager whose scopes take this run's deadline.
-/// Why:
-/// The version and the words a refusal carries live in `control_group_route_manager_version.rs`,
-/// and this is the one place the discovery asks for them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aManagerTooOldForTheDeadline(settings: RouteSettings): string | undefined
-/// ```
-fn a_manager_too_old_for_the_deadline(settings: &RouteSettings) -> Option<String> {
-    return match crate::control_group_route_manager_version::the_manager_s_version(settings) {
-        Ok(version) => crate::control_group_route_manager_version::refusal_of_a_manager_too_old(version),
-        Err(reason) => Some(reason),
-    };
-}
-
-/// What:
 /// `fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>` asks until the manager reports the path of the
 /// slice,
 /// and answers that path or the last failure it left.
@@ -831,17 +831,6 @@ pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnava
         Err(failed) if failed.stops_the_call => return Err(refuses_the_call(failed.reason)),
         Err(failed) => return Err(unavailable(failed.reason)),
     };
-    // What: a manager older than the first whose scopes take this run's deadline gets no route.
-    // Why: refusing it here leaves the run the weaker path and one line naming the missing capability,
-    // where a scope that carried the property would fail every command the run starts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (aManagerNewEnoughForTheDeadline(settings) !== undefined) throw new GroupUnavailable(...)
-    // ```
-    if let Some(reason) = a_manager_too_old_for_the_deadline(settings) {
-        return Err(unavailable(reason));
-    }
     let slice_dir: PathBuf = settings.cgroup_root.join(reported.trim_start_matches('/'));
     if slice_dir.to_str().is_none() {
         return Err(unavailable(format!(

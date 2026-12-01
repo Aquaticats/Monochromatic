@@ -1618,19 +1618,23 @@ fn a_machine_wide_lock_behind_a_folder_that_is_a_link_to_nothing_keeps_every_ins
 #[test]
 fn a_machine_wide_lock_whose_folder_is_gone_keeps_what_the_record_says_it_read() {
     // F1: a mount point whose file system is not mounted leaves an empty folder and answers "no such file or directory"
-    // for every path below it, which is the answer a lock nobody ever wrote gives too. The record of the locks this tool
-    // has read is the one witness that tells them apart, and a lock whose own folder was removed is the state in which
-    // only that record is left.
+    // for every path below it, which is the answer a lock nobody ever wrote gives too. The record of the locks this
+    // tool has read or written is the one witness that tells them apart, and a lock whose own folder was removed is
+    // the state in which only that record is left.
     let rig = Rig::new();
     rig.install_binary("pnpm", "pnpm");
     let entry = an_entry(&rig, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]);
     plant_a_record(&rig, std::slice::from_ref(&entry));
     let lock: PathBuf = the_machine_wide_lock_written(&rig);
     let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
-    // What: the record of read locks written, which is what a run that read this lock writes.
+    // What: the record line written, which is what a run that read this lock writes.
     // Why: no test mounts anything, so the record is how a state that needs a file system away is planted.
-    let recorded: Option<String> = super::worktrees::record_that_this_run_read_the_machine_wide_lock(&rig.scope, true);
-    assert_eq!(recorded, None, "the record of read locks is written");
+    let recorded: Option<String> = super::worktrees::record_that_this_run_read_the_machine_wide_lock(
+        &rig.scope,
+        true,
+        "mpm-shadow prune --managers",
+    );
+    assert_eq!(recorded, None, "the record of locks read or written is written");
     fs::remove_dir_all(&folder).expect("the folder that held the lock is gone");
     rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
     rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);

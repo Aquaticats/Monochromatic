@@ -52,6 +52,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   in `src/real_binary.rs`,
   replace this process with the program,
   in `src/exec_directly.rs`,
+  which also puts the pipe signal back to its default action as the standard library's own start does,
+  so `egrep PATTERN FILE | head -1` ends the real tool quietly with `SIGPIPE` as it does without the shadow,
   and,
   in `src/output_cap/carrying_a_stop_signal.rs`,
   let a stop signal be recorded instead of ending the shadow and carry it to the tool.
@@ -137,18 +139,31 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a line starting with `#` is ignored.
   So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
   and `--no-config` on the command line stops both reads.
-  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
-  and it declines to decide when it cannot:
-  a missing file is one it cannot see into,
-  and so are a file it may not read
-  and a pipe or a device,
-  so the real ripgrep decides,
-  as it does for a flag word the shadow cannot place.
+  The bytes are split as bytes,
+  because that is what ripgrep parses:
+  a line that is not valid UTF-8 is still one argument,
+  and a byte that is not text on a comment line costs nothing.
+  A file that cannot be read adds no word,
+  and costs the refusals nothing either:
+  ripgrep itself warns about a missing file,
+  a file this user may not read,
+  and a directory,
+  then searches with the command line alone,
+  so the three refusals stand whatever that file's state is:
+  `rg -rl PATTERN`,
+  a pipe beside a named path,
+  and a `--hidden` walk with no path are refused exactly as they are with no file named at all,
+  while a search that names its path still runs.
+  The message names the file and says it could not be read.
   What that leaves open:
-  a configuration file that is not a regular file can add a widening flag the shadow never saw,
-  and a regular file that changes between the shadow's read and ripgrep's read can too.
-  A file ripgrep itself cannot read makes ripgrep warn and search without it,
-  so nothing it holds can widen that run.
+  a pipe,
+  a socket or a device named by that variable holds words ripgrep applies,
+  and the shadow must not read them,
+  since a second reader would take the bytes ripgrep then misses.
+  So a pipe refusal or a wide-walk refusal beside one would rest on a word the shadow never saw,
+  and is not made,
+  while a `-r` a person typed is refused there as everywhere.
+  A regular file that changes between the shadow's read and ripgrep's read can differ in the same way.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -181,6 +196,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and the same `SEARCH_SHADOW_ALLOW_WIDE=1` escape.
 - Caps the real tool's standard output at 8,388,608 bytes (8 MiB)
   when that output is not a terminal (see "The output cap").
+  `ncdu` is the one name it never caps:
+  a `ncdu` export cut short is not a valid export.
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -307,6 +324,11 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
 
 `argv[0]` is the name the tool was called by,
 so the tool's own messages name the program the way a person typed it:
@@ -315,6 +337,23 @@ through the shadow as it does directly,
 rather than the real tool's path (issue 6779).
 A multi-call program still picks its applet,
 because the last segment of that name is the one the person typed.
+
+### What the name gives up
+
+The link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`doc/start-names/start-folder-life-arms.txt`).
+The release before this one started the tool through `/proc/self/fd/<n>` itself,
+which no name can change,
+and that is what this route gives up.
+Against another account it gives up nothing:
+a folder that is not this account's own is never used,
+so where the first candidate folder belongs to another account the start falls back to that descriptor path and
+the older name.
 
 ### When the name cannot be right
 
@@ -465,9 +504,18 @@ so the rule has three parts that do not depend on either:
   and a marker from a release that named no tool.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
+  The quote is what `0.2.3-alpha.3` printed;
+  the line has changed since,
+  and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+  lists the programs of both names,
+  and says that a count of starts reached the cap,
+  that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and what a chain a person meant to run does about it
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A script the real tool runs is further down and passes,
   so `grep` called from inside `rg`'s own children still works,
   and a script that reaches another tool of the family passes too.
+
 - Cost.
   Measured 2026-11-07 with `hyperfine` (500 runs per arm,
   `rg x` through a link to `true`,
@@ -476,6 +524,39 @@ so the rule has three parts that do not depend on either:
   and 2.1 ms against 2.4 ms in the repeat,
   so the added work is about 0.2 ms.
   The program file of every shadow is read in a few small reads whatever its size.
+
+The line shows three texts that this program did not write itself,
+and each of them is escaped so that no character of it can reorder the line,
+hide itself in it or end it:
+
+- The stopped program's own path,
+  and every program of that name the `PATH` it was given holds,
+  are quoted,
+  with the quote and the escape's own backslash escaped,
+  a newline,
+  a carriage return and a tab named,
+  every other character the standard library calls unprintable written as `\u{..}`,
+  and a byte that is no text as `\xNN`.
+  Two paths that differ by one such byte therefore read apart,
+  which is what lets a person find the file the line names.
+- The tool's name is shown between two backticks,
+  escaped by that same rule,
+  with a backtick of the name's own escaped as well,
+  because the backticks around it are what delimits it.
+- The identity text the arriving marker carries is shown unquoted,
+  escaped by that same rule,
+  so the marker is not a way to end the one line or to reorder what follows it.
+
+The rule is `path_text` in `src/shadow_identity/arrival_stops.rs`,
+which is `format!("{path:?}")`,
+and a name or a marker's text is that rule without the quote characters a path is shown between.
+Measured 2026-12-01 against the built shadow,
+with a `PATH` whose folder was named with a right-to-left override,
+a zero-width space or a newline:
+the sentence that names the stopped program and the list of programs of that name each printed one line,
+with the character escaped rather than reaching the terminal.
+A marker whose starter text held each of the three printed one line as well,
+where before this the newline made it print two and the override reordered the rest of it.
 
 The same text,
 the same check and the same marker are in the other three shadows
@@ -528,7 +609,14 @@ So a run whose standard output is not a terminal passes that output through the 
   and the shadow copies the bytes on while the count is under 8,388,608 bytes (8 MiB).
 - Past the cap the shadow closes the pipe,
   writes one line to standard error,
-  gives the tool five seconds to end and kills it after that.
+  gives the tool five seconds to end,
+  kills it after that,
+  and waits 300 ms for the system to report the killed tool gone.
+  A tool still there at that bound is named in a second line,
+  with the program's path,
+  its process number and the bound,
+  because a kill is a request and the kernel acts on it when the call the tool is inside returns;
+  the run still ends 124.
   The line names the command,
   the cap (and the name of that cap,
   `limit=output-cap`),
@@ -548,8 +636,12 @@ So a run whose standard output is not a terminal passes that output through the 
   ```
 
   The same run of `grep` names `grep`'s own options (measured the same minute),
-  and each of the seventeen shadowed names has a sentence of its own,
-  whose backing is the help text quoted in `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md`.
+  and each of the sixteen shadowed names the cap can stop has a sentence of its own,
+  whose backing is the help text quoted in that doc,
+  `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`,
+  beside what a capped run of `du`,
+  `tree`,
+  `tokei` and `cloc` printed with each option those four rows name.
   Reading less never means a file:
   a file is the shape of the incident the cap answers,
   whose search wrote 13,328,044,032 bytes into a 16 GiB tmpfs.
@@ -570,17 +662,46 @@ So a run whose standard output is not a terminal passes that output through the 
   There the shadow still replaces itself with the real tool,
   so colors,
   a pager and a full-screen tool such as `ncdu` behave as they do without the shadow.
+- `ncdu` is never capped,
+  whatever its output is.
+  Without a terminal its one working mode is an export:
+  `ncdu -o -` and `ncdu -O -` write the whole tree as one JSON or binary document,
+  and a document cut at a byte count is not a valid one,
+  so a run of that name takes the start a terminal's run takes.
+  No argument is read for this:
+  every `ncdu` run is left alone.
+  What bounds an export instead is the number of entries it scans,
+  so the byte bound is given up for this one tool and every other shadowed name is still capped.
+  The owner decided it on 2026-12-01 at 08:32:17 -05:00
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Three answers of 2026-12-01T08:32:17-05:00:
+  `ncdu` and the output cap,
+  an acting `find` at the cap,
+  and a handed-on removal that finished").
 - A signal sent to the search (`SIGINT`,
   `SIGTERM`,
   `SIGHUP`,
   `SIGQUIT`) is carried to the tool,
-  and the run ends with `128 + signal`,
-  which is the code a shell printed for the same stop before the cap.
+  and the run then ends the way the tool ends:
+  a tool a signal ended is a run a signal ended,
+  so the shadow puts that signal's default action back and raises it on itself,
+  and a parent reads a death by the signal exactly as it does without the shadow
+  (a shell still prints `128 + signal` for it).
   A tool left running with nobody reading its output would keep reading the disk.
+- A signal the caller had already ignored stays ignored:
+  that is what `nohup`,
+  and a non-interactive shell's `&`,
+  leave behind,
+  and the tool inherits the disposition as it does when the caller starts it itself,
+  so `nohup rg PATTERN tree > out.txt &` survives the terminal's hangup.
 - A reader that stops listening (`rg PATTERN | head`) is not the cap:
   the shadow stops copying,
   the tool finds its pipe closed,
   and the run keeps the tool's own status and adds no line.
+  The one exception is a tool the system does not report gone inside the 300 ms after the kill:
+  that tool may still be running,
+  so the shadow prints the line about it and ends `1`,
+  which is what it already ends when a tool it had to kill reported nothing.
 - An output that cannot be written (a full disk) ends with the tool's own failure code,
   or `1` when the tool reported success,
   and one line naming what it failed on,
@@ -590,6 +711,9 @@ The cap runs after the refusal policies,
 so a refused run still prints only its refusal.
 It does not apply to a lone `--version` or `--help`,
 whose output is the tool's own short text.
+It never applies to `ncdu`:
+that run is left whole,
+because a cut export is not a valid export.
 It also does not apply to a shadow that a script of the family reached (`egrep` runs this shadow's `grep`):
 the shadow the caller started is the one that caps,
 so one run adds one process.
@@ -600,12 +724,86 @@ What the cap is not:
   The walk runs,
   its head arrives,
   and the status says the answer is only its beginning.
+- Not a stop that lets a tool finish its work.
+  A tool that also changes what it walks is ended where it stood once its output passes the cap,
+  so its work is partial,
+  and running the same command again repeats that work from its start:
+  measured 2026-12-01T08:20:26-05:00,
+  GNU find 4.11.0 walked `/usr/share` with `-fprintf FILE '%p\n' -print`,
+  where the action wrote one line to a file for each path and `-print` printed it.
+  The direct run made 237,584 actions in 13,877,117 bytes;
+  through the shadow 141,246 actions ran,
+  in the 8,388,608 bytes that passed,
+  and the run ended `124`.
+  A tool that acts and prints nothing on standard output is never capped,
+  because nothing reaches the cap:
+  the same `find` with `-fprintf` and no `-print` made all 237,584 actions through the shadow and ended 0.
 - Not line-aware.
   It counts bytes,
   so the cut can fall inside a line and the last line on standard output may be incomplete.
+  A consumer that acts on lines acts on that fragment:
+  `find DIR -type f -print | xargs rm` and `rg -l PATTERN DIR | xargs rm` are handed a path that is only the
+  beginning of a longer one.
+  A pipeline answers with the status of its last command,
+  so the `124` is lost unless the shell keeps it with `set -o pipefail`,
+  or the caller reads `${PIPESTATUS[0]}` under `bash`:
+  measured 2026-12-01T08:30:31-05:00,
+  one capped run piped into `xargs --no-run-if-empty printf '<%s>\n'` ended 0,
+  and the last thing the consumer acted on was the two bytes `/s` of a cut `/some/path/of/the/walk`;
+  the same pipeline ended `124` with `set -o pipefail` and with `${PIPESTATUS[0]}`.
+  In that run the one line on standard error was the only mark that the command had been stopped early.
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.
+  The owner decided on 2026-12-01 that standard error gets a pipe and a bound of its own
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four answers of the morning of 2026-12-01"),
+  and no release carries that yet.
+- Not a bound on the order of a file that receives both streams.
+  `grep PATTERN DIR > file 2>&1` gives the tool's standard error straight to the file,
+  while its standard output goes through the shadow's pipe,
+  so two writers reach one file without taking turns:
+  measured 2026-12-01T06:35:06-05:00 over ten rounds of one tree
+  (ten folders of eight matching files,
+  and a directory nothing may read beside them),
+  the file a capped `grep -rn needle fixture > file 2>&1` left differed from the same direct run's in 10 of 10 rounds,
+  with 13 to 21 lines belonging to neither stream.
+  Its file held 4,807 to 4,810 lines where the direct run's held 4,810,
+  a spliced line is an error line's two halves with a result line between them
+  (as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
+  and 0 to 2 more lines were an error line's prefix glued to a result line;
+  `find fixture -type f` differed in 10 of 10 rounds,
+  with 8 to 10 of its 90 lines glued and 8 to 10 more the half of an error line that was left.
+  The two direct runs differed in 0 of 10 rounds,
+  so the spliced lines are the cap's.
+- Not a guard the tool keeps for an output it can see.
+  GNU `grep` asks the kernel what its own standard output is to answer two questions:
+  whether the output file is also one of its inputs,
+  which it refuses with `input file is also the output`,
+  and whether the output is `/dev/null`,
+  which lets it stop at the first match in each file.
+  A pipe is neither,
+  so both answers change under the cap.
+  `grep -rn needle . > results.txt` inside the searched tree
+  ended with status 2 and `grep: ./results.txt: input file is also the output` in 10 of 10 direct rounds,
+  leaving the file of 29,168 bytes that the tool wrote and skipped;
+  through the shadow it read the file the cap was writing
+  and ended at the cap with status 124 in 7 of 10 rounds,
+  with 8,388,608 bytes of its own output in its own input
+  (`./results.txt:24497:./results.txt:23697:...`),
+  and ended with status 0 in the other 3 rounds,
+  with a file larger than the answer (35,167 or 35,209 or 558,699 bytes)
+  because the tool reached the end of the growing file before the copy caught up.
+  `grep -rn needle DIR > /dev/null` over an 11,000,000-byte file of matching lines
+  ended with status 0 after asking the kernel for 103,104 bytes directly,
+  and ended with status 124 and its stop line after asking for 14,199,188 bytes through the shadow
+  (measured 2026-12-01T06:45:58-05:00,
+  one round of each).
+  The bytes were counted with `strace --trace=read`,
+  and both statuses are the same without `strace`.
+  Running the tool by its own path,
+  which the stop line names,
+  is the way to keep both guards.
 - Not liftable by a variable.
   Running the real tool by its own path is how to read an output larger than 8 MiB,
   and the line on standard error names that path.
@@ -677,6 +875,9 @@ which is more than two thousand times the longest of 45 measured closes (2.30 ms
 2026-11-30T18:57:27-05:00) and the grace this repository's Git wrapper already gives a killed push;
 the stop looks at the tool every ten milliseconds,
 a hundredth of a second;
+the wait after the kill gives up after 300 ms,
+which is 454 times the slowest of 900 stops of `rg`,
+`grep` and `find` measured as this crate kills them (`doc/the-bounds-on-the-stop-of-a-tool-the-cap-caught.md`);
 and the copy reads 65,536 bytes at once,
 the default size of a Linux pipe buffer.
 
@@ -722,7 +923,9 @@ search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <w
 The first name is the tool the person typed,
 which is the name the shadow was started under.
 The path is the program the PATH lookup chose,
-never the descriptor path the kernel is given.
+never the path the kernel was given:
+that one is the link in the start's own folder when this machine gave the start a folder of this account's own,
+and `/proc/self/fd/<n>` when it did not.
 One sentence follows the system's own words,
 chosen by a cause this crate can tell apart:
 
@@ -811,7 +1014,10 @@ and what the shadow adds for that tool:
 Every section also names the output cap:
 its 8,388,608 bytes and the status `124` a capped run ends with.
 That line belongs to the shadow rather than to one tool,
-so every section carries it.
+so every section carries it,
+except `ncdu`'s:
+that one says `ncdu` is never capped,
+because a `ncdu` export cut at a byte count is not a valid export.
 
 Only a lone flag counts.
 `rg --version foo`,
@@ -944,6 +1150,16 @@ which holds the locked ripgrep.
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after it printed past 8,388,608 bytes.
+  It is `124` whether the killed tool was reported gone or not;
+  the line about a tool that did not go says which.
+  It is a status and not a signal because the shadow is what ended the tool,
+  and no signal of the caller's ended the run.
+- No code at all:
+  a signal the caller sent ended the run,
+  and the shadow ends by that signal as the real tool does,
+  so a parent that reads `WIFSIGNALED` (a shell,
+  Python's `subprocess`,
+  Node's `child_process`) sees what it sees without the shadow.
 - `1`:
   the real tool's output could not be written (a full disk,
   an input/output error),
@@ -962,6 +1178,7 @@ which holds the locked ripgrep.
 ## Checks
 
 ```bash
+mise run //package/search-shadow/cli:format:rust
 mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
@@ -972,6 +1189,12 @@ mise run //package/search-shadow/cli:test
 # repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/search-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
 
 ## Owner answers of 2026-11-10
 

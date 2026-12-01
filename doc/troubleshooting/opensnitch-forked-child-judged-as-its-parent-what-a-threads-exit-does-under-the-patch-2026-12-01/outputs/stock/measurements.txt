@@ -1,0 +1,42 @@
+=== arm stock
+--- opensnitch-procs.c is now: stock
+cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f  ebpf_prog/opensnitch-procs.c
+--- building against kernel 7.0.0-28-generic, with EXTRA_FLAGS="-Wno-microsoft-anon-tag -fms-extensions"
+ebpf_prog build env:
+ARCH           = x86
+KERNEL_VER     = 7.0.0-28-generic
+KERNEL_DIR     = /lib/modules/7.0.0-28-generic/build
+KERNEL_HEADERS = /usr/src/linux-headers-7.0.0-28-generic/
+KERNEL_ARCH    = x86_64
+EXTRA_FLAGS    = -Wno-microsoft-anon-tag -fms-extensions
+make: Nothing to be done for 'all'.
+650be167115139dca3707fe0cd2d128e818711b1ed455d9bf08cf0b74a41279b  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+=== kernel programs in place: stock
+650be167115139dca3707fe0cd2d128e818711b1ed455d9bf08cf0b74a41279b  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+uname: 7.0.0-28-generic
+
+=== shape thread, arm stock
+table: hash max_entries=1024
+probe pid 12269
+table before go-1: present (12269,12269) entries=3
+connect-1 probe: connect-1 failed: errno 103 (Software caused connection abort)
+after-go-2 probe: second-thread exited
+table after the thread stage: present (12269,12269) entries=3
+connect-2 probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: present (12269,12269) entries=3
+probe exit status: 0
+table after the process ended: absent entries=2
+
+=== shape single, arm stock
+table: hash max_entries=1024
+probe pid 12354
+table before go-1: present (12354,12354) entries=3
+connect-1 probe: connect-1 failed: errno 103 (Software caused connection abort)
+after-go-2 probe: second-thread none
+table after the thread stage: present (12354,12354) entries=3
+connect-2 probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: present (12354,12354) entries=3
+probe exit status: 0
+table after the process ended: absent entries=2
+
+=== done arm stock

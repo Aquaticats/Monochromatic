@@ -163,6 +163,7 @@ use crate::catalog_warning::warn_about_manifest;
 use crate::constants::{
     CATALOG_MARKER,
     MANIFEST_NAME,
+    WARNING_LEAD,
 };
 /// What:
 /// `use crate::git_base::{explicit_base_from_environment, git_lock_reader_at, resolve_trust_base};` imports `base_from_environment`,
@@ -431,17 +432,20 @@ pub struct Prepared {
 }
 
 /// What:
-/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on `PATH`.
+/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on the list of folders the install step searched.
 /// Why:
 /// The install step needs the real cargo,
 /// and without it the shadow reports that instead of looping on itself.
+/// The sentence names the state a person is in:
+/// a list that was read and holds no real tool,
+/// or no list at all (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const missingCargoMessage = () => 'cargo-shadow: no real cargo found on PATH for the install step';
+/// const missingCargoMessage = () => `cargo-shadow: no real cargo found on PATH for the install step`;
 /// ```
 fn missing_cargo_message() -> String {
-    return "cargo-shadow: no real cargo found on PATH for the install step".to_string();
+    return crate::real_binary::no_real_cargo_line(" for the install step");
 }
 
 /// What:
@@ -589,7 +593,7 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     if let Some(text) = warning {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("cargo-shadow: warning: {text}");
+        eprintln!("{WARNING_LEAD}{text}");
     }
     // Typed binding: `catalog_text: String`.
     let catalog_text: String = std::fs::read_to_string(catalog_root.join(CATALOG_MARKER))

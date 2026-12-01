@@ -12,6 +12,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { attemptOf, } from './member-attempt.ts';
+import { noMemberCompletedMessage, } from './completion-failure-message.ts';
 import {
   poolMembers,
   type Member,
@@ -51,8 +52,13 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 
 /**
  Start each request at the head of its pool, and hand off a 429, a transient provider failure (500, 502,
- 503, 504, or Cloudflare 520 to 526), a refusal for the size of the request, or a policy stop that
- arrived before output.
+ 503, 504, or Cloudflare 520 to 526), a member's answer that its quota or balance is spent (402), a
+ refusal for the size of the request, or a policy stop that arrived before output.
+
+ A member that answered that its quota or balance is spent is not asked again until the time that
+ answer named, or the pool's own hold when it named none, so a run whose member ran out of balance goes
+ on with the members that can still serve it. A request that finds every member stopped or spent ends
+ with one failure naming each member and what it answered (`noEligibleMemberMessage`).
 
  A member whose own reported window cannot hold this request is passed over before anything is sent to
  it, for this request alone: the next member that can hold it is asked instead. A member that refused
@@ -121,6 +127,7 @@ export async function* dispatchRequest({
   const unavailable: PoolObservations = {
     admissionStops: [],
     retryWindows: [],
+    completionFailures: [],
     everyStopTooLarge: true,
   };
   /**
@@ -179,6 +186,7 @@ export async function* dispatchRequest({
     observations: unavailable,
     requestTokens,
     poolId: id,
+    attempts: progress.attempts,
   },)) {
     yield settled;
     return;
@@ -231,6 +239,7 @@ export async function* dispatchRequest({
         observations: unavailable,
         requestTokens,
         poolId: id,
+        attempts: progress.attempts,
       },)) {
         yield settled;
         return;
@@ -266,19 +275,28 @@ export async function* dispatchRequest({
  Yields the one terminal event this request owes, if it owes one, so a caller reads the absence as an
  empty stream: `AGENTS.md` rule `no-nullish-union` keeps absence out of this package's types.
 
+ A request every asked member answered with the same completion failure is told in one failure naming
+ each of them and what it said: that sentence matches no phrase of Pi's own retry classifier, so
+ handing up the last one alone would end the run with nothing a reader can act on.
+
  @param observations - what this request has recorded so far
 
  @param requestTokens - input tokens this request is estimated to carry
 
  @param poolId - selected pool, so a raised failure names it
 
+ @param attempts - how many members this request dispatched, which decides whether every one of them
+ answered the same completion failure
+
  @returns whether the request ends on an event yielded here
 
  @throws RequestTooLargeError when the request's size is the only thing that stood in its way
 
+ @throws PoolDispatchError when every member this request asked could not complete it
+
  @example
  ```ts
- for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool' })) {
+ for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool', attempts: 1 })) {
    yield settled;
    return;
  }
@@ -288,10 +306,12 @@ function* answerOf({
   observations,
   requestTokens,
   poolId,
+  attempts,
 }: {
   readonly observations: PoolObservations;
   readonly requestTokens: number;
   readonly poolId: string;
+  readonly attempts: number;
 },): Generator<TerminalError, boolean> {
   // A stop the pool set aside ends the run here, so Pi's own retry cannot restart at the member that
   // produced it.
@@ -315,6 +335,19 @@ function* answerOf({
       poolId,
       admissionStops: observations.admissionStops,
       ...(observations.sizeRefusal === undefined ? {} : { sizeRefusal: observations.sizeRefusal, }),
+    },),);
+  // Every member this request asked said it could not complete it, in a sentence Pi's own retry
+  // classifier reads as nothing it may repeat: handing up the last one would end the run with nothing
+  // a reader can act on, so the failure names each member and what it answered.
+  /**
+   How many members answered that they could not complete this request.
+   */
+  const completionFailures = observations.completionFailures
+    .length;
+  if ((completionFailures === attempts) && (completionFailures > 0))
+    throw new PoolDispatchError(noMemberCompletedMessage({
+      poolId,
+      answers: observations.completionFailures,
     },),);
   if (observations.lastRefusal === undefined)
     return false;

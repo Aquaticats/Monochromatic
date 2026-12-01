@@ -8,6 +8,23 @@
 //! ripgrep reads those words before the command line,
 //! so one `--hidden` line in that file widens a walk exactly as a `--hidden` word on the command line does.
 //! The wide-walk refusal reads the words, or the file is a second way around it (issue 6780).
+//! A file that cannot be read is not a reason to stop deciding:
+//! ripgrep itself warns about such a file and searches with the command line alone
+//! (measured with ripgrep 16.0.0:
+//! a missing file,
+//! a file this user may not read,
+//! and a directory each print one warning and run the search),
+//! so the words ripgrep reads are the command line's and every refusal is judged on them.
+//! The bytes are read as bytes,
+//! not as text,
+//! because that is what ripgrep does:
+//! a line that is not valid UTF-8 is still one of the arguments ripgrep parses
+//! (measured:
+//! a comment line carrying the byte `0xFF` is skipped and the `--hidden` beside it still applies).
+//! Only a path the shadow must not read decides nothing:
+//! a pipe,
+//! a socket or a device hands out bytes one reader consumes,
+//! so the shadow says its words cannot be known (`words_are_known`).
 //! Gotcha:
 //! A regular file is read twice:
 //! once here and again when ripgrep starts.
@@ -17,7 +34,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // rg-config.ts
-//! export type RipgrepConfig = { kind: 'not-read' } | { kind: 'words'; path: string; words: string[] } | { kind: 'unknown'; path: string };
+//! export type RipgrepConfig = { kind: 'not-read' } | { kind: 'words'; path: string; words: string[] } | { kind: 'unreadable'; path: string } | { kind: 'words-cannot-be-known'; path: string };
 //! export function readRipgrepConfig(configuredPath: string | undefined, commandLine: string[]): RipgrepConfig { ... }
 //! ```
 
@@ -99,21 +116,25 @@ pub const CONFIG_PATH_VARIABLE: &str = "RIPGREP_CONFIG_PATH";
 const NO_CONFIG_FLAG: &str = "--no-config";
 
 /// What:
-/// `pub enum RipgrepConfig { ... }` declares a type whose value is exactly one of three named cases:
+/// `pub enum RipgrepConfig { ... }` declares a type whose value is exactly one of four named cases:
 /// no file is read,
 /// the words read from a file,
-/// or a path the shadow could not read the way ripgrep will.
+/// a path that cannot be read at all,
+/// or a path whose words cannot be known without taking bytes ripgrep needs.
 /// Why:
 /// The refusal needs the words when they are known,
-/// and must tell "no words" apart from "words I could not see":
-/// the first decides as today, the second may hide a widening flag the shadow must not guess about.
+/// and must tell "ripgrep reads no word from it" (the first and third cases) apart from
+/// "a word of it may add to this reading" (the fourth):
+/// the first decides as it does with no file at all,
+/// and only the fourth may hide a widening flag or a search path the shadow cannot see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RipgrepConfig =
-///   | { kind: 'not-read' }
-///   | { kind: 'words'; path: string; words: string[] }
-///   | { kind: 'unknown'; path: string };
+/// | { kind: 'not-read' }
+/// | { kind: 'words'; path: string; words: string[] }
+/// | { kind: 'unreadable'; path: string }
+/// | { kind: 'words-cannot-be-known'; path: string };
 /// ```
 #[derive(Debug, PartialEq, Eq)]
 pub enum RipgrepConfig {
@@ -129,16 +150,71 @@ pub enum RipgrepConfig {
         /// One word per line, in the file's order.
         words: Vec<String>,
     },
-    /// The variable names a path,
-    /// but the shadow could not read it as the regular file ripgrep will read:
+    /// The variable names a file that cannot be read:
     /// it is missing,
-    /// unreadable,
-    /// not a regular file,
-    /// or not valid UTF-8.
-    Unknown {
-        /// The path that could not be read, kept for tests and for a future message.
+    /// this user may not read it,
+    /// it is a directory,
+    /// or it cannot be read as bytes.
+    /// ripgrep prints one warning about it and searches with the command line alone,
+    /// so the words ripgrep reads are exactly the command line's.
+    Unreadable {
+        /// The path that could not be read,
+        /// which the refusal message names.
         path: PathBuf,
     },
+    /// The variable names a path that is neither a file nor a directory:
+    /// a pipe,
+    /// a socket,
+    /// or a device.
+    /// ripgrep reads such a path and applies its words,
+    /// while a second reader would consume the bytes ripgrep then misses,
+    /// so the shadow must say the words cannot be known.
+    WordsCannotBeKnown {
+        /// The path whose words the shadow must not read,
+        /// which the refusal message names.
+        path: PathBuf,
+    },
+}
+
+/// What:
+/// `impl RipgrepConfig { pub fn words_are_known(&self) -> bool }` declares a method on the record above,
+/// answering whether the words the refusal decides on are all the words ripgrep will parse.
+/// Why:
+/// A pipe,
+/// a socket and a device hold words the shadow never saw,
+/// and one of them may widen the walk or name a search path,
+/// so the two decisions that turn on those (`rg_refusal.rs`) decline while it answers `false`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RipgrepConfig {
+/// wordsAreKnown(): boolean {
+///     return this.kind !== 'words-cannot-be-known';
+/// }
+/// }
+/// ```
+impl RipgrepConfig {
+    /// What:
+    /// `pub fn words_are_known(&self) -> bool` answers `true` for three of the four cases and `false` for
+    /// `WordsCannotBeKnown`.
+    /// `&self` lends the record read-only,
+    /// and `bool` is the answer type this crate's other questions return.
+    /// Why:
+    /// The caller asks one question instead of matching four cases itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wordsAreKnown(): boolean { return this.kind !== 'words-cannot-be-known'; }
+    /// ```
+    pub fn words_are_known(&self) -> bool {
+        // `match` splits the record's four cases; the `|` pattern groups the three that answer the same way.
+        return match self {
+            RipgrepConfig::NotRead
+            | RipgrepConfig::Words { .. }
+            | RipgrepConfig::Unreadable { .. } => true,
+            RipgrepConfig::WordsCannotBeKnown { .. } => false,
+        };
+    }
 }
 
 /// What:
@@ -150,7 +226,7 @@ pub enum RipgrepConfig {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function fromEnvironment(commandLine: string[]): RipgrepConfig {
-///   return read(process.env[RIPGREP_CONFIG_VARIABLE], commandLine);
+/// return read(process.env[RIPGREP_CONFIG_VARIABLE], commandLine);
 /// }
 /// ```
 pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
@@ -169,14 +245,15 @@ pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function read(configured: string | undefined, commandLine: string[]): RipgrepConfig {
-///   if (configured === undefined || configured === '') return { kind: 'not-read' };
-///   if (commandLineStopsConfig(commandLine)) return { kind: 'not-read' };
-///   const path = configured;
-///   if (!fs.statSync(path, { throwIfNoEntry: false })?.isFile()) return { kind: 'unknown', path };
-///   const bytes = fs.readFileSync(path);
-///   const words = parseConfig(bytes);
-///   if (words === undefined) return { kind: 'unknown', path };
-///   return { kind: 'words', path, words };
+/// if (configured === undefined || configured === '') return { kind: 'not-read' };
+/// if (commandLineStopsConfig(commandLine)) return { kind: 'not-read' };
+/// const path = configured;
+/// let stat; try { stat = fs.statSync(path); } catch { return { kind: 'unreadable', path }; }
+/// if (stat.isDirectory()) return { kind: 'unreadable', path };
+/// if (!stat.isFile()) return { kind: 'words-cannot-be-known', path };
+/// let bytes; try { bytes = fs.readFileSync(path); } catch { return { kind: 'unreadable', path }; }
+/// const words = parseConfig(bytes);
+/// return { kind: 'words', path, words };
 /// }
 /// ```
 pub fn read(
@@ -201,27 +278,31 @@ pub fn read(
     // `fs::metadata(&path)` follows symlinks and asks the file system what the path is; it is a `Result`.
     let looked_at: Result<fs::Metadata, std::io::Error> = fs::metadata(&path);
     let metadata: fs::Metadata = match looked_at {
+        // A path nobody can ask about (it is missing, a folder on the way denies the walk, or a link loops) is one
+        // ripgrep warns about and searches without, so its words are not part of the reading.
+        Err(_) => return RipgrepConfig::Unreadable { path },
         Ok(found) => found,
-        Err(_) => return RipgrepConfig::Unknown { path },
     };
-    // Only a regular file can be opened twice without losing bytes: ripgrep reads it after this process, and a pipe
-    // or a character device would hand this read the bytes ripgrep then misses.
+    // A directory is what ripgrep answers `Is a directory` about and then searches without, so it adds no word.
+    if metadata.is_dir() {
+        return RipgrepConfig::Unreadable { path };
+    }
+    // Only a regular file can be opened twice without losing bytes: ripgrep reads it after this process, and a pipe,
+    // a socket or a device would hand this read the bytes ripgrep then misses, or hold this process until a writer
+    // appears. So those are the one state whose words the shadow cannot know.
     if !metadata.is_file() {
-        return RipgrepConfig::Unknown { path };
+        return RipgrepConfig::WordsCannotBeKnown { path };
     }
     // `fs::read(&path)` reads the whole file into a list of bytes; it is a `Result`.
     let read_bytes: Result<Vec<u8>, std::io::Error> = fs::read(&path);
     let bytes: Vec<u8> = match read_bytes {
+        // A regular file this user may not read is the case ripgrep answers `Permission denied` about and then
+        // searches without, so it adds no word either.
+        Err(_) => return RipgrepConfig::Unreadable { path },
         Ok(found) => found,
-        Err(_) => return RipgrepConfig::Unknown { path },
     };
-    // `String::from_utf8(bytes)` turns the bytes into text and fails on invalid UTF-8.
-    // ripgrep refuses a configuration file it cannot read as UTF-8, so the shadow treats that file as one it cannot read.
-    let text: String = match String::from_utf8(bytes) {
-        Ok(found) => found,
-        Err(_) => return RipgrepConfig::Unknown { path },
-    };
-    let words: Vec<String> = words_of(&text);
+    // The file's bytes are split into words for ripgrep, and a line that is not valid UTF-8 is still a word.
+    let words: Vec<String> = words_of(&bytes);
     return RipgrepConfig::Words { path, words };
 }
 
@@ -234,11 +315,11 @@ pub fn read(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function commandLineStopsConfig(args: string[]): boolean {
-///   for (const token of args) {
+/// for (const token of args) {
 ///     if (token === '--') return false;
 ///     if (token === '--no-config') return true;
-///   }
-///   return false;
+/// }
+/// return false;
 /// }
 /// ```
 fn command_line_stops_config(command_line: &[String]) -> bool {
@@ -254,38 +335,147 @@ fn command_line_stops_config(command_line: &[String]) -> bool {
 }
 
 /// What:
-/// `fn words_of(text: &str) -> Vec<String>` splits a configuration file's text into the shell arguments ripgrep
+/// `const ASCII_SPACE: &[u8] = b" \t\r\n\x0b\x0c";` is the list of bytes a configuration file's line is trimmed of.
+/// `&[u8]` is a borrowed list of bytes (the siblings `Vec<u8>` and `[u8; N]` own theirs).
+/// Why:
+/// ripgrep trims each line's surroundings before it reads it as an argument
+/// (measured:
+/// `\t--hidden\t` applies,
+/// and `--hidden\r\n` applies as the manual's `--hidden`),
+/// and the shadow must trim exactly what ripgrep trims or it reads a different word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASCII_SPACE = Buffer.from(' \t\r\n\x0b\x0c', 'latin1');
+/// ```
+const ASCII_SPACE: &[u8] = b" \t\r\n\x0b\x0c";
+
+/// What:
+/// `fn is_newline_byte(byte: &u8) -> bool` answers whether one byte of a configuration file ends its line.
+/// `&u8` is a borrowed byte and `bool` the answer type.
+/// Why:
+/// The byte list is cut into lines with this question,
+/// and a named function says it once instead of a closure inside the loop below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNewlineByte = (byte: number): boolean => byte === 0x0a;
+/// ```
+fn is_newline_byte(byte: &u8) -> bool {
+    // What:     `*byte == b'\n'` reads the borrowed byte and compares it with the newline byte's value.
+    // Why:      A line ends at that byte alone, whatever else the line holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return byte === 0x0a;
+    // ```
+    return *byte == b'\n';
+}
+
+/// What:
+/// `fn words_of(bytes: &[u8]) -> Vec<String>` splits a configuration file's bytes into the shell arguments ripgrep
 /// prepends:
 /// one per line,
 /// trimmed of surrounding whitespace,
 /// with blank lines and `#` comments dropped.
-/// `&str` is the borrowed view of the text; `Vec<String>` is the owned list of owned strings.
+/// `&[u8]` is a borrowed list of bytes,
+/// not of text,
+/// because a line need not be valid UTF-8;
+/// `Vec<String>` is the owned list of texts the refusal reads.
 /// Why:
-/// ripgrep's manual defines exactly these two rules for the file,
-/// and the refusal must count the same words ripgrep counts.
+/// ripgrep's manual defines those two rules for the file and stops at nothing else,
+/// and a line whose bytes are not valid UTF-8 is still one of the arguments ripgrep parses
+/// (measured:
+/// a file whose only bad byte sits on a `#` line still applies the `--hidden` below it),
+/// so the refusal must count the same words ripgrep counts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const wordsOf = (text: string): string[] =>
-///   text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('#'));
+/// const wordsOf = (bytes: Buffer): string[] =>
+/// bytes
+///     .toString('latin1')
+///     .split('\n')
+///     .map((line) => line.replace(/^[ \t\r\n\x0b\x0c]+|[ \t\r\n\x0b\x0c]+$/g, ''))
+///     .filter((line) => line !== '' && !line.startsWith('#'));
 /// ```
-fn words_of(text: &str) -> Vec<String> {
+fn words_of(bytes: &[u8]) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
-    // `.lines()` splits on `\n` and drops a trailing `\r`, as a file written on Windows has.
-    for line in text.lines() {
-        // `.trim()` removes leading and trailing whitespace, which the manual's first rule asks for.
-        let trimmed: &str = line.trim();
+    // What:     `bytes.split(is_newline_byte)` cuts the byte list at each newline byte, one line at a time, and calls
+    // the named function above for every byte it asks about.
+    // Why:      The manual's unit is the line, and a line ends at a newline byte alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of splitOnNewlineByte(bytes)) {
+    // ```
+    for line in bytes.split(is_newline_byte) {
+        // What:     `trim_bytes_around(line)` cuts the surrounding space bytes off both ends, and answers a borrowed
+        // slice of the same list; nothing is copied.
+        // Why:      ripgrep trims each line before reading it as one argument.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const trimmed = trimAround(line);
+        // ```
+        let trimmed: &[u8] = trim_bytes_around(line);
+        // `.is_empty()` asks whether the trimmed line holds no byte; a blank line is no argument.
         if trimmed.is_empty() {
             continue;
         }
-        // `.starts_with('#')` answers whether the first character is `#`; the manual's second rule ignores such lines.
-        if trimmed.starts_with('#') {
-            continue;
+        // `trimmed.first()` answers the line's first byte as `Option<&u8>` ("a byte or nothing"), and
+        // `Some(first) if *first == b'#'` runs the block only when that byte is `#`.
+        // The manual's second rule ignores such a line, and ripgrep trims first (measured: `   # --hidden` is no
+        // argument), so the check comes after the trim.
+        match trimmed.first() {
+            Some(first) if *first == b'#' => continue,
+            _ => {}
         }
-        // `.to_string()` copies the borrowed text into an owned `String` the list keeps.
-        words.push(trimmed.to_string());
+        // What:     `String::from_utf8_lossy(trimmed)` reads the bytes as text and writes `U+FFFD` where they are not
+        // valid UTF-8, and `.to_string()` copies that text into an owned `String`.
+        // Why:      The list the refusal reads holds text; a word that is not text can never spell a flag or a known
+        // path command, and it is still one positional word, which is what ripgrep counts it as.
+        // Gotcha:   Two different byte sequences can become the same text here. The refusal only asks whether a word
+        // is a known flag, so a word that is text this way is one ripgrep cannot place either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // words.push(Buffer.from(trimmed).toString('utf8')); // invalid bytes become U+FFFD
+        // ```
+        words.push(String::from_utf8_lossy(trimmed).to_string());
     }
     return words;
+}
+
+/// What:
+/// `fn trim_bytes_around(line: &[u8]) -> &[u8]` cuts the space bytes off both ends of one line and answers the rest,
+/// borrowed from the same list.
+/// Why:
+/// The line loop above needs the trim on bytes,
+/// because `str::trim` would first require valid UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trimBytesAround = (line: Buffer): Buffer => line.subarray(start, end);
+/// ```
+fn trim_bytes_around(line: &[u8]) -> &[u8] {
+    let mut start: usize = 0;
+    let mut end: usize = line.len();
+    // `&line[start]` borrows the byte at that position and `ASCII_SPACE.contains(...)` asks the constant above whether
+    // it is one that is trimmed; `start < end` keeps the walk inside the line.
+    while start < end && ASCII_SPACE.contains(&line[start]) {
+        start += 1;
+    }
+    while end > start && ASCII_SPACE.contains(&line[end - 1]) {
+        end -= 1;
+    }
+    // What:     `&line[start..end]` borrows the byte range that is left, which is the line without its surroundings.
+    // Why:      Only the bounds change, so no byte is copied and the answer still belongs to the caller's list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return line.subarray(start, end);
+    // ```
+    return &line[start..end];
 }
 
 /// What:

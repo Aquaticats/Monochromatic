@@ -21,12 +21,13 @@
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
 //!  the methods are answered by the arm,
-//!  and the arm this build has answers `before_the_removal_acts` with the act's own caller
+//!  and the arm this build has answers `before_the_clone_leaves_its_slot` with the refusals a read can make,
+//!  `before_the_removal_acts` with the act's own caller
 //!  and answers the destroy's re-ask bound with its own two numbers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! interface TheHoldersAForceEnds { endTheHolders(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
+//! interface TheHoldersAForceEnds { beforeTheCloneLeavesItsSlot(request: TheHoldersAForceAsksAbout): void; endTheHolders(request: TheActToMake): TheEndingsItMade; }
 //! ```
 
 /// What:
@@ -100,6 +101,15 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     pub dataset: &'a str,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
+    /// The reads a scan could not make that say it did not read every namespace
+    /// it meant to,
+    /// one sentence each,
+    /// which refuse the removal before the clone leaves its slot.
+    /// Why:
+    ///  A namespace whose mounts are unknown is a state force has nothing to pass,
+    ///  so the removal does not know what stands and ends nothing
+    ///  (`ForcedRefusal::Blind`).
+    pub blind: &'a [String],
 }
 
 /// What:
@@ -180,6 +190,26 @@ pub struct TheBoundsOnTheDestroysReAsk {
 /// interface TheHoldersAForceEnds { endTheHolders(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
 /// ```
 pub trait TheHoldersAForceEnds {
+    /// What:
+    ///  Make the refusals the account's own reads can make before the clone leaves its slot.
+    /// Why:
+    ///  A removal that reads a holder it can prove it cannot finish with refuses while the worktree
+    ///  still stands mounted at its slot,
+    ///  with no destruction plan written and no process ended,
+    ///  and the endings stay after the plan,
+    ///  where the project's answer puts them.
+    ///  The act is asked again after the plan,
+    ///  so a holder that appears in between is still met.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, blind });   // throws AHolderItCannotEnd
+    /// ```
+    fn before_the_clone_leaves_its_slot(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd>;
+
     fn before_the_removal_acts(
         &self,
         over: &TheActToMake<'_>,
@@ -196,7 +226,7 @@ pub trait TheHoldersAForceEnds {
 
 /// What:
 ///  What the removal's order hands the act once,
-///  before its first act.
+///  after the clone has left its slot and the plan stands.
 /// Why:
 ///  The order has the plan it wrote and the plan's file,
 ///  the clone it is about,
@@ -343,6 +373,33 @@ pub trait TheRestOfTheRemoval {
     /// const cameTo: TheRestOfTheAct = { kind: 'done' };
     /// ```
     fn make_the_rest(&self) -> TheRestOfTheAct;
+
+    /// What:
+    ///  The report a rest that finished left,
+    ///  in the lines a removal prints for what it destroyed and what it left behind.
+    /// Why:
+    ///  The report is the only trace of a destruction that outlives the removal beyond its records,
+    ///  and a child of the removal's own session ends the terminal a report is printed into,
+    ///  so the child files it beside the lines of the act's own endings
+    ///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+    ///  A rest that did not finish answers nothing filled,
+    ///  and a stand-in a control or another round states answers nothing without saying so,
+    ///  which is why this method carries the default rather than a field of the value above.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report: string[] = rest.theReportOfTheRest();
+    /// ```
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        // What: a `Vec` of owned `String`s and nothing filled, so the child files no report line.
+        // Why:  a stand-in's rest destroys nothing, so it has no report, and no line says otherwise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [];
+        // ```
+        return Vec::new();
+    }
 }
 
 /// What:
@@ -374,7 +431,9 @@ pub enum TheRestOfTheAct {
 /// Why:
 ///  The act runs in the command itself when no holder is one the command may not end,
 ///  and in a child of its own session when one is;
-///  a refusal is the arm's own sentence and stops the removal before anything is changed.
+///  a refusal is the arm's own sentence and stops the removal with the clone's own unmount made
+///  and its destruction plan standing,
+///  because the act is asked after both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

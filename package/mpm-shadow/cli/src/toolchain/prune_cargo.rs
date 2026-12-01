@@ -27,8 +27,11 @@
 //! the rule that decides what goes (`the_rule_that_decides_what_goes`),
 //! what the known locks name (`what_the_known_locks_name`),
 //! the versions on disk (`the_versions_on_disk`),
-//! the version directories the other routes install into (`the_version_directories_under_the_toolchain_root`),
+//! the version directories the other routes install into,
+//! and the copies among them kept for want of a completion marker, with the line about each
+//! (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
+//! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
 //! A caller imports from this file and never from a part.
@@ -44,6 +47,7 @@
 //! export * from './prune_cargo/the_versions_on_disk.ts';
 //! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
+//! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
 //! ```
@@ -54,6 +58,17 @@ mod the_prune_command;
 mod the_prune_itself;
 /// The removal of the version directories the routes that keep one copy per version install into.
 mod the_version_directories_under_the_toolchain_root;
+/// The tool folders no known lock names,
+/// and the line this command says about each before it deletes anything.
+mod the_tool_folders_no_known_lock_names;
+/// Unit tests of the line about a copy this command keeps for want of a completion marker.
+#[cfg(test)]
+mod kept_copies_no_known_lock_names_tests;
+/// Unit tests of the folders that line names,
+/// against a listing and a crate scan,
+/// plus the locks a test writes itself.
+#[cfg(test)]
+mod the_tool_folders_no_known_lock_names_tests;
 /// The rule that decides which versions go,
 /// and which version of one crate the link may keep.
 mod the_rule_that_decides_what_goes;
@@ -78,9 +93,14 @@ pub use self::the_rule_that_decides_what_goes::{
 /// which the prune runs again after its deletions.
 #[cfg(test)]
 pub(crate) use self::the_versions_on_disk::present_versions;
-/// Re-exports the restatement of a failure that follows a removal.
+/// Re-exports the restatement of a failure that follows a removal,
+/// and the sentence about who removes a copy a prune moved aside,
+/// which the controls of both hold against each state of that name.
 #[cfg(test)]
-pub(crate) use self::what_a_failed_run_says_it_removed::after_removing;
+pub(crate) use self::what_a_failed_run_says_it_removed::{
+    after_removing,
+    what_a_later_prune_does_with_a_copy_it_moved_aside,
+};
 /// Re-exports what every known lock names,
 /// which a locked worktree lost to another run is allowed to be missing from.
 #[cfg(test)]

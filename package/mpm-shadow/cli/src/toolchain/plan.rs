@@ -55,6 +55,10 @@ use super::model::{
 /// the scope whose plan a refused name names the repair for.
 use super::scope::ScopeKind;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The deepest nesting accepted in a plan or lock value;
 /// a real file nests four levels,
 /// so this only stops hostile
@@ -267,7 +271,7 @@ pub fn read_plan(
         Err(error) => {
             return Err(ToolchainError::config(format!(
                 "cannot read the plan {}: {error}",
-                path.display()
+                shown_in_a_sentence(path)
             )));
         }
     };

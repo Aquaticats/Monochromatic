@@ -19,9 +19,21 @@ import {
 import {
   ACTION_TIMEOUT_MS,
   main,
+  makeTheMachineWhenNoneIsListed,
   rentedOptionsOf,
   RENTED_STEPS,
 } from './native-rented-machine.ts';
+import {
+  machineListing,
+  type MachineListing,
+} from './native-rented-machine-listing.ts';
+import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+import {
+  createMvmStandIn,
+  runAStandInDriver,
+  standInCalls,
+  type StandInAnswer,
+} from './stand-in-mvm-for-tests.ts';
 import {
   announceTheMachineOnInterrupt,
   deleteRequestOf,
@@ -52,11 +64,205 @@ import {
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_MACHINE_PACKAGES,
+  RENTED_OPENSSH_PREFIX,
+  RENTED_OPENSSH_PRIVSEP_PATH,
+  RENTED_OPENSSH_RELEASE,
+  RENTED_OPENSSH_TARBALL_SHA256,
+  RENTED_OPENSSH_TARBALL_URL,
   RENTED_PNPM_PREFIX,
   RUSTUP_INIT_RELEASE,
   RUSTUP_INIT_SHA256,
   RUSTUP_INIT_URL,
 } from './native-rented-machine-prepare.ts';
+
+/**
+ The machine this file's listing cases name, which no real provider is ever asked about.
+ */
+const LISTED_MACHINE = 'zh-r1';
+
+/**
+ Another machine a fixture's listing names, so a listing that was read can name machines and still name none of this
+ call's.
+ */
+const ANOTHER_MACHINE = 'zh-r2';
+
+/**
+ The provider's own line about the instance listing, copied from
+ `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`,
+ where a round typed the same push by hand and the real `mvm` printed it on standard error.
+
+ Its producer is `OvhApiError`'s constructor (`package/mvm/cli/src/backend/ovh/api.ts:568`), whose text is
+ `OVHcloud ${method} ${path} answered ${status}: ${message}`, and the prefix `mvm: ` is what `cli.ts` writes around a
+ caught value (`package/mvm/cli/src/cli.ts:459`). The project identifier is masked by `mvm`, as the record says.
+ */
+const PROVIDER_500_LINE = 'mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error';
+
+/**
+ The answer a listing gives when the provider refused it: status 1, with the provider's line on standard error.
+ */
+const UNREADABLE_LISTING: StandInAnswer = {
+  status: 1,
+  stderr: `${PROVIDER_500_LINE}\n`,
+};
+
+/**
+ A search path with no directory at all, so a program a case starts is never found: `execFile` answers `ENOENT`, which is
+ the answer a command that never ran gives.
+ */
+const missingProgramSearchPath = '/nonexistent';
+
+/**
+ The program a case runs to ask one question of `makeTheMachineWhenNoneIsListed`: what it answered, and what it printed
+ while answering.
+ */
+const makeTheMachineDriverProgram = `
+const { makeTheMachineWhenNoneIsListed } = await import(process.env.RENTED_MODULE_URL)
+const chosen = { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR }
+try {
+  const made = await makeTheMachineWhenNoneIsListed({ chosen })
+  process.stderr.write('made: ' + String(made) + String.fromCharCode(10))
+} catch (error) {
+  process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
+  process.exitCode = 1
+}
+`;
+
+/**
+ The program a case runs to ask one question of `machineListing`, which prints the whole answer as JSON.
+ */
+const machineListingDriverProgram = `
+const { machineListing } = await import(process.env.LISTING_MODULE_URL)
+const listing = await machineListing({ chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR } })
+process.stdout.write(JSON.stringify(listing))
+`;
+
+/**
+ The program a case runs to make one whole call of the rented-machine command, as `mise run
+ //package/git-policy/cli:native:rented:<action>` makes it.
+ */
+const rentedCallDriverProgram = `
+const { main } = await import(process.env.RENTED_MODULE_URL)
+try {
+  process.exitCode = await main({ argv: process.env.CALL_WORDS.split(' ') })
+} catch (error) {
+  process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
+  process.exitCode = 1
+}
+`;
+
+/**
+ The module a case's child imports, taken from this file's own folder so a case never depends on the directory it started
+ in.
+
+ @returns the URL of the driver under test
+
+ @example
+ ```ts
+ rentedMachineModuleUrl();
+ ```
+ */
+function rentedMachineModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'native-rented-machine.ts')}`;
+}
+
+/**
+ The module a case's child imports to ask one listing a question, taken from this file's own folder.
+
+ @returns the URL of the listing's own module
+
+ @example
+ ```ts
+ listingModuleUrl();
+ ```
+ */
+function listingModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'native-rented-machine-listing.ts')}`;
+}
+
+/**
+ What one listing answered, asked from a child so the stand-in `mvm` is first on that child's own `PATH`.
+
+ @param scratch - the folder this case owns, which the call's log folder is made inside
+
+ @param answers - one list of answers per verb the stand-in gives
+
+ @param searchPath - what the child's `PATH` is, which the stand-in's own directory is on unless a case names another
+
+ @returns the answer `machineListing` gave
+
+ @example
+ ```ts
+ const listing = await listingAnswer({ scratch, answers: { list: [{ status: 1 }] } });
+ ```
+ */
+async function listingAnswer({
+  scratch,
+  answers,
+  searchPath,
+}: {
+  readonly scratch: string;
+  readonly answers: Readonly<Record<string, readonly StandInAnswer[]>>;
+  readonly searchPath?: string;
+},): Promise<MachineListing> {
+  await using standIn = await createMvmStandIn({ answers });
+  /**
+   What the child wrote, which is the answer as JSON.
+   */
+  const run = await runAStandInDriver({
+    program: machineListingDriverProgram,
+    standIn,
+    variables: {
+      LISTING_MODULE_URL: listingModuleUrl(),
+      CALL_NAME: LISTED_MACHINE,
+      LOG_DIR: scratch,
+      ...(searchPath === undefined ? {} : { PATH: searchPath }),
+    },
+  });
+  if (run.status !== 0)
+    throw new Error(`the listing case's driver ended ${String(run.status,)}: ${run.stderr}`);
+  return JSON.parse(run.stdout) as MachineListing;
+}
+
+/**
+ What a listing that could not be read said about its own failure.
+
+ A case that asserts on that sentence has to narrow the answer first, so this is the narrowing: an answer of another
+ kind is a fixture that did not make the listing fail, and the case fails here rather than on a missing property.
+
+ @param listing - the answer one listing gave
+
+ @returns the last lines the failed listing wrote, or the sentence saying it wrote none and why
+
+ @throws Error when the listing was read, which is no fixture this case made
+
+ @example
+ ```ts
+ saidOfAnUnreadableListing({ listing });
+ ```
+ */
+function saidOfAnUnreadableListing({ listing }: { readonly listing: MachineListing; }): string {
+  if (listing.kind !== 'unreadable')
+    throw new Error(`this case's listing answered ${listing.kind}, which is not a listing that failed`);
+  return listing.said;
+}
+
+/**
+ The verb of every call one stand-in `mvm` recorded, in the order the calls were made.
+
+ @param path - the record's path
+
+ @returns each call's verb, empty text for a call whose words name none of them
+
+ @example
+ ```ts
+ expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+ ```
+ */
+async function recordedVerbs({ path }: { readonly path: string; }): Promise<readonly string[]> {
+  return (await standInCalls({ path })).map(function verbOf(line: string): string {
+    return (JSON.parse(line) as { readonly verb: string }).verb;
+  });
+}
 
 /**
  The ZFS guest recipe this package borrows a machine's creation and removal from, whose own rustup release this
@@ -526,16 +732,46 @@ await describe({
           },
         },),
         it({
-          name: 'names the sshd the image carries, whose configuration the terminal controls outgrow',
+          name: 'builds the SSH release the terminal controls outgrow, into a prefix of its own, checked against its published digest',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            // The image's own release refuses `PerSourcePenalties`, so those four controls run on the workstation, whose
-            // OpenSSH reads it; the preparation says which release it left in place rather than building another.
-            expect(script,).toContain('/usr/sbin/sshd -V',);
-            expect(script,).not.toContain('openssh.tar.gz',);
+            expect(script,).toContain(RENTED_OPENSSH_TARBALL_URL,);
+            expect(RENTED_OPENSSH_TARBALL_URL.endsWith(`${RENTED_OPENSSH_RELEASE}.tar.gz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_OPENSSH_PREFIX}/sbin/sshd; then`,);
+            expect(script,).toContain(`prefix=${RENTED_OPENSSH_PREFIX}`,);
+            // The privilege separation directory is inside the prefix, so the install writes nothing of the machine's own.
+            expect(script,).toContain(`--with-privsep-path=${RENTED_OPENSSH_PRIVSEP_PATH}`,);
+            expect(RENTED_OPENSSH_PRIVSEP_PATH.startsWith(`${RENTED_OPENSSH_PREFIX}/`,),).toBe(true,);
+            // The release's own target without `host-key` and `check-config`: the controls make their own host key.
+            expect(script,).toContain('make install-nokeys',);
+          },
+        },),
+        it({
+          name: 'never writes the machine\'s own sshd, its configuration, its host keys or its unit',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            /**
+             The script's lines that name the path the machine's own SSH starts for every connection.
+             */
+            const linesNamingIt = script.split('\n',)
+              .filter(function namesThePath(line: string,): boolean {
+                return line.includes('/usr/sbin/sshd',);
+              },);
+            // The one line that names it only prints its version: a link or a copy over it is what left two machines
+            // answering no SSH, because `ssh.socket` starts that path for every connection rather than keeping a
+            // listener of its own.
+            expect(linesNamingIt,).toEqual(['/usr/sbin/sshd -V',],);
+            expect(script,).not.toContain('/etc/ssh',);
+            expect(script,).not.toContain('ssh-keygen',);
+            expect(script,).not.toContain('ssh.socket',);
+            expect(script,).not.toContain('ssh.service',);
           },
         },),
         it({
@@ -659,5 +895,173 @@ await describe({
     },),
 
     //endregion A call reads its backend before anything else
+
+    //region A listing that failed is not a listing that names no machine
+
+    describe({
+      name: machineListing.name,
+      children: [
+        it({
+          name: 'answers listed when the listing names the machine, and makes nothing',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-listed-', });
+            await using standIn = await createMvmStandIn({
+              answers: { list: [{ status: 0, stdout: `${LISTED_MACHINE}   active\n` }] },
+            });
+            /**
+             What the case read of one call's answer.
+             */
+            const run = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: LISTED_MACHINE,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status).toBe(0);
+            expect(run.stderr).toContain(`'${LISTED_MACHINE}' is listed already, so this call uses it`);
+            // The recipe's own `create` is what makes a machine, and the record of its words is where a case reads
+            // whether a call tried to make one.
+            expect(await standInCalls({ path: standIn.recipeCallsPath })).toEqual([]);
+            expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+          },
+        }),
+        it({
+          name: 'answers not-listed when the listing was read and names another machine, and makes one',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-absent-', });
+            await using standIn = await createMvmStandIn({
+              answers: { list: [{ status: 0, stdout: `${ANOTHER_MACHINE}   active\n` }] },
+            });
+            /**
+             What the case read of one call's answer.
+             */
+            const run = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: LISTED_MACHINE,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status).toBe(0);
+            expect(run.stderr).toContain(`making '${LISTED_MACHINE}'`);
+            expect(run.stderr).toContain('made: true');
+            /**
+             The words the recipe's step was started with, one recorded entry per step.
+             */
+            const created = await standInCalls({ path: standIn.recipeCallsPath });
+            expect(created).toHaveLength(1);
+            expect(created[0]).toContain(`"${LISTED_MACHINE}"`);
+            expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+          },
+        }),
+        it({
+          name: 'refuses and names what the provider said when the listing could not be read, and creates nothing',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-unreadable-', });
+            await using standIn = await createMvmStandIn({
+              answers: { list: [UNREADABLE_LISTING] },
+            });
+            /**
+             What the case read of one call's answer.
+             */
+            const run = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: LISTED_MACHINE,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status).toBe(1);
+            expect(run.stderr).toContain(`could not read whether '${LISTED_MACHINE}' stands`);
+            expect(run.stderr).toContain('could not read whether');
+            expect(run.stderr).toContain('mvm --backend ovh list failed and said');
+            // The provider's line is the reason a person needs, and it is the line the real `mvm` writes.
+            expect(run.stderr).toContain(PROVIDER_500_LINE);
+            // Nothing was made: the recipe's own `create` was never started.
+            expect(await standInCalls({ path: standIn.recipeCallsPath })).toEqual([]);
+            expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+          },
+        }),
+        it({
+          name: 'says a listing that exited writing nothing exited writing nothing, and still creates nothing',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-silent-', });
+            /**
+             What the listing answered, read from a child so the stand-in is first on that child's own `PATH`.
+             */
+            const listing = await listingAnswer({
+              scratch: scratch.path,
+              answers: { list: [{ status: 1 }] },
+            });
+            expect(listing.kind).toBe('unreadable');
+            expect(saidOfAnUnreadableListing({ listing })).toBe('it exited 1 and wrote nothing');
+          },
+        }),
+        it({
+          name: 'quotes what a failed listing wrote on standard output when it wrote nothing on standard error',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-stdout-', });
+            /**
+             What the listing answered, read from a child so the stand-in is first on that child's own `PATH`.
+             */
+            const listing = await listingAnswer({
+              scratch: scratch.path,
+              answers: { list: [{ status: 4, stdout: `${ANOTHER_MACHINE}   active\n` }] },
+            });
+            expect(listing.kind).toBe('unreadable');
+            expect(saidOfAnUnreadableListing({ listing })).toContain(ANOTHER_MACHINE);
+          },
+        }),
+        it({
+          name: 'says a listing that never ran never ran, rather than reading it as no machine',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-listing-missing-', });
+            /**
+             What the listing answered where no `mvm` can be found at all.
+             */
+            const listing = await listingAnswer({
+              scratch: scratch.path,
+              answers: {},
+              searchPath: missingProgramSearchPath,
+            });
+            expect(listing.kind).toBe('unreadable');
+            expect(saidOfAnUnreadableListing({ listing })).toContain('it never ran');
+          },
+        }),
+        it({
+          name: 'ends the whole call, and names the provider, when the listing the call asks first could not be read',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: { list: [UNREADABLE_LISTING] },
+            });
+            /**
+             What the case read of one whole call.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `check --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status).toBe(1);
+            expect(run.stderr).toContain('RentedMachineError');
+            expect(run.stderr).toContain(PROVIDER_500_LINE);
+            expect(await standInCalls({ path: standIn.recipeCallsPath })).toEqual([]);
+            // The call ends at the listing, so nothing reaches the machine: no push, no script, no action.
+            expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+          },
+        }),
+      ],
+    }),
+    //endregion A listing that failed is not a listing that names no machine
   ],
 },);

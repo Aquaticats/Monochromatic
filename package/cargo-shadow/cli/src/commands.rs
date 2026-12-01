@@ -111,6 +111,7 @@ use crate::cli::Command;
 use crate::constants::{
     CATALOG_MARKER,
     INSTALL_FAILED_EXIT_CODE,
+    WARNING_LEAD,
 };
 /// What:
 /// `use crate::crates::locked_crate_dirs;` imports `locked_crate_dirs` from another module of this crate so this file can name it unqualified.
@@ -427,8 +428,15 @@ pub fn run_command(command: Command) -> i32 {
         Some(found) => found,
         // `None`: the present or the absent value of an `Option`.
         None => {
+            // What: `crate::real_binary::no_real_cargo_line("")` is the crate's one sentence for this state,
+            // and it answers the
+            // different sentence when the variable is not set at all.
+            // Why: A person whose search found nothing must be told which state they are in:
+            // a list that was read and holds no real
+            // tool, or no list at all (issue 6802).
+            let line: String = crate::real_binary::no_real_cargo_line("");
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: no real cargo found on PATH");
+            eprintln!("{line}");
             return crate::constants::NOT_FOUND_EXIT_CODE;
         }
     };
@@ -451,7 +459,7 @@ pub fn run_command(command: Command) -> i32 {
             // ```
             if let Some(notice) = warning {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: warning: {notice}");
+                eprintln!("{WARNING_LEAD}{notice}");
             }
             chosen
         }

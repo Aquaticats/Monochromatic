@@ -46,6 +46,10 @@ use super::super::layout::{
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The rustup home:
 /// `$RUSTUP_HOME`,
@@ -131,7 +135,7 @@ fn the_sentence_of(
         };
         return Some(format!(
             "left the program {name} at {} that the exposure link pointed at ({whose}): {nothing_recorded}; {command}",
-            target.display()
+            shown_in_a_sentence(target)
         ));
     }
     if target.starts_with(pnpm_home_dir(ctx.env, &ctx.scope.home)) {
@@ -139,7 +143,7 @@ fn the_sentence_of(
             "left the program {name} at {} that the exposure link pointed at (it is in pnpm's global folder): \
              {nothing_recorded}; `pnpm list --global` names the package that owns it and \
              `pnpm remove --global <package>` removes that package",
-            target.display()
+            shown_in_a_sentence(target)
         ));
     }
     // What: the toolchain directory below rustup's `toolchains` folder, which is also the name `rustup toolchain uninstall` takes.
@@ -161,7 +165,7 @@ fn the_sentence_of(
             return Some(format!(
                 "left the program {name} at {} that the exposure link pointed at (it belongs to the rustup toolchain {name_of_it}): \
                  {nothing_recorded}; `rustup toolchain uninstall {name_of_it}` removes that toolchain",
-                target.display()
+                shown_in_a_sentence(target)
             ));
         }
     }
@@ -169,7 +173,7 @@ fn the_sentence_of(
         return Some(format!(
             "left the program {name} at {} that the exposure link pointed at (the bin CLI installed it there): \
              {nothing_recorded}; `bin remove {name}` removes it",
-            target.display()
+            shown_in_a_sentence(target)
         ));
     }
     return None;

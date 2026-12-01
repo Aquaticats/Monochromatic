@@ -227,6 +227,11 @@ mod support_zfs_controls;
 #[path = "binary_support_reflink_controls.rs"]
 mod support_reflink_controls;
 
+/// The one place a control asks whether the fixture root's filesystem gives the clone rung's whole-tree limit a value,
+/// and what it does where the project's answer gives none.
+#[path = "binary_support_whole_tree_limit_controls.rs"]
+mod support_whole_tree_limit_controls;
+
 /// The physical address of a file's first extent,
 /// which two files share when one is a clone of the other.
 #[path = "binary_support_first_physical_extent.rs"]
@@ -721,7 +726,8 @@ mod worktree_removal_around_a_volume;
 mod worktree_snapshot;
 
 /// Rung 2 of the cheap-worktree ladder:
-/// clones of a clean worktree's tracked files equal Git's own checkout.
+/// clones of a clean worktree's tracked files equal Git's own checkout,
+/// and the whole-tree limit's answer follows the fixture root's filesystem.
 #[path = "binary_worktree_clone_tests.rs"]
 mod worktree_clone;
 

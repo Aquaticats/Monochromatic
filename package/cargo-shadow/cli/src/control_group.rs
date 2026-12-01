@@ -244,7 +244,24 @@ const LARGEST_RUNTIME_MAX: std::time::Duration =
     std::time::Duration::from_micros(i64::MAX as u64);
 
 /// What:
-/// `fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
+/// `pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";` is the name of the one scope option that carries a
+/// call's deadline:
+/// the name alone,
+/// without the `=` or the value.
+/// Why:
+/// The launcher builds the argument from it,
+/// and the reading of a manager's refusal of that argument builds the sentence the launcher answers from it
+/// (`bounded_run_deadline_refusal`),
+/// so a host that renames the setting moves both at once instead of leaving a reading that no longer matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theDeadlineProperty = 'RuntimeMaxSec'
+/// ```
+pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";
+
+/// What:
+/// `pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String` is the launcher's
 /// `--property=` argument that gives the manager this scope's deadline.
 /// Why:
 /// `RuntimeMaxSec=` is the one scope option that ends a scope the manager would otherwise keep for ever,
@@ -261,7 +278,7 @@ const LARGEST_RUNTIME_MAX: std::time::Duration =
 /// ```ts
 /// function runtimeMaxProperty(milliseconds: number): string
 /// ```
-fn runtime_max_property(runtime_max: std::time::Duration) -> String {
+pub(crate) fn runtime_max_property(runtime_max: std::time::Duration) -> String {
     // What:     `.min(LARGEST_RUNTIME_MAX)` takes the smaller of the wanted deadline and the manager's ceiling.
     // Why:      A span past the ceiling is refused by the manager, and every start would fail.
     //
@@ -286,18 +303,18 @@ fn runtime_max_property(runtime_max: std::time::Duration) -> String {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `--property=RuntimeMaxSec=${seconds}s`;
+        // return `--property=${theDeadlineProperty}=${seconds}s`;
         // ```
-        return format!("--property=RuntimeMaxSec={seconds}s");
+        return format!("--property={THE_DEADLINE_PROPERTY}={seconds}s");
     }
     // What:     `{micros:06}` pads the fraction to six digits, and the whole is the tail expression.
     // Why:      `1.5s` and `1.000005s` must not be confused, so the fraction is always six digits wide.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `--property=RuntimeMaxSec=${seconds}.${String(micros).padStart(6, '0')}s`;
+    // return `--property=${theDeadlineProperty}=${seconds}.${String(micros).padStart(6, '0')}s`;
     // ```
-    return format!("--property=RuntimeMaxSec={seconds}.{micros:06}s");
+    return format!("--property={THE_DEADLINE_PROPERTY}={seconds}.{micros:06}s");
 }
 
 /// The methods of the type above.
@@ -387,10 +404,19 @@ impl ControlGroup {
     /// the deadline the manager itself enforces on the scope (`runtime_max_property`),
     /// because a scope whose last process exits is ended by a notification the manager can lose,
     /// and one whose launcher never became a member is never ended at all.
+    /// What else it carries:
+    /// the marker program,
+    /// when the caller made a channel for the start's mark
+    /// (`crate::scope_start_mark`),
+    /// so the launcher starts the marker first and the marker starts the program:
+    /// the byte that mark is comes before the program's own first instruction,
+    /// and the program never holds the descriptor it is written on.
+    /// The launcher is given the descriptor's number as a character string,
+    /// since that is what a program reads off its command line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number): Command
+    /// launcher(route: Route, original: Command, cleanEnvironment: boolean, runtimeMaxMs: number, scopeStartMark?: number): Command
     /// ```
     pub(crate) fn launcher(
         &self,
@@ -398,6 +424,7 @@ impl ControlGroup {
         original: &Command,
         clean_environment: bool,
         runtime_max: std::time::Duration,
+        scope_start_mark: Option<std::os::fd::RawFd>,
     ) -> Command {
         let mut launch: Command = Command::new(&route.systemd_run);
         launch.args([
@@ -436,6 +463,26 @@ impl ControlGroup {
                     None => launch.env_remove(name),
                 };
             }
+        }
+        // What:     `if let Some(descriptor)` puts the marker of the start in front of the program, and the program and its
+        //           arguments follow as the shell's own arguments, so nothing of them is quoted into a script.
+        // Why:      The mark has to be written before the program's first instruction and on a descriptor the program does not
+        //           hold, and only a program in between can do both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (scopeStartMark !== undefined) launch.args(['/bin/sh', '-c', theMarkerScript(scopeStartMark), 'sh'])
+        // ```
+        if let Some(descriptor) = scope_start_mark {
+            launch.arg(escaped(std::ffi::OsStr::new(
+                crate::scope_start_mark::THE_MARKERS_PROGRAM,
+            )));
+            launch.arg(escaped(std::ffi::OsStr::new("-c")));
+            launch.arg(escaped(std::ffi::OsStr::new(
+                &crate::scope_start_mark::the_marker_script(descriptor),
+            )));
+            // The name the shell gives itself: what `$0` holds and nothing else.
+            launch.arg(escaped(std::ffi::OsStr::new("sh")));
         }
         launch.arg(escaped(original.get_program()));
         for argument in original.get_args() {

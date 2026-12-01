@@ -13,7 +13,10 @@ use super::fakes::{
     write_executable,
 };
 use super::fakes_cargo::finish_install;
-use super::layout::tool_install_dir;
+use super::layout::{
+    ANDROID_PACKAGE_RECORD,
+    tool_install_dir,
+};
 use super::model::OsFamily;
 use super::sync::{
     SyncReport,
@@ -493,7 +496,7 @@ fn a_go_tool_is_read_from_an_older_version_that_still_holds_its_executable() {
 }
 
 #[test]
-fn the_android_sdk_is_present_when_its_command_line_tools_and_every_declared_program_are_there() {
+fn the_android_sdk_is_present_when_its_programs_and_every_package_the_plan_names_are_there() {
     let rig = Rig::new();
     let tool = rig.lock.tool("android-sdk").expect("tool").clone();
     assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
@@ -516,7 +519,20 @@ fn the_android_sdk_is_present_when_its_command_line_tools_and_every_declared_pro
     write_executable(&sdk.join("platform-tools").join("adb"));
     assert_eq!(
         observe_tool(&rig.context(), &tool).expect("the observer answers"),
-        Some("23.0".to_string())
+        None,
+        "every declared program is there and neither package the plan names carries the SDK's record of itself, so \
+         the package step that would have written them did not end"
+    );
+    for package in ["platform-tools", "platforms/android-37.0"] {
+        let directory = sdk.join(package);
+        fs::create_dir_all(&directory).expect("make the package's directory");
+        fs::write(directory.join(ANDROID_PACKAGE_RECORD), b"").expect("write the SDK's record");
+    }
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        Some("23.0".to_string()),
+        "the declared programs and the SDK's record of every package the plan names are what an install of this \
+         route holds"
     );
 }
 

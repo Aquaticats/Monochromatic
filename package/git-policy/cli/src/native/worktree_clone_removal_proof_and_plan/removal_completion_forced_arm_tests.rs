@@ -23,7 +23,10 @@
 use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderTheScanNamed,
+    TheHoldersAForceEnds,
+};
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -39,10 +42,38 @@ use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+use crate::worktree_clone_forced_removal::blocker_end::{
+    Blocker,
+    TheRequestThatEndsHolders,
+    end_the_holders_the_request_names,
+};
+use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    the_refusal_text,
+};
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
+use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    HowItHolds,
+    TaskHolds,
+};
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
+    AnEmptyNamespace,
+    TheHoldersAReadWeighs,
+    the_tasks_the_act_weighs,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::forced_act_traces::ForcedActTraces;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAForceAsksAboutOwned;
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::the_origin_full_name;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -67,19 +98,31 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_GUID,
     ORIGIN_CREATETXG,
+    ORIGIN_DATASET,
     ORIGIN_SNAPSHOT_GUID,
+    OWN_SNAPSHOT,
     RemovalFixture,
+    SANOID_SNAPSHOT,
+    SLOT,
+    an_object,
+    the_stats,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
-use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
+use crate::worktree_clone_removal_proof_and_plan::removal_report::{
+    OriginCleanupDone,
+    TheRemovalDone,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
 };
 use std::cell::Cell;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::Child;
 use std::rc::Rc;
 
@@ -115,13 +158,37 @@ struct AWholeRemovalForTheArm {
 }
 
 impl AWholeRemovalForTheArm {
-    /// A removal over one fixture and one scan.
+    /// A removal over one fixture and one scan,
+    /// whose pool is the fixture's own healthy one.
     fn over(
         fixture_name: &str,
         holders: ScriptedHolders,
     ) -> AWholeRemovalForTheArm {
+        return AWholeRemovalForTheArm::over_a_pool(
+            fixture_name,
+            holders,
+            LivePool::healthy(ORIGIN_OWN_NAME),
+        );
+    }
+
+    /// What:
+    ///  The same removal over a pool a control states,
+    ///  which is how a control whose subject is what a removal destroyed hands in a
+    ///  clone that holds a bookmark or an origin snapshot another clone pins.
+    /// Why:
+    ///  Every seam of the removal is the same whatever the pool answers,
+    ///  so one call keeps the arrangement here and lets the pool be the control's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const whole = AWholeRemovalForTheArm.overAPool(name, holders, pool);
+    /// ```
+    fn over_a_pool(
+        fixture_name: &str,
+        holders: ScriptedHolders,
+        pool: LivePool,
+    ) -> AWholeRemovalForTheArm {
         let fixture: RemovalFixture = a_fixture(fixture_name);
-        let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
         let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let head: ScriptedHead = ScriptedHead::succeeding(
             fixture.plan_folder(),
@@ -188,6 +255,83 @@ impl AWholeRemovalForTheArm {
             arm,
         );
     }
+}
+
+/// The one bookmark the report of a removal a control states names,
+/// whose GUID matches no snapshot the clone holds.
+/// Why:
+///  Two forces pass a bookmark nothing explains,
+///  and the report names every bookmark that went with the clone's head,
+///  so this is the line a person loses when a finished removal's report is thrown away.
+const A_BOOKMARK_NOTHING_EXPLAINS: &str = "from-a-gone-snapshot";
+/// The GUID that bookmark carries.
+const A_BOOKMARK_GUID: u64 = 42;
+/// The transaction group that bookmark carries.
+const A_BOOKMARK_CREATETXG: u64 = 19;
+/// How many clones the pool says pin the origin snapshot,
+/// which is what leaves the origin cleanup blocked:
+/// one clone,
+/// as the guest arm's third scene makes one.
+const ONE_CLONE_PINS_THE_ORIGIN: u64 = 1;
+
+/// What:
+///  The pool of a removal whose report has both of the things a person acts on:
+///  a bookmark that goes with the clone's head,
+///  and an origin cleanup that stays blocked.
+/// Why:
+///  A healthy removal's report holds neither,
+///  so a control that asserts a detached removal keeps its report states a clone that loses
+///  something a person cannot restore.
+///  Neither field changes another read:
+///  two forces pass the bookmark,
+///  and the pin is read by the origin cleanup alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = aPoolThatLostABookmarkAndPinnedItsOrigin();
+/// ```
+fn a_pool_that_lost_a_bookmark_and_pinned_its_origin() -> LivePool {
+    // What: the fixture's healthy pool, owned here so this control can state two of its answers.
+    // Why:  a `LivePool` is the value the removal reads, so a control that states it edits the value it hands on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pool = LivePool.healthy(ORIGIN_OWN_NAME);
+    // ```
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    // What: the clone's one bookmark, which no live snapshot and no plan line explains.
+    // Why:  the report counts a bookmark only where the clone holds one, and the healthy pool holds none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pool.bookmarks.push(anObject('bookmark', name, guid, createtxg));
+    // ```
+    pool.bookmarks.borrow_mut().push(an_object(
+        EntryKind::Bookmark,
+        A_BOOKMARK_NOTHING_EXPLAINS,
+        A_BOOKMARK_GUID,
+        A_BOOKMARK_CREATETXG,
+    ));
+    // What: the origin snapshot's identity replies with one clone derived from it.
+    // Why:  the origin cleanup blocks while a clone pins the snapshot, which is the state the report names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pool.identities = pool.identities.map((pair) => pair[0] === origin ? [origin, { ...pair[1], stats: { ...pair[1].stats, clones: 1 } }] : pair);
+    // ```
+    let origin_full_name: String = format!("{ORIGIN_DATASET}@{ORIGIN_OWN_NAME}");
+    for (scripted, identity) in &mut pool.identities {
+        if scripted.as_str() == origin_full_name.as_str() {
+            identity.stats = the_stats(
+                ORIGIN_SNAPSHOT_GUID,
+                true,
+                ORIGIN_CREATETXG,
+                ONE_CLONE_PINS_THE_ORIGIN,
+                "",
+            );
+        }
+    }
+    return pool;
 }
 
 /// What:
@@ -437,11 +581,12 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
-    let scan: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-spares-a-holder",
-        ScriptedHolders::in_order(vec![scan, a_clear_scan()]),
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
@@ -473,19 +618,212 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const number = Number(/#(\d+)/.exec(said)[1]); expect(waitFor(number)).toBe(0);
+    // const number = theChildTheLineNames(said); expect(waitFor(number)).toBe(0);
     // ```
-    let number: i32 = said
-        .split("child of its own session (process ")
-        .nth(1)
-        .and_then(|rest| return rest.split(',').next())
-        .and_then(|digits| return digits.trim().parse::<i32>().ok())
-        .expect("the line names the child by its number");
+    let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
     assert_eq!(status, 0, "the child ended as one that finished");
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
+    );
+}
+
+/// What:
+///  A removal that went on in a child of its own session files the report of what it destroyed,
+///  which the report of a removal that finishes in the command prints and a detached one had no
+///  terminal left to print in.
+/// Why:
+///  The report is the only trace of a destruction that outlives the removal beyond its records
+///  (`removal_report.rs`),
+///  and a removed slot showed the child's ending lines and nothing of the bookmark that went with
+///  the clone's head or the origin cleanup the removal left blocked
+///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+///  Both of those are lines only the report holds,
+///  so the two facts a person cannot restore are what this control asserts the child keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whole = overAPool(name, scans, aPoolThatLostABookmarkAndPinnedItsOrigin());
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// const status = waitFor(theChildTheLineNames(stop.said));
+/// const filed = readTheLinesFile(whole.fixture, cloneGuid);
+/// expect(filed).toContain(aBookmark); expect(filed).toContain('the origin cleanup of the snapshot');
+/// ```
+#[test]
+fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings() {
+    let held: AHolderHoldingTheClone =
+        a_holder_holding_the_clone("forced-act-report-of-a-detached-removal");
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut child: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "forced-act-report-of-a-detached-removal",
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
+    );
+    // What: the clone's GUID, read before the removal runs, because the child removes the binding it is read from.
+    // Why:  the child's removals take the binding and both inventories with them, so a read afterwards finds nothing,
+    //  and the GUID is what names the lines file the child files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a holder of the removal's own unit takes the detach");
+    // What: the line the command printed, which is the stop's own sentence.
+    // Why:  this control is about what the child filed, and a stop of another kind would leave it asserting
+    //  on a removal that never detached, so the stop is named before the number is read out of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = match (stop) { case 'the-act-went-to-a-child-of-its-own-session': return stop.said; default: throw new Error(stop.kind); };
+    // ```
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
+    };
+    // What: the child's own number, read from the line that names it.
+    // Why:  the removal went on in that child, so what it destroyed is filed by that child and not by this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = theChildTheLineNames(said);
+    // ```
+    let number: i32 = the_child_the_line_names(said.as_str());
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
+    assert!(
+        child.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder the command's own group spared"
+    );
+    // What: the lines the child filed under this clone's GUID.
+    // Why:  it is the one place a person reads what a detached removal ended and destroyed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const filed = readFileSync(ForcedActTraces.home(fixture.common()).linesPath(guid), 'utf8');
+    // ```
+    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
+    let filed: String =
+        std::fs::read_to_string(filed_where.as_path()).expect("the child filed its lines");
+    // What: the four facts only the report holds: the slot's clone is destroyed, which snapshots went,
+    //       the bookmark that went with the clone's head, and the origin cleanup left blocked.
+    // Why:  a file of the act's own ending lines held none of them, which is the loss this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const needle of reportNeedles()) expect(filed).toContain(needle);
+    // ```
+    let bookmark: String = format!("{CLONE}#{A_BOOKMARK_NOTHING_EXPLAINS}");
+    let reported: Vec<String> = vec![
+        String::from("is destroyed, with"),
+        String::from(OWN_SNAPSHOT),
+        String::from(SANOID_SNAPSHOT),
+        bookmark.clone(),
+        String::from("the origin cleanup of the snapshot"),
+        the_origin_full_name(),
+    ];
+    for expected in &reported {
+        assert!(
+            filed.contains(expected.as_str()),
+            "the child's lines file holds {expected:?}, which only the removal's report says: {filed}"
+        );
+    }
+    // What: the act's own ending sentence, which the same file held before the report's lines joined it.
+    // Why:  a mend that filed the report over the endings would lose the record of the process the child ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(filed).toContain('ended process');
+    // ```
+    assert!(
+        filed.contains("ended process"),
+        "the lines file still holds the act's own ending line, which the report's lines join: {filed}"
+    );
+}
+
+/// What:
+///  A removal that finished in the command prints the same report of the same destruction,
+///  with the bookmark and the blocked origin cleanup the detached one filed.
+/// Why:
+///  The report is one value whatever process makes the removal's last steps,
+///  so the two arms are only told apart by where the lines go:
+///  the terminal here,
+///  the child's lines file there.
+///  A change that moved the report's lines out of the value a command prints would leave the detached
+///  removal's report filed and the command's own gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = whole.completedWith(twoForces, TheForcedArmThisBuildHas);
+/// expect(done.bookmarks).toEqual([bookmark]); expect(done.origin.kind).toBe('blocked');
+/// expect(done.text()).toContain(bookmark);
+/// ```
+#[test]
+fn a_removal_that_finished_in_the_command_prints_the_same_report() {
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool(
+        "forced-act-report-in-the-command",
+        ScriptedHolders::always(a_clear_scan()),
+        a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
+    );
+    let done: TheRemovalDone = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect("nothing holds the clone, so the removal finishes in this command");
+    // What: the bookmark the head took, named the way the report names it.
+    // Why:  the report counts it and the removal's own value holds it, so the two cannot disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bookmark = `${CLONE}#${A_BOOKMARK_NOTHING_EXPLAINS}`;
+    // ```
+    let bookmark: String = format!("{CLONE}#{A_BOOKMARK_NOTHING_EXPLAINS}");
+    assert_eq!(
+        done.bookmarks,
+        vec![bookmark.clone()],
+        "the finished removal's value names the bookmark that went with the clone's head"
+    );
+    assert!(
+        matches!(&done.origin, OriginCleanupDone::Blocked { .. }),
+        "the origin cleanup the clone's pin left is the state the report names: {:?}",
+        done.origin
+    );
+    // What: the report a command prints for this removal, which is the value's own text.
+    // Why:  a person at the terminal reads this and not the value, so the words are what is asserted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = done.text();
+    // ```
+    let printed: String = done.text();
+    // What: the two facts a person acts on: the bookmark that cannot be restored, and the cleanup left blocked.
+    // Why:  the same two the detached removal's lines file holds, so one report serves both arms.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const needle of [bookmark, 'the origin cleanup of the snapshot', theOriginFullName()]) expect(printed).toContain(needle);
+    // ```
+    let reported: Vec<String> = vec![
+        bookmark.clone(),
+        String::from("the origin cleanup of the snapshot"),
+        the_origin_full_name(),
+    ];
+    for expected in &reported {
+        assert!(
+            printed.contains(expected.as_str()),
+            "the report a command prints holds {expected:?}: {printed}"
+        );
+    }
+    assert!(
+        !whole.device.sent.borrow().is_empty(),
+        "the removal really destroyed the clone in this command, which is what its report is about"
     );
 }
 
@@ -575,7 +913,11 @@ fn a_holder_in_the_commands_own_session_takes_the_detach_and_stops_the_removal()
     let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-detaches",
-        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
     );
     let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
     let stop: RemovalStop = whole
@@ -608,7 +950,11 @@ fn an_arm_that_refuses_stops_the_removal_with_its_own_sentence() {
     let (mut holder, task) = a_holder_of_this_control();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-refusal",
-        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
     );
     let arm: ScriptedForcedArm = ScriptedForcedArm::refusing(String::from(
         "the act's own words about the holder it would not end",
@@ -781,7 +1127,11 @@ fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
     let (mut holder, task) = a_holder_of_this_control_in_the_commands_session();
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-trace-handover",
-        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+        ScriptedHolders::in_order(vec![
+            a_scan_of_one_holder(task.clone()),
+            a_scan_of_one_holder(task),
+            a_clear_scan(),
+        ]),
     );
     let arm: ScriptedForcedArm = ScriptedForcedArm::detaching();
     let _stop: RemovalStop = whole
@@ -832,18 +1182,455 @@ fn the_act_is_handed_the_plans_own_nonce_and_the_accounts_own_folder() {
 }
 
 /// What:
-///  Wait for one child of this process to end, by its number, bounded by the
+///  An unmount a control counts,
+///  so a control can say whether the removal asked for it at all.
+/// Why:
+///  The order is what these controls are about:
+///  a refusal the account's own reads make must come before the request that takes the clone
+///  out of its slot,
+///  and the count is the whole evidence for that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ACountedUnmount { asked = 0; requestTheUnmount() { this.asked += 1; return done(); } }
+/// ```
+struct ACountedUnmount {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+    /// How many times the removal asked.
+    asked: Cell<usize>,
+}
+
+impl RemovalUnmount for ACountedUnmount {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        self.asked.set(self.asked.get() + 1);
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+        });
+    }
+}
+
+/// What:
+///  One removal of this fixture at two forces,
+///  whose scan sees one holder and then a clear view,
+///  answered by the arm a control states and the unmount a control counts.
+/// Why:
+///  The three refusals a read can make share every seam but the sentence the arm answers with,
+///  so one arrangement serves all three and each control names only its own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [whole, unmount, holder] = aRemovalWhoseFirstScanSeesOneHolder(name, arm);
+/// const stop = whole.completedWithUnmount(two, arm, unmount).expectErr();
+/// ```
+fn a_removal_whose_first_scan_sees_one_holder(
+    name: &str,
+    arm: &dyn TheHoldersAForceEnds,
+) -> (
+    AWholeRemovalForTheArm,
+    ACountedUnmount,
+    Child,
+    Result<TheRemovalDone, RemovalStop>,
+) {
+    let (holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        name,
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    let unmount: ACountedUnmount = ACountedUnmount {
+        clone_guid: whole.fixture.recorded().clone_guid,
+        asked: Cell::new(0),
+    };
+    let answered: Result<TheRemovalDone, RemovalStop> =
+        whole.completed_with_unmount(RemovalForce::of_count(2), arm, &unmount);
+    return (whole, unmount, holder, answered);
+}
+
+/// What:
+///  What every one of the three refusals must leave behind:
+///  a clone still at its slot,
+///  no destruction plan in the plan folder,
+///  nothing destroyed,
+///  and the arm never asked for its act.
+/// Why:
+///  This is the state the project's answer chose for these refusals,
+///  and the sentence an arm answers with is the only difference between the three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(unmount.asked).toBe(0); expect(whole.fixture.thePlanFolderHolds()).toBe(0);
+/// ```
+fn the_refusal_left_the_clone_at_its_slot(
+    name: &str,
+    whole: &AWholeRemovalForTheArm,
+    unmount: &ACountedUnmount,
+    arm: &ScriptedForcedArm,
+    holder: &mut Child,
+    answered: &Result<TheRemovalDone, RemovalStop>,
+    said: &str,
+    the_sentence_carries_the_state: bool,
+) {
+    let stop: &RemovalStop = answered
+        .as_ref()
+        .expect_err("the holder the removal cannot finish with stops it");
+    assert_eq!(
+        unmount.asked.get(),
+        0,
+        "{name}: the removal refused before it asked for the unmount"
+    );
+    assert_eq!(
+        whole.fixture.the_plan_folder_holds(),
+        0,
+        "{name}: no destruction plan stands in the plan folder"
+    );
+    assert!(
+        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
+        "{name}: nothing was destroyed"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "{name}: the holder the scan named was not ended"
+    );
+    assert_eq!(
+        arm.times_asked(),
+        0,
+        "{name}: the act after the plan was never reached"
+    );
+    assert_eq!(
+        stop.message(),
+        said,
+        "{name}: the stop carries the arm's own sentence"
+    );
+    if the_sentence_carries_the_state {
+        for part in [
+            "the worktree stands mounted at",
+            "no destruction plan was written",
+        ] {
+            assert!(
+                stop.message().contains(part),
+                "{name}: the sentence says {part:?}: {}",
+                stop.message()
+            );
+        }
+        assert!(
+            !stop.message().contains("had already unmounted"),
+            "{name}: the sentence does not say the clone left its slot, which it did not: {}",
+            stop.message()
+        );
+    }
+}
+
+/// What:
+///  A command the service manager started,
+///  whose control-group line names no unit,
+///  refuses before the removal asks for the unmount.
+/// Why:
+///  That is one of the three guards the owner kept under two forces,
+///  and it is a read of this command's own control group,
+///  so it costs the removal nothing to make it before the clone moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theRefusalText(slot, noComponent, 'nothing-yet');
+/// const [whole, unmount, holder, answered] = aRemovalWhoseFirstScanSeesOneHolder('unit-guard', refusingBeforeTheUnmount(said));
+/// theRefusalLeftTheCloneAtItsSlot(...);
+/// ```
+#[test]
+fn a_command_whose_line_names_no_unit_refuses_before_the_unmount() {
+    let said: String = the_refusal_text(
+        SLOT,
+        &NoUnitNamesThisCommand::NoComponent {
+            line: String::from("0::"),
+        },
+        WhatTheRemovalHasChanged::NothingYet,
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let (whole, unmount, mut holder, answered) =
+        a_removal_whose_first_scan_sees_one_holder("before-unmount-unit-guard", &arm);
+    the_refusal_left_the_clone_at_its_slot(
+        "unit guard",
+        &whole,
+        &unmount,
+        &arm,
+        &mut holder,
+        &answered,
+        &said,
+        true,
+    );
+    assert_eq!(
+        arm.times_asked_before_the_unmount(),
+        1,
+        "the order asked the arm once before the unmount"
+    );
+    let asked: std::cell::Ref<'_, Vec<
+        crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAskedBeforeTheUnmount,
+    >> = arm.early_asks.borrow();
+    let first: &crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::TheHoldersAskedBeforeTheUnmount =
+        asked.first().expect("the arm was asked before the unmount");
+    assert_eq!(
+        first.slot,
+        whole.fixture.recorded().slot,
+        "the ask names the slot the removal is about"
+    );
+    assert_eq!(
+        first.dataset,
+        whole.fixture.recorded().clone_dataset,
+        "the ask names the clone the add recorded"
+    );
+    assert_eq!(
+        first.holders.len(),
+        1,
+        "the ask carried the holder the scan named"
+    );
+    assert!(
+        first.holders[0].at.contains("/srv/holder"),
+        "the ask carries the scan's own line about the holder: {:?}",
+        first.holders[0].at
+    );
+}
+
+/// What:
+///  A holder's process record the kernel will not answer refuses before the unmount.
+/// Why:
+///  The sentence is the read's own,
+///  built from a planted blind record because no process of this account gives
+///  the kernel cause to refuse one:
+///  the stand-in is the reader,
+///  and its answer is the shape
+///  `read_process_record` builds for `EACCES`.
+///  The namespace is stated rather than read,
+///  because this control is about one task of one namespace and no mount of a
+///  fixture can be made a holder's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theTasksTheActWeighs({ recordsRoot: '/proc', holders: [row] }, blindRead, oneTask, 'is-no-refusal-yet').throws().said;
+/// ```
+#[test]
+fn an_unreadable_holders_record_refuses_before_the_unmount() {
+    let task: PathBuf = PathBuf::from("/proc/4242");
+    let holders: Vec<AHolderTheScanNamed> = vec![AHolderTheScanNamed {
+        at: String::from("namespace mnt:[4026532001] holds it at /srv/holder"),
+        namespace: String::from("mnt:[4026532001]"),
+        mounts: Vec::new(),
+        task: task.clone(),
+    }];
+    let blind = |_pid: i32| {
+        return ReadOutcome::Blind {
+            errno: libc::EACCES,
+            word: RefusalWord::HolderBlind,
+        };
+    };
+    let said: String = the_refusal_before_the_unmount(
+        SLOT,
+        the_tasks_the_act_weighs(
+            &TheHoldersAReadWeighs {
+                records_root: Path::new("/proc"),
+                holders: holders.as_slice(),
+            },
+            &blind,
+            &AStatedHolderNamespace {
+                task,
+            },
+            AnEmptyNamespace::IsNoRefusalYet,
+        )
+        .expect_err("a record the kernel refuses refuses the removal"),
+    )
+    .said;
+    assert!(
+        said.contains("could not be read"),
+        "the sentence names the read that failed: {said}"
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let (whole, unmount, mut holder, answered) =
+        a_removal_whose_first_scan_sees_one_holder("before-unmount-unreadable-record", &arm);
+    the_refusal_left_the_clone_at_its_slot(
+        "unreadable record",
+        &whole,
+        &unmount,
+        &arm,
+        &mut holder,
+        &answered,
+        &said,
+        true,
+    );
+}
+
+/// What:
+///  A holder of a kind this build does not end by ending its blockers refuses before the unmount.
+/// Why:
+///  The sentence is the signal stage's own,
+///  built over a stated holder of a kind the table gives another ending,
+///  because the weighing names only the two kinds an account comparison can tell
+///  and both of those the table ends by ending their blockers.
+///  So no read this build makes reaches this refusal today,
+///  and this control stands in for an arm whose build refuses one:
+///  what it proves is the order,
+///  and the sentence it hands over is the stage's,
+///  which the state clause reaches only where the act appends it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = endTheHoldersTheRequestNames({ requester, holders: [{ kind: 'taskless-namespace' }] }, window, sleep).throws().said;
+/// ```
+#[test]
+fn a_holder_of_a_kind_this_build_cannot_end_refuses_before_the_unmount() {
+    // What: a requester the stage never pins, because the kind refuses before any pin is taken.
+    // Why:  the refusal this control is about is the table's, and a pin needs a process this control started.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const requester = { pid: 1, started: 0 };
+    // ```
+    let requester: Blocker = Blocker {
+        pid: 1,
+        started: 0,
+    };
+    let said: String = end_the_holders_the_request_names(
+        &TheRequestThatEndsHolders {
+            requester,
+            holders: &[AHolderProvedEndable {
+                kind: HolderKind::TasklessNamespace,
+                pid: 4242,
+                started: 1,
+            }],
+        },
+        TimeoutWindow::of_the_constants().expect("the build sets its waits"),
+        |_pause: std::time::Duration| {},
+    )
+    .expect_err("a kind the table does not end by ending its blockers refuses the whole request")
+    .said;
+    assert!(
+        said.contains("taskless-namespace"),
+        "the sentence names the kind the table cannot end: {said}"
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_before_the_unmount(said.clone());
+    let (whole, unmount, mut holder, answered) =
+        a_removal_whose_first_scan_sees_one_holder("before-unmount-unendable-kind", &arm);
+    the_refusal_left_the_clone_at_its_slot(
+        "unendable kind",
+        &whole,
+        &unmount,
+        &arm,
+        &mut holder,
+        &answered,
+        &said,
+        false,
+    );
+}
+
+/// What:
+///  One holder namespace of one task,
+///  stated by a control rather than read from `/proc`.
+/// Why:
+///  The read this control plants refuses the task's own record,
+///  so the task's namespace,
+///  holdings and control group are never asked,
+///  and a value that answers them would describe a worktree this control does not make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const oneTask = { theProcessesOf: () => ['/proc/4242'], isLocked: () => false };
+/// ```
+struct AStatedHolderNamespace {
+    /// The one task the namespace holds.
+    task: PathBuf,
+}
+
+impl AHolderNamespacesTasks for AStatedHolderNamespace {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(vec![self.task.clone()]);
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return TaskHolds::Holds(HowItHolds::WorkingDirectory);
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Ok(String::from("mnt:[4026532001]"));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Ok(String::from(
+            "0::/user.slice/user-1000.slice/session-1.scope",
+        ));
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// What:
+///  Wait for one child of this process to end,
+///  by its number,
+///  bounded by the
 ///  control's own deadline,
 ///  and answer the status it exited with.
 /// Why:
 ///  A control asserts on what its own child did before it ends it,
 ///  so the wait comes first,
-///  and nothing else may be signalled: the number is this process's own fork.
+///  and nothing else may be signalled:
+///  the number is this process's own fork.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const waitFor = (number) => { const deadline = Date.now() + 30_000; while (Date.now() < deadline) { const status = waitpid(number, WNOHANG); if (status) return status; sleep(5); } throw new Error('outlasted'); };
 /// ```
+/// What:
+///  The number of the child a detach's line names,
+///  read from the line a person reads rather than from a second record of the fork.
+/// Why:
+///  A control that waits for the child must name the number the command printed,
+///  and a number taken from anywhere else could name another process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const number = Number(said.split('child of its own session (process ')[1].split(',')[0]);
+/// ```
+fn the_child_the_line_names(said: &str) -> i32 {
+    // What: the digits between the line's own words and its first comma, as a number.
+    // Why:  that is where the line puts the child's number, so nothing here decides it twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(said.split('(process ')[1].split(',')[0].trim());
+    // ```
+    let number: i32 = said
+        .split("child of its own session (process ")
+        .nth(1)
+        .and_then(|rest| return rest.split(',').next())
+        .and_then(|digits| return digits.trim().parse::<i32>().ok())
+        .expect("the line names the child by its number");
+    return number;
+}
+
 fn wait_for_own_child(number: i32) -> i32 {
     let deadline: std::time::Instant =
         std::time::Instant::now() + std::time::Duration::from_secs(30);
