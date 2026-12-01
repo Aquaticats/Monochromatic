@@ -1181,3 +1181,13 @@ whether it reads the flag at all,
 and what a machine with no time service should do,
 are design questions for the project.
 This page measures what the flag reads and how long each state lasts.
+
+The owner has since answered the question these states raise:
+on 2026-12-01 they became stated limits of the bar for turning the cleanup service on,
+with the mount-point state and in the same way,
+by the answer recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "One answer of 2026-12-01T09:11:48-05:00".
+That answer says closing the states later,
+if a measurement shows a way,
+stays open and would narrow it and not undo it,
+and this page is the measurement it names.
