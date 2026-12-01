@@ -225,6 +225,30 @@ Three Medium and seven Low.
   either close each named state or put each to the owner as an accepted limit,
   so the bar can be read against it.
 
+Amended on 2026-12-01T06:15:07-05:00 for one state alone,
+the answer's own time in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Four answers of the morning of 2026-12-01":
+a read that names an absence under a folder that holds entries and that no reading names as a mount point
+names no removal that should not happen,
+because the owner accepted that state as a limit and kept the rule,
+and the state reads as gone with whatever stands on it.
+The option's own text is what the yes covers,
+and it says nothing changes in the code,
+so the bar is amended for that one state and for no other.
+Every other wrong removal still counts,
+including the four the second-pass read of `0.1.5-alpha.29` names as High,
+which no decision accepts and which a fix round mends:
+a dated nightly weighed against the raw wall clock (H-1),
+a path reached through a link to a folder below a recorded mount point (H-2),
+a clock put back by less than the step counted (H-3),
+and a clock record that cannot be read (H-4).
+The whole amendment stands in the section "What the bar still lacks after this round" of
+`package/cargo-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
+A round wrote this note on 2026-12-01 and changed no code;
+no sentence the reader wrote is changed here,
+and this finding is otherwise unclosed.
+
 ### Low
 
 #### L-1, new: the sweep stops any `cargo-shadow-*.scope`, and the shipped text does not say so
