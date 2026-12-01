@@ -589,6 +589,117 @@ The provider also refuses requests below the window it publishes (its model list
 correct, not Pi's.
 ```
 
+## Read again on 2026-12-01: the refusal is handed on, and what Pi needs in order to compact
+
+Two rounds ended on this refusal on 2026-11-29,
+at 20:54:52 and 21:18:15 local time,
+and the router changed five times after them.
+So a round on 2026-12-01 asked again,
+from the runs' own records and the installed sources,
+whether such a refusal can still end a run.
+It cannot,
+and the answer rests on a control rather than on reading the code.
+
+### The body the text comes from
+
+The runs kept the composed text and not the body,
+so the body was measured against the installed `@earendil-works/pi-ai` 1.7.0 Completions adapter,
+over a loopback origin,
+with four candidate bodies.
+`doc/captures.md`,
+"Synthetic's size refusal,
+quoted form",
+records all four:
+only a status 400 whose body is `{"error":"Context limit exceeded"}` composes the recorded text,
+and a body that is the bare JSON string composes `400 status code (no body)`.
+The quotes come from `JSON.stringify` of the body's `error` string
+(`openai` `core/error.mjs`,
+`APIError.makeMessage`).
+
+### The control
+
+`package/pi-plugin/rate-limit-fallback/src/size-refusal.unit.test.ts`,
+"The answer as the recorded member gave it",
+answers the pool through that adapter,
+with the status and the body above,
+so the member's answer is what Pi's adapter composed and not a text the suite typed.
+The case then holds:
+
+- the composed text is exactly the recorded 28 characters,
+  so the case states the answer it replays.
+- Pi's own `isContextOverflow` answers false for it,
+  so the handoff is the router's work.
+- the pool asks the member after the refusing one,
+  and that member answers.
+- the reviewer pool does the same,
+  because its router is this code.
+- a refusing member standing second in the order is asked past,
+  which is where the runs' member stood.
+- an answer in the same status and body shape whose words no reading knows ends the request at the
+  member that answered,
+  so the cases above rest on the wording rather than on the status.
+
+The suite was shown red before green for this round:
+with `isSizeRefusal` returning false,
+which switches off the router's reading,
+eight children of that suite fail,
+including both cases that answer through the adapter.
+The switch was reverted before the commit and the file's own hash checked back.
+
+### Why one run compacted and the other did not
+
+Both runs refused at a request the member's own answer carried no usage for,
+so the size is the transcript's:
+506,303 prompt tokens reported by the last answer before the refusal in the 20:54 run,
+and 513,994 recorded as the compaction's `tokensBefore` in the 21:18 run.
+The member publishes 524,288,
+and Pi's threshold for a message that names it is `contextWindow - reserveTokens`
+(`shouldCompact` in `@earendil-works/pi-coding-agent` dist/core/compaction/compaction.js,
+`reserveTokens` 16,384 in dist/core/settings-defaults.js),
+so 506,303 does not reach it and 513,994 does.
+That is why the 21:18 run's session file ends with one compaction and the other's holds none.
+
+Neither run asked its turn again,
+and the source says why:
+the threshold branch compacts with `willRetry` false
+(dist/core/agent-session.js,
+the `_runAutoCompaction("threshold", false)` call),
+while a retry comes only from the overflow branch above it.
+
+### What Pi needs in order to compact and ask the turn again
+
+Read from the installed source,
+not inferred:
+
+- the failure must be one Pi's detector reads:
+  `stopReason` `"error"` and an `errorMessage` matching `OVERFLOW_PATTERNS`
+  (`isContextOverflow` in `@earendil-works/pi-ai` dist/utils/overflow.js).
+  `Context limit exceeded` matches none of them,
+  which is the whole of this record's root cause.
+- the message must not be older than the latest compaction entry,
+  and a model that names the pool must resolve to the physical member
+  (`_modelForMessage` in dist/core/agent-session.js).
+- the one overflow recovery must not have been used already:
+  `_overflowRecoveryAttempted` allows one compact-and-retry per session.
+- `prepareCompaction` must find a cut point and at least one message to summarize
+  (dist/core/compaction/compaction.js).
+- the summarization request must have a model and credentials
+  (`_getSummarizationRequestAuth` in dist/core/agent-session.js).
+
+The pool's own failure states the first of those in a phrase Pi reads,
+which is what `RequestTooLargeError` exists for and what `src/size-refusal.unit.test.ts` holds
+against the installed detector.
+
+### What this round changed
+
+No behaviour:
+the handoff,
+the learned size and the pool's own overflow failure were already on `main`,
+and the cases that hold them answer through the adapter as the runs did.
+What changed is one control that replays the runs' own answer for both pools,
+the measured body shape in `doc/captures.md`,
+and the package's README saying what that control holds.
+
 ## Reader's summary
 
 The pool's own reading,
