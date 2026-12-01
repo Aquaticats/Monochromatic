@@ -13,6 +13,10 @@ import {
   sharedMemoryBacking,
   virtiofsShare,
 } from './domain-xml-builders.ts';
+import {
+  DEFAULT_NETWORK_MODE,
+  type NetworkMode,
+} from './network-mode.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region CDROM type
@@ -65,6 +69,10 @@ export type CdromSpec = {
  
  @param name - VM name without the mvm- prefix
  
+ @param network - the guest's network device, or `none` for a guest with no network
+ at all; a create that names no mode gets the user-mode interface every guest got
+ before the switch existed
+ 
  @param osFamily - Guest OS family
  
  @param seedIsoPath - Absolute path to the cloud-init seed ISO
@@ -78,6 +86,9 @@ export type CdromSpec = {
  
  // Windows VM (normal boot)
  domainXml({ name: 'win', diskPath: '/path/disk.qcow2', osFamily: 'windows' });
+ 
+ // Linux VM with no network device at all
+ domainXml({ name: 'quiet', diskPath: '/path/disk.qcow2', network: 'none' });
  
  // Windows template creation (boot from ISO)
  domainXml({
@@ -100,6 +111,7 @@ export function domainXml(
     diskPath,
     memoryMiB = DEFAULT_MEMORY_MIB,
     name,
+    network = DEFAULT_NETWORK_MODE,
     osFamily = 'linux',
     seedIsoPath,
     sharedDir,
@@ -135,6 +147,13 @@ export function domainXml(
      VM name without the mvm- prefix.
      */
     readonly name: string;
+    /**
+     The guest's network device: `user` for QEMU user-mode networking (SLIRP), or
+     `none` to define the domain with no network device at all. A create that
+     names no mode gets `user`, which is what every guest got before this option
+     existed, so no call site changes meaning.
+     */
+    readonly network?: NetworkMode;
     /**
      Guest OS family for platform-specific optimizations.
      */
@@ -242,7 +261,10 @@ export function domainXml(
   // IDE CDROMs for Windows template creation (Windows ISO, autounattend, virtio-win)
   devices.push(
     ...ideCdromDevices(cdroms,),
-    ...commonDevices(osFamily,)
+    ...commonDevices({
+      network,
+      osFamily,
+    },)
   );
 
   /**

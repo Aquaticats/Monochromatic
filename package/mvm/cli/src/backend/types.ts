@@ -11,6 +11,7 @@
 
 import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
+import type { NetworkMode, } from '../network-mode.ts';
 
 //region Backend kind
 
@@ -210,6 +211,17 @@ export type Backend = {
      none.
      */
     readonly vcpus?: number;
+    /**
+     Whether the guest gets a network device: `user` for QEMU user-mode networking,
+     or `none` for a guest with no network device at all. Absent when the caller
+     asked for none, in which case the backend does exactly what it did before this
+     option existed.
+
+     The libvirt backend builds its guest's definition here and can leave the device
+     out; a cloud backend's machine is an instance the provider starts with a network
+     interface, so `none` is refused there rather than dropped.
+     */
+    readonly network?: NetworkMode;
   },) => Promise<CreatedMachine>;
 
   /**
@@ -221,6 +233,13 @@ export type Backend = {
   readonly clone: (args: {
     readonly destination: string;
     readonly source: string;
+    /**
+     Whether the guest gets a network device, as {@link Backend.create} takes it. A
+     clone's definition is built from its source's disk and image with the user-mode
+     interface every guest got before the switch, so a caller that asks for `none`
+     beside a source is refused rather than given a clone that reaches the network.
+     */
+    readonly network?: NetworkMode;
     /**
      Size a caller named outright for the clone. A clone boots its source
      machine's own disk and keeps that disk's size, so a cloud backend refuses
@@ -287,6 +306,7 @@ export type Backend = {
     readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly vcpus?: number;
   },) => Promise<RunOutcome>;
 
