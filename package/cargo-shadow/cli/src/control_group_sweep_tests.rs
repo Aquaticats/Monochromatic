@@ -27,6 +27,50 @@
 /// ```
 use std::fs;
 /// What:
+/// `use std::process::{Command, Output, Stdio};` imports a recipe for starting a program,
+/// what it wrote and how it ended,
+/// and the names of its three streams.
+/// Why:
+/// The clock control starts this very test binary again,
+/// inside a time namespace of its own where the kernel gives `CLOCK_BOOTTIME` and `CLOCK_MONOTONIC`
+/// an offset no suspend on this machine has to make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
+    Stdio,
+};
+/// What:
+/// `use crate::bounded_run::{Bound, output_within};` imports a span a program may run in and the runner that enforces it.
+/// Why:
+/// The program started again here is one of this suite's own,
+/// and one that never ended would hold the whole run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { bound, outputWithin } from 'crate/bounded_run';
+/// ```
+use crate::bounded_run::{
+    Bound,
+    output_within,
+};
+/// What:
+/// `use crate::cgroup_test_support::NOT_RUN_PREFIX;` imports the text this package prints before a test that could not run.
+/// Why:
+/// A host that lets no time namespace cannot make the injected suspend,
+/// and that is no defect of the code under test:
+/// the `test` task reads this line and leaves the control out of its totals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOT_RUN_PREFIX } from 'crate/cgroup_test_support';
+/// ```
+use crate::cgroup_test_support::NOT_RUN_PREFIX;
+/// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
 /// The stand-in manager has to be executable,
@@ -246,10 +290,30 @@ pub(crate) fn settings(
     manager: &StandInManager,
     slice: &Path,
 ) -> SweepSettings {
+    return settings_at(manager, slice, NOW);
+}
+
+/// What:
+/// `pub(crate) fn settings_at(manager: &StandInManager, slice: &Path, uptime: Duration) -> SweepSettings`
+/// is one sweep's whole input with the clock this machine is read on handed in as `uptime`.
+/// Why:
+/// A control of the clock gives the sweep the very reading its binary takes,
+/// so the age it computes is the one the shipping code computes,
+/// and a control of any other fact keeps the made-up reading `NOW`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settingsAt(manager: StandInManager, slice: string, uptimeMs: number): SweepSettings
+/// ```
+pub(crate) fn settings_at(
+    manager: &StandInManager,
+    slice: &Path,
+    uptime: Duration,
+) -> SweepSettings {
     return SweepSettings {
         systemctl: manager.program.clone(),
         slice_dir: slice.to_path_buf(),
-        uptime: NOW,
+        uptime,
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
     };
@@ -639,3 +703,313 @@ fn a_run_sweeps_before_it_asks_for_its_own_scope() {
         "the run did not sweep the leftover before it asked for its own scope"
     );
 }
+
+//region the clock a unit's age is read on
+// What the region covers:
+// which clock the sweep reads "now" from on the binary's own path,
+// shown by putting the two clocks of one boot an injected distance apart.
+
+/// The variable that tells the helper process of the clock control where its stand-ins go.
+/// Why:
+/// The helper is this test binary started again inside a time namespace,
+/// and it writes its stand-in manager and stand-in slice under the directory this control made,
+/// so it touches no other test's folders.
+const CLOCK_FIXTURE_DIRECTORY: &str = "CARGO_SHADOW_SWEEP_CLOCK_FIXTURE_DIRECTORY";
+
+/// How many seconds of suspend the fixture's time namespace stands for.
+/// Why:
+/// A time namespace can put `CLOCK_BOOTTIME` (and so `/proc/uptime`) ahead of `CLOCK_MONOTONIC` by a number of seconds
+/// without anything being suspended,
+/// which is exactly the state a suspend of that length leaves behind,
+/// and `man 2 clock_gettime` says `CLOCK_MONOTONIC` "does not count time that the system is suspended".
+const FIXTURE_SUSPEND_SECONDS: u64 = 30;
+
+/// How long the helper process of the clock control may take.
+/// Why:
+/// It starts one stand-in manager twice and reads two kernel files,
+/// so this bound only ends a child that never ends.
+const CLOCK_FIXTURE_DEADLINE: Duration = Duration::from_secs(120);
+
+/// The line libtest prints for a run of one test that passed.
+/// Why:
+/// A name that matches no test ends successfully and runs nothing,
+/// so only this line proves the child ran the test this control asked it for.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+
+/// What:
+/// `fn monotonic_now_in_the_test() -> Duration` is `CLOCK_MONOTONIC` read the way the manager stamps a unit.
+/// Why:
+/// The control states the stamp of the unit it plants from this clock,
+/// and it reads the same clock to prove the fixture's two clocks are apart,
+/// so the pair it compares is the pair a real boot under a suspend has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function monotonicNowInTheTest(): number { const [s, ns] = clock_gettime(CLOCK_MONOTONIC); return s * 1000 + ns / 1e6 }
+/// ```
+fn monotonic_now_in_the_test() -> Duration {
+    // What: `rustix::time::clock_gettime` is the kernel's `clock_gettime`, and `ClockId::Monotonic` is `CLOCK_MONOTONIC`.
+    // Why: it is the safe wrapper this crate already depends on, so no raw pointer is written here.
+    let read: rustix::time::Timespec =
+        rustix::time::clock_gettime(rustix::time::ClockId::Monotonic);
+    // What: `u64::try_from(read.tv_sec)` is the whole seconds as an unsigned count, and `try_from` on the nanoseconds
+    //  fits them into the field a `Duration` keeps them in.
+    // Why: a negative reading is no age since boot, and this control states a reading it can place in a span.
+    let seconds: u64 = u64::try_from(read.tv_sec).expect("a monotonic clock reads forward from boot");
+    let nanoseconds: u32 = u32::try_from(read.tv_nsec).expect("a clock's nanoseconds fit a u32");
+    return Duration::new(seconds, nanoseconds);
+}
+
+/// What:
+/// `fn boottime_from_proc_uptime() -> Duration` is the first field of `/proc/uptime`, which is `CLOCK_BOOTTIME`
+/// in seconds with two decimals.
+/// Why:
+/// This is the reading the production sweep takes on its own path before this change,
+/// and the control keeps it as the arm that must stop the unit,
+/// so the fixture is proven able to show the difference it is made for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boottimeFromProcUptime(): number { return Number(readFileSync('/proc/uptime', 'utf8').split(' ')[0]) * 1000 }
+/// ```
+fn boottime_from_proc_uptime() -> Duration {
+    let text: String = fs::read_to_string("/proc/uptime").expect("this machine's uptime");
+    // What: `split(' ').next()` is the first field, `trim()` takes its line end off, and `parse::<f64>()` reads it.
+    // Why: `man 5 proc_uptime` says the file holds two numbers and the first is the time since boot including suspend.
+    let seconds: f64 = text
+        .split(' ')
+        .next()
+        .expect("the file has a first field")
+        .trim()
+        .parse::<f64>()
+        .expect("the first field is seconds since boot");
+    return Duration::from_secs_f64(seconds);
+}
+
+/// What:
+/// `fn the_running_test() -> String` is the name the runner gave this test thread.
+/// Why:
+/// The helper is started with `--exact` for the running test's own name,
+/// taken from the thread instead of a second copy in the source that a rename would leave stale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRunningTest(): string { const name = currentThreadName(); if (!name) throw new Error('no thread name'); return name }
+/// ```
+fn the_running_test() -> String {
+    return std::thread::current()
+        .name()
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            panic!("the runner named no thread for this control")
+        });
+}
+
+/// What:
+/// `fn this_host_lets_a_time_namespace(test: &str)` asks the kernel, with `unshare` running `/bin/true`, whether this
+/// account may make a user and a time namespace, and panics with this package's not-run line where it may not.
+/// Why:
+/// A host without `CONFIG_TIME_NS`, or one that refuses the namespace, cannot make the injected suspend,
+/// and that is a precondition this control did not get rather than a defect of the sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisHostLetsATimeNamespace(test: string): void  // throws with the not-run line
+/// ```
+fn this_host_lets_a_time_namespace(test: &str) {
+    let mut command: Command = Command::new("unshare");
+    command
+        .args([
+            "--user",
+            "--map-root-user",
+            "--time",
+            "--boottime",
+            &FIXTURE_SUSPEND_SECONDS.to_string(),
+        ])
+        .arg("/bin/true");
+    let bound: Bound = Bound {
+        limit: CLOCK_FIXTURE_DEADLINE,
+        what: "unshare asked whether this host lets a user and a time namespace".to_string(),
+        rerun: format!(
+            "unshare --user --map-root-user --time --boottime {FIXTURE_SUSPEND_SECONDS} /bin/true"
+        ),
+    };
+    let asked: Result<Output, crate::bounded_run::RunError> = output_within(&mut command, None, &bound);
+    match asked {
+        Ok(output) if output.status.success() => return,
+        Ok(output) => panic!(
+            "{NOT_RUN_PREFIX}{test}]: this host lets no user and time namespace, which is how this control injects \
+             the difference a suspend makes without suspending anything ({}): {}",
+            output.status,
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ),
+        Err(error) => panic!(
+            "{NOT_RUN_PREFIX}{test}]: unshare could not be run to ask this host for a user and time namespace ({error})"
+        ),
+    }
+}
+
+/// What:
+/// `fn the_helper() -> String` is the name of the test that runs inside the time namespace.
+/// Why:
+/// The two halves are named once,
+/// and the filter the control starts the helper with is that name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theHelper = 'control_group::sweep::tests::the_clock_fixture_inside_a_time_namespace'
+/// ```
+const THE_HELPER: &str = "control_group::sweep::tests::the_clock_fixture_inside_a_time_namespace";
+
+/// What:
+/// The helper half of the clock control:
+/// it runs inside a time namespace whose boot-time clock stands an injected suspend ahead of its monotonic clock,
+/// and there it plants one empty active scope and sweeps it twice.
+/// Why:
+/// The two sweeps are the two clocks:
+/// one with the reading the binary takes on its own path,
+/// and one with `/proc/uptime`'s reading,
+/// so the second proves the fixture can show the difference and the first is what this control is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the clock fixture inside a time namespace', () => { ... })
+/// ```
+#[test]
+#[ignore = "the helper process of the_clock_a_unit_s_age_is_read_on_does_not_count_a_suspend, started by that test inside a time namespace"]
+fn the_clock_fixture_inside_a_time_namespace() {
+    let Ok(directory) = std::env::var(CLOCK_FIXTURE_DIRECTORY) else {
+        return;
+    };
+    let root: PathBuf = PathBuf::from(directory);
+    // What: the two clocks of this namespace, read side by side.
+    // Why: the control's whole fixture is that these two are apart by the injected suspend.
+    let monotonic: Duration = monotonic_now_in_the_test();
+    let boottime: Duration = boottime_from_proc_uptime();
+    assert!(
+        boottime >= monotonic + Duration::from_secs(FIXTURE_SUSPEND_SECONDS - 1),
+        "the fixture did not take: /proc/uptime reads {boottime:?} and CLOCK_MONOTONIC {monotonic:?}, so no injected \
+         suspend stands between the two clocks"
+    );
+    // What: the stamp of a unit that became active one second ago on the monotonic clock, in the microseconds the
+    //  manager writes.
+    // Why: it is the same instant on the clock the manager stamps, and a unit that young is inside every grace.
+    let became_active: u64 = u64::try_from((monotonic - Duration::from_secs(1)).as_micros())
+        .expect("the stamp fits in a u64");
+    let unit: &str = "cargo-shadow-a-run-filling-its-own-group.scope";
+
+    // What: arm one, the reading the binary itself takes, through `settings_at`.
+    // Why: this is the arm the control is about; the unit must be left, because it is a second old.
+    let production_directory: PathBuf = root.join("the-reading-the-binary-takes");
+    fs::create_dir_all(&production_directory).expect("make the first arm's directory");
+    let production: StandInManager = stand_in(&production_directory);
+    let production_slice: PathBuf = production_directory.join("a-slice");
+    a_unit(&production, unit, "active", became_active);
+    a_group(&production_slice, unit, 0, 0);
+    let production_report: SweepReport =
+        sweep(&settings_at(&production, &production_slice, super::uptime_now()));
+
+    // What: arm two, the boot-time reading, which is what a suspend puts ahead of the monotonic clock.
+    // Why: it must stop the same unit, which proves the fixture can show the difference at all.
+    let boottime_directory: PathBuf = root.join("the-boot-time-reading");
+    fs::create_dir_all(&boottime_directory).expect("make the second arm's directory");
+    let boottime_manager: StandInManager = stand_in(&boottime_directory);
+    let boottime_slice: PathBuf = boottime_directory.join("a-slice");
+    a_unit(&boottime_manager, unit, "active", became_active);
+    a_group(&boottime_slice, unit, 0, 0);
+    let boottime_report: SweepReport =
+        sweep(&settings_at(&boottime_manager, &boottime_slice, boottime));
+
+    assert_eq!(
+        stopped(&boottime_manager),
+        format!("{unit}\n"),
+        "the fixture did not show what it is for: a unit one second old on CLOCK_MONOTONIC is not past the grace when \
+         its age is read from /proc/uptime, so nothing here separates the two clocks"
+    );
+    assert_eq!(
+        stopped(&production),
+        "",
+        "the sweep stopped a scope that became active one second ago, because its age was read from a clock that counts \
+         time the machine spent suspended: {:?}",
+        production_report.lines
+    );
+    assert_eq!(
+        production_report.lines,
+        Vec::<String>::new(),
+        "the sweep said something about a scope it should have left"
+    );
+    assert_eq!(
+        boottime_report.lines.len(),
+        1,
+        "the arm that must stop the unit said {:?}",
+        boottime_report.lines
+    );
+}
+
+/// What:
+/// `fn the_clock_a_unit_s_age_is_read_on_does_not_count_a_suspend()` is the control:
+/// on a boot whose boot-time clock stands an injected suspend ahead of its monotonic clock,
+/// the sweep leaves an empty scope that became active one second ago.
+/// Why:
+/// M-1 of the second pass:
+/// `/proc/uptime` counts time spent in suspend and the manager's `ActiveEnterTimestampMonotonic` does not,
+/// so a sweep that subtracts one from the other spends the grace of every active, empty unit after any suspend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the clock a unit age is read on does not count a suspend', () => { ... })
+/// ```
+#[test]
+fn the_clock_a_unit_s_age_is_read_on_does_not_count_a_suspend() {
+    let test: String = the_running_test();
+    this_host_lets_a_time_namespace(test.as_str());
+    let root: tempfile::TempDir = scratch();
+    let executable: PathBuf = std::env::current_exe().expect("this test binary's own path");
+    let mut command: Command = Command::new("unshare");
+    command
+        .args([
+            "--user",
+            "--map-root-user",
+            "--time",
+            "--boottime",
+            &FIXTURE_SUSPEND_SECONDS.to_string(),
+        ])
+        .arg(executable.as_path())
+        .args([
+            "--ignored",
+            "--exact",
+            THE_HELPER,
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env(CLOCK_FIXTURE_DIRECTORY, root.path())
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let bound: Bound = Bound {
+        limit: CLOCK_FIXTURE_DEADLINE,
+        what: format!("the test {THE_HELPER} inside a time namespace"),
+        rerun: format!(
+            "unshare --user --map-root-user --time --boottime {FIXTURE_SUSPEND_SECONDS} {} --ignored --exact {THE_HELPER} --nocapture --test-threads=1",
+            executable.display()
+        ),
+    };
+    let done: Output = match output_within(&mut command, None, &bound) {
+        Ok(output) => output,
+        Err(error) => panic!("the clock control could not be run inside a time namespace: {error}"),
+    };
+    let said: String = String::from_utf8_lossy(done.stdout.as_slice()).into_owned();
+    let heard: String = String::from_utf8_lossy(done.stderr.as_slice()).into_owned();
+    assert!(
+        done.status.success(),
+        "the clock control ran inside a time namespace and failed with {:?}:\n{said}\n{heard}",
+        done.status.code()
+    );
+    assert!(
+        said.contains(ONE_TEST_PASSED),
+        "the clock control was started inside a time namespace, and the child ran no single passing test (a name that \
+         matches no test ends successfully and runs nothing):\n{said}\n{heard}"
+    );
+}
+//endregion
