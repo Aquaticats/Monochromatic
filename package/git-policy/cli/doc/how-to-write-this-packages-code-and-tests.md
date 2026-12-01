@@ -1210,7 +1210,7 @@ names `real_git_within`,
 `output_of_within_bound`,
 `wait_within` and `passed` in its message,
 and fails too on a ledger line whose site is gone,
-and on an entry of `BOUNDED_BY_THE_HARNESS` whose line waits no more.
+and on an entry of `BOUNDED_BY_THE_HARNESS` whose function holds no such wait.
 The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
 and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
 `BOUNDED_BY_THE_HARNESS` in that control,
@@ -1323,6 +1323,14 @@ which the guard reports,
 and the entry and the reflow are one commit's work.
 `entries_that_match_nothing` fails an entry no finding took,
 so the list can only shrink.
+
+A guard over test sources excuses a site by what the source keeps when an edit writes lines above it:
+`every_test_wait_is_bounded_tests.rs`'s `Harness { file, item, call, why }` names the function the wait stands in and
+the call it makes,
+never the number of the line it sits on,
+because an entry naming a line is made stale by every edit earlier in the file.
+The scan answers that function (`item_a_line_declares`),
+so a wait that moved into another function is still a finding.
 
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves
@@ -1919,16 +1927,102 @@ which a run here would show in the same words:
   because `5db5ae6aea` (2026-11-30T15:08:27-05:00) moved the line an excuse names,
   so the guard reads `testing/fixture_executable.rs:60` and finds no wait there;
 - one in `account_companion`,
-  whose expected sentence lacks the closing clause the code now prints;
-Two controls beside those alternate under a suite this size,
-which is what a control reading the machine's own process table and a control about a folder see when every other
-control runs beside them.
-`worktree::worktree_process_inside::tests::a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table` failed in
-one whole-library run and passed in the two beside it,
-and `worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
-did the reverse.
-Both passed in the run this section's numbers come from.
+  whose expected sentence lacks the closing clause the code now prints.
 
-Reading those was reading their own text and history.
-A run of the container gate on `main` is what confirms it,
-and the round that opens one sees the same lines.
+Two controls beside those alternate under a suite this size.
+Each was followed to its measured cause on 2026-11-30,
+in whole-library runs of this size on a rented machine,
+and each holds now.
+
+`worktree::worktree_process_inside::tests::a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry`
+was `a_real_process_in_a_real_folder_is_found_in_the_hosts_own_table`,
+and it failed with the answer the walk gave on the left:
+
+```text
+  assertion `left == right` failed: the helper is named by its own id
+    left: Some(WorkingProcess { pid: 207182, folder: Unreadable, name: "git_policy_cli-" })
+   right: Some(WorkingProcess { pid: 207188, folder: Inside, name: "sleep" })
+```
+
+The process on the left is another control's helper:
+`a_hidden_process_body_waits` is a copy of the test binary that calls `PR_SET_DUMPABLE` 0 and parks,
+so the kernel refuses its working folder to this account,
+and `process_working_inside` answers it as one that may be inside.
+The rule that answers it is the age:
+the walk reads the machine's uptime once,
+before its loop,
+and judges such a process by the start
+`/proc/<pid>/stat` gives,
+so a process that started after that read makes the subtraction negative,
+and a clock cannot report a negative age:
+it is then as young as the clock can say,
+and no folder proves it outside.
+That is the right answer for a removal and the wrong shape for a control that wants its own helper named.
+`worktree::worktree_process_inside::tests::a_hidden_process_that_started_after_the_tables_uptime_may_be_inside`
+states it with a table it writes,
+and the three real-process controls of that module read a table the control makes,
+whose one numbered entry is a link to the host's own `/proc/<pid>`,
+beside links to the machine's `self` entry and its `uptime`
+(`a_table_whose_one_entry_is_the_hosts_own_answer_about`):
+every answer there is still the kernel's own record of a real process,
+and no other process of the run can answer first.
+
+`worktree::worktree_remove::guard_tests::a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force`
+failed on the ending the route gave:
+
+```text
+  assertion `left == right` failed
+    left: Refused("... keeps the `modules` folder ... this removal carried no force to delete it. ...")
+   right: LeftToGit
+```
+
+`Refused` is the answer of the explicit submodule guard,
+which `remove_with` reaches only once the cleanliness proof has passed,
+and the stand-in those controls run asked the conversion's proof (`worktree_clean::check_clean`)
+where a removal makes `check_clean_for_a_removal`:
+the removal's first question is the `modules` folder,
+and the conversion's face has no such question,
+so its verdict came from `tracked.txt`'s stat data alone.
+That data is a race of the fixture's own making:
+`age()` sets the modification time into the past and the kernel stamps the change time now,
+`git reset --hard HEAD~1` before it rewrote the file and the index,
+and `git update-index --refresh` then wrote the entry's change time as an end-of-second with a zero nanosecond part,
+which `matches_stored` reads as any present value before it compares the seconds.
+The face therefore refused when the refreshing run's kernel stamp fell in another second
+(`tracked.txt differs from its index entry by size, times or inode`,
+with the entry's `1796082301:330686151` against the file's `1796082301.379685299`)
+and passed when it did not,
+so the ending turned on which second the index was written in.
+The stand-in now asks the proof the removal makes,
+and the control reads that refusal's kind and the stand-in's own answer before it runs the removal.
+
+The runs behind that are whole-library calls on the machine,
+each with `--no-fail-fast` from the second on:
+
+- run 1,
+  without the flag,
+  stopped at its tenth test by nextest's own fail-fast
+  and showed nothing of either control;
+- run 2 failed the process control and passed the guard control;
+- run 3 passed both;
+- run 4 failed the guard control and passed the process control,
+  whose mend was already in its tree;
+- runs 5 to 10 passed both.
+
+On the tree the last run was made from,
+with `main` at `682b2ad622` merged in,
+a whole run failed the two controls this machine cannot run,
+and nothing else:
+11,860 tests,
+11,858 passed,
+2 failed,
+55 skipped.
+The six stale expectations are gone from that tree:
+`main`'s own rounds mended them while this branch worked.
+Another family's own work can add one of its own,
+as it did twice here:
+`conflict::discarded_prune::guard_tests::passes_emptying_one_directory_together_audit_every_copy_once` in run 5,
+whose own output was `EntryUnreadable` and "it was replaced while it was being read",
+and `worktree_clone_forced_removal::removal_progress_file::tests::each_stage_advances_the_counter_and_is_read_back`
+in run 9.
+Each of those is its own module's question and was left as it stands.

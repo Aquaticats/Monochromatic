@@ -29,6 +29,7 @@
 use crate::json_record::quote;
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_selection::shown_repository_path;
+use crate::worktree_copy_stage_left_out::StagedLeftOut;
 use crate::worktree_subvolume::Reservation;
 use std::path::Path;
 
@@ -481,6 +482,47 @@ pub(crate) fn uncopiable_notice(
         quote(source_root.to_string_lossy().as_ref()),
         named.join(", ")
     );
+}
+
+/// What:
+///  Every line one copy's left-out sets are said with,
+///  in the order the person reads them.
+/// Why:
+///   The command that staged prints these lines,
+///  and the command that finishes a copy a kill cut off prints the same ones from the stage's own record,
+///  so one function decides both and a resumed copy is never silent about what it did not install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = leftOutNotices(source, left); for (const line of lines) stderr.write(line);
+/// ```
+pub(crate) fn left_out_notices(
+    source_root: &Path,
+    left: &StagedLeftOut,
+) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    if !left.unreadable.is_empty() {
+        lines.push(unreadable_notice(source_root, left.unreadable.as_slice()));
+    }
+    if !left.uncopiable.is_empty() {
+        lines.push(uncopiable_notice(source_root, left.uncopiable.as_slice()));
+    }
+    if !left.other_file_system.is_empty() {
+        lines.push(another_file_system_notice(
+            source_root,
+            left.other_file_system.as_slice(),
+        ));
+    }
+    if !left.unsettled.is_empty() {
+        lines.push(unsettled_notice(source_root, left.unsettled.as_slice()));
+    }
+    if !left.mount_table_unreadable.is_empty() {
+        lines.push(mount_table_unreadable_notice(
+            source_root,
+            left.mount_table_unreadable.as_slice(),
+        ));
+    }
+    return lines;
 }
 
 /// What:

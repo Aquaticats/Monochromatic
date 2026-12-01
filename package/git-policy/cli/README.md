@@ -1389,6 +1389,11 @@ Read-only commands,
      what it holds,
      the record of the writer when the wrapper keeps one,
      and the command that takes it once nothing writes there.
+     That look belongs to a removal that promised a folder that is gone,
+     which is the destroy and Git's own walk;
+     a removal that went around a volume someone else put inside the worktree answered with that volume's own report,
+     so the folder standing there is what its own report said,
+     and no second line calls it a writer the wrapper cannot name.
      A worktree whose stat fields prove nothing yet,
      because its files and its index were written in the same whole second just after the add,
      is proven by its files instead:
@@ -7871,13 +7876,24 @@ A copy a kill cut off is finished by the next command run in that worktree,
 from the source its add recorded,
 unless its snapshot was swapped into place already,
 in which case the ignored state came with the files and no command copies anything.
-A copy that ended is not made again:
+A copy that ended is not made again when the whole stage was already paid for or the ceiling stopped it:
 a ceiling that stopped it does not move,
 and an entry the worktree holds with other bytes than the source's is still not replaced,
 so a second attempt would read and write the same gigabytes and stop for the same reason.
-Its record says what ended it and what mends it by hand,
-with `git worktree remove --force <path>` and the same `git worktree add` line that copies the ignored state again,
-and that is the whole of what a person is told.
+A copy whose staging failed is the other case:
+staging fails for a cause of the world's,
+like a directory the stage could not be made in or a full disk,
+so the next command run in that worktree tries the same copy again,
+which is what this program did for every failure before 0.6.1-alpha.58,
+and its record says so.
+Its record says what ended it and what mends it without losing anything,
+by copying the missing files from the source into the worktree by hand;
+the other way,
+for a copy no later command tries,
+is `git worktree remove --force <path>`,
+which discards every change not committed in that worktree and every file Git does not track there,
+and then adding a worktree for that branch again with the same `git worktree add` line minus `-b`,
+because a removal leaves the branch and an add with `-b` would refuse.
 A command in another worktree never pays for that copy:
 it names the worktree whose files are missing,
 that the first command run there makes the copy,
@@ -8045,6 +8061,12 @@ change time and inode instead of reading both files again.
 A source file written to during the copy still fails the copy,
 and a file the filesystem would not clone is compared byte
  for byte.
+Those lines are the staging step's own,
+and the stage keeps them for the command that finishes a copy a kill cut off:
+a command run in that worktree later installs the stage and prints the same lines,
+so an interrupted copy says what it left out as an uninterrupted one does.
+A stage an earlier release filled holds no such record,
+and the command that finishes it says nothing about what its copy left out.
 
 ## Development
 

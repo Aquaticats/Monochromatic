@@ -39,7 +39,7 @@ use super::cargo_record::{
     install_naming_bin,
     read_recorded_installs,
 };
-/// Imports `Context` from `super::context`.
+/// Imports `context::Context` from `super::context`.
 use super::context::Context;
 /// Imports `cargo_home_dir` from `super::layout`.
 use super::layout::cargo_home_dir;
@@ -49,6 +49,8 @@ use super::managed_losers::LoserPlan;
 use super::old_copies::OldCopyPlan;
 /// Imports `remove_downloads` from `super::published_archive`.
 use super::published_archive::remove_downloads;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// Whether nothing exists at `path` any more (not even a dangling link).
 fn is_gone(path: &Path) -> bool {
@@ -102,8 +104,9 @@ fn uninstall_bin(
         return Ok("another run had already removed it and its record".to_string());
     }
     return Err(format!(
-        "`{}` failed, so the copy stays (its links already moved); fix what cargo reports and run `mpm-shadow install` again: {}",
+        "`{}` failed, so the copy stays (its links already moved); fix what cargo reports and run `{}` again: {}",
         request.line(),
+        the_command(ctx.scope.kind, "install", ""),
         outcome.failure_text()
     ));
 }

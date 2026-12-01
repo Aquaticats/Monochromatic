@@ -37,6 +37,11 @@ use super::model::{
 };
 /// Imports `Plan` from `super::plan`.
 use super::plan::Plan;
+/// Imports `ScopeKind` from `super::scope`,
+/// the scope whose plan and lock disagreed and whose repair the refusal names.
+use super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// What:
 /// Everything that differs between a plan and a lock.
@@ -351,9 +356,10 @@ pub fn compare(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function project(plan: Plan, lock: Lock): Lock  // throws when update is needed
+/// export function project(scope: 'repo' | 'global', plan: Plan, lock: Lock): Lock  // throws when update is needed
 /// ```
 pub fn project(
+    scope: ScopeKind,
     plan: &Plan,
     lock: &Lock,
 ) -> Result<Lock, ToolchainError> {
@@ -361,9 +367,10 @@ pub fn project(
     for declaration in &plan.tools {
         let Some(locked) = lock.tool(&declaration.id) else {
             return Err(ToolchainError::drift(format!(
-                "{} is in the plan but not in the lock; run `mpm-shadow update {}` to resolve just that tool \
+                "{} is in the plan but not in the lock; run `{}` to resolve just that tool \
                  (every other row keeps its version)",
-                declaration.id, declaration.id
+                declaration.id,
+                the_command(scope, "update", &declaration.id)
             )));
         };
         let expanded: Declaration = expand_version(declaration, &locked.version);
@@ -371,10 +378,10 @@ pub fn project(
         if !resolution.is_empty() {
             return Err(ToolchainError::drift(format!(
                 "{} changed in the plan in a way that moves its version or artifacts ({}); \
-                 run `mpm-shadow update {}` to resolve just that tool (every other row keeps its version)",
+                 run `{}` to resolve just that tool (every other row keeps its version)",
                 declaration.id,
                 resolution.join(", "),
-                declaration.id
+                the_command(scope, "update", &declaration.id)
             )));
         }
         tools.push(LockedTool {
@@ -400,20 +407,29 @@ pub fn project(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function refusal(disagreement: Disagreement): ToolchainError
+/// export function refusal(scope: 'repo' | 'global', disagreement: Disagreement): ToolchainError
 /// ```
-pub fn refusal(disagreement: &Disagreement) -> ToolchainError {
+pub fn refusal(
+    scope: ScopeKind,
+    disagreement: &Disagreement,
+) -> ToolchainError {
     let remedy: String = if disagreement.digest_problem.is_some() {
-        "restore toolchain.lock.json from version control, or delete it and run `mpm-shadow update`"
-            .to_string()
+        format!(
+            "restore toolchain.lock.json from version control, or delete it and run `{}`",
+            the_command(scope, "update", "")
+        )
     } else if disagreement.needs_update() {
         format!(
-            "run `mpm-shadow update {}` to resolve just those tools (it needs the network; every other row keeps its \
-             version), or `mpm-shadow update` to resolve every tool",
-            disagreement.ids_needing_update().join(" ")
+            "run `{}` to resolve just those tools (it needs the network; every other row keeps its \
+             version), or `{}` to resolve every tool",
+            the_command(scope, "update", &disagreement.ids_needing_update().join(" ")),
+            the_command(scope, "update", "")
         )
     } else {
-        "run `mpm-shadow install --lockfile-only --offline` (it works offline)".to_string()
+        format!(
+            "run `{}` (it works offline)",
+            the_command(scope, "install", "--lockfile-only --offline")
+        )
     };
     let mut message: String = String::from("the toolchain plan and lock disagree:\n");
     for line in disagreement.describe() {

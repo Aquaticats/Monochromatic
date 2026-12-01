@@ -42,6 +42,15 @@ It needs `protoc` with `protoc-gen-go` and `protoc-gen-go-grpc`.
 It needs `libnetfilter-queue-dev` and `pkg-config`.
 The record's "Verification" section names the versions one machine had.
 
+The three programs and the listener an arm shares with the reproduction are one copy each,
+under `../opensnitch-forked-child-judged-as-its-parent-reproduction/`:
+`sources/parent.c`,
+`sources/child.c`,
+`scripts/listener.py`,
+the two build scripts and the patch for the release `v1.8.0`.
+`install-probe.sh` copies them from there,
+so neither folder holds a second copy.
+
 ## Running it
 
 ```sh
@@ -54,9 +63,11 @@ PROBE_DIR=/root/osprobe bash scripts/install-probe.sh
 bash scripts/config-write.sh
 
 # 3. one kernel program: the file as upstream wrote it, or with a patch
-bash scripts/kernel-program.sh /root/os-stock stock
-bash scripts/kernel-program.sh /root/os-stock patched /root/a1353848.patch
-bash scripts/kernel-program.sh /root/os-v180 patched patches/on-v1.8.0.patch
+#    (kernel-program.sh and build-kernel-programs.sh live with the reproduction,
+#    which needs them too, so there is one copy of each)
+bash ../opensnitch-forked-child-judged-as-its-parent-reproduction/scripts/kernel-program.sh /root/os-stock stock
+bash ../opensnitch-forked-child-judged-as-its-parent-reproduction/scripts/kernel-program.sh /root/os-stock patched /root/a1353848.patch
+bash ../opensnitch-forked-child-judged-as-its-parent-reproduction/scripts/kernel-program.sh /root/os-v180 patched ../opensnitch-forked-child-judged-as-its-parent-reproduction/patches/on-v1.8.0.patch
 
 # 4. the four arms, each starting its own daemon with an empty table
 bash scripts/arms.sh stock-at-a1353848
@@ -67,7 +78,8 @@ bash scripts/arms.sh patched-at-a1353848
 `opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch`.
 It applies to `ebpf_prog/opensnitch-procs.c` at `a1353848` and nowhere else.
 The release `v1.8.0` holds a different version of that file,
-so a run against the release needs the patch in `patches/on-v1.8.0.patch`.
+so a run against the release needs the patch at
+`../opensnitch-forked-child-judged-as-its-parent-reproduction/patches/on-v1.8.0.patch`.
 The two patches make the same two changes to that file.
 They differ only in the context of two hunks,
 which is what the release's version of the file needs.
@@ -86,30 +98,31 @@ and the count it judged as the child.
 
 ## The draft's steps, end to end
 
-`scripts/reproduce-on-a-clean-machine.sh <tree> <stock|patched> [patch]` runs the
-five steps the record's draft issue gives,
-in the draft's own layout under `/tmp/probe`,
-and exits 1 when the fault is there and 0 when it is not.
-So a red run is the fault reproduced.
-It writes nothing outside `/tmp/probe` and the daemon's own log,
-and it removes the listener and the daemon when it ends.
+The reproduction has a folder of its own,
+[the reproduction repository](../opensnitch-forked-child-judged-as-its-parent-reproduction/README.md),
+which is file for file what a public repository would hold:
+its workflow,
+the scripts,
+the two sources and the patch.
+A run of it is one command per arm there:
+`scripts/reproduce-on-a-clean-machine.sh <tree> <stock|patched> [patch]`.
+The probe's own arms above stay here,
+because they measure the leak and the four table shapes,
+which a reproduction repository does not need.
 
-The same script is what a reproduction repository's workflow would call.
-`.github/workflows/reproduce-the-fault.yml` is that workflow,
-kept here so it sits beside the script.
-Two jobs pin the release `v1.8.0`,
-check the SHA-256 of `ebpf_prog/opensnitch-procs.c`,
-and run the script,
-once with the release's kernel program and once with the patch;
-the first job is meant to fail.
+The patch for the release `v1.8.0` is one file,
+kept with the reproduction at `patches/on-v1.8.0.patch` there,
+and this folder names it by that path.
 
-No run of that workflow was watched.
-A GitHub runner has a 6.x kernel,
-where the release's own Makefile builds,
-and this record's measurements were taken on a 7.0 kernel,
-so the workflow's own runs are untested.
+No run of that workflow on GitHub was watched yet.
+What was run from a fresh machine image,
+on which image,
+and where the output is kept,
+is in the record's "Readiness check",
+item 7,
+with the whole output at `../opensnitch-forked-child-judged-as-its-parent-reproduction-runs-2026-11-30/README.md`.
 
-Copying this folder to the root of a new repository is what would make the workflow run.
+Copying the reproduction's folder to the root of a new repository is what would make the workflow run.
 Nothing here creates that repository.
 
 ## The release's Makefile
@@ -201,4 +214,4 @@ and the record holds those counts beside the commit's.
   It measures the kernel program's table,
   which is what `bpftool map dump name execMap` reads.
 - It leaves the installed kernel program where the last run put it.
-  `scripts/kernel-program.sh <tree> stock` puts the stock one back.
+  The reproduction's `scripts/kernel-program.sh <tree> stock` puts the stock one back.

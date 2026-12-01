@@ -188,7 +188,7 @@ where
             )));
         }
     };
-    let plan: Plan = parse_plan(&text, &label)?;
+    let plan: Plan = parse_plan(scope.kind, &text, &label)?;
     let mut report: AddReport = AddReport::default();
     for argument in arguments {
         match target(&plan, argument, &label)? {
@@ -202,7 +202,7 @@ where
                     return Err(ToolchainError::config(format!(
                         "{} was not added: {}",
                         request.text(),
-                        reason.reason()
+                        reason.reason(scope.kind)
                     )));
                 }
                 if report
@@ -230,7 +230,7 @@ where
             "{label}: a plan holds each tool id and each binary name once, and {name} is already there, so nothing was added"
         )));
     }
-    let updated: String = plan_with_entries(&text, &label, &report.added)?;
+    let updated: String = plan_with_entries(scope.kind, &text, &label, &report.added)?;
     let expected: Revision = revision_of(&Some(content));
     publish_plan(scope, &expected, &updated)?;
     after_plan_write()?;

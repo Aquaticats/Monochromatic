@@ -25,6 +25,7 @@ use std::process::{
     Output,
 };
 
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -101,7 +102,8 @@ impl Fixture {
                 &fixture.copy().to_string_lossy(),
             ],
         );
-        let parsed = parse_lock(UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
+        let parsed =
+        parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         for checkout in [fixture.source(), fixture.copy()] {
             fs::write(checkout.join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
             fs::write(

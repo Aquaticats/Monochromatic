@@ -46,10 +46,14 @@ use super::super::model::Request;
 /// Imports `PresentVersion` from `super::super::prune_cargo`.
 use super::super::prune_cargo::PresentVersion;
 /// Imports the name checks from `super::super::segment`.
+/// The id and the bin are refused with the sentence that names the plan file and no scope word,
+/// because a lock this file reads can belong to another checkout.
 use super::super::segment::{
-    check_bin_name,
-    check_tool_id,
+    A_PLAN_NAME_REMEDY,
+    bin_name_refusal,
     check_version,
+    refusal,
+    tool_id_problem,
 };
 /// Imports `names_own_releases` from `super::what_counts_as_a_release_of_this_repository`.
 use super::what_counts_as_a_release_of_this_repository::names_own_releases;
@@ -132,13 +136,16 @@ pub fn named_archives(
         }
         // A tool that declares no bin finishes on its marker alone; its first bin is the empty name.
         let first_bin: &str = first_bin_of(entry).unwrap_or("");
-        let bin_check: Result<(), String> = if first_bin.is_empty() {
-            Ok(())
+        let bin_check: Option<String> = if first_bin.is_empty() {
+            None
         } else {
-            check_bin_name(first_bin)
+            bin_name_refusal(first_bin)
         };
-        for checked in [check_tool_id(id), check_version(version), bin_check] {
-            if let Err(message) = checked {
+        let id_check: Option<String> = tool_id_problem(id).map(|problem| {
+            return refusal("the tool id", id, &problem, A_PLAN_NAME_REMEDY);
+        });
+        for checked in [id_check, check_version(version).err(), bin_check] {
+            if let Some(message) = checked {
                 return Err(ToolchainError::failure(format!(
                     "{origin} names a release archive that cannot be judged safely, so nothing was deleted; tools.{id}: {message}"
                 )));
@@ -184,7 +191,7 @@ pub(crate) fn every_archive_named(lock_text: &str) -> BTreeMap<String, NamedArch
         // What: a first bin the plan could not use is no name to look for, so the marker alone finishes such a copy.
         // Why: a crafted bin name must not reach a path below the hidden directory.
         let first_bin: &str = match first_bin_of(entry) {
-            Some(name) if check_bin_name(name).is_ok() => name,
+            Some(name) if bin_name_refusal(name).is_none() => name,
             _ => "",
         };
         let slot: &mut NamedArchive = named.entry(id.clone()).or_default();

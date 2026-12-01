@@ -89,6 +89,16 @@ export type AttemptRecord = Readonly<{
 }>;
 
 /**
+ Current contents of a ledger: every path it holds, the ones deliberately left staged, and the commands it finished.
+ */
+export type LedgerSnapshot = Readonly<{
+  worktree: ReadonlyMap<string, ContentState>;
+  staged: ReadonlySet<string>;
+  attempts: readonly AttemptRecord[];
+  auxiliaries: readonly AuxiliaryRecord[];
+}>;
+
+/**
  Finished non-commit wrapper command.
  */
 export type AuxiliaryRecord = Readonly<{
@@ -137,12 +147,7 @@ export type WorkloadLedger = Readonly<{
   /**
    Current contents.
    */
-  snapshot: () => Readonly<{
-    worktree: ReadonlyMap<string, ContentState>;
-    staged: ReadonlySet<string>;
-    attempts: readonly AttemptRecord[];
-    auxiliaries: readonly AuxiliaryRecord[];
-  }>;
+  snapshot: () => LedgerSnapshot;
 }>;
 
 //endregion Types
@@ -274,7 +279,7 @@ export function createLedger(): WorkloadLedger {
     addAuxiliary(record: AuxiliaryRecord,): void {
       auxiliaries.push(record,);
     },
-    snapshot() {
+    snapshot(): LedgerSnapshot {
       return {
         worktree: new Map(worktree,),
         staged: new Set(staged,),

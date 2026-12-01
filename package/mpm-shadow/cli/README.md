@@ -306,11 +306,15 @@ or a Java major line such as `21`).
   which is the listing `rustup target list --installed` filters for
   (`list_targets` in rustup 1.29.3's `src/cli/rustup_mode.rs`),
   so the two questions are one.
-  When the listing itself fails or the question is ended at its deadline,
-  the row is drift too and the line carries the failure's words
+  When that listing fails or is ended at its deadline,
+  the row is drift too and its `drift` line carries the listing's own words
   (`its components and targets could not be read: ...`),
   which is not what the next `install` would add:
   nothing is known about the parts until a listing answers.
+  An ended `rustup which` is not that state:
+  no part of the toolchain was read at all,
+  so the whole command fails with that question's own sentence and prints no report,
+  and each verb's bullet under "Commands" says what it does then.
   Every program a row lists that no component it declares and no profile installs is not in
   the toolchain at all,
   so such a program is named as an unresolved bin on a machine whose rustup keeps no proxy of
@@ -800,17 +804,48 @@ llama-cpu-cli \
   or the command that installs the toolchain when rustup holds none of that channel
   (see "The plan" for that reading and for what each state prints).
   Both of those questions end at a deadline:
-  `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s,
-  and the command fails with a sentence saying the toolchain's parts could not be read:
+  `rustup which --toolchain <channel> rustc`
+  and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s.
+  An ended `rustup which` fails the command with a sentence saying the toolchain's parts could not be read:
 
   ```text
-  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement on this machine, and a busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than that. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
+  mpm-shadow: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
   ```
 
-  What each command does in that state is under its own bullet:
+  What each command does when that first question is ended is under its own bullet:
   `list` prints no report and exits 1,
   `install` starts no `rustup` and adds nothing for that row,
   and no command writes down that the toolchain holds no parts.
+  An ended `rustup component list --installed` is the other state:
+  the toolchain itself was read,
+  so `list` prints its report,
+  the row is drift,
+  and its `drift` line carries that question's sentence after
+  `its components and targets could not be read: `,
+  which "The plan" describes beside the listing it names.
+  A question the deadline ends is stopped and then waited for at most 100 ms:
+  a program the kernel is holding inside a call acts on no signal until that call returns,
+  so a wait for the program itself would be the silence the deadline exists to end.
+  When the 100 ms run out the sentence adds a clause saying the program was still there,
+  that a program the kernel is holding acts on no signal until its call returns,
+  and that it may still be in the process table and ends when that call does.
+  That state is reported and not waited for.
+  The 100 ms rests on 1,200 stops of ordinary programs measured on 2026-11-30,
+  600 of a stand-in that had closed both its pipes and 600 of one that had not,
+  whose medians were 0.1830 ms and 0.1903 ms and whose slowest samples were 4.5965 ms and 5.8619 ms:
+  the bound is 17 times the slowest of them,
+  and it is below the question's own deadline,
+  so an ended question still costs under 0.6 s.
+  While a question whose pipes have closed is awaited before its deadline,
+  the command asks the system whether the program has ended once a millisecond:
+  about 915 asks a second,
+  and 0.37 ms of this command's own CPU per second of waiting,
+  one ask having been measured at 0.4045 microseconds over 2,000 asks on 2026-11-30.
+  What that trades is the lag between a program ending and this command noticing it,
+  which is one millisecond.
+  The three measurements,
+  their commands and their figures are in the package's record
+  `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
   The bound rests on a measurement of the two real questions,
   taken on 2026-11-30 in two runs of 300 rounds each:
   the slowest of the 1,200 answers was 34.559 ms,
@@ -823,6 +858,7 @@ llama-cpu-cli \
   the ratios with their ranges,
   and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
   Every other program a toolchain command starts through that runner keeps no deadline and is waited for however long it needs,
+  and its exit is waited for by the system's own blocking wait rather than by any timer,
   so a `cargo binstall`,
   a `tar`,
   a `rustup toolchain install` or a compile that takes minutes is not ended;
@@ -867,7 +903,11 @@ llama-cpu-cli \
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
-  deletes the cargo tool versions no known lock names
+  deletes the cargo tool versions no known lock names,
+  the version directories the `archive`,
+  `cargo-git`,
+  `go-install` and `android-sdk` routes install directly under the toolchain root
+  and no known lock names,
   and the superseded versions of this repository's release archives (see "Cleanup").
   It removes no component and no target:
   the parts a `rustup-components` row added stay until the toolchain itself goes,
@@ -897,6 +937,36 @@ and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <
 `install` does the same when frozen,
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
+
+### The scope word of a printed command
+
+Every sentence a refusal prints names a command a person is meant to paste,
+and that command names the scope of the run that printed it:
+a machine-wide run's command carries `-g` after its verb,
+and a checkout's run names no scope word at all.
+The scope word follows the verb,
+so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
+and every sentence still names the same repair it named before.
+
+Issue 6402 reported what the missing word cost.
+In a disposable home that held a machine-global plan and lock,
+`mpm-shadow install --global --lockfile-only --offline` printed
+`run mpm-shadow update to resolve the plan's tools and write it`,
+and that command,
+run as printed in a shell outside any checkout,
+exited 2 with
+`no toolchain.plan.jsonc in <dir> or any parent directory;
+run mpm-shadow inside the repository,
+set MONOCHROMATIC_WORKTREE_ROOT,
+or use --global`.
+The pasted command was a second refusal instead of the repair.
+
+Two sentences printed the word before this rule and are the model for the rest:
+the machine-global older-lock warning (`mpm-shadow update -g <tool id>`)
+and the launcher's advice for a missing program (`mpm-shadow install -g`).
+The controls are in `tests/printed_remedy/`:
+one reads every such sentence in both scopes,
+and one runs the three machine-wide sentences a disposable home can build exactly as printed.
 
 ### Bins the exposure folder links nowhere
 
@@ -2725,10 +2795,23 @@ from one list in the code.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
   an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  a Go copy's `bin` directory holds the executables `go install` wrote,
-  and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  and a Go copy is a `bin` directory alone,
+  holding the executables `go install` wrote.
+  Each of those shapes is the whole of what its route writes:
+  the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
+  name,
+  so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
+  it.
+  A copy the `android-sdk` route made is never judged here:
+  that route unpacks `cmdline-tools/<version>` and then runs `android sdk install` for as long as the packages take,
+  and it writes nothing afterwards that shows that step ended,
+  because the packages are not the programs the plan declares.
+  So an Android copy no known lock names stays,
+  and a person deletes its version directory by hand once no install is using that tool;
+  the SDK is the one route whose copies this verb leaves.
   A directory whose name two different tool ids share,
-  and one this build would spell differently,
+  one this build would spell differently,
+  and one a row of a route this build does not know names,
   is not judged.
   The tool's own directory stays after its last version goes,
   so the hidden names an install left inside it are still judged by the bullet above.
@@ -2767,9 +2850,19 @@ from one list in the code.
   so the plan can delete a version the newer lock names.
   That takes a second command writing the lock inside that window,
   and the next `install` puts the version back.
-  A version that arrives after the installed versions are listed,
+  Every version directory the run judges is listed before the first lock is read,
+  the `cargo` ones and the ones the other routes install into alike,
+  so a version that arrives after that listing,
   which is any concurrent install,
   is never in the plan at all.
+  A `cargo` version directory is judged by cargo's own record inside it,
+  and a copy of another route by the shapes above.
+  When a run deletes nothing it says so and names what it may have left behind:
+  it prints that it found no version it may delete,
+  and that a copy whose finish does not show,
+  a directory it does not judge,
+  a version an install finished after the listing,
+  and the newest finished version of a tool this repository publishes are all kept.
 - A concurrent install's `current` link is read just before the prune would remove it,
   and a link naming a version that still exists and is not one of this run's deletions is left alone.
   The instant between that read and the unlink is the remaining window:
@@ -3633,9 +3726,30 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the shadow's own directory belongs first and the real `mpm`'s after it,
   and `mpm install` in a launcher's tree writes a record that names a shadow again.
   A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-  was started by a shadow:
-  it does nothing,
-  prints one line and exits with status 2.
+  was started by a shadow,
+  and the marker says which tool that start looked up and how many shadow starts its chain has made.
+  It stops before doing anything,
+  with one line and exit status 2,
+  in three states:
+  the marker names the tool this shadow runs as,
+  so looking that tool up again would reach this program once more;
+  the chain has made eight shadow starts
+  (`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
+  which is what ends a chain that changes its name at every start;
+  and the marker names no tool,
+  which is the shape a release older than this one wrote.
+  A marker that names another tool and counts fewer than eight starts
+  is a script of the family that handed this shadow another name,
+  as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
+  and this shadow then runs the real tool of the name it runs as.
+  This release's marker ends with two keyed fields,
+  ` hop=<n> tool=<name>`.
+  An installed shadow older than this release reads them as part of the starting shadow's identity text:
+  it still parses the marker and still stops on it,
+  and its one line names the starter as `monochromatic-mpm-shadow 0.2.7-alpha.30 hop=1 tool=egrep`.
+  So the script above passes in a chain whose every shadow is this release or newer,
+  and a chain that holds one older shadow stops there,
+  which is what a person on an older release meets.
   The full description,
   the measurement and the cost are in `package/search-shadow/cli/README.md`,
   section "Never starts a shadow",
@@ -3644,9 +3758,11 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   passes the count plus one to the program it starts,
   and refuses to start a program from the fourth level on (exit status 126,
   with a message that says why).
-  Since the identity and arrival rules above a shadow that a shadow started stops at once,
-  so this count now bounds only what they cannot see:
-  indirect recursion through programs the real `mpm` runs.
+  Since the arrival rule above stops the same name at once,
+  this count bounds what it lets through:
+  indirect recursion through programs the real `mpm` runs,
+  and a chain that changes its name at every start,
+  which reaches this count's refusal at its fourth level.
 - Starts the real `mpm` again,
   with pauses that double up to half a second and total at most five seconds,
   when the system refuses the start for lack of processes (`EAGAIN`,
@@ -3661,7 +3777,9 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   "Text file busy"):
   a start that a later try started says so once on standard error,
   naming this cause,
-  the number of tries and the wait,
+  the number of tries,
+  the time from the first refusal to the try that started,
+  and how much of that time the pauses asked for,
   and a start that stays busy prints the message below with what was tried added before the words
   for the cause.
   The waits are this cause's own:
@@ -3670,6 +3788,12 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   two,
   four and eight milliseconds,
   which put the last try fifteen milliseconds after the first.
+  The budget holds the pauses the retry asks for and not the time the tries really took:
+  `std::thread::sleep` promises at least the time it is given,
+  so the message names the two figures apart,
+  "it started 23 ms after the first refusal,
+  of which 15 ms were the pauses it asked for",
+  and the second is the one the budget rules on.
   The message says the file is the program or the interpreter the program names,
   which is the program after `#!` on a script's first line or a compiled program's dynamic linker,
   and which of the two whenever the program's own file says so,
