@@ -8344,10 +8344,21 @@ and a copy that ended always leaves its record.
   so the rounds share the other two,
   whose holds last about a minute.
   About 44 rounds ran then.
-  If such endings come faster than the loop resumes them,
-  hand out fewer rounds at once,
-  and say so to the owner:
-  which members the writer has is the owner's.
+  Measured from 09:50,
+  with 43 to 46 rounds running:
+  4 such endings in 15 minutes,
+  each started again 135 to 291 seconds later,
+  which is about one part in fifty of the rounds' running time;
+  from 09:00 to 09:50,
+  with 28 to 34 rounds,
+  there was none.
+  So no round is held back for it.
+  The session's pick,
+  open to the owner's veto in `doc/handover/questions-for-the-owner.md`:
+  add no provider and let the loop start again what ends.
+  Measure again after each large batch,
+  and hand out fewer only when a round ends this way again within minutes of its own restart,
+  which would show it makes no progress.
 - **Three more merges of the hour and what each left**.
   The shared fake Pi host merged as `c02c86ca6f` with a lock change;
   the session ran `mise run prepare:pnpm:install` after it,
