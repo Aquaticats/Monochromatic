@@ -217,6 +217,8 @@ so it may be a loop under this shadow's own name or a chain from an older shadow
 The line names the shadow that started this one,
 and the repair for the second source is to update that shadow:
 a release that names the tool it looked up lets this chain run.
+This release's line says that sentence itself,
+after the PATH advice.
 The repair for the first source is the one the line's PATH advice gives.
 
 The loop guard below is older and stays:

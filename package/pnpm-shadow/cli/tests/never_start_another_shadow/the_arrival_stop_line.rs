@@ -3,6 +3,11 @@
 //! read from runs of this crate's own built shadow:
 //! the two states issue 6766 names,
 //! and a folder name the line must not break on.
+//! A folder whose name holds a byte that is no text is not among them:
+//! this machine's file system refuses to create one at all (measured 2026-11-30:
+//! `mkdir` answered `Invalid or incomplete multibyte or wide character` for a name holding the byte 0xFF),
+//! so that case is held where no file is needed,
+//! in the shared unit test of `path_text` in `src/shadow_identity_tests.rs`.
 //! Why:
 //! The line is built in `src/shadow_identity/arrival_marker.rs`,
 //! one of the four copies,
@@ -51,6 +56,11 @@ use crate::fixtures::{
 };
 /// Imports the file helpers the wrappers and modes are written with.
 use std::fs;
+/// Imports the operating-system text type,
+/// which carries a folder name exactly as the file system wrote it:
+/// its siblings are `String` and `&str`,
+/// which hold only valid UTF-8.
+use std::ffi::OsStr;
 /// Imports the executable-mode helper,
 /// which writes the execute-only copy of the second state.
 use std::os::unix::fs::PermissionsExt;
@@ -211,25 +221,33 @@ fn the_line_names_the_stopped_programs_own_path_when_an_unreadable_copy_came_sec
     assert!(output.stdout.is_empty(), "the real tool must not have run");
 }
 
-#[test]
-fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_the_one_line() {
+/// What:
+///     `fn stop_line_of_a_shadow_in_a_folder_named(name: &OsStr) -> (String, String)` builds one case,
+///     runs it,
+///     and answers the standard error of the run with the stopped program's own path beside it.
+/// Why:
+///     The one thing the two odd-name cases differ in is the bytes of the folder's name,
+///     and every other part of the fixture is the same:
+///     the built shadow,
+///     a link named after the tool,
+///     a stand-in for the real tool,
+///     and a marker meant for the shadow's direct parent,
+///     which is this test process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopLineOfAShadowInAFolderNamed(name: Buffer): [string, string] { /* build, run, read stderr */ }
+/// ```
+fn stop_line_of_a_shadow_in_a_folder_named(name: &OsStr) -> (String, String) {
     let root = scratch();
-    // A folder name a person can make and a shell can hold:
-    // a newline,
-    // a carriage return,
-    // a backtick,
-    // a double quote,
-    // and an escape character,
-    // each of which would break the line or change how it reads if it were printed as it is.
-    let odd_folder: PathBuf = root.path().join("odd\nna`me\"\u{1b}cr\r");
+    let odd_folder: PathBuf = root.path().join(name);
     let copy: PathBuf = odd_folder.join(SHADOW_FILE);
     copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
     let link: PathBuf = link_as_tool(&odd_folder);
     let real_folder: PathBuf = root.path().join("real");
     write_real_script(&real_folder);
-
     // The marker names this test process as the shadow's starter,
-    // which is the only way a test can hand a shadow a marker meant for it.
+    // and a marker is believed only for the process it names or for that process's direct child.
     let own_pid: u32 = std::process::id();
     let marker: String = format!("spawn {own_pid} {} s 1 hop=1 tool={TOOL}", birth_of(own_pid));
     let mut command: Command = command_with_arguments(&link, &[&odd_folder, &real_folder], &["run", "task"]);
@@ -239,6 +257,27 @@ fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_
 
     let stderr: String = standard_error_of(&output);
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert!(
+        output.stdout.is_empty(),
+        "the real tool must not have run: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    return (stderr, own_path_of_the_copy(&copy));
+}
+
+#[test]
+fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_the_one_line() {
+    // A folder name a person can make and a shell can hold:
+    // a newline,
+    // a carriage return,
+    // a backtick,
+    // a double quote,
+    // and an escape character,
+    // each of which would break the line or change how it reads if it were printed as it is.
+    let (stderr, own_path): (String, String) = stop_line_of_a_shadow_in_a_folder_named(OsStr::new(
+        "odd\nna`me\"\u{1b}cr\r",
+    ));
+
     assert_eq!(
         stderr.lines().count(),
         1,
@@ -247,7 +286,6 @@ fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_
     // The path is on the line, escaped rather than raw:
     // the folder's own newline arrives as the two characters `\` and `n`,
     // and no escape character of its own reaches the terminal.
-    let own_path: String = own_path_of_the_copy(&copy);
     let escaped_own_path: String = own_path
         .replace('\\', "\\\\")
         .replace('"', "\\\"")

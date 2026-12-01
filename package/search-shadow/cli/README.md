@@ -295,7 +295,10 @@ so the rule has three parts that do not depend on either:
   and it stops when the name it runs as is the name the marker holds:
   looking the real tool up again would reach this very program once more.
   It does nothing,
-  prints one line naming both shadows and the tool,
+  prints one line naming both shadows,
+  the tool,
+  the stopped program by its own path,
+  and every program of that name that the `PATH` it was given holds,
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
   which is what ends a ring of programs that hand the search to one another with an `exec`.
