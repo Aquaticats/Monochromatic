@@ -1553,7 +1553,7 @@ with one case red:
 [error] [2026-12-01T01:35:18.330Z] [ovh instances] [waitUntilRunning ends at its bound keeping the last status an answering read gave, and saying what failed] [FAIL] (107ms) AssertionError: expected 'instance dev did not reach ACTIVE wit…' to include '0 reads of the instance failed, each …'  @instances.unit.test.ts:853 expect(message,).toContain( at fn (file://package/mvm/cli/src/backend/ovh/instances.unit.test.ts:853:26)
 ```
 
-Line 853 asks the message for the sentence of `instanceReads(...) - 1` failed reads.
+Line 853 of the file at `92b6a6fed3` asks the message for the sentence of `instanceReads(...) - 1` failed reads.
 So the case itself expected the words `0 reads of the instance failed, each with ...`.
 
 ### What the failing line read
