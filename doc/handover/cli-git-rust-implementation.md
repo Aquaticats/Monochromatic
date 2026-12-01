@@ -7715,8 +7715,9 @@ and a copy that ended always leaves its record.
   one at a time,
   with a start watched clean between two.
 - **A loop resumes rounds without the session**,
-  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-11-30`
-  (twelve hours from 19:13:52;
+  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-12-01`
+  (twelve hours from 2026-12-01T07:28:27-05:00,
+  so until 19:28:27;
   its script and log are scratch,
   `~/temp/agent/briefs-script-of-2026-11-29/resume-rounds-and-name-silent-ones-every-five-minutes.sh.txt`).
   Every five minutes it resumes a round a provider error ended
@@ -7735,6 +7736,13 @@ and a copy that ended always leaves its record.
   Never run one of its two resume scripts by hand while it runs:
   on 2026-11-30 at 19:14 a hand run and the loop each wrote the same three rounds' notes,
   and the loop's copy overwrote a note the session had added to.
+  The unit ends at its bound whether or not rounds are still being handed out:
+  the unit of 2026-11-30 ended at 07:13:52 on 2026-12-01,
+  and no loop ran for 14 minutes,
+  until the session saw it and started this one.
+  A session that still hands rounds out starts the next unit before the bound,
+  under a name that carries that day's date,
+  with the same script and a log of the same name.
   Stop the unit when rounds are no longer being handed out.
 - **Why the loop exists**,
   measured at 19:07:44 after the owner asked whether the work could run more in parallel:
@@ -7998,21 +8006,16 @@ and a copy that ended always leaves its record.
   `cross-spawn` from `7.0.0` up to `7.1.0`,
   a command injection on Windows when a batch file is spawned.
 - **The nightly scratch clean runs**.
-  Its first working run went from 05:24:19 to 05:27:21 on 2026-12-01,
-  and the files under `~/temp` went from 1,742,686 to 214,925.
-  It ended with status 73,
-  because it could not remove a Podman store under one round's scratch folder,
-  nor read-only build output under another's.
+  Its first working run,
+  what it could not remove and what was done about that are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  under its heading on the first run on the real tree.
   Every script this handover names under `~/temp/agent` now lives a day after its last change,
   the resume loop's and the starter's among them:
   what must last is rewritten into the repository or made again.
   Owed:
-  remove those two leftovers,
-  so that the next run ends with status 0;
-  write the run into `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
-  under its batch of 2026-11-30T20:38:24-05:00;
-  read the time of one `ptrace` denial of the profile `systemd-tmpfiles` against this run,
-  and widen the profile's `local/` file if it is the clean's;
+  read in the journal that the run of 2026-12-02 ends with status 0;
+  read the audit log after the next package transaction,
+  for the proof the same page's batch of 2026-12-01T07:26:21-05:00 lacks;
   and note the rule's current file in the two decision records that quote the old one.
 - **`search-shadow` did not compile on `main` from 20:31:42 to 20:32:50 on 2026-11-30**:
   one merge gave a function of the shared folder a second argument,
