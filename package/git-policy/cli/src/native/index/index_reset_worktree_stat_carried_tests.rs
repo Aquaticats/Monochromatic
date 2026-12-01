@@ -569,6 +569,66 @@ fn a_staged_record_whose_change_time_is_a_whole_second_carries_nothing() {
 }
 
 /// What:
+///  A staged record as new as the index file the entry is written into carries nothing,
+///  which is Git's own rule for an entry it would hash from the worktree anyway.
+/// Why:
+///   The proof beside this one refuses a file that is not older than the index for the same reason,
+///  and a landing that carried such a record would either hide a same-second write
+///  or force the whole update to leave the index to Git.
+///  It is asked of the conditions directly,
+///  because the landing leaves such an index to Git's own `reset`
+///  and never writes an entry to compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(carriedStat({ ...facts, stamp: { seconds: staged.mtimeSec, nanoseconds: 0 } })).toBeUndefined();
+/// ```
+#[test]
+fn a_staged_record_as_new_as_the_index_carries_nothing() {
+    let file: StatData = StatData {
+        ctime_sec: 1_796_000_000,
+        ctime_nsec: 155_898_517,
+        mtime_sec: 1_795_999_000,
+        mtime_nsec: 42,
+        dev: 2_048,
+        ino: 12_345,
+        uid: 1_000,
+        gid: 1_000,
+        size: 6,
+    };
+    let asked: Carried<'_> = Carried {
+        staged_id: b"a name",
+        landed_id: b"a name",
+        staged_mode: 0o100_644,
+        landed_mode: 0o100_644,
+        staged: file,
+        file,
+        stamp: IndexStamp {
+            seconds: file.mtime_sec,
+            nanoseconds: 0,
+        },
+    };
+    assert_eq!(
+        carried_stat(&asked),
+        None,
+        "an entry as new as the index is racily clean and proves nothing"
+    );
+    // The same facts with an index file a second past the record carry, which shows the rule is the one that refused it.
+    let older: Carried<'_> = Carried {
+        stamp: IndexStamp {
+            seconds: file.mtime_sec + 1,
+            nanoseconds: 0,
+        },
+        ..asked
+    };
+    assert_eq!(
+        carried_stat(&older),
+        Some(file),
+        "a record older than the index file is carried"
+    );
+}
+
+/// What:
 ///  A request that names no staging index keeps the proof,
 ///  which reads the file and records its stat data:
 ///  the route of a release before this field,
