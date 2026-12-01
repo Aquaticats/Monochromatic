@@ -6,12 +6,12 @@ Recorded 2026-12-01T07:24:50-05:00.
 This is one round's work on `package/cargo-shadow/cli`.
 It is on branch `fix/cargo-shadow-cli-every-age-the-lean-pass-weighs-survives-a-stepped-clock-and-a-clock-record-it-cannot-read`.
 The branch was made from `main` at `aef91246e6`.
-The work rests on `main` at `19f9c00ee0`.
-The first merge brought `05d74c24b9` in as `1b9bfcb035` and the second as `c3498b38d0`.
+The work rests on `main` at `245e8d789e`.
+The merges of `main` are `1b9bfcb035` and `c3498b38d0` and `932b00e62a`.
 The finding it answers is the second-pass read of `0.1.5-alpha.29`
 (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.29-of-2026-12-01.md`).
 The three findings are its High 1 and High 3 and High 4.
-Its High 2 is not this round's.
+Its High 2 was answered by another round while this one ran.
 That read is a second pass of the same vendor and never an independent review.
 It ran nothing.
 Where it says "reasoned" it means it.
@@ -28,8 +28,9 @@ The crate's lint denies a closure that does not.
 `6636318133` is the README and the clock document.
 `b5f8551abb` is this record.
 `511245823a` answers a passage another round merged into the README while this one ran.
-Two merges of `main` ran and they are `1b9bfcb035` and `c3498b38d0`.
-The second is the tree every number here was taken on.
+Three merges of `main` ran and they are `1b9bfcb035` and `c3498b38d0` and `932b00e62a`.
+The second is the tree every number of the suite here was taken on.
+The third brings another round's H-2 answer into the crate and moved no line this round wrote.
 
 ## The three reproductions, red on `main`
 
