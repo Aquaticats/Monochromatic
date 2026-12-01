@@ -122,7 +122,7 @@ fn each_shadowed_name_has_exactly_one_row() {
     // expect(rows).toHaveLength(1);
     // ```
     for name in SHADOWED_NAMES {
-        let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| *tool == *name).count();
+        let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| return *tool == *name).count();
         assert_eq!(rows, 1, "the table holds {rows} sentences for {name}");
     }
 }
@@ -131,7 +131,8 @@ fn each_shadowed_name_has_exactly_one_row() {
 #[test]
 fn a_name_no_row_holds_gets_a_sentence_that_names_no_option() {
     // What:     `ways_to_read_less("definitely-not-a-shadow")` is a name no row holds.
-    // `WAYS_TO_READ_LESS.iter().all(|(_, ways)| *ways != answer)` asks whether the answer differs from every row's
+    // `WAYS_TO_READ_LESS.iter().all(|(_, ways)| return *ways != answer)` asks whether the answer differs from every
+    // row's
     // sentence, so the generic answer cannot be one tool's answer by accident.
     // Why:      A link made by hand for another tool must not be told to use an option that tool may not have.
     //
@@ -143,6 +144,6 @@ fn a_name_no_row_holds_gets_a_sentence_that_names_no_option() {
     // ```
     let answer: &str = ways_to_read_less("definitely-not-a-shadow");
     assert!(answer.contains("--help"), "{answer}");
-    let names_no_tool_s_option: bool = WAYS_TO_READ_LESS.iter().all(|(_, ways)| *ways != answer);
+    let names_no_tool_s_option: bool = WAYS_TO_READ_LESS.iter().all(|(_, ways)| return *ways != answer);
     assert!(names_no_tool_s_option, "the generic answer is one tool's sentence: {answer}");
 }

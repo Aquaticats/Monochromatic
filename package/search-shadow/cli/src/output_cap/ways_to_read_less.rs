@@ -195,16 +195,16 @@ pub fn ways_to_read_less(name: &str) -> &'static str {
         }
     }
 
-    // What:     The bare text is the answer for a name no row holds: a borrowed `&'static str`, which is the same
-    // shape a row carries, so the two answers are one type.
+    // What:     `return` hands back the bare text: a borrowed `&'static str`, which is the same shape a row carries,
+    // so the two answers are one type.
     // Why:      A shadow link made by hand for another tool still prints a line that says how to narrow a search
-    // without inventing an option that tool may not have.
+    // without inventing an option that tool may not have, and this crate asks for an explicit `return`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return 'a narrower path, or its own options that limit the output (see its --help).';
+    // return 'a narrower path, or its own options that limit the output (see what its --help lists).';
     // ```
-    "a narrower path, or its own options that limit the output (see what its `--help` lists)."
+    return "a narrower path, or its own options that limit the output (see what its `--help` lists).";
 }
 
 /// The unit tests of the table and the lookup.
