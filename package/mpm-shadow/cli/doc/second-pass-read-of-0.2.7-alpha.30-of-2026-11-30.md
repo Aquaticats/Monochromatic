@@ -560,17 +560,17 @@ with the program the planted copy holds.
 
 The way not taken:
 the `android-sdk` route could write a completion marker after `android sdk install` exits 0,
-as the other two routes do,
-and the walk would then judge a copy no lock names by that marker alone.
-That keeps the copy of issue 6695 that this round now leaves,
-and it was rejected here for two reasons the read does not weigh:
-it changes what an install writes on a route no finding names,
+as the `cargo-git` route does,
+and the walk would then judge a copy no lock names by that marker alone,
+which keeps the copy of issue 6695 that this round now leaves.
+This round weighed two costs against it and put the choice to the owner:
+it adds a file to what an install writes on a route no finding names,
 and `observe_android_sdk` would have to read that same marker,
 or `list` and `prune` would judge a copy differently,
 which is the drift `cargo_git.rs` refuses for its own route.
 That decision is the owner's,
-and the file `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`
-is where a later round would record it.
+and a later round records the answer where the reads' answers go,
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
 
 #### L-3: a failed listing of the toolchain root after earlier deletions names neither what was already removed nor the pass that failed
 
