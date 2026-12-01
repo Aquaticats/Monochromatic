@@ -13,8 +13,7 @@
 //! Why:
 //! Every ripgrep refusal reads this one description,
 //! so no two of them can disagree about what one command line says,
-//! and a configuration file the shadow could not read is one answer here (`None`)
-//! rather than three guesses.
+//! and a configuration file the shadow could not read is one answer here (`None`) rather than three guesses.
 //!
 //! A flag the shadow does not know (`rg_flags.rs`) is a word no refusal decides on.
 //! Such a flag may take the next word as its value,
@@ -97,6 +96,7 @@ use crate::rg_flags::{
     short_letter_takes_value,
     short_letter_widens_walk,
 };
+
 /// What:
 /// `pub struct WalkDescription { ... }` declares a record type with nine public fields (like a TS `type`).
 /// `usize` is the unsigned integer wide enough to count items on this machine
