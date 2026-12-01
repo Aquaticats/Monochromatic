@@ -1003,12 +1003,15 @@ and the answered 2026-11-28 text limits the handler to other accounts' tasks and
 
 #### 28. The guest's operating system was not in either output file
 
-Held.
-The page now takes the image from the create's own line
-(`mvm` printed `image Ubuntu 26.04` at 2026-11-30T23:57:17Z,
-in this round's create output,
-kept in the scratch folder and quoted in the evidence README),
-and the kernel and the pool's versions from the arms' own lines.
+Held,
+and the answer this page gave it in the fourth revision was wrong:
+that answer said the image line was quoted in the evidence README,
+and no kept file holds it.
+The create line stood in that round's scratch output,
+which expires,
+so this revision claims no image and no machine type.
+What run 6 does hold is the guest's kernel and its pool's versions,
+at lines 4 and 9 of the arms' own output.
 
 ## The second gate read's findings, each opened at its source
 
@@ -1159,7 +1162,7 @@ the `rg --count-matches 'receipts\.'` over the turn's four files printed nothing
 A clone's own request after an attach is `mount` [read `sweep_one_clone.rs:45-51`].
 What the page says now:
 the question's two options write a `mount` request under a fresh nonce before their first signal,
-the wording "no request stands" is gone in favour of "no `unmount` request of this removal's stands",
+the wording "no request stands" is gone in favour of "no `unmount` request of theirs stands while a holder they end still runs",
 and the death states say what a sweep meets in each window.
 The refused request an earlier killed run left is named as the one window A closes before its first signal.
 
@@ -1262,8 +1265,9 @@ and each part is answered.
 a `cd` in terminal one leaves that shell in the clone too,
 so the example is `( cd .claude/worktrees/one && exec sleep 600 )`,
 and the recorded run's holder took that shape.
-[read `package/git-policy/cli/e2e/README.md:3436-3447`,
-which holds the command block].
+The arms' command block stands at `package/git-policy/cli/e2e/README.md:3436-3447`,
+arm `7a`'s own row at `:3445`,
+and both were read for this revision.
 
 (b) held:
 the question says what a person sees when the two terminals share a unit,
@@ -1307,7 +1311,7 @@ Made in part.
 The read's figures are in the question's "What it gives up" as context,
 with the repository's own walk's measurement and its file and lines [read
 `src/native/process/process_use_targets_and_answers.rs:23-36`],
-and the reading reader's own 0.045 s single pass named as one pass with no control arm.
+and the gate read's own 0.045 s single pass named as one pass with no control arm.
 What the page no longer does:
 it no longer reports that pass from the reader's scratch folder,
 which expires,
@@ -1332,7 +1336,8 @@ What the page says now:
 the question names the baseline in the same sentence,
 which is one turn for a clone nothing holds and two for a clone a holder blocks today,
 and says B's second request makes three.
-The ways' second sentence says one more turn than today and not a bare count.
+The ways' two sentences carry that baseline as well,
+and neither gives a bare count.
 
 #### 17. The guest image line is in no kept file
 
@@ -1340,8 +1345,8 @@ Held,
 and the page's own answer to the earlier read's finding 28 was wrong.
 What the page says now:
 "What the kernel and the pool do" claims no image and no machine type,
-and says the create line is in no kept file;
-"#### 28" says the same and names the kernel and pool versions run 6 holds.
+and says the create line is in no kept file,
+and the earlier list's finding 28 says the same.
 The evidence README is unchanged and holds no image line.
 
 #### 18. "Every arm now prints an unheld control on the same mount"
