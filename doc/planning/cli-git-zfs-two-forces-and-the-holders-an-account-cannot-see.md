@@ -1012,6 +1012,23 @@ and issue 6791 says a table without a row must be reported as not clear rather t
 because a task chrooted away from the clone renders a table without it.
 This page decides none of that.
 
+Noted 2026-12-01T13:05:47-05:00:
+the owner answered the half of this question that a two-force removal turns on,
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal",
+chosen as "No unfinished read stops it".
+Which unread reads count is therefore decided for that case alone:
+none of them counts,
+of any kind,
+at both placements,
+and the removal ends the holders it saw,
+goes on,
+and prints how many reads were unfinished.
+The adoption "Adopted here, open to a veto" records is that rule for that case,
+and what stays open is what the answer did not cover:
+a removal with fewer than two forces,
+and a scan that named no holder.
+
 ### The strongest case against this adoption, weighed in the open
 
 The gate read of the third revision kept one case against its own verdict,
