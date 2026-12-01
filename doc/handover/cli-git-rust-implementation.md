@@ -7878,12 +7878,15 @@ and a copy that ended always leaves its record.
   at 05:14:58 and 05:45:11,
   and waited until about 06:13 to be started again:
   nothing but the session restarts such a run.
-  So the next dialog is put when the router's mend for that answer is on `main`,
-  which this command shows by printing a line:
-  `git log origin/main --merges --grep=a-member-that-answers-that-its-balance-is-spent --format=%h`.
-  A session that restarts starts that wait again.
-  What waits for that dialog is in `doc/handover/questions-for-the-owner.md`,
-  under its heading on one fake Pi host.
+  So the third dialog waited for the router's mend for that answer,
+  which merged as `245e8d789e` at 07:46:08,
+  and it stood from 07:47:55 to 07:48:33.
+  Before a dialog the session gives the wrapper's merge owner its standing words for the time it is open:
+  a leftover machine is destroyed,
+  the resume loop is started again at its bound,
+  and the install is run after a merge that changes the pnpm lock.
+  Starting a round,
+  resuming one by hand and anything that publishes outside this repository stay the session's.
 - **The owner's answers of 2026-12-01** are in the decision record
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
   under two headings:
@@ -7892,13 +7895,18 @@ and a copy that ended always leaves its record.
   On the unmount,
   the refusals a removal can make from reads now come before it asks for the unmount
   (merge `44ceb5511f`),
-  and a planning round lays the rest of the build out as rounds that share no file,
-  with the points the answer left open written whole as questions
+  and the plan of the rest is on `main`
   (`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`,
-  which that round writes).
-  When that page is on `main`,
-  its first rounds are briefed from it,
-  and its questions go to a Sonnet gate reader.
+  merge `429878e2bf`):
+  18 rounds in seven waves,
+  each with the files it changes and the files it must not.
+  Its first wave runs since 07:41:31,
+  with the machine prefixes `xq-` to `xv-` and one round that needs none.
+  A later wave's round starts when the merges its section names under "Waits for" are on `main`.
+  The plan writes the four points the answer left open as questions,
+  and a Sonnet reader runs on them since 07:38:55
+  (`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+  scratch).
   On the four:
   the advisor's criteria are amended
   (merge `98f991ec93`);
@@ -7966,7 +7974,19 @@ and a copy that ended always leaves its record.
   and the rounds with the prefixes `xf-`,
   `xg-`,
   `xj-` and `xk-`.
-  The next free prefix is `xo-`.
+  Started since that count:
+  four rounds on the OpenSnitch draft's corrections
+  (`xo-` and `xp-` among them),
+  one on the record of pnpm's `dedupeDirectDeps`,
+  three on a `PATH` entry that is not UTF-8
+  (issues 6802,
+  6803 and 6751),
+  one on two `cargo-shadow` controls that fail beside another run of the suite
+  (issue 6804),
+  and the unmount build's first wave.
+  At 07:48:45,
+  32 rounds ran.
+  The next free prefix is `xw-`.
   Each merge owner has been told of every round of its area.
 - **A provider's spent balance ends a run**.
   From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
@@ -7976,9 +7996,9 @@ and a copy that ended always leaves its record.
   (`~/temp/agent/briefs-script-of-2026-11-29/resume-two-rounds-one-ended-on-a-members-402-and-one-never-built-for-the-providers-outage.py`,
   scratch).
   No run ended that way between 06:13 and 07:11.
-  A round makes the router pass such a member over;
-  until it is on `main`,
-  the resume loop does not restart such a run and the session does.
+  Since merge `245e8d789e` the router passes such a member over,
+  reading the answer's status and not its words:
+  a spent balance sent under another status would still end a run.
   The machine provider's interface answered 500 from about 05:02 to 06:07 on the same morning:
   one wrapper round ended idle with nothing built,
   and runs again since 06:15:23.
@@ -7987,10 +8007,11 @@ and a copy that ended always leaves its record.
   and built or running.
   Of what they said to ask,
   the owner has answered four.
-  One more waits in `doc/handover/questions-for-the-owner.md`,
-  under its heading on one fake Pi host for every plugin's verification.
-  One was taken with the owner's veto open,
-  under that file's heading on `prune --toolchain`.
+  The owner answered three more at 07:48:33,
+  which the decision record holds under its heading on three answers of that time:
+  one shared fake Pi host is built,
+  under `package/pi-shared`,
+  and `prune --toolchain` keeps to its line.
   The read of the OpenSnitch filing draft says the draft is not ready to put before the owner,
   and lists what must change in the draft,
   the public repository and the record;
