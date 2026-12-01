@@ -62,7 +62,7 @@ use super::stopping_the_tool::STOP_KILL_BOUND;
 /// The line is the only place a person learns that the tool was ended partway,
 /// and a `find -delete` or a `find -exec` that stopped at the cap has left its work half done:
 /// running the same words again starts that work over from its first path.
-/// The four are the finders of the crate's seventeen shadowed names,
+/// The four are the finders of the crate's shadowed names,
 /// and each row of theirs in `ways_to_read_less.rs` is the finder's own.
 /// What the sentence leaves to the reader is whether the command that ran used such a form:
 /// `find -print` and `find -delete -print` reach the shadow as the same kind of argument list,

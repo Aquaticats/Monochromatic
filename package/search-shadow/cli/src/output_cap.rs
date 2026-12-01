@@ -123,6 +123,7 @@ use crate::shadow_identity::{
 pub use self::what_the_cap_applies_to::{
     CappedStreams,
     cap_applies,
+    cap_never_applies_to,
     standard_error_is_terminal,
     standard_output_is_terminal,
     streams_to_cap,

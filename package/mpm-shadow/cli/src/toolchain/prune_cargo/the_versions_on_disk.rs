@@ -41,6 +41,10 @@ use super::super::error::ToolchainError;
 
 /// Imports one version directory the scan found.
 use super::the_rule_that_decides_what_goes::PresentVersion;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// Every crate and version directory under `<toolchain root>/cargo`,
 /// or an error naming the first directory whose contents could not be read.
@@ -101,5 +105,5 @@ fn cannot_walk(
     directory: &Path,
     error: &std::io::Error,
 ) -> ToolchainError {
-    return ToolchainError::failure(format!("cannot read {}: {error}", directory.display()));
+    return ToolchainError::failure(format!("cannot read {}: {error}", shown_in_a_sentence(directory)));
 }

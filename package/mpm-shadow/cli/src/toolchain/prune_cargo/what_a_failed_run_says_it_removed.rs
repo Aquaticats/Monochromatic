@@ -35,6 +35,10 @@ use super::super::archive_staging::{
     Liveness,
     WhyItCannotBeJudged,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// `error`,
 /// restated with what this run has already removed from the tree.
@@ -78,7 +82,7 @@ pub(super) fn partly_removed(
 ) -> ToolchainError {
     let mut message: String = format!(
         "cannot remove {}: {error}; part of it may be gone",
-        directory.display()
+        shown_in_a_sentence(directory)
     );
     if !removed.is_empty() {
         message.push_str(&format!(", and already removed: {}", paths_named(removed)));

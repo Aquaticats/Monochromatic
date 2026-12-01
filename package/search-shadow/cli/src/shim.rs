@@ -10,7 +10,9 @@
 //! A run whose standard output is not a terminal runs the real tool as a child too,
 //! and passes its output on up to a cap (`output_cap.rs`);
 //! a terminal's output is never capped,
-//! so there the process is still replaced.
+//! so there the process is still replaced,
+//! and `ncdu` takes that same start whatever its output is,
+//! because its export is one document that a byte count would break.
 //! Why:
 //! Every search an agent or a script starts goes through here,
 //! so a broad search yields the disk to the desktop instead of stalling it.
@@ -380,9 +382,10 @@ pub fn run_shim(
         return run_announced(name, &real, &arguments, announcement);
     }
 
-    // What:     `streams_to_cap()` asks, for each of this run's two streams, whether it goes somewhere a person is not
-    // watching, and `capped.any()` asks whether that is true of at least one of them;
-    // the real tool then runs through the cap with those two answers.
+    // What:     `streams_to_cap(name)` asks, for each of this run's two streams, whether it goes somewhere a person is
+    // not watching, and whether this name is the one the cap never stops;
+    // `capped.any()` asks whether that is true of at least one of them,
+    // and `run_capped` then runs the real tool through the cap with those two answers.
     // `!in_a_chain` keeps a shadow that a script of the family reached from capping a second time.
     // Why:      A stream nothing is watching is what filled a 16 GiB tmpfs with 13,328,044,032 bytes of `rg` output
     // (issue 3474, answered by the owner "Cap its output" on 2026-11-10),
@@ -390,15 +393,19 @@ pub fn run_shim(
     // A stream on a terminal is left alone, because capping there would cost the real tool its terminal
     // (colors, and a full-screen tool such as `ncdu`),
     // so a run with a terminal on each stream still replaces this process with the real tool.
+    // `ncdu` is left alone wherever its streams go, because without a terminal its only working mode is an export,
+    // and a document cut at a byte count is not a valid one
+    // (the owner's answer of 2026-12-01T08:32:17-05:00).
+    // The name comes from the program's own start (`invoked_name`), so nothing of `ncdu`'s arguments is read.
     // A shadow inside a chain writes into the pipes of the shadow that started it, so the outer cap already bounds those
     // bytes, and a second process there would add two pipe copies and a second stop.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const capped = streamsToCap();
+    // const capped = streamsToCap(name);
     // if (!inAChain && capped.any()) return runCapped(name, real, args, capped);
     // ```
-    let capped: CappedStreams = streams_to_cap();
+    let capped: CappedStreams = streams_to_cap(name);
     if !in_a_chain && capped.any() {
         return run_capped(name, &real, &arguments, capped);
     }

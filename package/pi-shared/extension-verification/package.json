@@ -1,0 +1,40 @@
+{
+  "name": "@monochromatic-dev/pi-shared-extension-verification",
+  "description": "One fake Pi extension host, typed whole against the installed Pi, and one verification runner: every Pi plugin's verify:extension task calls them instead of faking the extension interface by hand",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/pi-shared/extension-verification"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts"
+  },
+  "files": [
+    "dist/final",
+    "src"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@monochromatic-dev/test-harness-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "catalog:",
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "type-fest": "catalog:",
+    "typescript": "catalog:"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-shared/extension-verification"
+}

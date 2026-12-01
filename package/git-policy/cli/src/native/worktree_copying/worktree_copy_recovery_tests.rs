@@ -1913,7 +1913,8 @@ fn a_resumed_copy_names_what_it_left_out() {
 /// ```
 #[cfg(unix)]
 #[test]
-fn a_record_a_stopped_copy_wrote_before_its_journal_went_is_settled_by_the_command_that_installs_it() {
+fn a_record_a_stopped_copy_wrote_before_its_journal_went_is_settled_by_the_command_that_installs_it()
+ {
     let root: PathBuf = fixture("recovery-record-beside-a-journal");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");

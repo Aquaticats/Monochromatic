@@ -288,7 +288,7 @@ pub(crate) fn hidden_siblings(directory: &Path) -> Result<Vec<Leftover>, Toolcha
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot list {} for the hidden names an earlier install left: {error}",
-                directory.display()
+                crate::a_path_in_a_printed_line::shown_in_a_sentence(directory)
             )));
         }
     };
@@ -443,8 +443,8 @@ fn put_back_the_copy(
         }
         return Err(ToolchainError::failure(format!(
             "cannot put back the copy at {} that an earlier install had moved aside: {error}; that copy is still there, and nothing was put back at {}",
-            replaced.display(),
-            version_dir.display()
+            crate::a_path_in_a_printed_line::shown_in_a_sentence(replaced),
+            crate::a_path_in_a_printed_line::shown_in_a_sentence(version_dir)
         )));
     }
     return Ok(true);
