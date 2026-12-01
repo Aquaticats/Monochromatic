@@ -312,7 +312,9 @@ Read,
 not run.
 
 What the round that answered this found and did
-(2026-11-30T18:52:41-05:00,
+(2026-11-30T18:52:51-05:00,
+the committer time of `59e3aced01`,
+the commit that carries this paragraph;
 unapproved and non-final):
 
 **Held**,
@@ -529,7 +531,9 @@ Read,
 not run.
 
 What the round that answered this found and did
-(2026-11-30T18:52:41-05:00,
+(2026-11-30T18:52:51-05:00,
+the committer time of `59e3aced01`,
+the commit that carries this paragraph;
 unapproved and non-final):
 
 **Held**,
