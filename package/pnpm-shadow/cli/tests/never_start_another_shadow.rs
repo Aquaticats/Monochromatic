@@ -295,3 +295,58 @@ fn an_arrival_marker_left_for_the_direct_parent_stops_the_shadow_and_one_left_fo
         String::from_utf8_lossy(&passed_again.stderr)
     );
 }
+
+#[test]
+fn a_marker_of_a_later_shape_still_stops_this_shadows_own_name_and_runs_another_tools_name() {
+    let root = scratch();
+    let (first, real) = (root.path().join("first"), root.path().join("real"));
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first);
+    write_real_script(&real);
+    let own_pid: u32 = std::process::id();
+    // A marker a later release writes: the two fields this release knows, then one it has never heard of, appended
+    // after ` tool=` as this release appended its own two after the identity text (`src/shadow_identity/arrival_marker.rs`).
+    // It is left for this process, so the shadow it names is this test's direct child.
+    let later_shape = |tool: &str| -> String {
+        return format!(
+            "spawn {own_pid} {} monochromatic-other-shadow 0.0.0 hop=1 tool={tool} epoch=2",
+            birth_of(own_pid)
+        );
+    };
+
+    // The name the shadow runs as is in the marker, so the start is the loop the marker exists to stop, even though
+    // the marker carries a field this release knows nothing about.
+    let mut own_name: Command = command_for(&link, &[&first, &real]);
+    own_name.env(ARRIVAL_VARIABLE, later_shape(TOOL));
+    let stopped = finished(run_bounded(own_name));
+    let stderr: String = String::from_utf8_lossy(&stopped.stderr).to_string();
+    assert_eq!(stopped.status.code(), Some(2), "stderr: {stderr}");
+    assert!(stderr.contains("same name"), "stderr: {stderr}");
+    assert!(
+        stopped.stdout.is_empty(),
+        "the real tool must not have run: {}",
+        String::from_utf8_lossy(&stopped.stdout)
+    );
+
+    // Another name with a count below the limit is a script of the family, so the real tool runs, and the count of
+    // this chain continues from the one the marker named.
+    let mut other_name: Command = command_for(&link, &[&first, &real]);
+    other_name.env(ARRIVAL_VARIABLE, later_shape("mpm"));
+    let passed = finished(run_bounded(other_name));
+    let stdout: String = String::from_utf8_lossy(&passed.stdout).to_string();
+    assert!(
+        passed.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&passed.stderr)
+    );
+    assert_eq!(
+        stdout.lines().next(),
+        Some(expected_first_line().as_str()),
+        "stdout: {stdout}"
+    );
+    let marker: &str = stdout.lines().nth(1).unwrap_or_default();
+    assert!(
+        marker.ends_with(&format!(" {OWN_VERSION} hop=2 tool={TOOL}")),
+        "the count continues from the one the marker named: {marker}"
+    );
+}
