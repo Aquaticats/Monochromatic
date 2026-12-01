@@ -7,11 +7,13 @@ written while the work ran;
 every section names what it rests on.
 
 Repo state this work rests on:
-`main` at `d9655a2d51`,
-merged into the branch twice,
-as `5a416fd8f8` and then as `fb9a10393d`,
-on top of the worktree's own commit `3342357e92`,
-whose parent is the `2596e7fd4b` the run began at.
+`main` at `cc19601bc4`,
+merged into the branch three times,
+as `5a416fd8f8`,
+then `fb9a10393d`,
+then `09702309e2`,
+on top of the worktree's own commits `3342357e92` and `a546efb7d2`,
+whose first parent is the `2596e7fd4b` the run began at.
 
 The run was ended once by a provider's server error and resumed.
 
@@ -396,8 +398,8 @@ Rest on:
   because the controls call the new names;
   the reproduction of section 2 is the one run of the code as it stood before the change.
 - **The three `e2e` guest drivers** were not changed and were not run (they need a guest).
-- **`origin/main` was merged twice**,
-  and the type check and both control files were run green after the second merge;
+- **`origin/main` was merged three times**,
+  and the type check and both control files were run green after the second merge and again after the third;
   the whole-package runs are the ones from before that merge,
   so a merge that moved a module those runs covered is not covered by them.
   A later merge could still move a file these controls name.
