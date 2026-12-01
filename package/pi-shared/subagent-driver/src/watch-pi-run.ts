@@ -349,6 +349,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
   for (;;) {
     // The wait is what keeps the driver up between looks: it is the only handle a run has while Pi says nothing.
     await wait(POLL_MILLISECONDS,);
+    // A call held open past what the finished calls say one takes is named in the run's own folder, so a session or a person meets
+    // it without having started a watch for the run. Nothing on this path ends, signals or steers anything.
+    const overdue = watch.overdueCalls;
+    await overdue?.look();
     /**
      Where the run stands against its limits.
      */
