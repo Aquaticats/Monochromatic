@@ -7,8 +7,8 @@
 //! and a fact only counts when the folder is one the mount table does not name as mounted now.
 //! The walk answers with the folder the reading itself spells,
 //! because the sentence a person reads names the line they have to find and remove,
-//! and it asks a reading about one folder once,
-//! because a path whose own folder has gone walks past the same folder twice.
+//! and the resolve of a folder's own spelling is kept per thread,
+//! so a folder asked about twice costs one resolve.
 //! It sits in a file of its own because `src/lean_mounts/absence.rs` has no code line left for it
 //! (`rust/max-lines`,
 //! 300).
@@ -16,28 +16,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type Readings = { mounted: Reading; declared: Reading; remembered: Reading }
-//! export const answersOf = (): Answers
-//! export const named = (lookups: Spellings, kept: Map<string, string | undefined>, folder: string): string | undefined
-//! export const notMountedAtOrAbove = (readings: Readings, answers: Answers, ancestors: string[]): [string, WhyNotConfirmed] | undefined
+//! export const notMountedAtOrAbove = (readings: Readings, ancestors: string[]): [string, WhyNotConfirmed] | undefined
 //! ```
 
-/// What:
-/// `use std::collections::HashMap;` imports the unordered map one path's answers are kept in while its folders are asked about
-/// (sibling:
-/// `BTreeMap`,
-/// sorted,
-/// which measured no better here on 2026-12-01,
-/// and nothing here is iterated,
-/// so there is no order for a hash to lose).
-/// Why:
-/// A folder above one path is asked about twice or three times by the walk,
-/// and a sorted map answers the second ask without resolving the folder again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const asked = new Map<string, string | undefined>()
-/// ```
-use std::collections::HashMap;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a folder and its spelling are.
 /// Why:
@@ -138,104 +119,7 @@ pub(super) struct Readings<'a> {
 }
 
 /// What:
-/// `struct Answers` is what the mount table and the record have already answered about the folders of one path.
-/// Why:
-/// The walk over a path's folders asks about the same folder more than once when a path has no entry,
-/// and every ask of a folder whose bytes match no line of a reading is a resolve of that folder.
-/// The answers live for one path and are dropped with it,
-/// so nothing a pass learns about one tree is believed about another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Answers = { mounted: Map<string, string | undefined>; remembered: Map<string, string | undefined> }
-/// ```
-pub(super) struct Answers {
-    /// The mount table's line for each folder of this path,
-    /// and nothing for a folder it does not name.
-    pub(super) mounted: HashMap<PathBuf, Option<PathBuf>>,
-    /// The record's line for each folder of this path,
-    /// and nothing for a folder it does not name.
-    pub(super) remembered: HashMap<PathBuf, Option<PathBuf>>,
-}
-
-/// What:
-/// `impl Answers` prepares one path's answers,
-/// which are empty until the walk asks.
-/// Why:
-/// The answers must not outlive the path they were asked about,
-/// so they are made where the path is judged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const newAnswers = (): Answers => ({ mounted: new Map(), remembered: new Map() });
-/// ```
-impl Answers {
-    /// What:
-    /// `pub(super) fn new() -> Answers` is one path's empty answers.
-    /// Why:
-    /// A pass judges thousands of paths and each of them starts with nothing known about its folders.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const newAnswers = (): Answers => ({ mounted: new Map(), remembered: new Map() });
-    /// ```
-    pub(super) fn new() -> Answers {
-        return Answers {
-            mounted: HashMap::new(),
-            remembered: HashMap::new(),
-        };
-    }
-}
-
-/// What:
-/// `pub(super) fn is_named(lookups: &Spellings, kept: &mut HashMap<PathBuf, Option<PathBuf>>, folder: &Path) -> Option<PathBuf>`
-/// is the line of one reading that names the folder,
-/// asked once for each folder of a path.
-/// Why:
-/// An ancestor of a path whose own folder has gone is walked past twice,
-/// and this is the place that remembers the answer instead of resolving the spelling again.
-/// The answer is the line's own spelling,
-/// because a person's sentence names the folder they have to find and remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNamed = (lookups, kept, folder): string | undefined => { const was = kept.get(folder); if (was !== undefined) return was; const found = lookups.namedPoint(folder); kept.set(folder, found); return found; };
-/// ```
-pub(super) fn is_named(
-    lookups: &Spellings,
-    kept: &mut HashMap<PathBuf, Option<PathBuf>>,
-    folder: &Path,
-) -> Option<PathBuf> {
-    if let Some(was) = kept.get(folder) {
-        return was.clone();
-    }
-    // What: `found` is the reading's own line for this folder, under the spelling it wrote or the one the folder resolves to.
-    // Why: the sentence a person reads names the folder of the line they have to find and remove.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = lookups.namedPoint(folder)
-    // ```
-    let found: Option<&Path> = lookups.named_point(folder);
-    // What: `answer` is the line as an owned path, because the caller keeps it past this borrow.
-    // Why: the walk's answer travels out of the walk, and a borrowed line would tie it to the reading.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const answer = found === undefined ? undefined : found
-    // ```
-    let answer: Option<PathBuf> = found.map(|point| {
-        return point.to_path_buf();
-    });
-    kept.insert(
-        folder.to_path_buf(),
-        answer.clone(),
-    );
-    return answer;
-}
-
-/// What:
-/// `pub(super) fn not_mounted_at_or_above<'a>(readings: &Readings, answers: &mut Answers, ancestors: impl Iterator<Item = &'a Path>) -> Option<(PathBuf, WhyNotConfirmed)>`
+/// `pub(super) fn not_mounted_at_or_above<'a>(readings: &Readings, ancestors: impl Iterator<Item = &'a Path>) -> Option<(PathBuf, WhyNotConfirmed)>`
 /// is the deepest folder among these ancestors
 /// that a register or a pass names as a mount point
 /// and that no file system is mounted at now,
@@ -251,11 +135,10 @@ pub(super) fn is_named(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notMountedAtOrAbove = (readings, answers, ancestors): [string, WhyNotConfirmed] | undefined => { for (const above of ancestors) { if (isNamed(readings.mounted.spellings(), answers.mounted, above) !== undefined) continue; const row = readings.declared.spellings().namedPoint(above); if (row !== undefined) return [row, 'a-register-names-it']; const line = isNamed(readings.remembered.spellings(), answers.remembered, above); if (line !== undefined) return [line, 'a-pass-saw-it-mounted']; } return undefined; };
+/// const notMountedAtOrAbove = (readings, ancestors): [string, WhyNotConfirmed] | undefined => { for (const above of ancestors) { if (readings.mounted.spellings().namedPoint(above) !== undefined) continue; const row = readings.declared.spellings().namedPoint(above); if (row !== undefined) return [row, 'a-register-names-it']; const line = readings.remembered.spellings().namedPoint(above); if (line !== undefined) return [line, 'a-pass-saw-it-mounted']; } return undefined; };
 /// ```
 pub(super) fn not_mounted_at_or_above<'a>(
     readings: &Readings,
-    answers: &mut Answers,
     ancestors: impl Iterator<Item = &'a Path>,
 ) -> Option<(PathBuf, WhyNotConfirmed)> {
     // What: the three readings' prepared mount points, taken once so the walk does not ask each reading for them per folder.
@@ -275,15 +158,9 @@ pub(super) fn not_mounted_at_or_above<'a>(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (isNamed(mountedNames, answers.mounted, above) !== undefined) continue;
+        // if (mountedNames.namedPoint(above) !== undefined) continue;
         // ```
-        if is_named(
-            mounted_names,
-            &mut answers.mounted,
-            above,
-        )
-        .is_some()
-        {
+        if mounted_names.named_point(above).is_some() {
             continue;
         }
         // What: `row` is the register's own line that names this folder, under either spelling.
@@ -305,16 +182,12 @@ pub(super) fn not_mounted_at_or_above<'a>(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const line = isNamed(rememberedNames, answers.remembered, above)
+        // const line = rememberedNames.namedPoint(above)
         // ```
-        let line: Option<PathBuf> = is_named(
-            remembered_names,
-            &mut answers.remembered,
-            above,
-        );
+        let line: Option<&Path> = remembered_names.named_point(above);
         if let Some(found) = line {
             return Some((
-                found,
+                found.to_path_buf(),
                 WhyNotConfirmed::APassSawItMounted,
             ));
         }

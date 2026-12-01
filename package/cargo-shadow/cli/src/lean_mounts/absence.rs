@@ -76,10 +76,8 @@ use super::a_reading_prepared_for_the_match::Reading;
 /// import { Answers, Readings, isNamed, notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
 /// ```
 use super::the_walk_over_the_folders_above_a_path::{
-    Answers,
     Readings,
     WhyNotConfirmed,
-    is_named,
     not_mounted_at_or_above,
 };
 /// Imports the operating system's own answer about whether an entry is there,
@@ -247,19 +245,18 @@ pub(super) fn absence_of_the_path(
     remembered: &Reading,
     path: &Path,
 ) -> Absence {
-    // What: the three readings together, and one path's own answers about the folders above it.
-    // Why: every arm below asks the same readings about the same folders, and each folder is resolved once.
+    // What: the three readings together.
+    // Why: every arm below asks the same readings about the same folders of one path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const readings = { mounted, declared, remembered }; const answers = newAnswers();
+    // const readings = { mounted, declared, remembered };
     // ```
     let readings: Readings = Readings {
         mounted,
         declared,
         remembered,
     };
-    let mut answers: Answers = Answers::new();
     // What: an entry that is there is `Present` unless a folder at or above it is a mount point a register or a pass names and no file
     // system is mounted at now.
     // Why: a bare mount point is an ordinary folder that is there, so an entry below it is what was written into it while its file system
@@ -273,7 +270,7 @@ pub(super) fn absence_of_the_path(
     // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
     // ```
     if !missing(path) {
-        return match not_mounted_at_or_above(&readings, &mut answers, path.ancestors()) {
+        return match not_mounted_at_or_above(&readings, path.ancestors()) {
             Some((folder, why)) => Absence::MaybeNotMounted {
                 folder,
                 why,
@@ -316,7 +313,6 @@ pub(super) fn absence_of_the_path(
     // ```
     if let Some((point, why)) = not_mounted_at_or_above(
         &readings,
-        &mut answers,
         path.ancestors().take_while(|above| {
             return *above != folder.as_path();
         }),
@@ -349,13 +345,7 @@ pub(super) fn absence_of_the_path(
     // ```ts
     // if (namedPoint(mounted, folder) !== undefined) return { kind: 'gone' };
     // ```
-    if is_named(
-        readings.mounted.spellings(),
-        &mut answers.mounted,
-        &folder,
-    )
-    .is_some()
-    {
+    if readings.mounted.spellings().named_point(&folder).is_some() {
         return Absence::Gone;
     }
     // What: a register of mounts that names the folder says a file system is meant to be there.
@@ -431,7 +421,6 @@ pub(super) fn absence_of_the_path(
     // ```
     if let Some((named_above, why)) = not_mounted_at_or_above(
         &readings,
-        &mut answers,
         path.ancestors()
             .skip_while(|above| {
                 return *above != folder.as_path();
@@ -491,20 +480,19 @@ pub(super) fn file_system_not_mounted_at(
             why: WhyNotConfirmed::TheMountTableCouldNotBeRead,
         });
     }
-    // What: the three readings together, and this folder's own answers about itself and the folders above it.
-    // Why: the same folder is asked about twice when the folder is not there, and each answer is a resolve.
+    // What: the three readings together.
+    // Why: this question's own arms ask the same readings about the folder and the folders above it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const readings = { mounted, declared, remembered }; const answers = newAnswers();
+    // const readings = { mounted, declared, remembered };
     // ```
     let readings: Readings = Readings {
         mounted,
         declared,
         remembered,
     };
-    let mut answers: Answers = Answers::new();
-    if let Some((point, why)) = not_mounted_at_or_above(&readings, &mut answers, folder.ancestors()) {
+    if let Some((point, why)) = not_mounted_at_or_above(&readings, folder.ancestors()) {
         return Some(Absence::MaybeNotMounted {
             folder: point,
             why,

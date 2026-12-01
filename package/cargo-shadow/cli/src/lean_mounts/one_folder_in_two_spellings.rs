@@ -51,10 +51,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     collections::HashSet,
-    ffi::{
-        OsStr,
-        OsString,
-    },
+    ffi::OsStr,
     path::{
         Path,
         PathBuf,
@@ -83,14 +80,19 @@ thread_local! {
 /// while the path a pass asks about is usually missing below that folder:
 /// `realpath` answers nothing for a path that is not there,
 /// and the missing part carries no link to follow.
+/// The answer is built from the folder above,
+/// which is asked for first,
+/// so a path ten folders below the last one that exists costs one `lstat` a folder and one `canonicalize` for the one that
+/// exists,
+/// rather than a failing `canonicalize` for each folder that does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const resolved = (path: string): string | undefined => { const below: string[] = []; for (const above of ancestorsOf(path)) { const found = realpathSync(above); if (found !== undefined) return below.reverse().reduce((whole, part) => join(whole, part), found); below.push(basename(above)); } return undefined; };
+/// const resolved = (path: string): string | undefined => { const kept = ANSWERS.get(path); if (kept !== undefined) return kept; const parent = dirname(path); if (parent !== path) { resolved(parent); const throughTheParent = resolvedThroughItsParent(path); if (throughTheParent !== undefined) { ANSWERS.set(path, throughTheParent); return throughTheParent; } } const whole = tryRealpath(path); ANSWERS.set(path, whole); return whole; };
 /// ```
 pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
-    // What: `kept` is the answer this thread already has for this path, and `asked` is the file system's answer below.
-    // Why: a pass asks about one mount point from thousands of paths, and every one of them would otherwise walk the path again.
+    // What: `kept` is the answer this thread already has for this path.
+    // Why: a pass asks about one mount point from thousands of paths, and every one of them would otherwise ask the file system again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -99,73 +101,90 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
     if let Some(kept) = known_answer(path) {
         return Some((*kept).clone());
     }
-    // What: `through_the_parent` is this folder's answer built from its parent's, when the parent's is known and this folder is no
-    // symbolic link of its own.
-    // Why: the walk up the path calls `canonicalize` on every folder that is not there, once each, and a pass asks this question about
-    // ten thousand folders; one `lstat` against the parent's known answer is what made a question cost 31 µs instead of 55 µs
-    // (measured 2026-12-01, `doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
+    // What: `parent` is the folder this one is written under, and it is none for the root.
+    // Why: the answer of a folder that is not there is the answer of the folder above it plus its own name,
+    // and that folder has to be answered first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const throughTheParent = resolvedThroughItsParent(path); if (throughTheParent !== undefined) { ANSWERS.set(path, throughTheParent); return throughTheParent; }
+    // const parent = path === '/' ? undefined : dirname(path)
     // ```
-    if let Some(answer) = resolved_through_its_parent(path) {
-        ANSWERS.with(|slot| {
-            slot.borrow_mut().insert(
-                path.to_path_buf(),
-                Some(answer.clone()),
-            );
-        });
-        return Some((*answer).clone());
-    }
-    // What: `below` collects the path's own last components while the folders above it do not exist, deepest first.
-    // Why: the components below the deepest folder that is there were never followed by the kernel, so they are kept as written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const below: string[] = [];
-    // ```
-    let mut below: Vec<OsString> = Vec::new();
-    for above in path.ancestors() {
-        // What: `std::fs::canonicalize(above)` follows every link of a folder that is there and answers its one spelling.
-        // Why: that is the spelling the kernel writes into the mount table, so this is the comparison the three readings need.
+    let parent: Option<&Path> = path.parent();
+    if let Some(folder) = parent {
+        // What: this asks the folder above for its own answer, which fills the answer this path is built from.
+        // Why: the walk over a path's ancestors starts at the deepest folder and works up,
+        // so without this the folder above is unknown exactly when it is needed;
+        // one call here is one `canonicalize` for the deepest folder that exists and one `lstat` for each folder below it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const found = tryRealpath(above);
+        // resolved(folder)
         // ```
-        if let Ok(found) = std::fs::canonicalize(above) {
-            let mut whole: PathBuf = found;
-            for part in below.iter().rev() {
-                whole.push(part);
-            }
-            // What: `shared` is the answer as one counted pointer, so a later ask of the same path copies the pointer and not the path.
-            // Why: the walk asks about the same folder once per reading and once per tree, and copying a path per ask was an allocation
-            // this round removed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const shared = whole
-            // ```
-            let shared: Rc<PathBuf> = Rc::new(whole);
+        let _ = resolved(folder);
+        // What: `through_the_parent` is this folder's answer built from its parent's, when this folder is no symbolic link.
+        // Why: a folder that is not there and a folder that is not a link both resolve to the parent's spelling plus their own name,
+        // and one `lstat` answers which of the two it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const throughTheParent = resolvedThroughItsParent(path)
+        // ```
+        if let Some(answer) = resolved_through_its_parent(path) {
             ANSWERS.with(|slot| {
                 slot.borrow_mut().insert(
                     path.to_path_buf(),
-                    Some(shared.clone()),
+                    Some(answer.clone()),
                 );
             });
-            return Some((*shared).clone());
+            return Some((*answer).clone());
         }
-        let Some(name) = above.file_name() else {
-            ANSWERS.with(|slot| {
-                slot.borrow_mut().insert(path.to_path_buf(), None);
-            });
-            return None;
-        };
-        below.push(name.to_os_string());
     }
+    // What: `whole` is the file system's own answer about this path, or nothing when no part of it is there.
+    // Why: the root has no folder above it, and a folder that is a link of its own resolves to its target's spelling,
+    // which only `canonicalize` knows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = tryRealpath(path)
+    // ```
+    let whole: Option<PathBuf> = std::fs::canonicalize(path).ok();
+    // What: `found` is the spelling the file system answered for this path, when it answered one.
+    // Why: only a path the file system could resolve has a spelling to compare, and the case below caches that it had none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (whole !== undefined) { ... }
+    // ```
+    if let Some(found) = whole {
+        // What: `shared` is the answer as one counted pointer, so a later ask of the same path copies the pointer and not the path.
+        // Why: the walk asks about the same folder once per reading and once per tree, and copying a path per ask was an allocation this
+        // round removed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shared = whole
+        // ```
+        let shared: Rc<PathBuf> = Rc::new(found);
+        ANSWERS.with(|slot| {
+            slot.borrow_mut().insert(
+                path.to_path_buf(),
+                Some(shared.clone()),
+            );
+        });
+        return Some((*shared).clone());
+    }
+    // What: a path no part of which could be asked about is cached as having no spelling.
+    // Why: the caller then compares no spelling, and a later ask of the same path costs nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ANSWERS.set(path, undefined); return undefined;
+    // ```
     ANSWERS.with(|slot| {
-        slot.borrow_mut().insert(path.to_path_buf(), None);
+        slot.borrow_mut().insert(
+            path.to_path_buf(),
+            None,
+        );
     });
     return None;
 }
