@@ -678,10 +678,11 @@ What the cap is not:
   (ten folders of eight matching files,
   and a directory nothing may read beside them),
   the file a capped `grep -rn needle fixture > file 2>&1` left differed from the same direct run's in 10 of 10 rounds,
-  with between 13 and 21 of its 4,810 lines belonging to neither stream
-  (an error line's two halves with a result line between them,
-  as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
-  and 0 to 2 more that were an error line's prefix glued to a result line;
+  with 13 to 21 lines belonging to neither stream.
+  Its file held 4,807 to 4,810 lines where the direct run's held 4,810,
+  a spliced line is an error line's two halves with a result line between them
+  (as `fixture/folder3/closedfixture/folder3/file1.txt:25:needle 025: Permission denied in folder3 file1`),
+  and 0 to 2 more lines were an error line's prefix glued to a result line;
   `find fixture -type f` differed in 10 of 10 rounds,
   with 8 to 10 of its 90 lines glued and 8 to 10 more the half of an error line that was left.
   The two direct runs differed in 0 of 10 rounds,

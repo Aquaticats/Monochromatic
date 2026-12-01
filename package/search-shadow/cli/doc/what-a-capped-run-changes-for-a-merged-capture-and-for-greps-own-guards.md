@@ -76,7 +76,8 @@ alternating which arm ran first:
   0 lines belonged to neither stream.
 - the same through the shadow:
   10 of 10 rounds differed,
-  with 13 to 21 of the 4,810 lines belonging to neither stream,
+  with 13 to 21 lines belonging to neither stream in files of 4,807 to 4,810 lines
+  (the direct run's file held 4,810),
   0 to 2 lines that were an error line's prefix glued to a result line,
   and 0 to 3 lines that were the half of an error line the splice left behind.
 - `find fixture -type f > merged.txt 2>&1`,
