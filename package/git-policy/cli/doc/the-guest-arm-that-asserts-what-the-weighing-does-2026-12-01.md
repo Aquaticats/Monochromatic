@@ -53,6 +53,12 @@ and a stand-in is named where it stands in for a program's output.
   and its tests,
   which this round neither changes nor asserts anything about,
   and the four calls of step 7 were made again on it.
+- A fourth merge closed the work:
+  `origin/main` was at `ec8ee8b054` (`2026-12-01T10:08:54-05:00`),
+  and the merge commit is `0ea8d3186b` (`2026-12-01T10:13:07-05:00`).
+  It moved 28 files and none of them is this crate's:
+  `git diff 49c1ca2e05 ec8ee8b054 -- package/git-policy/cli` printed no line,
+  so the crate's sources are the ones the four calls of step 7 compiled and ran.
 - Every statement of step 1 is checked against `20c90565c4` and its second parent's tree,
   and none of the merge's own files is one of them.
 
@@ -541,11 +547,12 @@ and each answered the same way:
   `1 test run: 1 passed, 1454 skipped`,
   2,607 MiB.
 
-The two commits after that merge changed no Rust:
-the first edited this report,
-and the second one bullet of `e2e/README.md`.
-So the tree the four calls read is this branch's tree at its Rust,
-and the branch's last commit is Markdown only.
+No call was made after the fourth merge,
+and the reason is measured rather than assumed:
+`git diff 49c1ca2e05 ec8ee8b054 -- package/git-policy/cli` printed no line,
+so nothing of this crate changed between the tree the four calls read and the tree this branch rests on.
+The commits after the merge the four calls were made on changed Markdown only:
+this report and one bullet of `e2e/README.md`.
 
 On this workstation the round ran `mise run //package/git-policy/cli:format:rust -- --check`,
 which printed nothing (exit 0),
