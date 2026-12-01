@@ -104,17 +104,16 @@ const A_CONTROLS_HEARTBEAT: Duration = Duration::from_millis(20);
 /// which is a bound on the control's own wait and not on the code's promise.
 const A_CONTROLS_DEADLINE: u64 = 30;
 
-/// How many of the crate's give-up windows a control's own wait covers,
-/// which is one whole window of slack over the bound the code gives the read of the child's first
-/// line,
-/// so that a host which wakes the control's thread late spends the control's window and never the
-/// code's promise.
+/// How many of the crate's give-up windows a control's own wait covers.
+/// One whole window of it is slack over the bound the code gives the read of the child's first line,
+/// so that a host which wakes the control's thread late spends the control's window,
+/// and never the promise the code keeps.
 const A_CONTROLS_WINDOWS_OVER_THE_CODES: u32 = 2;
 
-/// How many of the crate's give-up windows a control holds the child for,
-/// which is over the control's own window by the same slack,
-/// so that a command with no bound of its own is told apart from one that answers at its bound by a
-/// whole window rather than by the milliseconds a fork costs.
+/// How many of the crate's give-up windows a control holds the child for.
+/// It is over the control's own window by the same slack,
+/// so a command with no bound of its own is told apart from one that answers at its bound
+/// by a whole window rather than by the milliseconds a fork costs.
 const A_PLANTED_HOLD_OVER_THE_CODES: u32 = 3;
 
 /// One canonical dataset GUID a control files under.
@@ -1352,8 +1351,8 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
 ///  so a held allocator lock or a slow flush leaves the command holding the terminal and the claim.
 ///  The bound is the crate's own give-up window,
 ///  and the control's own wait is a multiple of it,
-///  so a host that wakes this control's own thread late spends the control's window and never the
-///  code's promise.
+///  so a host that wakes this control's own thread late spends the control's window,
+///  and never the promise the code keeps.
 #[test]
 fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     let request: AHandedRequest = AHandedRequest::over("detached-child-held-before-its-claim");

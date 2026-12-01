@@ -148,8 +148,8 @@ pub(crate) const THE_OUTSIDE_DIRECTORY: &str = "/";
 pub(crate) const THE_CLAIM_STEP: &str = "claim";
 
 /// What:
-///  The step the parent's refusal names when the child said nothing within the bound the read of its
-///  line runs under.
+///  The step the parent's refusal names when the child said nothing.
+///  The bound it says nothing within is the one the read of its line runs under.
 /// Why:
 ///  A person reading the refusal must tell a child that was still working from one a call stopped before
 ///  it had a request to answer,
@@ -383,21 +383,22 @@ fn the_line_can_be_read_within(
 // ```
 #[cfg(test)]
 thread_local! {
-    /// The hold one control planted for this thread's child, or nothing.
+    /// The hold one control planted for this thread's child,
+    /// or nothing.
     static THE_HOLD_A_CONTROL_PLANTS: std::cell::RefCell<Option<APlantedHold>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// What:
-///  The four facts of one planted hold, in the order the child reads them:
-///  the file it writes its own process number into,
-///  the descriptor it waits on,
-///  the writing end it closes,
-///  and the longest it waits.
+///  One planted hold carries four facts.
+///  The child reads the file it writes its own process number into first,
+///  then the descriptor it waits on,
+///  then the writing end it closes,
+///  and last the longest it waits.
 /// Why:
-///  One name is what the child destructures,
-///  so the four facts cannot drift apart between the control that plants them and the child that
-///  waits on them.
+///  One name is what the child destructures.
+///  The four facts cannot drift apart between the control that plants them
+///  and the child that waits on them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
