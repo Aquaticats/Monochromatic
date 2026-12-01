@@ -61,6 +61,7 @@ use super::super::scope::Scope;
 /// Imports the directory names the toolchain root keeps for something that is no tool.
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
 /// Imports the locks the cleanup judges what it deletes by.
+use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
@@ -251,7 +252,12 @@ pub fn prune_toolchain(
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
-    let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
+    let locks: KnownLocks = known_locks(
+        scope,
+        runner,
+        extra_locks,
+        &the_command(scope.kind, "prune", "--toolchain"),
+    )?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
     // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a
     //  folder it
@@ -263,7 +269,11 @@ pub fn prune_toolchain(
     // const recordLine = recordThatThisRunReadTheMachineWideLock(scope, !dryRun);
     // if (recordLine) say(`mpm-shadow: ${recordLine}`);
     // ```
-    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(scope, !dry_run) {
+    if let Some(line) = record_that_this_run_read_the_machine_wide_lock(
+        scope,
+        !dry_run,
+        &the_command(scope.kind, "prune", "--toolchain"),
+    ) {
         crate::notices::say(&format!("mpm-shadow: {line}"));
     }
     // What: a known lock this run could not read stops the deletion, with the words and the remedy for that state.

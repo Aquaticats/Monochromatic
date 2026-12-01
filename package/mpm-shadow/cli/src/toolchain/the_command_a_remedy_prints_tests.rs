@@ -19,6 +19,7 @@ use super::{
     TREE_PROGRAM_NAME,
     the_command,
     the_command_in_a_checkout,
+    the_steps_after_the_record_is_mended,
 };
 /// Imports `ScopeKind` from `super::super::scope`.
 use super::super::scope::ScopeKind;
@@ -111,6 +112,33 @@ fn a_checkouts_own_command_names_the_program_only_a_checkout_has() {
         !the_command_in_a_checkout("install", "").ends_with(' '),
         "a command with no arguments ends at its verb"
     );
+}
+
+#[test]
+fn a_process_that_is_not_this_tool_names_the_command_and_not_a_command_line_it_never_ran() {
+    // What: the step a record's repair prints, read from a test process whose argument list is this binary's.
+    // Why:
+    //  The repair is `mend this by hand, then run that again`,
+    //  and the command it names is the run's own argument list, which only the real program has:
+    //  a test binary, a library caller or a shim that was handed another program must not have its own
+    //  arguments printed as a command a person could paste, so the process that is not `mpm-shadow` or `mpm` gets the
+    //  words "the command" instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theStepsAfterTheRecordIsMended()).toBe('then run the command again');
+    // ```
+    let steps: String = the_steps_after_the_record_is_mended("");
+    assert_eq!(steps, "then run the command again");
+    assert!(
+        !steps.contains('`'),
+        "no command line this process never ran is printed as one: {steps}"
+    );
+    // What: the sentence a run that knows its own command line prints, which is the other arm of the same rule.
+    // Why: a caller that passes the command has to get it back inside the backticks, or the mend a person reads would
+    //  be followed by words they cannot paste.
+    let named: String = the_steps_after_the_record_is_mended("mpm-shadow install -g");
+    assert_eq!(named, "then run `mpm-shadow install -g` again");
 }
 
 #[test]

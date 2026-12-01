@@ -18,211 +18,222 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: one fake Pi host for every plugin's verification, and where it lives (recorded 2026-12-01T07:19:35-05:00)
+## Open: should a later command say that a handed-on removal finished? (recorded 2026-12-01T08:16:03-05:00)
 
-Ready,
-and not yet put to the owner in a dialog.
-It waits for one thing:
-the router's mend for a provider's spent balance on `main`,
-because nothing but the session restarts a run that ends on that answer,
-and an open dialog holds the session
-(`doc/handover/cli-git-rust-implementation.md`,
-its bullet on question dialogs).
-The wording is that of a Sonnet second pass,
-which read the wrapper's and the driver's open questions of the night of 2026-11-30,
-and checked its facts on commit `4b2110551c`.
-It is a same-vendor second pass,
-not an independent review.
+Ready for the next dialog.
+The wording of the options is a Sonnet reader's,
+shortened here.
 
-### Question A: build one fake Pi host for every plugin's verification?
+`git worktree remove --force --force <slot>` removes a worktree that lives on its own ZFS clone.
+Where a process that holds the clone is one the command may not end from where it stands,
+such as the command's own shell,
+the command starts the wrapper again as a new program and exits with status 1.
+That new program ends those holders,
+which may include the shell the command was typed in,
+and makes the rest of the removal.
+If it stops before it finishes,
+the next command this repository forwards prints one line of its answer:
+that is taken already.
+What is open is the other end.
+When the new program finishes,
+nothing prints anywhere,
+and its report is the only trace of which snapshots and bookmarks were destroyed,
+and of anything still left for a person to do:
+a registration or a leftover folder not removed,
+an origin cleanup that was blocked,
+a claim not released.
+A round is making the new program file that report.
 
-Each Pi plugin's verification task fakes Pi's extension interface,
-`ExtensionAPI`,
-by hand:
-28 files do,
-counted over `package/pi-plugin` and `package/search-fetch/pi-plugin`.
-Six declare the fake with the interface's type,
-so a member Pi adds is a compile error there.
-Twenty-two cast a partial fake with `as unknown as ExtensionAPI`,
-and those leave out between 9 and 32 of the interface's 33 members,
-so nothing reports a member they lack.
-The interface has 41 literal overloads of `on` in the installed Pi 1.7.0,
-so every Pi release that adds one is a chance for these copies to drift.
-Issue 621 also lists four defects in how these fakes verify:
-a leaked `HOME`,
-a tolerated duplicate registration,
-an unnoticed extra registration,
-and three different recordings of a provider.
-They are a separate matter and no part of this question.
-
-#### Option 1 (recommended): one shared fake host and one shared verification runner, in a new workspace package
+### Option 1 (recommended): one line, only when the report names something to do, at commands that name that slot
 
 How it works:
-one module records every registration,
-captures handlers for each event,
-offers MCP servers,
-virtual models,
-settings and tool renderers as surfaces a plugin opts into,
-and takes an injected `sendMessage` spy.
-Each plugin's `mise.verify-extension.ts` becomes a call that carries its built path,
-its module guard,
-its expected registrations and any extra assertions.
+when the command hands the removal on,
+it writes a small record keyed by the slot's name.
+When the new program finishes,
+it adds whether its report names something a person has to act on.
+The commands that name a slot,
+`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word,
+print one line that names the report's file when the record says so,
+and the add goes on.
 What it stores for good:
-one new package,
-and the plugins' verification tasks depend on it.
+one small file for each handed-on removal,
+until that slot is added again.
 What it gives up:
-a change to the shared package can turn every plugin's verification red at once,
-which is also its point;
-and the assertions that live beside one plugin's fake today need a place in the runner,
-such as the advisor's check of a question's parameters and search-fetch's strict check for an unexpected registration.
+a person who never returns to that slot is never told,
+and a clean finish is silent,
+as today.
 Example:
-Pi adds a member to `ExtensionAPI`;
-one file is updated,
-and the 22 plugins whose casts hid the gap are checked against the whole interface.
+the next day,
+`git worktree add .claude/worktrees/one` first prints that the removal of that slot finished in a new program,
+that its report names something still to do,
+and where the report is.
 
-#### Option 2: one fake for each plugin, generated from one canonical source
+### Option 2: one line for every finished handed-on removal, at the same commands
 
 How it works:
-`file-enforcer` writes each plugin's copy under a known header,
-as `git-policy/cli/src/optional` is generated.
+as option 1,
+without the judgement:
+the line prints whether or not the report has anything to act on.
 What it stores for good:
-28 generated files stay on disk.
+the same record.
 What it gives up:
-the duplicate-code report keeps reporting them unless it learns the generated header,
-for which issue 621 names issue 612.
-Example:
-Pi adds a member;
-the canonical source is changed and the copies are generated again,
-and each plugin's file shows the difference.
+a line for a removal that needs nothing,
+which a person who meets it at every re-add learns to ignore,
+and that hides the one with something to do.
 
-#### Option 3: nothing beyond what is merged
+### Option 3: say nothing at later commands
 
 How it works:
-the 28 fakes stay maintained by hand,
-and each is repaired when a Pi release breaks it,
-one member at a time,
-as merge `2cb603e81d` did for two plugins.
+the line the command prints before it hands on names the report's file,
+and no later Git command prints anything about a removal that finished.
 What it stores for good:
-nothing new.
+the report's file,
+which nothing deletes.
 What it gives up:
-the next member Pi adds turns the six typed fakes red in `lint:types`,
-and the twenty-two cast ones miss it in silence;
-issue 291 was the first of those cases.
-Example:
-Pi adds a member;
-six plugins go red and each is edited;
-twenty-two keep passing without it.
+a person who did not keep the path is never reminded that snapshots and bookmarks were destroyed,
+or that something is left for them to do.
+This is what the build does until the question is answered.
 
-#### Ranking of the three options
+### Option 4: one line on every forwarded command until the person says they have read it
+
+How it works:
+every Git command in that checkout prints the line while the record stands,
+and a new word records that the person has read it.
+What it stores for good:
+the record,
+a marker and a new word.
+What it gives up:
+every Git command of the checkout,
+the hundreds an agent runs among them,
+carries the line until someone runs the word;
+and a command that only reads becomes one that writes.
+
+### Ranking of the four options
+
+1 over 2 over 3 over 4.
+1 over 2:
+2 prints for a removal that needs nothing,
+and a line seen at every re-add is a line a person stops reading.
+2 over 3:
+3 leaves a finished removal with something to do silent for good,
+where 2 at least tells.
+3 over 4:
+4 puts the line on every Git command of the checkout and makes reads write,
+where 3 costs nothing and breaks nothing.
+
+## Open: should `ncdu` be exempt from `search-shadow`'s output cap? (recorded 2026-12-01T08:06:11-05:00)
+
+Ready for the next dialog.
+`search-shadow` stops a shadowed tool whose output passes 8 MiB when the output is no terminal,
+and the owner chose that cap with no override.
+`ncdu` on a terminal is left alone.
+Without a terminal its only working mode is an export,
+`ncdu -o -`,
+which writes the whole tree as one JSON document:
+about 66 bytes an entry by its manual,
+so a folder of 237,584 files exports near 15 MB and is cut at 8 MiB,
+and a cut export is not valid.
+The largest export this machine could write is bounded by its entries:
+56,424,092 on the largest local file system,
+so near 3.47 GiB,
+with 1,406 GiB of room under the scratch tree.
+The words are being corrected in every case.
+The wording of the options is a Sonnet second pass's.
+
+### Option 1 (recommended): do not cap `ncdu`
+
+How it works:
+when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal.
+What it stores or changes for good:
+nothing;
+one more exception beside `--version` and `--help`.
+What it gives up:
+the byte bound on an export,
+which the number of entries bounds instead,
+and the cap's one rule for every output that is no terminal.
+Example:
+`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
+where today the file holds the compressed first 8 MiB of a document that no longer parses.
+
+### Option 2: exempt only the export flags
+
+How it works:
+the shadow reads `ncdu`'s arguments and leaves `-o -`,
+`-O -` and their glued spellings uncapped.
+What it gives up:
+an argument parser,
+for a tool whose only working mode without a terminal is the export anyway.
+
+### Option 3: keep the cap, with the corrected words
+
+How it works:
+the stop line says an export was cut and names the real tool's path for the whole of it.
+What it gives up:
+every export past 8 MiB fails through the shadow,
+and the person runs the real tool by its path.
+
+### Ranking of the three options
 
 1 over 2 over 3.
 1 over 2:
-both stop drift,
-but 1 leaves one fake to maintain and test where 2 leaves 28 generated files and a duplicate-code report to teach.
+the same working export,
+and no parser to get wrong.
 2 over 3:
-2 makes drift impossible where 3 leaves each Pi release to red tasks and silent gaps,
-the failure issue 291 was filed for.
-Issue 621's own body ranks 3 over 1 over 2,
-with its four defects counted inside the options;
-this ranking leaves those defects out of every option,
-and compares only what each leaves in place for the next Pi release.
+the export is whole at the price of a parser,
+where 3 leaves the use broken.
 
-### Question B: if option 1, where does the package live?
+## Veto open: an acting `find` is ended at `search-shadow`'s output cap, with its work partial (recorded 2026-12-01T08:06:11-05:00)
 
-`package/pi-shared/<name>`:
-that category already holds the packages other Pi packages share,
-`model-review` and `subagent-driver`.
-`package/test-fixture/<name>`:
-issue 621 calls it "an existing category for exactly this",
-but its present packages are fixtures for lint rules,
-CSS and TOML editing,
-none of them Pi's.
-Ranking:
-`package/pi-shared/` over `package/test-fixture/`,
-because every consumer of a fake of Pi's own interface is a Pi plugin,
-and the category that holds the other shared Pi packages is where a plugin's author looks.
+The owner's answer of 2026-12-01 on the cap says the shadow kills the program and ends with status 124.
+A `find` that prints and also acts,
+such as one that deletes what it prints,
+is therefore ended partway:
+measured with a harmless action,
+141,702 of 237,584 actions were done when the cap ended the run.
+Nobody weighed that case when the question was put,
+so the session takes the answer by its letter and says so here.
 
-Decided by neither question,
-and flagged in issue 621's triage comment as needing a decision of their own:
-the strict lookup of a handler by type and scope,
-and the contract for restoring process-wide state.
-Not checked by the read:
-that issue 621's own counts still match `main`.
+### Taken: end it, and say that the work is partial
 
-## Veto open: `prune --toolchain` goes on deleting what no known lock names, and says so first (recorded 2026-12-01T07:19:35-05:00)
+The stop line gains one sentence for the tools that can act:
+the command was ended where it stood,
+its work is partial,
+and running it again repeats that work from its start.
+It deletes nothing and loses no data;
+it leaves work undone,
+visibly.
 
-`mpm-shadow` keeps every tool it installs in one folder for the account,
-`~/.local/share/monochromatic-dev/toolchain/<tool>/<version>`,
-and `prune --toolchain` deletes the copies that no known lock names.
-The known locks are this checkout's,
-those of every worktree Git lists for it,
-the machine-wide lock,
-and any file passed with `--lock`.
-A repository whose lock is none of those is invisible,
-so one repository's prune deletes copies that only another repository's lock names:
-on a disposable fixture it deleted four such copies,
-14,000,182 of the root's 23,000,265 bytes.
+### Not taken: drop the output past the cap and let the tool finish
 
-A Sonnet second pass wrote this as a question with four ways,
-and tied its own ranking to a measurement nobody had taken:
-a dry run on this account's real root.
-The session took it at 2026-12-01T04:53:33-05:00 with the installed `0.2.7-alpha.28`,
-and it listed nothing to delete.
-By the read's own condition that makes the first way enough today,
-so the session takes it,
-with the owner's veto open.
+The shadow would read and discard what passes the cap,
+and the run would end when the tool does.
+A deletion would complete.
+It gives up the early end:
+a runaway `find -exec` would run to its own length.
 
-### Taken: delete as today, with a line first
+### Not taken: run the acting forms uncapped
 
-Before it deletes,
-and in a dry run alike,
-the verb prints one line for each tool folder that no known lock names,
-with the `--lock` flag that keeps it
-(merge `dc1a48106a`).
-It stores nothing and changes nothing else.
-What it gives up:
-a run that nobody reads still deletes;
-and the line is keyed to a tool's folder,
-so it says nothing of a copy that sits in a folder this repository's lock names at another version,
-which was two of the fixture's four copies.
+The shadow would recognise `-delete`,
+`-exec` and their kin and leave such a run alone.
+It gives up the bound for exactly the commands with the most to lose,
+and needs an argument parser for three tools.
 
-### Not taken now: a record of every repository's lock
+### Not taken: refuse the acting forms when the output is no terminal
 
-Each `install` would write the path of the lock it used into the record the tool already keeps,
-and `prune` would read every recorded lock as known.
-It stores one line for each repository's lock,
-in a file the tool already has.
-What it gives up:
-the record only grows,
-so a deleted repository leaves a line,
-and what a prune does with a recorded lock that no longer exists is not designed.
-It protects all four of the fixture's copies.
-It waits until a second repository installs into this account's root,
-or until the owner asks for it.
+It breaks every script that prints and acts.
 
-### Not taken: refuse until `--lock` names the folder
+### The other takings of that read, and how to veto
 
-The verb would refuse whenever it would delete a tool folder no known lock names.
-That refuses the ordinary cleanup the verb exists for,
-a tool whose rows left every lock,
-and it still lets the two copies in named folders go.
-
-### Not taken: a toolchain root for each checkout
-
-No run could reach another checkout's copies.
-It changes where every tool lives,
-and makes every tool one copy for each checkout,
-downloaded and built once for each.
-
-### Limits of this taking, and how to veto it
-
-The dry run was of this account's root only,
-with the installed release and not the newest one.
-Whether any other repository,
-or a clone Git does not list,
-installs into that root was not measured.
-To veto:
-write under this heading which way you want,
+The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
+the cut stays at exact bytes;
+an Android copy with no completion marker stays kept and `prune` says so;
+the line for a tool that did not go stays on two more paths;
+the status stays 124;
+the process group is not signalled.
+To veto any of them,
+write under this heading which one and what you want,
 or say so in the session.
 
 ## Veto open: hand-built templates stay in mvm's data folder (recorded 2026-11-29T21:17:21-05:00)

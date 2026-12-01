@@ -15,9 +15,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const theMachineWideLockOf = (scope: Scope): string | undefined => scope.kind === 'global' ? scope.lockFile : scope.otherScopeLock
-//! const recordTheRead = (scope: Scope, writing: boolean): string | undefined => ...
-//! const recordTheWrite = (scope: Scope): string | undefined => ...
-//! const recordTheLockLeft = (scope: Scope): void => ...  // throws
+//! const recordTheRead = (scope: Scope, writing: boolean, command: string): string | undefined => ...
+//! const recordTheWrite = (scope: Scope, command: string): string | undefined => ...
+//! const recordTheLockLeft = (scope: Scope, command: string): void => ...  // throws
 //! ```
 
 /// Imports what a run reads to know whether a lock is at a path:
@@ -39,6 +39,9 @@ use super::super::scope::{
 /// Imports `ToolchainError` from `super::super::error`,
 /// which the sentence about a record this run could not write is carried in.
 use super::super::error::ToolchainError;
+/// Imports the sentence a repair prints after a person has mended the record by hand,
+/// which names the command that records the machine-wide lock once more.
+use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 
 /// What:
 /// The machine-wide lock this scope's runs judge installs by:
@@ -75,15 +78,17 @@ fn the_machine_wide_lock_of(scope: &Scope) -> Option<&PathBuf> {
 /// and the run that removes is the run that reads it,
 /// so the record is written where the read happens.
 /// A dry run and a read-only verb write nothing,
-/// and the caller that knows which of those it is passes the answer in.
+/// and the caller that knows which of those it is passes the answer in,
+/// with the command that run was: the sentence it prints names that command after the mend it asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordTheRead = (scope: Scope, writing: boolean): string | undefined => { const lock = theMachineWideLockOf(scope); if (!lock || !writing) return undefined; if (!symlinkMetadataOk(lock)) return undefined; try { readFileSync(lock) } catch { return undefined; } return record(scope.stateDir, lock); }
+/// const recordTheRead = (scope: Scope, writing: boolean, command: string): string | undefined => { const lock = theMachineWideLockOf(scope); if (!lock || !writing) return undefined; if (!symlinkMetadataOk(lock)) return undefined; try { readFileSync(lock) } catch { return undefined; } return record(scope.stateDir, lock, command); }
 /// ```
 pub fn record_that_this_run_read_the_machine_wide_lock(
     scope: &Scope,
     writing: bool,
+    command: &str,
 ) -> Option<String> {
     let lock: &PathBuf = the_machine_wide_lock_of(scope)?;
     if !writing {
@@ -100,7 +105,7 @@ pub fn record_that_this_run_read_the_machine_wide_lock(
     if fs::read(lock).is_err() {
         return None;
     }
-    return record(&scope.state_dir, lock);
+    return record(&scope.state_dir, lock, command);
 }
 
 /// What:
@@ -122,9 +127,12 @@ pub fn record_that_this_run_read_the_machine_wide_lock(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordTheWrite = (scope: Scope): string | undefined => { if (scope.kind !== 'global') return undefined; if (!canRead(scope.lockFile)) return undefined; return record(scope.stateDir, scope.lockFile, 'written'); }
+/// const recordTheWrite = (scope: Scope, command: string): string | undefined => { if (scope.kind !== 'global') return undefined; if (!canRead(scope.lockFile)) return undefined; return record(scope.stateDir, scope.lockFile, command); }
 /// ```
-pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option<String> {
+pub fn record_that_this_run_wrote_the_machine_wide_lock(
+    scope: &Scope,
+    command: &str,
+) -> Option<String> {
     // What: whether this scope's own lock is the machine-wide one, which only the machine-wide scope's is.
     // Why: a checkout's own lock is a file git vouches for, and the machine-wide lock that checkout reads is named by
     //  `other_scope_lock`, so recording this scope's own lock there would name a checkout's lock in the account's
@@ -139,7 +147,7 @@ pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option
     match fs::read(&scope.lock_file) {
         // What: the lock's bytes, which say this run may record that a lock is at that path.
         // Why: the record's own answer follows, and it is the line a person acts on when that write fails.
-        Ok(_) => return record(&scope.state_dir, &scope.lock_file),
+        Ok(_) => return record(&scope.state_dir, &scope.lock_file, command),
         // What: a scope whose lock was never written, which is nothing to record.
         // Why: `install --lockfile-only` on a plan whose tools are all pinned writes no lock when the policy refuses,
         //  and no record line may claim a lock at a path that holds none.
@@ -148,8 +156,9 @@ pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option
             return Some(format!(
                 "the machine-wide lock {} cannot be read ({error}), so this run could not record it, and a later run \
                  that cannot reach that lock will read it as a lock that is not there; check that this account may \
-                 read that file, then run the command again",
-                scope.lock_file.display()
+                 read that file, {}",
+                scope.lock_file.display(),
+                the_steps_after_the_record_is_mended(command)
             ));
         }
     }
@@ -171,17 +180,20 @@ pub fn record_that_this_run_wrote_the_machine_wide_lock(scope: &Scope) -> Option
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const recordTheLockLeft = (scope: Scope): void => {
-///   const line = recordThatThisRunWroteTheMachineWideLock(scope);
+/// const recordTheLockLeft = (scope: Scope, command: string): void => {
+///   const line = recordThatThisRunWroteTheMachineWideLock(scope, command);
 ///   if (!line) return;
 ///   throw new ToolchainError('failure', `the record of the locks this tool has read or written does not name the machine-wide lock ${scope.lockFile}: ${line}`);
 /// };
 /// ```
-pub fn record_the_machine_wide_lock_a_writing_run_left(scope: &Scope) -> Result<(), ToolchainError> {
+pub fn record_the_machine_wide_lock_a_writing_run_left(
+    scope: &Scope,
+    command: &str,
+) -> Result<(), ToolchainError> {
     // What: the record's own sentence about the lock it could not name, or nothing when it names the lock.
     // Why: the sentence carries the file, the reason and what a person does about it, and this function adds only the
     //  fact that the lock the run left is the one the record does not name.
-    let Some(line) = record_that_this_run_wrote_the_machine_wide_lock(scope) else {
+    let Some(line) = record_that_this_run_wrote_the_machine_wide_lock(scope, command) else {
         return Ok(());
     };
     return Err(ToolchainError::failure(format!(
