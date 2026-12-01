@@ -561,7 +561,7 @@ and `mvm list --prefix vl-` answered the empty listing above.
 
 ## The checks
 
-Run in the worktree on the tree that merged `origin/main` at `8a3e7841be`,
+Run in the worktree on the tree that merged `origin/main` at `1b5f604bdb`,
 which is commit `419a56e5d3`,
 each in its own `systemd-run --user --scope --slice=agent-work.slice`:
 
