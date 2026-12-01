@@ -110,6 +110,55 @@ pub(super) fn start_a_shell(script: &str) -> std::process::Child {
 }
 
 /// What:
+/// A clock that moves itself forward by a microsecond on every reading
+/// and counts how many readings it gave,
+/// so a control can say how often the wait looked at the clock.
+/// Why:
+/// The asking loop reads the clock once on every pass,
+/// and the blocking wait reads it once at the start and once when it asks whether a deadline has passed,
+/// so the number of readings is what tells the two paths apart;
+/// nothing else either of them does is observable from outside the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aClockThatCountsItsReadings(): [Readonly<{ value: number }>, () => Instant] { const base = Instant.now(); const readings = { value: 0 }; return [readings, () => { readings.value += 1; return base.add(readings.value * 1_000); }]; }
+/// ```
+pub(super) fn a_clock_that_counts_its_readings(
+) -> (std::rc::Rc<std::cell::Cell<u32>>, impl Fn() -> std::time::Instant) {
+    // What:
+    // how many readings this clock has given,
+    // shared with the control rather than copied into each reading.
+    // Why:
+    // The closure owns the clock and the control reads the count after the wait,
+    // so the two have to share one cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readings = { value: 0 };
+    // ```
+    let readings: std::rc::Rc<std::cell::Cell<u32>> = std::rc::Rc::new(std::cell::Cell::new(0));
+    // What:
+    // the moment this clock began,
+    // and a second handle on that same cell for the closure to count into.
+    // Why:
+    // Every reading has to be later than the one before it,
+    // and the count has to outlive the closure that moves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = Instant.now(); const counted = readings;
+    // ```
+    let base: std::time::Instant = std::time::Instant::now();
+    let counted: std::rc::Rc<std::cell::Cell<u32>> = std::rc::Rc::clone(&readings);
+    let clock = move || {
+        let next: u32 = counted.get() + 1;
+        counted.set(next);
+        return base + std::time::Duration::from_micros(u64::from(next));
+    };
+    return (readings, clock);
+}
+
+/// What:
 /// A clock that moves itself forward by `by` on every reading,
 /// so a control can say "this question took longer than the bound" without waiting for it.
 /// Why:

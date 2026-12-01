@@ -55,6 +55,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
       'straggler',
       'size-retry',
       'no-text-recovery',
+      'slow-provider',
       'slash',
       'slash-error',
     ].includes(mode ?? '',)))
@@ -206,7 +207,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
         },
       );
     }
-    if (mode === 'straggler') {
+    if ((mode === 'straggler') || (mode === 'slow-provider')) {
       if (options?.signal === undefined)
         throw new AdvisorCompletionError('fixture expected an operation cancellation signal',);
       if (!options.signal
