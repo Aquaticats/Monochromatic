@@ -8,7 +8,10 @@
 //! and a release that words Git's refusal differently is shown to end no plan.
 
 use super::*;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The words of the arm that ends a plan,
@@ -139,3 +142,318 @@ fn the_journal_line_names_the_address_the_proof_and_the_cause() {
         assert!(line.contains(said), "{said} in {line}");
     }
 }
+
+//region A link below the worktree, whose target is not there
+
+/// What:
+///  The address the controls below plant as a symbolic link below the worktree:
+///  one segment,
+///  with no colon before a slash,
+///  no leading `/` or `~` and no `..`.
+/// Why:
+///  A name of that shape is the one shape this reading ends a plan for,
+/// which is what makes a link among those names the state the finding is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LINK_BELOW_THE_WORKTREE = 'backup.git';
+/// ```
+const A_LINK_BELOW_THE_WORKTREE: &str = "backup.git";
+
+/// What:
+///  The commit the record of a failed push below is written for,
+///  in the full name the record keeps.
+/// Why:
+///   A record's file is named for its commit,
+/// so the words a person reads need one,
+/// and nothing of this control reaches a real repository's history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMIT_OF_THE_CONTROL = '0123456789abcdef0123456789abcdef01234567';
+/// ```
+const A_COMMIT_OF_THE_CONTROL: &str = "0123456789abcdef0123456789abcdef01234567";
+
+/// What:
+///  The claims a plan's end has been worded with,
+///  each of which a link below the worktree makes false.
+/// Why:
+///   The reading asks the shape of the address's text and Git's refusal,
+/// and it follows no link and reads no mount table,
+/// so a drive mounted at that name,
+/// or at what the link points to,
+/// still puts a repository where Git found none;
+/// a sentence saying nothing can change what was found promises what neither the reading nor the filesystem keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CLAIMS_A_WAIT_COULD_BEAT = ['no wait can change', 'no later try can reach', ...];
+/// ```
+const CLAIMS_A_WAIT_COULD_BEAT: &[&str] = &[
+    "no wait can change",
+    "No wait and no retry can change",
+    "no later try can reach",
+    "can never take a push",
+    "no try of it can land",
+];
+
+/// What:
+///  The push's Git for a fixture repository:
+///  this machine's real Git,
+///  the repository as the directory the push runs in,
+///  and an environment that names none of the account's settings.
+/// Why:
+///   The question below is asked of a real Git and a real link,
+/// and the account's own configuration could name another destination than the fixture's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const git = { realGit: '/usr/bin/git', cwd: repo, environment: [['PATH', '/usr/bin:/bin'], ...], lfs: false };
+/// ```
+fn push_git_in(repository: &Path) -> PushGit {
+    let mut environment: Vec<(OsString, OsString)> = [
+        ("PATH", "/usr/bin:/bin"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_CONFIG_GLOBAL", "/nonexistent-global-config"),
+        ("GIT_AUTHOR_NAME", "Fixture"),
+        ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
+        ("GIT_COMMITTER_NAME", "Fixture"),
+        ("GIT_COMMITTER_EMAIL", "fixture@example.invalid"),
+    ]
+    .iter()
+    .map(|(name, value)| {
+        return (OsString::from(name), OsString::from(value));
+    })
+    .collect();
+    // The fixture's own home: a child that writes a scratch file writes it beside the fixtures.
+    environment.extend(crate::test_support::scratch_environment());
+    return PushGit {
+        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        cwd: repository.to_path_buf(),
+        environment,
+        lfs: false,
+    };
+}
+
+/// What:
+///  A clone whose push address is the link below its own directory,
+///  and the path that link points at.
+/// Why:
+///   The finding's state is one address read two ways:
+/// the text is a name below the worktree,
+/// and what it names is on a filesystem the worktree is not on,
+/// which is what the reading does not look at.
+///  The two branch settings are written by hand because the push that would set them is the one that fails:
+/// they are the entries `git push --set-upstream` writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { repo, target } = aCloneWhosePushAddressIsTheLink(fixture('...'));
+/// ```
+fn a_clone_whose_push_address_is_the_link(root: &Path) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = crate::test_support::repository(root, "repo");
+    let target: PathBuf = root.join("drive").join(A_LINK_BELOW_THE_WORKTREE);
+    // The link is below the worktree, and what it points at is a directory that is not there yet.
+    std::os::unix::fs::symlink(target.as_path(), repo.join(A_LINK_BELOW_THE_WORKTREE))
+        .expect("a link below the worktree");
+    crate::test_support::git(
+        repo.as_path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://example.invalid/backup.git",
+        ],
+    );
+    crate::test_support::git(
+        repo.as_path(),
+        &[
+            "remote",
+            "set-url",
+            "--push",
+            "origin",
+            A_LINK_BELOW_THE_WORKTREE,
+        ],
+    );
+    crate::test_support::git(
+        repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
+    crate::test_support::git(
+        repo.as_path(),
+        &["config", "branch.main.merge", "refs/heads/main"],
+    );
+    return (repo, target);
+}
+
+/// What:
+///  Git's own words for a push that was refused at the link,
+///  required to be the refusal this reading is about.
+/// Why:
+///   The reading asks the failure's words as well as the address,
+/// so an arm that pushed and met another refusal would prove nothing about this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = refusedPushWords(repo); // "fatal: 'backup.git' does not appear to be a git repository" ...
+/// ```
+fn refused_push_words(repository: &Path) -> String {
+    let refused: std::process::Output = crate::test_support::git_output(
+        repository,
+        &["push", "origin", "refs/heads/main:refs/heads/main"],
+    );
+    assert!(
+        !refused.status.success(),
+        "a push to a link whose target is absent was accepted: {refused:?}"
+    );
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert!(
+        names_no_repository(said.as_str(), A_LINK_BELOW_THE_WORKTREE),
+        "the push was refused for another reason: {said}"
+    );
+    return said;
+}
+
+/// What:
+///  The words the person reads once a plan ends for an address,
+///  taken from a record of that kind and read back the way a command reads it.
+/// Why:
+///   The finding's own sentence reaches the person through this record,
+/// so the claim is asserted on the text they are shown and never on the constant alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const notice = theNoticeAPlanThatEndsLeaves(gitDir, said);
+/// ```
+fn the_notice_a_plan_that_ends_leaves(
+    git_dir: &Path,
+    said: &str,
+) -> String {
+    crate::push_failure_notice::record_no_remote_at_the_address(
+        git_dir,
+        "refs/heads/main",
+        A_COMMIT_OF_THE_CONTROL,
+        A_LINK_BELOW_THE_WORKTREE,
+        said,
+    )
+    .expect("the record of a push that ended");    return crate::test_support::shown_notices(crate::push_failure_notice::push_failures(git_dir))
+        .join("\n");
+}
+
+/// What:
+///  A push address that is a link below the worktree,
+///  whose target is not there,
+///  ends its plan;
+///  and the same address takes the next push once a repository stands where the link points.
+/// Why:
+///   This is the state the finding names,
+/// and it is read from a real Git pushing to a real link rather than from the shape alone:
+/// Git words that refusal exactly as it words one for a word that is not an address,
+/// so only the shape separates them.
+///  The second half is what the reading cannot prove:
+/// nothing about the address changed between the two pushes,
+/// and a repository at what the link points at was enough for the same address to deliver,
+/// so no try reaching that address is not a fact the shape alone establishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = refusedPushWords(repo);
+/// const proof = await provedAwaiting(git, 'refs/heads/main', said); // the plan ends
+/// git(root, ['init', '--bare', target]);
+/// git(repo, ['push', 'origin', 'main']); // the same address delivers
+/// ```
+#[test]
+fn a_link_below_the_worktree_whose_target_is_absent_ends_the_plan_and_takes_a_push_once_it_is_there() {
+    let root: PathBuf = crate::test_support::fixture("push-address-that-is-a-link");
+    let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
+    assert_eq!(
+        shape_of(A_LINK_BELOW_THE_WORKTREE),
+        AddressShape::BelowTheWorktree,
+        "the text of the address is a name below the worktree"
+    );
+    let said: String = refused_push_words(repo.as_path());
+    let git: PushGit = push_git_in(repo.as_path());
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime of this thread");
+    let proof: CannotBeARemote =
+        runtime
+            .block_on(proved_awaiting(&git, "refs/heads/main", said.as_str()))
+            .expect("a link below the worktree whose target is absent ends the plan");
+    assert_eq!(proof.address(), A_LINK_BELOW_THE_WORKTREE);
+    crate::test_support::git(
+        root.as_path(),
+        &[
+            "init",
+            "--bare",
+            "--quiet",
+            target.to_str().expect("a root that is text"),
+        ],
+    );
+    crate::test_support::git(
+        repo.as_path(),
+        &["push", "origin", "refs/heads/main:refs/heads/main"],
+    );
+    let delivered: String = std::fs::read_to_string(target.join("refs").join("heads").join("main"))
+        .expect("the branch the same address delivered")
+        .trim()
+        .to_owned();
+    assert_eq!(
+        delivered,
+        crate::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
+        "the address that ended its plan delivered once a repository stood where the link points"
+    );
+    crate::test_support::remove(root.as_path());
+}
+
+/// What:
+///  The words a plan's end is said with,
+///  to the person and in the journal,
+///  claim nothing a wait could beat,
+///  and name the two facts the reading asked.
+/// Why:
+///   The reading asks the shape of the address and Git's refusal and nothing else,
+/// so a sentence that nothing can change what it found is false for a link below the worktree that a drive brings back,
+/// and the words must say what was read instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const words of [PROOF_WORDS, journalLine(...), theNoticeAPlanThatEndsLeaves(...)]) {
+///   expect(CLAIMS_A_WAIT_COULD_BEAT.some((claim) => words.includes(claim))).toBe(false);
+/// }
+/// ```
+#[test]
+fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
+    let journal: String = journal_line(
+        "refs/heads/main",
+        A_COMMIT_OF_THE_CONTROL,
+        PathBuf::from("/home/x/clone").as_path(),
+        A_LINK_BELOW_THE_WORKTREE,
+        A_NAME_THAT_HOLDS_NO_REPOSITORY,
+    );
+    let root: PathBuf = crate::test_support::fixture("push-address-words-of-an-end");
+    let git_dir: PathBuf = crate::test_support::repository(root.as_path(), "repo").join(".git");
+    let notice: String = the_notice_a_plan_that_ends_leaves(
+        git_dir.as_path(),
+        A_NAME_THAT_HOLDS_NO_REPOSITORY,
+    );
+    for words in [PROOF_WORDS, journal.as_str(), notice.as_str()] {
+        for claim in CLAIMS_A_WAIT_COULD_BEAT {
+            assert!(
+                !words.contains(claim),
+                "{claim} is a promise a drive mounted at the address breaks: {words}"
+            );
+        }
+    }
+    for said in [
+        "name below",
+        "does not appear to be a git repository",
+    ] {
+        assert!(journal.contains(said), "{said} in {journal}");
+        assert!(notice.contains(said), "{said} in {notice}");
+    }
+    crate::test_support::remove(root.as_path());
+}
+
+//endregion
