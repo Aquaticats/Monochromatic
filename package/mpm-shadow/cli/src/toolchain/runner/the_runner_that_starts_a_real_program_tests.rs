@@ -29,7 +29,7 @@ use std::time::Duration;
 use crate::test_scratch::scratch;
 /// Imports the two fixtures and the stand-ins a control starts or reads them with,
 /// which the shared file declares.
-use super::the_stand_ins_the_controls_of_a_wait_share::{
+use super::the_stand_ins_the_controls_of_a_wait_share_tests::{
     A_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME,
     THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND,
     THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME,

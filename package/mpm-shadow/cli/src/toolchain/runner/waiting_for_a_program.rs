@@ -47,8 +47,8 @@ use std::time::{
 
 /// Imports the pause between the asks about a program that closed its pipes.
 use super::the_bounds_on_a_wait::THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES;
-/// Imports what this file asks of the ending at a deadline:
-/// whether one passed, and the ending itself.
+/// Imports the ending at a deadline,
+/// and the check whether one has passed.
 use super::ending_a_program_at_its_deadline::{
     end_the_program_at_its_deadline,
     the_deadline_passed,

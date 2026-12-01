@@ -21,12 +21,12 @@
 /// the bound and the deadline each control passes.
 use std::time::Duration;
 
-/// Imports what these controls use from `super::the_stand_ins_the_controls_of_a_wait_share`:
+/// Imports what these controls use from `super::the_stand_ins_the_controls_of_a_wait_share_tests`:
 /// the sink,
 /// the shell,
 /// the clock,
 /// and the wait that reads a shell's answer.
-use super::the_stand_ins_the_controls_of_a_wait_share::{
+use super::the_stand_ins_the_controls_of_a_wait_share_tests::{
     a_clock_that_jumps_by,
     start_a_shell,
     the_lines_said,

@@ -25,9 +25,9 @@ use std::time::Duration;
 /// Imports the ending this control asks for directly,
 /// which the file that declares it holds.
 use super::ending_a_program_at_its_deadline::end_the_program_at_its_deadline;
-/// Imports what this control uses from `super::the_stand_ins_the_controls_of_a_wait_share`:
+/// Imports what this control uses from `super::the_stand_ins_the_controls_of_a_wait_share_tests`:
 /// the shell it starts and the clock it moves.
-use super::the_stand_ins_the_controls_of_a_wait_share::{
+use super::the_stand_ins_the_controls_of_a_wait_share_tests::{
     a_clock_that_jumps_by,
     start_a_shell,
 };

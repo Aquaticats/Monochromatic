@@ -4,17 +4,16 @@
 //! `uv`,
 //! `pnpm`,
 //! `bin`,
-//!           `tar`,
+//! `tar`,
 //! `unzip`,
 //! `gh`):
 //! a `Runner` trait,
 //! the real implementation on `std::process::Command`,
-//! and the
-//!           environment those programs are given.
+//! and the environment those programs are given.
 //! Why:
 //! Tests pass a recording fake,
-//! so a provider's tests assert the exact arguments it builds without
-//!           installing anything or touching the real host.
+//! so a provider's tests assert the exact arguments it builds,
+//! without installing anything and without touching the real host.
 //! The work is one file per part,
 //! named for what it holds:
 //! the figures every bound on a wait keeps,
@@ -95,9 +94,10 @@ pub use self::the_environment_a_program_gets::{
 /// The stand-ins the controls of a wait share:
 /// the shell they start,
 /// the sink they record the wait's line in,
-/// and the clock they move instead of waiting.
+/// the clock they move instead of waiting,
+/// and the two fixture programs a control starts in a process of its own.
 #[cfg(test)]
-mod the_stand_ins_the_controls_of_a_wait_share;
+mod the_stand_ins_the_controls_of_a_wait_share_tests;
 /// The unit tests of the figures every bound on a wait keeps.
 #[cfg(test)]
 mod the_bounds_on_a_wait_tests;

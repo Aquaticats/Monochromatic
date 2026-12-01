@@ -3,8 +3,8 @@
 //! the sink that records the one line a wait prints,
 //! the shell a control starts the way the real runner starts a program,
 //! the same shell waited for with a bound the control chooses,
-//! a clock that moves itself forward so a control can say "this wait passed its bound"
-//! without sleeping for it,
+//! and a clock that moves itself forward by a figure the control chooses,
+//! so a control can say "this wait passed its bound" without sleeping for it,
 //! and the two programs the real runner's controls start in a process of their own,
 //! with the script each one runs and the name a control filters it by.
 //! Why:
@@ -182,7 +182,7 @@ fn the_program_that_does_not_answer_in_time() {
 /// The name this fixture is filtered by,
 /// the way the control below starts it.
 pub(super) const THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME: &str =
-    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share::the_program_that_does_not_answer_in_time";
+    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_does_not_answer_in_time";
 
 /// What:
 /// Starts the fixture above with the standard error the caller gives it,
@@ -229,7 +229,7 @@ pub(super) const A_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND: &str = "sleep 1.0; ech
 /// The name that fixture is filtered by,
 /// the way the control below starts it.
 pub(super) const THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND: &str =
-    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share::the_program_that_answers_inside_the_bound";
+    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_answers_inside_the_bound";
 
 /// What:
 /// A program the shipped runner waits for that answers inside the bound,
