@@ -65,6 +65,7 @@ use crate::worktree_clone_forced_removal::the_never_end_set::{
 };
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;
@@ -180,15 +181,21 @@ impl crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHo
     fn the_namespace_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from("this file's controls never weigh a holder"));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/ns/mnt"),
+            answer: String::from("this file's controls never weigh a holder"),
+        });
     }
 
     fn the_control_group_line_of(
         &self,
         _task: &Path,
-    ) -> Result<String, String> {
-        return Err(String::from("this file's controls never weigh a holder"));
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/cgroup"),
+            answer: String::from("this file's controls never weigh a holder"),
+        });
     }
 
     fn is_locked(
@@ -260,6 +267,7 @@ fn a_requester_that_has_gone_stops_the_act_before_the_next_signal() {
             spared: None,
             spared_by_group: String::new(),
         }],
+        &[],
         &gone,
         false,
     )
@@ -345,6 +353,7 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
                 spared_by_group: String::new(),
             },
         ],
+        &[],
         &a_requester(),
         false,
     )
@@ -447,6 +456,7 @@ fn a_request_naming_a_kind_the_table_refuses_ends_nothing() {
             spared: None,
             spared_by_group: String::new(),
         }],
+        &[],
         &a_requester(),
         false,
     )
