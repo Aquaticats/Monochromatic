@@ -51,6 +51,32 @@ the plugin name is not a command the shadow itself recognizes,
 so it passes through to the real cargo,
 which finds the binary.
 
+## The name the started program shows
+
+The program this crate starts is started the way every shadow of this family starts one:
+through a symbolic link whose own name is the tool's name,
+in a folder made for that one start,
+pointing at the open descriptor of the file that was checked.
+The kernel names a process after the last segment of the path as written,
+so the process is called `cargo` there (`/proc/<pid>/comm`),
+`pgrep cargo`,
+`pkill cargo` and `killall cargo` find it,
+and a process list shows its name;
+the link still opens the checked file,
+so the program that runs is the one that was checked.
+`argv[0]` is the name the caller used,
+so the program's own messages name it the way a person typed it (issue 6779).
+
+A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
+which runs the same file and shows the descriptor's number as the name;
+the process is then found by its command line
+(`pgrep --full --exact "cargo <the arguments>"`).
+The lanes,
+the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
+`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
+the code is `src/shadow_identity/start_name_directory.rs`,
+one of the nine files this crate carries byte for byte with the other three shadows.
+
 ## What the shadow does before cargo
 
 For a command that resolves dependencies it runs the install step for the Cargo workspace that holds the working directory
@@ -643,39 +669,93 @@ or a launcher whose record leads to one,
 without starting it,
 and the start checks the open file again.
 A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-was started by a shadow:
-it does nothing,
-prints one line and exits with status 2.
+was started by a shadow,
+and the marker says which tool that start looked up and how many shadow starts its chain has made.
+It stops before doing anything,
+with one line and exit status 2,
+in three states:
+the marker names the tool this shadow runs as
+(`cargo`),
+so looking that tool up again would reach this program once more;
+the chain has made eight shadow starts
+(`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
+which is what ends a chain that changes its name at every start;
+and the marker names no tool,
+which is the shape every release from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote.
+A marker that names another tool and counts fewer than eight starts
+is a script of the family that handed this shadow another name,
+as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
+and this shadow then runs the real cargo of the name it runs as,
+writing the next count of the same chain.
+Every release from `0.1.5-alpha.28` on writes a marker that ends with two keyed fields,
+` hop=<n> tool=<name>`,
+and the marker grows by one named field at a time:
+a later release may add one after these two,
+and this release still reads both by name
+(`a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool`).
 The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
 and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
 
+A marker that names no tool is the one stop this release cannot classify.
+Every cargo-shadow from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote that shape for every start
+(`0.1.5-alpha.1` and `0.1.5-alpha.2` wrote no marker at all),
+so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
+The line names the shadow that started this one,
+and the repair for the second source is to update that shadow:
+a release that names the tool it looked up lets this chain run.
+The repair for the first source is the one the line's PATH advice gives.
+
+A marker left for another process is not an arrival:
+a real tool's own children inherit the one this shadow wrote,
+and they run.
+The marker names the process the start began or that process's direct child and nothing else,
+so a hand-off that runs this shadow as a child of its own is a third process:
+the marker is not meant for it,
+the count it continues is its own,
+and the ring it makes is ended by nothing here,
+as in the other three shadows
+(measured 2026-11-30 against the built shadow:
+a `cargo` script that ran the shadow as its child made the shadow start itself
+until the scope refused another process).
+
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
-and the program is started through that open file.
-The start's own check is this crate's and not the other shadow crates' shared refusal:
-it has two outcomes that refusal has no word for,
-so a refused start here keeps its own line.
-The real cargo that the install step starts inside its contained runner (`src/cargo_run.rs`) sets no arrival marker:
-it is chosen by the same lookup that skips shadows by identity,
-and it keeps `vet` and the repeated check before its start.
-Two arrival stops exist:
-the guard value `CARGO_SHADOW_GUARD` (cargo-shadow's own,
-with the long message below) and the marker above
-(any shadow,
-one line);
-both exit with status 2.
-A cargo-shadow that finds it was started by another cargo-shadow's own start of the real cargo (a script or launcher named `cargo`
-with no `.launch` record beside it that leads back) stops at once with exit status 2,
-before doing any work,
-and prints what happened,
-the chain,
+and the shim's own start goes through that open file:
+a link named after the tool in a folder of that start,
+or the descriptor's own path where this machine gives no such folder
+("The name the started program shows").
+The install step is this crate's own exception:
+its contained runner (`src/cargo_run.rs`) starts the real cargo by its path,
+because it starts it inside a delegated scope of the user manager
+(`systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect`),
+whose launcher starts the program from a process of its own (see "Limits").
+That start carries the same two values the shim's starts carry,
+and a `cargo` it reaches that turns out to lead back here is stopped at its first instruction:
+by the guard when it is a cargo-shadow,
+and by the marker when it is a shadow of another crate or of a release that wrote no tool name.
+Two arrival stops exist,
+and both exit with status 2.
+The start's own check here is this crate's and not the other shadow crates' shared refusal,
+because it has two outcomes that refusal has no word for:
+an earlier cargo-shadow that replaced itself with the file it chose,
+and one that started that file as a child.
+A shadow that finds the guard value `CARGO_SHADOW_GUARD` meant for its own process (after an `exec`)
+or for its direct child (after a child start)
+was started by a cargo-shadow whose start had already picked the file this one runs as,
+so it prints a message of its own:
+what happened,
+the chain and which of those two ways the file was started,
 the PATH it saw,
 every `cargo` on it,
 and two fixes with lines that can be copied as printed:
-put the real cargo's folder
-first on PATH,
+put the real cargo's folder first on PATH,
 or write the `.launch` record beside the launcher.
+`tests/shim.rs` prints that message in full,
+and pastes its two fix lines back into a shell.
+The second is the marker above,
+which any shadow of any crate writes,
+and it prints one line naming both shadows and the tool.
 
 Settings (`minimumReleaseAge`,
 `minimumReleaseAgeExclude`,

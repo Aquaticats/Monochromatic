@@ -3919,3 +3919,96 @@ Reading the entry itself needs root on this machine:
 and this account is not root and is in no group that changes that,
 so a session that is not root reads the refusal from the program's own `Permission denied`
 and asks the owner for the audit line when the line itself is what a report needs.
+
+## Batch of 2026-11-30T20:38:24-05:00: `systemd-tmpfiles` may lock the folders of the scratch tree it ages
+
+### What was denied
+
+The account's rule `e %h/temp - - - 24h -` in `~/.config/user-tmpfiles.d/temp.conf` ages the scratch tree,
+and the user unit `systemd-tmpfiles-clean.service` runs it once a day.
+Its run of 2026-11-30T05:24:19-05:00 ended in the same second,
+used 15 ms of processor time,
+and removed nothing.
+A reader that day counted 162 scratch folders older than a day among 190 that held entries beside their kept ones,
+the oldest about 313 hours old.
+The profile's local file gave the tree read and write and no lock:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles, before
+/home/user/temp/{,**} rw,
+```
+
+The tool takes a lock on each folder before it ages it,
+and it skips a folder it cannot lock.
+On a throwaway folder under the scratch tree,
+with one old file at its top and one in a folder inside it,
+the confined tool removed the top one,
+printed `Couldn't acquire exclusive BSD lock on directory "<probe>/victim/inner", skipping: Permission denied`,
+and left the inner one.
+The audit log held `apparmor="DENIED" operation="file_lock"` with `requested_mask="k"` for that folder.
+So every folder directly under `~/temp` was skipped whole,
+which is everything the rule is for.
+The same denial was mended for `~/.cargo/build` on 2026-11-28.
+
+A dry run of the same clean does not show this:
+at about 20:00 it listed 2,659,044 files and 195,077 folders it would remove.
+
+### What was applied
+
+One line in the profile's local file,
+with a dated comment above it,
+and a reload of that one profile:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles, added
+/home/user/temp/{,**} k,
+```
+
+```sh
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/systemd-tmpfiles
+```
+
+The owner chose this on 2026-11-30 through the question tool,
+knowing that the unit's next run then removes what the dry run listed.
+
+### Proof
+
+The same throwaway folder,
+after the reload,
+at 2026-11-30T20:38:24-05:00:
+the tool printed `Removing "<probe>/victim/inner/old-file-in-a-folder"`,
+kept the file made that evening,
+and the audit log held no `file_lock` denial for the profile after the run.
+The control is the run before the rule,
+which skipped that folder.
+
+### What it leaves
+
+- The unit's next run is at about 05:24 on 2026-12-01,
+  and it removes everything under `~/temp` unchanged for more than a day:
+  about 2.66 million files by the dry run.
+  That run has not happened as this is written,
+  so that it does on the real tree what the probe did is not yet shown.
+- Before the rule was added,
+  one report of a round whose branch is not merged and ten older files of a merge owner's notes
+  were copied to a fresh folder of the scratch tree.
+  They expire a day after that copy,
+  like everything else there.
+- That count was made against the wrong cutoff,
+  files unchanged for a day at 20:34,
+  and the owner was asked with it.
+  The run at 05:24 removes what is unchanged since 05:24 the day before.
+  Counted again against that cutoff at 20:46:20,
+  it would also have taken the nine files of a scripts folder that every brief script and the resume loop load,
+  so the loop's resumes would have failed from 05:24 on.
+  Those nine were given a new modification time in place,
+  and 42 prompts of rounds that were running or unmerged,
+  29 kept files of one unmerged round,
+  and 307 files of the two merge owners' notes were copied to the same fresh folder.
+- The rule covers the whole path,
+  as the read and write line beside it does,
+  and has no `owner` qualifier,
+  because the line it completes has none.
+- Two decision records still quote the rule from a file under `/etc/tmpfiles.d/` that is gone.
+  The rule lives in the account's own `~/.config/user-tmpfiles.d/temp.conf`,
+  changed last on 2026-11-26.
