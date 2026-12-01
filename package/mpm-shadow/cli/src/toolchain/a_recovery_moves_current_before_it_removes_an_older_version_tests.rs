@@ -55,6 +55,7 @@ use rustix::io::Errno;
 /// the owner pair such a name carries,
 /// the read of a process's start time that pair is built from,
 /// and the marker an install writes last.
+use super::scope::ScopeKind;
 use super::archive_staging::{
     Owner,
     Plant,
@@ -708,7 +709,7 @@ fn the_run_a_control_kills_between_the_two_steps() {
     let scope: Scope = repo_scope(&tree, &env).expect("the fixture's tree is a scope");
     let text: String = fs::read_to_string(&scope.lock_file).expect("the fixture's lock");
     let label: String = scope.lock_file.to_string_lossy().to_string();
-    let lock: Lock = parse_lock(&text, &label)
+    let lock: Lock = parse_lock(ScopeKind::Repo, &text, &label)
         .expect("the fixture's lock is a lock")
         .lock;
     let runner: FakeRunner = FakeRunner::new();

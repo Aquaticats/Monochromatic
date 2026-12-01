@@ -246,7 +246,10 @@ pub fn prune_toolchain(
     // if (!existsSync(scope.lockFile)) throw theMissingLockRefusal(scope.lockFile);
     // ```
     if scope.lock_file.symlink_metadata().is_err() {
-        return Err(super::super::load::the_missing_lock_refusal(&scope.lock_file));
+        return Err(super::super::load::the_missing_lock_refusal(
+            scope.kind,
+            &scope.lock_file,
+        ));
     }
     let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.

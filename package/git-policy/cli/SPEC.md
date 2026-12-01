@@ -1259,6 +1259,11 @@ FIFOs and device nodes cannot be copied into another worktree and mean nothing t
 so the walk leaves each of them out before anything is opened,
 one stderr line names them,
 and the rest of the ignored state is copied.
+The stage writes those five lists into its own container before its journal exists,
+and the command that finishes a copy a kill cut off reads them there and prints the same lines:
+an interrupted copy says what it left out as an uninterrupted one does.
+A stage an earlier release filled holds no such record,
+and the command that finishes it says nothing about what its copy left out.
 The traversal that finds those entries never enters a directory whose name begins `.cli-git-worktree-copy-`,
 because that directory is another command's stage container:
 its payload is another worktree's ignored state,
@@ -4416,6 +4421,11 @@ the folder,
 what it holds,
 the record of the writer when this wrapper keeps one,
 and the command that takes it once nothing writes there.
+That look belongs to a removal that promised a folder that is gone,
+which is the destroy and Git's own walk;
+a removal that went around a volume someone else put inside the worktree reported that folder standing there,
+so the folder is what its own report said and nothing reads it again as one a program outside wrote into
+(`src/native/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
 A line that names no record says that no record this wrapper keeps names the folder,
 so a program outside it wrote there,
 and never guesses which one.
@@ -4832,14 +4842,31 @@ and removes it when the installation completes.
 An installation that ends without finishing rewrites that record's reason with what ended it,
 so every later command prints which entry differs or which step failed,
 not only that files are missing.
-The record also says whether the copy ended or a kill cut it off:
-the line `ended=1` is a copy that ended,
-and `ended=0` or no such line is one nothing has finished,
-which is what every record an earlier release wrote reads as.
-A record whose copy ended stops every later command from staging that source again for it.
+The record also says what a second attempt at its copy may do,
+on a line written before the reason,
+so a write a crash cut short cannot lose it:
+`ended=1` is a copy no later command tries again,
+`ended=0` is one the next command run in that worktree tries again,
+and no such line is a record an earlier release wrote,
+which names the worktree and that nothing of this release finishes that copy.
+A copy no later command tries again is one the ceiling stopped,
+because a second attempt would pay the same bound for the same reason,
+or one whose failure came after its stage was whole,
+because a second attempt would pay for that whole stage again and stop at the same entry.
+A copy whose staging failed is tried again by the next command run in its worktree,
+which is what every release before 0.6.1-alpha.58 did for every failure.
+One line names one worktree,
+however many records one copy left for it.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
 object,
-with the `git worktree remove --force` and same `git worktree add` commands that settle it,
+with the way that loses nothing,
+which is copying the files it did not receive from the source into the worktree by hand,
+and,
+for a worktree no later command tries the copy in,
+that `git worktree remove --force` discards every change not committed there and every file Git does not track there,
+and that the branch it was on stays,
+so a worktree for that branch is added again with the same `git worktree add` line minus `-b` and not the same line,
+which would refuse a branch that exists,
 and removes the record once the worktree is gone or a different object stands at the path the record wrote.
 `git worktree move` renames a worktree's directory and keeps its object,
 so a moved worktree is still the one the record names:
@@ -7616,13 +7643,17 @@ Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.
 A worktree that a copy ended in is named by every command of the repository,
-and no command stages its source again:
-the record says the copy ended,
-which is the one state a second attempt cannot change,
-and the two commands that settle the worktree by hand are printed with it.
-A copy a kill cut off is the other state:
+and what a later command may do with it is what its record says:
+a copy the ceiling stopped,
+or one whose stage was already whole when it failed,
+is not staged again,
+because a second attempt would pay the same price for the same reason;
+a copy whose staging failed is staged again by the first command run in that worktree,
+which is what every earlier release did for every failure.
+A copy a kill cut off is the third state:
 its record says so,
-and the first command run in the worktree it fills finishes it from the source its add recorded.
+and the first command run in the worktree it fills finishes it from the source its add recorded,
+printing the lines that name what the copy left out from the record the staging step wrote inside its stage.
 One command copies into one destination:
 before it stages,
 it creates a marker in the journal root whose name carries its owner,
@@ -7642,27 +7673,41 @@ and each step between them ask the ceiling,
 and the copy a creating command makes for the worktree it just registered holds none,
 because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
-the installation rolls back what it wrote,
-its journal and its stage are removed,
-and the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
-saying that the copy ended rather than being cut off,
-so no later command stages the source again for a copy that would stop at the same bound.
-`git worktree remove --force` with the same `git worktree add` line copies the same state again,
+the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
+saying that nothing tries the copy again,
+which is written before its journal and its stage are removed:
+the record must be durable first,
+because removing a stage costs as long as the tree it holds,
+and a kill or a failed removal inside it would otherwise leave nothing that names the worktree,
+so the next command would call an unfilled worktree recovered.
+A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
+not counted among the recovered ones.
+`git worktree remove --force`,
+which discards every change not committed in that worktree and every file Git does not
+track there,
+followed by a worktree for the same branch added with the same line minus `-b`,
+copies the same state again,
 with no ceiling on the add.
 So no command waits without a bound for state another command left,
 and no checkout's size decides how long one does.
 A copy that cannot be made ends with the record of an unfilled worktree,
-naming the reason the failure gave and saying that the copy ended,
-so every later command prints that reason instead of staging the source again;
-the worktree is named with `git worktree remove --force <path>` and the same `git worktree add` line,
+naming the reason the failure gave and what a second attempt may do,
+so a later command prints that reason and either stages the source again or does not;
+the worktree is named with the way that loses nothing,
+and with `git worktree remove --force <path>` and a worktree for the same branch added with the same line minus `-b`,
 and the record goes when the worktree is removed or replaced.
 That record is written before the claim is settled,
 so a command killed between the two leaves the record and the claim that names it,
 and a record that cannot be written leaves the claim too:
 every later command still names the worktree.
-A record that says its copy ended is what the pass that finishes an owed copy reads before it stages anything:
+A record that says nothing tries its copy again is what the pass that finishes an owed copy reads before it stages
+anything:
 it releases the claim the copy ran under and stages nothing,
 and the person reads the one line the record already makes.
+A record that says the next command tries the copy again is the other answer:
+the claim stays,
+the pass stages the source at that command,
+and a copy that installs forgets the record the failed attempt wrote under the claim's own name.
 A source that is no longer a worktree of this repository ends the copy the same way,
 and so does a source whose directory is gone or is no longer a directory,
 which the registration query cannot even be started in;

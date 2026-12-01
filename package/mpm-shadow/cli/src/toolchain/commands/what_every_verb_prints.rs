@@ -93,7 +93,7 @@ pub fn older_lock_warning_lines(
     let Ok(text) = std::fs::read_to_string(&scope.lock_file) else {
         return Vec::new();
     };
-    let Ok(parsed) = parse_lock(&text, &scope.lock_file.display().to_string()) else {
+    let Ok(parsed) = parse_lock(scope.kind, &text, &scope.lock_file.display().to_string()) else {
         return Vec::new();
     };
     let mut lines: Vec<String> = Vec::new();

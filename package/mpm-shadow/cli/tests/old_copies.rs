@@ -45,6 +45,7 @@ use std::process::{
 };
 use through_a_child_process::write_program;
 
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -121,7 +122,8 @@ impl Fixture {
             ],
         );
         fs::write(fixture.work().join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
-        let parsed = parse_lock(UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
+        let parsed =
+        parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         fs::write(
             fixture.work().join("toolchain.lock.json"),
             render_lock(&parsed.lock),

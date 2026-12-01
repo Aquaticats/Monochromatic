@@ -12,6 +12,7 @@ use mpm_shadow::cli::{
 };
 use mpm_shadow::constants::USAGE_EXIT_CODE;
 use mpm_shadow::toolchain::archive_staging::COMPLETE_MARKER;
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -86,7 +87,7 @@ impl Fixture {
         directory: &Path,
     ) {
         let path = directory.join(LOCK_FILE_NAME);
-        let parsed = parse_lock(&fs::read_to_string(&path).expect("read the lock"), "lock")
+        let parsed = parse_lock(ScopeKind::Repo, &fs::read_to_string(&path).expect("read the lock"), "lock")
             .expect("the fixture lock parses");
         fs::write(&path, render_lock(&parsed.lock)).expect("write the signed lock");
     }

@@ -495,3 +495,19 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
         )
     );
 }
+
+/// The command the line names is one a shell reads as one path,
+/// so a destination a shell would split into two words is quoted
+/// and the person pastes the worktree they were told about.
+#[test]
+fn the_removal_the_notice_names_quotes_a_destination_a_shell_would_split() {
+    let said: String = source_still_being_filled_notice(
+        Path::new("/repo/topic of mine"),
+        Path::new("/repo/source"),
+        UnfinishedCopy::Running,
+    );
+    assert!(
+        said.contains("`git worktree remove '/repo/topic of mine'`"),
+        "the command carries the whole path as one word: {said}"
+    );
+}

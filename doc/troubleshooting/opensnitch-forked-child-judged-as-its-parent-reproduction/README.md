@@ -282,8 +282,8 @@ and on what:
 What was run on GitHub,
 and what was not:
 
-- three runs of this workflow on the `ubuntu-26.04` runner,
-  whose kernel printed `7.0.0-1020-azure`,
+- four runs of this workflow on the `ubuntu-26.04` runner,
+  which has four processors and whose kernel printed `7.0.0-1020-azure`,
   and none is a reproduction.
   [The first][run-1] went red in both jobs on the setup step:
   its check looked for a line of the daemon's log and did not find it,
@@ -299,6 +299,15 @@ and what was not:
   the table held 235 entries,
   and the daemon had logged an exec event for 207 of them.
   The step now starts the programs in batches until the table is full.
+  [The fourth][run-4] filled the table and still showed no fault:
+  its `stock` job started 4250 sleeping programs before the table held its 1024 entries,
+  made the try with the table full,
+  and the child was judged as itself and its connection allowed.
+  So on that runner the release's own kernel program did not show the fault that the rented machines showed.
+  Why is not known.
+  The fault is a race:
+  the daemon has to read the child's image before the kernel has replaced it,
+  and on that try the daemon's log holds no exec event for the child at all.
 - no run on any release other than `v1.8.0`.
 
 This sentence stands where two runs of this workflow that reproduce the fault will be linked:
@@ -308,6 +317,7 @@ and one of the `patched` job passing.
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
 [run-3]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548969395
+[run-4]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46549537232
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure
