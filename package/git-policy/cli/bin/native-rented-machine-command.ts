@@ -89,8 +89,24 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
 
  It is replaced rather than updated in place so a file the round deleted leaves nothing behind, and the compile output
  lives outside it (`{@link RENTED_TARGET_DIR}`), which is what makes a second call compile only what changed.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @returns the tree's own folder
+
+ @example
+ ```ts
+ repositoryDirOf('/home/ubuntu/git-policy-cli-rented'); // '/home/ubuntu/git-policy-cli-rented/repository'
+ ```
  */
-export const RENTED_REPOSITORY_DIR: string = `${RENTED_MACHINE_ROOT}/repository`;
+export function repositoryDirOf({ machineRoot, }: { readonly machineRoot: string; },): string {
+  return `${machineRoot}/repository`;
+}
+
+/**
+ The tree's folder on this round's machine, which every call replaces whole.
+ */
+export const RENTED_REPOSITORY_DIR: string = repositoryDirOf({ machineRoot: RENTED_MACHINE_ROOT, },);
 
 /**
  The folder the crate's compile output is kept in, which every call of a machine's life shares.
@@ -177,6 +193,44 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
 }
 
 /**
+ The lines one call runs to replace the machine's tree with the pushed snapshot.
+
+ The tree is replaced whole rather than updated in place, so a file the round deleted leaves nothing behind. `tar`
+ gives every file the modification time it has in the worktree, which is what the build folder being kept from call to
+ call rests on: a source whose time is still the one the machine built stays fresh.
+
+ @param machineRoot - the folder a rented machine keeps the tree and the build folder in
+
+ @param archivePath - the pushed snapshot inside the machine's shared folder
+
+ @returns the lines, in the order the script runs them
+
+ @example
+ ```ts
+ treeStepsLinesOf({ machineRoot: '/m', archivePath: '/mnt/shared/subject.tar.gz' });
+ ```
+ */
+export function treeStepsLinesOf({
+  machineRoot,
+  archivePath,
+}: {
+  readonly machineRoot: string;
+  readonly archivePath: string;
+},): readonly string[] {
+  /**
+   The tree's folder on the machine this call drives.
+   */
+  const repositoryDir = repositoryDirOf({ machineRoot, },);
+  return [
+    // The path is written out rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule
+    // `RLW`).
+    `rm --recursive --force ${repositoryDir}`,
+    `mkdir --parents ${repositoryDir}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${repositoryDir}`,
+  ];
+}
+
+/**
  The guest script one action runs, which replaces the tree, fetches the lockfile's crates, and runs the words.
 
  The fetch is the one online step: every action's own line carries `--offline`, exactly as its local task does, so the
@@ -224,11 +278,10 @@ export function actionScriptOf({
     'ulimit -n "$(ulimit -Hn)"',
     `export CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,
     `mkdir --parents ${RENTED_TARGET_DIR}`,
-    // The tree is replaced whole, so a file the round deleted is gone from the machine too. The path is written out
-    // rather than held in a variable, as the rule for a deletion asks (`AGENTS.md` rule `RLW`).
-    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
-    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    ...treeStepsLinesOf({
+      machineRoot: RENTED_MACHINE_ROOT,
+      archivePath,
+    },),
     `cd ${RENTED_CRATE_DIR}`,
     'cargo fetch --locked',
     // One reading a second while the action runs. The history is truncated first so a call's figure is its own, and the
