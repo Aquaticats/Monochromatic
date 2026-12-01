@@ -7,7 +7,7 @@ Taken 2026-12-01 in a container of the round's own
 image `localhost/monochromatic/search-shadow-test:latest`),
 with two builds of the `search-shadow` binary of this branch:
 one from `main` before the account check, one after it.
-The script is `what-a-foreign-owned-start-folder-does.sh`, beside this file.
+The script is `what-a-foreign-owned-start-folder-does.sh.txt`, beside this file.
 Each transcript below is copied from the run's capture with two things dropped:
 the line the scope prints when it starts (`Running as unit: ...`), which is the launcher's and not the program's,
 and the trailing spaces the script's own `tr` leaves at the end of a line.
