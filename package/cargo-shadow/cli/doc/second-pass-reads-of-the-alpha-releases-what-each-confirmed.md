@@ -3897,6 +3897,25 @@ The owner declares completion.
 
 ## The alpha.29 read's H-2: a link to a folder below a recorded mount point
 
+**What stands today is not what this section says about the match's cost,
+and the section stays as the round wrote it.**
+The round of `0.1.5-alpha.30` that answered M-4 of the read of `0.1.5-alpha.29` prepares each reading once,
+when it is read (`src/lean_mounts/a_reading_prepared_for_the_match.rs`),
+and a folder is answered by a hash of its bytes rather than by a comparison with every line
+(`Spellings` in `src/lean_mounts/one_folder_in_two_spellings.rs`).
+So the sentence below about one scan of each reading for every folder of both spellings,
+and the two `strace` call counts it gives for one path,
+describe the shape the code had before that round;
+the match's cost today is measured in
+[the-cost-of-the-mount-match-measured-2026-12-01.md](the-cost-of-the-mount-match-measured-2026-12-01.md),
+and the round that made it is recorded in
+[the-round-that-measured-the-mount-match-and-bounded-the-record-2026-12-01.md](the-round-that-measured-the-mount-match-and-bounded-the-record-2026-12-01.md)
+(sections 2 and 3, and the note at its head).
+Everything else here is still what the code does:
+an ancestor is asked about under the path's own spelling and under the one the links along it resolve to,
+the folders the two spellings share are asked about once,
+and a folder a file system is mounted at now is passed over.
+
 The read is the second-pass read of `0.1.5-alpha.29` of 2026-12-01,
 a same-vendor second pass and not an independent review,
 which ran nothing and said so where it reasoned.
