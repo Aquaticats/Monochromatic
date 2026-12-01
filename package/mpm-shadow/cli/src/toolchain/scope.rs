@@ -35,6 +35,10 @@ use std::path::{
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The file name of the plan in both scopes.
 pub const PLAN_FILE_NAME: &str = "toolchain.plan.jsonc";
 
@@ -585,7 +589,7 @@ pub fn find_repo_root(
     return Err(ToolchainError::config(format!(
         "no {PLAN_FILE_NAME} in {} or any parent directory; run mpm-shadow inside the repository, \
          set MONOCHROMATIC_WORKTREE_ROOT, or use --global",
-        start.display()
+        shown_in_a_sentence(start)
     )));
 }
 

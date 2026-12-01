@@ -8359,6 +8359,17 @@ and a copy that ended always leaves its record.
   Measure again after each large batch,
   and hand out fewer only when a round ends this way again within minutes of its own restart,
   which would show it makes no progress.
+  A second count at 10:07:44:
+  six such endings in eighteen minutes with 44 to 46 rounds running,
+  every one started again by the loop,
+  about one part in forty of the running time.
+  One round was cut twice,
+  the second time after seventeen turns and about five minutes after its restart,
+  which is the sign named here.
+  So the next batch goes out a few rounds at a time,
+  after a fresh count of such endings in the fifteen minutes before it;
+  the rounds that run stay,
+  and the rounds that units start at a merge still start.
   No round changes the plugin for it now.
   Its README states the design,
   "One request waits once",

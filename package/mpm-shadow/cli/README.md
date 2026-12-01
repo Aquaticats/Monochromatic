@@ -970,6 +970,16 @@ The scope word follows the verb,
 so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
 and every sentence still names the same repair it named before.
 
+A machine-wide sentence may name a checkout's command when it says "inside a checkout",
+and no machine-wide command does that work:
+the sentence printed for an old copy,
+in `src/toolchain/old_copies/why_the_copy_stays.rs`,
+names `mpm-shadow install` that way,
+because a machine-wide install searches no checkout and keeps the copy,
+and the note a machine-wide install records when it searched no checkout,
+in `src/toolchain/old_copy_places.rs`,
+names the same command for the checkouts it did not read.
+
 Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
 `mpm-shadow install --global --lockfile-only --offline` printed
@@ -2947,6 +2957,13 @@ from one list in the code.
   A run whose command line is not this tool's own keeps the older words,
   `then run the command again`,
   because no command it never ran may be printed for a person to paste.
+  A path in such a sentence is shown with every character nobody can see escaped,
+  so a folder named with a line break or a terminal escape cannot end the line the sentence is on,
+  and a path inside one of these commands is quoted as one word a shell reads back,
+  so a folder named with a space or a quote still reaches the program as one path
+  (`src/a_path_in_a_printed_line.rs`,
+  and `tests/printed_remedy/a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line.rs`
+  reads the words a shell makes of each printed command).
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
@@ -3016,7 +3033,8 @@ from one list in the code.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
   and a name whose run cannot be judged is printed and left,
-  with words that name which run judges it, or that no run does.
+  with words that name which run judges it,
+  or that no run does.
   Such a run reads three facts before it removes anything:
   its own boot,
   its own process namespace,
@@ -4554,9 +4572,16 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
+mise run //package/mpm-shadow/cli:format:rust
 mise run //package/mpm-shadow/cli:lint
 mise run //package/mpm-shadow/cli:lint:types
 mise run //package/mpm-shadow/cli:lint:clippy
 mise run //package/mpm-shadow/cli:test
 mise run //package/mpm-shadow/cli:test:debug
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/mpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.

@@ -51,6 +51,10 @@ use super::super::scope::{
 
 /// Imports the cleanup this command runs.
 use super::the_prune_itself::prune_toolchain;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
 /// runs `prune_toolchain` for the scope the working directory (or `--global`) selects and prints the result.
@@ -111,7 +115,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
             for path in &removed {
                 reached = reached.and_the_line_after(crate::notices::report_line(&format!(
                     "{verb} {}",
-                    path.display()
+                    shown_in_a_sentence(path)
                 )));
             }
             if removed.is_empty() {
@@ -131,7 +135,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
                      of this repository it may delete; a copy whose finish does not show, a directory this run does not \
                      judge, a version that arrived after this run listed the versions, and the newest finished \
                      version of a tool this repository publishes are kept",
-                    scope.toolchain_root.display()
+                    shown_in_a_sentence(&scope.toolchain_root)
                 ));
             }
             // A dry run deletes nothing, so its lines are the whole of what it produced;
@@ -240,7 +244,7 @@ fn run_the_managers(
             {
                 reached = crate::notices::report_line(&format!(
                     "nothing to remove for {}: no manager install it recorded is missing from the lock",
-                    scope.lock_file.display()
+                    shown_in_a_sentence(&scope.lock_file)
                 ));
             }
             // A dry run deletes nothing, so the lines are the whole of what it produced;

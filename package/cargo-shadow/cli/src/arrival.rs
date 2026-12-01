@@ -17,6 +17,33 @@
 //! export function arrivalMessage(input: ArrivalInput): string
 //! ```
 
+/// What:
+/// `use std::env;` imports the process-environment module for one function,
+/// `split_paths`,
+/// which splits a path list at this platform's own separator.
+/// Why:
+/// The list arrives as operating-system text and an entry need not be valid text,
+/// so the list is split by the standard library's reader rather than at a `:` this file spells (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { delimiter } from 'node:path';
+/// ```
+use std::env;
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed form of operating-system text:
+/// a value whose bytes need not be valid UTF-8.
+/// Its siblings are `OsString` (the owned form) and `String` (valid text only).
+/// Why:
+/// The list this message shows is taken in that shape,
+/// never converted to `String` at the boundary,
+/// because the conversion is what hid a list holding bytes that are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::OsStr;
 /// Reads the metadata,
 /// canonical path and link target of each `cargo` found on `PATH`.
 use std::fs;
@@ -40,6 +67,18 @@ use crate::guard::{
     Guard,
     GuardKind,
 };
+/// What:
+/// `use crate::constants::PATH_VARIABLE;` imports the name of the environment variable that holds the list of folders a program is
+/// looked for in.
+/// Why:
+/// The message says that this variable is not set,
+/// and it names the variable from the one place the crate spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PATH_VARIABLE } from 'crate/constants';
+/// ```
+use crate::constants::PATH_VARIABLE;
 /// The suffix of the `.launch` record that marks a real cargo,
 /// and this process's device and inode,
 /// to tell a `PATH` entry that leads back here.
@@ -78,8 +117,8 @@ struct Found {
 }
 
 /// Whether a path variable entry is not empty.
-fn is_not_empty(entry: &&str) -> bool {
-    return !entry.is_empty();
+fn is_not_empty(entry: &std::path::Path) -> bool {
+    return !entry.as_os_str().is_empty();
 }
 
 /// Whether a launch record sits beside a file (the file name plus the record suffix).
@@ -100,17 +139,46 @@ fn first_candidate(files: &[Found]) -> Option<&Found> {
     return None;
 }
 
-/// The `cargo` files of a PATH,
+/// What:
+/// `fn cargo_files(path_variable: impl AsRef<OsStr>, chosen: Option<&Path>) -> Vec<Found>` is the `cargo` files of a `PATH`,
 /// in order,
 /// each classified.
+/// The list may arrive as `&OsStr`,
+/// `&OsString`,
+/// `&str` or `&String`,
+/// which is what the bound promises.
+/// Why:
+/// The message lists what the search saw,
+/// so it has to read the same list the search read,
+/// bytes and all:
+/// an entry that is not valid text is an entry like any other (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoFiles(pathVariable: Buffer, chosen: string | undefined): Found[] {
+/// ```
 fn cargo_files(
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     chosen: Option<&Path>,
 ) -> Vec<Found> {
     let image: Option<(u64, u64)> = running_image_identity();
     let mut found: Vec<Found> = Vec::new();
-    for directory in path_variable.split(':').filter(is_not_empty) {
-        let file: PathBuf = Path::new(directory).join("cargo");
+    // What:
+    // `env::split_paths(path_variable.as_ref())` splits the list at this platform's own separator and answers one owned
+    // `PathBuf` per entry, each entry's bytes untouched.
+    // Why: The message must list the same folders the search walked, in the same order (issue 6802).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of pathVariable.toString('utf8').split(delimiter)) {
+    // ```
+    for directory in env::split_paths(path_variable.as_ref()) {
+        // What: `is_not_empty(&directory)` passes over the empty entries, which the lookup skips on purpose too.
+        // Why: An empty entry is the folder the cargo command stands in, and the search never looks there.
+        if !is_not_empty(&directory) {
+            continue;
+        }
+        let file: PathBuf = directory.join("cargo");
         let Ok(metadata) = fs::metadata(&file) else {
             continue;
         };
@@ -187,8 +255,12 @@ fn launch_record_text(own_executable: &Path) -> String {
 }
 
 /// What:
-/// `pub fn arrival_message(guard: &Guard, own_executable: &Path, path_variable: &str) -> String` is the whole text printed when
-/// this cargo-shadow was started by another one.
+/// `pub fn arrival_message(guard: &Guard, own_executable: &Path, path_variable: Option<&OsStr>) -> String` is the whole text printed
+/// when this cargo-shadow was started by another one.
+/// `Option<&OsStr>` is a value-or-nothing whose value is operating-system text:
+/// `Some(list)` when the variable is set,
+/// whatever bytes it holds,
+/// and `None` when it is not set at all.
 /// Why:
 /// It states in one sentence what happened,
 /// shows the chain with full paths,
@@ -197,15 +269,20 @@ fn launch_record_text(own_executable: &Path) -> String {
 /// and numbered
 /// steps with commands that work as printed,
 /// then how to check the fix.
+/// The list is taken as operating-system text so the files it shows are the files the search saw,
+/// whatever bytes its entries hold,
+/// and a variable that is not set is said to be absent rather than shown as an empty list (issue 6802).
+/// A list whose bytes are not valid text is spelled with a replacement character where this line prints the list itself;
+/// the files listed below it are read from the bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function arrivalMessage(guard: Guard, ownExecutable: string, pathVariable: string): string
+/// export function arrivalMessage(guard: Guard, ownExecutable: string, pathVariable: Buffer | undefined): string
 /// ```
 pub fn arrival_message(
     guard: &Guard,
     own_executable: &Path,
-    path_variable: &str,
+    path_variable: Option<&OsStr>,
 ) -> String {
     let chosen: Option<&Path> = guard.skipped.last().map(PathBuf::as_path);
     let chosen_text: String = match chosen {
@@ -228,8 +305,17 @@ pub fn arrival_message(
             )
         }
     };
-    let files: Vec<Found> = cargo_files(path_variable, chosen);
-    let listing: String = if files.is_empty() {
+    // What:
+    // `path_variable.unwrap_or_default()` takes the list out of `Some` and substitutes an empty `&OsStr` in the absent case;
+    // `cargo_files` then finds no entry at all.
+    // Why: The files below are read from the list's bytes,
+    // and an absent variable is no list rather than one empty entry.
+    let files: Vec<Found> = cargo_files(path_variable.unwrap_or_default(), chosen);
+    let listing: String = if path_variable.is_none() {
+        format!(
+            "    (this program's {PATH_VARIABLE} is not set, so there was no list of folders to search)\n"
+        )
+    } else if files.is_empty() {
         "    (no file named `cargo` was found on that PATH)\n".to_string()
     } else {
         let mut lines: String = String::new();
@@ -271,6 +357,26 @@ pub fn arrival_message(
         ),
         None => String::new(),
     };
+    // What: `seen_list` is the paragraph that shows the list itself: the value as lossy text when the variable is set,
+    // and a
+    // sentence saying it is absent when it is not.
+    // Why: A reader must be able to tell "no list at all" from "a list in which no `cargo` was found",
+    // and the two sentences are
+    // the only place that says which one happened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seenList = pathVariable === undefined ? `This program's PATH is not set, ...` : `The PATH this program saw ...: ${pathVariable.toString('utf8')}`;
+    // ```
+    let seen_list: String = match path_variable {
+        Some(value) => format!(
+            "The PATH this program saw (the list of folders searched for `cargo`, in order):\n \x20 {}\n",
+            value.to_string_lossy()
+        ),
+        None => format!(
+            "This program's {PATH_VARIABLE} is not set, so there was no list of folders to search for `cargo`.\n"
+        ),
+    };
     return format!(
         "cargo-shadow: stopped at once, before doing anything, because cargo-shadow was started by cargo-shadow.\n\
          \n\
@@ -282,8 +388,7 @@ pub fn arrival_message(
          \x20 2. {starter};\n\
          \x20 3. that file is the one that started this cargo-shadow, the program {own}.\n\
          \n\
-         The PATH this program saw (the list of folders searched for `cargo`, in order):\n\
-         \x20 {path_variable}\n\
+         {seen_list}\
          \n\
          The files named `cargo` on that PATH, in the order they are searched:\n\
          {listing}\

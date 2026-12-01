@@ -15,6 +15,22 @@ use crate::git_base::run_git;
 /// from a `format_args!` value.
 use crate::lazy_error_text::OrText;
 /// What:
+/// `use std::ffi::OsStr;` and `use std::ffi::OsString;` import the borrowed and the owned form of operating-system text:
+/// a value whose bytes need not be valid UTF-8
+/// (`String` and `&str` hold valid text only).
+/// Why:
+/// The list of folders the Git is looked for in is taken in that shape,
+/// because a value the environment holds may carry bytes that are not text (issue 6802).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// What:
 /// `use std::path::Path;` imports `Path` from the standard library so this file can name it unqualified.
 /// Why:
 /// `Path` is used by `git_base_lock_reader`.
@@ -60,32 +76,52 @@ use crate::git_refs::NativeEnvironment;
 pub(crate) const SYSTEM_CONFIG_CACHE: &str = ".cache/cargo-shadow/git-system-config";
 
 /// What:
-/// `fn find_program(program: &Path, search: &str, working_directory: &Path) -> Option<PathBuf>` finds the executable that `execvp`
-/// would run for a program name.
+/// What:
+/// `fn find_program(program: &Path, search: impl AsRef<OsStr>, working_directory: &Path) -> Option<PathBuf>` finds the executable that
+/// `execvp` would run for a program name.
+/// `impl AsRef<OsStr>` is a promise about the list's type:
+/// it may arrive as `&OsStr`,
+/// `&OsString`,
+/// `&str` or `&String`,
+/// and every one of them can lend itself as operating-system text.
 /// Why:
 /// The first regular file is not the first executable,
 /// and a relative name or search entry is relative to the directory the Git
 /// runs in,
 /// which is the repository (round 6,
 /// 5a F5).
+/// The list is not `&str` because a value the environment holds may carry bytes that are not valid text,
+/// and `&str` cannot carry them (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findProgram(program: string, search: string, workingDirectory: string): string | undefined
+/// function findProgram(program: string, search: Buffer, workingDirectory: string): string | undefined
 /// ```
 pub(crate) fn find_program(
     program: &Path,
-    search: &str,
+    search: impl AsRef<OsStr>,
     working_directory: &Path,
 ) -> Option<PathBuf> {
     if program.components().count() > 1 {
         let anchored: PathBuf = working_directory.join(program);
         return Some(anchored);
     }
-    for directory in search.split(':') {
-        let candidate: PathBuf = working_directory
-            .join(if directory.is_empty() { "." } else { directory })
-            .join(program);
+    // What:
+    // `std::env::split_paths(search.as_ref())` splits the list at this platform's own separator and answers one owned
+    // `PathBuf` per entry, each entry's bytes untouched.
+    // Why: The separator is the platform's rule,
+    // and a value that is not text splits into the entries a shell would read
+    // (issue 6802).
+    for directory in std::env::split_paths(search.as_ref()) {
+        // What: `directory.as_os_str().is_empty()` asks whether this entry holds no bytes at all;
+        // a `PathBuf` may be built from such an entry, so the test names the entry's own bytes.
+        // Why: `execvp` reads an empty entry as the folder the program runs in, which is `working_directory` here.
+        let entry: &Path = if directory.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            directory.as_path()
+        };
+        let candidate: PathBuf = working_directory.join(entry).join(program);
         if crate::control_group::is_executable_file(&candidate) {
             return Some(candidate);
         }
@@ -141,19 +177,31 @@ pub(crate) fn system_config_of_git(
     root: &Path,
     starts: &Cell<u32>,
 ) -> Result<PathBuf, String> {
-    // Typed binding: `search: String`.
+    // Typed binding: `search: OsString`.
     // The variable set on the command wins; without one, a run that keeps the caller's environment reads the caller's PATH.
-    let mut search: String = String::new();
+    // `OsString` and not `String` because the list's entries need not be valid text (issue 6802).
+    let mut search: OsString = OsString::new();
     let mut set_on_command: bool = false;
     for (name, value) in environment.git.environment.iter() {
-        if name == "PATH" {
-            search = value.clone();
+        if name == crate::constants::PATH_VARIABLE {
+            // What: `OsString::from(value.clone())` copies the text the command line set into the owned
+            // operating-system text type the search takes; that value was already text, so nothing is lost here.
+            // Why:
+            // The two sources of a list - the command line and the environment - must reach `find_program` in one shape.
+            search = OsString::from(value.clone());
             set_on_command = true;
             break;
         }
     }
     if !set_on_command && !environment.git.clean_environment {
-        search = std::env::var("PATH").unwrap_or_default();
+        // What: `crate::real_binary::path_variable()` is this crate's one read of the list,
+        // and `.unwrap_or_default()` substitutes an empty list when the variable is not set at all.
+        // Why: `std::env::var` refuses a value that is not valid text,
+        // which would read a list holding one such entry as no list
+        // (issue 6802). An absent variable is an empty list here, which `find_program` reads as one empty entry:
+        // the folder the Git
+        // runs in.
+        search = crate::real_binary::path_variable().unwrap_or_default();
     }
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
     // Borrow `&environment.git.program`: lends the value without copying or giving it away.
