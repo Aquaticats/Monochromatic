@@ -228,18 +228,39 @@ egrep: warning: egrep is obsolescent; using grep -E
 monochromatic-search-shadow 0.2.3-alpha.2: stopped at once, before doing anything, because it was started by monochromatic-search-shadow 0.2.3-alpha.2 (process 3815256) as the real `grep`; a shadow never starts a shadow. Put the real `grep` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status 2 means this stop.
 ```
 
-Two things are measured there.
-The chain made two shadow starts,
+What this run measures, and what it does not:
+the chain made two shadow starts,
 one under `egrep` and one under `grep` that the
 system's own script handed it,
-so the longest honest chain this family makes is two.
+and that is all the line above shows.
+It shows no marker the real tool was handed,
+because the real tool never started:
+the second shadow was stopped before it started anything.
+The release that ran (`monochromatic-search-shadow 0.2.3-alpha.2`)
+writes no start count into the marker at all
+(its `shadow_identity/arrival_marker.rs` holds no such field;
+`0.2.3-alpha.3` is the release that adds it, per
+`git show monochromatic-search-shadow-v0.2.3-alpha.2:package/search-shadow/cli/src/shadow_identity/arrival_marker.rs`),
+so a marker naming a count could not have come out of this run either.
+So the count of two is read from the refusal line and from the two shadow
+processes it names,
+and it is not a marker reading;
+the sentence beside `MAX_ARRIVAL_HOPS` in the four shadow crates said the
+marker the real tool was started with carried the second start's count and the
+tool it was looked up as,
+which this run cannot have produced,
+and that sentence was mended under L-8 of the second pass of `0.2.7-alpha.31`
+by writing the two facts above in its place.
 And what stopped it was the same-name rule,
 not the count:
 the second start was
 looked up as `grep` and arrived under the name `grep`.
 A count is what a chain that changes its name at every hand-over needs,
 and no honest script of this family does that.
-Eight is four times the two starts an honest chain makes.
+Eight is four times the two starts an honest chain makes,
+which leaves room for two more hand-overs of the same shape before a stop that
+would have been a loop;
+the four is the delegated pick, not a second measurement.
 
 ## The bounds, each with the figure beside it
 
@@ -296,9 +317,12 @@ and 0.33 at the measured rate.
 `MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`,
 and the same figure in
 the other three shadow crates' copies of that file.
-Eight is four times the two starts the honest chain above made,
+Eight is four times the two starts the chain above made,
 which leaves room for two more hand-overs of the same shape before a stop that
 would have been a loop.
+The four is the delegated pick:
+nothing measured stands behind it,
+and what it rests on is the owner's rule that nothing waits or recurses without end.
 It is not a measurement of a longer chain nobody has written:
 no record of one was found in `package/search-shadow`,
 this package's `doc/` or its

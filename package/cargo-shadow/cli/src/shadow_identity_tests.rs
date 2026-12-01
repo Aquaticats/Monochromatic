@@ -789,6 +789,123 @@ fn the_measured_chain_is_one_that_runs_and_stops_on_its_own_name() {
     );
 }
 
+/// What:
+/// The token a marker line uses for the second start of a chain,
+/// which is the one the recorded run of the chain could not have printed.
+/// Why:
+/// The control below looks for it in a comment and in the record,
+/// and a token written once cannot drift from the two places it is looked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MARKER_FIELD = 'hop=';
+/// ```
+const MARKER_FIELD: &str = "hop=2";
+
+/// What:
+/// The sentence beside the two bounds cites only what the recorded run printed:
+/// the run made two shadow starts,
+/// and the marker naming a start count appears neither in the bound's own documentation nor in the
+/// record's evidence block.
+/// Why:
+/// L-8 of the second pass of `0.2.7-alpha.31`:
+/// the sentence said the marker the real tool was started with named `hop=2 tool=grep`,
+/// and the run it named could not have produced that marker,
+/// because the installed release it ran (`0.2.3-alpha.2`) writes no start count at all,
+/// and because the real tool was never started in that chain.
+/// A comment that quotes a captured field is a claim about a run,
+/// so this control reads the comment and the record beside it and holds one to the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
+/// const bounds = rule.slice(0, rule.indexOf('pub const THE_LONGEST_HONEST_CHAIN_MEASURED'));
+/// expect(bounds).not.toContain(MARKER_FIELD);
+/// expect(readFileSync(RECORD, 'utf8')).not.toContain(MARKER_FIELD);
+/// ```
+#[test]
+fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed() {
+    // What:
+    // the file this control lives beside and the record it names,
+    // compiled into this test binary so the control reads the shipped files themselves.
+    // Why:
+    // A sentence copied into a control proves nothing about the files a reader opens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrivalRule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
+    // const record = readFileSync('doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md', 'utf8');
+    // ```
+    let arrival_rule: &str = include_str!("shadow_identity/arrival_marker.rs");
+    let record: &str = include_str!(
+        "../../../mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md"
+    );
+    // What:
+    // the part of that file that documents the two bounds:
+    // from the first line of the doc block above the first bound to the declaration of the second.
+    // Why:
+    // The module doc above them and the code below them both write the marker's fields on purpose,
+    // and the claim under test is the one the bounds' own sentences make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boundAt = arrivalRule.indexOf('pub const MAX_ARRIVAL_HOPS');
+    // const blockStart = arrivalRule.lastIndexOf('\n/// What:', boundAt) + 1;
+    // const declaredAt = arrivalRule.indexOf('pub const THE_LONGEST_HONEST_CHAIN_MEASURED');
+    // const boundsDocumentation = arrivalRule.slice(blockStart, declaredAt);
+    // ```
+    let bound_at: usize = arrival_rule
+        .find("pub const MAX_ARRIVAL_HOPS")
+        .expect("this file declares the first bound");
+    let block_start: usize = arrival_rule[..bound_at]
+        .rfind("\n/// What:")
+        .map(|found| found + 1)
+        .expect("the first bound has a doc block of its own");
+    let declared_at: usize = arrival_rule
+        .find("pub const THE_LONGEST_HONEST_CHAIN_MEASURED")
+        .expect("this file declares the second bound");
+    let bounds_documentation: &str = &arrival_rule[block_start..declared_at];
+    // What:
+    // whether the bounds' own documentation quotes a marker field,
+    // and whether the record holds a line of one to quote.
+    // Why:
+    // The run the record holds printed a refusal and no marker,
+    // so a comment quoting one is quoting a run nobody took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(boundsDocumentation.includes(MARKER_FIELD)).toBe(false);
+    // expect(record.includes(MARKER_FIELD)).toBe(false);
+    // ```
+    assert!(
+        !bounds_documentation.contains(MARKER_FIELD),
+        "the bounds cite the two starts the recorded run made, and no marker naming a count"
+    );
+    assert!(
+        !record.contains(MARKER_FIELD),
+        "the record holds the run's own printed lines, and none of them names a marker field"
+    );
+    // What:
+    // whether the record still says the two facts the bound's sentence rests on.
+    // Why:
+    // The count of two and the real tool never starting are what replaced the marker claim,
+    // so a record edited without the sentence beside it would leave the figure resting on nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(record).toContain('the real tool never started');
+    // expect(record).toContain('two shadow starts');
+    // ```
+    assert!(
+        record.contains("the real tool never started"),
+        "the record says the real tool was never started in the chain it holds"
+    );
+    assert!(
+        record.contains("two shadow starts"),
+        "the record says how many shadow starts the chain made"
+    );
+}
+
 #[test]
 fn a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool() {
     // A later release writes the two fields this release knows and then one more at the end, as this release appended
