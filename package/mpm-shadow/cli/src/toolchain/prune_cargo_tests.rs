@@ -1390,3 +1390,8 @@ fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothi
         "nothing was deleted"
     );
 }
+
+/// The unit tests of the sentence about who removes a copy a `prune --toolchain` moved aside,
+/// held against each answer the judge of a hidden name's owner can give.
+#[path = "prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs"]
+mod the_words_about_a_copy_moved_aside_tests;

@@ -34,7 +34,7 @@ use std::path::PathBuf;
 use crate::test_scratch::source_tree_files::source_tree_files;
 
 /// The production sources of the bounded run that write trace events.
-const SOURCES: [(&str, &str); 13] = [
+const SOURCES: [(&str, &str); 14] = [
     ("bounded_run.rs", include_str!("bounded_run.rs")),
     (
         "bounded_run_containment.rs",
@@ -75,6 +75,7 @@ const SOURCES: [(&str, &str); 13] = [
         "journal_transaction.rs",
         include_str!("journal_transaction.rs"),
     ),
+    ("bounded_run_fallback.rs", include_str!("bounded_run_fallback.rs")),
 ];
 
 /// How many code lines before a computed trace text may carry the `#[cfg(test)]` that keeps it out of a production build:

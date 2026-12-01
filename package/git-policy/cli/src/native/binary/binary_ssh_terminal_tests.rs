@@ -269,15 +269,56 @@ fn run_at(
     };
 }
 
-/// The first executable file with a program's name in the two places a distribution puts the SSH programs or in this test
-///  process's own `PATH`,
+/// The directory of a build of the SSH programs these controls start,
+///  when the run has one.
+///  A rented machine's preparation builds OpenSSH under a prefix of its own,
+///  because the distribution's `sshd` there is older than a keyword four of these controls write,
+///  and a workstation carries a release of its own that reads it.
+///  The path is the release's own `make install` root,
+///  which holds `bin` and `sbin`.
+const SSH_DIRECTORY_VARIABLE: &str = "CLI_GIT_OPENSSH_DIRECTORY";
+
+/// The first executable file with a program's name in the run's own build of OpenSSH,
+///  when the run names one,
+///  then in the two places a distribution puts the SSH programs or in this test process's own `PATH`,
 ///  because the fixture's `PATH` carries neither.
 fn program(name: &str) -> Option<PathBuf> {
-    let mut directories: Vec<PathBuf> = vec![
-        PathBuf::from("/usr/bin"),
-        PathBuf::from("/usr/sbin"),
-        PathBuf::from("/bin"),
-    ];
+    // What:     an empty growable list of directories to look in, which type holds `PathBuf` values: owned paths, as
+    //           against the borrowed `&Path` a function takes.
+    // Why:      the run's own build of the SSH programs has to be looked in before the distribution's, and both lists
+    //           are built before the first look.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directories: string[] = [];
+    // ```
+    let mut directories: Vec<PathBuf> = Vec::new();
+    // What:     `std::env::var_os` asks the operating system for one environment variable and answers `Option<OsString>`:
+    //           `Some` holds the value when the run set it and `None` says it set nothing.
+    // Why:      a rented machine's run names the OpenSSH its preparation built here, and a run that names none asks the
+    //           distribution's programs below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const built = process.env.CLI_GIT_OPENSSH_DIRECTORY;
+    // ```
+    if let Some(prefix) = std::env::var_os(SSH_DIRECTORY_VARIABLE) {
+        // What:     `PathBuf::from(prefix)` turns the variable's bytes into an owned path, and `.join` puts one name
+        //           under it; `bin` holds `ssh`, `ssh-keygen` and `scp`, and `sbin` holds `sshd`.
+        // Why:      the release's own `make install` lays those two folders out, and its `libexec` helpers are found
+        //           by the paths compiled into those programs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const built = path.join(prefix); directories.push(path.join(built, 'bin'), path.join(built, 'sbin'));
+        // ```
+        let built: PathBuf = PathBuf::from(prefix);
+        directories.push(built.join("bin"));
+        directories.push(built.join("sbin"));
+    }
+    directories.push(PathBuf::from("/usr/bin"));
+    directories.push(PathBuf::from("/usr/sbin"));
+    directories.push(PathBuf::from("/bin"));
     if let Some(path) = std::env::var_os("PATH") {
         directories.extend(std::env::split_paths(&path));
     }
