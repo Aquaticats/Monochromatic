@@ -159,6 +159,8 @@ pub(crate) struct NamedCopies {
 /// of the hidden names an install left,
 /// and of the version directories every other route makes all judge by the same read of the same files,
 /// so one call answers all four and they cannot come to read different locks.
+/// The directory names a row of a route this build does not know names come with them:
+/// such a row cannot be read as naming no copy, because this build cannot know where that route installs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,6 +169,7 @@ pub(crate) struct NamedCopies {
 ///   repositoryArchives: Map<string, NamedArchive>;
 ///   everyArchive: Map<string, NamedArchive>;
 ///   copies: Map<string, NamedCopies>;
+///   unknownRouteDirectories: Set<string>;
 /// };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -181,6 +184,8 @@ pub(crate) struct NamedByTheLocks {
     /// The copies some known lock names,
     /// by the directory name the tool id becomes under the toolchain root.
     pub(crate) copies: BTreeMap<String, NamedCopies>,
+    /// The directory names a lock row of a route this build does not know names.
+    pub(crate) unknown_route_directories: BTreeSet<String>,
 }
 
 /// What:
@@ -213,25 +218,45 @@ const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 4] = [
 /// What:
 /// The copies one lock's text names,
 /// by the directory name the tool id becomes,
-/// for the routes that make a version directory of their own.
+/// for the routes that make a version directory of their own,
+/// and the directory names its rows of a route this build does not know name.
 /// Why:
 /// The cleanup of those directories has to keep every version a known lock names,
 /// and a row it could not read as naming a version would let the cleanup delete that version;
 /// so a row on one of those routes without a `version` text refuses the read instead.
 /// The row's declared programs come with it,
 /// because what makes a Go or Android copy finished is the programs it holds.
-/// A `route` this build does not know names no directory of its own,
-/// so it is skipped rather than read as one the cleanup judges.
+/// A `route` this build does not know is not read as naming no directory of its own:
+/// a newer release may add one that installs a copy per version at the same place,
+/// and reading its row as naming nothing would remove the versions it installs
+/// (L-4 of the second-pass read of `0.2.7-alpha.30`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function namedCopies(lockText: string, origin: string): Map<string, NamedCopies>  // throws
+/// type TheCopiesOneLockNames = { copies: Map<string, NamedCopies>; unknownRouteDirectories: Set<string> };
+/// function namedCopies(lockText: string, origin: string): TheCopiesOneLockNames  // throws
 /// ```
+struct TheCopiesOneLockNames {
+    /// The copies this lock's rows name, by directory name.
+    copies: BTreeMap<String, NamedCopies>,
+    /// The directory names its rows of a route this build does not know name.
+    unknown_route_directories: BTreeSet<String>,
+}
+
+/// What:
+/// The copies one lock's text names,
+/// by the directory name the tool id becomes,
+/// for the routes that make a version directory of their own,
+/// together with the directory names its rows of a route this build does not know name.
+/// Why:
+/// One read answers both questions of the same rows,
+/// so a row cannot be read as naming a copy here and as naming nothing there.
 fn named_copies(
     lock_text: &str,
     origin: &str,
-) -> Result<BTreeMap<String, NamedCopies>, ToolchainError> {
+) -> Result<TheCopiesOneLockNames, ToolchainError> {
     let mut named: BTreeMap<String, NamedCopies> = BTreeMap::new();
+    let mut unknown_route_directories: BTreeSet<String> = BTreeSet::new();
     // What: the lock's text as JSON, or no rows at all: `named_versions` above refuses a lock that is not JSON
     //  before this read is reached, with the words a person acts on.
     // Why: one lock read twice must refuse or answer once, and the first read is the one that says why.
@@ -241,25 +266,35 @@ fn named_copies(
     // const lock = tryParse(lockText) ?? { tools: {} };
     // ```
     let Ok(lock) = serde_json::from_str::<Value>(lock_text) else {
-        return Ok(named);
+        return Ok(TheCopiesOneLockNames {
+            copies: named,
+            unknown_route_directories,
+        });
     };
     let Some(tools) = lock.get("tools").and_then(Value::as_object) else {
-        return Ok(named);
+        return Ok(TheCopiesOneLockNames {
+            copies: named,
+            unknown_route_directories,
+        });
     };
     for (id, entry) in tools {
-        // What: the route the row names, or `None` for a spelling this build does not know.
-        // Why: a route nothing here judges installs no version directory at this place, so the row names no copy.
+        // What: the route the row spells, and the route this build reads of it.
+        // Why: a spelling nothing here knows may be a route that installs a copy per version at this place, so the
+        //  directory it names is kept by the cleanup rather than judged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const route = Route.parse(entry.route);
-        // if (!route || !JUDGED.includes(route)) continue;
+        // const spelled = entry.route;
+        // const route = spelled === undefined ? undefined : Route.parse(spelled);
+        // if (spelled !== undefined && route === undefined) { unknownRouteDirectories.add(installDirName(id)); continue; }
+        // if (route === undefined || !JUDGED.includes(route)) continue;
         // ```
-        let declared_route: Option<Route> = entry
-            .get("route")
-            .and_then(Value::as_str)
-            .and_then(Route::parse);
+        let spelled_route: Option<&str> = entry.get("route").and_then(Value::as_str);
+        let declared_route: Option<Route> = spelled_route.and_then(Route::parse);
         let Some(route) = declared_route else {
+            if spelled_route.is_some() {
+                unknown_route_directories.insert(install_dir_name(id));
+            }
             continue;
         };
         if !ROUTES_THAT_MAKE_A_VERSION_DIRECTORY.contains(&route) {
@@ -286,7 +321,10 @@ fn named_copies(
         slot.versions.insert(version.to_string());
         slot.bins.extend(bins);
     }
-    return Ok(named);
+    return Ok(TheCopiesOneLockNames {
+        copies: named,
+        unknown_route_directories,
+    });
 }
 
 /// What:
@@ -308,6 +346,7 @@ pub(crate) fn named_by_all(
     let mut archives: BTreeMap<String, NamedArchive> = BTreeMap::new();
     let mut every_archive: BTreeMap<String, NamedArchive> = BTreeMap::new();
     let mut copies: BTreeMap<String, NamedCopies> = BTreeMap::new();
+    let mut unknown_route_directories: BTreeSet<String> = BTreeSet::new();
     let mut locks_to_read: Vec<(&PathBuf, bool)> =
         discovered.iter().map(|file| return (file, false)).collect();
     locks_to_read.extend(explicit.iter().map(|file| return (file, true)));
@@ -422,7 +461,18 @@ pub(crate) fn named_by_all(
             slot.versions.extend(archive.versions);
             slot.first_bin = archive.first_bin;
         }
-        for (directory_name, found) in named_copies(&text, &file.display().to_string())? {
+        // What: the copies this lock's text names, and the directory names its rows of a route this build does not
+        //  know name.
+        // Why: a row of an unknown route is no row this cleanup may judge, so the folder it names is kept.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = namedCopies(text, file);
+        // for (const [directoryName, found] of read.copies) { ... }
+        // unknownRouteDirectories.add(...read.unknownRouteDirectories);
+        // ```
+        let read: TheCopiesOneLockNames = named_copies(&text, &file.display().to_string())?;
+        for (directory_name, found) in read.copies {
             let slot: &mut NamedCopies = copies.entry(directory_name).or_default();
             // What: every id this lock spells the directory name through, kept as written.
             // Why: two ids that are not the same text can become one directory name, and a directory reached that way
@@ -440,11 +490,13 @@ pub(crate) fn named_by_all(
                 }
             }
         }
+        unknown_route_directories.extend(read.unknown_route_directories);
     }
     return Ok(NamedByTheLocks {
         crates: named,
         repository_archives: archives,
         every_archive,
         copies,
+        unknown_route_directories,
     });
 }

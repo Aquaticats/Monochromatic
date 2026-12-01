@@ -115,9 +115,22 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
                 )));
             }
             if removed.is_empty() {
+                // What: what an empty result says, for a run that deleted nothing and could still have left a copy
+                //  it may not judge.
+                // Why: the line said every tool version there is named by a known lock, which is false for a copy whose
+                //  install has not finished, for a directory whose name two tool ids share, for a name this build would
+                //  spell differently, and for a directory a row of a route this build does not know names
+                //  (L-1 and L-4 of the second-pass read of `0.2.7-alpha.30`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // reached = reportLine(`nothing to delete under ${root}: ...`);
+                // ```
                 reached = crate::notices::report_line(&format!(
-                    "nothing to delete under {}: every cargo version and every tool version there is named by a known \
-                     lock, and no release archive of this repository is older than its newest finished version",
+                    "nothing to delete under {}: this run found no cargo version, no tool version and no release archive \
+                     of this repository it may delete; a copy whose finish does not show, a directory this run does not \
+                     judge, a version an install finished after this run listed the versions, and the newest finished \
+                     version of a tool this repository publishes are kept",
                     scope.toolchain_root.display()
                 ));
             }

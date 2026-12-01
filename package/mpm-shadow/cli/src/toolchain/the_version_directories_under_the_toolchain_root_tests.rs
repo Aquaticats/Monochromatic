@@ -7,6 +7,8 @@
 //! because a printed line about a directory that is still there is the whole defect of issue 6695.
 
 use std::fs;
+/// Imports the permission trait the unlistable-root control sets a mode through.
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -304,11 +306,15 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     assert!(!directory.exists(), "the version no lock names went");
 }
 
-/// Issue 6695's third route:
-/// an `android-sdk` row leaves its version directory behind,
-/// and the prune walks neither it nor `<toolchain root>/cargo`'s siblings.
+/// Issue 6695's third route,
+/// as far as a copy of it can be judged without a lock:
+/// an `android-sdk` copy unpacks `cmdline-tools/<version>` before `android sdk install` runs the packages,
+/// so the programs the plan declares are the only proof that the step ended,
+/// and a tool no known lock names declares no program at all.
+/// Such a copy stays,
+/// because the moment right after the unpacking looks exactly like this one.
 #[test]
-fn an_android_sdk_version_no_known_lock_names_is_printed_and_removed() {
+fn an_android_copy_no_known_lock_names_is_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_android_copy(
@@ -321,17 +327,66 @@ fn an_android_sdk_version_no_known_lock_names_is_printed_and_removed() {
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
-    assert_eq!(
-        the_lines_a_person_would_see(&planned),
-        vec![format!("would delete {}", directory.display())],
-        "a dry run names the version directory of an Android SDK no lock names"
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        directory.is_dir(),
+        "an Android copy no lock names is one whose package step may still be running"
     );
-    assert!(directory.is_dir(), "a dry run deletes nothing");
+}
+
+/// The same route with a lock that names the tool:
+/// the declared program is the proof the package step ended,
+/// so a version of that tool no lock names still goes.
+#[test]
+fn an_android_version_no_known_lock_names_goes_once_a_lock_declares_the_programs() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let going: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed, vec![directory.clone()], "{removed:?}");
-    assert!(!directory.exists(), "the version no lock names went");
+    assert_eq!(removed, vec![going.clone()], "{removed:?}");
+    assert!(!going.exists(), "the version no lock names went");
+}
+
+/// A copy an earlier release unpacked in place carries no completion marker,
+/// and a tree of files beside its `bin` directory is what that copy looks like,
+/// possibly with an installer still writing it.
+/// A Go install leaves nothing but its `bin` directory, so this one is not judged as one.
+#[test]
+fn an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: a copy with the program an archive puts under `bin` and the `lib` directory one also unpacks,
+    //  and no completion marker, which is the shape an earlier release left.
+    // Why: the marker is this release's, so such a copy must not be read as a finished Go install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unpackedInPlace = versionDirectory(root, 'uv', '0.10.0');
+    // writeExecutable(join(unpackedInPlace, 'bin', 'uv'));
+    // mkdirSync(join(unpackedInPlace, 'lib'), { recursive: true });
+    // ```
+    let unpacked_in_place: PathBuf = version_directory(&root, "uv", "0.10.0");
+    write_executable(&unpacked_in_place.join("bin").join("uv"));
+    fs::create_dir_all(unpacked_in_place.join("lib")).expect("make the copy's lib directory");
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        unpacked_in_place.is_dir(),
+        "a copy beside its `bin` directory is not the shape a Go install leaves"
+    );
 }
 
 /// What must stay,
@@ -611,4 +666,132 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
     assert_eq!(removed, vec![directory.clone()], "{removed:?}");
     assert!(!directory.exists(), "the version went");
     assert!(root.join("goserve").is_dir(), "the tool's directory stays");
+}
+
+/// One id that `install_dir_name` rewrites into the directory name it stands at is that tool's alone,
+/// so the copy in the directory is judged:
+/// the guard is for a name two different ids share, not for a name one id reaches by being spelled differently.
+/// This repository's own lock holds such a row today (`conda:bubblewrap` on the `archive` route becomes
+/// `conda-bubblewrap`), and keeping every older version of it for ever is the defect.
+#[test]
+fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let superseded: PathBuf = write_an_archive_copy(&root, "conda-bubblewrap", "0.11.0", &["bwrap"]);
+    write_the_scopes_lock(&rig, &a_lock_naming(&[("conda:bubblewrap", "archive", "0.12.0", &["bwrap"])]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
+    assert!(!superseded.exists(), "the version no lock names went");
+}
+
+/// A lock row whose route this build does not know names a copy this build cannot place,
+/// and a newer release may add a route that installs one per version at the same place,
+/// so the directory it names is kept rather than judged.
+#[test]
+fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("newroute-tool", "a-route-of-a-later-release", "2.0.0", &["newroute-tool"])]),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "{planned:?}");
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        copy.is_dir(),
+        "a row of a route this build does not know names a copy this build cannot place"
+    );
+}
+
+/// A toolchain root that can be searched but not listed fails the prune before anything is deleted,
+/// and the failure says so and names the pass that needed the listing.
+/// The cargo walk needs search permission alone, so this is the state where the listing fails after
+/// the run already knows what is installed.
+#[test]
+fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_it() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let copy: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: the root with write and search permission for its owner and no read permission at all.
+    // Why: that is a folder whose contents cannot be listed while everything below it can still be reached,
+    //  which is the one state where the cargo scan and the toolchain listing differ.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(root, 0o300);
+    // ```
+    fs::set_permissions(&root, fs::Permissions::from_mode(0o300)).expect("take the root's read permission");
+    let failure: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect_err("the root cannot be listed");
+    // What: the root's own permissions back, so the disposable directory is removed with everything in it.
+    // Why: a folder this account cannot read is a folder the temporary directory's cleanup cannot empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(root, 0o700);
+    // ```
+    fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).expect("give the root back");
+
+    assert!(
+        failure.message.contains("nothing was deleted"),
+        "a deletion command says nothing was deleted: {failure}"
+    );
+    assert!(
+        failure.message.contains("the version directories the other routes install into"),
+        "the failure names the pass that needed the listing: {failure}"
+    );
+    assert!(
+        failure.message.contains(root.to_str().expect("utf-8")),
+        "the failure names the folder it could not list: {failure}"
+    );
+    assert!(copy.is_dir(), "nothing was deleted");
+}
+
+/// The tool directories and their versions are listed before any lock is read,
+/// so a copy that arrives while the locks are read is not one this run can delete.
+/// The effect below runs at the request `known_locks` makes first,
+/// so the copy lands after the listing this run took and before the deletion it plans.
+#[test]
+fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    // What: whether the copy has already been planted, so the dry run and the real run below plant one copy.
+    // Why: the effect runs on every worktree listing, and a second copy would pose no new state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let planted = false;
+    // ```
+    let planted: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let arriving_root: PathBuf = root.clone();
+    rig.runner.on(
+        "git -C",
+        Box::new(move |_request| {
+            if planted.replace(true) {
+                return;
+            }
+            let directory: PathBuf = version_directory(&arriving_root, "uv", "0.14.0");
+            write_executable(&directory.join("bin").join("uv"));
+            write_complete_marker(&directory, "uv", "0.14.0", SAMPLE_SHA256)
+                .expect("mark the arriving copy");
+        }),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(planned.is_empty(), "a copy that arrived after the listing: {planned:?}");
+    let arriving: PathBuf = version_directory(&root, "uv", "0.14.0");
+    assert!(arriving.is_dir(), "a dry run deletes nothing");
 }

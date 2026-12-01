@@ -2686,10 +2686,19 @@ from one list in the code.
   A copy is judged only once its own finish shows,
   because a copy whose install is still running belongs to that install:
   an `archive` or `cargo-git` copy carries the completion marker the install writes last and the program it declares,
-  a Go copy's `bin` directory holds the executables `go install` wrote,
+  a Go copy is a `bin` directory alone,
+  holding the executables `go install` wrote,
   and an Android copy holds `cmdline-tools/<version>` and the programs the plan declares.
+  Each of those shapes is the whole of what its route writes:
+  the `archive` and `cargo-git` routes build the copy under a hidden name and rename a marked copy into the version's
+  name,
+  so a copy with no marker is no copy of theirs and is read as a Go copy only when its `bin` directory is the whole of
+  it,
+  and the Android route unpacks `cmdline-tools/<version>` before it runs the package step,
+  so a copy of that route whose tool no known lock names declares no program to look for and is kept.
   A directory whose name two different tool ids share,
-  and one this build would spell differently,
+  one this build would spell differently,
+  and one a row of a route this build does not know names,
   is not judged.
   The tool's own directory stays after its last version goes,
   so the hidden names an install left inside it are still judged by the bullet above.
@@ -2728,9 +2737,17 @@ from one list in the code.
   so the plan can delete a version the newer lock names.
   That takes a second command writing the lock inside that window,
   and the next `install` puts the version back.
-  A version that arrives after the installed versions are listed,
-  which is any concurrent install,
-  is never in the plan at all.
+  Every version directory the run judges is listed before the first lock is read,
+  the `cargo` ones and the ones the other routes install into alike,
+  so a version that arrives after that listing, which is any concurrent install, is never in the plan at all.
+  A `cargo` version directory is judged by cargo's own record inside it,
+  and a copy of another route by the shapes above.
+  When a run deletes nothing it says so and names what it may have left behind:
+  it prints that it found no version it may delete,
+  and that a copy whose finish does not show,
+  a directory it does not judge,
+  a version an install finished after the listing,
+  and the newest finished version of a tool this repository publishes are all kept.
 - A concurrent install's `current` link is read just before the prune would remove it,
   and a link naming a version that still exists and is not one of this run's deletions is left alone.
   The instant between that read and the unlink is the remaining window:
