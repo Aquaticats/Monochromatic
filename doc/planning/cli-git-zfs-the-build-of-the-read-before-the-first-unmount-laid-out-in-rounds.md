@@ -80,6 +80,26 @@ git diff --stat 44ceb5511f HEAD -- \
 # no output
 ```
 
+A merge after that commit changed one of those files,
+`the_never_end_set_tests.rs`,
+for the controls of a round that pins what an empty own-group path spares:
+`b04c3fba2c`,
+which is `main` at 2026-12-01T07:24:36-05:00:
+
+```sh
+# in the worktree, at that merge
+git diff --stat e348b80d20 HEAD -- \
+  package/git-policy/cli/src/native/worktree_clone_forced_removal \
+  package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan
+.../the_never_end_set_tests.rs | 250 +++++++++++++++++++++-
+ 1 file changed, 246 insertions(+), 4 deletions(-)
+```
+
+This page was read before that merge,
+no statement in it rests on that file,
+and no round here writes it,
+so the plan stands as read and its waves are unchanged.
+
 Each piece below is one bullet of the design page's "What an answer unlocks",
 quoted where it is short,
 with what is on `main` and what is left.
