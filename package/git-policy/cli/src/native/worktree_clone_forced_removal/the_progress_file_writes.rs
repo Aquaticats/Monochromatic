@@ -20,8 +20,12 @@
 //! ```ts
 //! const writing = file.begin();                  // first stage + a moving counter
 //! writing.stage(Stage.Signals);                  // one word per stage
-//! writing.finish();                              // the last word, and the thread stops
+//! writing.finish();                              // the heartbeat joined, then the last word
 //! ```
+//! The last word is published after the heartbeat is joined,
+//! so no write it had already begun can land after that word,
+//! and the counter the word carries is taken after the join,
+//! so the count a reader sees never goes back (issue 6850).
 
 use super::removal_progress_file::{
     FIRST_STAGE,
@@ -423,10 +427,25 @@ impl ProgressWriting {
     }
 
     /// What:
-    ///  Publish the last stage and stop the heartbeat.
+    ///  Publish the last stage,
+    ///  with the heartbeat stopped and joined before it.
     /// Why:
-    ///  A counter that kept moving after the act ended would tell the wrapper a
-    ///  handler that is gone still lives.
+    ///  A counter that kept moving after the act ended,
+    ///  would tell the wrapper a handler that is gone still lives,
+    ///  and a publish the heartbeat had already begun,
+    ///  would otherwise land after this one,
+    ///  so the file would say an earlier stage for a removal that finished
+    ///  (issue 6850).
+    ///  Joining the thread first is what makes the last word the last write,
+    ///  and the counter is then taken after the join,
+    ///  so it sits above every counter the heartbeat published,
+    ///  and the count a reader sees never goes back either.
+    /// Gotcha:
+    ///  This waits for the one publish the heartbeat may have under way,
+    ///  which costs one staged write of a 512-byte file,
+    ///  with its syncs and its rename,
+    ///  at the act's end alone,
+    ///  and nothing at any other moment.
     ///
     /// # Errors
     /// The last write answered an error,
@@ -440,14 +459,35 @@ impl ProgressWriting {
             heartbeat,
             stage_word,
         } = self;
-        let next: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
-        stage_word.store(Stage::Done.order() as u64, Ordering::SeqCst);
-        let folder: std::fs::File = file.open_the_folder()?;
-        let published: Result<(), ProgressRefusal> = file.publish(&folder, Stage::Done, next);
-        // Closing the channel ends the heartbeat's wait, and joining it here means the act's own end is not read as a
-        // live handler.
+        // What: the channel's sender is dropped, which ends the heartbeat's wait, and the thread is joined here.
+        // Why:  a publish that thread had already begun has landed by the time this returns, so no write of it can land
+        //       after the last word below, and the act's own end is not read as a live handler.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stop.close(); await heartbeat.join();
+        // ```
         drop(stop);
         let _joined: Result<(), Box<dyn std::any::Any + Send>> = heartbeat.join();
-        return published;
+        // What: the counter the last word carries, taken after the join.
+        // Why:  the heartbeat adds to the same counter before it publishes, and a number taken before the join could be
+        //       the lower one, so a reader that read the drawn word first would then read a held write's higher number
+        //       and see the count go back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = counter.add(1);
+        // ```
+        let next: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
+        // What: the shared stage word set to the last stage, once no thread reads it any more.
+        // Why:  the word is this act's own state, and it names what the file says after the join.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stageWord.set(Stage.Done.order());
+        // ```
+        stage_word.store(Stage::Done.order() as u64, Ordering::SeqCst);
+        let folder: std::fs::File = file.open_the_folder()?;
+        return file.publish(&folder, Stage::Done, next);
     }
 }
