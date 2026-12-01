@@ -333,6 +333,8 @@ fn the_removal_lineage_guest_arms() {
         clock: &TheLiveClock,
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &one_force {
@@ -363,6 +365,8 @@ fn the_removal_lineage_guest_arms() {
         clock: &TheLiveClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces pass a bookmark nothing explains");
     assert!(
