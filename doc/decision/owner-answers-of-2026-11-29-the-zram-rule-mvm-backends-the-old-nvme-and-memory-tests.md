@@ -5368,8 +5368,8 @@ the tool does not change.
 The decision record names the three states,
 and the README and the clock page say you accepted them,
 as they do for the mount-point state;
-the bar then reads \"no wrong removal in any state,
-except the mount-point state and these three\".
+the bar then reads "no wrong removal in any state,
+except the mount-point state and these three".
 Stores for good:
 that section and those sentences.
 Gives up:
@@ -5401,3 +5401,74 @@ Closing the states later,
 if that measurement shows a way,
 stays open,
 and it would narrow this answer and not undo it.
+
+### The mount record's seven-day drop in `cargo-shadow`: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:50:33-05:00 by the coordinating session.
+No question went to the owner.
+
+Merge `2aa4235aff` mended what matching a path against `cargo-shadow`'s record of mount points costs,
+which is what finding M-4 of the read of `0.1.5-alpha.29` asked for.
+It also changed what the cleanup removes:
+a pass now drops a record line whose folder is gone and which no pass saw mounted for seven days,
+and each line carries the second a pass last saw a file system there.
+A Claude Sonnet reader read the merge against the owner's bar for turning the cleanup service on,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-cargo-shadows-mount-record-drop-rule-2026-12-01/keep/review.md`,
+scratch,
+finished 2026-12-01T09:46:53-05:00,
+nothing run:
+every statement about behaviour is read from the source).
+
+What the review found:
+
+- The drop is a removal the bar counts.
+  The state the owner accepted on 2026-12-01 is a folder no pass ever saw mounted,
+  with the code unchanged.
+  The drop forgets a line a pass did record,
+  so the trees below a drive that is away for a week,
+  and whose mount-point folder went with it,
+  can be removed at their seven idle days,
+  where `0.1.5-alpha.29` kept them.
+  A registered worktree below such a folder also leaves the checkouts list,
+  and a dated toolchain pinned only from there is no longer protected.
+- The reason written beside the drop is inverted.
+  It says a dropped line cannot have been keeping a tree the age rule would keep.
+  A line keeps exactly the trees the age rule would otherwise remove.
+- The seven-day figure has no measurement of its own and no decision of the owner's beside it.
+  It borrows the measurement of how long worktrees sit idle.
+- The finding did not need the drop.
+  The lookup mend alone brings a pass to 0.029 of the cost of `0.1.5-alpha.28` at a projected 4,000 lines,
+  and the account's record held 40 lines on 2026-11-30 and on 2026-12-01.
+- The new line shape is misread by `0.1.5-alpha.27` to `0.1.5-alpha.29`,
+  which take the second as part of the path,
+  so a line the newer copy wrote names nothing to an older copy on the same state folder.
+- A pass whose clock record cannot be read drops lines,
+  and a dry run drops lines whose effect shows only in the pass after it.
+
+What the session takes:
+
+- The drop and the new line shape are withdrawn before any release carries them.
+  The record keeps every line again,
+  in the shape `0.1.5-alpha.29` reads.
+- The lookup mend,
+  its measurement page and its table stay.
+- The limit comes back as the crate documented it:
+  dropping a line is a person's decision about a file system the tool cannot see.
+- No `cargo-shadow` release is made from a tree that holds the drop.
+
+Whether the record is ever bounded stays open.
+It would amend the bar for a new state,
+so it is the owner's,
+and a first step needs no owner:
+count the record's lines over days while rounds run containers,
+and how many name a folder that is not there.
+
+The earlier answers that bear on this,
+searched in `doc/decision/` by the reader with a search that must hit beside each null:
+the bar (this file,
+the option chosen on 2026-11-30),
+the mount-point answer and the clock answer of 2026-12-01,
+and the standing word on picks that destroy nothing.
+None of them decides a time bound on the record.

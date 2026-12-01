@@ -7787,16 +7787,36 @@ and a copy that ended always leaves its record.
   and then starts the round that builds `update <tool id>@<version>`.
   The first unit started both of its rounds at 09:15:54 and 09:17:40 and has ended.
   A third unit,
-  `start-the-shared-lookup-round-once-the-round-on-pnpm-shadow-issue-6754-has-merged-2026-12-01`
-  (started 2026-12-01T09:19:41-05:00,
-  the same bound),
-  waits for the round on `pnpm-shadow` issue 6754,
-  and then starts the one round allowed to change the shadow tools' shared folder `src/shadow_identity/`:
-  the lookup of a real tool answers three ways,
-  so that a candidate whose identity cannot be read is passed over and named,
-  never started blind
+  `start-the-shared-lookup-round-once-the-round-on-pnpm-shadow-issue-6754-has-merged-2026-12-01`,
+  was started at 09:19:41 and stopped by the session a few minutes later,
+  before it had started anything.
+  Its round is the one allowed to change the shadow tools' shared folder `src/shadow_identity/`,
+  so that the lookup of a real tool can say it could not read a candidate's identity
   (the finding the round on issue 6767 left,
   merge `51115b0ce9`).
+  Its brief told the round to pass such a candidate over,
+  which no record decides:
+  a real tool that is executable and not readable would then never be started,
+  where today it runs.
+  A Sonnet reader judges what the lookup does with such a candidate
+  (`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
+  scratch).
+  When it has returned and been read whole,
+  write the brief again from its verdict with the script
+  `one-round-the-shadow-tools-lookup-can-say-it-could-not-read-a-candidates-identity.py`,
+  and start the unit again with the script of its name,
+  since the round still waits for issue 6754's merge.
+  A fourth unit,
+  `start-the-round-on-issue-6831-once-the-landings-stat-data-round-has-merged-2026-12-01`
+  (started 2026-12-01T09:34:00-05:00,
+  the same bound),
+  waits for the round that carries the staging index's stat data,
+  and then starts the round on issue 6831 with the prefix `wc-`:
+  a landing matches every index entry against every changed name,
+  the second scan issue 6744 named beside its tree walk.
+  Issue 6744 is closed for the walk,
+  which merge `d9d3599ea8` mended,
+  with a comment that gives the measurements and names issue 6831.
   If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
@@ -8061,8 +8081,10 @@ and a copy that ended always leaves its record.
   (its page goes to `package/git-policy/cli/doc/`);
   rounds on the issues it files follow its merge.
   The prefixes `xa-` to `xz-`,
-  `wa-` and `wb-` are all taken;
-  the next free one is `wc-`,
+  `wa-`,
+  `wb-`,
+  `wc-` and `wd-` are all taken;
+  the next free one is `we-`,
   which the brief scripts' own scan finds.
   The count of standing machines against running rounds is one script,
   `~/temp/agent/records-script-of-2026-12-01/list-rented-machines-by-prefix-against-running-rounds.py`
@@ -8196,6 +8218,15 @@ and a copy that ended always leaves its record.
   and it mended the recovery's proof.
   After that merge the check was red on one line,
   and `dc74c70fd5` is the formatter's mend.
+  It was red on one line again after merge `c6fc963858`
+  (a copy killed between its ceiling's record and its journal's removal),
+  mended by `252ac5fe16`.
+  Since then the wrapper's merge owner runs the check after each merge that changes the wrapper's Rust,
+  and commits what the formatter changes.
+  The four shadow crates have no format task at all;
+  a round adds one to each and counts what its check prints,
+  changing no Rust file,
+  so that each crate is laid out when its own rounds have merged.
 - **A failure nobody can show is not filed.**
   A round reported one failure of a `search-shadow` control in a whole run of the suite on 2026-12-01,
   the test `the_replacing_start_names_the_process_after_the_tool`,
@@ -8217,9 +8248,41 @@ and a copy that ended always leaves its record.
   the migration refusing for one entry absent from the destination:
   issue 6827,
   whose round runs since 09:18 with the prefix `wb-`.
-  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run:
-  a comment on that issue says so,
-  and its round got the kept log's path by an inbox note.
+  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run,
+  with the log kept.
+  That issue's first round merged as `848139b739`:
+  it measured the state both controls meet,
+  a control group the service manager has already removed when the run's own end looks,
+  gave the look a switch of its own,
+  and left the kept run unexplained,
+  because that run printed a refusal naming another iteration's injection and a look that read a live member.
+  The issue stays open.
+  The session's comment on it withdrew two conditions that cannot hold as written,
+  and a second round on that capture was started at 09:38:51
+  (its name begins `cargo-shadow-cli-issue-6804-the-quiescence-controls-capture`).
+  The merge also changed the shipped tool:
+  it prints no warning of a unit left loaded when the kernel answers `ENODEV` for a group being removed,
+  which the next release's read is to weigh.
+  That last merge's page also records five pushes to a rented machine that failed on the provider's 500,
+  told to the person only as a step that exited 1:
+  issue 6829 is the driver's side
+  (the step's log is written over by the next call,
+  and a listing that failed is read as no machine),
+  and issue 6830 is `mvm`'s
+  (a single read of the machine listing ends the command on one failed answer).
+  Both rounds and the format-task round started at about 09:30.
+  For issue 6830 the session picked,
+  open to the owner's veto in `doc/handover/questions-for-the-owner.md`,
+  that the single read is sent again by the rule the waits use,
+  inside a bound the round can cite a reason for.
+  Merge `bf4c11e678` quoted the operand in the four removal commands a foreign volume's report prints,
+  and measured what quoting does not reach:
+  an operand that begins with a dash is read by Git as options,
+  eleven printed commands still name an operand bare,
+  and no guard holds the class.
+  That is issue 6832,
+  whose round was started at 2026-12-01T09:41:47-05:00 with the prefix `wd-`;
+  it leaves the forced-removal folder's places to issue 6818 and to the rounds building there.
   One more name failed once with no issue yet,
   `commit_when_the_service_stops::a_commit_that_waits_longer_than_the_silence_still_lands`;
   the wrapper's merge owner keeps the log if it shows again.
