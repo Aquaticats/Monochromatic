@@ -37,17 +37,16 @@ use crate::bounded_run::{
 /// ```
 use crate::lean_guard::GuardEnvironment;
 /// What:
-/// `use crate::lean_identity::{Deadline, now_seconds};` imports the run's deadline and the clock the grace period is read against.
+/// `use crate::lean_identity::Deadline;` imports the run's deadline, which the uninstall is bounded by.
 /// Why:
-/// Both bounds come from the run.
+/// The grace period is weighed against the pass's own clock instead, and that clock is read where the retirement is decided.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { nowSeconds } from '../lean_identity.ts'
+/// import type { Deadline } from '../lean_identity.ts'
 /// ```
 use crate::lean_identity::{
     Deadline,
-    now_seconds,
 };
 /// What:
 /// `use crate::lean_policy::GRACE_SECONDS;` imports the grace period a toolchain is kept for.
@@ -195,13 +194,24 @@ pub fn run_toolchains(
 ) -> Vec<String> {
     let installed = installed_toolchains(toolchains);
     let mut log: Vec<String> = Vec::new();
+    // What: `crate::lean_clock::pass_now()` is the clock this pass weighs every age against: the wall clock less any step it was set
+    // forward by, which every other mechanism of this run also reads.
+    // Why: the grace period is an age, so a nightly changed inside it must not go because a clock was stepped: read against the raw
+    // wall clock, a step of more than seven days less the nightly's own age retired a toolchain nothing had stopped using
+    // (High 1 of the second-pass read of `0.1.5-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = leanClock.passNow();
+    // ```
+    let now: i64 = crate::lean_clock::pass_now();
     let verdicts = retire_nightlies(
         &installed,
         pinned,
         &environment.proc_root,
         environment.own_pid,
         GRACE_SECONDS,
-        now_seconds(),
+        now,
         dry_run,
         &RealRustup,
         deadline,

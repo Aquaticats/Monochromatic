@@ -535,3 +535,77 @@ fn the_records_pass_names_what_the_sweep_deleted_and_what_it_left() {
         "a sweep with nothing to do says nothing about the trash: {quiet:?}"
     );
 }
+
+/// What:
+/// `fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the run-record
+/// pass reads:
+/// one record written fifteen days ago by the wall clock,
+/// which is thirteen days old to a pass that weighs the corrected clock and past the fourteen-day retention to a pass that
+/// reads the wall clock.
+/// Why:
+/// This is the wire `lean_run_records_glue.rs:58` carries:
+/// nothing in the suite set a step for the records pass,
+/// so putting `now_seconds()` there left every control green
+/// (M-2 of the second-pass read of `0.1.5-alpha.29`).
+#[test]
+fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() {
+    let root = scratch();
+    let directory: PathBuf = root.path().join("verification");
+    fs::create_dir_all(&directory).expect("a verification directory");
+    // What: `wall` is the clock this machine reports and `step` the two days the wall clock was set forward by.
+    // Why: the pass weighs a record's age against the wall clock less this step, and the fixture states both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wall: number = nowSeconds(); const step: number = 2 * DAY;
+    // ```
+    let wall: i64 = now_seconds();
+    let step: i64 = 2 * DAY;
+    let written: PathBuf = record(&directory, "native-one", 8192, 0);
+    age_everything(&written, wall - 15 * DAY);
+    // What: the first arm is the clock this machine reports, which is the pass's clock on a run no clock was set forward for.
+    // Why: a control that only ever saw the record kept would not show that its fixture can remove.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ now: wall, skew: 0, lines: [] });
+    // ```
+    crate::lean_clock::install(Some(crate::lean_clock::Judgement {
+        now: wall,
+        skew: 0,
+        keeps_everything: false,
+        lines: Vec::new(),
+    }));
+    let ordinary: Vec<String> = crate::lean_run_steps::run_records(
+        std::slice::from_ref(&directory),
+        true,
+        &Deadline::after(Duration::from_secs(60)),
+        &real_environment(),
+    );
+    let by_the_wall_clock: String = ordinary.join("\n");
+    assert!(
+        by_the_wall_clock.contains("would remove 1 records"),
+        "the fixture's record is not past the retention on the clock this machine reports, so this control shows nothing: {by_the_wall_clock}"
+    );
+    // What: the second arm is the same pass with the clock it weighs the wall clock less the two-day step against.
+    // Why: this is the wire, and the record it keeps is the one the wall clock alone would have removed.
+    crate::lean_clock::install(Some(crate::lean_clock::Judgement {
+        now: wall - step,
+        skew: step,
+        keeps_everything: false,
+        lines: Vec::new(),
+    }));
+
+    let lines: Vec<String> = crate::lean_run_steps::run_records(
+        &[directory],
+        true,
+        &Deadline::after(Duration::from_secs(60)),
+        &real_environment(),
+    );
+
+    let joined: String = lines.join("\n");
+    assert!(
+        joined.contains("would remove 0 records"),
+        "a record thirteen days old to the corrected clock was judged against the wall clock: {joined}"
+    );
+}

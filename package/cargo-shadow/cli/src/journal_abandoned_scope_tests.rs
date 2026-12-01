@@ -910,7 +910,131 @@ fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
         "the line about the budget does not say how many scope units were left: {:?}",
         messages[1]
     );
+    // What: the line the control hands the caller names the journal as the ordinary case it is, and says which state an
+    //       unsettled journal is in.
+    // Why: the recovery settles and removes a journal it cleared whatever the stop step answered (`journal_recover.rs`, one
+    //      call after this step's return), and a journal it could not settle is the one a later recovery reads again; a line
+    //      that said every journal waits for a later run names something that does not happen.
+    //
+    // In TS you'd write (pseudocode):
+    // assert(line.includes('cannot settle') && !line.includes('the journals holding them are left open'), line)
+    assert!(
+        !messages[1].contains("the journals holding them are left open"),
+        "the line about the budget still tells a person that every journal waits for a later run: {:?}",
+        messages[1]
+    );
+    assert!(
+        messages[1].contains("the sweep") && messages[1].contains("deadline"),
+        "the line about the budget does not say what does end the units it did not ask about: {:?}",
+        messages[1]
+    );
+    assert!(
+        messages[1].contains("cannot settle"),
+        "the line about the budget does not say which journal a later recovery does read again: {:?}",
+        messages[1]
+    );
 }
+
+/// A control of what a recovery does with the journal once it has given up on the stops:
+/// two open journals of one workspace,
+/// each naming two abandoned scopes,
+/// a manager whose stops never answer,
+/// and the real `recover` driven over the workspace.
+/// What it holds:
+/// the whole recovery spends one ten-second budget,
+/// so the four scopes are asked about no more than the budget pays for,
+/// and both journals are settled and removed anyway,
+/// which is what the corrected sentence says and what the one this release shipped denied.
+/// Why it is red with the deadline made once per journal instead of once per recovery:
+/// the second journal then gets a budget of its own,
+/// so it asks for its two stops and no line about the budget is printed at all.
+#[test]
+fn a_recovery_that_spent_its_budget_settles_both_journals_and_leaves_the_scopes_to_the_sweep() {
+    // What: the workspace whose journals this control plants, and the directory the fake scope groups and the stand-in
+    //       manager live in.
+    // Why: the recovery holds the workspace lock, so the fixtures are a workspace and a payload folder of their own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = repository(); const directory = scratch();
+    // ```
+    let root = repository();
+    let directory = scratch();
+    let (program, log) = recording_systemctl(directory.path(), "exec sleep 600");
+    // What: each journal names two scopes whose launcher is recorded gone and whose group reads `populated 0`.
+    // Why: that is the state the stop step asks about, and the second journal is what a budget of one per journal would reach
+    // again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const journals = [['cargo-shadow-one-a.scope', 'cargo-shadow-one-b.scope'], ['cargo-shadow-two-a.scope', 'cargo-shadow-two-b.scope']].map((names) => journalWithRecords(root, names));
+    // ```
+    let mut journals: Vec<PathBuf> = Vec::new();
+    for names in [
+        ["cargo-shadow-test-budget-a.scope", "cargo-shadow-test-budget-b.scope"],
+        ["cargo-shadow-test-budget-c.scope", "cargo-shadow-test-budget-d.scope"],
+    ] {
+        let mut records: String = String::new();
+        for name in names {
+            let scope: PathBuf = a_scope_that_exists(directory.path(), name, "populated 0\n");
+            records.push_str(&format!("{}\n{}\n", the_record_of(&scope), a_launcher_that_is_gone(&scope)));
+        }
+        journals.push(journal_with_records(root.path(), &records));
+    }
+    use_program_for_test(Some(program));
+    let began = Instant::now();
+
+    let messages: Vec<String> = recover(
+        root.path(),
+        &|_before: &[LockSnapshot], _live: &[LockSnapshot]| {
+            return vec!["refused".to_string()];
+        },
+    );
+    let took: Duration = began.elapsed();
+    use_program_for_test(None);
+
+    // What: the recovery spent its whole budget before it stopped asking.
+    // Why: a recovery that answered sooner judged fewer scopes than the budget pays for, so the two assertions below would say
+    // nothing about the budget.
+    //
+    // In TS you'd write (pseudocode):
+    // assert(took >= BUDGET, took)
+    assert!(
+        took >= ABANDONED_SCOPE_TOTAL_BOUND,
+        "the recovery answered in {took:?}, before the budget of {ABANDONED_SCOPE_TOTAL_BOUND:?} it is supposed to spend on unanswered stops: {messages:?}"
+    );
+    // What: one journal's two scopes were asked about and the other journal's two were not.
+    // Why: the budget is one for the whole recovery, so the journal the loop reaches after the ten seconds is out asks nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // assert.equal(calls(log).length, 2, messages)
+    assert_eq!(
+        calls(&log).len(),
+        2,
+        "the recovery asked for {} stops, and a budget of one for the whole recovery pays for two: {messages:?}",
+        calls(&log).len()
+    );
+    assert!(
+        messages.iter().any(|line| {
+            return line.contains("spent its") && line.contains("budget") && line.contains("2 of 2");
+        }),
+        "no line says the budget was gone and names the two scopes it did not ask about: {messages:?}"
+    );
+    // What: both journals are gone, though their scopes were not all asked about.
+    // Why: this is the fact the corrected sentence states, and the sentence this release shipped denied: nothing keeps the
+    // journal for a later run, so no later run reads a record of those units.
+    //
+    // In TS you'd write (pseudocode):
+    // for (const journal of journals) assert(!existsSync(journal), messages)
+    for journal in &journals {
+        assert!(
+            !journal.exists(),
+            "the recovery kept the journal {}, which is what the shipped sentence promised and the code does not do: {messages:?}",
+            journal.display()
+        );
+    }
+}
+
 /// A control of a launcher recorded alive:
 /// the journal notes the launcher of this scope,
 /// and that process is still there,

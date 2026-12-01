@@ -1,0 +1,9 @@
+  HOSTCC  scripts/basic/fixdep
+  HOSTCC  scripts/kconfig/conf.o
+[...]
+  HOSTLD  scripts/kconfig/conf
+*** Default configuration is based on 'loongson3_defconfig'
+#
+# configuration written to .config
+#
+defconfig status=0
