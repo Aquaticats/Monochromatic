@@ -11,8 +11,10 @@ import {
 } from './rate-limit-evidence.ts';
 import {
   isServerErrorStatus,
+  isSpentQuotaStatus,
   leadingStatus,
   NO_SERVER_ERROR_STATUS,
+  NO_SPENT_QUOTA_STATUS,
   NO_TRANSPORT_CODE,
 } from './provider-wire-text.ts';
 
@@ -27,9 +29,9 @@ type FailureEvidence = Pick<Readonly<AssistantMessage>, 'errorMessage' | 'stopRe
  What one failed attempt reported, as far as routing can read it.
 
  A refusal is at most one of these: an HTTP 429 the member states, a status it answers when it cannot
- serve the request now, or a transport failure with no status at all. A 429 outranks the other two,
- because a body that names a transient status or a transport code cannot change the status the refusal
- opened with.
+ serve the request now, a status that says the account behind it cannot pay, or a transport failure
+ with no status at all. A 429 outranks the other two, because a body that names a transient status or a
+ transport code cannot change the status the refusal opened with.
  */
 export type AttemptRefusal = {
   /**
@@ -49,6 +51,14 @@ export type AttemptRefusal = {
    */
   readonly serverError: number;
   /**
+   The status when the member's account has no balance to pay for this request, or
+   {@link NO_SPENT_QUOTA_STATUS}.
+
+   A spent balance names no time to come back, so the pool holds the member itself instead of asking
+   it again on the very next request, and the request goes on to a member that can still serve it.
+   */
+  readonly spentQuota: number;
+  /**
    Transport code the failure names when the request never reached the member, or
    {@link NO_TRANSPORT_CODE}.
    */
@@ -67,6 +77,7 @@ export const NO_REFUSAL: AttemptRefusal = {
   rateLimited: false,
   transient: false,
   serverError: NO_SERVER_ERROR_STATUS,
+  spentQuota: NO_SPENT_QUOTA_STATUS,
   unreachableCode: NO_TRANSPORT_CODE,
 };
 
@@ -121,6 +132,12 @@ export function refusalOf({
     serverError: isServerErrorStatus(refusalStatus,)
       ? refusalStatus
       : NO_SERVER_ERROR_STATUS,
+    // A 429 is a rate limit and is read by its own rule, which holds the member for the time the
+    // provider named; a spent balance is a state of the account rather than of this request.
+    spentQuota: (refusalStatus !== NO_SPENT_QUOTA_STATUS) && (!rateLimited)
+      && isSpentQuotaStatus(refusalStatus,)
+      ? refusalStatus
+      : NO_SPENT_QUOTA_STATUS,
     unreachableCode: (rateLimited || transient)
       ? NO_TRANSPORT_CODE
       : unreachableCode({
