@@ -1271,7 +1271,7 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   `pnpm update is-odd@3.0.1` over a declared `^1.0.0` wrote `^3.0.1` and exited 0,
   and the same command over a `~1.0.0` wrote `~3.0.1`,
   over `1.0.0` wrote `3.0.1`,
-  between `latest` and `3.0.1` wrote `3.0.1`,
+  over a `latest` declaration wrote `3.0.1`,
   and given a range of its own (`is-odd@^2.0.0`) wrote that range as it was typed.
   This tool's requests hold no range operator at all:
   a range is `latest`,
