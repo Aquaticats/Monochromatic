@@ -533,7 +533,7 @@ and on aarch64 of the two releases the patched object holds the table-type and e
 
 Three sets of builds were made besides the matrix.
 Each is kept whole in `the-arms-that-are-not-cells/`,
-with one log per build in `one-log-per-build-cell/`.
+with one log per build in `one-log-per-arm/`.
 
 ### The processor type named by `ARCH` alone, as upstream's script does it
 
@@ -547,7 +547,7 @@ and each fails inside the kernel's own headers for that type,
 because those headers are written for the type's own compiler:
 
 ```text
-# the-arms-that-are-not-cells/logs/cell-master-stock-archonly-arm64.txt, the first of that arm's 19 errors
+# one-log-per-arm/cell-master-stock-archonly-arm64.txt, the first of that arm's 19 errors
 /home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
 ```
 
@@ -575,7 +575,7 @@ i386 2 errors at every tag,
 and aarch64 19 errors at `v1.7.2` and `v1.8.0` but one at `master`.
 
 ```text
-# the-arms-that-are-not-cells/logs/cell-master-patched-macro-aarch64.txt, that cell's one error
+# one-log-per-arm/cell-master-patched-macro-aarch64.txt, that cell's one error
 clang: error: unsupported option '-mbranch-protection=' for target 'x86_64-pc-linux-gnu'
 ```
 
@@ -656,7 +656,7 @@ What they are used for is a comparison of two builds made in directories of the 
 the kernel-6.19 arm against the plain arm gives the same size and the same SHA-256 in all six pairs,
 so those two flags changed no byte of the object.
 
-`check-the-quotations.py` re-reads every quotation of upstream's three files in this README against commit `a1353848ba1b660320e90cefea782c3fba272c00`,
+`check-the-quotations.py` re-reads every quotation of upstream's four files in this README against commit `a1353848ba1b660320e90cefea782c3fba272c00`,
 fetching each file with `gh api` and comparing the quoted lines at the numbers this README states.
 
 ## What is kept here
@@ -693,7 +693,7 @@ fetching each file with `gh api` and comparing the quoted lines at the numbers t
   the source files' SHA-256 values,
   and `object-sizes-and-sha256.txt`,
   the sizes and hashes of every object the run kept.
-- `the-arms-that-are-not-cells/logs/`:
+- `one-log-per-arm/`:
   one log per arm of the three sets that are not cells.
 - `scripts-run-on-the-rented-machine/`:
   the scripts that made all of it,
