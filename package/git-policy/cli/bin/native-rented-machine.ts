@@ -553,6 +553,7 @@ export async function runTheAction({
         filterWords,
       },),
       archivePath: `${backend.guestSharedFolder}/${SNAPSHOT_ARCHIVE}`,
+      action,
     },),
     log: ACTION_LOG,
     timeoutMilliseconds: ACTION_TIMEOUT_MS,

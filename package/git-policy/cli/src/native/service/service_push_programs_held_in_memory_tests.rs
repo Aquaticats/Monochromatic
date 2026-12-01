@@ -337,6 +337,7 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         captured: 0,
         holder: String::new(),
         programs: Some(programs),
+        staging: None,
     };
     let shown_request: String = format!("{request:?}");
     assert!(

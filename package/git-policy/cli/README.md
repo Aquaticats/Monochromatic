@@ -3856,6 +3856,14 @@ and the new subvolume's directory there is the only copy of what it holds:
 the rollback names those entries and
  deletes nothing until `--discard-left-out` is given with `--rollback`
  (or you delete the new subvolume yourself).
+The folder of this program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry
+and never counts as an entry either kind of deletion holds back for:
+those records are this program's bookkeeping of the commands it started in a tree,
+and a record the checkout no longer holds is one a later command of this program swept there,
+never a file you deleted or unpacked
+(issue 6827).
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -4893,7 +4901,7 @@ and every push of `main` failed from then on with
 with nothing recording which command had made it.
 A push address like that ends its retry plan at once and is reported once:
 the record names the address,
-says that no try of it can land,
+says that it is a name below the clone's own directory and that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and gives `git remote set-url --push <remote> <address>` and `git push <remote> <branch>` as the ways on.
 A clone that was given such a word on purpose,
@@ -4907,6 +4915,12 @@ so neither of those ends a plan
 (`src/native/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+A name below the worktree keeps that same retry where the filesystem cannot prove no drive will fill it:
+a symbolic link among the name's parts or a place whose nearest existing directory holds nothing is what an unmounted
+drive looks like,
+so the plan is kept (issue 6806).
+The word rule `APQ` of `AGENTS.md` plants is neither of those,
+so its plan still ends (issue 6320).
 
 In a linked worktree,
  the one whose Git directory is not the common one,

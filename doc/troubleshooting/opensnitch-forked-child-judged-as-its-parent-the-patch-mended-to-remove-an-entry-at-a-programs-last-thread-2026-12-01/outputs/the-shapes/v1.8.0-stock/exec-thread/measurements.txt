@@ -1,0 +1,13 @@
+=== arm v1.8.0-stock, shape exec-thread, at 2026-12-01T18:22:38+0000
+gate folder /root/threadtable/gates/v1.8.0-stock-exec-thread-4
+table: hash max_entries=1024
+probe: probe pid 73883 mode exec-from-a-thread
+table before go-1: entries=3 key=(group 73883, thread 73883)
+probe: thread execs /root/threadtable/probe/bin/connects-once
+probe: target pid 73883 argv0 /root/threadtable/probe/bin/connects-once
+table after the exec from a thread: entries=3 key=(group 73883, thread 73884)
+probe: connect-1 failed: errno 103 (Software caused connection abort)
+table after connect-1: entries=3 key=(group 73883, thread 73884)
+probe: target ending
+probe exit status: 0
+table after the process ended: entries=3 key=(group 73883, thread 73884)
