@@ -81,7 +81,7 @@ pub mod policy_find;
 /// it stops a tool that prints past the cap and says so.
 pub mod output_cap;
 
-/// One of the two `unsafe` calls:
+/// One of the crate's `unsafe` calls:
 /// lowering the process's disk priority.
 pub mod priority;
 

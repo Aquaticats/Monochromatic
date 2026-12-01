@@ -580,7 +580,8 @@ The owner decided on 2026-10-29 that breaking scripts which rely on plain GNU be
 
 Checks:
 `cargo clippy --deny warnings` clean;
-181 nextest tests pass on 2026-11-30 (unit tests for each policy plus process-level tests in
+203 nextest tests pass on 2026-11-30 (`mise run //package/search-shadow/cli:test`,
+unit tests for each policy plus process-level tests in
 which a fake real tool reports `best-effort: prio 7` under the shadow and does not when run alone,
 grep and find refusals,
 the output cap's byte boundary,

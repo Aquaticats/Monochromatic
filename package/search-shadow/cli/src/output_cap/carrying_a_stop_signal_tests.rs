@@ -1,9 +1,11 @@
 //! What:
-//! Unit tests of the slot a signal handler writes into, and of the decision to carry a signal.
+//! Unit tests of the slot a signal handler writes into,
+//! and of the decision to carry a signal.
 //! Why:
-//! The slot is the whole of what the handler does, and a signal carried twice or to a collected child is a bug that
-//! only a test can pin:
-//! two calls must not see one signal, and a child that already ended must not be signalled.
+//! The slot is the whole of what the handler does,
+//! and a signal carried twice or to a collected child is a bug that only a test can pin:
+//! two calls must not see one signal,
+//! and a child that already ended must not be signalled.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,7 +28,8 @@ use std::process::{
     Stdio,
 };
 
-/// A signal recorded once is taken once, and the slot is empty after that.
+/// A signal recorded once is taken once,
+/// and the slot is empty after that.
 #[test]
 fn a_signal_is_taken_exactly_once() {
     // What:     Nothing recorded yet reads as "nothing waiting".

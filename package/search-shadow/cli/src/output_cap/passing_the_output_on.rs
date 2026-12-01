@@ -74,7 +74,8 @@ pub enum Forwarding {
         /// whose kind tells a reader that left apart from a disk that filled.
         io::Error,
     ),
-    /// A signal arrived before any byte did, so the copy stopped without an answer.
+    /// A signal arrived before any byte did,
+    /// so the copy stopped without an answer.
     ///
     /// The caller carries the signal to the tool and asks for more output.
     Interrupted,

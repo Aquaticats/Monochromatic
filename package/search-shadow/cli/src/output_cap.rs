@@ -68,9 +68,12 @@ use crate::constants::{
     OUTPUT_FAILED_EXIT_CODE,
 };
 
-/// Imports the line a refused start prints,
-/// so a start the shadow cannot make reads the same here as on the plain path.
-use crate::refused_start::describe_refused_start;
+/// Imports the record of a start this crate could not make,
+/// so a start the capped run cannot make reads the same here as on the plain path.
+use crate::refused_start::{
+    RefusedStart,
+    StartFault,
+};
 
 /// Imports the check of the chosen program,
 /// the arrival marker of its start,
@@ -97,7 +100,8 @@ use self::passing_the_output_on::{
     Forwarding,
     Passing,
 };
-/// The signals a caller sends to stop a search, carried to the tool.
+/// The signals a caller sends to stop a search,
+/// carried to the tool.
 use self::carrying_a_stop_signal::{
     carry_to_the_tool,
     listen_for_stop_signals,
@@ -106,7 +110,8 @@ use self::carrying_a_stop_signal::{
 /// The stop of a tool the cap caught.
 use self::stopping_the_tool::stop;
 
-/// The signals a caller sends to stop a search, carried to the tool.
+/// The signals a caller sends to stop a search,
+/// carried to the tool.
 mod carrying_a_stop_signal;
 /// The copy that passes the tool's output on,
 /// stopping at a byte count.
@@ -156,12 +161,25 @@ pub fn run_capped(
     // In TS you'd write (pseudocode):
     // ```ts
     // let vetted: Vetted;
-    // try { vetted = vet(real); } catch (refusal) { console.error(describeRefusedStart(real, refusal.message)); return EXEC_FAILED_EXIT_CODE; }
+    // try { vetted = vet(real); } catch (refusal) { console.error(line({ tool: name, program: real, fault: refusal })); return EXEC_FAILED_EXIT_CODE; }
     // ```
     let vetted: Vetted = match vet(real) {
         Ok(checked) => checked,
         Err(refusal) => {
-            eprintln!("{}", describe_refused_start(real, &refusal.to_string()));
+            // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
+            // together, and `.line()` is the one text both start paths print.
+            // Why:      The capped run's failed start must read exactly as the same fault does on the plain path.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(line({ tool: name, program: real, fault: refusal }));
+            // ```
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::from(refusal),
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -196,12 +214,27 @@ pub fn run_capped(
     // In TS you'd write (pseudocode):
     // ```ts
     // let child: Child;
-    // try { child = command.spawn(); } catch (error) { console.error(describeRefusedStart(real, error.message)); return EXEC_FAILED_EXIT_CODE; }
+    // try { child = command.spawn(); } catch (error) { console.error(line({ tool: name, program: real, fault: { kind: 'system', error } })); return EXEC_FAILED_EXIT_CODE; }
     // ```
     let mut child: Child = match command.spawn() {
         Ok(started) => started,
         Err(error) => {
-            eprintln!("{}", describe_refused_start(real, &error.to_string()));
+            // What:     `StartFault::System { error }` is the system's own answer to the child start, and `RefusedStart`
+            // prints it in the same words as a failed replacement.
+            // Why:      One fault, one line, whichever of the two paths met it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(line({ tool: name, program: real, fault: { kind: 'system', error } }));
+            // ```
+            let refused: RefusedStart = RefusedStart {
+                tool: name.to_string(),
+                program: real.to_path_buf(),
+                fault: StartFault::System {
+                    error,
+                },
+            };
+            eprintln!("{}", refused.line());
             return EXEC_FAILED_EXIT_CODE;
         }
     };

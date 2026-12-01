@@ -1,15 +1,17 @@
 //! What:
-//! The signals a person or a script sends to stop a search, carried through the shadow to the tool it started.
+//! The signals a person or a script sends to stop a search,
+//! carried through the shadow to the tool it started.
 //! Why:
-//! Before the cap the searched-on process number was the real tool's own, so `kill <pid>` and `timeout 1 rg ...`
-//! ended the search.
-//! With the cap that number names the shadow, and a signal left unpassed would stop the shadow while the tool kept
-//! running with nobody reading its output.
+//! Before the cap the searched-on process number was the real tool's own,
+//! so `kill <pid>` and `timeout 1 rg ...` ended the search.
+//! With the cap that number names the shadow,
+//! and a signal left unpassed would stop the shadow while the tool kept running with nobody reading its output.
 //! Carrying the signal is what keeps the old behaviour.
 //! What was tried first and why it is not here:
-//! `prctl(PR_SET_PDEATHSIG)` asks the kernel for a signal when the parent dies, and it does not reach a tool of this
-//! crate.
-//! Measured 2026-11-30: `strace` shows the call succeeding in the child and `PR_GET_PDEATHSIG` reads 15 back inside a
+//! `prctl(PR_SET_PDEATHSIG)` asks the kernel for a signal when the parent dies,
+//! and it does not reach a tool of this crate.
+//! Measured 2026-11-30:
+//! `strace` shows the call succeeding in the child and `PR_GET_PDEATHSIG` reads 15 back inside a
 //! program that exec'd after the call,
 //! and in a run of four shapes the tool still ran a second after the shadow was killed in the two whose end is a
 //! script or a second `exec`.
@@ -37,15 +39,17 @@ use std::sync::atomic::{
 };
 
 /// What:
-/// `const CARRIED_SIGNALS: [libc::c_int; 4]` is the four signals a person or a script sends to stop a search: `SIGINT`
-/// (Ctrl-C and `kill -INT`),
-/// `SIGTERM` (`kill`, `timeout`),
+/// `const CARRIED_SIGNALS: [libc::c_int; 4]` is the four signals a person or a script sends to stop a search:
+/// `SIGINT` (Ctrl-C and `kill -INT`),
+/// `SIGTERM` (`kill`,
+/// `timeout`),
 /// `SIGHUP` (a closed terminal) and `SIGQUIT`.
-/// The sibling collection a reader might expect is `Vec<...>`, which would allocate for a list that is baked into the
-/// program; an array of four is the simplest thing that holds them.
+/// The sibling collection a reader might expect is `Vec<...>`,
+/// which would allocate for a list that is baked into the program;
+/// an array of four is the simplest thing that holds them.
 /// Why:
-/// These are the signals whose only sensible meaning for a search is "end", so each is carried to the tool instead of
-/// ending the shadow alone.
+/// These are the signals whose only sensible meaning for a search is "end",
+/// so each is carried to the tool instead of ending the shadow alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,11 +64,13 @@ const CARRIED_SIGNALS: [libc::c_int; 4] = [
 
 /// What:
 /// `static CARRIED: AtomicI32 = AtomicI32::new(0);` is the one slot the signal handler writes the signal number into.
-/// Zero means "no signal is waiting", which is the value the constants above never take.
+/// Zero means "no signal is waiting",
+/// which is the value the constants above never take.
 /// Why:
-/// A signal handler may only do what the kernel can do without allocating, and storing one number in a place the
-/// program already has is such an act;
-/// the tool is signalled by the program itself, after the handler returned.
+/// A signal handler may only do what the kernel can do without allocating,
+/// and storing one number in a place the program already has is such an act;
+/// the tool is signalled by the program itself,
+/// after the handler returned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +82,8 @@ static CARRIED: AtomicI32 = AtomicI32::new(0);
 /// `extern "C" fn note_signal(signal: libc::c_int)` is the handler itself:
 /// it records which signal arrived and returns.
 /// Why:
-/// It runs in the middle of whatever the shadow was doing (usually a read of the tool's pipe), so it must not do more
+/// It runs in the middle of whatever the shadow was doing (usually a read of the tool's pipe),
+/// so it must not do more
 /// than record;
 /// `extern "C"` is the calling convention the kernel enters a handler with.
 ///
@@ -166,12 +173,12 @@ pub fn listen_for_stop_signals() {
 }
 
 /// What:
-/// `pub fn take_carried_signal() -> Option<libc::c_int>` answers the signal a handler recorded since the last call, and
-/// clears the slot.
+/// `pub fn take_carried_signal() -> Option<libc::c_int>` answers the signal a handler recorded since the last call,
+/// and clears the slot.
 /// Why:
 /// A signal is carried once:
-/// `swap(0)` reads the number and puts "nothing waiting" back in one step, so two calls cannot carry the same signal
-/// twice.
+/// `swap(0)` reads the number and puts "nothing waiting" back in one step,
+/// so two calls cannot carry the same signal twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,11 +217,12 @@ pub fn take_carried_signal() -> Option<libc::c_int> {
 }
 
 /// What:
-/// `pub fn carry_to_the_tool(child: &mut Child)` sends the tool the signal a handler recorded, and does nothing when
-/// none is waiting or when the tool has already ended.
+/// `pub fn carry_to_the_tool(child: &mut Child)` sends the tool the signal a handler recorded,
+/// and does nothing when none is waiting or when the tool has already ended.
 /// Why:
 /// This is the whole point of the part:
-/// `kill <pid>` and `timeout` then end the search as they did before the cap, and the run reports the signal's code.
+/// `kill <pid>` and `timeout` then end the search as they did before the cap,
+/// and the run reports the signal's code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
