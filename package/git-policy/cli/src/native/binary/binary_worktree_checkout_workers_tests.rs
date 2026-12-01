@@ -71,9 +71,9 @@ fn recorded_repository(fixture: &Fixture) -> (PathBuf, PathBuf) {
     // writeFileSync(join(repo, 'tracked.txt'), "the person's first\n"); commitIt();
     // ```
     std::fs::write(repo.join("tracked.txt"), b"the person's first\n").expect("tracked file");
-    git(&fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
@@ -195,6 +195,25 @@ impl CheckoutStep {
     }
 
     /// What:
+    ///  The step's own name,
+    /// as one of the two recorded shapes.
+    /// Why:
+    ///  The control prints it on every run,
+    /// so a reader of a passing run learns which of the two checkouts this fixture root gave,
+    /// and a reader of a failing one sees the shape beside the line it judged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const kind = step.kind();
+    /// ```
+    fn kind(&self) -> &'static str {
+        return match self {
+            Self::ThePersonsAdd(_) => "the person's worktree add",
+            Self::TheWrappersReset(_) => "the wrapper's reset --hard",
+        };
+    }
+
+    /// What:
     ///  Whether the recorded line puts `-c checkout.workers=0` immediately before the step's subcommand.
     /// Why:
     ///  Git takes `-c` only as a global option,
@@ -204,7 +223,9 @@ impl CheckoutStep {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const carries = step.kind === 'the-persons-add' ? line.startsWith('-c checkout.workers=0 ') : line.includes('-c checkout.workers=0 reset --hard');
+    /// const carries = step.kind === 'the-persons-add'
+    ///   ? line.startsWith('-c checkout.workers=0 ')
+    ///   : line.includes('-c checkout.workers=0 reset --hard');
     /// ```
     fn carries_the_option(&self) -> bool {
         return match self {
@@ -255,6 +276,11 @@ fn the_checkout_step(
 /// and succeeds:
 /// the person's own add where the wrapper leaves that add to check the tree out,
 /// and the wrapper's own `reset --hard` where it added `--no-checkout`.
+/// Every fixture root this round ran reached the person's add,
+/// because a source with one changed tracked path is declined by the clone rung's changed-file cut on every
+/// filesystem;
+/// the wrapper's own `reset --hard` is the shape a rung that ends after its `--no-checkout` add leaves,
+/// and no arm of this round reached one.
 #[test]
 fn an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand() {
     let fixture: Fixture = fixture("workers-unset");
@@ -268,7 +294,19 @@ fn an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand() {
     );
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
     let step: CheckoutStep = the_checkout_step(&lines, &observed);
-    assert!(step.carries_the_option(), "{}", step.line());
+    // Which of the two checkouts this fixture root gave is a fact of the run, so it is said aloud rather than read
+    // only when the assertion fails.
+    eprintln!(
+        "CHECKOUT OF THE WORKTREE: {} ({})",
+        step.kind(),
+        step.line()
+    );
+    assert!(
+        step.carries_the_option(),
+        "{}\n{}",
+        step.line(),
+        stderr_of(&observed)
+    );
     assert!(
         fixture.root.join("topic/.git").exists(),
         "the worktree was made"
