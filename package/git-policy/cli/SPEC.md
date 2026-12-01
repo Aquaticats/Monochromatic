@@ -7370,9 +7370,11 @@ the status every removal that did not finish answers with.
 A removal whose requester sits inside what the act would end stops twice in this release.
 The command's own preflight read is not made by anything,
 and where it were made,
-it refuses a holder that is the command's session or an ancestor,
-with `caller-protected-holds`
-(`src/native/worktree_clone_forced_removal/holder_preflight.rs`).
+it refuses a holder the never-end set's own half holds,
+with `caller-protected-holds`,
+and routes the half the set hands to the child
+(`src/native/worktree_clone_forced_removal/holder_preflight.rs`,
+`ForcedRefusal::ProtectedHolds`).
 The act's own weighing makes the same decision from the chain it walks,
 and a holder it finds there is what makes the act fork,
 so that child ends it and no refusal of that list is passed by the detach:

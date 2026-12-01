@@ -237,7 +237,7 @@ pub(crate) trait AHolderNamespacesTasks {
     /// which is a blind spot rather than a task that has gone:
     /// the act's weighing skips the task rather than refusing on this answer,
     /// so a holder it could not read stays where it is and no sentence names it
-    /// (`the_weighing_the_act_makes.rs`).
+    /// (`the_tasks_the_act_weighs.rs`).
     fn the_namespace_of(
         &self,
         task: &Path,

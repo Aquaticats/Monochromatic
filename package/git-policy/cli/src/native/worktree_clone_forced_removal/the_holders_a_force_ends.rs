@@ -32,7 +32,7 @@
 //!  which the sparing comparison reads,
 //!  as the locked-unit refusal and the ancestor walk do too.
 //!  A locked holder that is a service unit of this account's own user manager refuses the act
-//!  (`the_weighing_the_act_makes.rs`,
+//!  (`the_tasks_the_act_weighs.rs`,
 //!  `names_the_accounts_own_unit`).
 //!  The structural stage and the unmount stage of one holder namespace answer no caller,
 //!  and the rounds beside this one build those.

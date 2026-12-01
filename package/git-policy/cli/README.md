@@ -3108,8 +3108,10 @@ A receipt the reader cannot read is said to be so and stops no command,
 and a receipt of an act that finished,
 or one whose nonce is not the unmount request the plan records,
 prints nothing.
-The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
-that child's read and stays a refusal for the command's.
+The preflight's refusal for a holder the never-end set's own half holds stays a refusal in both reads,
+and the one half it routes is the set's own unit half;
+the act's own refusal for a holder that is the command's own session leader or an ancestor is a route
+for that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
 The one mechanism every holder the act ends takes,
 and the kinds it tells apart,
