@@ -913,6 +913,12 @@ is kept as
 it prints `PASS` 46 times,
 fails no check,
 and its last line is `Finished in 7.56s`.
+A third run,
+from `98eb709704`,
+the last commit of the branch after the second merge of `origin/main`,
+is kept as
+`doc/container-check-runs/run-of-2026-11-30T20-25-46-05-00.txt`,
+with the same 46 `PASS` lines and its own `Finished in 18.76s`.
 Beside the first run's output in that file are the two lines as 0.2.3-alpha.3 shipped them,
 run in the same container image against a program started the way that release started one:
 there `comm` was `3` and `pgrep --newest --exact grep` found 0 processes,
