@@ -55,11 +55,11 @@ each one run of `cargo nextest run --locked --offline --test native_binary --fea
 filter,
 and the span each run printed in its own failing assertion:
 
-- 813.790916 ms;
-- 793.678317 ms;
-- 839.524488 ms;
-- 781.452803 ms;
-- 786.451136 ms.
+- `813.790916ms`;
+- `793.678317ms`;
+- `839.524488ms`;
+- `781.452803ms`;
+- `786.451136ms`.
 
 Range 781.45 ms to 839.52 ms,
 a spread of 58.07 ms,
@@ -69,7 +69,7 @@ so this is not one run failing inside a suite:
 the control fails alone on this machine as well.
 
 One whole-target call of `native:rented:test:binary -- <this round's machine> --no-fail-fast` on the same unchanged code
-measured 820.983998 ms.
+measured `820.983998ms`.
 Two whole runs of other rounds,
 recorded in issue 6851 on machines of the same size,
 measured 815.995342 ms (the round on issue 6827) and 767.9 ms (the gate run of the round on issue 6839).
@@ -148,8 +148,9 @@ The commit service of this worktree stopped answering: it said nothing for 5 sec
 
 The third of those sentences is said five times,
 once for each send the client gives a silent service,
-and the two process numbers in the message are this control's own test process,
+and the process numbers in the message are this control's own test process,
 which held the lock.
+The run's summary is `1 test run: 0 passed, 1 failed, 1457 skipped` in 34.693 s.
 Without the beats a landing that outlasts the silence bound does not land,
 and the control says which wait it was.
 With the beats back the module's nine controls pass,
