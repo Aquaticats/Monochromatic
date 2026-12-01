@@ -5825,3 +5825,76 @@ issues 6816 and 6825 both come before round C4,
 which would otherwise copy both gaps into a second place;
 issue 6821 follows round B2 and comes before rounds C2 and E1;
 issue 6824 shares no file with any of them.
+
+### One answer of 2026-12-01: writer rounds carry on with the one provider that answers
+
+Unapproved and non-final.
+Written at 2026-12-01T15:54:56-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T12:42:54-05:00,
+and the session found it answered when it next read the clock,
+at 2026-12-01T15:50:54-05:00;
+the transcript carries no time for the answer itself.
+Before it the session read that no run had ended in a way only the session restarts,
+and gave the wrapper's merge owner its three standing words.
+
+The question,
+as the owner saw it:
+
+> Rounds write through four model providers in turn.
+> At the last two times today that a round was ended for want of room (12:34 and 12:37),
+> three of the four were held by the provider's own answer:
+> the Qwen token plan and opencode-go for longer than a day,
+> Synthetic for longer than an hour.
+> So Neuralwatt's flex pool,
+> which takes 22 requests at a time,
+> carries every round.
+> About 33 rounds run on it.
+> Seven more batches are briefed and held,
+> among them the two cargo-shadow rounds that keep the cleanup timer off,
+> and they start only as running rounds end;
+> how long that takes cannot be told from what was measured.
+> My ranking:
+> I add capacity > Carry on with one provider > Open standard Neuralwatt.
+> Adding or refilling a plan makes room without touching the pool you closed;
+> carrying on costs only time,
+> where opening standard Neuralwatt spends the quota you closed it to protect on 2026-11-11 and 2026-11-23.
+> What do you want done about writer capacity?
+
+The options were "I add capacity (Recommended)",
+"Carry on with one provider" and "Open standard Neuralwatt".
+The owner chose,
+against the session's first rank:
+
+> Carry on with one provider
+
+whose text read:
+"How it works:
+nothing changes.
+A loop starts an ended round again only as fast as the pool stops ending runs,
+and a unit starts held rounds one at a time after a quarter of an hour with no ended run.
+Stores nothing.
+Gives up:
+time.
+The seven held batches wait for running rounds to end,
+and each held plan comes back when its provider says.
+Ranks second:
+it costs only time,
+and nothing you decided is undone."
+
+What it covers:
+the writer keeps its four members in their order,
+no provider is added,
+standard Neuralwatt stays closed for writers,
+and rounds are paced by the pool's own answers as the two units of 2026-12-01 pace them.
+What it does not cover:
+a provider the owner names later,
+which the session adds on that word,
+and how many rounds the session briefs,
+which is the session's.
+The session did not ask the owner for a reason:
+the pick costs time and nothing else,
+and the option's own text said so.
+What happened while the dialog stood:
+every held batch started,
+and about twenty rounds merged,
+so by the time it was answered seven rounds were running and nothing was held.

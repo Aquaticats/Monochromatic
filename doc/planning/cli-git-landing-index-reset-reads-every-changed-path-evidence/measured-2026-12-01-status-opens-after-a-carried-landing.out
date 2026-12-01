@@ -1,0 +1,5 @@
+Running as unit: run-p3134182-i36725022.scope; invocation ID: 370a857f52e5401bb95aa9830c677113
+measure shape=a arm=carried build=/home/ubuntu/bins/carried service=/home/ubuntu/git-policy-cli-rented/status-probe-3/service-carried.log
+probe arm=carried wrapped_ms=1822.9 lock_hold_ms=120 landed_files_opened_by_status=4098 after_one_edit=0 status_lines='' edited_lines=' M many/f1.txt\n'
+measure shape=a arm=proved build=/home/ubuntu/bins/base-11cdf582ad service=/home/ubuntu/git-policy-cli-rented/status-probe-3/service-proved.log
+probe arm=proved wrapped_ms=1835.8 lock_hold_ms=153 landed_files_opened_by_status=4098 after_one_edit=0 status_lines='' edited_lines=' M many/f1.txt\n'

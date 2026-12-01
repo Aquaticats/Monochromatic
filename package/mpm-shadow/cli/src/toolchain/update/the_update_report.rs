@@ -73,6 +73,14 @@ pub fn format_update_report(
         text.push_str(&format!(
             "toolchain outdated: {moved} tools would move; nothing was written or installed\n"
         ));
+    } else if report.rewrote_plan && report.wrote {
+        text.push_str(&format!(
+            "toolchain update: wrote toolchain.plan.jsonc and toolchain.lock.json ({moved} tools moved)\n"
+        ));
+    } else if report.rewrote_plan {
+        text.push_str(
+            "toolchain update: wrote toolchain.plan.jsonc; toolchain.lock.json is already current\n",
+        );
     } else if report.wrote {
         text.push_str(&format!(
             "toolchain update: wrote toolchain.lock.json ({moved} tools moved)\n"

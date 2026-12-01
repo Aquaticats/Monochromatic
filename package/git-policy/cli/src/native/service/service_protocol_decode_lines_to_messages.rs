@@ -244,6 +244,11 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             Some(entry) if !entry.is_null() => Some(path_bytes::read_field(&value, "shadow")?),
             _ => None,
         },
+        // A request of an earlier release names no staging index, and every path of it keeps the landing's proof.
+        staging: match value.get("staging") {
+            Some(entry) if !entry.is_null() => Some(path_bytes::read_field(&value, "staging")?),
+            _ => None,
+        },
         captured: value.get("captured").and_then(Value::as_u64).unwrap_or(0),
         // A request of an earlier release names no holder, which settles nothing and hides nothing.
         holder: value
@@ -304,6 +309,11 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         //  or a request could name any directory of the account for removal.
         && request.scratch.is_absolute()
         && is_scratch_path(request.scratch.as_path(), request.git_dir.as_path())
+        // The staging index is read and never written, and a request may name only the one file its own scratch tree
+        //  holds, so nothing of the account outside that tree is opened as an index.
+        && request.staging.as_deref().is_none_or(|file| {
+            return is_a_staging_index_of(file, &request);
+        })
         // The drawn shadow is a tree of the wrapper's own, in the folder the service draws into, so a request cannot name any
         //  directory of the account for removal.
         && request.shadow.as_deref().is_none_or(|tree| { return is_a_drawn_tree_of_the_request(tree, &request); })
@@ -343,4 +353,24 @@ fn is_a_drawn_tree_of_the_request(
         request.common_dir.as_path(),
         request.git_dir.as_path(),
     );
+}
+
+/// What:
+///  Whether the index a request names is the one inside the scratch tree the same request names.
+/// Why:
+///   The landing reads that file and never writes or removes it,
+///  so the only name it may be given is the one the wrapper's own preparation made;
+///  any other name would let a request have the service open a file of the account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAStagingIndexOf = (file, request) => dirname(file) === request.scratch && basename(file) === layer.commitIndexName;
+/// ```
+fn is_a_staging_index_of(
+    file: &Path,
+    request: &CommitRequest,
+) -> bool {
+    return file.parent() == Some(request.scratch.as_path())
+        && file.file_name() == Some(std::ffi::OsStr::new(crate::commit_index::COMMIT_INDEX_NAME))
+        && !file.to_string_lossy().contains('\0');
 }

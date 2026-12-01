@@ -69,6 +69,14 @@ mod typed_ban_configuration_tests;
 #[path = "spec_and_readme_reach_tests.rs"]
 mod spec_and_readme_reach_tests;
 
+/// The names the two release documents send a reader to,
+/// each held to the release file that defines it,
+/// and the names they no longer say;
+/// because a split that moves a function leaves a sentence naming one nothing holds.
+#[cfg(test)]
+#[path = "a_name_a_document_names_is_one_a_release_file_defines_tests.rs"]
+mod a_name_a_document_names_is_one_a_release_file_defines_tests;
+
 /// The lock inventory of the service and its support modules:
 /// a lock stands only on the inventory,
 /// with its reason beside it.

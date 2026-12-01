@@ -179,9 +179,9 @@ pub(crate) fn worded_refused_with_retry(
 
 /// What:
 ///  The text shown for a push whose address holds no repository,
-///  so no try of it can ever land,
 ///  naming the address,
-///  saying that auto-push is off for the clone while that address stands,
+///  saying that a name below the clone's own directory is the one shape this release ends a plan for,
+///  that auto-push is off for the clone while that address stands,
 ///  and naming every way on.
 /// Why:
 ///   This is the one failure a person cannot wait out,
@@ -189,6 +189,10 @@ pub(crate) fn worded_refused_with_retry(
 /// it names the address as the repository's configuration gives it,
 /// says what the service will and will not do,
 /// and gives the two commands that carry the commit to a remote.
+///  It claims nothing about a wait changing what Git found:
+/// the reading asks the shape of the address's text and follows no link,
+/// so a repository at what a link below the clone's directory points at can still take a later push,
+/// and this notice promises no retry for that either.
 ///  It says that a commit made later is tried once more,
 /// because that is exactly what happens:
 /// the plan ends and the next commit asks for a push again.
@@ -212,7 +216,7 @@ pub(crate) fn worded_no_remote_address(
         format!("Git said:\n{}", indented(reason))
     };
     return format!(
-        "The backup push of branch {branch} for commit {shown} was not made: the push address of this clone is `{address}`, which is a name below the clone's own directory, not an address of a computer and not a path from the root of the filesystem, and Git found no repository at it. No wait and no retry can change that, so the commit service has stopped trying this commit and will not try it again by itself: auto-push is off for this clone while that address stands. \
+        "The backup push of branch {branch} for commit {shown} was not made: the push address of this clone is `{address}`, which is a name below the clone's own directory, not an address of a computer and not a path from the root of the filesystem, and Git found no repository at it. A name below the clone's own directory is the one shape this release ends a plan for, so the commit service has stopped trying this commit and will not try it again by itself: auto-push is off for this clone while that address stands. \
          The commit is saved in this repository and nothing was lost.\n{detail}\n\
          Give this clone an address that can take a push, which is the address of the repository you back up to, with `git remote set-url --push <remote> <address>`; or push this commit yourself with `git push <remote> {operand_branch}`. A commit made in this clone after the address changes is pushed by the service as any other, and a commit made while it still stands is tried once and then reported here again.",
         operand_branch = crate::shell_quote::operand_after_the_end_of_options(branch.as_bytes())

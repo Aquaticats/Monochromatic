@@ -27,6 +27,7 @@
 
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderTheScanNamed,
     TheActToMake,
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
@@ -42,10 +43,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::Rem
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_slot_claim::RemovalClaim;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::{
-    TheScanAsTheArmAsksFor,
-    the_holders_the_scan_named,
-};
+use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::the_holders_the_scan_named;
 use std::path::Path;
 
 /// What:
@@ -108,7 +106,16 @@ pub(crate) fn the_act_the_removal_asks_for(
     // const trace = ForcedActTraces.home(input.entry.commonDir);
     // ```
     let trace: ForcedActTraces = ForcedActTraces::home(input.entry.common_dir);
-    let asked: TheScanAsTheArmAsksFor = the_holders_the_scan_named(&scan);
+    // What: every place this fresh scan saw the clone held, in the shape the act weighs.
+    // Why:  the act is asked only when a scan named a holder,
+    //  and a read the scan could not finish is no part of the answer:
+    //  no unfinished read of the scan stops a two-force removal, and the report prints how many there were.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows = theHoldersTheScanNamed(scan);
+    // ```
+    let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
     // What: the plan's own reader, which only this folder knows, is what the detached child rereads through.
     // Why:  the child must prove the plan it acts for is the one this order wrote, and the grammar is here.
     //
@@ -133,8 +140,7 @@ pub(crate) fn the_act_the_removal_asks_for(
         common_dir: input.entry.common_dir,
         dataset_guid: plan.facts.clone_guid.value(),
         plan_path: Path::new(input.entry.common_dir).to_path_buf(),
-        holders: asked.rows.as_slice(),
-        blind: asked.blind.as_slice(),
+        holders: rows.as_slice(),
         reread: &reread,
         rest,
         records_root: Path::new("/proc"),

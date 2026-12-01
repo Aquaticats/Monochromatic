@@ -284,13 +284,15 @@
 //! - `worktree_copy_unfilled_record_reading.rs`:
 //!   the records one repository's journal root holds,
 //!   the record one file holds,
+//!   the moment a record's own file was written,
 //!   and the damage a crash leaves named instead of refused.
 //! - `worktree_copy_unfilled_record_notices.rs`:
 //!   the line a person reads about one worktree a copy gave up on,
 //!   and the sentence that says whether anything of this release tries that copy again.
 //! - `worktree_copy_unfilled_record_second_attempts.rs`:
 //!   what a record says about a second attempt at the copy it names,
-//!   and what every record of one standing worktree says together.
+//!   what every record of one standing worktree says together,
+//!   and which of them a line about the worktree is made from.
 //! - `worktree_copy_unfilled_record_where_it_stands.rs`:
 //!   where the worktree one record names stands now,
 //!   and which records still describe a worktree that is there.

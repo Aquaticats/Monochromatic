@@ -1,0 +1,15 @@
+# table-after-connect-2.json holds 2 entries
+table-after-connect-2.json entries=2 key=(group 0, thread 73634) comm=python3 filename=/root/threadtable/probe/bin/a-thread-exits
+table-after-connect-2.json entries=2 key=(group 0, thread 73643) comm=python3 filename=/usr/sbin/bpftool
+# table-after-exit.json holds 1 entries
+table-after-exit.json entries=1 key=(group 0, thread 73646) comm=python3 filename=/usr/sbin/bpftool
+# table-after-thread.json holds 2 entries
+table-after-thread.json entries=2 key=(group 0, thread 73634) comm=python3 filename=/root/threadtable/probe/bin/a-thread-exits
+table-after-thread.json entries=2 key=(group 0, thread 73640) comm=python3 filename=/usr/sbin/bpftool
+# table-before.json holds 2 entries
+table-before.json entries=2 key=(group 0, thread 73634) comm=python3 filename=/root/threadtable/probe/bin/a-thread-exits
+table-before.json entries=2 key=(group 0, thread 73637) comm=python3 filename=/usr/sbin/bpftool
+# The table of programs, entry by entry, at each step of this shape.
+# Each line is one entry of a dump kept beside it as table-<step>.json.
+# The dump's 9264-byte value is reduced to its comm and filename fields;
+# the key's two halves are printed high first, (group, thread).
