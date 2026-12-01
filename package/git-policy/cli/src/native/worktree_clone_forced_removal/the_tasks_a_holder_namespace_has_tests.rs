@@ -389,7 +389,9 @@ fn a_tasks_control_group_line_is_read_whole() {
 
 /// What:
 ///  A mappings table past `MAPPINGS_LIMIT` is a read the act could not make,
-///  and its reason names the bound, says what cannot be told, and says what to do about it.
+///  and its reason names the bound,
+///  says what cannot be told,
+///  and says what a person can do about it.
 /// Why:
 ///  A person whose removal refused here has to know which file was too long,
 ///  how long this command reads,

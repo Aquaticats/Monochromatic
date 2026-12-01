@@ -76,16 +76,18 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 ///  Two of the four are the holder scan's own reach:
 ///  a scan lists at most `clone_holder_scan::holder_scan::MAXIMUM_DETAIL_LINES` findings,
 ///  which is 1,024,
-///  adopted with the project's veto open where a guest's results held at most four
+///  adopted with the project's veto open,
+///  where a guest's results held at most four findings
 ///  (`package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`,
-///  "The bounds the scan ships, against these numbers").
+///  the section on the bounds the scan ships).
 ///  The other two are the host's own state:
-///  a namespace's processes were read on this workstation on 2026-11-30
-///  (3,811 threads and a few hundred processes in this command's own namespace)
-///  and on 2026-12-01,
+///  a namespace's processes were read on this workstation on 2026-11-30,
+///  when this command's own namespace held 3,811 threads and a few hundred processes,
+///  and again on 2026-12-01,
 ///  when the fullest of its four namespaces held 756 processes and 5,559 threads,
-///  which is 0.74 of this number;
-///  and a stopped unit's tasks are that manager's processes, which nothing measured.
+///  which is 0.74 of this number.
+///  A stopped unit's tasks are that manager's processes,
+///  and nothing measured them.
 ///  No measurement of how many holders one removal names exists,
 ///  and each holder namespace's weighing can name one holder per process it holds,
 ///  so two fully held namespaces can name more than this number and the request is then

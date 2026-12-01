@@ -92,9 +92,9 @@ pub(crate) const MOUNT_NAMESPACE_LINK: &str = "mnt";
 ///  the file the read stopped on,
 ///  and what a person can do about it (`the_live_process_table.rs`).
 ///  Not measured:
-///  a browser or a virtual machine whose jar files make a longer table,
-///  so a removal of a clone one of those holds past the bound is what the owner
-///  would weigh before moving it.
+///  a browser or a virtual machine whose jar files make a longer table.
+///  A clone one of those holds past the bound refuses the act,
+///  and moving the bound is the owner's to weigh.
 pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 
 /// The suffix the kernel appends to a path that has been removed.

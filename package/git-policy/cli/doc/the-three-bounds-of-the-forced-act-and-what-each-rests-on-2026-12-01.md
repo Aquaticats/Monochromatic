@@ -6,7 +6,8 @@ and the owner declares completion.
 It answers issue 6819,
 which is finding L5 of the second-pass read of `0.6.1-alpha.59`
 (`package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-the-removal-and-what-ends-processes.md`,
-"**L5. Bounds.**"),
+"**L5.
+Bounds.**"),
 and it does not answer the same finding's sentinel,
 `the_scan_fell_short`,
 which is issue 6820 and another round's.
@@ -57,7 +58,8 @@ a search that answers nothing has to be shown able to answer something.
   nothing in any of the four places.
 - `MOST_BLOCKERS_ONE_ACT_HOLDS`:
   nothing in any of the four places.
-- `forced-act-lines`, which must hit:
+- `forced-act-lines`,
+  which must hit:
   one hit,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   a passage that names the file a person reads and decides nothing about its size.
@@ -82,12 +84,18 @@ a search that answers nothing has to be shown able to answer something.
 A second group of searches names the files the finding's own sentences stand in,
 to find whether a round or a decision claims one of them:
 
-- `the_failed_acts_receipt_line`: nine hits in the rounds plan,
-- `the_failed_acts_receipt_sentence`: five,
-- `the_tasks_the_act_weighs`: nine,
-- `the_acts_shapes_and_endings`: 25,
-- `the_acts_journal_lines`: three,
-- `the_live_process_table`: two.
+- `the_failed_acts_receipt_line`:
+  nine hits in the rounds plan,
+- `the_failed_acts_receipt_sentence`:
+  five,
+- `the_tasks_the_act_weighs`:
+  nine,
+- `the_acts_shapes_and_endings`:
+  25,
+- `the_acts_journal_lines`:
+  three,
+- `the_live_process_table`:
+  two.
 
 Every one of those is a round's file list or a quotation of a line a round changes,
 and none of them decides a bound.
@@ -95,7 +103,8 @@ and none of them decides a bound.
 Two more records were read whole because they name the machinery:
 
 - `package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`,
-  "The bounds the scan ships, against these numbers",
+  "The bounds the scan ships,
+  against these numbers",
   which gives the scan's two 1,024s and says of them:
   "These numbers are context for the three bounds and not their derivation:
   the bounds are adopted with the project's veto open,
@@ -115,30 +124,39 @@ Taken on this workstation on 2026-12-01T15:41:20Z and 2026-12-01T15:41:32Z,
 two runs twelve seconds apart,
 read only from the kernel's own process records,
 by `measure-the-mappings-and-the-namespace.ts.txt`,
-which stands beside this page in
-`the-three-bounds-of-the-forced-act-and-what-each-rests-on-2026-12-01-evidence/`,
-with both runs' output beside it
-(`measure-the-mappings-and-the-namespace-output-run-2.txt` and `-run-3.txt`).
+which stands beside this page in its `-evidence/` folder,
+with both runs' output beside it,
+`measure-the-mappings-and-the-namespace-output-run-2.txt` and `-run-3.txt`.
 It writes nothing and stops no process.
-Every figure is given for the two runs, the earlier and then the later:
+Every figure is given for the two runs,
+the earlier and then the later:
 
-- entries in the process table: 1,373 and 1,385,
-- tables read: 1,324 and 1,336,
+- entries in the process table:
+  1,373 and 1,385,
+- tables read:
+  1,324 and 1,336,
   and 49 refused in both,
   which are the processes of a user namespace this account does not own,
-- bytes a table: 8,447 and 8,423,
+- bytes a table:
+  8,447 and 8,423,
   in 107 mapping lines each,
-- the largest table: 724,448 bytes in 7,599 lines, and 724,600 in 7,601,
+- the largest table:
+  724,448 bytes in 7,599 lines,
+  and 724,600 in 7,601,
   which is 0.69 of `MAPPINGS_LIMIT`,
-- tables past `MAPPINGS_LIMIT`: none in either run,
-- mount namespaces: 4 in both,
-  the fullest holding 695 processes and 5,217 threads, then 708 and 5,275,
+- tables past `MAPPINGS_LIMIT`:
+  none in either run,
+- mount namespaces:
+  4 in both,
+  the fullest holding 695 processes and 5,217 threads,
+  then 708 and 5,275,
   which is 0.69 of `MOST_BLOCKERS_ONE_ACT_HOLDS`,
-- thread links refused: 999 and 998.
+- thread links refused:
+  999 and 998.
 
-The run-to-run spread on unchanged input is under 2 per cent of every figure but the
-process count,
-and the largest table is one process in both runs,
+The run-to-run spread on unchanged input is under 2 per cent of every figure,
+the process count alone moving by more,
+and the largest table is the same process in both runs,
 so the two runs describe one state of the machine and not two.
 
 What this measurement does not cover:
@@ -165,17 +183,23 @@ The lengths are taken at a slot path of 163 bytes,
 which is this worktree's own,
 a dataset name and a request nonce of the shapes the crate states.
 
-- one ending's sentence: 341 bytes,
-- its `blocker-ended` line: 256 bytes,
-- the two together: 597 bytes,
-- 1,024 endings, which is `MOST_BLOCKERS_ONE_ACT_HOLDS`: 611,328 bytes,
+- one ending's sentence:
+  341 bytes,
+- its `blocker-ended` line:
+  256 bytes,
+- the two together:
+  597 bytes,
+- 1,024 endings,
+  which is `MOST_BLOCKERS_ONE_ACT_HOLDS`:
+  611,328 bytes,
   or 2.33 times `LINES_LIMIT`,
-- endings `LINES_LIMIT` holds at that size: 439,
+- endings `LINES_LIMIT` holds at that size:
+  439,
 - and the fourth line of the count is one for the step that stopped the rest,
   which one act files at most a few of.
 
-So the reason `LINES_LIMIT` carried until this page
-("a bound of a few thousand holders is far above any act")
+So the reason `LINES_LIMIT` carried until this page,
+that "a bound of a few thousand holders is far above any act",
 was wrong twice over:
 the number of endings one act may end is 1,024 and not a few thousand,
 and the file holds 439 of them and not thousands.
@@ -186,18 +210,21 @@ so a person is told the act filed no lines while 611,328 bytes of them stand.
 
 ## What each value rests on
 
-- `MAPPINGS_LIMIT`, 1 MiB:
+- `MAPPINGS_LIMIT`,
+  1 MiB:
   a measurement of this account,
   0 of 2,660 tables past it over two runs and the largest at 0.69 of it,
   written beside the value in its own doc.
   It rests on a measurement of one account's afternoon and not of a worst case,
   which the doc says where the value stands.
-- `LINES_LIMIT`, 256 KiB:
+- `LINES_LIMIT`,
+  256 KiB:
   nothing.
   The measurement above says a full act files 2.33 times it,
   so the value is not what a measurement gives;
   no record decides it either.
-- `MOST_BLOCKERS_ONE_ACT_HOLDS`, 1,024:
+- `MOST_BLOCKERS_ONE_ACT_HOLDS`,
+  1,024:
   the holder scan's own bound,
   adopted with the project's veto open,
   where a guest's results held at most four findings
@@ -221,9 +248,10 @@ so a person is told the act filed no lines while 611,328 bytes of them stand.
 
 ## For the owner
 
-Three questions, and what each way does to a person using the tool,
+Three questions,
+and what each way does to a person using the tool,
 stand in the round's report under the heading "Heading for the owner":
 the mappings bound's worst case,
 the lines bound's value,
-and whether a record file that could not be read should be told apart from one that
-was never filed.
+and whether a record file that could not be read should be told apart from one
+that was never filed.
