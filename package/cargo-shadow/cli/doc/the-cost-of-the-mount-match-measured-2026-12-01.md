@@ -55,10 +55,10 @@ and where a person still acts:
 - a person removes a line by hand when nothing will be mounted there again,
   as the README already says.
 - a record written by a release before this one carries no second on any line,
-  so each of its lines is weighed by the record file's own modification time,
-  which is the one time the record itself shows.
-  A record whose own time cannot be read is weighed by the pass's clock,
-  the reading that drops nothing.
+  so a pass takes each of those lines as seen now and writes the record again in its own shape.
+  The upgrade therefore gives an old line one week before the rule can reach it,
+  and it never compares a time the file system wrote with the pass's own clock,
+  which are two different clocks as soon as the pass counts a step of the wall clock.
 
 The controls,
 in `src/lean_mounts/remembered_mount_points_tests.rs`:
@@ -66,7 +66,7 @@ in `src/lean_mounts/remembered_mount_points_tests.rs`:
 - `a_line_whose_folder_is_gone_and_that_no_pass_saw_mounted_for_the_stale_period_is_dropped`;
 - `a_line_whose_folder_is_gone_and_that_a_pass_saw_mounted_inside_the_stale_period_is_kept`;
 - `a_line_whose_folder_is_still_there_is_kept_however_long_its_file_system_is_away`;
-- `a_line_of_the_older_shape_is_weighed_by_the_time_the_record_itself_shows`;
+- `a_line_of_the_older_shape_is_taken_as_seen_now_and_written_in_this_pass_s_shape`;
 - `a_pass_writes_a_line_s_second_again_once_it_is_a_day_old`.
 
 ## What was timed

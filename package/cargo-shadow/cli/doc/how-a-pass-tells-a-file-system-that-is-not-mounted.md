@@ -155,7 +155,8 @@ the age at which this tool removes a tree,
 so a dropped line cannot have been keeping a tree the age rule would keep).
 A line of the older shape,
 a mount point with no second,
-is weighed by the record file's own modification time.
+is taken as seen now and the record is written again in this pass's shape,
+so the record of an earlier release is one pass of a shape this rule can weigh.
 What that costs:
 a file system taken away for more than a week whose mount point folder went with it loses its line,
 and a path a ledger names below it then reads as gone;

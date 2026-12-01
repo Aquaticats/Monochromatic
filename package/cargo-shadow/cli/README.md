@@ -2886,7 +2886,8 @@ and each of the two long passes continues where it stopped:
   and it does not grow with every container run a pass met.
   A pass that saw nothing new writes nothing,
   a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
-  a line of the older shape (a mount point with no second) is weighed by the record file's own modification time,
+  a line of the older shape (a mount point with no second) is taken as seen now and written again in this pass's shape,
+  so the record of an earlier release is one pass of a shape the record's own rule can weigh,
   and a person removes a line when nothing will be mounted there again.
 - The fourth record is `lean-clock` in the same directory,
   three lines:

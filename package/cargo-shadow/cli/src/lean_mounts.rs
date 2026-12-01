@@ -413,24 +413,23 @@ fn read_declared() -> DeclaredMounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRemembered = (): DeclaredMounts => { const [points, unread] = readApart(stateDirectory(), nowSeconds()); return unread === undefined ? { kind: 'names', names: [...points.keys()] } : { kind: 'not-read', why: unread }; };
+/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory(), nowSeconds()); return record.unread === undefined ? { kind: 'names', names: [...record.points.keys()] } : { kind: 'not-read', why: record.unread }; };
 /// ```
 fn read_remembered() -> DeclaredMounts {
-    // What: `points` is every mount point the record names, with the second a pass last saw a file system mounted there.
+    // What: `record` is every mount point the record names, with the second a pass last saw a file system mounted there.
     // Why: the rule asks only whether a folder is named, and the seconds are what a later pass writes down.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [points, unread] = readApart(stateDirectory(), nowSeconds())
+    // const record = readApart(stateDirectory(), nowSeconds())
     // ```
-    let (points, unread): (std::collections::BTreeMap<std::path::PathBuf, i64>, Option<String>) =
-        remembered_mount_points::read_apart(
-            crate::lean_progress::state_directory().as_deref(),
-            crate::lean_identity::now_seconds(),
-        );
-    return match unread {
+    let record: remembered_mount_points::Record = remembered_mount_points::read_apart(
+        crate::lean_progress::state_directory().as_deref(),
+        crate::lean_identity::now_seconds(),
+    );
+    return match record.unread {
         Some(why) => DeclaredMounts::NotRead(why),
-        None => DeclaredMounts::Names(points.into_keys().collect()),
+        None => DeclaredMounts::Names(record.points.into_keys().collect()),
     };
 }
 

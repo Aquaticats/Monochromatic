@@ -32,6 +32,8 @@
 //! Every other line stays,
 //! however long its file system is away,
 //! because the folder is still there and something may be mounted at it again.
+//! A line written before this release carried a second is taken as seen now and written again in this pass's shape,
+//! so a record of an earlier release is one pass of a shape the rule can weigh.
 //! The record is not a privilege and not a mount:
 //! writing it reads the mount table and writes one file of this tool's own.
 //!
@@ -101,24 +103,50 @@ const STAMP_DIGITS: usize = 10;
 const HEADER: &str = "# the mount points a pass of cargo-shadow has seen a file system mounted at, and the second it last saw one there, one to a line";
 
 /// What:
-/// `pub(super) fn mount_points_seen(text: &str, written: i64) -> BTreeMap<PathBuf, i64>` is every mount point the record's
-/// text names,
-/// with the second a pass last saw a file system mounted there.
+/// `pub(super) struct Record` is what the record's file says:
+/// the mount points it names with the second a pass last saw a file system mounted at each,
+/// whether it holds a line of the older shape,
+/// and the reason it could not be read when it is there and denies the way.
+/// Why:
+/// A line of the older shape carries no second of its own,
+/// and a pass that reads one takes it as seen now and writes the record again in the shape this release writes,
+/// so the older lines are gone after one pass instead of weighing on a clock that is not theirs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Record = { points: Map<string, number>; olderShape: boolean; unread: string | undefined }
+/// ```
+#[derive(Debug)]
+pub(super) struct Record {
+    /// Every mount point the record names, and the second a pass last saw a file system mounted there.
+    pub(super) points: BTreeMap<PathBuf, i64>,
+    /// Whether a line of the older shape,
+    /// a mount point with no second,
+    /// was read.
+    pub(super) older_shape: bool,
+    /// The reason the record could not be read,
+    /// when it is there and denies the way.
+    pub(super) unread: Option<String>,
+}
+
+/// What:
+/// `pub(super) fn mount_points_seen(text: &str, now: i64) -> (BTreeMap<PathBuf, i64>, bool)` is every mount point the
+/// record's text names,
+/// with the second a pass last saw a file system mounted there,
+/// and whether a line carried no second of its own.
 /// Why:
 /// The reading is one pass over the lines,
 /// a line that is not one of this file's lines names nothing,
 /// and the path itself is taken as written so a name that ends in a space is the folder it was written for.
-/// A line written before this record carried a time names no time of its own,
-/// and `written` is then the time the record itself shows for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mountPointsSeen = (text: string, written: number): Map<string, number> => new Map(text.split('\n').filter((line) => line.startsWith(MOUNT_LINE_PREFIX)).map((line) => lineAndTime(line.slice(MOUNT_LINE_PREFIX.length), written)).filter(([, named]) => named !== '').map(([seen, named]) => [named, seen]));
+/// const mountPointsSeen = (text: string, now: number): [Map<string, number>, boolean] => { ... };
 /// ```
 pub(super) fn mount_points_seen(
     text: &str,
-    written: i64,
-) -> BTreeMap<PathBuf, i64> {
+    now: i64,
+) -> (BTreeMap<PathBuf, i64>, bool) {
     // What: `points` is one entry for each line that names a folder, and the second that line carries.
     // Why: a folder named twice keeps the later second, which is the reading that never shortens a line's life.
     //
@@ -127,6 +155,14 @@ pub(super) fn mount_points_seen(
     // const points = new Map<string, number>()
     // ```
     let mut points: BTreeMap<PathBuf, i64> = BTreeMap::new();
+    // What: `older_shape` says a line carried no second, so this pass has to write the record again.
+    // Why: a line nothing can date is a line the drop rule cannot weigh, and one write turns it into one it can.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let olderShape = false
+    // ```
+    let mut older_shape: bool = false;
     for line in text.lines() {
         let Some(rest) = line.strip_prefix(MOUNT_LINE_PREFIX) else {
             continue;
@@ -134,14 +170,21 @@ pub(super) fn mount_points_seen(
         if rest.is_empty() {
             continue;
         }
-        // What: `(seen, named)` is the second this line carries and the folder it names.
-        // Why: a line of the older shape carries no second, and `written` stands for it.
+        // What: `found` is the second this line carries and the folder it names, or nothing when it carries no second.
+        // Why: a line of the older shape names a folder and no time, and this pass is the first that can say when it saw it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [seen, named] = lineAndTime(rest, written)
+        // const found = lineAndTime(rest)
         // ```
-        let (seen, named): (i64, &str) = line_and_time(rest, written);
+        let found: Option<(i64, &str)> = line_and_time(rest);
+        let (seen, named): (i64, &str) = match found {
+            Some((second, point)) => (second, point),
+            None => {
+                older_shape = true;
+                (now, rest)
+            }
+        };
         if named.is_empty() {
             continue;
         }
@@ -150,26 +193,23 @@ pub(super) fn mount_points_seen(
             seen,
         );
     }
-    return points;
+    return (points, older_shape);
 }
 
 /// What:
-/// `fn line_and_time(rest: &str, written: i64) -> (i64, &str)` is the second and the folder one line of the record carries.
+/// `fn line_and_time(rest: &str) -> Option<(i64, &str)>` is the second and the folder one line of the record carries,
+/// and nothing when the line carries no second.
 /// Why:
 /// A line this release writes opens with ten digits and one space,
 /// a line an earlier release wrote opens with the folder itself,
 /// and the two are told apart without a second field or an escape:
-/// an absolute path begins with `/`,
-/// so it can never open with ten digits and a space.
+/// an absolute path begins with `/`, so it can never open with ten digits and a space.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lineAndTime = (rest: string, written: number): [number, string] => { const digits = rest.slice(0, STAMP_DIGITS); if (rest.length > STAMP_DIGITS && rest[STAMP_DIGITS] === ' ' && /^[0-9]+$/.test(digits)) return [Number(digits), rest.slice(STAMP_DIGITS + 1)]; return [written, rest]; };
+/// const lineAndTime = (rest: string): [number, string] | undefined => { const digits = rest.slice(0, STAMP_DIGITS); if (rest.length > STAMP_DIGITS && rest[STAMP_DIGITS] === ' ' && /^[0-9]+$/.test(digits)) return [Number(digits), rest.slice(STAMP_DIGITS + 1)]; return undefined; };
 /// ```
-fn line_and_time(
-    rest: &str,
-    written: i64,
-) -> (i64, &str) {
+fn line_and_time(rest: &str) -> Option<(i64, &str)> {
     // What: `bytes` is the line after the prefix, as the bytes the ten digits are read from.
     // Why: a digit is one byte, and the tenth character has to be a space for the line to carry a time.
     //
@@ -178,37 +218,30 @@ fn line_and_time(
     // const bytes = Buffer.from(rest, 'utf8')
     // ```
     let bytes: &[u8] = rest.as_bytes();
-    if bytes.len() > STAMP_DIGITS
-        && bytes[STAMP_DIGITS] == b' '
-        && bytes[..STAMP_DIGITS].iter().all(|byte| {
-            return byte.is_ascii_digit();
-        })
-    {
-        // What: `seen` is the ten digits as a second, built one digit at a time.
-        // Why: the digits were just checked, so no parse can fail, and a number built from them needs no string.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let seen = 0; for (const byte of bytes.slice(0, STAMP_DIGITS)) seen = seen * 10 + (byte - 0x30);
-        // ```
-        let mut seen: i64 = 0;
-        for byte in &bytes[..STAMP_DIGITS] {
-            seen = seen * 10 + i64::from(byte - b'0');
-        }
-        return (
-            seen,
-            &rest[STAMP_DIGITS + 1..],
-        );
+    if bytes.len() <= STAMP_DIGITS || bytes[STAMP_DIGITS] != b' ' {
+        return None;
     }
-    return (
-        written,
-        rest,
-    );
+    if !bytes[..STAMP_DIGITS].iter().all(|byte| {
+        return byte.is_ascii_digit();
+    }) {
+        return None;
+    }
+    // What: `seen` is the ten digits as a second, built one digit at a time.
+    // Why: the digits were just checked, so nothing can fail, and a number built from them needs no string.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let seen = 0; for (const byte of bytes.slice(0, STAMP_DIGITS)) seen = seen * 10 + (byte - 0x30);
+    // ```
+    let mut seen: i64 = 0;
+    for byte in &bytes[..STAMP_DIGITS] {
+        seen = seen * 10 + i64::from(byte - b'0');
+    }
+    return Some((seen, &rest[STAMP_DIGITS + 1..]));
 }
 
 /// What:
-/// `pub(super) fn read_apart(state: Option<&Path>, now: i64) -> (BTreeMap<PathBuf, i64>, Option<String>)` is what the record
-/// holds,
+/// `pub(super) fn read_apart(state: Option<&Path>, now: i64) -> Record` is what the record holds,
 /// and the reason it could not be read when it is there and denies the way.
 /// Why:
 /// A record that is not there is a first pass and names nothing,
@@ -216,42 +249,55 @@ fn line_and_time(
 /// which is the direction that keeps what it cannot prove unwanted
 /// (`Absence::MaybeNotMounted`,
 /// `why: TheRecordCouldNotBeRead`).
-/// A line of the older shape carries no time,
-/// so the file's own modification time stands for it:
-/// the line was there when that file was last written.
+/// A line of the older shape carries no second,
+/// so this pass takes it as seen now and the record is written again in the shape this release writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readApart = (state: string | undefined, now: number): [Map<string, number>, string | undefined] => { if (state === undefined) return [new Map(), undefined]; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const text = readFileSync(file, 'utf8'); const written = modifiedSeconds(file) ?? now; return [mountPointsSeen(text, written), undefined]; } catch (error) { return error.code === 'ENOENT' ? [new Map(), undefined] : [new Map(), `${file}: ${error}`]; } };
+/// const readApart = (state: string | undefined, now: number): Record => { if (state === undefined) return { points: new Map(), olderShape: false, unread: undefined }; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const [points, olderShape] = mountPointsSeen(readFileSync(file, 'utf8'), now); return { points, olderShape, unread: undefined }; } catch (error) { const unread = error.code === 'ENOENT' ? undefined : `${file}: ${error}`; return { points: new Map(), olderShape: false, unread }; } };
 /// ```
 pub(super) fn read_apart(
     state: Option<&Path>,
     now: i64,
-) -> (BTreeMap<PathBuf, i64>, Option<String>) {
+) -> Record {
     let Some(directory) = state else {
-        return (BTreeMap::new(), None);
+        return Record {
+            points: BTreeMap::new(),
+            older_shape: false,
+            unread: None,
+        };
     };
     let file: PathBuf = directory.join(MOUNT_RECORD_FILE_NAME);
     return match std::fs::read_to_string(&file) {
-        // What: `written` is the second the record was last written, and `now` stands for it when its own time cannot be read.
-        // Why: a time the record cannot show must not shorten a line's life, and `now` is the reading that never drops anything on it.
+        // What: `(points, older_shape)` is the file's own reading, with this pass's second standing for a line that has none.
+        // Why: the record is one pass over the lines, and the answer says whether it has to be written again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const written = modifiedSeconds(file) ?? now
+        // const [points, olderShape] = mountPointsSeen(text, now)
         // ```
-        Ok(text) => (
-            mount_points_seen(
-                &text,
-                crate::lean_identity::modified_seconds(&file).unwrap_or(now),
-            ),
-            None,
-        ),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (BTreeMap::new(), None),
-        Err(error) => (
-            BTreeMap::new(),
-            Some(format!("{}: {error}", file.display())),
-        ),
+        Ok(text) => {
+            let (points, older_shape): (BTreeMap<PathBuf, i64>, bool) =
+                mount_points_seen(
+                    &text,
+                    now,
+                );
+            Record {
+                points,
+                older_shape,
+                unread: None,
+            }
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Record {
+            points: BTreeMap::new(),
+            older_shape: false,
+            unread: None,
+        },
+        Err(error) => Record {
+            points: BTreeMap::new(),
+            older_shape: false,
+            unread: Some(format!("{}: {error}", file.display())),
+        },
     };
 }
 
@@ -288,11 +334,18 @@ pub(super) fn remember(
             "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
         )];
     };
-    let (mut points, unread): (BTreeMap<PathBuf, i64>, Option<String>) = read_apart(
+    // What: `record` is what the file says, and `points` the map this pass writes again.
+    // Why: a line of the older shape has to be written in this pass's shape, which is a change even when no mount point is new.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = readApart(directory, now); let points = record.points;
+    // ```
+    let record: Record = read_apart(
         Some(directory),
         now,
     );
-    if let Some(why) = unread {
+    if let Some(why) = record.unread {
         return vec![format!(
             "mount record: {why}, so no folder is read as one a file system was mounted at, and nothing is removed or retired on an absence this pass could not qualify"
         )];
@@ -305,7 +358,15 @@ pub(super) fn remember(
     // ```ts
     // let changed = false
     // ```
-    let mut changed: bool = false;
+    let mut changed: bool = record.older_shape;
+    // What: `points` is the record's own map, written again by this pass.
+    // Why: the stamps below move it, and the drops remove a line from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const points = record.points
+    // ```
+    let mut points: BTreeMap<PathBuf, i64> = record.points;
     for point in mounted {
         if !point.is_dir() {
             continue;
