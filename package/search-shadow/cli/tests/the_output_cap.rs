@@ -57,6 +57,13 @@ use search_shadow::constants::{
     OUTPUT_FAILED_EXIT_CODE,
 };
 
+/// Imports the two names a line gives a stream's cap,
+/// so a case that says which stream passed the cap spells the tokens the way the crate does.
+use search_shadow::output_cap::{
+    OUTPUT_CAP_TOKEN,
+    STANDARD_ERROR_CAP_TOKEN,
+};
+
 /// What:
 /// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` pastes in at compile time the path of the
 /// freshly built binary.
@@ -125,7 +132,7 @@ fn make_world() -> (tempfile::TempDir, String) {
     let real_directory: PathBuf = root.path().join("real");
     fs::create_dir(&shadow_directory).expect("make the shadow directory");
     fs::create_dir(&real_directory).expect("make the real directory");
-    for name in ["rg", "grep", "find"] {
+    for name in ["rg", "grep", "find", "ncdu"] {
         std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name)).expect("make the shadow link");
     }
     // What:     The stand-in real tool prints its arguments, which is enough to show that a run under the cap reached
@@ -221,6 +228,34 @@ fn printing(bytes: u64) -> String {
     return format!("head --bytes={bytes} /dev/zero | tr '\\0' a");
 }
 
+/// What:
+/// `fn flooding_standard_error(bytes: u64) -> String` is a stand-in body that writes exactly that many `e` bytes on
+/// standard error,
+/// and nothing on standard output.
+/// Why:
+/// A flood of messages is the second stream's own runaway,
+/// and the byte count must be chosen exactly as the output's is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const floodingStandardError = (bytes: number): string => `head --bytes=${bytes} /dev/zero | tr '\\0' e >&2`;
+/// ```
+fn flooding_standard_error(bytes: u64) -> String {
+    return format!("head --bytes={bytes} /dev/zero | tr '\\0' e >&2");
+}
+
+/// What:
+/// `const ORDINARY_ANSWER: &str` is the whole of what a stand-in prints on standard output beside a flood of messages.
+/// Why:
+/// The owner's answer gives up "a run whose standard output was ordinary" when standard error floods,
+/// so a case has to say what that ordinary answer is to check that it arrived whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ORDINARY_ANSWER = 'ordinary answer\n';
+/// ```
+const ORDINARY_ANSWER: &str = "ordinary answer\n";
+
 /// An output of exactly the cap is not past it:
 /// it arrives whole,
 /// the run keeps the tool's own status and nothing is said on standard error.
@@ -265,6 +300,216 @@ fn one_byte_past_the_cap_is_cut_at_the_cap_and_named() {
     assert!(
         stderr.contains("wc --bytes"),
         "the line must say to count the output before a file: {stderr}"
+    );
+    assert!(
+        stderr.contains("bytes of standard output"),
+        "the line must say which stream passed the cap: {stderr}"
+    );
+    assert!(
+        !stderr.contains(STANDARD_ERROR_CAP_TOKEN),
+        "a cut on standard output must not name standard error's cap: {stderr}"
+    );
+}
+
+/// A flood of standard error is cut at a cap of its own,
+/// and the line says which stream passed.
+#[test]
+fn a_flood_of_standard_error_is_cut_at_its_own_cap_and_the_line_names_standard_error() {
+    let (root, path_variable) = make_world();
+    let real_rg: PathBuf = root.path().join("real").join("rg");
+    // What:     The stand-in prints an ordinary answer on standard output first, then a flood of messages on standard
+    // error that passes the cap, and exits 0.
+    // Why:      This is the shape the owner's answer names: a flood of standard error ends a run whose standard output
+    // was ordinary, so the answer has to be delivered and the messages have to be cut.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeScript(realDirectory, 'rg', `printf 'ordinary answer\\n'\n${floodingStandardError(MAX_OUTPUT_BYTES + 65536)}\nexit 0`);
+    // ```
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("printf '{ORDINARY_ANSWER}'\n{}\nexit 0", flooding_standard_error(MAX_OUTPUT_BYTES + 65_536)),
+    );
+
+    let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+    let stderr: &[u8] = output.stderr.as_slice();
+    let line: String = String::from_utf8_lossy(&output.stderr[(MAX_OUTPUT_BYTES as usize).min(stderr.len())..]).to_string();
+
+    assert_eq!(
+        output.stdout,
+        ORDINARY_ANSWER.as_bytes(),
+        "the ordinary answer on standard output must arrive whole: {line}"
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{line}");
+    assert!(
+        stderr.len() as u64 > MAX_OUTPUT_BYTES,
+        "the caller must receive the first bytes of the messages and then the line, and received {} bytes",
+        stderr.len()
+    );
+    assert!(
+        stderr[..(MAX_OUTPUT_BYTES as usize).min(stderr.len())]
+            .iter()
+            .all(|byte| {
+                return *byte == b'e';
+            }),
+        "standard error must keep exactly its first bytes, and the line follows them"
+    );
+    assert!(line.contains("search-shadow: stopped"), "the line must say the run was stopped: {line}");
+    assert!(
+        line.contains(&MAX_OUTPUT_BYTES.to_string()),
+        "the line must name the cap: {line}"
+    );
+    assert!(
+        line.contains("bytes of standard error"),
+        "the line must say which stream passed the cap: {line}"
+    );
+    assert!(
+        line.contains(STANDARD_ERROR_CAP_TOKEN),
+        "the line must name the cap of the stream that passed: {line}"
+    );
+    assert!(
+        line.contains(&real_rg.display().to_string()),
+        "the line must name the real tool to read all of it: {line}"
+    );
+    assert!(
+        !line.contains(OUTPUT_CAP_TOKEN),
+        "a cut on standard error must not name standard output's cap: {line}"
+    );
+}
+
+/// A run under the cap on both streams ends with its own status and delivers every byte of both streams,
+/// in the order each stream had.
+#[test]
+fn a_run_under_the_cap_on_both_streams_keeps_its_status_and_every_byte_of_both() {
+    // What:     `LINES` is how many answers and how many messages the stand-in writes, alternating, before it exits
+    // with `STAND_IN_STATUS`.
+    // Why:      Under the cap nothing may be reordered inside a stream, dropped, or replaced by a line of the shadow's,
+    // and a status that is not the tool's own would tell a script that a run was cut when it was not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const LINES = 40; const STAND_IN_STATUS = 3;
+    // ```
+    const LINES: usize = 40;
+    const STAND_IN_STATUS: i32 = 3;
+    let (root, path_variable) = make_world();
+    let body: String = format!(
+        "line=0\nwhile [ \"$line\" -lt {LINES} ]; do\n  printf 'answer %s\\n' \"$line\"\n  printf 'message %s\\n' \"$line\" >&2\n  line=$((line+1))\ndone\nexit {STAND_IN_STATUS}"
+    );
+    write_script(&root.path().join("real"), "rg", &body);
+
+    let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+    let mut expected_answer: String = String::new();
+    let mut expected_messages: String = String::new();
+    for line in 0..LINES {
+        expected_answer.push_str(&format!("answer {line}\n"));
+        expected_messages.push_str(&format!("message {line}\n"));
+    }
+
+    assert_eq!(output.status.code(), Some(STAND_IN_STATUS), "the tool's own status must survive the cap");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        expected_answer,
+        "every answer must arrive, in the order the tool wrote them"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        expected_messages,
+        "every message must arrive, in the order the tool wrote them, and the shadow must add no line"
+    );
+}
+
+/// What:
+/// `fn run_with_both_streams_on_one_file(root, name, arguments, path_variable) -> (i32, Vec<u8>)` runs a shadow link
+/// with its standard output and its standard error on one file,
+/// the shape `> file 2>&1` gives,
+/// and answers the status and the file's bytes.
+/// Why:
+/// A harness that captures a command merges its two streams into one file,
+/// so a byte either stream wrote and the file does not hold is a byte a reader of the capture lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWithBothStreamsOnOneFile(root, name, args, pathVariable): { code: number; bytes: Buffer }
+/// ```
+fn run_with_both_streams_on_one_file(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    path_variable: &str,
+) -> (i32, Vec<u8>) {
+    let merged_path: PathBuf = root.join("merged-capture.txt");
+    let merged: fs::File = fs::File::create(&merged_path).expect("open the merged capture");
+    let mut command: Command = Command::new(root.join("shadow").join(name));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    // What:     `merged.try_clone()` asks the system for a second handle on the same open file, which is what a shell's
+    // `2>&1` hands a program: two descriptors onto one file, sharing one offset.
+    // Why:      Two files would measure two captures and not the merged one a harness takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = openSync(mergedPath, 'w'); const second = dup(handle);
+    // ```
+    command.stdout(Stdio::from(merged.try_clone().expect("clone the merged capture")));
+    command.stderr(Stdio::from(merged));
+    let status: std::process::ExitStatus = command.status().expect("run the shadow");
+    let bytes: Vec<u8> = fs::read(&merged_path).expect("read the merged capture");
+    return (status.code().unwrap_or(-1), bytes);
+}
+
+/// A file that receives both streams and whose two streams stay under their caps holds every byte of both.
+#[test]
+fn a_merged_capture_under_the_caps_loses_no_byte() {
+    // What:     The stand-in writes `ANSWERS` answers and `MESSAGES` messages, and both counts are far under the cap.
+    // Why:      The claim is about bytes and not about order: a merged file may interleave two streams and may still
+    // hold every byte, which is the promise this case holds the copy to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ANSWERS = 300; const MESSAGES = 300;
+    // ```
+    const ANSWERS: usize = 300;
+    const MESSAGES: usize = 300;
+    let (root, path_variable) = make_world();
+    let body: String = format!(
+        "line=0\nwhile [ \"$line\" -lt {ANSWERS} ]; do\n  printf 'answer %s\\n' \"$line\"\n  line=$((line+1))\ndone\nline=0\nwhile [ \"$line\" -lt {MESSAGES} ]; do\n  printf 'message %s\\n' \"$line\" >&2\n  line=$((line+1))\ndone\nexit 0"
+    );
+    write_script(&root.path().join("real"), "rg", &body);
+
+    // The two streams taken apart, which is the bytes the merged file must hold between them.
+    let separate: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+    let (status, merged): (i32, Vec<u8>) = run_with_both_streams_on_one_file(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+
+    assert_eq!(status, 0, "a run under both caps keeps the tool's own status");
+    assert_eq!(separate.status.code(), Some(0), "the two-file run keeps it too");
+    assert_eq!(
+        merged.len(),
+        separate.stdout.len() + separate.stderr.len(),
+        "the merged file must hold every byte of both streams and nothing else"
+    );
+    // What:     `sorted_bytes` copies each byte list and sorts it, so two lists with the same bytes in another order
+    // compare equal; `sort_unstable` is the sort that needs no extra memory and does not care about equal items.
+    // Why:      Order is what a merged capture is allowed to change and bytes are not,
+    // so the comparison has to be over the bytes alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sameBytes = [...merged].sort().join() === [...separate.stdout, ...separate.stderr].sort().join();
+    // ```
+    let mut from_the_file: Vec<u8> = merged.clone();
+    from_the_file.sort_unstable();
+    let mut from_the_two_streams: Vec<u8> = separate.stdout.clone();
+    from_the_two_streams.extend(separate.stderr.clone());
+    from_the_two_streams.sort_unstable();
+    assert_eq!(
+        from_the_file, from_the_two_streams,
+        "the merged file must hold exactly the bytes of the two streams"
     );
 }
 
@@ -412,6 +657,201 @@ fn an_output_a_terminal_shows_is_never_capped() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(output.status.code(), Some(0), "the real tool's own status is kept");
+}
+
+/// A terminal on standard output keeps that stream whole while standard error,
+/// which is not a terminal,
+/// is capped:
+/// the choice this crate makes for a run whose two streams reach two different destinations.
+#[test]
+fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
+    // What:     `Command::new("script").arg("--version")` asks whether util-linux `script` is on this machine; without
+    // it the case cannot be shown at all, and it says so by returning.
+    // Why:      Only a pseudo-terminal shows that a stream a person watches is left alone, and a test that skipped
+    // silently would look green while proving nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (spawnSync('script', ['--version']).error) return;
+    // ```
+    if Command::new("script")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_err()
+    {
+        return;
+    }
+    let (root, path_variable) = make_world();
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES + 4096;
+    // What:     The stand-in writes past the cap on standard output and past it on standard error, with the answer
+    // first so the flood follows it.
+    // Why:      One run then shows both decisions at once: the terminal's stream uncapped and the file's stream cut.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeScript(realDirectory, 'rg', `${printing(pastTheCap)}\n${floodingStandardError(pastTheCap)}`);
+    // ```
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+    );
+    // What:     `script --quiet --return --command ... /dev/null` runs the shadow on a pseudo-terminal; the command
+    // redirects the shadow's standard error to a file first, so standard output is the terminal and standard error is
+    // a file.
+    // Why:      That is the mixed shape the record does not decide: a terminal on one stream and a file on the other.
+    // `script` gives the command a terminal on all three of its streams, so the redirection inside the command is what
+    // makes one stream a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync('script', ['--quiet', '--return', '--command', `exec "$SHADOW_RG" X . 2>"$SHADOW_ERR"`, '/dev/null'], env);
+    // ```
+    let messages_path: PathBuf = root.path().join("messages.txt");
+    let mut command: Command = Command::new("script");
+    command
+        .arg("--quiet")
+        .arg("--return")
+        .arg("--command")
+        .arg("exec \"$SHADOW_RG\" X . 2>\"$SHADOW_ERR\"")
+        .arg("/dev/null");
+    command.current_dir(root.path());
+    command.env_clear();
+    // The shadow's own directories first, then this machine's PATH so `script` itself is found.
+    command.env("PATH", format!("{path_variable}:{}", host_path()));
+    command.env("HOME", root.path().join("home"));
+    command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
+    command.env("SHADOW_ERR", messages_path.display().to_string());
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow behind a terminal on standard output");
+    let messages: Vec<u8> = fs::read(&messages_path).expect("read the messages the run wrote to its file");
+    let line: String = String::from_utf8_lossy(&messages[(MAX_OUTPUT_BYTES as usize).min(messages.len())..]).to_string();
+
+    assert_eq!(
+        output.stdout.len() as u64,
+        past_the_cap,
+        "a stream on a terminal is never capped, and the terminal's stream held {} bytes: {line}",
+        output.stdout.len()
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{line}");
+    assert!(
+        line.contains("bytes of standard error"),
+        "the line must name the stream that was capped: {line}"
+    );
+    assert_eq!(
+        messages[..(MAX_OUTPUT_BYTES as usize).min(messages.len())].len() as u64,
+        MAX_OUTPUT_BYTES,
+        "standard error must keep exactly its first bytes before the line: {line}"
+    );
+}
+
+/// A terminal on standard error keeps that stream whole while standard output,
+/// which is a file,
+/// is capped.
+#[test]
+fn a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer() {
+    // What:     `script --version` asks whether util-linux `script` is on this machine; without it the case cannot be
+    // shown, and it says so by returning.
+    // Why:      The mirror of the case above is the other half of the choice: each stream decides its own cap, so a
+    // terminal on the messages must leave them alone while the answer is counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (spawnSync('script', ['--version']).error) return;
+    // ```
+    if Command::new("script")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_err()
+    {
+        return;
+    }
+    let (root, path_variable) = make_world();
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES + 4096;
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+    );
+    // What:     The command redirects the shadow's standard output to a file, so the answer is a file and the messages
+    // stay on the pseudo-terminal `script` gave the command.
+    // Why:      `script` puts a terminal on all three streams, so the redirection inside the command is what makes one
+    // stream a file and the other a terminal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync('script', ['--quiet', '--return', '--command', `exec "$SHADOW_RG" X . >"$SHADOW_OUT"`, '/dev/null'], env);
+    // ```
+    let answer_path: PathBuf = root.path().join("answer.txt");
+    let mut command: Command = Command::new("script");
+    command
+        .arg("--quiet")
+        .arg("--return")
+        .arg("--command")
+        .arg("exec \"$SHADOW_RG\" X . >\"$SHADOW_OUT\"")
+        .arg("/dev/null");
+    command.current_dir(root.path());
+    command.env_clear();
+    // The shadow's own directories first, then this machine's PATH so `script` itself is found.
+    command.env("PATH", format!("{path_variable}:{}", host_path()));
+    command.env("HOME", root.path().join("home"));
+    command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
+    command.env("SHADOW_OUT", answer_path.display().to_string());
+    command.stdin(Stdio::null());
+    let output: Output = command.output().expect("run the shadow behind a terminal on standard error");
+    let answer: Vec<u8> = fs::read(&answer_path).expect("read the answer the run wrote to its file");
+    // What:     `script` copies what the pseudo-terminal shows to its own standard output, and its own standard error is
+    // where its diagnostics go, so the messages this run wrote to the terminal are `output.stdout`.
+    // Why:      Reading `output.stderr` here finds `script`'s own complaints and never the stream under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const messages = output.stdout.toString();
+    // ```
+    let messages: String = String::from_utf8_lossy(&output.stdout).to_string();
+
+    assert_eq!(
+        answer.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "a file on standard output is capped, and held {} bytes: {messages}",
+        answer.len()
+    );
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{messages}");
+    assert!(
+        messages.len() as u64 >= past_the_cap,
+        "a stream on a terminal is never capped, and the terminal's stream held {} bytes",
+        messages.len()
+    );
+    // What:     The line the cap prints goes to the shadow's own standard error, which in this shape is the terminal the
+    // caller gave it, and the tool's messages keep arriving there while it is given its five seconds.
+    // Why:      A reader whose terminal shows the messages must still be told that the answer was cut, and the file the
+    // answer went to holds no line at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(messages).toContain('search-shadow: stopped');
+    // expect(messages.length).toBeGreaterThanOrEqual(pastTheCap);
+    // expect(answer.includes('search-shadow: stopped')).toBe(false);
+    // ```
+    let line_at: usize = messages.find("search-shadow: stopped").expect("the terminal must carry the line");
+    assert!(
+        messages[line_at..].contains("bytes of standard output"),
+        "the line must name the stream that passed: {}",
+        &messages[line_at..]
+    );
+    assert!(
+        messages.len() as u64 >= past_the_cap,
+        "every byte the tool wrote to the terminal must arrive: it held {} bytes and the tool wrote {past_the_cap}",
+        messages.len()
+    );
+    assert!(
+        !String::from_utf8_lossy(&answer).contains("search-shadow: stopped"),
+        "the answer's file must hold the answer and no line of the shadow's"
+    );
 }
 
 /// What:
@@ -975,4 +1415,240 @@ fn a_search_the_grep_family_hands_on_is_capped_once() {
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
     let stops: usize = stderr.matches("search-shadow: stopped").count();
     assert_eq!(stops, 1, "the run must be capped once and not once per shadow: {stderr}");
+}
+
+/// What:
+/// `const A_STAND_INS_OWN_STATUS: i32 = 3;` is the status the two `ncdu` controls' stand-in ends with:
+/// a failure code of its own that is neither a success nor the cap's `124`.
+/// Why:
+/// A run that arrives whole keeps the tool's own status,
+/// and the status a run ends with is how a case tells the tool's own ending from the cap's:
+/// `124` could only ever mean the cap,
+/// and `0` could be a stand-in that said nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_INS_OWN_STATUS = 3;
+/// ```
+const A_STAND_INS_OWN_STATUS: i32 = 3;
+
+/// What:
+/// `fn printing_past_the_cap_and_ending_with_its_own_status() -> String` builds a stand-in body that writes twice the
+/// cap's bytes on standard output and then ends with `A_STAND_INS_OWN_STATUS`.
+/// Why:
+/// Both controls need one output that is past the cap and one ending that is the tool's own,
+/// so the only thing that differs between them is the name the shadow was started under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pastTheCap = (): string => `${printing(MAX_OUTPUT_BYTES * 2)}\nexit ${A_STAND_INS_OWN_STATUS}`;
+/// ```
+fn printing_past_the_cap_and_ending_with_its_own_status() -> String {
+    // What:     `printing(MAX_OUTPUT_BYTES * 2)` is the crate's own stand-in body, which writes that many `a` bytes,
+    // and the `exit` line after it makes the shell end with the stand-in's own code rather than the last writer's.
+    // Why:      The size comes from the cap's named constant, so a case cannot drift from the shipped figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${printing(MAX_OUTPUT_BYTES * 2)}\nexit ${A_STAND_INS_OWN_STATUS}`;
+    // ```
+    return format!("{}\nexit {A_STAND_INS_OWN_STATUS}", printing(MAX_OUTPUT_BYTES * 2));
+}
+
+/// What:
+/// `fn run_tool_into_a_file(root: &Path, name: &str, arguments: &[OsString], path_variable: &str) -> (Output, PathBuf)`
+/// runs the shadow link of one tool with its standard output on a file of the case's own,
+/// and answers what the caller saw beside the path of that file.
+/// Why:
+/// The file is the second half of the exemption:
+/// a run whose output is a file is the shape of an export
+/// (`ncdu -o - DIR > share.json`),
+/// and only a real file shows what arrived in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolIntoAFile(root: string, name: string, args: string[], pathVariable: string): { output: Output; file: string }
+/// ```
+fn run_tool_into_a_file(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    path_variable: &str,
+) -> (Output, PathBuf) {
+    // What:     `root.join(format!("{name}-output"))` names a file of this case's own inside its scratch directory,
+    // and `fs::File::create` makes it empty and open for writing.
+    // Why:      The case reads that file back, so it must be a path nothing else writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = join(root, `${name}-output`); const out = openSync(file, 'w');
+    // ```
+    let export: PathBuf = root.join(format!("{name}-output"));
+    let file: fs::File = fs::File::create(&export).expect("make the output file");
+    let mut command: Command = Command::new(root.join("shadow").join(name));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    // What:     `Stdio::from(file)` gives the child the made file as its standard output, which is not a terminal.
+    // Why:      That is the arrangement the cap's decision reads as "nothing is watching this output".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.stdout = out;
+    // ```
+    command.stdout(Stdio::from(file));
+    command.stderr(Stdio::piped());
+    // What:     `command.output()` starts the shadow, waits and collects the two streams it does not own; the file's
+    // bytes are read from the path afterwards.
+    // Why:      The standard error is where a cap's line would appear, so it is collected rather than shown.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { output: spawnSync(link, args, { stdio: ['ignore', out, 'pipe'] }), file };
+    // ```
+    return (command.output().expect("run the shadow"), export);
+}
+
+/// A run of `ncdu` is never capped:
+/// a stand-in named `ncdu` that writes twice the cap's bytes delivers every byte,
+/// through a pipe and into a file,
+/// keeps its own status and gets no stop line.
+#[test]
+fn an_ncdu_run_past_the_cap_arrives_whole_to_a_pipe_and_to_a_file() {
+    let (root, path_variable) = make_world();
+    // What:     `past_the_cap` is the number of bytes the stand-in writes, twice the shipped cap, so the run is past it
+    // and the case can state the whole count it expects.
+    // Why:      A run that is not past the cap would prove nothing about the exemption.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pastTheCap = MAX_OUTPUT_BYTES * 2;
+    // ```
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES * 2;
+    write_script(
+        &root.path().join("real"),
+        "ncdu",
+        &printing_past_the_cap_and_ending_with_its_own_status(),
+    );
+    // What:     `texts(&["-o", "-", "fixture"])` is the export the decision names: the JSON document written to standard
+    // output, and a path for it to scan.
+    // Why:      The exemption covers every `ncdu` run, and this is the one a person pipes into `gzip`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments_ = ['-o', '-', 'fixture'];
+    // ```
+    let arguments_: Vec<OsString> = texts(&["-o", "-", "fixture"]);
+
+    // The pipe: what an export to `gzip` or `wc` gets.
+    let piped: Output = run_tool(root.path(), "ncdu", &arguments_, &path_variable);
+    let piped_stderr: String = String::from_utf8_lossy(&piped.stderr).to_string();
+    assert_eq!(
+        piped.stdout.len() as u64,
+        past_the_cap,
+        "every byte of an ncdu export must arrive through a pipe: {piped_stderr}"
+    );
+    assert_eq!(
+        piped.status.code(),
+        Some(A_STAND_INS_OWN_STATUS),
+        "an ncdu run must keep the tool's own status: {piped_stderr}"
+    );
+    assert!(
+        !piped_stderr.contains("search-shadow:"),
+        "an ncdu run must get no line from the shadow: {piped_stderr}"
+    );
+
+    // The file: what `ncdu -o - DIR > share.json` gets.
+    let (filed, export): (Output, PathBuf) = run_tool_into_a_file(root.path(), "ncdu", &arguments_, &path_variable);
+    let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
+    let arrived: Vec<u8> = fs::read(&export).expect("read the export back");
+    assert_eq!(
+        arrived.len() as u64,
+        past_the_cap,
+        "every byte of an ncdu export must arrive in a file: {filed_stderr}"
+    );
+    assert_eq!(
+        filed.status.code(),
+        Some(A_STAND_INS_OWN_STATUS),
+        "an ncdu run whose output is a file must keep the tool's own status: {filed_stderr}"
+    );
+    assert!(
+        !filed_stderr.contains("search-shadow:"),
+        "an ncdu run whose output is a file must get no line from the shadow: {filed_stderr}"
+    );
+    // What:     `.all(|byte| *byte == b'a')` asks whether every byte of the file is the stand-in's own byte, so the
+    // file is the stand-in's whole answer and not a shadow's shorter one.
+    // Why:      A file of the right length could still be the head of the answer in one place and something else in
+    // another; the bytes are what says it is the answer, whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(arrived.every((byte) => byte === 0x61)).toBe(true);
+    // ```
+    assert!(
+        arrived.iter().all(|byte| return *byte == b'a'),
+        "the file must hold the stand-in's own bytes and nothing else"
+    );
+}
+
+/// The positive control of the case above:
+/// the same stand-in,
+/// writing the same bytes and ending with the same status,
+/// is still cut at the cap with the cap's status and one stop line when the shadow is started under another name.
+#[test]
+fn the_same_output_from_a_tool_the_cap_can_stop_is_still_cut_at_the_cap() {
+    let (root, path_variable) = make_world();
+    write_script(
+        &root.path().join("real"),
+        "find",
+        &printing_past_the_cap_and_ending_with_its_own_status(),
+    );
+    // What:     `texts(&["fixture", "-name", "x"])` is a `find` command line, which reaches the cap's path because
+    // `find` is a name the cap applies to.
+    // Why:      The same output must still be cut for every other tool, so the exemption cannot have widened the cap's
+    // decision for the names beside `ncdu`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments_ = ['fixture', '-name', 'x'];
+    // ```
+    let arguments_: Vec<OsString> = texts(&["fixture", "-name", "x"]);
+
+    let piped: Output = run_tool(root.path(), "find", &arguments_, &path_variable);
+    let piped_stderr: String = String::from_utf8_lossy(&piped.stderr).to_string();
+    assert_eq!(
+        piped.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "another tool's output past the cap must still be cut at it: {piped_stderr}"
+    );
+    assert_eq!(
+        piped.status.code(),
+        Some(CAPPED_EXIT_CODE),
+        "the run must end with the cap's status: {piped_stderr}"
+    );
+    assert!(
+        piped_stderr.contains("search-shadow: stopped"),
+        "the run must say it was stopped: {piped_stderr}"
+    );
+
+    let (filed, output_file): (Output, PathBuf) = run_tool_into_a_file(root.path(), "find", &arguments_, &path_variable);
+    let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
+    let arrived: Vec<u8> = fs::read(&output_file).expect("read the cut output back");
+    assert_eq!(
+        arrived.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "another tool's output into a file must still be cut at the cap: {filed_stderr}"
+    );
+    assert_eq!(
+        filed.status.code(),
+        Some(CAPPED_EXIT_CODE),
+        "a run whose output is a file must end with the cap's status: {filed_stderr}"
+    );
+    assert!(
+        filed_stderr.contains("search-shadow: stopped"),
+        "a run whose output is a file must say it was stopped: {filed_stderr}"
+    );
 }

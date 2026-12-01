@@ -50,6 +50,10 @@ use super::super::published_archive::{
     every_archive_named,
     named_archives,
 };
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The crate name a lock entry installs:
 /// `packageId`,
 /// else the origin of a `cargo:<crate>@<range>` request,
@@ -469,7 +473,7 @@ pub(crate) fn named_by_all(
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; nothing was deleted",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )));
             }
             Err(error) => {
@@ -484,7 +488,7 @@ pub(crate) fn named_by_all(
                 // ```
                 return Err(ToolchainError::failure(format!(
                     "cannot read the lock {}: {error}; nothing was deleted; {}",
-                    file.display(),
+                    shown_in_a_sentence(file),
                     super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(&error)
                 )));
             }

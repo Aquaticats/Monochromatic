@@ -294,7 +294,7 @@ fn registered_path_git_picks(
 /// ```ts
 /// const listed = aRegistrationNames('/repo/.git', '/repo/.claude/worktrees/gone');
 /// ```
-fn a_registration_names(
+pub(crate) fn a_registration_names(
     common_dir: &Path,
     target: &Path,
 ) -> bool {

@@ -764,9 +764,8 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     // Why: a pass that forgot what it saw could not keep the next state, and one that dropped the line a person wrote would lose
     // the evidence it just acted on.
     let kept: String = std::fs::read_to_string(&record).expect("the record after the pass");
-    // What: the folder is one of the lines the pass left, in the shape a pass writes it: a second, then the folder.
-    // Why: the pass reads the line a person wrote and writes the record again in its own shape, so the assertion is about the
-    // folder the record names and not about the bytes of the line.
+    // What: the folder is one of the lines the pass left, in the shape a pass writes it: the prefix and the folder.
+    // Why: the record keeps the shape 0.1.5-alpha.29 reads, so the assertion is about the folder the record names.
     assert!(
         recorded_mount_points(&world).iter().any(|point| {
             return point == &mount_point.display().to_string();
@@ -807,49 +806,20 @@ fn the_mount_record(world: &World) -> PathBuf {
     return world.state_directory().join("lean-mount-points");
 }
 
-/// The second a fixture writes into a record line,
-/// which is the second a pass of the fixture is at.
-/// Why:
-/// A line a pass writes carries when it last saw a file system mounted there,
-/// and a fixture that wrote a second of its own would state a pass that ran at another time;
-/// this is the clock of the machine the fixture runs on,
-/// which is the second a pass of it reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mountRecordSecond = (): number => Math.floor(Date.now() / 1000);
-/// ```
-fn mount_record_second() -> i64 {
-    return i64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("a clock after the epoch")
-            .as_secs(),
-    )
-    .expect("a second the record can hold");
-}
-
 /// Writes a record naming these mount points,
 /// the way a pass that saw them writes it:
-/// `mount <seconds> <path>`,
-/// with the second a pass saw the file system mounted at.
-/// The second is the pass's own clock,
-/// which the fixture sets,
-/// so these lines are a pass's own and not a file's time.
+/// `mount <path>`,
+/// one to a line under the header the record's writer writes.
 fn record_mount_points(
     world: &World,
     points: &[&Path],
 ) {
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
     let mut text: String = String::from(
-        "# the mount points a pass of cargo-shadow has seen a file system mounted at, and the second it last saw one there, one to a line\n",
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n",
     );
     for point in points {
-        text.push_str(&format!(
-            "mount {} {}\n",
-            mount_record_second(),
-            point.display()
-        ));
+        text.push_str(&format!("mount {}\n", point.display()));
     }
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
@@ -861,17 +831,12 @@ fn recorded_mount_points(world: &World) -> Vec<String> {
     return text
         .lines()
         .filter_map(|line| {
-            // What: a line is `mount <seconds> <path>`, so the folder is what stands after the second and its space.
-            // Why: the pass writes a line's second before the folder, and a reader that took the rest of the line would take the
-            // second for part of the folder.
-            return line
-                .strip_prefix("mount ")
-                .and_then(|rest| {
-                    return rest.split_once(' ')
-                        .map(|(_second, point)| {
-                            return point.to_owned();
-                        });
-                });
+            // What: a line is `mount <path>`, so the folder is the whole of what stands after the prefix.
+            // Why: the record keeps the shape 0.1.5-alpha.29 reads, and a fixture that read a second out of it would
+            // stop holding the writer to that shape.
+            return line.strip_prefix("mount ").map(|point| {
+                return point.to_owned();
+            });
         })
         .collect();
 }
@@ -1346,6 +1311,10 @@ fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grac
 /// The first arm has no record at all,
 /// which is the ordinary first pass,
 /// and shows the same fixture removing.
+/// The last arm removes the file the line names and runs the pass again,
+/// which is the remedy the line gives;
+/// that remedy has a control of its own below,
+/// because a run of it here would take the tree the arms after it need.
 #[test]
 fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let world: World = make_mount_world();
@@ -1396,6 +1365,20 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         keeping.contains("could not be read") && keeping.contains("lean-clock"),
         "one line names the record the pass could not read: {keeping}"
     );
+    // What: the line's remedy, in the words the line uses: check the machine's date, then remove the file, and the next pass trusts
+    // the clock the machine reports.
+    // Why: a record cut short holds nothing to read, so the line this control replaced sent a person to a repair no pass can carry
+    // out, and the remedy a person can carry out has to be the one printed.
+    assert!(
+        keeping.contains("check the machine's date")
+            && keeping.contains("then remove that file")
+            && keeping.contains("trusts the clock the machine reports"),
+        "the line says what a person does: {keeping}"
+    );
+    assert!(
+        !keeping.contains("read that file") && !keeping.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {keeping}"
+    );
     assert!(
         kept_tree.exists(),
         "the tree is still there after a pass that could not tell the clock"
@@ -1430,7 +1413,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     assert_eq!(
         std::fs::read_to_string(&clock_record).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
-        "the record the pass could not read is left as it was, so a step it may hold is not overwritten with none"
+        "the record the pass could not read is left as it was, so the file the line names is the file a person removes"
     );
     assert!(kept_tree.exists(), "the tree is still there");
     // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
@@ -1443,6 +1426,10 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     );
     let silence: String = everything(&whole);
     assert_eq!(whole.status.code(), Some(0), "{silence}");
+    assert!(
+        silence.contains("could not be read") && silence.contains("lean-clock"),
+        "one line names the record the whole run could not read: {silence}"
+    );
     for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
         assert!(
             silence.contains(&format!(
@@ -1451,10 +1438,6 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
             "the {mechanism} mechanism says it judged nothing, and the line is there to read: {silence}"
         );
     }
-    assert!(
-        silence.contains("could not be read") && silence.contains("lean-clock"),
-        "one line names the record the whole run could not read: {silence}"
-    );
     assert!(
         !silence.contains("would remove 1") && !silence.contains("would retire 1"),
         "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
@@ -1513,6 +1496,78 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
         "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
     );
     assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+}
+
+/// The line an unreadable clock record prints,
+/// and the remedy it names.
+/// A record cut short holds nothing a person can read,
+/// so the line says to check the machine's date and then remove the file,
+/// and says the next pass trusts the clock the machine reports.
+/// This control holds that line's words against the real binary and then carries the remedy out:
+/// a run record thirty days old is past the fourteen-day retention,
+/// the pass withholds it while the clock record cannot be read,
+/// and the pass after the file is removed sweeps it.
+#[test]
+fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it() {
+    let world: World = make_world();
+    // What: a record of a minute of ordinary time first, so the fixture's state directory holds a record a pass wrote.
+    // Why: the record under test is written over that one, and the fixture's own clock stays the one this machine reports.
+    record_the_clock(&world, 60, 60);
+    let verification: PathBuf = world.root().join("verification");
+    // What: one record of a producer thirty days idle, which is past the fourteen days the command keeps records for.
+    // Why: it is what the pass after the remedy removes, so the claim that the next pass trusts the clock is held by a removal.
+    let record: PathBuf = add_run_record(&verification, "clippy-2Vt7Kd", THIRTY_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    let withheld: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let line: String = everything(&withheld);
+    assert_eq!(withheld.status.code(), Some(0), "{line}");
+    assert!(
+        line.contains("could not be read") && line.contains("lean-clock"),
+        "one line names the record the command could not read: {line}"
+    );
+    // What: the two things the line has to say, in its own words: what a person does, and what the next pass does.
+    // Why: the line this control replaced sent a person to read a file that holds nothing to repair and to run the pass again
+    // where it can be read, which no pass does.
+    assert!(
+        line.contains("check the machine's date")
+            && line.contains("then remove that file")
+            && line.contains("trusts the clock the machine reports"),
+        "the line says to check the date, remove the file, and what the next pass trusts: {line}"
+    );
+    assert!(
+        !line.contains("read that file") && !line.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {line}"
+    );
+    assert!(record.exists(), "the record is withheld while the clock record cannot be read");
+    assert_eq!(
+        std::fs::read_to_string(&clock_record).expect("the record"),
+        "cargo-shadow lean clock 1\nwall 1\n",
+        "the file the line names is the file that is there after the pass"
+    );
+    // What: the remedy the line gives, carried out: the file is removed and the same command runs again.
+    // Why: the line claims what the next pass does, and a claim about a command is held by running that command.
+    std::fs::remove_file(&clock_record).expect("the file the line names is removed");
+    let after_remedy: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let swept: String = everything(&after_remedy);
+    assert_eq!(after_remedy.status.code(), Some(0), "{swept}");
+    assert!(
+        !swept.contains("could not be read"),
+        "the pass after the remedy reads no unreadable record: {swept}"
+    );
+    assert!(
+        swept.contains("run records:") && swept.contains("removed 1"),
+        "the pass after the remedy trusts the clock the machine reports and sweeps the record past its retention: {swept}"
+    );
+    assert!(!record.exists(), "the record is gone after the pass that trusts the clock");
 }
 
 /// A run record of a producing task:

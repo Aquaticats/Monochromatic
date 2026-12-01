@@ -78,6 +78,30 @@ assert it is kept and the command says so; and a control with `core.ignorecase=t
 (`worktree_removal_the_folder_a_removal_left_tests.rs:209`, `:252`) assert the opposite for a writer's folder; none plants a
 person's file.
 
+What was done about it,
+recorded by the round that mended it on 2026-12-01:
+the look takes a folder at a freed name only when every name standing in it is one a record of the wrapper says one of
+its own writers writes at the top of that worktree,
+and it keeps every other folder,
+says in one line what stands there,
+says that the folder was kept,
+and ends in the status this package already gives a removal that left something.
+The copy's journal names the ignored roots it copies and every path it created;
+a filling's record names each build directory it fills,
+and the queue answers that record (`landing/work_item_names_a_writer_writes.rs`),
+because `worktree` may not use `repair`;
+a relink's record names tools and no path,
+so its leftovers stand and are reported.
+The plan of a removal now names only a directory the repository registers (`worktree_remove_plan.rs`),
+which closes the `core.ignorecase` case:
+a folder of the operand's own spelling is Git's to leave alone,
+and no look acts on it.
+Both red controls are new:
+the look's own control,
+`a_file_no_record_of_this_program_names_is_kept_and_the_line_says_so`,
+and the forwarded route's control,
+`a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success`.
+
 ### M2. A kill between the ceiling's record and the journal's removal leaves a record that says files are missing after the copy installed
 
 Where: `worktree_copying/worktree_copy_synchronize.rs:239` (the record, named after the claim) then `:247`
