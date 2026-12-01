@@ -20,11 +20,11 @@ Issue 291,
 update ExtensionAPI verification mocks for registerEntryRenderer",
 was closed on 2026-12-01T01:07:34Z on its type-drift criterion by merge `2cb603e81d`,
 and it carries a comment recorded on 2026-12-01 that states both acceptance items and hands the second one on.
-One of the two items,
-"the four `lint:types` and `lint:oxlint` tasks pass",
-holds for `lint:types`,
+One of the two items is quoted whole here:
+"The four `lint:types` and `lint:oxlint` tasks pass."
+That item holds for `lint:types`,
 whose twenty plugin trees all exit 0,
-and does not hold for `lint:oxlint`.
+and it does not hold for `lint:oxlint`.
 The round that closed the issue measured that half and filed nothing for it,
 and its own figures for it did not agree with each other.
 This record is the count taken afterwards,
