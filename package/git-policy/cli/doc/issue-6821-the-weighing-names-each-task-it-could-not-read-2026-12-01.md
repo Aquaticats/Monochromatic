@@ -503,19 +503,26 @@ Locally, in a scope:
 - `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
 - the repository's linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`
   over `the_tasks_the_act_weighs.rs`, whose whole-package answer is
-  `keep/lint-whole-package-2026-12-01T1520.jsonl` and, after two of this round's
-  own doc breaks were mended,
-  `keep/lint-whole-package-2026-12-01T1535.jsonl`:
-  zero findings stand on a line this round wrote,
-  checked by matching every quoted break against the lines of
-  `git diff origin/main...HEAD`.
+  `keep/lint-whole-package-2026-12-01T1520.jsonl`;
+  after two of this round's own doc breaks were mended,
+  `keep/lint-whole-package-2026-12-01T1535.jsonl`;
+  and last on the tree this branch ends on,
+  `keep/lint-whole-package-final-2026-12-01T2045.jsonl`,
+  after the linter's own `--fix` rewrote the line breaks of three of this
+  round's doc lines in `the_tasks_the_act_weighs.rs`,
+  a whitespace-only fix rechecked with `--fix --stdin`, which then found
+  nothing to fix.
+  Zero findings stand on a line this round wrote:
+  every finding left in the files it touched quotes lines that stand verbatim
+  in `origin/main`'s copy of the same file,
+  which `git show origin/main:<file>` answers for each.
   The linter ends 2 on this package for findings `origin/main` already holds:
   thirteen `rust/folder-uses-links` (one of them the `shell_quote` use issue
   6818 added in `the_acts_shapes_and_endings.rs:507`),
   and `rust/avoidable-closure`, which cannot run because `dylint` fails to build
   on the pinned nightly
-  (`keep/lint-whole-package-2026-12-01T1535.jsonl`, the `core/processing-failure`
-  line).
+  (`keep/lint-whole-package-final-2026-12-01T2045.jsonl`, the
+  `core/processing-failure` line).
 - `pandoc --from=gfm --to=html5` rendered `README.md`, `SPEC.md` and this
   record once each, and each was read.
 
@@ -800,19 +807,26 @@ Locally, in a scope:
 - `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
 - the repository's linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`
   over `the_tasks_the_act_weighs.rs`, whose whole-package answer is
-  `keep/lint-whole-package-2026-12-01T1520.jsonl` and, after two of this round's
-  own doc breaks were mended,
-  `keep/lint-whole-package-2026-12-01T1535.jsonl`:
-  zero findings stand on a line this round wrote,
-  checked by matching every quoted break against the lines of
-  `git diff origin/main...HEAD`.
+  `keep/lint-whole-package-2026-12-01T1520.jsonl`;
+  after two of this round's own doc breaks were mended,
+  `keep/lint-whole-package-2026-12-01T1535.jsonl`;
+  and last on the tree this branch ends on,
+  `keep/lint-whole-package-final-2026-12-01T2045.jsonl`,
+  after the linter's own `--fix` rewrote the line breaks of three of this
+  round's doc lines in `the_tasks_the_act_weighs.rs`,
+  a whitespace-only fix rechecked with `--fix --stdin`, which then found
+  nothing to fix.
+  Zero findings stand on a line this round wrote:
+  every finding left in the files it touched quotes lines that stand verbatim
+  in `origin/main`'s copy of the same file,
+  which `git show origin/main:<file>` answers for each.
   The linter ends 2 on this package for findings `origin/main` already holds:
   thirteen `rust/folder-uses-links` (one of them the `shell_quote` use issue
   6818 added in `the_acts_shapes_and_endings.rs:507`),
   and `rust/avoidable-closure`, which cannot run because `dylint` fails to build
   on the pinned nightly
-  (`keep/lint-whole-package-2026-12-01T1535.jsonl`, the `core/processing-failure`
-  line).
+  (`keep/lint-whole-package-final-2026-12-01T2045.jsonl`, the
+  `core/processing-failure` line).
 - `pandoc --from=gfm --to=html5` rendered `README.md`, `SPEC.md` and this
   record once each, and each was read.
 

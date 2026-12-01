@@ -28,7 +28,8 @@
 //!  (`the_weighing_the_act_makes.rs` adds the set's half).
 //!  Nothing here signals,
 //!  stops or ends anything:
-//!  the answer is the tasks the act may end, with what each read showed,
+//!  the answer is the tasks the act may end,
+//!  with what each read showed,
 //!  the tasks a refused read kept it from weighing,
 //!  or the sentence that stops the removal.
 //!
@@ -229,8 +230,10 @@ impl ATaskTheActCouldNotWeigh {
     /// What:
     ///  The line the removal's report prints about this task.
     /// Why:
-    ///  It names the process, the namespace it was listed in, the file the read
-    ///  was made of, and what the kernel answered,
+    ///  It names the process,
+    ///  the namespace it was listed in,
+    ///  the file the read was made of,
+    ///  and what the kernel answered,
     ///  and then says the two things a person acts on:
     ///  that the removal did not end it,
     ///  and that it may still hold the clone.
