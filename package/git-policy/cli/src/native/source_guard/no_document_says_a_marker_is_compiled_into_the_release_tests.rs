@@ -419,10 +419,13 @@ fn every_place_that_says_what_the_build_does_says_both_halves_of_it() {
     }
     // What:     the fixture's own text, read when the control runs rather than pasted into the test binary when it
     //           compiled, because `e2e/` is this crate's snapshot entry rather than a folder below the sources.
-    // Why:      A control that read nothing would pass, so a tree without the fixture fails at this line.
-    let fixture_text: String =
-        std::fs::read_to_string(the_end_to_end_folder().join(THE_TYPESCRIPT_FIXTURE))
-            .expect("the end-to-end fixture this crate ships");
+    // Why:      A control that read nothing would pass, so a tree without the fixture fails here and names the path
+    //           it looked for.
+    let fixture_path: PathBuf = crate_root().join(THE_TYPESCRIPT_FIXTURE);
+    let fixture_text: String = match std::fs::read_to_string(fixture_path.as_path()) {
+        Ok(held) => held,
+        Err(error) => panic!("cannot read {}: {error}", fixture_path.display()),
+    };
     let stands: usize = times_written(fixture_text.as_str(), THE_CALL_STANDS);
     let read_absent: usize = times_written(fixture_text.as_str(), THE_READ_IS_ABSENT);
     if stands != 1 || read_absent != 1 {
