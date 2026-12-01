@@ -357,9 +357,17 @@ fn the_block_is_added_to_the_prepared_message_the_merge_left() {
     remove(root.as_path());
 }
 
-/// A merge is waiting when the merge head or a squashed merge's message is there,
-/// and a pick leaves neither,
-/// so a pick's commit message stays as it was.
+/// What:
+///  A merge is waiting when its own head is there,
+///  or when a squashed merge's message stands and no other stopped operation owns the message files;
+///  a stale `SQUASH_MSG` beside a pick's,
+///  a revert's,
+///  a rebase's or an am's own state answers no.
+/// Why:
+///   Git reads `SQUASH_MSG` before `MERGE_MSG` at a commit (measured 2026-12-01 with Git 2.56.1:
+///  a pick beside a `SQUASH_MSG` an earlier squash left was committed with the squash's whole message),
+///  so a `SQUASH_MSG` that survived its own operation speaks for the operation that is waiting now,
+///  and the pass's lines belong in a merge's message alone.
 #[test]
 fn a_merge_is_waiting_only_where_a_merge_left_its_own_state() {
     let root: PathBuf = fixture("word-merge-message-waiting");
@@ -373,6 +381,183 @@ fn a_merge_is_waiting_only_where_a_merge_left_its_own_state() {
     std::fs::remove_file(git_dir.join("MERGE_HEAD")).expect("the merge head goes");
     std::fs::write(git_dir.join("SQUASH_MSG"), b"a squashed commit\n").expect("a squash");
     assert!(a_merge_is_waiting(git_dir.as_path()), "a squash is a merge");
+    // What: the state files and directories each stopped operation other than a merge keeps.
+    // Why:  a `SQUASH_MSG` that outlived its squash is no merge of this checkout while one of these stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const otherState = [['CHERRY_PICK_HEAD', false], ['REVERT_HEAD', false], ['rebase-merge', true], ['rebase-apply/rebasing', true], ['sequencer', true]];
+    // ```
+    let other_state: &[(&str, bool)] = &[
+        ("CHERRY_PICK_HEAD", false),
+        ("REVERT_HEAD", false),
+        ("rebase-merge", true),
+        ("rebase-apply/rebasing", true),
+        ("sequencer", true),
+    ];
+    for &(name, is_directory) in other_state {
+        let at: PathBuf = git_dir.join(name);
+        if is_directory {
+            std::fs::create_dir_all(at.as_path()).expect("the other operation's directory");
+        } else {
+            std::fs::write(at.as_path(), b"a name\n").expect("the other operation's state file");
+        }
+        assert!(
+            !a_merge_is_waiting(git_dir.as_path()),
+            "a stale SQUASH_MSG beside {name} is no merge of this checkout"
+        );
+        if is_directory {
+            std::fs::remove_dir_all(at.as_path()).expect("the other operation's directory goes");
+        } else {
+            std::fs::remove_file(at.as_path()).expect("the other operation's state file goes");
+        }
+        assert!(
+            a_merge_is_waiting(git_dir.as_path()),
+            "the squash's message is the merge waiting here once {name} is gone"
+        );
+    }
+    std::fs::write(git_dir.join("CHERRY_PICK_HEAD"), b"a name\n").expect("a pick");
+    std::fs::write(git_dir.join("MERGE_HEAD"), b"a name\n").expect("a merge head");
+    assert!(
+        a_merge_is_waiting(git_dir.as_path()),
+        "a merge head is a merge whatever state stands beside it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  One repository whose `main` holds `notes.md`,
+///  whose `squashed` branch changes that file,
+///  and whose `picked` branch changes it again,
+///  so a pick of `picked` onto `main` stops on a conflict.
+/// Why:
+///   Both controls below need a squash merge the person then drops,
+///  and one of them needs a pick that conflicts;
+///  the two branches are made once here so neither control invents its own history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRepositoryAPickOfPickedConflictsWith(root: string): string;
+/// ```
+fn a_repository_a_pick_of_picked_conflicts_with(root: &Path) -> PathBuf {
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("the repository folder");
+    let file: PathBuf = repo.join("notes.md");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(file.as_path(), b"one\ntwo\nthree\n").expect("the base text");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "squashed"]);
+    std::fs::write(file.as_path(), b"one\ntwo\nFOUR\n").expect("the squashed text");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=squashed"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "--create", "picked"]);
+    std::fs::write(file.as_path(), b"one\nPICKED\nthree\n").expect("the picked text");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=picked"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    return repo;
+}
+
+/// What:
+///  A `SQUASH_MSG` an earlier squash merge left, with nothing staged,
+///  is no merge waiting for a cherry-pick that stops beside it:
+///  the commit that concludes the pick carries no line of the pass.
+/// Why:
+///   The README promises that a pick's commit message keeps the picked commit's without these lines;
+///  `git restore --staged --worktree .` is one route that leaves a `SQUASH_MSG` standing with the index clean.
+///  Both steps run here are the wrapper's own (`merge_second_pass_worktree.rs`,
+///  the question and the write it guards),
+///  and the commit is real Git's, because the question is what the person's commit says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (aMergeIsWaiting(gitDir)) keepThePassLines(gitDir, [merged('notes.md', 'x')]);
+/// expect(log1('%B')).not.toContain('word-level merge:');
+/// ```
+#[test]
+fn a_squash_merge_the_person_unstaged_is_no_merge_waiting_for_a_pick() {
+    let root: PathBuf = fixture("word-merge-message-stale-squash-pick");
+    let repo: PathBuf = a_repository_a_pick_of_picked_conflicts_with(root.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    git(repo.as_path(), &["merge", "--squash", "squashed"]);
+    git(
+        repo.as_path(),
+        &["restore", "--staged", "--worktree", "."],
+    );
+    assert!(
+        git_dir.join("SQUASH_MSG").exists(),
+        "the message the squash left stands after the index is put back"
+    );
+    let stopped: std::process::Output = git_output(repo.as_path(), &["cherry-pick", "picked"]);
+    assert!(
+        !stopped.status.success(),
+        "the pick stops on the conflict: {}",
+        String::from_utf8_lossy(stopped.stderr.as_slice())
+    );
+    assert!(
+        git_dir.join("CHERRY_PICK_HEAD").exists(),
+        "the pick's own state stands beside the message the squash left"
+    );
+    // The two steps the wrapper runs when no finish is planned: ask whether a merge waits, and write the lines only then.
+    if a_merge_is_waiting(git_dir.as_path()) {
+        keep_the_pass_lines(git_dir.as_path(), &[merged(b"notes.md", b"x")]).expect("the lines");
+    }
+    // The pick's own file, staged as resolved, so the person can conclude the pick.
+    std::fs::write(repo.join("notes.md"), b"one\nPICKED\nthree\n").expect("the resolution");
+    git(repo.as_path(), &["add", "--", "notes.md"]);
+    git(repo.as_path(), &["commit", "--quiet", "--no-edit"]);
+    let message: String = git_text(repo.as_path(), &["log", "-1", "--format=%B"]);
+    assert!(
+        !message.contains("word-level merge:"),
+        "the pick's message carries no line of the pass: {message:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A squash merge Git stopped before committing is a merge waiting,
+///  so its commit gains the pass's line,
+///  and real Git reads it though `SQUASH_MSG` stands beside the message file.
+/// Why:
+///   The stale message above is worth nothing if the fix also silences a squash in progress;
+///  the person's own `git commit` after `git merge --squash` is the commit that must carry the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(aMergeIsWaiting(gitDir)).toBe(true); keepThePassLines(gitDir, [merged('notes.md', 'x')]);
+/// expect(log1('%B')).toContain('word-level merge: notes.md: part 1 of 1: ');
+/// ```
+#[test]
+fn a_squashed_merge_waiting_for_its_commit_still_gains_the_lines() {
+    let root: PathBuf = fixture("word-merge-message-squash-waiting");
+    let repo: PathBuf = a_repository_a_pick_of_picked_conflicts_with(root.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    git(repo.as_path(), &["merge", "--squash", "squashed"]);
+    assert!(
+        git_dir.join("SQUASH_MSG").exists() && !git_dir.join("MERGE_HEAD").exists(),
+        "a squashed merge leaves its message and no merge head"
+    );
+    assert!(
+        a_merge_is_waiting(git_dir.as_path()),
+        "a squashed merge waits for the commit that concludes it"
+    );
+    keep_the_pass_lines(git_dir.as_path(), &[merged(b"notes.md", b"x")]).expect("the lines");
+    git(repo.as_path(), &["commit", "--quiet", "--no-edit"]);
+    let message: String = git_text(repo.as_path(), &["log", "-1", "--format=%B"]);
+    assert!(
+        message
+            .lines()
+            .any(|held| return held.starts_with("word-level merge: notes.md: part 1 of 1: ")),
+        "the squash's commit carries the pass's line: {message:?}"
+    );
     remove(root.as_path());
 }
 
