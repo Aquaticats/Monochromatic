@@ -81,7 +81,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const seen = thePathHoldersTheCommandsNamespaceHas({ recordsRoot: '/proc', namespace: 'mnt:[…]', mountPoints: ['/srv/slot'] });
 /// ```
-pub(crate) fn the_path_holders_the_commands_namespace_has(
+pub fn the_path_holders_the_commands_namespace_has(
     request: &TheCommandsOwnNamespace<'_>,
 ) -> ThePathHoldersTheCommandSees {
     let mut holders: Vec<APathHolderTheCommandsNamespaceHas> = Vec::new();

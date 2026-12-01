@@ -13506,3 +13506,35 @@ landing::service_messages_what_a_failure_gives_a_person const DEFAULT_OPEN_FILES
 #   publishes the variable a control arms to hold a making inside the step the service's last sweep takes, so a
 #       control of that sweep meets a step another thread holds rather than a file system a probe may not hold here
 landing::service_index_prestage_making_control_window const PARK_VARIABLE
+
+# New code of round C1 of the read before the first unmount, published because the round's code is, one reason per
+# name: the read answers rows a grade above the crate's own binaries so the executable's target and the guest arms
+# can ask it before they end a holder of the command's own mount namespace, which is what rounds C2 and C4 do.
+#   1987ce2c85 fix(git-policy-cli): the controls' fixtures for the path-holder read (the first commit's names)
+#   publishes the pass that finds a path holder of the command's own namespace, its request, the row one holder is
+#       answered as, the read that found it, the three-way answer of one process, the socket a descriptor names, and
+#       the words a sentence says about a read
+worktree_clone_forced_removal::the_path_holders_in_the_commands_namespace fn the_path_holders_the_commands_namespace_has
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has struct TheCommandsOwnNamespace
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field TheCommandsOwnNamespace::records_root
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field TheCommandsOwnNamespace::namespace
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field TheCommandsOwnNamespace::mount_points
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has struct ThePathHoldersTheCommandSees
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field ThePathHoldersTheCommandSees::holders
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field ThePathHoldersTheCommandSees::blind
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has struct APathHolderTheCommandsNamespaceHas
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field APathHolderTheCommandsNamespaceHas::proved
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field APathHolderTheCommandsNamespaceHas::command
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field APathHolderTheCommandsNamespaceHas::session
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field APathHolderTheCommandsNamespaceHas::mount_point
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has field APathHolderTheCommandsNamespaceHas::how
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn APathHolderTheCommandsNamespaceHas::said
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has enum AReadThatShowsAPathHolder
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::word
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::said
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn AReadThatShowsAPathHolder::as_the_act_spells_it
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has enum WhatOneTaskShows
+worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn what_one_task_shows
+worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace struct ASocketTheTableLists
+worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace field ASocketTheTableLists::inode
+worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace field ASocketTheTableLists::at

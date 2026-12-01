@@ -181,7 +181,7 @@ fn a_socket_row_is_read_with_its_inode_and_a_socket_with_no_address_is_no_socket
     let process: PathBuf = a_process_of_the_control("reads-a-socket-row", "4242", THE_COMMANDS_NAMESPACE);
     let held: PathBuf = PathBuf::from("/srv/slot/held.sock");
     let by_an_abstract_name: PathBuf = PathBuf::from("@/srv/slot/abstract");
-    let table: PathBuf = the_table_of(
+    the_table_of(
         process.as_path(),
         &[
             a_bound_socket_row(4029193, held.as_path()).as_str(),

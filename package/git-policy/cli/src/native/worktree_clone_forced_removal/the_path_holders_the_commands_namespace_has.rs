@@ -84,7 +84,7 @@ use std::path::{
 /// type AReadThatShowsAPathHolder = 'working-directory' | 'root' | 'open-file' | 'running-program' | 'mapping' | 'socket';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum AReadThatShowsAPathHolder {
+pub enum AReadThatShowsAPathHolder {
     /// Its working directory,
     /// or one of its threads' working directories,
     /// is under the clone.
@@ -114,7 +114,7 @@ impl AReadThatShowsAPathHolder {
     /// ```ts
     /// const word = how; // 'working-directory'
     /// ```
-    pub(crate) fn word(self) -> &'static str {
+    pub fn word(self) -> &'static str {
         return match self {
             AReadThatShowsAPathHolder::WorkingDirectory => "working-directory",
             AReadThatShowsAPathHolder::Root => "root",
@@ -136,7 +136,7 @@ impl AReadThatShowsAPathHolder {
     /// ```ts
     /// const said = { 'working-directory': 'its working directory', ... }[how];
     /// ```
-    pub(crate) fn said(self) -> &'static str {
+    pub fn said(self) -> &'static str {
         return match self {
             AReadThatShowsAPathHolder::WorkingDirectory => "its working directory",
             AReadThatShowsAPathHolder::Root => "its root",
@@ -166,7 +166,7 @@ impl AReadThatShowsAPathHolder {
     /// const owners = { 'working-directory': 'working-directory', 'root': 'root', 'open-file': 'open-file', 'mapping': 'mapping' };
     /// return owners[how] ?? undefined;
     /// ```
-    pub(crate) fn as_the_act_spells_it(self) -> Option<HowItHolds> {
+    pub fn as_the_act_spells_it(self) -> Option<HowItHolds> {
         return match self {
             AReadThatShowsAPathHolder::WorkingDirectory => Some(HowItHolds::WorkingDirectory),
             AReadThatShowsAPathHolder::Root => Some(HowItHolds::Root),
@@ -194,21 +194,40 @@ impl AReadThatShowsAPathHolder {
 /// type APathHolderTheCommandsNamespaceHas = { proved; command; session; mountPoint; how };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct APathHolderTheCommandsNamespaceHas {
+pub struct APathHolderTheCommandsNamespaceHas {
     /// The pair and kind the act's request names the task by,
     /// which the round that ends such a holder hands the signal stage.
-    pub(crate) proved: AHolderProvedEndable,
+    pub proved: AHolderProvedEndable,
     /// The kernel's name for the process,
     /// which the line a person reads names beside its number.
-    pub(crate) command: String,
+    pub command: String,
     /// The session the process belongs to,
     /// which the journal line carries.
-    pub(crate) session: i32,
+    pub session: i32,
     /// The clone's mount point the read found the process under,
     /// as this command's namespace spells it.
-    pub(crate) mount_point: PathBuf,
+    pub mount_point: PathBuf,
     /// The read that showed this process holds the clone.
-    pub(crate) how: AReadThatShowsAPathHolder,
+    pub how: AReadThatShowsAPathHolder,
+}
+
+impl APathHolderTheCommandsNamespaceHas {
+    /// What:
+    ///  The words a sentence a person reads uses for the read that found this
+    ///  holder.
+    /// Why:
+    ///  The row carries the read,
+    ///  and the sentence that names an ending says it,
+    ///  so the words are asked of the row rather than of the enum at a call site
+    ///  that would have to match seven variants to say one thing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// row.said() // 'its working directory'
+    /// ```
+    pub fn said(&self) -> &'static str {
+        return self.how.said();
+    }
 }
 
 /// What:
@@ -235,13 +254,13 @@ pub(crate) struct APathHolderTheCommandsNamespaceHas {
 /// type ThePathHoldersTheCommandSees = { holders; blind };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ThePathHoldersTheCommandSees {
+pub struct ThePathHoldersTheCommandSees {
     /// One row per process something shows to hold the clone,
     /// in the kernel's own order of their numbers.
-    pub(crate) holders: Vec<APathHolderTheCommandsNamespaceHas>,
+    pub holders: Vec<APathHolderTheCommandsNamespaceHas>,
     /// One sentence per read of one process this read could not make,
     /// naming the process and what the kernel refused.
-    pub(crate) blind: Vec<String>,
+    pub blind: Vec<String>,
 }
 
 /// What:
@@ -258,18 +277,18 @@ pub(crate) struct ThePathHoldersTheCommandSees {
 /// ```ts
 /// type TheCommandsOwnNamespace = { recordsRoot; namespace; mountPoints };
 /// ```
-pub(crate) struct TheCommandsOwnNamespace<'a> {
+pub struct TheCommandsOwnNamespace<'a> {
     /// The tree the kernel's process records are read under,
     /// which a control hands its own fixture to.
-    pub(crate) records_root: &'a Path,
+    pub records_root: &'a Path,
     /// The mount namespace's kernel identity,
     /// such as `mnt:[4026532001]`,
     /// which every process this read keeps is checked against.
-    pub(crate) namespace: &'a str,
+    pub namespace: &'a str,
     /// The clone's mount points in that namespace,
     /// as that namespace spells them,
     /// which every path a read names is compared with.
-    pub(crate) mount_points: &'a [PathBuf],
+    pub mount_points: &'a [PathBuf],
 }
 
 /// What:
@@ -287,7 +306,7 @@ pub(crate) struct TheCommandsOwnNamespace<'a> {
 /// type WhatOneTaskShows = { kind: 'holds'; how; mountPoint } | { kind: 'holds-nothing'; blind } | { kind: 'gone' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum WhatOneTaskShows {
+pub enum WhatOneTaskShows {
     /// Something under the clone names this process.
     Holds {
         /// The read that showed it.
@@ -392,7 +411,7 @@ fn a_read_that_could_not_be_made(
 /// ```ts
 /// const shows = whatOneTaskShows(task, ['/srv/slot'], sockets);
 /// ```
-pub(crate) fn what_one_task_shows(
+pub fn what_one_task_shows(
     task: &Path,
     mount_points: &[PathBuf],
     sockets: &[ASocketTheTableLists],

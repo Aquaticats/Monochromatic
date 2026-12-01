@@ -141,13 +141,13 @@ pub(crate) const SOCKET_INODE_COLUMN: usize = 6;
 /// ```ts
 /// type ASocketTheTableLists = { inode; at };
 /// ```
-pub(crate) struct ASocketTheTableLists {
+pub struct ASocketTheTableLists {
     /// The inode the kernel gives this socket,
     /// which is the number a descriptor of it names.
-    pub(crate) inode: u64,
+    pub inode: u64,
     /// The address it was bound at,
     /// as the table prints it.
-    pub(crate) at: PathBuf,
+    pub at: PathBuf,
 }
 
 /// What:
