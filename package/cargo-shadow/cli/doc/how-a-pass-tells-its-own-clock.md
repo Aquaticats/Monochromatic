@@ -6,6 +6,8 @@ Written by the round that answered Medium 3 of the second-pass read of `0.1.5-al
 and brought up to the code by the round that answered the High 1 and the High 3 and the High 4 of the
 second-pass read of `0.1.5-alpha.29`;
 the owner declares completion.
+That round's record is
+[every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
 
 ## The question
 
