@@ -23,7 +23,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // plan-insert.ts
-//! export function planWithEntries(source: string, label: string, entries: Declaration[]): string  // throws on a broken plan
+//! export function planWithEntries(scope: 'repo' | 'global', source: string, label: string, entries: Declaration[]): string  // throws on a broken plan
 //! ```
 
 /// Imports the JSON value types the entry is built from.
