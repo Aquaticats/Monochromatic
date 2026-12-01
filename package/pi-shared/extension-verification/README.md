@@ -11,18 +11,24 @@ Every Pi plugin's `verify:extension` task used to fake Pi's `ExtensionAPI` by ha
 A read of 2026-12-01 counted 28 such fakes over `package/pi-plugin` and `package/search-fetch/pi-plugin`:
 six declared the fake with the interface's type,
 and twenty-two cast a partial object with `as unknown as ExtensionAPI`.
-The six typed fakes could not capture a handler at all, because a broad `on` signature does not satisfy Pi's per-event overloads,
+The six typed fakes could not capture a handler at all,
+because a broad `on` signature does not satisfy Pi's per-event overloads,
 and the twenty-two would compile with a member Pi does not declare, or without a member Pi does.
 
 This package holds the one fake host those fakes become, and the runner each verification calls.
 `createFakeExtensionHost()` returns an `ExtensionAPI` declared whole against the installed Pi, and
-`verifyBuiltExtension()` imports a built extension, calls its factory against that host, and compares what it registered.
+`verifyBuiltExtension()` imports a built extension,
+calls its factory against that host,
+and compares what it registered.
 
 ## What the host offers
 
-- The whole interface, typed from the installed `@earendil-works/pi-coding-agent`, so a member Pi adds is a compile error in this package and in no plugin.
-- Every call an extension makes, recorded in arrival order with its arguments (`calls()`), and the registration names a verification compares (`registrations()`).
-- Every handler per event, in registration order, none dropped (`handlersFor()`), and one handler read by a lookup the plugin states (`handlerFor()`).
+- The whole interface, typed from the installed `@earendil-works/pi-coding-agent`,
+  so a member Pi adds is a compile error in this package and in no plugin.
+- Every call an extension makes, recorded in arrival order with its arguments (`calls()`),
+  and the registration names a verification compares (`registrations()`).
+- Every handler per event, in registration order, none dropped (`handlersFor()`),
+  and one handler read by a lookup the plugin states (`handlerFor()`).
 - Every message an extension sends (`sentMessages()`), and every tool it registers (`tools()`).
 - One event bus, built by Pi's own `createEventBus()`.
 
@@ -53,13 +59,23 @@ What only some plugins need is a field of `FakeExtensionHostOptions`:
 Five points of the interface were faked differently, and issue 621 lists four of them as defects.
 This package decides none of them:
 
-- `recordsProviderAs` is how `registerProvider()` renders: `name-or-provider-id` (`advisor`, `neuralwatt`, `qwen-token-plan-individual`), `name-or-complete-provider-marker` (`guardrail`, `thinking-default`) or `name-or-string-form` (`search-fetch`).
-- `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one: `'high'` in four fakes of 2026-12-01 and `'off'` in four.
-- `unexpectedRegistrations` is what a verification does with a registration it did not expect: `refused` (`search-fetch`) or `accepted` (every other verification of 2026-12-01).
-- `processState` is what a verification does with the process-wide state it runs under: `unchanged` (eleven of the fourteen verifications that faked the host), `home-restored` (`guardrail`) or `home-and-directory-left-changed` (`search-fetch`).
-- the handler lookup is `exactly-one` (`agent-settled-notification`) or `first` (`terminal-title`, `statusline`, `spawn`, `current-time-context`).
+- `recordsProviderAs` is how `registerProvider()` renders.
+  `name-or-provider-id` is what `advisor`, `neuralwatt` and `qwen-token-plan-individual` record,
+  `name-or-complete-provider-marker` is what `guardrail` and `thinking-default` record,
+  and `name-or-string-form` is what `search-fetch` records.
+- `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
+  `'high'` in four fakes of 2026-12-01 and `'off'` in four.
+- `unexpectedRegistrations` is what a verification does with a registration it did not expect:
+  `refused` (`search-fetch`) or `accepted`, which is what every other verification of that date did.
+- `processState` is what a verification does with the process-wide state it runs under:
+  `unchanged`, which twelve of the fourteen verifications that faked the host did,
+  `home-restored` (`guardrail`),
+  or `home-and-directory-left-changed` (`search-fetch`).
+- the handler lookup is `exactly-one` (`agent-settled-notification`)
+  or `first`, which `current-time-context`, `spawn`, `statusline` and `terminal-title` did.
 
-`policy.ts` names each value with the plugins that behave that way, so a round that moves one of them reads its answer off that file.
+`policy.ts` names each value with the plugins that behave that way,
+so a round that moves one of them reads its answer off that file.
 
 ## How a plugin's verification calls it
 
@@ -87,7 +103,9 @@ const { message } = await verifyBuiltExtension({
 console.log(message);
 ```
 
-`afterRegistration` is where a plugin drives a handler it captured, reads a tool's parameter schema, or checks an artifact beside the built module.
+`afterRegistration` is where a plugin drives a handler it captured,
+reads a tool's parameter schema,
+or checks an artifact beside the built module.
 A rejection there fails the verification.
 
 The package's own tests cover every exported function, every member of the host, and the runner's refusals.
@@ -100,13 +118,28 @@ mise run //package/pi-shared/extension-verification:test:unit
 
 ## What a round that moves another plugin must know
 
-- The subject names the extension in the answer and in every failure, and it also names the throwaway folder.
-- `expectedRegistrations` is compared without order, as eleven of the twelve packages did, and a list of one can be compared exactly only through `afterRegistration`.
-- A plugin that refuses an unexpected registration states `unexpectedRegistrations: 'refused'`; leaving it `'accepted'` is what eleven packages did and is a choice, not a default.
-- A plugin whose verification sets no `HOME` states `processState: 'unchanged'`; `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states `'home-restored'`.
-- A plugin whose fake recorded a provider object's id states `recordsProviderAs: 'name-or-provider-id'`; `guardrail` and `thinking-default` state `'name-or-complete-provider-marker'` and `search-fetch` states `'name-or-string-form'`.
-- A plugin that reads a handler states the lookup its own fake used at every call site, because the host keeps both answers.
-- A plugin that asserts something about a registered tool narrows `parameters` from its own guard: the host records the definition Pi was given and reads only its name.
+- The subject names the extension in the answer and in every failure, and it also names the
+  throwaway folder.
+- `expectedRegistrations` is compared without order, as every fake but `search-fetch` did;
+  a plugin that wants an exact list states `unexpectedRegistrations: 'refused'`.
+- A plugin that refuses an unexpected registration states `unexpectedRegistrations: 'refused'`;
+  leaving it `'accepted'` is a choice, not a default.
+- A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
+  `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
+  `'home-restored'`.
+- A plugin whose fake recorded a provider object's id states
+  `recordsProviderAs: 'name-or-provider-id'`;
+  `guardrail` and `thinking-default` state `'name-or-complete-provider-marker'`
+  and `search-fetch` states `'name-or-string-form'`.
+- A plugin that reads a handler states the lookup its own fake used at every call site,
+  because the host keeps both answers.
+- A plugin that asserts something about a registered tool narrows `parameters` from its own guard:
+  the host records the definition Pi was given and reads only its name.
+
+## What this round decided and did not
+
+The report of the round that built this package and moved the first two plugins:
+[the first two plugins' verification on the shared host](doc/first-two-plugins-verification-on-the-shared-host-2026-12-01.md).
 
 ## What is open
 

@@ -173,7 +173,7 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
  What a verification does with the process-wide state it runs under.
 
  `'unchanged'` sets no `HOME` and leaves the working folder where it is, which is
- what eleven of the fourteen verifications that faked the host did on 2026-12-01.
+ what twelve of the fourteen verifications that faked the host did on 2026-12-01: they set no `HOME`.
  `'home-restored'` sets `HOME` to a throwaway folder and puts back the one it
  found, which is what `guardrail` did.
  `'home-and-directory-left-changed'` sets `HOME` and moves the working folder to
