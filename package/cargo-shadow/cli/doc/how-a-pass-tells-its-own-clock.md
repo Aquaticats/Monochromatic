@@ -166,6 +166,9 @@ The decision is in
 section "One answer of 2026-12-01T09:11:48-05:00",
 recorded at 2026-12-01T09:12:32-05:00.
 
+One flag a process without privilege reads in each of them is the kernel's own flag for a wall clock that is not synchronized to a time server,
+and [what it reads in these states was measured on a rented machine](whether-the-kernels-synchronized-clock-flag-shows-a-clock-stepped-by-hand-2026-12-01.md).
+
 ## What an account without the state loses
 
 Nothing it removed before:

@@ -1,8 +1,9 @@
 //! What:
 //! The throwaway driver of the measurement
 //! `package/search-shadow/cli/doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/`:
-//! it runs `rg`, `grep` and `find` directly and through the throwaway forwarder, compares the order lines
-//! reach a merged file, and times four arms against a control arm.
+//! it runs `rg`, `grep` and `find` directly, through the throwaway forwarder and,
+//! when it is given one, through a built `search-shadow`'s own links,
+//! compares the order lines reach a merged file, and times four arms against a control arm.
 //! Why:
 //! The question whether the output cap should bound standard error rests on four facts nobody has
 //! measured. This program produces two of them from runs, and its own output is the log the report
@@ -248,7 +249,7 @@ fn main() {
     // What:     `words.first()` answers `Option<&String>`: the first word, when there is one.
     // Why:      A missing subcommand must print the usage rather than run nothing.
     let Some(command): Option<&String> = words.first() else {
-        eprintln!("usage: both_streams_forwarding_measurements order|cost --workspace <folder> --forwarder <path> [--repo <path>] [--rounds <n>]");
+        eprintln!("usage: both_streams_forwarding_measurements order|cost --workspace <folder> --forwarder <path> [--shadow <link folder>] [--repo <path>] [--rounds <n>]");
         std::process::exit(64);
     };
     // What:     `option(&words, "--workspace")` looks up one `--name value` pair; it answers `Option<String>`.
@@ -265,6 +266,15 @@ fn main() {
     //           folder, which the wrapping command sets.
     // Why:      That workload reads a real wide tree rather than a fixture.
     let repository: String = option(&words, "--repo").unwrap_or_else(|| ".".to_string());
+    // What:     `--shadow` names a folder of links the built `search-shadow` made, one per tool name; it is optional,
+    //           and without it the shipped arm is not run.
+    // Why:      The other arms need only the forwarder, so a run of the cost measurement passes no links.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shadowLinks = option(words, '--shadow');
+    // ```
+    let shadow_links: Option<String> = option(&words, "--shadow");
     // What:     `--rounds` overrides the default count for the chosen subcommand.
     // Why:      The order measurement needs ten rounds and the cost measurement five.
     let rounds_argument: Option<usize> = option(&words, "--rounds").and_then(|text| text.parse().ok());
@@ -291,7 +301,7 @@ fn main() {
     let outcome: io::Result<()> = match command.as_str() {
         "order" => {
             let rounds: usize = rounds_argument.unwrap_or(DEFAULT_ORDER_ROUNDS);
-            order(&workspace_path, &forwarder_path, rounds)
+            order(&workspace_path, &forwarder_path, shadow_links.as_deref().map(Path::new), rounds)
         }
         "cost" => {
             let rounds: usize = rounds_argument.unwrap_or(DEFAULT_COST_ROUNDS);
@@ -351,9 +361,11 @@ fn option(
 }
 
 /// What:
-/// `fn order(workspace, forwarder, rounds) -> io::Result<()>` runs the order measurement: for each tool
-/// and each of two trees, one direct run whose two streams go to one file and one run through the
-/// forwarder in `--both`, then it compares the two files' line order.
+/// `fn order(workspace, forwarder, shadow_links, rounds) -> io::Result<()>` runs the order measurement: for each
+/// tool and each of two trees, one direct run whose two streams go to one file, one run through the
+/// forwarder in `--both`, one through the forwarder in `--stdout-only` and,
+/// when a link folder is given, one through the built `search-shadow` under the tool's own name,
+/// then it compares each of those files' line order with the direct run's.
 /// Why:
 /// This is the fact the ranking of the options rests on: whether forwarding each stream separately
 /// changes the order of lines in a merged file, how often, and in what way.
@@ -365,6 +377,7 @@ fn option(
 fn order(
     workspace: &Path,
     forwarder: &Path,
+    shadow_links: Option<&Path>,
     rounds: usize,
 ) -> io::Result<()> {
     // What:     `workspace.join("measurement-output")` builds the folder this subcommand writes its
@@ -378,6 +391,26 @@ fn order(
     // ```
     let output_folder: PathBuf = workspace.join("measurement-output");
     fs::create_dir_all(&output_folder)?;
+
+    // What:     `environment` is the three words every arm of this subcommand runs with: a `PATH` holding the system's
+    //           own programs, and a `HOME` and a `TMPDIR` under the workspace, which this run makes.
+    // Why:      The shipped arm is a `PATH` lookup of the tool under test, and a `PATH` that held this machine's shadow
+    //           links would put a second shadow in front of the tool;
+    //           a `HOME` and a `TMPDIR` under the workspace keep everything a run writes inside the measurement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = [['PATH', '/usr/bin:/bin'], ['HOME', join(workspace, 'runs', 'order-home')], ['TMPDIR', join(workspace, 'runs', 'order-tmp')]];
+    // ```
+    let home: PathBuf = workspace.join("runs").join("order-home");
+    let temporary: PathBuf = workspace.join("runs").join("order-tmp");
+    fs::create_dir_all(&home)?;
+    fs::create_dir_all(&temporary)?;
+    let environment: Vec<(&str, String)> = vec![
+        ("PATH", String::from("/usr/bin:/bin")),
+        ("HOME", home.display().to_string()),
+        ("TMPDIR", temporary.display().to_string()),
+    ];
 
     // What:     `[("small", "small-tree"), ("wide", "wide-tree")]` is a fixed list of the two scenarios:
     //           a word for the log and the fixture folder the tool walks.
@@ -407,7 +440,35 @@ fn order(
             //           already produces it.
             let shadow_shaped_words: Vec<String> = forwarder_arguments("--stdout-only", &tool, &arguments);
 
+            // What:     `shipped_words` is the tool's own words with no program in front of them, which is what the
+            //           shipped shadow's link for that name is given; `shipped` is that link's path, or nothing when
+            //           the run gave the driver no link folder.
+            // Why:      The shipped cap is a program of its own now, so the shape a caller really gets is measured by
+            //           starting that program and not by a probe that models it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const shipped = shadowLinks === undefined ? undefined : join(shadowLinks, tool.name);
+            // ```
+            let shipped: Option<PathBuf> = shadow_links.map(|links| links.join(tool.name));
+            let mut shipped_differing_rounds: usize = 0;
             let mut differing_rounds: usize = 0;
+            // What:     `typed_merging_counts` and `typed_reference_counts` are the same two label tables for the typed
+            //           direct arm, which is the tool run by its own name on a `PATH` rather than by its absolute path.
+            // Why:      A tool names itself in its messages as the word it was started with,
+            //           and the shipped shadow gives the real tool that word:
+            //           a merged file from the shadow therefore names the program `find` where a run by
+            //           `/usr/bin/find` names `/usr/bin/find`.
+            //           Comparing the shipped arm with a run that says the absolute path would count every one of the
+            //           tool's own error lines as a line neither stream wrote, which is a difference of the program's
+            //           name and not of the copy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const typedMergingCounts = new Map(); const typedReferenceCounts = new Map();
+            // ```
+            let mut typed_merging_counts: HashMap<(Vec<u8>, bool), usize> = HashMap::new();
+            let mut typed_reference_counts: Option<HashMap<Vec<u8>, usize>> = None;
             // What:     `shadow_shaped_differing_rounds` counts the rounds in which the shadow-shaped arm's
             //           merged file differed from the direct run's.
             // Why:      Options A and B change what today's shape does only if today's shape already differs in
@@ -444,11 +505,11 @@ fn order(
                 // ```ts
                 // runCaptured(tool.program, arguments, directory, directMerged, directMerged);
                 // ```
-                run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_merged, &direct_merged)?;
+                run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_merged, &direct_merged, Some(environment.as_slice()))?;
                 // What:     The forwarded arm runs the forwarder in `--both` with both of its streams on one
                 //           file.
                 // Why:      That file is the order options A and B deliver.
-                run_captured(forwarder, &forwarded_words, &directory, &forwarded_merged, &forwarded_merged)?;
+                run_captured(forwarder, &forwarded_words, &directory, &forwarded_merged, &forwarded_merged, Some(environment.as_slice()))?;
 
                 // What:     `fs::read(path)` reads a whole file into a `Vec<u8>`.
                 // Why:      The comparison is over the bytes that reached the file.
@@ -479,8 +540,39 @@ fn order(
                         output_folder.join(format!("order-{}-{}-content-forwarded-stdout.txt", tool.label, scenario.0));
                     let forwarded_stderr: PathBuf =
                         output_folder.join(format!("order-{}-{}-content-forwarded-stderr.txt", tool.label, scenario.0));
-                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_stdout, &direct_stderr)?;
-                    run_captured(forwarder, &forwarded_words, &directory, &forwarded_stdout, &forwarded_stderr)?;
+                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_stdout, &direct_stderr, Some(environment.as_slice()))?;
+                    run_captured(forwarder, &forwarded_words, &directory, &forwarded_stdout, &forwarded_stderr, Some(environment.as_slice()))?;
+                    // What:     The typed direct run is the same tool started by the name a caller types, found on the
+                    //           `PATH` the environment names, with its two streams on two files of their own; its label
+                    //           tables are what the shipped arm's merged file is compared with.
+                    // Why:      The shadow gives the real tool its own name as `argv[0]`, so only a run started by that
+                    //           name writes the same messages the shadow's run does.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // runCaptured(tool.name, arguments, directory, typedStdout, typedStderr, environment);
+                    // ```
+                    let typed_stdout: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-typed-stdout.txt", tool.label, scenario.0));
+                    let typed_stderr: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-typed-stderr.txt", tool.label, scenario.0));
+                    run_captured(Path::new(tool.name), &arguments, &directory, &typed_stdout, &typed_stderr, Some(environment.as_slice()))?;
+                    let typed_stdout_bytes: Vec<u8> = fs::read(&typed_stdout)?;
+                    let typed_stderr_bytes: Vec<u8> = fs::read(&typed_stderr)?;
+                    for line in lines_of(&typed_stdout_bytes) {
+                        let entry: &mut usize = typed_merging_counts.entry((line.to_vec(), false)).or_insert(0_usize);
+                        *entry += 1;
+                    }
+                    for line in lines_of(&typed_stderr_bytes) {
+                        let entry: &mut usize = typed_merging_counts.entry((line.to_vec(), true)).or_insert(0_usize);
+                        *entry += 1;
+                    }
+                    let mut gathered_typed: HashMap<Vec<u8>, usize> = line_counts(&typed_stdout_bytes);
+                    for (line, count) in line_counts(&typed_stderr_bytes) {
+                        let entry: &mut usize = gathered_typed.entry(line).or_insert(0_usize);
+                        *entry += count;
+                    }
+                    typed_reference_counts = Some(gathered_typed);
                     let direct_stdout_bytes: Vec<u8> = fs::read(&direct_stdout)?;
                     let direct_stderr_bytes: Vec<u8> = fs::read(&direct_stderr)?;
                     let forwarded_stdout_bytes: Vec<u8> = fs::read(&forwarded_stdout)?;
@@ -562,7 +654,7 @@ fn order(
                     // ```
                     let baseline: PathBuf =
                         output_folder.join(format!("order-{}-{}-round01-baseline-direct-merged.txt", tool.label, scenario.0));
-                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &baseline, &baseline)?;
+                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &baseline, &baseline, Some(environment.as_slice()))?;
                     let baseline_bytes: Vec<u8> = fs::read(&baseline)?;
                     let baseline_lines: Vec<&[u8]> = lines_of(&baseline_bytes);
                     let baseline_comparison: Comparison = compare(&baseline_lines, &direct_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built above"));
@@ -589,7 +681,7 @@ fn order(
                     let held_merged: PathBuf =
                         output_folder.join(format!("order-{}-{}-round01-held-merged.txt", tool.label, scenario.0));
                     let held_arguments: Vec<String> = forwarder_arguments("--hold-stdout", &tool, &arguments);
-                    run_captured(forwarder, &held_arguments, &directory, &held_merged, &held_merged)?;
+                    run_captured(forwarder, &held_arguments, &directory, &held_merged, &held_merged, Some(environment.as_slice()))?;
                     let held_bytes: Vec<u8> = fs::read(&held_merged)?;
                     let held_lines: Vec<&[u8]> = lines_of(&held_bytes);
                     let held_comparison: Comparison = compare(&baseline_lines, &held_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built above"));
@@ -620,7 +712,7 @@ fn order(
                     let held_stderr_merged: PathBuf =
                         output_folder.join(format!("order-{}-{}-round01-held-stderr-merged.txt", tool.label, scenario.0));
                     let held_stderr_arguments: Vec<String> = forwarder_arguments("--hold-stderr", &tool, &arguments);
-                    run_captured(forwarder, &held_stderr_arguments, &directory, &held_stderr_merged, &held_stderr_merged)?;
+                    run_captured(forwarder, &held_stderr_arguments, &directory, &held_stderr_merged, &held_stderr_merged, Some(environment.as_slice()))?;
                     let held_stderr_bytes: Vec<u8> = fs::read(&held_stderr_merged)?;
                     let held_stderr_lines: Vec<&[u8]> = lines_of(&held_stderr_bytes);
                     let held_stderr_comparison: Comparison =
@@ -649,7 +741,7 @@ fn order(
                 // ```
                 let shadow_shaped_merged: PathBuf =
                     output_folder.join(format!("order-{}-{}-round{:02}-shadow-shaped-merged.txt", tool.label, scenario.0, round));
-                run_captured(forwarder, &shadow_shaped_words, &directory, &shadow_shaped_merged, &shadow_shaped_merged)?;
+                run_captured(forwarder, &shadow_shaped_words, &directory, &shadow_shaped_merged, &shadow_shaped_merged, Some(environment.as_slice()))?;
                 let shadow_shaped_bytes: Vec<u8> = fs::read(&shadow_shaped_merged)?;
                 let shadow_shaped_lines: Vec<&[u8]> = lines_of(&shadow_shaped_bytes);
                 let shadow_shaped_comparison: Comparison =
@@ -671,6 +763,57 @@ fn order(
                     shadow_shaped_comparison.forwarded_excess,
                 );
 
+                // What:     The shipped arm runs the built `search-shadow` under the tool's own name with both of
+                //           its streams on one file, which is what `cmd > file 2>&1` gives a caller now that the
+                //           shadow pipes each stream.
+                // Why:      The page's earlier arms measured a probe that modelled the cap; this arm measures the
+                //           program a caller actually starts, so the page can say what the shipped shape does.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (shipped !== undefined) runCaptured(shipped, arguments, directory, shippedMerged, shippedMerged);
+                // ```
+                if let Some(link) = shipped.as_ref() {
+                    let shipped_merged: PathBuf =
+                        output_folder.join(format!("order-{}-{}-round{:02}-shipped-merged.txt", tool.label, scenario.0, round));
+                    run_captured(link, &arguments, &directory, &shipped_merged, &shipped_merged, Some(environment.as_slice()))?;
+                    // What:         The typed direct run of this round is the merged file the shipped arm is compared
+                    //               with, taken in the same round so a change of load moves both arms.
+                    // Why:          The page's method compares a merged file with that round's direct run; for the
+                    //               shipped arm the direct run is the one whose messages name the program the same way.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const typedMerged = join(outputFolder, `order-${tool.label}-${scenario}-round${round}-typed-merged.txt`);
+                    // runCaptured(tool.name, arguments, directory, typedMerged, typedMerged, environment);
+                    // ```
+                    let typed_merged: PathBuf =
+                        output_folder.join(format!("order-{}-{}-round{:02}-typed-merged.txt", tool.label, scenario.0, round));
+                    run_captured(Path::new(tool.name), &arguments, &directory, &typed_merged, &typed_merged, Some(environment.as_slice()))?;
+                    let typed_bytes: Vec<u8> = fs::read(&typed_merged)?;
+                    let typed_lines: Vec<&[u8]> = lines_of(&typed_bytes);
+                    let shipped_bytes: Vec<u8> = fs::read(&shipped_merged)?;
+                    let shipped_lines: Vec<&[u8]> = lines_of(&shipped_bytes);
+                    let shipped_comparison: Comparison =
+                        compare(&typed_lines, &shipped_lines, &typed_merging_counts, typed_reference_counts.as_ref().expect("the typed reference is built in round one"));
+                    if !shipped_comparison.identical {
+                        shipped_differing_rounds += 1;
+                    }
+                    println!(
+                        "order-shipped tool={} scenario={} round={:02} against=typed-direct identical={} first_difference={} differing_positions={} stream_set_identical={} cross_stream_pairs={} broken_pairs={} spliced={} bytes={}",
+                        tool.label,
+                        scenario.0,
+                        round,
+                        if shipped_comparison.identical { "yes" } else { "no" },
+                        shipped_comparison.first_difference_text(),
+                        shipped_comparison.differing_positions,
+                        yes_no(same_line_set(&typed_bytes, &shipped_bytes)),
+                        shipped_comparison.pairs_direct,
+                        shipped_comparison.pairs_broken,
+                        shipped_comparison.forwarded_excess,
+                        shipped_bytes.len(),
+                    );
+                }
                 // What:     `compare(&direct_lines, &forwarded_lines, &merging_counts)` labels both files
                 //           and answers every order fact for this round.
                 // Why:      One function answers the identical question, the position, the count and the
@@ -748,13 +891,14 @@ fn order(
             // Why:      "How often" is the count the report quotes, and a count without its denominator or
             //           without its control says nothing.
             println!(
-                "order-summary tool={} scenario={} rounds={} settled={} differing_rounds={} shadow_shaped_differing_rounds={} direct_matching_first_round={} direct_same_line_set_rounds={} forwarded_matching_first_round={} stdout_bytes={} stderr_bytes={}",
+                "order-summary tool={} scenario={} rounds={} settled={} differing_rounds={} shadow_shaped_differing_rounds={} shipped_differing_rounds={} direct_matching_first_round={} direct_same_line_set_rounds={} forwarded_matching_first_round={} stdout_bytes={} stderr_bytes={}",
                 tool.label,
                 scenario.0,
                 rounds,
                 yes_no(tool.deterministic),
                 differing_rounds,
                 shadow_shaped_differing_rounds,
+                shipped_differing_rounds,
                 direct_matching_first,
                 direct_stable_rounds,
                 forwarded_matching_first,
@@ -848,7 +992,7 @@ fn cost(
                     //           it ended; `?` returns early with a failed start or an unreadable file.
                     // Why:      The wall-clock time of one run is the measurement's raw reading.
                     let (elapsed, status): (Duration, std::process::ExitStatus) =
-                        run_captured(&program, &filled, &directory, &merged, &merged)?;
+                        run_captured(&program, &filled, &directory, &merged, &merged, None)?;
                     // What:     `fs::metadata(&merged)?.len()` asks the file's length in bytes.
                     // Why:      A run that wrote nothing would make the timings incomparable.
                     let merged_bytes: u64 = fs::metadata(&merged)?.len();
@@ -1014,9 +1158,9 @@ fn forwarder_arguments(
 }
 
 /// What:
-/// `fn run_captured(program, arguments, directory, stdout_path, stderr_path) -> io::Result<(Duration, ExitStatus)>`
-/// runs one program with its two streams on the named files, times the run, and answers the time and how
-/// the program ended.
+/// `fn run_captured(program, arguments, directory, stdout_path, stderr_path, environment) -> io::Result<(Duration, ExitStatus)>`
+/// runs one program with its two streams on the named files, under the environment the caller names when it names
+/// one, times the run, and answers the time and how the program ended.
 /// Why:
 /// Both measurements need the same start shape; only the timing's use differs.
 ///
@@ -1034,6 +1178,7 @@ fn run_captured(
     directory: &Path,
     stdout_path: &Path,
     stderr_path: &Path,
+    environment: Option<&[(&str, String)]>,
 ) -> io::Result<(Duration, std::process::ExitStatus)> {
     // What:     `File::create(stdout_path)` makes (or empties) the file the standard output will go to.
     // Why:      Every round writes its own file, so a later round cannot read an earlier one's bytes.
@@ -1076,7 +1221,24 @@ fn run_captured(
     // ```ts
     // const status = spawnSync(program, args, { cwd: directory, stdio: ['ignore', stdoutFile, stderrFile] });
     // ```
-    let status: std::process::ExitStatus = Command::new(program)
+    // What:     `environment` clears the child's environment and gives it three words: a `PATH` the caller named, a
+    //           `HOME` and a `TMPDIR` of their own, so the program a run starts is found in the caller's own folders
+    //           and the stream it writes reaches the caller's folder under no other program or state of this host.
+    //           `environment.then(|variables| ...)` runs only when the caller gave those words, with the empty case
+    //           leaving the child's environment as it is.
+    // Why:      The shipped shadow is a `PATH` lookup of the tool it runs, so the arm that starts it needs a `PATH`;
+    //           and every arm of every round must run under the same one for its counts to be comparable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = environment === undefined ? new Command(program) : new Command(program).env(environment);
+    // ```
+    let mut command: Command = Command::new(program);
+    if let Some(variables) = environment {
+        command.env_clear();
+        command.envs(variables.iter().map(|(name, value)| (name, value)));
+    }
+    let status: std::process::ExitStatus = command
         .args(arguments)
         .current_dir(directory)
         .stdin(Stdio::null())
