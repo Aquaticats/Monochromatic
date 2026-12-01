@@ -4,7 +4,8 @@ Status:
 written by an agent round for issue 6321,
 unapproved and non-final.
 The owner settles what the wrapper does with what it says.
-The section "What the two tables name, measured 2026-12-01" was added by a later round for issue 6824,
+A later round added the section measured 2026-12-01 that names the two tables,
+for issue 6824,
 and it is unapproved and non-final in the same way.
 
 This record holds what each file of `/proc/<pid>` answers for a process this account may not look into,
