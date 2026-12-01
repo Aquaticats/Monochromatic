@@ -7,7 +7,9 @@
  while a session is doing something else.
 
  It writes the same finding the watch prints for an open call, into `overdue-call.txt` in the run folder: a reader of the folder,
- `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. Nothing here ends, signals or steers
+ `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. It says the same line, with the run named in
+ front of it, on the driver's own standard error, which is the run's unit journal: a session that reads a unit's journal meets a
+ stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. Nothing here ends, signals or steers
  anything.
 
  The limit is the one the watch computes, read from the finished runs of the runs folder the run folder belongs to: it is never
@@ -17,7 +19,12 @@
  */
 
 import { appendFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
+import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
+import { driverLogger, } from './the-logger-a-driver-reports-through.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   LOOK_INTERVAL_MILLISECONDS,
@@ -38,6 +45,34 @@ import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
  The name of the file, in a run folder, that holds one line per open call that passed the limit.
  */
 export const OVERDUE_CALL_FILE_NAME = 'overdue-call.txt';
+
+/**
+ Says one line about a call that passed the limit on the driver's own standard error, and so in its unit's journal.
+
+ The journal holds the line because the run folder's file is written while a session that started no watch is elsewhere: a person
+ or a session reading a unit's journal meets the line without opening the run folder. The words are the file's own, with the run
+ named in front of them, so the same finding reads the same in both places.
+
+ This is the only channel the line takes. Pi's RPC runs on the streams the driver and Pi share, and the feed is the record the
+ naming leaves alone, so the line reaches neither.
+
+ @param line - the line the run folder's file holds for this call, with the run named in front of it
+
+ @example
+ ```ts
+ await sayTheCallPastTheLimit('copy-route-4: STUCK? bash open 25 min, and 99.9% of 24,728 finished calls ended within 19 min; started 4 min into the run',);
+ ```
+ */
+export async function sayTheCallPastTheLimit(line: string,): Promise<void> {
+  /**
+   The logger of this module's own lines, tagged with the name of the function that writes them.
+   */
+  const l = tagged({ tag: sayTheCallPastTheLimit.name, l: driverLogger, },);
+  l.error(line,);
+  // The line leaves before the caller goes on: the sink holds a record for one microtask before it writes it, and a run puts itself
+  // away moments after naming a call, so a line left to a later tick could outlive nothing.
+  await l.flush();
+}
 
 /**
  What names the calls a run holds open past the limit.
@@ -91,6 +126,12 @@ export type OverdueCallNamingRequest = {
    How the finished runs are read, which a test replaces where it counts the readings rather than making a folder.
    */
   readonly readEvidence?: (request: { readonly runsFolder: string }) => Promise<FinishedRunEvidence>;
+
+  /**
+   Where a line saying what was named goes, which is this run's own standard error, and so its unit's journal: a test replaces it
+   where the lines it would write belong to the test's own record rather than to the suite's output.
+   */
+  readonly sayNamed?: SayNamed;
 };
 
 /**
@@ -161,6 +202,18 @@ function keyOfCall(openCall: OpenToolCall,): string {
 }
 
 /**
+ Says one named call where a reader of the run's journal meets it.
+
+ @param line - the line the run folder's file holds for this call, with the run named in front of it
+
+ @example
+ ```ts
+ const say: SayNamed = sayTheCallPastTheLimit;
+ ```
+ */
+export type SayNamed = (line: string) => Promise<void>;
+
+/**
  Starts naming the calls this run holds open past the limit.
 
  @param runsFolder - the folder the finished runs are read from, which is the runs folder the run folder belongs to
@@ -177,6 +230,8 @@ function keyOfCall(openCall: OpenToolCall,): string {
 
  @param readEvidence - how the finished runs are read, which a test replaces where it counts the readings rather than making a folder
 
+ @param sayNamed - where a line saying what was named goes, which is this run's own standard error
+
  @returns what to look with on every look of the run's watch
 
  @example
@@ -192,6 +247,7 @@ export function startNamingOverdueCalls({
   now = Date.now,
   noteProblem,
   readEvidence = evidenceFromRunsFolder,
+  sayNamed = sayTheCallPastTheLimit,
 }: OverdueCallNamingRequest,): OverdueCallNaming {
   /**
    The file the lines go to.
@@ -346,6 +402,16 @@ export function startNamingOverdueCalls({
       }
       for (const key of keys) {
         named.add(key,);
+      }
+      /**
+       The run's own name, as the runs folder holds the folder these lines went into: the line the journal takes says which run it
+       is about, since a journal is read across runs.
+       */
+      const runName = basename(runFolder,);
+      // The journal is told after the file holds the line, so a naming the folder could not keep is not one the journal claims, and
+      // is told once per call, as the file is written once.
+      for (const line of lines) {
+        await sayNamed(`${runName}: ${line}`,);
       }
     },
   };

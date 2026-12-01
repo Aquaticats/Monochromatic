@@ -13,7 +13,10 @@ import {
   mkdir,
   readFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -104,6 +107,11 @@ type RunUnderTest = {
    */
   readonly problems: string[];
 
+  /**
+   Every line the naming said, which is what the run's unit journal would hold.
+   */
+  readonly said: string[];
+
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -157,6 +165,7 @@ async function runOf(): Promise<RunUnderTest> {
     time: { elapsedMilliseconds: 0, now: NOW, },
     reads: { count: 0, },
     problems: [],
+    said: [],
     async [Symbol.asyncDispose](): Promise<void> {
       await runs[Symbol.asyncDispose]();
     },
@@ -229,6 +238,10 @@ function namingOf(
     noteProblem: function noteProblem(problem,) {
       run.problems.push(problem,);
     },
+    // The lines this test's run would say belong to the test's own record: the suite's output is for the suite.
+    sayNamed: async function sayNamed(line,) {
+      run.said.push(line,);
+    },
     ...(readEvidence === undefined ? {} : { readEvidence, }),
   },);
 }
@@ -256,6 +269,8 @@ await describe({
         expect(lines[0],).toContain('STUCK? bash open 12 min',);
         expect(lines[0],).toContain('99.9% of 1 finished calls ended within 10 min',);
         expect(lines[0],).toContain('started 2 min into the run',);
+        // The same line, with the run's own name in front of it, is what the run's unit journal holds.
+        expect(run.said,).toEqual([`${basename(run.runFolder,)}: ${lines[0]}`,],);
       },
     },),
     it({
@@ -291,6 +306,8 @@ await describe({
         await naming.look();
         await naming.look();
         expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        // The journal is told once for the same reason: a call named once is a call said once.
+        expect(run.said,).toHaveLength(1,);
       },
     },),
     it({

@@ -2717,6 +2717,10 @@ before it makes anything
   so a reader takes whole lines only,
   and it is never written to the feed,
   which keeps the quiet a reader of the feed sees truthful.
+  The driver says each of those lines on its own standard error as well,
+  with the run's folder name in front of it,
+  so the run's unit journal names a stuck run without anyone opening the folder
+  (the section "What names a run with no watch running").
 - `pi-plugins-refresh.txt`:
   every line the refresh of the built Pi plugins owed a reader,
   from both checks a start makes
@@ -4018,6 +4022,10 @@ Nothing here ends,
 signals or steers a run.
 The feed is not written to either,
 so a run waiting in one call keeps the quiet a reader sees in it.
+The driver's own standard error is where each line also goes,
+so the run's unit journal holds it,
+and a session or a person reading a journal meets a stuck run without
+having opened a run folder or started a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
 which costs this machine's runs folder 2,882 ms a reading
 (3,128 finished runs and 191,119 finished calls, read with `evidenceFromRunsFolder` on 2026-11-30),
@@ -4033,7 +4041,49 @@ on the standard error of `start-pi-run-in-a-worktree` before its first refusal,
 which `start-pi-run-when-a-pool-has-room` and `retry-pi-run-start-until-a-pool-has-room` carry through
 and which a batch leaves in its unit's output file;
 - `check-in-on-pi-runs` prints the run's lines under the run it describes;
-- and the run folder holds them under a name that says what they are.
+- the run folder holds them under a name that says what they are;
+- and the driver writes each of them to its own standard error as it writes it to the file,
+which is the run's unit journal.
+
+The four places differ in when they answer.
+A start and `check-in-on-pi-runs` answer when someone asks them,
+and the run folder answers whenever it is read,
+so a run that hangs while no session starts anything is named by none of those three.
+The driver's own standard error is written while the run goes,
+so the unit journal holds the line from the moment the call passes the limit,
+for whoever reads the journal next:
+
+```text
+$ journalctl --user -u pi-copy-route.service
+[error] [2026-11-30T23:07:14.512Z] [sayTheCallPastTheLimit] copy-route-4: STUCK? bash open 25 min, and 99.9% of 24,728 finished calls ended within 19 min; started 4 min into the run
+```
+
+The level,
+the time and the tag are the logger's
+(`@monochromatic-dev/logger-core`, over the console sink alone,
+so no log file joins the run folder);
+the rest is the line the file holds,
+with the run's own folder name in front of it,
+so the same finding reads the same in both places.
+Above is the file's own example reading of 2026-11-30
+with the prefix the logger writes,
+its time an illustration.
+A run's unit is the one its launcher started
+(`unitNameOfGiven` in `src/running-pi-units.ts`),
+which names the run where the folder names the attempt,
+so `copy-route-4` is written to the journal of `pi-copy-route.service`.
+
+The record is an `error` one,
+which no environment setting drops,
+so a variable cannot take the line out of a journal:
+`MONOCHROMATIC_WARN` silences `warn` records,
+and this line is not one.
+It means what the level of an `error` record usually does not:
+nothing failed and nothing ended.
+It is written once per named call,
+after the file holds it,
+so a line the folder could not take is not one the journal claims,
+and it never reaches the feed.
 
 So a session that starts a run is told about a run that has not come back,
 which is the moment the owner's rule is about:
