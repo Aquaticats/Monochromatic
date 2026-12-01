@@ -38,6 +38,7 @@ fn the_overlay_machines_table() -> Vec<MountFacts> {
 ///  with a subvolume mounted at a point of its own,
 ///  a bind mount of the same file system,
 ///  a dataset mounted inside it,
+///  a second btrfs file system mounted at a point of its own,
 ///  and two tmpfs mounts that name one source.
 /// Why:
 ///   Every other state the rule is about is a mount of a btrfs checkout,
@@ -58,6 +59,7 @@ fn the_btrfs_machines_table() -> Vec<MountFacts> {
 5 1 0:64 / /tree/cache rw,relatime - tmpfs tmpfs rw
 6 1 0:65 / /tree/cache2 rw,relatime - tmpfs tmpfs rw
 7 1 0:60 /sub /tree/bind rw,relatime - btrfs /dev/sdb1 rw
+8 1 0:66 / /tree/otherbtrfs rw,relatime - btrfs /dev/sdc1 rw
 ";
     return parse_mount_table(text.as_bytes());
 }
@@ -547,5 +549,214 @@ fn the_file_system_the_walk_reads_from_an_entry_is_the_one_the_path_answers() {
     assert_eq!(
         device_of_entry(&metadata),
         device_of(root.join("a").as_path())
+    );
+}
+
+/// What:
+///  The heading `README.md` gives the passage of this rule,
+///  and the sentence in it that starts the list of what a copy leaves out.
+/// Why:
+///   Both lists are read out of the one passage,
+///  so the word "overlay" is looked for where a reader meets it and not anywhere in a document that
+///  says the word elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const heading = '## What a copy leaves out because it stands on another file system';
+/// const leftOutStart = 'everything else is another file system:';
+/// ```
+const THE_PASSAGE_HEADING: &str =
+    "## What a copy leaves out because it stands on another file system";
+
+/// The sentence that begins the passage's list of what a copy leaves out.
+const THE_LEFT_OUT_LIST_STARTS: &str = "everything else is another file system:";
+
+/// What:
+///  The wording a reader meets in the passage for the state this rule copies and for the one it leaves out:
+///  a file of an overlay whose layers lie on two file systems,
+///  which its copy list names,
+///  an entry of the checkout's own overlay,
+///  which the left-out list named until this round took it out,
+///  and another btrfs file system mounted inside the checkout,
+///  which its left-out list names.
+/// Why:
+///   A wording is looked for in the list it belongs to,
+///  so the control says which list a state was written in rather than only that the words are somewhere in the passage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theOverlayACopyKeeps = 'a file of an overlay';
+/// const theCheckoutsOwnOverlay = "the checkout's own overlay";
+/// const anotherBtrfsFileSystem = 'another btrfs file system';
+/// ```
+const THE_OVERLAY_A_COPY_KEEPS: &str = "a file of an overlay";
+
+/// The wording the left-out list carried for one of those same files before this round:
+///  an entry of the checkout's own overlay,
+///  which one mount holds beside the copy list's own file of an overlay.
+const THE_CHECKOUTS_OWN_OVERLAY: &str = "the checkout's own overlay";
+
+/// The wording the passage's left-out list gives a second btrfs file system mounted inside a checkout.
+const ANOTHER_BTRFS_FILE_SYSTEM: &str = "another btrfs file system";
+
+/// What:
+///  The passage of this rule's README,
+///  cut into the list of what a copy keeps and the list of what it leaves out.
+/// Why:
+///   A control that searched the whole document would find the word "overlay" in the conversion section and
+///  pass whatever the left-out list said,
+///  so the two lists are what the control reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [passage] = readme.split(heading).slice(1); const [keeps, leavesOut] = passage.split(leftOutStart);
+/// ```
+fn the_two_lists_of_the_passage(readme: &str) -> (String, String) {
+    // What:     `split_once` cuts the document at the first occurrence of the heading and answers the two halves, or nothing where the heading is gone.
+    // Why:      A passage that was renamed, moved or deleted must fail in the control and not be searched for in the whole document.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const afterHeading = readme.split(heading)[1]; if (afterHeading === undefined) throw new Error(`README.md carries no ${heading}`);
+    // ```
+    let Some((_before, after_heading)) = readme.split_once(THE_PASSAGE_HEADING) else {
+        panic!("README.md carries no passage headed {THE_PASSAGE_HEADING:?}");
+    };
+    // What:     the passage runs from its heading to the next second-level heading (`\n## `), which is how Markdown marks where it ends.
+    // Why:      The left-out list's own words are short, and a search that ran on would read the next section's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const passage = afterHeading.splitOnce('\n## ')?.[0] ?? afterHeading;
+    // ```
+    let passage: &str = match after_heading.split_once("\n## ") {
+        Some((before_the_next_heading, _next_section)) => before_the_next_heading,
+        None => after_heading,
+    };
+    // What:     the same cut at the sentence that introduces the left-out list.
+    // Why:      What stands before it is what a copy keeps, and what stands after it is what it leaves out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [keeps, leavesOut] = passage.split(leftOutStart);
+    // ```
+    let Some((keeps, leaves_out)) = passage.split_once(THE_LEFT_OUT_LIST_STARTS) else {
+        panic!(
+            "the passage says nothing that starts its left-out list: {THE_LEFT_OUT_LIST_STARTS:?}"
+        );
+    };
+    return (keeps.to_owned(), leaves_out.to_owned());
+}
+
+/// What:
+///  The README's passage names the state this rule copies and the state it leaves out,
+///  and its left-out list names no entry of the checkout's own overlay,
+///  which the rule copies.
+/// Why:
+///   The rule was written from the kernel's overlay document and the README's left-out list kept a copy of
+///  the sentence it replaced,
+///  so the two documents of one rule said opposite things about one file
+///  (issue 6814).
+///  The copy list's own wording for that file is required first,
+///  so the search is shown able to find an overlay in this passage before its silence in the left-out list is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keeps = readmePassageKeeps(); const leavesOut = readmePassageLeavesOut();
+/// expect(keeps).toContain(theOverlayACopyKeeps); expect(leavesOut).not.toContain(theCheckoutsOwnOverlay);
+/// ```
+#[test]
+fn the_readmes_left_out_list_names_no_state_this_rule_copies() {
+    // What:     `include_str!` pastes the document into the test binary when it compiles.
+    // Why:      The control runs in a build folder that holds no `README.md`, and a compile-time read is what makes the document the one this crate is built beside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // import readme from '../../../README.md?raw';
+    // ```
+    let readme: &str = include_str!("../../../README.md");
+    let heading_count: usize = readme.matches(THE_PASSAGE_HEADING).count();
+    assert_eq!(
+        heading_count, 1,
+        "README.md needs exactly one passage headed {THE_PASSAGE_HEADING:?}"
+    );
+    let (keeps, leaves_out): (String, String) = the_two_lists_of_the_passage(readme);
+    assert!(
+        keeps.contains(THE_OVERLAY_A_COPY_KEEPS),
+        "the copy list no longer names {THE_OVERLAY_A_COPY_KEEPS:?}, so this control cannot show it reads that wording"
+    );
+    assert!(
+        leaves_out.contains(ANOTHER_BTRFS_FILE_SYSTEM),
+        "the left-out list no longer names {ANOTHER_BTRFS_FILE_SYSTEM:?}, so this control cannot show it reads that wording"
+    );
+    assert!(
+        !leaves_out.contains(THE_CHECKOUTS_OWN_OVERLAY),
+        "the left-out list names {THE_CHECKOUTS_OWN_OVERLAY:?}, which this walk copies: {}",
+        leaves_out.trim()
+    );
+}
+
+/// What:
+///  The verdicts the rule answers for the two states its README names,
+///  each stated as the mounts a machine that has that state would answer.
+/// Why:
+///   The README's lists are the rule in a person's words and `decide` is the rule in code,
+///  and their drift is what issue 6814 found:
+///  a sentence left behind names a copy as a left-out entry.
+///  A change to the rule that made either sentence untrue fails here,
+///  in the file that holds both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(leavesOut('/tree', 50, '/tree/file', 51, overlayMachine())).toBe('copy');
+/// expect(leavesOut('/tree', 60, '/tree/otherbtrfs/data', 66, btrfsMachine())).toBe('anotherFileSystem');
+/// ```
+#[test]
+fn the_two_states_the_passage_names_are_the_verdicts_the_rule_answers() {
+    // What:     a file of the checkout's own overlay reports a layer's device number (51) while its directory answers the overlay's own (50), and one mount holds both.
+    // Why:      This is the state the passage's copy list names and the left-out list named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(leavesOut('/tree', 50, '/tree/file', 51, planted)).toBe('copy');
+    // ```
+    let overlay_table: Vec<MountFacts> = the_overlay_machines_table();
+    let mut overlay_reads: PlantedFileSystems = PlantedFileSystems {
+        table: overlay_table.as_slice(),
+        kinds_readable: true,
+    };
+    assert_eq!(
+        leaves_out_another_file_system(
+            Path::new("/tree"),
+            Some(50),
+            Path::new("/tree/file"),
+            Some(51),
+            &mut overlay_reads,
+        ),
+        Verdict::Copy,
+        "the passage keeps {THE_OVERLAY_A_COPY_KEEPS:?}, and the rule copies it"
+    );
+    // What:     a second btrfs file system mounted at a point of its own carries another device number (66) and another source in the mount table.
+    // Why:      This is the state the passage's left-out list names, so a rule that copied it would make that sentence untrue.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(leavesOut('/tree', 60, '/tree/otherbtrfs/data', 66, planted)).toBe('anotherFileSystem');
+    // ```
+    let btrfs_table: Vec<MountFacts> = the_btrfs_machines_table();
+    let mut btrfs_reads: PlantedFileSystems = PlantedFileSystems {
+        table: btrfs_table.as_slice(),
+        kinds_readable: true,
+    };
+    assert_eq!(
+        leaves_out_another_file_system(
+            Path::new("/tree"),
+            Some(60),
+            Path::new("/tree/otherbtrfs/data"),
+            Some(66),
+            &mut btrfs_reads,
+        ),
+        Verdict::AnotherFileSystem,
+        "the passage leaves out {ANOTHER_BTRFS_FILE_SYSTEM:?}, and the rule leaves it out"
     );
 }

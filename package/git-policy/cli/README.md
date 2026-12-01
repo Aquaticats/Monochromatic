@@ -8192,10 +8192,7 @@ A directory is left out only when copying it would read real blocks from another
 - everything else is another file system:
   a ZFS dataset,
   a tmpfs,
-  a disk or another btrfs file system mounted inside the
-  checkout,
-  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
-  that layer is a different file system.
+  and a disk or another btrfs file system mounted inside the checkout.
 
 The walk reads the mount table once for the whole walk,
 and only when an entry answers a device number other than the walk
