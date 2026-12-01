@@ -195,6 +195,9 @@ pub(crate) mod control_group_route_refusal;
 /// The settings one discovery of a route is made with (split out of the route discovery module).
 pub(crate) mod control_group_route_settings;
 
+/// The manager's version a route is gated on (split out of the route discovery module).
+pub(crate) mod control_group_route_manager_version;
+
 /// The mount view a control group route records (split out of the route discovery module).
 pub(crate) mod control_group_route_view;
 
@@ -578,6 +581,10 @@ pub mod lean_age_plan;
 /// Whether the build folder's file system records a read of a file,
 /// and since when this tool has seen it do so.
 pub mod lean_age_record;
+
+/// The clock a pass weighs every age against,
+/// and the one state in which the wall clock is not the clock its files were written on.
+pub mod lean_clock;
 
 /// Fixtures of the lean-folder tests.
 #[cfg(test)]

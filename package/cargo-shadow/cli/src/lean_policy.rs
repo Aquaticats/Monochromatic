@@ -49,6 +49,20 @@ pub const RELATIME_WINDOW_SECONDS: i64 = DAY_SECONDS;
 /// A unit whose access and status-change times are both older than this never counts as used within the day the owner named.
 pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
 
+/// The seconds the wall clock and this machine's own boot clock may move apart without the wall clock having been set.
+/// A pass weighs ages against the wall clock less the step the two clocks show,
+/// so this is the drift below which there is no step to subtract.
+/// Measured on this machine on 2026-11-30 between 20:41:21-05:00 and 21:14:11-05:00,
+/// seven readings twenty seconds apart,
+/// `date +%s` beside the first field of `/proc/uptime`:
+/// over the first 100 s the wall clock moved 100 s while the boot clock moved 100.02 s,
+/// and over the whole 1570 s the wall clock moved 1570 s while the boot clock moved 1569.99 s,
+/// so the two drift 0.01 s to 0.02 s per measurement here.
+/// The tolerance is 60 s:
+/// three thousand times that drift,
+/// and 2880 times smaller than the two days the bar of the state it catches is written in.
+pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
+
 /// The grace period of units,
 /// toolchains,
 /// images and volumes:

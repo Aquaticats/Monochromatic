@@ -227,7 +227,7 @@ pub(in crate::toolchain) fn end_the_program_at_its_deadline(
 /// so this waits for the system's record of the program and nothing else.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitForTheSystemToReportItGone(child, bound, now, asked): ExitStatus | undefined { for (;;) { const status = child.tryWait(); if (status !== undefined) return status; if (now() - asked >= bound) return undefined; sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES); } }
+/// function waitForTheSystemToReportItGone(child, bound, now, asked): ExitStatus | undefined { for (;;) { if (now() - asked >= bound) return undefined; const status = child.tryWait(); if (status !== undefined) return status; sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES); } }
 /// ```
 fn wait_for_the_system_to_report_it_gone(
     child: &mut Child,
@@ -236,21 +236,28 @@ fn wait_for_the_system_to_report_it_gone(
     asked: Instant,
 ) -> std::io::Result<Option<ExitStatus>> {
     loop {
-        if let Some(given) = child.try_wait()? {
-            return Ok(Some(given));
-        }
         // What:
         // whether the bound has run out,
-        // read from the clock handed in,
+        // read from the clock handed in before the system is asked about the program,
         // which a control moves instead of sleeping for a second.
         // Why:
-        // The bound is what keeps this wait from being the unbounded one it replaces.
+        // The bound is what keeps this wait from being the unbounded one it replaces,
+        // and it stands before the ask so that a clock which has already spent it answers at once
+        // rather than after one more ask.
+        // That order is what makes the control of the state
+        // `a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_for`
+        // deterministic: with that clock the bound has run out before the first ask,
+        // so the control holds the shipped wait and never the question of whether the kernel had
+        // already reaped the program it stopped.
         // In TS you'd write (pseudocode):
         // ```ts
         // if (now() - asked >= bound) return undefined;
         // ```
         if now().duration_since(asked) >= bound {
             return Ok(None);
+        }
+        if let Some(given) = child.try_wait()? {
+            return Ok(Some(given));
         }
         std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
     }

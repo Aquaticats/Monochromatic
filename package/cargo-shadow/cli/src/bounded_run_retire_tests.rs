@@ -125,6 +125,18 @@ use crate::bounded_run::{
     use_route_settings_for_test,
 };
 /// What:
+/// `use crate::bounded_run_end::WARNING_LEAD;` imports the words the end of a run prints in front of every warning it answers.
+/// Why:
+/// The warning control looks for the line a run printed,
+/// and a prefix typed here as well could drift from the one the printer writes,
+/// which would leave the control judging words nothing prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LEAD } from 'crate/bounded_run_end';
+/// ```
+use crate::bounded_run_end::WARNING_LEAD;
+/// What:
 /// `use crate::cgroup_test_support::{this_test_needs_a_delegated_scope, wait_up_to};` imports the bounded wait of the scope
 /// controls and the line that says a control cannot run where this host has no manager.
 /// Why:
@@ -152,21 +164,38 @@ use crate::cgroup_test_support::{
 /// ```
 use crate::control_group::RouteSettings;
 /// What:
-/// `use crate::control_group::retire::{RETIRE_BOUND, retire_unit};` imports the bound a question keeps and the one request
-/// that frees a unit,
-/// for the warning helper's own clean-up.
+/// `use crate::control_group::retire::{...};` imports the bound a question keeps,
+/// the one request that frees a unit,
+/// and the words the step prints and this control judges:
+/// `A_MEMBER_WAS_READ`,
+/// `AN_EMPTY_LINE_WAS_READ_THEN`,
+/// `MAY_BE_LEFT_LOADED`,
+/// `MAY_STILL_BE_LOADED`,
+/// `NO_MEMBER_IS_SHOWN_LEFT`,
+/// `RETIRE_BOUND`,
+/// `WAS_LEFT_LOADED`,
+/// `retire_unit`
+/// and `warning_about_the_unit`.
 /// Why:
 /// The helper's stand-in cannot free the unit it refused,
 /// a failed assertion in the parent must not leave it loaded,
-/// and the control reads the same bound the step does.
+/// the control reads the same bound the step does,
+/// and a word the control retyped could drift from the sentence a run prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RETIRE_BOUND, retireUnit } from 'crate/control_group/retire';
+/// import { A_MEMBER_WAS_READ, MAY_BE_LEFT_LOADED, MAY_STILL_BE_LOADED, RETIRE_BOUND, WAS_LEFT_LOADED, NO_MEMBER_IS_SHOWN_LEFT, retireUnit, warningAboutTheUnit } from 'crate/control_group/retire';
 /// ```
 use crate::control_group::retire::{
+    A_MEMBER_WAS_READ,
+    AN_EMPTY_LINE_WAS_READ_THEN,
+    MAY_BE_LEFT_LOADED,
+    MAY_STILL_BE_LOADED,
+    NO_MEMBER_IS_SHOWN_LEFT,
     RETIRE_BOUND,
+    WAS_LEFT_LOADED,
     retire_unit,
+    warning_about_the_unit,
 };
 /// What:
 /// `use crate::control_group_route_child_runs::KILL_REAP_GRACE;` imports how long a killed short program is given to be reaped.
@@ -735,6 +764,26 @@ const WARNING_SCENARIO: &str = "CARGO_SHADOW_RETIRE_WARNING_SCENARIO";
 const WARNING_DIRECTORY: &str = "CARGO_SHADOW_RETIRE_WARNING_DIRECTORY";
 
 /// What:
+/// `const WARNING_UNIT_MARKER: &str = "cargo-shadow-test-unit ";` is the text the warning helper writes in front of the unit's
+/// name,
+/// and the text the control looks for in what the helper wrote.
+/// `&str` is a borrowed string slice;
+/// the sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
+/// Why:
+/// One constant is both what the helper prints and what the control searches for,
+/// so the two cannot drift apart,
+/// and the marker is a phrase no other writer of that stream writes,
+/// so a line the runner also writes cannot be taken for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WARNING_UNIT_MARKER = 'cargo-shadow-test-unit ';
+/// ```
+const WARNING_UNIT_MARKER: &str = "cargo-shadow-test-unit ";
+
+/// What:
 /// `fn failing_systemctl(directory: &Path) -> PathBuf` writes a program that logs its arguments,
 /// fails a stop request with one line of its own,
 /// and runs the real `systemctl` for every other request,
@@ -754,8 +803,9 @@ fn failing_systemctl(directory: &Path) -> PathBuf {
     let program: PathBuf = directory.join("failing-systemctl");
     let log: PathBuf = directory.join("failing-systemctl-calls");
     let text: String = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nif [ \"$3\" = stop ]; then\n  echo 'the stand-in refuses the stop' >&2\n  exit 1\nfi\nexec '{real}' \"$@\"\n",
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nif [ \"$3\" = stop ]; then\n  echo '{refusal}' >&2\n  exit 1\nfi\nexec '{real}' \"$@\"\n",
         log = log.display(),
+        refusal = THE_STAND_IN_REFUSES_THE_STOP,
         real = systemctl_path()
     );
     fs::write(&program, text).expect("write the stand-in");
@@ -816,22 +866,31 @@ fn retire_warning_fixture() {
     // const unit = launchedScope(takeTrace())
     // ```
     let unit: String = launched_scope(&take_trace_for_test());
-    // What:     `println!("unit {unit}")` puts the unit's name on the helper's standard output, where the control that started it
-    //           reads it.
+    // What:     `println!("{WARNING_UNIT_MARKER}{unit}")` puts the unit's name on the helper's standard output, where the
+    //           control that started it reads it.
     // Why:      The control then checks that the unit is gone and stops it itself when it is not, so a helper that failed after
     //           making a scope cannot leave a unit behind unnoticed.
+    // Gotcha:   The test runner writes its own status words on the same stream, and writes the test's name in front of them
+    //           where it runs the tests one at a time, so this line can stand inside a line the runner wrote rather than at the
+    //           start of one. The control therefore looks for the marker anywhere, not for a line that begins with it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // console.log(`unit ${unit}`)
+    // console.log(`${WARNING_UNIT_MARKER}${unit}`)
     // ```
-    println!("unit {unit}");
+    println!("{WARNING_UNIT_MARKER}{unit}");
     let _ = retire_unit("systemctl", &unit, RETIRE_BOUND);
     assert!(
         scenario != "member" || result.is_err(),
         "the member run was not refused, so its member would have been killed by the stop: {result:?}"
     );
 }
+
+/// The words the warning helper's stand-in answers a stop request with,
+/// and the words this control expects the warning to carry as the reason it was not stopped.
+/// One constant is both,
+/// so the stand-in's message and the control's expectation cannot drift apart.
+const THE_STAND_IN_REFUSES_THE_STOP: &str = "the stand-in refuses the stop";
 
 /// The control of the words a run prints:
 /// the warning a refused retirement leaves on the run's own standard error,
@@ -844,21 +903,22 @@ fn retire_warning_fixture() {
 fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() {
     this_test_needs_a_delegated_scope();
     let directory = scratch();
+    // What:     the three states a run can leave its unit in, each with the answer the step's own constant names and what the
+    //           warning has to say about the read behind it.
+    // Why:      A state or a sentence typed here as well as in the code that prints it could drift from the line a run
+    //           actually prints, and this control would then judge words nothing writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scenarios = [['refused', MAY_STILL_BE_LOADED, THE_STAND_IN_REFUSES_THE_STOP], ...]
+    // ```
     let scenarios: [(&str, &str, &str); 3] = [
-        (
-            "refused",
-            "may still be loaded",
-            "the stand-in refuses the stop",
-        ),
-        (
-            "member",
-            "was left loaded",
-            "the kernel's `populated 1` line was read",
-        ),
+        ("refused", MAY_STILL_BE_LOADED, THE_STAND_IN_REFUSES_THE_STOP),
+        ("member", WAS_LEFT_LOADED, A_MEMBER_WAS_READ),
         (
             "gone-at-the-peak",
-            "may be left loaded",
-            "`populated 0` line was read for it, and then",
+            MAY_BE_LEFT_LOADED,
+            AN_EMPTY_LINE_WAS_READ_THEN,
         ),
     ];
     for (scenario, state, detail) in scenarios {
@@ -879,21 +939,30 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
             output.status.success(),
             "{scenario}: the helper failed: {stderr}"
         );
-        // What:     the helper's own line names the unit it made; the control reads it, stops it if the helper left it, and only
-        //           then judges the words.
+        // What:     the helper's own marker names the unit it made; the control reads that name, stops the unit if the helper
+        //           left it, and only then judges the words.
         // Why:      A helper that failed after making a scope would otherwise leave a unit and its member behind for the rest of
         //           the machine's uptime.
+        // Gotcha:   the marker is looked for inside a line and not at its start: the runner that starts the helper writes the
+        //           test's name and its own status words on the same stream, and writes them in front of the helper's output where
+        //           it runs the tests one at a time (measured 2026-11-30: the same binary printed the name in front of the
+        //           helper's line under a scope of one CPU, and beside the result under a scope of two).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const unit = stdout.split('\n').find((line) => line.startsWith('unit ')).slice(5)
+        // const unit = stdout.split('\n').flatMap((line) => {
+        //   const at = line.indexOf(WARNING_UNIT_MARKER)
+        //   return at === -1 ? [] : [line.slice(at + WARNING_UNIT_MARKER.length).trim().split(/\s+/)[0]]
+        // })[0]
         // if (loadState(unit) !== 'not-found') { retireUnit('systemctl', unit); panic(...) }
         // ```
         let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
         let unit: String = stdout
             .lines()
             .find_map(|line| {
-                return line.strip_prefix("unit ").map(str::to_string);
+                let at: usize = line.find(WARNING_UNIT_MARKER)?;
+                let named: &str = &line[at + WARNING_UNIT_MARKER.len()..];
+                return named.split_whitespace().next().map(str::to_string);
             })
             .unwrap_or_else(|| {
                 panic!("{scenario}: the helper printed no unit: {stdout}");
@@ -905,16 +974,27 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
                 load_state(&unit)
             );
         }
+        // What:     `let line: String = format!("{WARNING_LEAD}{}", warning_about_the_unit(&unit))` is the beginning of the one
+        //           warning this run's end can print: the words the printer puts in front of a warning and the words the step
+        //           puts in front of its four answers, both from the code that prints them.
+        // Why:      Matching on a retyped prefix would find the warning by words other emitters share, and this run may print
+        //           other warnings (a sweep of an earlier run's scopes answers with the same lead).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const head = `${WARNING_LEAD}${warningAboutTheUnit(unit)}`
+        // ```
+        let head: String = format!("{WARNING_LEAD}{}", warning_about_the_unit(&unit));
         let printed: Vec<&str> = stderr
             .lines()
             .filter(|line| {
-                return line.starts_with("cargo-shadow: warning: the scope unit ");
+                return line.starts_with(&head);
             })
             .collect();
         assert_eq!(
             printed.len(),
             1,
-            "{scenario}: the warning was not printed exactly once on standard error: {stderr}"
+            "{scenario}: the warning {head:?} was not printed exactly once on standard error: {stderr}"
         );
         assert!(
             printed[0].contains(state) && printed[0].contains(detail),
@@ -923,7 +1003,7 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
         );
         if scenario == "refused" {
             assert!(
-                !printed[0].contains("was left loaded"),
+                !printed[0].contains(WAS_LEFT_LOADED),
                 "the run says the unit was left loaded, where the manager was asked and answered: {}",
                 printed[0]
             );
@@ -948,7 +1028,7 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
                 printed[0]
             );
             assert!(
-                !printed[0].contains("so it is not shown that no member is left"),
+                !printed[0].contains(NO_MEMBER_IS_SHOWN_LEFT),
                 "the printed warning denies the emptiness the run read before the directory went away: {}",
                 printed[0]
             );

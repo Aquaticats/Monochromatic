@@ -69,7 +69,27 @@ use std::path::Path;
 /// a pause and a total are all measured in.
 use std::time::Duration;
 
-/// How long refused starts may pause in total.
+/// What:
+/// How long refused starts may pause in total,
+/// for the cause that is a host at its process or its task limit.
+/// Why:
+/// Neither a measurement nor an owner decision stands beside this figure:
+/// no run here measured how long an honest start stays refused for lack of processes,
+/// because producing that state means putting this host at its limit,
+/// and a run may not add that load,
+/// and no owner answer names five seconds.
+/// It is the budget the released tool shipped,
+/// kept unchanged while the busy file's cause was given terms of its own from the owner's answer of 2026-11-30,
+/// and what does stand beside it is the owner's rule that nothing waits without end:
+/// a budget is what keeps a refusal from becoming a wait with no end at all.
+/// What it gives up:
+/// a start refused by a host that stays at its limit for longer than this is explained at once,
+/// and the message cannot tell that host from one that would have answered a moment later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const START_RETRY_BUDGET = 5; // seconds
+/// ```
 pub const START_RETRY_BUDGET: Duration = Duration::from_secs(5);
 
 /// What:
@@ -106,11 +126,55 @@ pub const START_RETRY_BUDGET: Duration = Duration::from_secs(5);
 /// ```
 pub const BUSY_FILE_RETRY_BUDGET: Duration = Duration::from_millis(20);
 
-/// The first pause after a refusal for lack of processes.
+/// What:
+/// The first pause after a refusal for lack of processes,
+/// which the later pauses double from.
+/// Why:
+/// Neither a measurement nor an owner decision names ten milliseconds:
+/// no run here caused a refusal for lack of processes,
+/// and no owner answer names this figure.
+/// What stands beside it is the pause's own measured cost and the series it begins:
+/// a pause of ten milliseconds took 10.018 ms at the smallest and 10.055 ms at the median of 100
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "The figures a later round took for the limits L-9 named"),
+/// and the pauses then double to twenty,
+/// forty,
+/// eighty,
+/// a hundred and sixty,
+/// three hundred and twenty and five hundred milliseconds,
+/// five hundred more for each later try,
+/// all inside `START_RETRY_BUDGET`.
+/// What it gives up:
+/// a shortage that ended within a millisecond is still waited for around ten,
+/// and a shortage that lasts is tried about ten times inside the five seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_PAUSE = 10; // ms
+/// ```
 const FIRST_PAUSE: Duration = Duration::from_millis(10);
 
+/// What:
 /// The longest single pause for lack of processes;
 /// the pauses double until they reach it.
+/// Why:
+/// Neither a measurement nor an owner decision names half a second:
+/// no run here measured how long a host stays at its process limit,
+/// and no owner answer names this figure.
+/// What stands beside it is the pause's own measured cost and the budget it sits in:
+/// a pause of five hundred milliseconds took 500.061 ms at the median of 100
+/// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "The figures a later round took for the limits L-9 named"),
+/// and `START_RETRY_BUDGET` is five seconds,
+/// which is ten of these pauses.
+/// What it gives up:
+/// a host that stays full is asked about twice a second and no more,
+/// so a start that could have gone through just after a pause waits for the next one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LONGEST_PAUSE = 500; // ms
+/// ```
 const LONGEST_PAUSE: Duration = Duration::from_millis(500);
 
 /// What:

@@ -1135,7 +1135,12 @@ and an HTTP 429 is retried after its `Retry-After`.
   or when what it shows cannot be told.
   A stop that does not answer holds the recovery for its bound while the workspace lock is held,
   once for each scope the journal names,
-  so a manager that stops answering can hold a recovery for five seconds for each scope a journal names.
+  so a manager that stops answering can hold a recovery for five seconds a scope,
+  and the whole step for one journal is bounded at `ABANDONED_SCOPE_TOTAL_BOUND`,
+  ten seconds:
+  once that is gone the recovery stops asking,
+  leaves the journal open and prints one line naming the scopes it did not ask about,
+  which a later run asks about again.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -1232,10 +1237,31 @@ and an HTTP 429 is retried after its `Retry-After`.
   that is the one behaviour this changes for such a run.
   Where no scope can be had (no `systemd-run`,
   no reachable user manager,
+  a manager older than systemd 244,
   no cgroup v2 mount,
   an unknown slice,
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
+  The manager's version is on that list because the deadline needs it:
+  `systemd.scope(5)` says of `RuntimeMaxSec=` "Added in version 244",
+  and a manager older than that refuses a property no setter of a scope knows
+  (`src/core/dbus-unit.c` at v243,
+  "Cannot set property %s,
+  or unknown property.
+  "),
+  so the transient scope is refused before any job is queued,
+  which is `src/core/dbus-manager.c` at v243,
+  and every command a run started in one would fail.
+  The discovery asks the manager its own version with one more program start,
+  `systemctl --user --no-ask-password show --property=Version`,
+  once per process,
+  and a manager whose answer holds no number is refused the same way,
+  with its own answer quoted.
+  Measured 2026-11-30 on this host,
+  that question costs what the discovery's own question about the slice costs
+  (20 rounds alternating the two arms,
+  a ratio of 1.01 to it),
+  so the discovery asks two questions instead of one.
   One answer is not on that list and stops the call instead:
   a path the manager reports beside a job after a start that did not succeed at all,
   whether it spent its bound or lost its client before the bound,
@@ -1681,8 +1707,16 @@ and an HTTP 429 is retried after its `Retry-After`.
   and only its age decides that:
   a sweep stops it once it has been active for `SWEEP_GRACE`,
   which is 10 s,
-  and two measurements stand beside that constant.
-  The first is 300 real scope starts on this host on 2026-11-30:
+  and its age is read on `CLOCK_MONOTONIC`,
+  which is the clock the manager's own `ActiveEnterTimestampMonotonic` is on
+  (`man 5 org.freedesktop.systemd1`),
+  and never from `/proc/uptime`,
+  whose first number counts the time the machine spent suspended
+  (`man 5 proc_uptime`,
+  `man 2 clock_gettime`):
+  a sweep that subtracted one clock's stamp from the other's reading would spend the grace of every unit
+  that became active and was empty after any suspend.
+  The measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,
   9 in 10 under 10.1 ms,
@@ -1743,15 +1777,42 @@ and an HTTP 429 is retried after its `Retry-After`.
   naming the exact command that ran;
   and nothing at all otherwise,
   which is the ordinary run.
+  The whole step is bounded too,
+  at `SWEEP_TOTAL_BOUND`,
+  ten seconds:
+  one bound per question leaves the number of leftover units deciding how long a run is held,
+  and a manager that answers the listing and then stalls on every stop held one for five seconds a unit.
+  The measurement beside the ten seconds is the one question's 4.4 ms to 18.8 ms (median 5.7 ms,
+  forty calls,
+  2026-11-30) and the 0.7 ms to 307 ms a removal of an empty group's unit took on the same host,
+  so the budget is 32 times the slowest removal measured,
+  and it leaves the smallest bound in the tool,
+  a Git call's 60 s,
+  fifty seconds of its own.
+  A sweep still meeting unanswered stops when the ten seconds are gone stops asking and prints one line saying
+  how many scopes it left unjudged;
+  those are cleared by a later run,
+  by their own deadline or by a manager reload.
+  A scope whose `pids.peak` cannot be read,
+  which an older kernel or a parent without the pids controller gives,
+  is left without a word:
+  the arm that needs no clock is the only one that file decides,
+  and a group whose past cannot be read is not proved to have run.
   A manager that cannot be reached never stops a run:
   the control group is used where available and its absence may not stop a cargo command.
   What the exception still risks:
   nothing in the kernel says an empty scope is abandoned,
   so a unit that became active and then waited out the grace with nothing in its group is stopped,
-  and stopping one whose shadow is still to attach its program would fail that build.
-  The manager's own order is what keeps that case out of reach:
-  `scope_enter_running` attaches the processes to the group and only then sets the unit's state to running,
-  and a scope whose processes all left before they could be attached is refused outright
+  and two states reach that:
+  a unit of this name another tool made,
+  which the sweep cannot tell from this package's own and which the name is the only guard against;
+  and a unit a killed launcher left behind after the manager made it active and before the program was ever attached.
+  A healthy start cannot be in the second state:
+  the manager attaches the launcher and only then makes the unit active
+  (`scope_enter_running` at `src/core/scope.c` at v262.2),
+  so a first run filling its own group is never a unit that became active with nothing in it,
+  and the sweep leaves it whatever the clock says.
+  A scope whose processes all left before they could be attached is refused outright
   ("No PIDs left to attach to the scope's control group,
   refusing."),
   so a unit that is active with an empty group has no program left to run.
@@ -1774,12 +1835,14 @@ and an HTTP 429 is retried after its `Retry-After`.
   Measured on this host on 2026-11-30,
   200 real scope starts never showed a unit active while its group held nothing and had never held anything,
   and the counts and their tables are in the section above.
-  A marker in the unit's name would separate nothing the manager's own order has not,
+  The kernel's files cannot narrow the first state further;
+  a marker in the unit's name could tell another tool's unit from this package's own,
+  and it would separate nothing of the second state the manager's own order has not,
   and nothing in the package writes one today.
   Measured 2026-11-30 against a build of `main` without the sweep,
   the same shadow call making four scoped cargo calls in a fixture,
   twelve passes alternating the two arms:
-  median ratio 1.005 with a range of 0.713 to 1.661
+  median ratio 1.0045 with a range of 0.713 to 1.661
   (the median of the twelve ratios,
   the mean of the two middle readings 1.003 and 1.006;
   the arm's own medians are 385.7 ms with the sweep and 391.6 ms without it),
@@ -1799,6 +1862,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   which is where the separate question table comes in:
   one question is 5.7 ms at the median here,
   measured on its own rather than through a ratio.
+  Both medians are recomputed from the committed tables by taking the middle value of each table's own ratio column,
+  twelve passes of the sweep table and six of the positive control.
   The tables are `doc/the-cost-of-the-sweep-measured-2026-11-30.tsv`,
   `doc/the-cost-of-one-manager-question-measured-2026-11-30.tsv`,
   `doc/the-positive-control-of-the-cost-measured-2026-11-30.tsv` and the empty-window table above.
@@ -2152,12 +2217,19 @@ Six mechanisms
   a mount point that neither the register nor the record names,
   where a file system was mounted once and no pass of this tool ever saw it mounted,
   still reads as gone with whatever stands on it;
-  a path reached under a spelling the mount table does not use
-  (a symbolic link that leads to a mount point,
-  a bind mount of a path written another way)
-  is not matched with the record at all,
-  and under an empty mount point the pass keeps what it cannot judge;
-  and a mount point whose folder went with its dataset and that no line of the record names reads as gone.
+  a path reached under another spelling through a bind mount,
+  which no fixture can build without mounting anything,
+  is not matched with the record at all;
+  and a mount point whose folder went with its dataset and that no line of the record names reads as gone
+  for a path a pass asks about only through a folder below it.
+  What an earlier pass left open is answered:
+  a path reached through a symbolic link is matched with the record by the folder rather than by the bytes of its spelling,
+  so a mount point that holds strays and that the record names keeps the trees whose workspaces lie under a link to it;
+  a link that leads nowhere keeps what lies under it and names the link;
+  and the one folder a pass asks about on purpose,
+  the build base,
+  is kept when its own folder is not there at all,
+  with one line naming the base.
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
@@ -2190,7 +2262,12 @@ Six mechanisms
   A base the mount table names is judged as before,
   and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
   A mount point that is not there at all is kept when the record names it,
-  and read as gone when no line names it:
+  and the build base is kept even when its own folder is not there and no line names it,
+  because its ledgers are then out of reach rather than empty
+  (Medium 3 of the second-pass read of `0.1.5-alpha.28`).
+  What that costs:
+  an account whose base folder is gone on purpose keeps its dated nightlies until a build makes the base again.
+  A mount point no line names and that a pass asks about only through a path below it is read as gone:
   a unit that requires the mount,
   or a person who mounts it before the pass runs,
   is what covers that state
@@ -2653,10 +2730,24 @@ What a person needs from this section:
   and it cannot see any read on a mount that records none.
 - Its bar is the shortest in the tool,
   two days,
-  and the times it weighs are the wall clock's:
-  a clock stepped two days or more forward puts every unit past the bar at once,
+  so a wall clock stepped two days or more forward would put every unit past the bar at once,
   which is the same gap the idle-trees pass states for its own bars
   (Low 7 of the second-pass read of `0.1.5-alpha.26`).
+  The times it weighs are the wall clock's,
+  and the pass weighs them against the clock its files were written on:
+  every pass keeps in `lean-clock` beside its other records the wall second it read
+  and this machine's own boot second it read,
+  and the difference of the two moves is the wall clock's own step.
+  A step forward is subtracted from every age the pass judges,
+  the step stays counted until the clock is put back,
+  and one line says which clock the pass weighed.
+  What a pass cannot tell:
+  a clock set forward across a reboot,
+  because two clocks cannot be compared across a boot;
+  a machine with no state directory to keep the record in;
+  and a machine whose `/proc/uptime` cannot be read,
+  where the step the last pass found is kept without being judged again.
+  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs and reads wrongly.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -2749,6 +2840,21 @@ and each of the two long passes continues where it stopped:
   A pass that saw nothing new writes nothing,
   a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
   and a person removes a line when nothing will be mounted there again.
+- The fourth record is `lean-clock` in the same directory,
+  three lines:
+  the wall second this pass read,
+  this machine's own boot second it read,
+  and the step of the wall clock the pass is counting.
+  It is written the same way,
+  into a staging name the pass makes for itself and creates,
+  and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
+  A pass whose record is not there,
+  is of another kind,
+  or is older than a boot,
+  trusts the clock the machine reports and says nothing:
+  that is the ordinary pass.
+  An account the state never happens on reads one small file and `/proc/uptime` once a pass,
+  and weighs every age exactly as before.
 - Every pass reads the ledger of every tree of the base before it judges the first,
   and a resumed pass holds the whole base's workspaces as guards the same way.
   The trees before the recorded position are not judged again,
