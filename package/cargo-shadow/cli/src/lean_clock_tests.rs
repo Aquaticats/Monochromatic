@@ -8,9 +8,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::{
+    ClockReading,
     ClockRecord,
     Judgement,
     judge,
+    judge_this_pass,
     parse_record,
     read_record,
     save_record,
@@ -268,7 +270,7 @@ fn a_pass_keeps_the_two_seconds_it_read_and_reads_them_again() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // saveRecord(dir, { wall: WALL, uptime: 1000, skew: 60 }); assert(readRecord(dir) === { wall: WALL, uptime: 1000, skew: 60 });
+    // saveRecord(dir, { wall: WALL, uptime: 1000, skew: 60 }); assert(readRecord(dir) === { kind: 'record', record: { wall: WALL, uptime: 1000, skew: 60 } });
     // ```
     let root = scratch();
     let record: ClockRecord = ClockRecord {
@@ -277,11 +279,68 @@ fn a_pass_keeps_the_two_seconds_it_read_and_reads_them_again() {
         skew: 60,
     };
     save_record(root.path(), &record).expect("the record");
-    assert_eq!(read_record(root.path()), Some(record));
+    assert_eq!(read_record(root.path()), ClockReading::Record(record));
+}
+
+/// High 4 of the second-pass read of `0.1.5-alpha.29`:
+/// a record that cannot be read was taken for a first pass,
+/// so the step a pass had counted was dropped and the pass removed on the wall clock.
+/// The mount record's rule for a file it cannot read is the other one:
+/// keep everything the file would have qualified.
+/// The three arms are the name nothing is at, which is the ordinary first pass,
+/// a folder at the name, which is a file that is there and cannot be read,
+/// and a file of another kind, which was read whole and is not this record.
+#[test]
+fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_as_it_was() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write, and a pass judges the one it is handed.
+    let root = scratch();
+    // What: `absent` is the pass's answer with no record at the name.
+    // Why: that is a first pass, which trusts the clock and says nothing, and it is the arm the other two may not join.
+    let absent: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    assert_eq!(absent.now, WALL);
+    assert!(!absent.keeps_everything, "a name nothing is at is an ordinary first pass");
+    assert_eq!(absent.lines, Vec::<String>::new());
+    // What: a folder at the record's name, so the name is there and the read of it fails, after the file the first pass wrote is
+    // taken away.
+    // Why: a step a pass counted may be inside it, and a pass that read its silence as a first pass would remove what the step made
+    // look old.
+    let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
+    fs::remove_file(&path).expect("the record the first pass wrote");
+    fs::create_dir(&path).expect("a folder at the record's name");
+    assert!(
+        matches!(read_record(root.path()), ClockReading::Unreadable(_)),
+        "a name the read fails at is told apart from a name nothing is at: {:?}",
+        read_record(root.path())
+    );
+    let unreadable: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    assert!(
+        unreadable.keeps_everything,
+        "a record that is there and cannot be read keeps everything the pass would have judged by age"
+    );
+    assert_eq!(unreadable.skew, 0, "no step is claimed on a reading that could not be made");
+    assert_eq!(unreadable.lines.len(), 1, "one line says what could not be read: {:?}", unreadable.lines);
+    assert!(
+        unreadable.lines[0].contains("lean-clock") && unreadable.lines[0].contains("could not be read"),
+        "the line names the file and the state: {}",
+        unreadable.lines[0]
+    );
+    assert!(path.is_dir(), "the folder the record's name is at is left as it was");
+    // What: a file of another kind at the name, read whole and not this record: the row a record cut short by a power loss leaves.
+    // Why: the step it may hold is unreadable either way, so the pass keeps everything and leaves the bytes for a person to see.
+    fs::remove_dir(&path).expect("the folder goes");
+    fs::write(&path, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    let cut: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
+    assert!(cut.keeps_everything, "a record that could not be parsed keeps everything too");
+    assert_eq!(
+        fs::read_to_string(&path).expect("the record"),
+        "cargo-shadow lean clock 1\nwall 1\n",
+        "the pass does not write over a record it could not read, so a step it holds survives"
+    );
 }
 
 #[test]
-fn a_record_of_another_kind_is_no_record_and_a_first_pass_is_taken() {
+fn a_record_of_another_kind_is_not_a_record() {
     // What: a file of another kind at the record's name.
     // Why: a record the pass could not read is a first pass, so a file a person left there cannot decide what a removal rests on.
     //
@@ -292,12 +351,86 @@ fn a_record_of_another_kind_is_no_record_and_a_first_pass_is_taken() {
     let root = scratch();
     let path: PathBuf = root.path().join(super::CLOCK_RECORD_FILE_NAME);
     fs::write(&path, "wall 1\nuptime 2\nskew 3\n").expect("a file without the header");
-    assert_eq!(read_record(root.path()), None);
+    assert!(
+        matches!(read_record(root.path()), ClockReading::Unreadable(_)),
+        "a file this version does not read is told apart from a name nothing is at"
+    );
     assert_eq!(
         parse_record("wall 1\nuptime 2\nskew 3\n"),
         None,
         "the header is what makes the file this record"
     );
+}
+
+#[test]
+fn a_wall_clock_put_back_by_less_than_the_step_still_hides_the_rest_of_it() {
+    // What: a step of three days is counted, and then the wall clock is put back by an hour against the boot clock.
+    // Why: a person setting the clock by hand reaches this,
+    // and a rule that forgot the whole step on any move back would weigh every age against a clock that is still two days and
+    // twenty-three hours ahead, which is past the shortest bar of the tool (High 3 of the second-pass read of `0.1.5-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = judge({ wall: WALL + 3 * DAY, uptime: 1000, skew: 3 * DAY }, WALL + 3 * DAY - 3600 + 60, 1060); assert(answer.skew === 3 * DAY - 3600); assert(answer.now === WALL + 60);
+    // ```
+    let before: ClockRecord = ClockRecord {
+        wall: WALL + 3 * DAY,
+        uptime: 1_000,
+        skew: 3 * DAY,
+    };
+    let answer: Judgement = judge(
+        Some(&before),
+        WALL + 3 * DAY - 3_600 + 60,
+        Some(1_060),
+    );
+    assert_eq!(
+        answer.skew,
+        3 * DAY - 3_600,
+        "the hour the clock was put back is subtracted from the step, and the rest of it is still counted"
+    );
+    assert_eq!(
+        answer.now,
+        WALL + 60,
+        "every age is weighed against the clock the files were written on, which is the hour of ordinary time past the wall second"
+    );
+    assert!(
+        answer.lines.iter().any(|line| {
+            return line.contains("moved back");
+        }),
+        "the line says the clock was put back: {:?}",
+        answer.lines
+    );
+    assert!(
+        answer.lines.iter().any(|line| {
+            return line.contains("still counted");
+        }),
+        "the line says what is left of the step is still counted: {:?}",
+        answer.lines
+    );
+}
+
+#[test]
+fn a_wall_clock_put_back_past_the_whole_step_forgets_it() {
+    // What: the same step, and the clock put back by more than the step: three days and a minute.
+    // Why: past the whole step there is nothing left to count, and a negative step would weigh every age against a clock in the
+    // future and keep what nothing will hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = judge({ wall: WALL + 3 * DAY, uptime: 1000, skew: 3 * DAY }, WALL - 60, 1060); assert(answer.skew === 0); assert(answer.now === WALL - 60);
+    // ```
+    let before: ClockRecord = ClockRecord {
+        wall: WALL + 3 * DAY,
+        uptime: 1_000,
+        skew: 3 * DAY,
+    };
+    let answer: Judgement = judge(
+        Some(&before),
+        WALL - 60,
+        Some(1_060),
+    );
+    assert_eq!(answer.skew, 0, "no step is left to count");
+    assert_eq!(answer.now, WALL - 60, "every age is weighed against the clock the machine reports");
 }
 
 #[test]

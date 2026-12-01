@@ -95,6 +95,7 @@ pub use self::arrival_marker::{
     Arrival,
     MAX_ARRIVAL_HOPS,
     StartMode,
+    THE_DEEPEST_NESTING_MEASURED,
     THE_LONGEST_HONEST_CHAIN_MEASURED,
     arrival_in_this_environment,
     arrival_value,
