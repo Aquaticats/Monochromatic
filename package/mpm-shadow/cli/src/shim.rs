@@ -106,9 +106,11 @@ use crate::real_binary::lookup_in_path;
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
     StartMode,
+    ArrivalStop,
     VetRefusal,
     Vetted,
     arrival_at_this_process,
+    arrival_handed_on_at_its_cap,
     arrival_line,
     arrival_stop,
     mark_start,
@@ -486,6 +488,16 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         && let Some(stop) = arrival_stop(&arrival, SHADOWED_NAME)
     {
         crate::notices::say(&arrival_line(SHADOWED_NAME, &arrival, stop));
+        return ARRIVAL_EXIT_CODE;
+    }
+    // The same marker, handed on through a program this shadow's chain started: an `mpm` script that runs this shadow as a
+    // child of its own is a process the marker does not name, so the count is what ends the ring it makes.
+    if let Some(arrival) = arrival_handed_on_at_its_cap() {
+        crate::notices::say(&arrival_line(
+            SHADOWED_NAME,
+            &arrival,
+            ArrivalStop::TooManyHopsThroughAnotherProcess,
+        ));
         return ARRIVAL_EXIT_CODE;
     }
     let path_variable: String = env::var("PATH").unwrap_or_default();

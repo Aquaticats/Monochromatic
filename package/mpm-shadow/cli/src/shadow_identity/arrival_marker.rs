@@ -7,8 +7,13 @@
 //! is stopped by the start itself:
 //! the marker names the starting process and its birth identity,
 //! the name of the tool that start looked up,
-//! and how many shadow starts this chain has made,
-//! and only that process or its direct child decides on it.
+//! and how many shadow starts this chain has made.
+//! That process or its direct child decides on the name the marker holds,
+//! and the count decides for any process that inherits the marker:
+//! a count at its cap stops the start whoever the marker was written for,
+//! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own
+//! (measured 2026-12-01: such a `cargo` started this shadow 62 times before the scope refused another process,
+//! and every start's marker counted `hop=1`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -111,15 +116,15 @@ pub enum StartMode {
 }
 
 /// What:
-/// `pub enum ArrivalStop { SameTool, TooManyHops, NoToolName }` declares a type whose value is exactly one of the three
-/// listed cases (a TS union of three string literals).
+/// `pub enum ArrivalStop { SameTool, TooManyHops, TooManyHopsThroughAnotherProcess, NoToolName }` declares a type whose
+/// value is exactly one of the four listed cases (a TS union of four string literals).
 /// Why:
-/// An arrival is stopped for three different reasons,
+/// An arrival is stopped for four different reasons,
 /// and the one line the shadow prints names the repair each of them needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ArrivalStop = 'same-tool' | 'too-many-hops' | 'no-tool-name';
+/// type ArrivalStop = 'same-tool' | 'too-many-hops' | 'too-many-hops-through-another-process' | 'no-tool-name';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ArrivalStop {
@@ -129,6 +134,11 @@ pub enum ArrivalStop {
     /// The chain has made as many shadow starts as `MAX_ARRIVAL_HOPS` allows,
     /// and its names keep changing.
     TooManyHops,
+    /// The marker reached this process through a program in between,
+    /// and the chain it counts has made as many shadow starts as one chain may.
+    /// The marker names the process the starter began, which is this process's parent or further up,
+    /// so the count is what says this start is the one that ends the ring.
+    TooManyHopsThroughAnotherProcess,
     /// The marker was written by a release that did not say which tool it looked up,
     /// so this shape of it cannot be told apart from a loop.
     NoToolName,
@@ -514,6 +524,35 @@ pub fn parse_arrival(text: &str) -> Option<Arrival> {
 }
 
 /// What:
+/// `pub fn chain_at_its_cap(arrival: &Arrival) -> bool` says whether the marker counts as many shadow starts as one
+/// chain of starts may make.
+/// Why:
+/// The count is the one thing in the marker that bounds a chain whose names never repeat,
+/// and a hand-off through a program the starter began first runs this shadow as that program's child:
+/// the name the marker holds is not this process's to stop on, and only the count ends that ring.
+/// A marker that names no count is read as no count at all,
+/// which is the smallest number rather than a stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function chainAtItsCap(arrival: Arrival): boolean {
+///   return (arrival.hops ?? 0) >= MAX_ARRIVAL_HOPS;
+/// }
+/// ```
+pub fn chain_at_its_cap(arrival: &Arrival) -> bool {
+    // What:     `.unwrap_or(0)` takes the count out of its `Option` and substitutes `0` for the absent case, and the
+    // comparison answers whether the chain has made as many starts as `MAX_ARRIVAL_HOPS` allows.
+    // Why:      A marker written before the count existed carries none, and its chain is then read as the first start
+    // rather than as one at its cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (arrival.hops ?? 0) >= MAX_ARRIVAL_HOPS;
+    // ```
+    return arrival.hops.unwrap_or(0) >= MAX_ARRIVAL_HOPS;
+}
+
+/// What:
 /// `pub fn arrival_stop(arrival: &Arrival, own_tool: &str) -> Option<ArrivalStop>` says whether this shadow stops the
 /// run the marker describes,
 /// and why.
@@ -537,16 +576,15 @@ pub fn arrival_stop(
     if tool.as_str() == own_tool {
         return Some(ArrivalStop::SameTool);
     }
-    // What:     `.unwrap_or(0)` takes the number out of the `Option` and substitutes `0` for the absent case.
+    // What:     `chain_at_its_cap(arrival)` asks the marker whether its chain has made as many starts as one may.
     // Why:      A marker that names a tool but no count is not one this release wrote; it gets the smallest count
     // rather than a stop, because the name is already known to differ.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hops = arrival.hops ?? 0;
+    // if (chainAtItsCap(arrival)) return 'too-many-hops';
     // ```
-    let hops: u32 = arrival.hops.unwrap_or(0);
-    if hops >= MAX_ARRIVAL_HOPS {
+    if chain_at_its_cap(arrival) {
         return Some(ArrivalStop::TooManyHops);
     }
     return None;
@@ -574,16 +612,120 @@ pub fn is_meant_for(
 }
 
 /// What:
+/// `pub fn arrival_in_this_environment() -> Option<Arrival>` is the arrival marker this process inherited,
+/// whoever the marker names,
+/// or nothing when the environment holds none.
+/// Why:
+/// The count has to survive a hand-off the marker is not meant for:
+/// a program this shadow started can run a shadow as a child of its own,
+/// and that shadow carries the marker of a chain it is part of.
+/// Reading it without asking who it is meant for is what carries the count and what lets the cap end such a ring.
+pub fn arrival_in_this_environment() -> Option<Arrival> {
+    // What:     `std::env::var(...)` reads the marker as `String` text and answers a `Result`; `.ok()` turns the read
+    // into `Option<String>`, and `?` returns `None` from this function when the variable is absent or is not text.
+    // Why:      A shadow started with no marker is the first of its chain, and one started with a value that is not
+    // text has nothing this rule can read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = process.env[MONOCHROMATIC_SHADOW_STARTED_BY];
+    // if (text === undefined) return undefined;
+    // ```
+    let text: String = std::env::var(ARRIVAL_VARIABLE).ok()?;
+    // What:     `parse_arrival(&text)?` reads the marker's fields and answers `None` from this function for text that is
+    // not one.
+    // Why:      A value anything else wrote is never believed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parseArrival(text);
+    // ```
+    return parse_arrival(&text);
+}
+
+/// What:
+/// `pub fn arrival_handed_on_at_its_cap() -> Option<Arrival>` is the marker this process inherited through a program in
+/// between,
+/// when its chain has made as many shadow starts as one chain may,
+/// or nothing.
+/// Why:
+/// The name the marker holds stops only the process the marker was written for.
+/// The shadow a program the starter ran begins as its own child is a third process the marker does not name,
+/// so the count is the one thing that can end the ring such a program makes,
+/// and this is where the rule reads it.
+pub fn arrival_handed_on_at_its_cap() -> Option<Arrival> {
+    // What:     `arrival_in_this_environment()?` reads the marker this process inherited and answers `None` from this
+    // function when there is none.
+    // Why:      A process with no marker is the first start of its chain and has nothing to end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrival = arrivalInThisEnvironment();
+    // if (arrival === undefined) return undefined;
+    // ```
+    let arrival: Arrival = arrival_in_this_environment()?;
+    let own_pid: u32 = std::process::id();
+    let parent_pid: u32 = std::os::unix::process::parent_id();
+    // What:     `is_meant_for(...)` answers whether the marker was left for this process or its direct parent.
+    // Why:      A marker that was left for this process is decided by `arrival_stop`, which names a tighter reason when
+    // the name itself repeats, so that marker is not this function's answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isMeantFor(arrival, [ownPid, birthOf(ownPid)], [parentPid, birthOf(parentPid)])) return undefined;
+    // ```
+    let meant: bool = is_meant_for(
+        &arrival,
+        (own_pid, &process_birth(own_pid)),
+        (parent_pid, &process_birth(parent_pid)),
+    );
+    if meant {
+        return None;
+    }
+    // What:     `chain_at_its_cap(&arrival)` asks whether the count has reached the limit.
+    // Why:      Below the limit a chain is one a program handed on legitimately (a script the real tool runs), and it
+    // runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return chainAtItsCap(arrival) ? arrival : undefined;
+    // ```
+    return if chain_at_its_cap(&arrival) {
+        Some(arrival)
+    } else {
+        None
+    };
+}
+
+/// What:
 /// `pub fn arrival_at_this_process() -> Option<Arrival>` is the marker left for this process,
 /// when there is one.
 /// Why:
 /// It reads the environment and the two process identities once;
 /// the shim asks whether to stop on the answer and whether this shadow sits inside a chain of starts.
 pub fn arrival_at_this_process() -> Option<Arrival> {
-    let text: String = std::env::var(ARRIVAL_VARIABLE).ok()?;
-    let arrival: Arrival = parse_arrival(&text)?;
+    // What:     `arrival_in_this_environment()?` reads the marker this process inherited and answers `None` from this
+    // function when there is none.
+    // Why:      The count and the two process identities are read from the same value, so the stop and the count can
+    // never disagree about which marker they came from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrival = arrivalInThisEnvironment();
+    // if (arrival === undefined) return undefined;
+    // ```
+    let arrival: Arrival = arrival_in_this_environment()?;
     let own_pid: u32 = std::process::id();
     let parent_pid: u32 = std::os::unix::process::parent_id();
+    // What:     `is_meant_for(...)` answers whether the marker was written for this very process (after `exec`) or for
+    // its direct parent (after a child start).
+    // Why:      A marker left further up the chain was inherited by a process this shadow did not start, and the name it
+    // holds is not this process's to stop on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const meant = isMeantFor(arrival, [ownPid, birthOf(ownPid)], [parentPid, birthOf(parentPid)]);
+    // ```
     let meant: bool = is_meant_for(
         &arrival,
         (own_pid, &process_birth(own_pid)),
@@ -607,6 +749,29 @@ pub fn arrival_line(
     arrival: &Arrival,
     stop: ArrivalStop,
 ) -> String {
+    // What:     `match stop { ... }` picks the opening for what happened; each arm is a `String`, text built at run time
+    // from the marker's own fields (the borrowed sibling is `&str`).
+    // Why:      A marker written for this process started this very process, while one handed on through a program in
+    // between names a process further up, and a line that said "started by" for that one would name the wrong process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opening = stop === 'too-many-hops-through-another-process'
+    //   ? `because a program in between handed it the marker written by ${starter} (process ${pid}) for the real \`${tool}\``
+    //   : `because it was started by ${starter} (process ${pid}) as the real \`${tool}\``;
+    // ```
+    let opening: String = match stop {
+        ArrivalStop::TooManyHopsThroughAnotherProcess => format!(
+            "because a program in between handed it the marker written by {starter} (process {pid}) for the real `{tool}`",
+            starter = arrival.starter,
+            pid = arrival.pid,
+        ),
+        _ => format!(
+            "because it was started by {starter} (process {pid}) as the real `{tool}`",
+            starter = arrival.starter,
+            pid = arrival.pid,
+        ),
+    };
     // What:     `match stop { ... }` picks the sentence for the reason; each arm is a `&'static str`, text baked into
     // the program (the owned sibling is `String`).
     // Why:      The repair differs: one names the program on PATH, the other names a chain of programs.
@@ -622,15 +787,16 @@ pub fn arrival_line(
         ArrivalStop::TooManyHops => {
             "this chain of starts has changed names as many times as one chain of starts may"
         }
+        ArrivalStop::TooManyHopsThroughAnotherProcess => {
+            "this chain of starts has made as many shadow starts as one chain of starts may, and a program between its shadows handed the marker on"
+        }
         ArrivalStop::NoToolName => {
             "the shadow that started it is an older release, whose marker does not say which name it looked up"
         }
     };
     return format!(
-        "{own}: stopped at once, before doing anything, because it was started by {starter} (process {pid}) as the real `{tool}`; a shadow never starts a shadow, and {reason}. Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status {ARRIVAL_EXIT_CODE} means this stop.",
+        "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status {ARRIVAL_EXIT_CODE} means this stop.",
         own = own_identity(),
-        starter = arrival.starter,
-        pid = arrival.pid,
     );
 }
 
@@ -642,7 +808,10 @@ pub fn arrival_line(
 /// so a shadow among the programs reached (a launcher with no record,
 /// a script) decides on arrival;
 /// the count continues the one this shadow inherited,
-/// so a chain that changes names still ends.
+/// whoever that marker was written for,
+/// so a chain that changes names,
+/// or hands itself on through a program it started,
+/// still ends.
 pub fn mark_start(
     command: &mut Command,
     mode: StartMode,
@@ -658,16 +827,17 @@ pub fn mark_start(
     // ```
     let mut hops_in: u32 = 0;
     // What:     `if let Some(found) = ... && let Some(hops) = found.hops` runs the block when both are present: the
-    // marker names this very process, and that marker counts the starts of its chain.
-    // Why:      A marker meant for someone else was inherited by a process the shadow did not start, and its count
-    // would limit an unrelated run.
+    // environment holds a marker, and that marker counts the starts of its chain.
+    // Why:      The count is read whoever the marker was written for, because a program this shadow started can run the
+    // next shadow as its own child: that shadow is not the process the marker names, and a count that started again at
+    // one there would never reach the cap.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = arrivalAtThisProcess();
+    // const found = arrivalInThisEnvironment();
     // if (found !== undefined && found.hops !== undefined) hopsIn = found.hops;
     // ```
-    if let Some(found) = arrival_at_this_process()
+    if let Some(found) = arrival_in_this_environment()
         && let Some(hops) = found.hops
     {
         hops_in = hops;

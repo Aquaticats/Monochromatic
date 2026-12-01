@@ -407,3 +407,92 @@ fn a_marker_from_an_older_release_stops_and_names_the_shadow_a_person_has_to_upd
     );
     assert!(output.stdout.is_empty(), "the real tool must not have run");
 }
+
+/// What:
+///     `const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;` is how many starts the ring fixture allows before
+///     it stops itself.
+/// Why:
+///     A test of a ring has to end even when the rule does not end it,
+///     and it has to end with every process of the ring gone:
+///     the fixture's own bound is what a run without the cap meets,
+///     so that run fails on the assertions below instead of hanging the suite or leaving a ring behind.
+///     Four past the limit is far enough that no other bound can be mistaken for the rule's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIXTURES_OWN_BOUND = MAX_ARRIVAL_HOPS + 4;
+/// ```
+const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;
+
+/// What:
+///     The ring a `pnpm` script on `PATH` makes when it runs this shadow as a child of its own,
+///     which is the hand-off no check of a file sees.
+/// Why:
+///     The marker names the process the shadow started,
+///     and the shadow the script starts is a process past it:
+///     measured 2026-12-01 against the built shadow without this round's change,
+///     such a script made the shadow start itself 62 times, every start's marker counting `hop=1`,
+///     until the scope it ran in refused another process.
+///     The count is what ends that ring, and the line says the marker came through a program in between.
+#[test]
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+    let root: tempfile::TempDir = scratch();
+    let shadow_folder: PathBuf = root.path().join("shadow");
+    let scripts: PathBuf = root.path().join("scripts");
+    let real_folder: PathBuf = root.path().join("real");
+    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&shadow_folder);
+    write_real_script(&real_folder);
+    std::fs::create_dir_all(&scripts).expect("make the folder");
+    // One line per start of the program on PATH, with the marker it inherited, so the count comes from the runs themselves,
+    // and the number of starts beside it, which the script reads and writes with the shell's own builtins: the shadow's
+    // `PATH` here holds no `wc` to count with.
+    let log: PathBuf = root.path().join("starts.txt");
+    let counter: PathBuf = root.path().join("starts.number");
+    // The script's own bound stands past the rule's, so a run the rule does not end stops here.
+    let script: String = format!(
+        "#!/bin/sh\nn=0\nif [ -f '{counter}' ]; then read -r n < '{counter}'; fi\nn=$((n + 1))\nprintf '%s\\n' \"$n\" > '{counter}'\nprintf 'start %s\\n' \"${{MONOCHROMATIC_SHADOW_STARTED_BY:-none}}\" >> '{log}'\nif [ \"$n\" -gt {bound} ]; then\n  printf 'the fixture ended a ring that did not end\\n' >&2\n  exit 1\nfi\n'{shadow}' \"$@\"\n",
+        counter = counter.display(),
+        log = log.display(),
+        bound = THE_FIXTURES_OWN_BOUND,
+        shadow = link.display(),
+    );
+    let written: PathBuf = scripts.join(TOOL);
+    std::fs::write(&written, script).expect("write the script");
+    std::fs::set_permissions(&written, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+        .expect("make it executable");
+
+    let command: Command = command_with_arguments(
+        &link,
+        &[&shadow_folder, &scripts, &real_folder],
+        PASS_THROUGH_ARGUMENTS,
+    );
+    let output: Output = finished(run_bounded(command));
+
+    let starts: u32 = std::fs::read_to_string(&counter)
+        .expect("read the number of starts")
+        .trim()
+        .parse()
+        .expect("the number of starts is a number");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        !stderr.contains("the fixture ended a ring that did not end"),
+        "the rule did not end the ring: {stderr}"
+    );
+    assert_eq!(
+        starts,
+        MAX_ARRIVAL_HOPS,
+        "the ring's starts on PATH: {starts}, stderr: {stderr}"
+    );
+    assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "stderr: {stderr}");
+    assert!(
+        stderr.contains("a program in between handed it the marker written by"),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("has made as many shadow starts as one chain of starts may"),
+        "stderr: {stderr}"
+    );
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
+}

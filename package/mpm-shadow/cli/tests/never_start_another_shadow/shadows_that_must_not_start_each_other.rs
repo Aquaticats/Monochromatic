@@ -27,6 +27,8 @@ use std::process::Command;
 /// the start check the shim runs on the program it found,
 /// and the two reasons a start does not happen.
 use mpm_shadow::{
+    constants::EXEC_FAILED_EXIT_CODE,
+    nesting::MAX_NESTING,
     real_binary::{
         Candidate,
         Lookup,
@@ -358,4 +360,74 @@ fn a_start_refused_because_the_program_is_a_shadow_says_what_was_found_and_what_
         !text.contains("by hand"),
         "running a shadow by hand shows a shadow answering, never this refusal: {text}"
     );
+}
+
+/// What:
+/// The ring an `mpm` script on `PATH` makes when it runs this shadow as a child of its own,
+/// which is the hand-off no check of a file sees.
+/// Why:
+/// This crate has two bounds on such a ring and they are not the same figure:
+/// the count the shared marker carries reaches its cap at eight shadow starts,
+/// and this crate's own nesting depth refuses at four,
+/// so the ring ends on the tighter one.
+/// Measured 2026-12-01 against the built shadow: four starts of the script on `PATH`,
+/// then the nesting refusal.
+/// The fixture's own bound stands past both, so a run that neither bound ended fails here
+/// instead of hanging the suite or leaving a ring behind.
+#[test]
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_nesting_bound() {
+    let root: tempfile::TempDir = scratch();
+    let (first, scripts, real) = (
+        root.path().join("first"),
+        root.path().join("scripts"),
+        root.path().join("real"),
+    );
+    copy_program(Path::new(SHADOW_EXECUTABLE), &first.join(SHADOW_FILE));
+    let link: PathBuf = link_as_tool(&first);
+    write_real_script(&real);
+    fs::create_dir_all(&scripts).expect("make the folder");
+    // One line per start of the program on PATH, with the marker it inherited, so the count comes from the runs themselves,
+    // and the number of starts beside it, which the script reads and writes with the shell's own builtins.
+    let log: PathBuf = root.path().join("starts.txt");
+    let counter: PathBuf = root.path().join("starts.number");
+    // The script's own bound is the wider of the two this crate has, so a run neither bound ended stops here.
+    let fixture_bound: u32 = MAX_NESTING * 2;
+    let script: String = format!(
+        "#!/bin/sh\nn=0\nif [ -f '{counter}' ]; then read -r n < '{counter}'; fi\nn=$((n + 1))\nprintf '%s\\n' \"$n\" > '{counter}'\nprintf 'start %s\\n' \"${{MONOCHROMATIC_SHADOW_STARTED_BY:-none}}\" >> '{log}'\nif [ \"$n\" -gt {bound} ]; then\n  printf 'the fixture ended a ring that did not end\\n' >&2\n  exit 1\nfi\n'{shadow}' \"$@\"\n",
+        counter = counter.display(),
+        log = log.display(),
+        bound = fixture_bound,
+        shadow = link.display(),
+    );
+    let written: PathBuf = scripts.join(TOOL);
+    crate::through_a_child_process::write_program(&written, script.as_bytes());
+
+    // The script comes after this shadow on PATH and before the real tool, so it is the `mpm` the shadow finds.
+    let output = finished(run_bounded(command_for(&link, &[&first, &scripts, &real])));
+
+    let starts: u32 = fs::read_to_string(&counter)
+        .expect("read the number of starts")
+        .trim()
+        .parse()
+        .expect("the number of starts is a number");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        !stderr.contains("the fixture ended a ring that did not end"),
+        "neither of this crate's own bounds ended the ring: {stderr}"
+    );
+    assert_eq!(
+        starts,
+        MAX_NESTING,
+        "the ring's starts on PATH: {starts}, stderr: {stderr}"
+    );
+    assert_eq!(output.status.code(), Some(EXEC_FAILED_EXIT_CODE), "stderr: {stderr}");
+    assert!(
+        stderr.contains("this mpm-shadow was started by another mpm-shadow"),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("nesting level {MAX_NESTING}, limit {MAX_NESTING}")),
+        "stderr: {stderr}"
+    );
+    assert!(output.stdout.is_empty(), "the real tool must not have run");
 }

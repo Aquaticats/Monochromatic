@@ -31,7 +31,11 @@
 //! or when the chain has made as many starts as one chain may,
 //! and it runs the real tool when a script of the family handed it another name (GNU's `egrep` ends in `exec grep`).
 //! Anything started further down (a script the real tool runs,
-//! which may call the shadow again) has another process in between and passes.
+//! which may call the shadow again) has another process in between and passes,
+//! and the count it carries is the one of the chain it inherited:
+//! a chain that has made as many starts as one chain may stops there,
+//! whoever the marker was written for,
+//! which is what ends a ring a program the starter ran makes by running this shadow as a child of its own.
 //!
 //! This module is one of four byte-identical copies,
 //! one per shadow crate (`cargo-shadow`,
@@ -88,10 +92,13 @@ pub use self::arrival_marker::{
     StartMode,
     THE_LONGEST_HONEST_CHAIN_MEASURED,
     arrival_at_this_process,
+    arrival_handed_on_at_its_cap,
+    arrival_in_this_environment,
     arrival_line,
     arrival_stop,
     arrival_value,
     birth_in,
+    chain_at_its_cap,
     is_meant_for,
     mark_start,
     parse_arrival,
