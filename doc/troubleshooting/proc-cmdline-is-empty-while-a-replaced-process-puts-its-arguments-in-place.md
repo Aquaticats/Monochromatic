@@ -456,9 +456,23 @@ Walking the six constraints for the record:
    The use case is a reader that takes one reading per entry and needs them to agree;
    nothing in the documentation offers that.
 4. **Would the repo welcome our contribution?**
-   Not checked:
-   constraint 1 already fails,
-   and the kernel's `Documentation/filesystems/proc.rst` states the per-file contract rather than a cross-file one.
+   The manual describes each file on its own and promises nothing about their changing together
+   ([`Documentation/filesystems/proc.rst:131-139`][proc-manual-table]):
+
+   ```c
+    =============  ===============================================================
+    File		Content
+    =============  ===============================================================
+    clear_refs	Clears page referenced bits shown in smaps output
+    cmdline	Command line arguments
+    cpu		Current and last cpu in which it was executed	(2.4)(smp)
+    cwd		Link to the current working directory
+    environ	Values of environment variables
+    exe		Link to the executable of this process
+   ```
+
+   A request for a cross-file guarantee is a request for a new contract,
+   not a defect report.
 5. **Will they likely fix it?**
    No signal either way;
    the ordering is a consequence of the code's structure.
@@ -481,3 +495,4 @@ which is where this repository's control now waits.
 [proc-exe-link]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/proc/base.c#L1776-L1793
 [proc-comm]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/fs/proc/base.c#L1731-L1740
 [fork-mm-access]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/kernel/fork.c#L1412-L1431
+[proc-manual-table]: https://github.com/gregkh/linux/blob/1a0388846138eda9f6eb4258ff227a223afc2f52/Documentation/filesystems/proc.rst#L131-L139
