@@ -62,6 +62,25 @@ pub fn end_by_the_signal(signal: libc::c_int) -> ! {
     unsafe {
         libc::signal(signal, libc::SIG_DFL);
     }
+    // What:     `std::mem::zeroed::<libc::sigset_t>()` is a signal set of all zeros, which `sigemptyset` then makes
+    // an empty one, and `libc::sigaddset` adds this one signal to it;
+    // `libc::pthread_sigmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut())` takes it out of this thread's mask.
+    // Why:      A signal blocked in this process stays pending instead of being delivered, so the raise below would
+    // return and the run would end with a status after all: the mask the caller left is the one thing that could
+    // turn the death back into a code, and this is the only place it can be unmasked.
+    // Gotcha:   A signal already pending is delivered during the unmask itself, so the raise after it may never run;
+    // the two together are what make the end certain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const singleSignal = new SignalSet(); singleSignal.add(signal); sigprocmask('SIG_UNBLOCK', singleSignal);
+    // ```
+    unsafe {
+        let mut set: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut set);
+        libc::sigaddset(&mut set, signal);
+        libc::pthread_sigmask(libc::SIG_UNBLOCK, &set, std::ptr::null_mut());
+    }
     // What:     `libc::raise(signal)` sends the signal to this very thread, so the kernel runs the default action
     // on the process that asks for it and the run ends here.
     // Why:      The signal arrived at this process, so it is this process that must die of it, and `raise` is the

@@ -151,6 +151,42 @@ After the mend,
 all three rounds of both shapes read `killed by signal 2` on both arms,
 and neither arm's script wrote its marker.
 
+## M4b: the last resort, when the shadow itself has the signal blocked
+
+`end_by_the_signal` raises the signal on the shadow,
+and a signal blocked in the raising process is only pended:
+the raise would return and the run would end with `_exit(128 + signal)`,
+which is the very status this mend removes.
+The line between `signal(..., SIG_DFL)` and the raise clears that one signal from the shadow's mask.
+
+The caller that makes this reachable blocks `SIGINT` before the search starts
+(`sigprocmask` in a launcher),
+and the tool unblocks it and then dies of the signal.
+Measured with such a tool behind such a caller:
+one `SIGINT` to the tool's own number,
+and three runs of this branch's build.
+
+- with the unmask in place:
+  the direct arm `killed by signal 2`,
+  the shadowed arm `killed by signal 2`;
+- with the unmask taken out and everything else the same:
+  the direct arm `killed by signal 2`,
+  the shadowed arm exited with the status 130.
+
+So the unmask is what that control holds,
+and the tool prints `SigBlk: 0000000000000000` while the shadow prints `SigBlk: 0000000000000002`,
+which is the mask each one inherited.
+
+A related shape this round did not change:
+a caller that deliberately ignores `SIGPIPE` itself,
+with `trap '' PIPE` in a shell,
+gets the standard library's reset on the capped path and on the replacing path,
+so the tool dies of the pipe signal where a direct run would have printed a broken-pipe error.
+That is the standard library's own reset,
+which `Command::exec` made before this branch too,
+and undoing it means telling apart a shell's `SIG_IGN` from Rust's start-up `SIG_IGN`,
+which nothing in this process can do.
+
 ## What a listener should not read into this
 
 - Nothing here is a release:
