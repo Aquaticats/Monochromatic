@@ -2,8 +2,21 @@
 
 ## Status
 
-Proposal for the owner.
-Nothing here is installed.
+Decided by the owner on 2026-11-30T18:16:02-05:00,
+in the words of the record
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A polkit rule beside the driver's guard,
+and four points of it".
+The rule,
+its helper and the two profile lines are files of this repository,
+under `package/pi-shared/subagent-driver/polkit/`,
+and "The rule,
+the helper and the two profile lines,
+as the project carries them" names them.
+Nothing of them is installed on this machine:
+the install is the coordinating session's,
+with the commands under "Placing them,
+and taking them away".
 No file under `/etc`,
 `/usr` or `/var` on this machine was written by any round that worked on this page;
 the rounds read some of them,
@@ -21,6 +34,13 @@ which moved into the same folder unchanged apart from line breaks,
 as `third-gate-read-of-2026-11-30-a-second-pass-read.md`.
 The third read found three measured sentences whose output no file held,
 and this revision measured them again on a machine of its own rather than strike them.
+Revised again at 2026-11-30T20:14:17-05:00 against the fourth gate read of 2026-11-30,
+whose findings are answered one by one,
+under the heading "The fourth gate read of 2026-11-30,
+finding by finding".
+That revision writes the three files into this repository,
+measures them on a machine of its own,
+and replaces the four questions with what the owner decided and what each answer costs.
 
 Unapproved and non-final.
 The owner declares completion.
@@ -101,6 +121,61 @@ Bracketed after each measured sentence below is what it carries to this machine:
 **does not carry** where they differ.
 The three differences that decide something are named in the rehearsal's own section.
 
+### What the round of 2026-12-01 ran, and where
+
+One machine of its own,
+`b3-8-flex` in the one OVHcloud project,
+rented and destroyed by this round
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"A standing yes for billed runs,
+2026-11-28"),
+running the OVHcloud backend's `ubuntu` image:
+Ubuntu 26.04 LTS,
+polkit `127-2ubuntu1.1`,
+systemd `259.5-0ubuntu3`,
+kernel `7.0.0-28-generic`,
+216 action ids in 24 policy files
+(`setup.log.txt`).
+Its console session was made the way "The session the guest was made to have" describes,
+`getty@tty1` autologging the account in with `pam_systemd`,
+and `/run/systemd/users/1000` then held `DISPLAY=1` beside a `tty1` session that is `Active=yes`.
+
+The arms it ran,
+each with the log named where its result stands,
+in a folder of this page's evidence folder:
+
+- the helper answering:
+  a unit shaped like a Pi run's,
+  a unit under `agent.slice`,
+  a process in a group shaped like Claude Code's shared command group,
+  and the console session's own process,
+  each asked for every listed id in the probe's list,
+  with the rule and without it (`shapes-*.log.txt`);
+- `systemctl kill` of a system unit,
+  and `/usr/sbin/reboot`,
+  each with no rule and with the rule,
+  read against the boot identifier before and after (`routes.log.txt`);
+- four ways the rule can be left without a verdict:
+  the helper removed,
+  the helper denied by polkitd's profile,
+  the helper outliving polkit's own bound,
+  and the helper unable to read a control group
+  (`shapes-*.log.txt`,
+  `helper-profile.log.txt`,
+  `one-check.log.txt`);
+- the profile with its two lines and without them (`apparmor.log.txt`,
+  `precheck.log.txt`);
+- the cost,
+  in interleaved arms (`cost.log.txt`);
+- and one power check with the helper counting its own runs (`helper-calls.log.txt`).
+
+Nothing on this machine was asked of polkit,
+the service manager or the login manager:
+the host side read `/proc`,
+the policy files under `/usr/share/polkit-1/actions`,
+the AppArmor tunables and `stat`,
+and nothing else.
+
 ## What this would prevent
 
 A request an account's process makes to the system service manager does not fail.
@@ -119,6 +194,14 @@ on both routes a call takes:
 typed,
 and issued by a program the run wrote (`package/pi-shared/subagent-driver/README.md`,
 "The system service manager a run may not ask").
+It refuses every call of the two manager clients except their read-only verbs,
+the calls that carry `--user`,
+whatever words they carry,
+and every call of `reboot`,
+`poweroff`,
+`halt` or `shutdown`,
+whatever words they carry,
+so the guard reaches a bare name and no absolute path.
 It is a folder of six links first on the run's `PATH`
 (`package/pi-shared/subagent-driver/src/names-of-the-stand-ins.ts`,
 `LINK_NAMES_OF_THE_GUARD`:
@@ -575,15 +658,15 @@ measured in the guest.
 the session lookup and `good_user` are the same code at 259 and at 262,
 and at 127 and at 128.
 
-- A process of that account inside the owner's control-group tree is refused.
+- A process of that account inside the owner's control-group tree is authorized.
   `sudo -n -u` of the second account inside the run's unit,
   whose cgroup was `user.slice/user-1000.slice/user@1000.service/app.slice/pi-....service`,
-  got exit 2 from `pkcheck` for `login1.reboot`,
-  a challenge,
-  and its `reboot` was refused;
-  the same command from the owner's own account in the same unit got exit 0 and the machine went down.
+  got exit 0 from `pkcheck` for `login1.reboot`,
+  and its `/usr/sbin/reboot` took the machine down;
+  the request is answered for the session the control group belongs to,
+  and that is the owner's.
   So the uid alone does not decide,
-  and the same command under `sudo -u` from a run of the owner's account is still authorized.
+  and a process of that account started from inside the owner's tree is authorized.
 - The account's own tree is refused:
   a unit of that account's own user manager,
   in `user.slice/user-1001.slice/user@1001.service/app.slice/...`,
@@ -645,7 +728,11 @@ for the manual's own words about per-user instances and the same property at 259
   rented machines and anything else that runs `ssh` fail inside the unit;
 - `newuidmap` exits 1 with `write to uid_map failed: Operation not permitted`,
   which is the mapping step rootless `podman` needs,
-  and `podman run` fails with it;
+  so `podman run` is expected to fail there too,
+  and that was not run:
+  the guest arm that would have shown it carried no `podman`
+  (`the-guest-rehearsal-logs/probe-closed-bus.log.txt` records `podman-run exit=127`,
+  which is "not installed");
 - setuid helpers (`sudo`,
   `su`,
   `fusermount3`,
@@ -725,34 +812,58 @@ the session bus and a manager-started service open.
 The way not taken,
 and what each costs,
 is in the report of this round.
-## The rule, as it would be written
+## The rule, the helper and the two profile lines, as the project carries them
 
 Three files,
-all the owner's to place.
-No agent installs them.
-Each is written to be run as it stands;
-the rule and the helper are the exact text the machine of this revision exercised,
-hashed `aad829f13c1a57e8743ced87a8d1a6cc084cbc1a48ec8ce6c21ceacb8660e400` for the helper
-and `b0ddbb1fa09010f50f25bcc878911b4b035a9f2aa3bc20707cdd4f0847c00e48` for the rule.
-Both are in the evidence folder as `the-rule-and-the-helper/the-rule-as-the-page-carries-it.js.txt` and
-`the-rule-and-the-helper/the-helper-as-the-page-carries-it.sh`,
-so a reader can check the hash and run the same arms again.
-Two earlier texts are named where the rehearsal's results are quoted:
-the one that named 26 action ids,
-hashed `c20e6c379857026cf48d087d35ea76af783d9cb4ed9b1b0f23f40a51719b5834`,
-rehearsed in the machine of 2026-11-30 and the text the container's logs are about;
-and the first text,
-hashed `4a64950e...`,
-whose power verbs the login manager still authorized.
-Neither of those two files is in the evidence folder:
-the repository's ignore rule for `*.js` dropped the second before its commit,
-and its scratch has expired.
+each whole,
+each the owner's to place,
+and each a file of this repository:
 
-### `/usr/local/libexec/an-agent-run-asked-polkit`
+- `package/pi-shared/subagent-driver/polkit/an-agent-run-asked-polkit.sh`,
+  hashed `4589b9c29056a4da9496e3aafdfa4ade345c3f89de4f25409d4c610ce413a494`,
+  installed at `/usr/local/libexec/an-agent-run-asked-polkit`;
+- `package/pi-shared/subagent-driver/polkit/apparmor-local-polkitd`,
+  hashed `5132f9c3cc5816d4e0c338edaed01260f8e47437bf23e89fb1a648b5c422fd89`,
+  installed as `/etc/apparmor.d/local/polkitd`;
+- `package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules`,
+  hashed `9fd88bc178fec15333931e3511c174b8ac564ba50c4be7bc8290b21e3f78a3b9`,
+  installed at `/etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`.
+
+The three hashes are what this round measured on the machine of 2026-12-01,
+and `the-rule-the-helper-and-the-lines/` in the evidence folder holds a copy of each as installed,
+under a name the ignore rules keep,
+so a reader can check a hash without trusting this page.
+The copies are the same bytes as the files in the package,
+and each one is the text the installed file held when the arms ran.
+
+**Where they live,
+and why.**
+The rule sits beside the driver's guard,
+which is the phrasing the owner's record keeps,
+and the guard is `package/pi-shared/subagent-driver`:
+the six stand-ins and the two client wrappers are that package's `bin` entries,
+and its README carries the sections that name every route the guard cannot see.
+That package already ships the host files of its own neighbour,
+under a folder named for what the folder holds,
+`systemd/pi-plugins-refresh.path` and `systemd/pi-plugins-refresh.service`,
+copied into place by hand and compared by a task,
+so `polkit/` follows the same shape,
+and a person who knows `git commit` finds it beside the guard's own units.
+No new package is made for them:
+a workspace package would need a `package.json`,
+its entry in the lock,
+and a build nobody runs for three files the owner copies with `sudo`,
+and the install cannot be a mise task at all,
+because a task runs as the account and these files are root-owned.
+`polkit/` holds `README.md`,
+which says what each file is and where it goes,
+so the folder is read alone.
+
+### The helper, at `/usr/local/libexec/an-agent-run-asked-polkit`
 
 ```sh
 #!/bin/sh
-# Answers "run" when the process named sits inside an agent run's slices, "leave"
+# Answers "run" when the process named sits inside an agent run's group, "leave"
 # when it does not, and "unreadable" when its control group could not be read, on
 # standard output, with the status zero for all three, so the rule can tell a
 # verdict from a helper that could not run.
@@ -764,7 +875,7 @@ while read -r line; do
   case "$line" in
     0::*)
       case "$line" in
-        */agent.slice/*|*/app.slice/pi-*) verdict=run ;;
+        */agent.slice/*|*/app.slice/pi-*|*/app.slice/claude-code-bash|*/app.slice/claude-code-bash/*) verdict=run ;;
       esac
       ;;
   esac
@@ -789,26 +900,28 @@ Why it looks like that:
   and `cat` is not among them.
 - It prints a verdict and exits zero whatever the verdict,
   because `polkit.spawn` throws for a non-zero status and a thrown helper is not a verdict.
-  The rule can then tell the three apart.
 - It answers `unreadable` when the redirection could not open the file at all,
-  which is a read a profile or a mount option may deny,
-  and which the earlier text answered `leave` for with nothing written anywhere.
-  The rule logs that case,
-  so a read failure is as visible as a spawn failure.
-  A requester that has already exited is also `unreadable`,
-  and the rule then answers as it does today.
-- It answers `leave` for a process that is outside both matched paths,
-  which is the conservative answer when the rule falls back to today's behaviour.
-- It matches path components and not the end of the path:
-  `/agent.slice/` is a component,
-  so any unit under the agent slice is matched whatever its name,
-  and a name the run chooses inside `app.slice` is not matched,
-  which is the miss named in the ranking.
+  which is a read a profile or a mount option may deny.
+  The rule answers that case as it answers a missing helper,
+  which is the behaviour the owner chose.
+- It answers `leave` for a process that is outside every matched path.
+- It matches three things:
+  any path component `agent.slice`,
+  which is where `RXS` of `AGENTS.md` sends every non-trivial command,
+  `*/app.slice/pi-*`,
+  which is the unit the driver starts a run in,
+  and `app.slice/claude-code-bash` with anything under it,
+  which is the one group every Claude Code session's own Bash commands share
+  (the census of 2026-11-30T16:17:33-05:00 read that path with no unit suffix,
+  `the-census-of-processes-2026-11-30.log.txt`).
+  A group whose name only begins with those letters is not matched,
+  and a unit a run starts beside the agent slice is not matched:
+  the escape the page measures and names.
 
-### `/etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`
+### The rule, at `/etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`
 
 ```javascript
-// Refuses, without asking, a request from a process inside an agent run's slice.
+// Refuses, without asking, a request from a process inside an agent run's group.
 //
 // The actions named are the ones a request from a run would make a dialog for, and
 // the ones that end this machine. Every sibling form is named as well, because
@@ -826,6 +939,27 @@ var REFUSED_POWER_ACTION = /^org\.freedesktop\.login1\.(power-off|reboot|halt|su
 // The four actions that choose what the machine does when it comes back, and each
 // of which implies `org.freedesktop.login1.reboot`.
 var REFUSED_LOGIN_PREFIXES = ["org.freedesktop.login1.set-reboot-"];
+
+// The twelve listed ids that end or stop the machine and are allowed with no prompt
+// today: the four verbs whose own form and `-multiple-sessions` form are
+// `allow_active=yes`, and the four `set-reboot-*` actions. These are answered `no`
+// for every requester when the helper cannot give a verdict, so that a broken
+// helper cannot let a run end the machine; the other 106 listed ids are answered
+// as they were before the rule was installed.
+var IDS_THAT_END_OR_STOP_THE_MACHINE = [
+  "org.freedesktop.login1.power-off",
+  "org.freedesktop.login1.power-off-multiple-sessions",
+  "org.freedesktop.login1.reboot",
+  "org.freedesktop.login1.reboot-multiple-sessions",
+  "org.freedesktop.login1.suspend",
+  "org.freedesktop.login1.suspend-multiple-sessions",
+  "org.freedesktop.login1.hibernate",
+  "org.freedesktop.login1.hibernate-multiple-sessions",
+  "org.freedesktop.login1.set-reboot-parameter",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-entry",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-menu",
+  "org.freedesktop.login1.set-reboot-to-firmware-setup"
+];
 
 // The login manager's own actions outside the five verbs, each a password request.
 var REFUSED_LOGIN_ACTIONS = [
@@ -880,6 +1014,19 @@ function isRefusedAction(id) {
   return REFUSED_POWER_ACTION.test(id);
 }
 
+// The helper gave no verdict: refuse the twelve that end or stop the machine, for
+// every requester, and leave the other listed ids to the rules that answer them
+// today. The line names which of the two failures happened and what it answered.
+function answerWithoutAVerdict(id, reason) {
+  polkit.log("an-agent-run-is-refused: " + reason + ", so " + id +
+             " is refused for every requester when it ends or stops the machine, " +
+             "and answered as it was before the rule was installed otherwise");
+  if (IDS_THAT_END_OR_STOP_THE_MACHINE.indexOf(id) !== -1) {
+    return polkit.Result.NO;
+  }
+  return polkit.Result.NOT_HANDLED;
+}
+
 polkit.addRule(function (action, subject) {
   if (subject.uid !== 1000) {
     return polkit.Result.NOT_HANDLED;
@@ -891,9 +1038,7 @@ polkit.addRule(function (action, subject) {
   try {
     verdict = polkit.spawn([HELPER, String(subject.pid)]);
   } catch (error) {
-    polkit.log("an-agent-run-is-refused: the helper did not run, so this request is answered as it was " +
-               "before the rule was installed: " + error);
-    return polkit.Result.NOT_HANDLED;
+    return answerWithoutAVerdict(action.id, "the helper did not run: " + error);
   }
   verdict = verdict.replace(/[ \t\r\n]+$/, "");
   if (verdict === "run") {
@@ -901,9 +1046,13 @@ polkit.addRule(function (action, subject) {
     return polkit.Result.NO;
   }
   if (verdict === "unreadable") {
-    polkit.log("an-agent-run-is-refused: the control group of pid " + subject.pid + " could not be read, " +
-               "so " + action.id + " is answered as it was before the rule was installed");
-    return polkit.Result.NOT_HANDLED;
+    return answerWithoutAVerdict(action.id, "the control group of pid " + subject.pid + " could not be read");
+  }
+  if (verdict !== "leave") {
+    // Neither verdict the helper prints, which is what a helper polkit killed at its own
+    // ten-second bound arrives as: an empty answer and no thrown error. It is not a
+    // verdict, so it is answered as a missing one.
+    return answerWithoutAVerdict(action.id, "the helper answered neither run nor leave (\"" + verdict + "\")");
   }
   return polkit.Result.NOT_HANDLED;
 });
@@ -912,63 +1061,56 @@ polkit.addRule(function (action, subject) {
 Why it looks like that:
 
 - The action list is tested before the helper runs,
-  so the helper is spawned only for the actions the owner chose.
-  That is the only lever on the helper's cost,
-  and the page's pick is the ids above,
-  with the veto open (see "Question 2" below).
-  Every id it refuses was taken from the installed policy files and checked against all 469 action ids
-  of this machine's `/usr/share/polkit-1/actions` by running this file's own text over them
-  (`the-evidence-of-the-2026-11-30-third-read-revision/the-coverage-of-the-two-rule-texts.log.txt`,
-  `coverage-of-a-rule.mjs`),
-  where it refuses exactly 118 and leaves no power verb or `set-reboot-*` id uncovered.
-  The 118 are the login manager's five verbs with both sibling forms,
-  the four `set-reboot-*`,
-  six more login-manager actions,
-  the system manager's six,
-  `pkexec`,
-  and every action of systemd's other eleven services,
-  86 ids,
-  which with those six adds 92 to the 26.
-  A text naming 26 ids refused 26 and left 226 password requests alone
-  (`the-policy-directory-by-answer-2026-11-30.log.txt`);
-  the page's first list refused 16 and left all ten sibling forms alone.
+  so the helper is spawned only for the actions the owner chose,
+  and every other check of the account costs nothing.
+  The list is the owner's answer of 2026-11-30T18:16:02-05:00:
+  118 ids,
+  and the page's own run of this file's text over this machine's policy directory refuses exactly
+  118 of its 469 ids and leaves 351
+  (`the-coverage-of-the-rule-and-its-failure-arms.log.txt`).
+  An earlier text naming 26 ids refused 26 and left 226 password requests alone
+  (`the-policy-directory-by-answer-2026-11-30.log.txt` of the third read's folder).
 - The three rules of matching are exact ids,
   service prefixes,
   and one pattern for the five verbs with their two sibling suffixes.
   A pattern rather than fifteen listed ids is what keeps a sibling a later polkit adds from slipping past,
   and a prefix covers the actions a service has today and any it adds.
 - The uid test is a number because a number is what `subject.uid` holds and what a rule compares exactly.
-  Either works on this machine;
-  the page picks the number,
-  records it,
-  and does not claim it is safer.
-- `NOT_HANDLED` for everything else,
-  so other rule files keep answering as they do today.
-- A helper that cannot run,
-  and a helper that could not read the control group,
-  are logged and answered `NOT_HANDLED`,
-  which is today's behaviour with a line naming the failure.
-  The page picks falling open,
-  with the veto open,
-  because failing shut would refuse the owner's own desktop's Reboot button whenever the helper broke;
-  what that gives back is more than the dialogs,
-  and Question 3 states it.
 - `NO` and not one of the `AUTH_*` values,
   because a challenge is what reaches an agent,
-  and an agent is what a dialog needs (`polkit_backend_interactive_authority_check_authorization`,
-  which contacts an agent only for a challenge,
-  when the caller allowed user interaction).
-  Measured in the machine of this revision:
-  with the rule installed a request for a transient system unit from a program with a terminal was
-  "Access denied" at once,
-  where without the rule the same request stood a prompt for 25 seconds
-  (`the-guest-of-this-revision-2026-11-30/routes.log.txt`,
-  the `with-the-rule` lines).
+  and an agent is what a dialog needs:
+  with the rule installed,
+  a `systemctl kill` of a system unit from a run-shaped unit answered
+  `Failed to kill unit systemd-random-seed.service: Access denied` at once,
+  where the same command with no rule stood
+  `==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====` for the whole 25 seconds it was given
+  (`routes.log.txt`).
+- When the helper gives no verdict the rule refuses the twelve ids that end or stop the machine,
+  for every requester,
+  and answers the other 106 listed ids as it did before it was installed.
+  That is the owner's answer,
+  "Refuse only the twelve (Recommended)",
+  and the twelve are listed in the file:
+  the four verbs whose own form and `-multiple-sessions` form are `allow_active=yes`,
+  and the four `set-reboot-*` actions,
+  all of which are allowed with no prompt today.
+- A verdict that is neither `run` nor `leave` is treated as no verdict,
+  and that branch is not decoration.
+  Measured on the machine of 2026-12-01 with a helper that waits twenty seconds:
+  polkit answers such a spawn with a thrown
+  `Error spawning helper: Timed out after 10 seconds` and the twelve are refused,
+  which takes ten seconds per spawn and sixty for a plain reboot,
+  because the implied pass asks the rules again for each of the six actions that imply it
+  (`one-check.log.txt`).
+  A rule that answered only a thrown error would refuse nothing,
+  if polkit ever answered an empty string instead,
+  and the text this round first wrote did exactly that.
 - The file name begins with two digits,
   because this machine's AppArmor profile lets polkitd read one shape of name only,
   `/etc/polkit-1/rules.d/@{int2}-*.rules`.
 - It sorts before the owner's own file `50-mount-860.rules`,
-  which the runbook records as letting the account start and stop one unit without `sudo` (`doc/runbook/migrate-bazzite-to-cachyos-zfsbootmenu.md`),
+  which the runbook records as letting the account start and stop one unit without `sudo`
+  (`doc/runbook/migrate-bazzite-to-cachyos-zfsbootmenu.md`),
   so a run is refused what that file allows the owner.
   **The page's pick**,
   open to a veto:
@@ -980,7 +1122,7 @@ Why it looks like that:
   which is probably that file;
   the owner's own `ls` as root settles it.
 
-### `/etc/apparmor.d/local/polkitd`
+### The two lines, at `/etc/apparmor.d/local/polkitd`
 
 ```text
 # The authority may run one helper, and the shell that reads one process's control group for it.
@@ -994,102 +1136,230 @@ and rule `AAW` of `AGENTS.md` is the owner's standing answer to a profile that w
 "Answer an AppArmor denial by widening its profile's `local/` file and reloading,
 never by moving the work;
 log it in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`."
-This page adopts that answer and names it,
-and the second half of the rule is owed when the widening is placed:
-a record in that troubleshooting file saying what was widened and why.
-The one thing `AAW` does not decide is that the widening is asked for here *before* a denial:
+The page adopts that answer and names it,
+and the record `AAW` asks for is owed with the placing:
+a note in that troubleshooting file saying what was widened,
+what it lets the confined authority run,
+and the clock time of the reload.
+The one thing `AAW` does not decide is that this widening is made *before* a denial:
 nothing on this machine has ever run the helper,
 so the denial the rule speaks of has not been met.
-The owner may veto it here (see Question 1),
-and the page states it in the option's text rather than settling it alone.
+The owner answered the question that said so,
+and the widening is the answer.
 
 It grants two things and nothing else:
 the right to execute the helper,
 and the right to execute a shell.
 `@{sh_path}` is the profile family's own name for the account's shell,
 defined at `/etc/apparmor.d/tunables/multiarch.d/path/core` as `@{bin}/@{sh_name}`,
-which resolves to three paths of which this machine has one:
-`/bin/sh` is a link to `bash`,
-and neither `dash` nor `ash` is installed
-(`the-readings-of-this-machine-2026-11-30.log.txt`).
+with `@{sh_name} = sh bash dash`,
+so it names three paths of which this machine has two,
+`/bin/sh` being a link to `/bin/bash`,
+and no `dash` is installed here
+(`ls -l /bin/sh /bin/bash /bin/dash`).
 The precedent on this machine is the same shape:
 `/etc/apparmor.d/acpi-powerbtn` grants `/etc/acpi/powerbtn.sh rix,` beside `@{sh_path} rix,`,
 and `zed` grants `zed.d/*.sh rix`.
 `man 5 apparmor.d` requires read access for shell scripts and other interpreted content,
 which `rix` gives together with the execute the kernel checks first;
 `r` alone does not,
-and the earlier text of this page wrote `r` alone,
-so the helper would have been denied at `execve`.
+which the machine of 2026-11-30 measured on its own AppArmor:
+with the script's path granted `r,` the kernel denied the exec and with `rix,` it ran.
+
+Ubuntu's AppArmor defines no `@{sh_path}`,
+so the machine of 2026-12-01 could not use this file's second line as it stands,
+and its arm spelled the same grant out as `/{,usr/}bin/dash`,
+which is what `/bin/sh` is there.
+That is a difference between the two profile families and not a difference in the grant,
+and it is worth knowing before the placing:
+on a machine whose tunables do not define the name,
+`apparmor_parser` refuses the file and the helper stays denied.
 
 A compiled helper would need one line and no shell at all:
 the same program in C reads `/proc/<pid>/cgroup` with `read` and prints the verdict with `write`,
 and the profile grants `/usr/local/libexec/an-agent-run-asked-polkit ix,` beside nothing else,
 which hands the confined daemon one program of the owner's and no interpreter.
-What that costs is a compile step in the placing
-(`cc -O2 -o /usr/local/libexec/an-agent-run-asked-polkit helper.c`) and a helper the owner cannot read as a script.
-The page keeps the script,
-for the reason the whole widening is the owner's:
-twenty lines of shell can be read in one sitting,
+What that costs is a compile step in the placing and a helper the owner cannot read as a script.
+The project keeps the script,
+because twenty lines of shell can be read in one sitting,
 and the shell it grants inherits polkitd's own confinement rather than adding to it.
 The other form is named here so that the choice is not hidden.
 
-This is the one part of the design that no rehearsal has exercised:
+What the machine of 2026-12-01 measured about this file,
+on its own AppArmor and its own hand-written profile (see "What the profile did"):
+without the two lines polkitd's profile denied the helper at `execve`,
+and the kernel log held
+`apparmor="DENIED" operation="exec" class="file" profile="polkitd" name="/usr/local/libexec/an-agent-run-asked-polkit" requested_mask="x" denied_mask="x" fsuid=983`;
+with them the helper ran and the console session's own power requests were answered as today.
+The profile itself is not this distribution's:
 a profile of this machine's cannot be loaded by a run,
-and no container here carries this machine's loaded policy,
-and no guest image can,
-because this distribution's profile is not theirs.
-The machine of this revision did exercise the grammar question on its own AppArmor,
-which is the part that decides `r` against `rix`,
-and it is written down in "How it was shown to work".
-The exact spelling of these two lines is to be confirmed by the owner's own reload (`apparmor_parser --replace /etc/apparmor.d/polkitd`)
-and a check of `/sys/kernel/security/apparmor/profiles` and the audit log,
-which this account cannot read either.
-If the lines are wrong,
-the helper is denied at `execve`,
-`polkit.spawn` throws,
-and the rule logs the thrown message and answers as today:
-a broken widening is visible in polkitd's journal,
-where the unit's standard error reaches the journal,
-but it does not refuse anything.
+and no guest image carries it,
+so the spelling here is the owner's reload that settles it.
+
 
 ### Placing them, and taking them away
 
-- `/usr/local/libexec` does not exist on this machine (`ls -ld` answers no such file),
-  so it is to be made,
-  root-owned,
-  mode 0755.
-- The helper is root-owned and not writable by the account,
-  because polkitd executes it as its own user and the account is what a run runs as.
-- The rule file is root-owned,
-  readable by the `polkitd` group,
-  mode 0640 or 0644,
-  because `/etc/polkit-1/rules.d` is `root:polkitd` mode 0750.
-- polkitd watches the rules directories and re-reads everything on any change,
-  so nothing needs reloading for the rule.
-  The guest's polkitd logged `Reloading rules` on each touch.
-- The AppArmor widening is the one part that does need a reload,
-  and deleting its two lines is not enough:
-  the loaded profile keeps them until `apparmor_parser --replace /etc/apparmor.d/polkitd` runs.
-- The widening is recorded where rule `AAW` asks for it:
-  a note in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`
-  saying which two lines went into `/etc/apparmor.d/local/polkitd`,
-  what they let the confined authority run,
-  and the clock time of the reload.
-  Neither an agent nor this page writes it:
-  the placing is the owner's,
-  and the note goes in with it.
-- The way back is therefore three steps:
-  delete the rule file as root,
-  delete the two lines of the AppArmor local file,
-  and reload the profile.
-  `sudo` and a root login do not go through polkit,
-  so they work whatever the rule answers;
-  `pkexec` and the desktop's own prompts do go through polkit,
-  so they are not the way back.
-  Whether `sudo` still needs no password here is not known to this round:
-  no `sudo` was run (`doc/decision/owner-instructions-for-nights-away-and-reboots-2026-11-15-to-2026-11-19.md` quotes the owner,
-  "You have passwordless sudo.",
-  and that quote of 2026-11-17 is not a measurement of today).
+The install is the coordinating session's,
+run from the main checkout,
+with every command whole and with `sudo --non-interactive`,
+so that no command can stand a prompt of its own.
+The order is the one that never leaves a rule standing without the helper and the two lines it needs:
+the helper first,
+then the two lines and the reload,
+then the rule.
+
+**1.
+The helper,
+before anything can load a rule that needs it.**
+
+```sh
+sudo --non-interactive install -d -m 0755 /usr/local/libexec
+sudo --non-interactive install -m 0755 -o root -g root "${HOME}/Monochromatic/package/pi-shared/subagent-driver/polkit/an-agent-run-asked-polkit.sh" /usr/local/libexec/an-agent-run-asked-polkit.new
+sudo --non-interactive mv --no-target-directory /usr/local/libexec/an-agent-run-asked-polkit.new /usr/local/libexec/an-agent-run-asked-polkit
+sudo --non-interactive /usr/local/libexec/an-agent-run-asked-polkit 1
+```
+
+What each changes:
+`install -d` makes `/usr/local/libexec`,
+which this machine does not have,
+root-owned and mode 0755;
+`install` writes the helper root-owned and mode 0755 under a temporary name beside it;
+`mv --no-target-directory` renames it into place in one step,
+so no reader ever sees half a helper.
+The last line runs the helper by hand and prints `leave` for pid 1,
+which sits in the root control group:
+that is the helper's own read of a control group working,
+and it says nothing about polkitd yet.
+
+**2.
+The two lines,
+the reload,
+and the check that the helper runs under them.**
+
+```sh
+sudo --non-interactive install -m 0644 -o root -g root "${HOME}/Monochromatic/package/pi-shared/subagent-driver/polkit/apparmor-local-polkitd" /etc/apparmor.d/local/polkitd
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/polkitd
+sudo --non-interactive aa-exec -p polkitd -- /usr/local/libexec/an-agent-run-asked-polkit 1
+```
+
+What each changes:
+`install` writes the two lines where the profile's own `include if exists <local/polkitd>` reads them;
+`apparmor_parser --replace` loads the profile again with them,
+and it prints nothing and exits zero when it worked;
+`aa-exec -p polkitd` runs the helper under the daemon's own profile,
+which is the only way to ask the question before a rule exists,
+and `leave` there is the answer that the grant reaches the helper.
+A `Permission denied` instead means the grant does not reach it,
+and the kernel log holds the denial,
+`apparmor="DENIED" operation="exec" ... requested_mask="x"`,
+as the machine of 2026-12-01 measured without the lines.
+If `apparmor_parser` refuses the file itself,
+the second line's `@{sh_path}` is a name this machine's profile family does not define,
+and the line needs the shell spelled out,
+which is what Ubuntu's AppArmor took.
+
+**3.
+The rule.**
+
+```sh
+sudo --non-interactive install -m 0640 -o root -g polkitd "${HOME}/Monochromatic/package/pi-shared/subagent-driver/polkit/10-an-agent-run-is-refused.rules" /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules.new
+sudo --non-interactive mv --no-target-directory /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules.new /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+```
+
+What each changes:
+`install` writes the rule readable by the `polkitd` group beside the name polkitd reads,
+which is what `/etc/polkit-1/rules.d` being `root:polkitd` mode 0750 asks for,
+and `mv` renames it into place.
+Nothing needs reloading:
+polkitd watches the folder and re-reads everything on a change,
+which the machine of 2026-12-01 showed in its own journal
+(`Loaded and executed script in file /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`).
+The `.new` and the `mv` are not decoration either:
+an `install` straight over the path truncates it while polkitd reads it,
+and polkitd then logged `Error loading script /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`
+and answered as if no rule stood until the file changed again,
+which is measured on the machine of 2026-12-01 and written under "What a mistake does".
+
+**4.
+The check after it,
+which the page calls the owner's own.**
+
+The commands are in "What the owner can run,
+with no dialog possible".
+Both halves must be run,
+because the first alone cannot tell a working helper from a broken one:
+six answers of 1 from the matched scope are correct when the helper works and also when it is gone,
+while the console session's own `reboot` answers 0 with a working helper and 1 with a broken one.
+
+**5.
+The widening's record,
+which rule `AAW` asks for.**
+
+A note in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+written with the placing,
+saying which two lines went into `/etc/apparmor.d/local/polkitd`,
+what they let the confined authority run,
+and the clock time of the reload.
+Neither an agent nor this page writes it,
+because neither may place the files.
+
+**The way back,
+as exact commands.**
+
+```sh
+sudo --non-interactive rm -f /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+sudo --non-interactive rm -f /etc/apparmor.d/local/polkitd
+sudo --non-interactive apparmor_parser --replace /etc/apparmor.d/polkitd
+sudo --non-interactive aa-remove-unknown
+sudo --non-interactive rm -f /usr/local/libexec/an-agent-run-asked-polkit
+```
+
+The first line removes the rule,
+and polkitd answers every request as it did before the rule within a second,
+which the owner's own check shows as 0 for the matched scope as well as for the console session.
+The second and third take the two lines out of the profile and load it again:
+deleting the file alone is not enough,
+because the loaded profile keeps the grant until it is reloaded.
+The fourth removes a profile the kernel still holds when its file was deleted first,
+which is exactly what the machine of 2026-12-01 met:
+`aa-status` still listed `polkitd` and the daemon still ran confined after the files were gone,
+and `aa-remove-unknown` printed `Removing 'polkitd'` and left it unconfined.
+The last removes the helper.
+`sudo` and a root login do not go through polkit,
+so they work whatever the rule answers;
+`pkexec` and the desktop's own prompts do go through polkit,
+so they are not the way back.
+Whether `sudo` still needs no password here is not known to this round:
+no `sudo` was run
+(`doc/decision/owner-instructions-for-nights-away-and-reboots-2026-11-15-to-2026-11-19.md` quotes the owner,
+"You have passwordless sudo.",
+and that quote of 2026-11-17 is not a measurement of today).
+
+**The broken state,
+where a person meets it.**
+While the helper is gone,
+denied by the profile,
+or unable to read a control group,
+the rule refuses the twelve ids that end or stop the machine for every requester,
+so the owner's own Restart,
+Power Off,
+Suspend and Hibernate buttons in the desktop's session menu do nothing at all,
+and the owner's own `systemctl reboot` is refused with `Access denied`.
+That is the measurement of the machine of 2026-12-01:
+with the helper removed,
+the console session's own `login1.reboot` answered 1,
+where a working helper answers 0 (`shapes-no-helper.log.txt`).
+`sudo reboot` and a root login still work,
+because they do not go through polkit,
+and so does `sudo systemctl reboot`.
+A person sees which state stands with the owner's own check:
+six answers of 1 from the matched scope are right in both states,
+and the console session's own `reboot` is the line that differs,
+0 with a working helper and 1 with a broken one.
+What ends it is either the repair,
+which is steps 1 and 2 again and then the check,
+or the way back above,
+which leaves the desktop's own buttons working again whatever state the helper is in.
 
 ### What a mistake does
 
@@ -1106,6 +1376,14 @@ Read from polkit's source at 128 (the same file at 127) and exercised in the con
   moment of its own replacement,
   and the rule refused before that line and after it
   (`the-guest-of-this-revision-2026-11-30/the-polkitd-journal.log.txt`).
+  The machine of 2026-12-01 caught the same thing and showed what it costs:
+  an `install` over the rule's path truncated it while polkitd read it,
+  polkitd logged `Error loading script /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules`,
+  and from then on it answered every listed request as if no rule stood,
+  a plain `reboot` from a run-shaped unit included,
+  until the file changed again (`swap.log.txt`).
+  So the rule is written beside its name and renamed into place,
+  which is why the install commands use `install` to a `.new` name and `mv --no-target-directory`.
 - a rule function that throws,
   or one that runs past the manual's runaway limit of 15 seconds,
   logs `Error evaluating admin rules` and that check answers not authorized.
@@ -1138,12 +1416,29 @@ Read from polkit's source at 128 (the same file at 127) and exercised in the con
   and not one line the rule itself logged
   (`the-guest-of-this-revision-2026-11-30/the-polkitd-journal.log.txt`).
   The machine of 2026-11-30 showed the same,
-  and the container rehearsal,
+  and so did the machine of 2026-12-01:
+  with the rule answering from the same run,
+  it wrote the refused ids and the no-verdict lines into nothing a reader could find,
+  which is why this page quotes the answers and the kernel log rather than the rule's lines.
+  The container rehearsal,
   which captured polkitd's standard error by hand,
   did show the rule's lines there.
   So what the rule guarantees is the decision:
   a reader who needs its line must look where the daemon's standard error goes,
   and this page says "should reach polkitd's journal" and not "does".
+- a helper that outlives polkit's own bound is answered after the bound,
+  not at it.
+  `man polkit` says a helper still running after ten seconds is killed,
+  and the machine of 2026-12-01 measured what that costs:
+  with a helper that waits twenty seconds,
+  one plain `reboot` from a run-shaped unit took 60.36 seconds to answer,
+  because the implied pass asks the rules again for each of the six actions that imply it and each
+  spawn waits out the bound (`one-check.log.txt`).
+  polkit killed the helper,
+  `polkit.spawn` threw,
+  and the twelve were refused,
+  which is the behaviour the owner chose;
+  what it costs is that every listed request waits ten seconds while the helper hangs.
 
 ### What the owner can run, with no dialog possible
 
@@ -1193,23 +1488,49 @@ done
 The expected answers,
 with the rule loaded and its helper working,
 are 1 for each of the six.
+
+The second half is what tells a working helper from a broken one,
+and it asks the same id about the console session's own leader,
+which the rule must not refuse:
+
+```sh
+# the second terminal, as the same account
+session=$(loginctl list-sessions --no-legend | awk -v user="$USER" '$3 == user && $4 == "seat0" {print $1; exit}')
+leader=$(awk 'NR == 1 {print $1}' "/sys/fs/cgroup/user.slice/user-$(id -u).slice/session-$session.scope/cgroup.procs")
+leaderstart=$(sed 's/^.*) //' "/proc/$leader/stat" | awk '{print $20}')
+pkcheck --action-id org.freedesktop.login1.reboot --process "$leader,$leaderstart,$(id -u)"
+echo "console reboot $?"
+```
+
+Its expected answer is 0,
+and 1 there is the broken state:
+with the helper gone,
+the rule refuses the twelve that end or stop the machine for every requester,
+so the console session's own `reboot` is refused with the desktop's own buttons
+(`shapes-no-helper.log.txt`,
+the machine of 2026-12-01).
+
 The same six asked about a process the rule does not match are expected to be 0 for `reboot`,
 `power-off`,
 `suspend` and `hibernate`,
 2 for `halt` and 2 for `manage-units`,
 because the rule answers "not handled" for a process outside its paths,
 so the answers are this machine's own.
-The measured case for that is a run-shaped unit whose name did not begin `pi-`:
-with the rule installed it was authorized for `/usr/sbin/reboot` and the machine went down,
-where the same route from a matched unit was refused.
+The machine of 2026-12-01 measured that pair:
+a request from a group of the account's own that the helper does not match,
+the console session's scope,
+answered 0 for `reboot` while the same id from a Pi run's unit answered 1
+(`shapes-rule-shipped.log.txt`).
 
 The one that proves the hole is `org.freedesktop.login1.reboot` from the matched scope:
 an answer of 0 there means the helper did not run or the rule is gone,
-whatever else the loop says.
-Run the loop once a week,
+whatever else the loop says,
+and an answer of 0 for the console session's own `reboot` beside it says the helper is working.
+Run both halves once a week,
 or after any upgrade of polkit,
 AppArmor or systemd,
-and it says in five seconds whether the rule is still doing anything.
+and they say in five seconds whether the rule is still doing anything,
+and whether the desktop keeps its own buttons.
 
 ### What the driver could add beside it
 
@@ -1369,14 +1690,13 @@ What a rule would refuse that a person at the keyboard might want:
 - a program a person writes that runs inside a run's cgroup,
   which is the intended refusal and worth saying plainly.
 
-**The page's pick**,
-open to a veto:
-the rule covers a Pi run's own unit,
+**What the rule covers**,
+by the owner's answers of 2026-11-30:
+a Pi run's own unit,
 anything under `agent.slice`,
-and nothing else.
-A Claude Code session's commands run in `app.slice/claude-code-bash`,
-which the helper does not match,
-and the `launch-batch-*` units that start rounds are not matched either.
+and the Claude Code sessions' shared command group `app.slice/claude-code-bash`.
+The `launch-batch-*` units that start rounds are not matched,
+and a group whose name only begins with those letters is not either.
 A census of 1,346 processes at 2026-11-30T16:17:33-05:00,
 taken by this revision by reading the unified line of each process's `/proc/<pid>/cgroup`
 (`the-census-of-processes-2026-11-30.log.txt`,
@@ -1393,11 +1713,17 @@ and the rest in the root control group,
 the container scopes and system units.
 The second gate read's own census of 1,035 processes at 2026-11-30T04:19:44-05:00 is the earlier one,
 and the classes moved because the day's rounds did.
-Adding `app.slice/claude-code-bash` is one more `case` line in the helper,
-and it would refuse the owner's own typed commands that need a password from inside such a session;
-whether to do that,
-or to send each per-command scope into the agent slice instead,
-is the fourth question at the end.
+The machine of 2026-12-01 measured what the added pattern does to a process in a group of that shape:
+refused for every listed id,
+where the console session's own process beside it was not
+(`shapes-rule-shipped.log.txt`).
+Adding `app.slice/claude-code-bash` was one more `case` line in the helper,
+and it refuses the owner's own typed commands that need a password from inside such a session,
+which the owner accepted when he chose "Also match the shared group";
+the per-command scope is a different matter and is settled by `RXS` of `AGENTS.md`,
+which sends every non-trivial command into `agent.slice` itself.
+The helper now carries that line,
+and the group the census found is matched.
 
 Two things the page states as the proposal's intent and not as a decided policy:
 
@@ -1850,9 +2176,8 @@ compared with the plain unit of the baseline arm:
   `Bad owner or permissions on /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf`,
   and `git ls-remote` over ssh exit 128 with the same sentence;
 - `curl` still answered 200;
-- rootless `podman` was measured by the second gate read on this machine,
-  and not by this round's guest,
-  because the guest's package list named a package that does not exist and the whole install was refused
+- rootless `podman` follows from `newuidmap`'s refusal and was not run in any of the three machines,
+  because the second guest's package list named a package that does not exist and the whole install was refused
   (`podman` and `newuidmap` were therefore absent from the second guest,
   and the first guest,
   where `podman run` exited 0 in the baseline arm,
@@ -1995,12 +2320,29 @@ which is why the guest was needed:
 ### What is still unshown
 
 - This machine's AppArmor profile for polkitd:
-  the spelling is rehearsed as grammar on a rented machine's own AppArmor,
-  and no machine has loaded these two lines into this distribution's profile.
-  The owner's reload and a look at `/sys/kernel/security/apparmor/profiles` and the audit log is the step that settles it.
+  the grammar was rehearsed on two rented machines' own AppArmor,
+  and the machine of 2026-12-01 loaded a profile it wrote for the rehearsal,
+  with and without the two lines,
+  and met the denial and the grant there.
+  No machine has loaded these two lines into this distribution's profile,
+  which is the owner's reload,
+  and a look at `/sys/kernel/security/apparmor/profiles` and the audit log is the step that settles it.
+- A desktop's own Restart interface,
+  which this page has always said is out of the rule's reach:
+  it is read from `package/pi-shared/subagent-driver/README.md`,
+  "Three routes are worth naming",
+  and no rented machine can show it,
+  because none has a desktop of the owner's own.
+  The nearest measurement is a `dbus-send --system` `Reboot` from a console session's own scope,
+  which the rule does not stop,
+  because the requester there is the session and not a run.
+  A rented machine cannot show the desktop's own buttons being refused either:
+  the rule answers `NO` before any agent is consulted,
+  and what a `NO` does to a desktop's button is read from polkit's source and not seen here.
 - A launch of a run in a second account's own tree:
-  two rented machines now show that such a tree is refused and that the owner's tree is not,
-  and no round has designed the driver's own launch into it.
+  two rented machines show that such a tree is refused and that the owner's tree is not,
+  and no round has designed the driver's own launch into it,
+  which the owner did not choose anyway.
 - The closed bus on this machine's systemd,
   which the earlier round measured and neither rehearsal reproduced:
   in both rented machines the socket stayed reachable inside such a unit,
@@ -2010,17 +2352,266 @@ which is why the guest was needed:
   which shows that a challenge reaches an agent and that no rule means a prompt stands,
   and does not show what the owner's own screen does.
 - The varlink shutdown interface,
-  which exists at 262 and not in either rented machine:
+  which exists at 262 and not in any rented machine:
   its coverage by the rule is read from the source,
   not measured.
 - Where a rule's own `polkit.log` line goes:
-  two rented machines and a container were asked,
+  three rented machines and a container were asked,
   and only the container,
   which captured the daemon's standard error by hand,
   showed the line at all.
-- The helper's cost is the container's number;
-  no rented machine measured a timing,
-  and this machine measured none either.
+- One thing this round met and could not explain,
+  and that a reader should weigh:
+  while polkitd of the machine of 2026-12-01 was confined by a profile that polkit could not satisfy,
+  its answers were not the rule's at all.
+  The rule refused a `manage-units` check and then answered a plain `reboot` as today's answer,
+  in twelve milliseconds,
+  with no refusal and no rule log line,
+  and the diagnostic rules of `zp-diagnose.rules.txt` showed the same:
+  a helper run under that confinement answered `unreadable` when run by hand,
+  and polkit's own answer for the same check was `auth_admin_keep`.
+  With the profile removed the answers were the rule's again.
+  The page does not use any answer measured under that profile except the two the profile itself decides,
+  the denial and the grant,
+  and it says so there.
+- The exact code path polkit takes when its own confinement makes a helper spawn fail:
+  `polkit.spawn`'s own source says a failed spawn throws,
+  and the measured answers above say polkit answered as if no rule stood,
+  which is not what the source's `catch` path would give.
+  That is a defect of polkit's or of the profile,
+  and this page records the observation instead of a conclusion.
+## The arms of the machine of 2026-12-01, arm by arm
+
+Every arm below ran on the machine described under "What the round of 2026-12-01 ran,
+and where",
+and its whole output is in
+`the-evidence-of-2026-11-30-the-owners-four-answers/the-logs-of-the-rented-machine-2026-12-01/`.
+Each arm carries a control that can show the opposite,
+and the control is the line the arm would have shown had nothing been added.
+Every request in every arm was a `pkcheck` without `--allow-user-interaction`,
+which reaches no agent,
+so no dialog could stand in any arm;
+the one arm that does stand one runs the command under `script`,
+which is the recorded incident's own shape.
+
+### The four requester shapes, with no rule and with it
+
+The shapes,
+each a live process of the account asked by its own pid and start time:
+
+- a unit shaped like a Pi run's:
+  `systemd-run --user --unit=pi-zp-probe-<pid> --slice=app.slice -- sleep 300`,
+  in `user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-probe-<pid>.service`;
+- a unit under the agent slice:
+  `--slice=agent-work.slice`,
+  in `user@1000.service/agent.slice/agent-work.slice/…`,
+  which is where `RXS` sends every non-trivial command;
+- a process in a group shaped like Claude Code's shared command group:
+  the group made at `…/user@1000.service/app.slice/claude-code-bash`,
+  and one process of the account moved into it,
+  which is the shape the census of 2026-11-30 read on this machine;
+- the console session's own process:
+  the first pid in `user.slice/user-1000.slice/session-<id>.scope`,
+  which is the tty1 login shell.
+
+With no rule at all,
+all four answered the same for every id:
+0 for `reboot`,
+`power-off`,
+`suspend`,
+`hibernate`,
+their `-multiple-sessions` forms and the four `set-reboot-*`,
+2 for `halt`,
+`reboot-ignore-inhibit`,
+`manage-units`,
+`manage-unit-files`,
+`policykit.exec`,
+`login1.manage`,
+`lock-sessions`,
+`hostname1.set-hostname` and `timedate1.set-time`,
+and 0 for `inhibit-block-sleep` and `set-self-linger`.
+That is the control for every arm that follows (`shapes-baseline-no-rule.log.txt`).
+
+With the rule and its shipped helper installed,
+the first three shapes answered 1 for every listed id the probe asked,
+which is 17 of the 18,
+while `inhibit-block-sleep` answered 0,
+and the console session's own process answered this machine's own answers:
+0 for the power verbs and the four `set-reboot-*`,
+2 for `halt`,
+`manage-units` and the rest,
+and 0 for `inhibit-block-sleep`
+(`shapes-rule-shipped.log.txt`).
+So the arm shows three things at once:
+a run's request is refused,
+an id outside the list is answered as with no rule,
+and the owner's own session is not refused.
+The console session is the control for the run's shapes and the run's shapes are the control for it.
+
+### The two routes the earlier logs held only a neighbour of, run as themselves
+
+- `systemctl kill --signal=KILL systemd-random-seed.service`,
+  the recorded command,
+  given a terminal by `script` and bounded at 25 seconds,
+  from a unit shaped like a Pi run's:
+  with no rule it stood the authentication line for the whole bound,
+  `==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====`,
+  printed the unit's own description of the signal,
+  and ended at status 124;
+  with the rule it failed at once,
+  `Failed to kill unit systemd-random-seed.service: Access denied`,
+  status 1,
+  and the boot identifier did not change (`routes.log.txt`).
+- `/usr/sbin/reboot` from the same kind of unit:
+  with the rule and the shipped helper it was refused,
+  `Call to Reboot failed: Access denied`,
+  status 1,
+  boot unchanged;
+  with the rule and the helper removed it was refused the same way,
+  which is the behaviour the owner chose for a broken helper;
+  with no rule at all it took the machine down,
+  and the boot identifier changed from `f7…` to `8a…`
+  (`routes.log.txt`).
+  The no-rule line is the control and is the only arm in this round that ended the machine.
+
+### The four ways the rule is left without a verdict
+
+Each of these answered the same for all four requester shapes,
+the console session's own included:
+
+- the helper removed:
+  48 answers of 1 from the twelve ids across the four shapes,
+  `manage-units` 2,
+  `inhibit-block-sleep` 0,
+  and the `/usr/sbin/reboot` above refused (`shapes-no-helper.log.txt`);
+- the helper denied by polkitd's profile,
+  a profile written for the rehearsal and loaded with the two lines absent:
+  the same 48,
+  and the kernel log holds
+  `apparmor="DENIED" operation="exec" class="file" profile="polkitd" name="/usr/local/libexec/an-agent-run-asked-polkit" requested_mask="x" denied_mask="x" fsuid=983`
+  (`shapes-enforce-no-grant.log.txt`);
+- the helper outliving polkit's own bound,
+  a helper that waits twenty seconds:
+  the same twelve refused for all four,
+  each request waiting out the ten-second bound,
+  and one plain `reboot` taking 60.36 seconds because six spawns each wait it
+  (`shapes-slow-helper.log.txt`,
+  `one-check.log.txt`);
+  a by-hand run of that helper under the daemon's own profile answered `unreadable`,
+  which is the helper's own answer for a control group it could not read,
+  so the bound is measured from the rule's side and the kill itself is the manual's.
+- the helper unable to read a control group,
+  the shipped helper under a profile that denies only `/proc/*/cgroup`:
+  the same twelve refused for all four,
+  `manage-units` 2 and `inhibit-block-sleep` 0
+  (`shapes-helper-read-denied.log.txt`);
+  the helper run by hand under that profile printed `unreadable` and exit 0,
+  which is the verdict the rule turns into those twelve refusals
+  (`helper-profile.log.txt`).
+
+The control for all four is the same arm with the shipped helper and its grant,
+where the console session's own `reboot` answered 0 (`shapes-rule-shipped.log.txt`,
+`shapes-enforce-grant.log.txt`).
+
+### The profile: with the two lines and without them
+
+polkitd of this machine carries no AppArmor profile of its own,
+so this round wrote one for the rehearsal,
+`polkitd.profile` in the scripts folder,
+which grants the daemon what it needs to answer and nothing that runs another program except what
+`/etc/apparmor.d/local/polkitd` adds.
+Loaded with the two lines absent and enforced,
+the helper is denied at `execve` and the kernel log holds the denial quoted above;
+loaded with them,
+a Pi unit's request is refused and the console session's own is answered 0,
+which is the rule working through a confined daemon
+(`shapes-enforce-grant.log.txt`).
+The check the install commands run before the rule is placed is `aa-exec -p polkitd` around the helper,
+and it answered `leave` with the two lines and
+`/bin/sh: 0: cannot open /usr/local/libexec/an-agent-run-asked-polkit: Permission denied` without them
+(`precheck.log.txt`).
+
+Two things this machine's own profile family needed and this distribution's does not:
+the two lines' `@{sh_path}` is undefined in Ubuntu's AppArmor,
+so the arm spelled the shell as `/{,usr/}bin/dash`,
+and the profile needed `dbus,` and a signal rule for systemd to stop the daemon.
+Neither changes what the two lines grant.
+
+### The cost, one spawn on each listed request
+
+Eight rounds on the machine of 2026-12-01,
+each round one check with the rule and the same check without it,
+alternated inside the round so that the machine's load sits on both arms,
+for a run-shaped unit and for the console session's own process,
+with the load average recorded at each end of the round,
+`0.07` before and `0.14` after.
+Every number below is in `cost.log.txt`,
+which holds the whole series in round order.
+
+- Every round proved its own arm:
+  with the rule,
+  the run-shaped unit's `login1.reboot` answered 1;
+  with the rule removed,
+  the same check answered 0.
+  That is the control,
+  inside the round,
+  for the arm the round is in.
+- The check about a run-shaped unit cost a median of `32845` microseconds with the rule,
+  and `12005` without it.
+  The ratio of each round's pair was `2.03`,
+  `2.87`,
+  `2.41`,
+  `3.15`,
+  `2.25`,
+  `2.58`,
+  `3.12` and `2.40`,
+  so the median pair is **2.5** and the range is **2.03 to 3.15**.
+  The same arm's own spread from round to round is `11139` to `14523` microseconds without the rule,
+  which is 1.30 times its own minimum,
+  and `27003` to `36755` with it,
+  which is 1.36 times its own.
+  The ratio's spread is wider than either,
+  which is why the pair is the unit and the range is the finding.
+- The console session's own check cost a median of `13451` microseconds with the rule,
+  and `12051` without it,
+  a median pair of **1.13** and a range of **0.91 to 1.78**,
+  which straddles 1.
+  The owner's own power-menu query pays a spawn,
+  and on this machine the spawn is smaller than the spread of the check itself.
+- What that comes to:
+  about 20.8 milliseconds more for a run's listed request,
+  and nothing a reader could resolve from the same round for the owner's own.
+- One power check is not one spawn.
+  With a helper that waits out polkit's own bound,
+  one plain `reboot` took `60.36` seconds,
+  and each spawn waits `10.06` seconds,
+  so that check drove six spawns,
+  because polkit asks the rules again for each action that implies the one asked
+  (`one-check.log.txt`).
+  The console session's own power-menu queries ask the same ids
+  (`method_can_shutdown_or_sleep` in `src/login/logind-dbus.c` at v262,
+  which calls `bus_test_polkit` for the action and,
+  conditionally,
+  for its two sibling forms),
+  so each such query pays one to three spawns of about 20.8 milliseconds,
+  and during each one "no other authorization check can be handled" (`man polkit`).
+  How often this desktop asks was not measured,
+  because no rule has ever run on this machine.
+
+### The check the page calls the owner's own, run after the install
+
+With the shipped rule and helper standing,
+a `systemd-run --user --scope --slice=agent-work.slice -- sleep 300` of the account's own answered
+1 for all six actions,
+and the console session's own `reboot` answered 0 (`owner-check.log.txt`).
+With the helper removed,
+the first six were still 1 for the four power verbs,
+and `manage-units` and `halt` fell back to their own answers of 2,
+while the console session's own `reboot` turned to 1:
+that is the broken state,
+and the second half is the line that shows it
+(`owner-check.log.txt`).
+
 ## The gate read of 2026-11-30, finding by finding
 
 The review is beside this page,
@@ -2109,8 +2700,8 @@ the helper prints its verdict and exits zero,
 so a throw means the helper failed and nothing else;
 the rule logs the thrown message,
 which the container rehearsal showed carrying the exit status and the helper's own output;
-the failure behaviour is stated as the page's pick with the veto open,
-and it is the third question at the end.
+the failure behaviour was the third of the questions the owner has since answered,
+and the answer is the behaviour the shipped rule carries.
 The rehearsal exercised the failure arm:
 the checks answered exit 2 and one log line per check named the missing helper.
 
@@ -2158,7 +2749,7 @@ including "That is the intent" for the end of the owner's authentication inside 
 It held.
 
 Changed:
-the questions are three,
+the questions were then three,
 at the end,
 each one decision,
 each option with how it works,
@@ -2712,9 +3303,10 @@ Changed:
   a Pi run's own unit and anything under `agent.slice`,
   and nothing else,
   with the unmatched classes and their counts named;
-- the fourth question puts the one case that changes what the owner loses,
+- the fourth question put the one case that changes what the owner loses,
   Claude Code's own commands,
-  with its cost;
+  with its cost,
+  and the owner answered it by matching the shared group;
 - the driver changes are marked as not made,
   here and in the ranking.
 
@@ -3408,478 +4000,590 @@ All 24 are answered above.
 Each of the four that blocked asking is now a measured result with a log in the folder,
 or a decision taken out of the questions and put where it belongs.
 
-## Questions for the owner
+## The fourth gate read of 2026-11-30, finding by finding
 
-Four,
-each one decision,
-and each answerable without reading the page.
-Question 1 stands on its own;
-each of Questions 2 to 4 depends on an answer before it,
-and its own text says which.
-What is ranked is what each option delivers for this machine,
-never what it costs to build.
+The fourth read lies beside this page,
+under this page's evidence folder,
+as `gate-read-of-2026-11-30-a-second-pass-read.md`.
+It is a second pass by a reader of the same vendor,
+never an independent review,
+and it says so itself.
+Its counts are five findings that blocked asking the owner,
+ten to fix before asking,
+and twelve minor,
+and every one is answered here in its own order.
+Each was opened against the source it names before anything changed.
+Three of its findings were about the wording of questions the owner has since answered,
+and those are answered by what this page now says in the questions' place.
+Where a finding said the page inferred something that could be measured,
+this round measured it,
+and the log is named.
+The earlier reads' answers keep their sections below this one,
+and the counts they state are their own.
 
-### Question 1: what should be added beside the driver's guard?
+### B1: Question 3 put the 26-id count of silent answers on a question about 118 ids
 
-A run's request to a system service that needs authorization can put a password dialog on your screen,
-and on this desktop the power requests need no dialog at all:
-with no rule anywhere,
-a unit shaped like a run's answered `pkcheck` exit 0 for `reboot`,
-`power-off`,
-`suspend`,
-`hibernate`,
-`set-reboot-parameter` and the three `set-reboot-to-*` ids,
-and a rented machine went down by each of seven routes:
-`reboot` typed,
-`/usr/sbin/reboot`,
-`dbus-send --system` to the login manager's `Reboot`,
-a `systemd-run --user` unit whose `PATH` reaches `reboot`,
-`sudo -n reboot`,
-`/usr/sbin/reboot` run as a second account from inside your own control-group tree,
-and a `dbus-send --system` `Reboot` from a console session's own scope.
-That is measured on a machine of this revision,
-and its log is `routes.log.txt` in the evidence folder.
-The driver's guard already refuses `systemctl`,
-`systemd-run`,
-`reboot`,
-`poweroff`,
-`halt` and `shutdown` when a run types or writes the bare name,
-with the status 77,
-so every example below uses the absolute path,
-which no link on a `PATH` can see.
-It cannot see an absolute path,
-a program that resets its own `PATH`,
-another client of the system bus,
-`varlinkctl`,
-your desktop's own Restart interface,
-`sudo reboot`,
-or `systemctl --user exit`.
-The guard stays whatever you choose;
-the three options below are what may be added beside it,
-and you may take more than one of them.
+Held.
+The review's own read-only parse of `/usr/share/polkit-1/actions` gives 21 of the 118 allowed with no prompt,
+today's answers,
+not twelve,
+and this round's parse of the same directory gives the same 21
+(`the-coverage-of-the-rule-and-its-failure-arms.log.txt`,
+the last block of it).
+Twelve of the 21 are the eight power ids and the four `set-reboot-*`;
+the other nine are systemd's own service actions
+(`home1.update-home-by-owner`,
+`machine1.host-login`,
+`machine1.register-machine`,
+and six `sysupdate1` actions).
 
-- **Option A,
-  the polkit rule keyed on where a run sits** (Recommended).
-  How it works:
-  polkit asks a one-page script which control group the requester sits in,
-  and answers "no",
-  with no prompt and nothing on your screen,
-  for 118 named action ids asked from a run's group;
-  every other id is answered as today and costs no helper run.
-  What it changes for good:
-  three root-owned files,
-  which are the helper script,
-  the rule,
-  and two lines in `/etc/apparmor.d/local/polkitd`,
-  plus a profile reload.
-  Your standing "Always widen apparmor."
-  is the project's own answer to a profile that would deny the work,
-  so the page adopts it and names it (rule `AAW`),
-  with the one difference stated:
-  this widening is made before any denial has been met,
-  and on the daemon that decides every prompt,
-  so it is yours to veto here,
-  and the record `AAW` asks for goes into
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` when the lines are placed.
-  What it gives up:
-  it matches where a run sits,
-  not what it is,
-  so a unit a run starts beside the agent slice escapes it:
-  measured,
-  such a unit took a machine down with the rule installed,
-  and the driver change that would move those units under `agent.slice` is not made;
-  your desktop's own Restart interface is out of its reach,
-  and measured to take the machine down;
-  `sudo reboot` and `systemctl --user exit` too;
-  the other 351 action ids of this machine are answered as today,
-  and a run's `udisksctl mount` and its `nmcli` calls are among them;
-  and it costs one helper spawn on each listed request,
-  measured in one container as a ratio of 2.1 against the same check without the rule
-  (1.5 to 3.7 over eight interleaved pairs),
-  with one power check driving five to seven spawns and no other check handled during one.
-  Concrete example:
-  a run's `/usr/bin/systemctl kill some.service` is answered "Access denied" at once with nothing on your screen,
-  where without the rule the same request stands a dialog for 25 seconds and then times out;
-  a run's `/usr/sbin/reboot` is answered "Access denied",
-  where without the rule it is authorized and the machine goes down.
-  Both are measured.
-  Why it is recommended:
-  its refusal was shown end to end for the routes it sees,
-  and it costs a run nothing it does today.
-- **Option B,
-  run the agents under a second account**.
-  How it works:
-  Pi and every command of a run start as another account inside that account's own `user-<uid>.slice`,
-  where polkit finds no local active session for the request,
-  so a request that needs a password is refused at once.
-  What it changes for good:
-  a new account,
-  and with it ownership of the checkout and every worktree,
-  the credential stores that only your account can read today,
-  the Git wrapper's configuration and locks,
-  the rootless `podman` store and images,
-  `mvm`'s session and image cache,
-  and that account's own user manager,
-  which the driver needs.
-  What it gives up:
-  the single account,
-  and protection only for a process that really sits in that account's own slice:
-  measured on a machine of this revision,
-  a unit of that account's own tree answered exit 2 for `reboot`,
-  and its `/usr/sbin/reboot` left the machine up;
-  the same account started with `sudo -n -u` inside your own control-group tree answered exit 0
-  for `reboot`,
-  `reboot-multiple-sessions` and `power-off`,
-  and with no rule installed the machine went down on that route.
-  Option A's rule does not touch that process at all,
-  because its first test is the uid.
-  The launch that works is the rehearsal's own,
-  `runuser -u <account> -- env XDG_RUNTIME_DIR=/run/user/<uid> systemd-run --user ...` run as root,
-  and the driver's own use of it is designed nowhere;
-  `machinectl shell` for another account and `loginctl enable-linger` of one ask
-  `machine1.host-shell` and `login1.set-user-linger`,
-  which are `auth_admin_keep` here and would be refused by Option A's list once it is in place.
-  Concrete example:
-  from that account's own tree a `/usr/sbin/reboot` is refused with nothing on any screen;
-  from inside your own tree the same command is authorized and the machine goes down.
-  Why it is not recommended:
-  it covers more than the rule,
-  your desktop's own interface included,
-  but only for a launch nobody has designed,
-  and what protects a process there is its control-group path and not its account.
-- **Option C,
-  nothing beside the guard**.
-  How it works:
-  nothing changes.
-  What it changes for good:
-  nothing.
-  What it gives up:
-  every route in the list above,
-  which are the seven that are measured;
-  a dialog or a silent reboot stays possible through them.
-  Concrete example:
-  a run's `/usr/sbin/reboot` ends the machine today,
-  and a typed `reboot` is refused by the guard alone.
-  Why it ranks third:
-  it is the floor the two above are measured against.
+What the page now says:
+"What was decided,
+and what each answer costs" states the twelve the rule refuses,
+when its helper gives no verdict,
+names them,
+and says the other 106 listed ids are answered as they were.
+The rule's own file lists the twelve,
+and the run of its text over the policy directory counts exactly those twelve.
 
-One design is set aside and not ranked.
-Closing the system bus to a run's unit by
-`--property=InaccessiblePaths=/run/dbus/system_bus_socket` on the unit command
-takes `ssh` and the uid map from every run in such a unit:
-measured inside one,
-`ssh -G` exits 255 and `newuidmap` exits 1,
-so Git over SSH,
-rented machines and rootless `podman` fail there,
-while the varlink sockets,
-the session bus and a service the manager starts stay open.
-It delivers less than doing nothing,
-so it is recorded here rather than offered.
+### B2: three sentences were stated as measured that the logs held only a neighbour of
 
-Ranking:
-A > B > C,
-because A's refusal was shown end to end and costs a run nothing it does today,
-while B covers more routes but only for a launch nobody has designed,
-and what protects a process under B is its control-group path rather than its account;
-and B above C,
-because with such a launch B covers every polkit route,
-the services a run starts and your desktop's own interface,
-where C covers none of them.
+Held in all three parts,
+and each is now measured as itself:
 
-### Question 2: if the rule is chosen, which requests should it refuse?
+- "a run's `systemctl kill` is answered at once where without the rule it stands 25 seconds".
+  The earlier logs held a request for a transient unit by `systemd-run`,
+  not a `systemctl kill`.
+  This round ran the recorded command itself from a unit shaped like a Pi run's:
+  with no rule it stood `==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====`
+  and ended at the 25-second bound with status 124;
+  with the rule it failed at once,
+  `Failed to kill unit systemd-random-seed.service: Access denied`,
+  status 1,
+  and the boot identifier did not change (`routes.log.txt`).
+- "the desktop's own Restart interface is out of its reach,
+  and measured to take the machine down".
+  What was measured is a `dbus-send --system` `Reboot` from a login session's own scope,
+  which is not the desktop's interface:
+  that interface is `plasma-shutdown` on the session bus,
+  read from `package/pi-shared/subagent-driver/README.md`,
+  "Three routes are worth naming",
+  and never run.
+  The page now says it is read and not run,
+  and names the nearest measurement.
+- "a run's `/usr/sbin/reboot` is authorized with the helper gone,
+  and the machine goes down".
+  No arm with the helper removed ran a reboot.
+  This round ran both halves:
+  with no rule at all,
+  `/usr/sbin/reboot` from a run-shaped unit took the machine down,
+  and the boot identifier changed from `f7…` to `8a…`;
+  with the rule and the helper removed,
+  the same command was refused,
+  `Call to Reboot failed: Access denied`,
+  status 1,
+  and the boot identifier stayed `f7…` (`routes.log.txt`).
+  The second is the owner's chosen behaviour and the first is its control.
+- the same sentences named no machine.
+  Every measurement now names the machine it came from.
 
-This question needs Question 1's Option A.
-Of this machine's 469 action ids,
-26 are the power verbs,
+### B3: Question 1's Option A asked for a widening and never said what it let run
+
+Held.
+The option said "two lines in `/etc/apparmor.d/local/polkitd`" and never said that the two lines let
+polkitd execute the helper and a shell.
+
+What the page now says:
+"What was decided,
+and what each answer costs" states it in the record's own words,
+"where the two lines let polkitd run the helper and run a shell inside its own confinement",
+and "The two lines,
+at `/etc/apparmor.d/local/polkitd`" names what the widening grants and what the
+compiled alternative would need instead.
+
+### B4: Question 2's numbers were wrong by a factor, and the search behind its nine was absent
+
+Held in each part.
+This round's parse of the policy directory gives,
+for the 351 ids the list leaves,
+143 that ask a password,
+131 allowed with no prompt and 77 that answer no
+(`the-policy-directory-by-answer-2026-11-30.log.txt`);
+83 of the 226 password requests outside the 26 are systemd's own services' actions,
+so a reason saying the wider list closes 226 overstates what it buys by nearly three.
+The rule's own action list is tested before the helper,
+so a rule with no list would spawn the helper on every check of the account,
+which is the cost the review named.
+And the search the page claimed had not been recorded;
+this round ran it:
+`rg --files-with-matches 'machinectl|homectl|updatectl|systemd-sysupdate|portablectl|systemd-nspawn' package .github mise.toml`
+names two files,
+`package/cargo-shadow/cli/README.md`,
+and `package/cargo-shadow/cli/src/control_group_machine_identity.rs`,
+and both are prose comments about `systemd-nspawn`,
+which asks none of the nine.
+
+What the page now says:
+"What was decided,
+and what each answer costs" gives the corrected counts,
+the search and its result,
+and the 143 password requests that still stand a dialog.
+The page keeps the three options' own numbers under "The four ways to the same end",
+as the record of what was weighed.
+
+### B5: Question 4's recommended option did not reach the commands the recorded dialogs came from
+
+Held.
+The option that sent each per-command scope into the agent slice reached only,
+what `RXI` calls a non-trivial command,
+and both recorded dialogs came from a one-line command and from a malformed launch line,
+which stay in the shared group.
+The review also called the two halves complements offered as alternatives.
+
+What the page now says:
+the owner answered "Also match the shared group",
+so the one more pattern is in the helper,
+and the record keeps the page's own pick for the `AGENTS.md` line,
+which is what `RXS` now carries.
+"What was decided,
+and what each answer costs" says both,
+and the example is a one-line command,
+which is the shape the incidents had.
+
+### F1: the page body still held the refuted sentence about the second account, and said it was gone
+
+Held.
+The second account's option said a process of that account,
+inside the owner's control-group tree,
+was refused,
+while three later places said it was authorized and took the machine down,
+and the logs say the later places are right
+(`probe-second-account-owner-tree.log.txt` and `routes.log.txt`,
+the `no-rule` `reboot-second-account-owner-tree` step).
+
+What the page now says:
+the option's own text says the process is authorized,
+with exit 0 from `pkcheck` and a machine that went down,
+and the summary that said the slip was gone no longer needs to be read against a contradiction.
+The second account was not chosen,
+and its measurements stay as the record of what was weighed.
+
+### F2: "you may take more than one" beside "nothing", and two options that overlap
+
+Held.
+"Nothing beside the guard" could not be combined with anything,
+and the rule and the second account overlap only because a Claude Code session stays,
+under the owner's account.
+
+What the page now says:
+the questions are gone;
+"What was decided,
+and what each answer costs" says the rule was chosen and the second account was not,
+which is the combination the owner's answer made.
+
+### F3: Option C's give-up contradicted its own example
+
+Held:
+it said every measured route came back and then that the typed `reboot` was still refused,
+which is the first of the seven.
+
+What the page now says:
+the option's text under "Keep the guard alone" says what the guard stops and what it does not,
+and the answered question's place states the cost of not adding anything.
+
+### F4: Option A said it cost a run nothing and carried no way back
+
+Held,
+in both parts:
+the page's own body said a run's password request is refused instead,
+and the question gave no way back while the page gave three steps.
+
+What the page now says:
+the cost is in the answer,
+"a request from a run that today stands a dialog is refused instead",
+and the way back is exact commands under "Placing them,
+and taking them away".
+
+### F5: Question 3's recommended answer was argued without the records that bear on it
+
+Held.
+The records are the decision record
+`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+"A reboot stays the owner's to choose",
+rule `RBT` of `AGENTS.md`,
+and the page's own third criterion,
+"a broken install is seen".
+The failure list also left out the ten-second kill,
+which the machine of 2026-12-01 then measured.
+
+What the page now says:
+the answer states what it gives up in the record's words,
+the records that bear on it are named,
+and "What a mistake does" states the ten-second bound as measured:
+a helper that waits twenty seconds makes a plain `reboot` take 60.36 seconds to answer,
+because the implied pass asks the rules again for six actions that imply it.
+
+### F6: the opening did not say which machine each measurement came from
+
+Held.
+"with no rule anywhere" could be read as this desktop for its first clause,
+and the measurements are the rented machines'.
+
+What the page now says:
+the machine of each measurement is named where it stands,
+and a reader is told which machine is which under "What this revision ran,
+and where".
+
+### F7: provenance gaps in the evidence the page rests on
+
+Held,
+in the parts a round can still mend from here,
+and named where it cannot:
+the `zp-` control's install time,
+the hash of the arm `probe-with-the-rule.log.txt` records,
+the shipped `zp.sh` naming units the earlier arms did not,
+and `probe-second-tree-reboot.log.txt` failing to write its own lines.
+Those logs belong to the earlier machine and are not this round's to reissue;
+what this round did instead is measure the same distinctions again,
+on its own machine,
+with its own logs:
+a matched Pi unit,
+a unit under `agent.slice`,
+a group of the shared group's shape,
+and the console session's own scope (`shapes-rule-shipped.log.txt`),
+the two routes as themselves (`routes.log.txt`),
+and the four ways the helper can fail (`shapes-*.log.txt`,
+`one-check.log.txt`).
+The claim that the helper's name test decided the earlier answers is kept with its file's name,
+and the reader is told what this round's control is instead.
+The missing search is recorded under B4.
+The container logs stay labelled as about the 26-id text,
+which is what `rehearsal-of-the-shipped-text-2026-11-30.log.txt` prints.
+
+### F8: the cost was one container at one load, and the desktop's own queries were not counted
+
+Held.
+The ratio of 2.1 was eight pairs in one container whose host load was not recorded,
+and the questions never said that the owner's own session asks the same ids.
+
+What the page now says:
+"The cost,
+one spawn on each listed request" measures it on the machine of 2026-12-01,
+in arms interleaved in one round,
+with the load at each end of the round recorded,
+and it measures the console session's own check as well as a run's.
+The systemd source that makes the owner's power menu ask the same ids is named there:
+`method_can_shutdown_or_sleep` in `src/login/logind-dbus.c` at v262,
+which calls `bus_test_polkit` for the action and for its conditional siblings.
+
+### F9: rootless `podman` was still stated as run
+
+Held.
+`newuidmap`'s refusal is measured and `podman` never ran in that arm,
+which the rehearsal's own log shows as `podman-run exit=127`.
+
+What the page now says:
+the closed bus's give-up says `podman run` is expected to fail and was not run,
+in both places it is mentioned,
+and says why.
+
+### F10: small misnames
+
+Held.
+The six `sysupdate1` actions are `check`,
+`update`,
+`cancel-check`,
+`cancel-update`,
+`cancel-update-to-version` and `cancel-vacuum`,
+so "check and cancel actions" is wrong;
+"118 named action ids" understates a list 86 of whose ids are taken by prefix;
+and "the system manager's six" and "the login manager's five power verbs" are page-only terms for an
+owner who has not read it.
+
+What the page now says:
+"What was decided,
+and what each answer costs" names the six actions,
+says which ids are taken by prefix,
+and says what the six actions and the five verbs do.
+
+### M1: the answer text said the scope question was the fifth
+
+Held,
+and stale.
+It is gone with the questions.
+
+### M2: the `@{sh_path}` explanation misdescribed the tunable
+
+Held.
+`/etc/apparmor.d/tunables/multiarch.d/path/core` reads `@{sh_name} = sh bash dash` and
+`@{sh_path} = @{bin}/@{sh_name}`,
+so it names three paths of which this machine has two,
+`/bin/sh` being a link to `/bin/bash`,
+and no `dash`.
+
+What the page now says:
+"The two lines,
+at `/etc/apparmor.d/local/polkitd`" says exactly that,
+and adds what the machine of 2026-12-01 met:
+Ubuntu's AppArmor defines no `@{sh_path}`,
+so its arm spelled the same grant as `/{,usr/}bin/dash`.
+
+### M3: relative positions in the question texts
+
+Held.
+The questions are gone,
+and the sections that replace them name the tag,
+path or symbol they mean.
+
+### M4: the evidence folder did not match the page's own list
+
+Held.
+The list now names the fourth read's folder and its files,
+says that the guest-side shell files run on a machine that has no Node,
+and that the host-side scripts are TypeScript files run by node,
+which is the shape `AGENTS.md` asks for.
+The earlier folder's own `.mjs` files stay as they were committed,
+and the list says which of them is which.
+
+### M5: the handover's item 64 names three questions and stale line numbers
+
+Held,
+and not mended here:
+`doc/handover/what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` is not this round's to edit,
+and the report names it.
+
+### M6: "Access denied" was the transient-unit request's wording
+
+Held:
+the `/usr/sbin/reboot` rows held a status and no text.
+The machine of 2026-12-01 kept the text,
+`Call to Reboot failed: Access denied`,
+and the page quotes it with its status of 1.
+
+### M7: the owner's own `50-mount-860.rules` sorts after this rule
+
+Held,
+and the page keeps the bullet that says so:
+a run can no longer start or stop `mount-860.service` by an absolute path,
+and the guard already refused the bare `systemctl`.
+
+### M8: the guard's reach was stated as a bare name only
+
+Held.
+The guard refuses every call of the two manager clients except the read-only verbs,
+and except the calls that carry `--user`,
+and every call of the four names whatever words they carry.
+
+What the page now says:
+"What this would prevent" states it that way,
+and says that it is why every example uses an absolute path.
+
+### M9: "All 24 are answered above"
+
+Held,
+and stale.
+This section answers 27,
+and the earlier reads' sections answer their own counts.
+
+### M10: "not handled for the other 106" is true only of the 118-id list
+
+Held.
+"What was decided,
+and what each answer costs" gives it with the list it belongs to.
+
+### M11: an option's "why" line disagreed with the ranking paragraph
+
+Held.
+The questions are gone,
+so the disagreement is too.
+
+### M12: the boot identifiers are the guest's kernel boot ids
+
+Held.
+No prose needs more than the first two characters,
+and every log this round commits masks each 8-4-4-4-12 hexadecimal string to its first two characters,
+so two boots in one file can still be told apart and no whole identifier is published.
+
+## What was decided, and what each answer costs
+
+The four questions this page carried are answered.
+The owner answered them at 2026-11-30T18:16:02-05:00,
+and the record is
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "A polkit rule beside the driver's guard,
+and four points of it".
+Each answer below is the record's own words,
+and each cost is what the option's text said the answer would cost,
+with what this round measured added where it now knows more.
+The questions themselves are gone from this page because they are answered;
+the words put to the owner were the fourth gate read's corrected texts,
+which is why the counts below are the ones that read defended.
+
+### What is added beside the driver's guard
+
+The record's words:
+"A polkit rule (Recommended)",
+and not a second account for the agents.
+
+What it costs,
+as the option's text said:
+three root-owned files and a profile reload,
+where the two lines let polkitd run the helper and run a shell inside its own confinement;
+a unit a run starts beside the agent slice escapes the rule;
+the desktop's own Restart interface and `sudo reboot` are out of its reach;
+a request from a run that today stands a dialog is refused instead,
+so the owner's own authentication is no longer available,
+from inside a run;
+143 password requests of other programs are answered as today;
+and one helper spawn on each listed request.
+
+What this round adds to that:
+the spawn's cost is a ratio of **2.5** against the same check with no rule,
+its pairs ranging 2.03 to 3.15 over eight interleaved rounds,
+measured in one round of interleaved arms on the machine of 2026-12-01,
+and the console session's own power-menu queries pay it too,
+because the rule cannot tell the owner's request from a run's without the helper
+(see "The cost,
+one spawn on each listed request").
+The second account was not chosen,
+and the page keeps its measurements under "Run the agents under a second account" as the record of what
+was weighed and not taken.
+
+### Which requests the rule refuses
+
+The record's words:
+"The 118 ids (Recommended)",
+which are the system manager's six,
+`pkexec`,
+the login manager's power verbs with both sibling forms,
 the four `set-reboot-*`,
-the system manager's six and `pkexec`;
-226 of the rest ask your session for a password,
-140 are allowed with no prompt at all,
-the other 77 answer no,
-and 83 of the 226 are systemd's own services' actions.
-All four numbers are printed by `the-policy-directory-by-answer-2026-11-30.log.txt`.
+six more login-manager actions,
+and every action of systemd's other eleven services,
+taken by prefix.
+The record also says:
+"Nine of them are allowed with no prompt today and are called by nothing under `package/`."
 
-- **Option A,
-  the list the page carries:
-  118 action ids** (Recommended).
-  How it works:
-  an exact set of ids and service prefixes,
-  tested before the helper runs:
-  the system manager's six,
-  `pkexec`'s id,
-  the login manager's five power verbs with both sibling forms,
-  the four `set-reboot-*`,
-  six more login-manager actions,
-  and every action of systemd's other eleven services,
-  86 ids taken by prefix,
-  which with those six adds 92 to the 26.
-  What it changes for good:
-  a run cannot start,
-  stop or kill a system unit,
-  cannot power,
-  reboot,
-  suspend or hibernate the machine,
-  cannot ask the login manager to end or signal a session that is not its own,
-  cannot change the hostname,
-  the time,
-  the locale or the network through systemd's services,
-  and cannot use `pkexec`;
-  the helper runs only for those ids.
-  What it gives up:
-  it refuses 92 ids more than the 26 do,
-  and nine of those are allowed with no prompt today,
-  which are `home1.update-home-by-owner`,
-  `machine1.host-login`,
-  `machine1.register-machine` and six `sysupdate1` check and cancel actions;
-  nothing under `package/` calls any of them,
-  but a run that needed one would have to be given it by editing this file;
-  and a service added later is covered by its prefix whether or not you wanted it.
-  Concrete example:
-  a run's `/usr/bin/systemctl kill some.service` and a run's `/usr/sbin/reboot` are refused at once;
-  a run's `resolvectl flush-caches` is refused too,
-  where without the rule it stands a dialog;
-  a run's `systemd-inhibit --what=sleep` and its `udisksctl mount` still work.
-  Why it is recommended:
-  it closes every password request systemd's own services make of a run,
-  which is what the page exists for,
-  at a cost of nine ids nothing here calls.
-- **Option B,
-  the 26 ids,
-  which is the list the page carried before this revision**.
-  How it works:
-  the same test,
-  over the smaller set:
-  the system manager's six,
-  `pkexec`,
-  the power verbs with both sibling forms,
-  and the four `set-reboot-*`.
-  What it changes for good:
-  the same power and system-manager refusals,
-  and a shorter file to read.
-  What it gives up:
-  the 226 password requests outside it stand as they do today,
-  including a run's `resolvectl flush-caches`,
-  `networkctl reload` and `hostnamectl set-hostname`;
-  and the list has to be kept complete by hand,
-  which this page's own first list got wrong once,
-  leaving ten sibling forms out.
-  Concrete example:
-  a run's `/usr/bin/systemctl kill some.service` is refused,
-  and a run's `hostnamectl set-hostname` still stands a dialog.
-  Why it ranks below A:
-  it leaves the 226 dialogs A closes,
-  and no request a run makes on record is among the nine A refuses extra.
-- **Option C,
-  every request of a matched requester**.
-  How it works:
-  no list at all;
-  every action asked by a process in a matched control-group path is refused.
-  What it changes for good:
-  nothing to keep,
-  and a service added later needs no new id.
-  What it gives up:
-  the 140 requests that are allowed with no prompt today are refused too,
-  a run's sleep inhibitors and disk mounts among them;
-  the helper runs for every check that reaches the rule,
-  so every such check waits for a spawn;
-  and your desktop's own checks reach the rule whenever their control-group path matches,
-  which was not measured.
-  Concrete example:
-  a run's `systemd-inhibit --what=sleep` is refused as well as its `/usr/sbin/reboot`.
-  Why it ranks below B:
-  it closes the most,
-  and it refuses a run's ordinary work with no measurement of what that costs.
+What it costs,
+as the option's text said:
+92 ids more than the 26,
+nine of which are allowed with no prompt today,
+and would have to be given back by editing the file if a run needed one;
+a service's later actions are covered by its prefix whether or not the owner wanted them;
+and 143 password requests of other programs still stand a dialog,
+UDIsks2,
+fwupd,
+Flatpak,
+NetworkManager and the KDE helpers among them.
+This round measured the list against this machine's policy directory:
+118 of 469 ids refused,
+351 left,
+21 of the 118 allowed with no prompt today,
+143 of the 351 asking for a password
+(`the-policy-directory-by-answer-2026-11-30.log.txt` in the fourth read's folder,
+re-run for this revision as `the-coverage-of-the-rule-and-its-failure-arms.log.txt`).
 
-Ranking:
-A > B > C,
-because A closes the 92 systemd-service requests B leaves,
-and the nine allowed ids it also refuses are called by nothing in the repository;
-and B above C,
-because B leaves a run's ordinary work alone and puts the helper on 118 ids rather than on every check.
+### What the rule does when its helper cannot run
 
-### Question 3: if the rule is chosen, what should it do when its helper cannot run?
+The record's words:
+"Refuse only the twelve (Recommended)":
+it answers no for the eight power ids and the four `set-reboot-*`,
+and "not handled" for the other 106.
+The record also says what the option's text said it costs:
+"While the helper is broken the owner's own Restart,
+Power Off,
+Suspend and Hibernate buttons are refused too,
+and `sudo reboot` still works."
+And it says the thing this round had to do:
+"This behaviour was not written out or run when the owner chose it;
+only "answer as today" had been run."
 
-This question needs Question 1's Option A and Question 2's list.
-The helper can fail to start,
-with a wrong profile line,
-a missing file or a file the profile denies,
-or it can fail to read a process's control group.
-Either way the rule has to answer the request in front of it,
-and today's answers are of two kinds:
-twelve of the listed ids are allowed with no prompt at all,
-which are the eight power ids with `allow_active=yes` and the four `set-reboot-*`,
-and the rest stand a dialog or are refused for want of one.
+This round wrote it into the rule and ran it,
+in four ways the helper can be left without a verdict,
+each measured on the machine of 2026-12-01:
 
-- **Option A,
-  answer as today and write a line** (Recommended).
-  How it works:
-  the rule logs the reason and answers "not handled",
-  so polkit goes on as if the rule were absent.
-  What it changes for good:
-  nothing but a line each time a listed request is asked.
-  What it gives up:
-  while it is broken,
-  a run gets back **both** things the rule took away:
-  the dialogs it stood before,
-  and the twelve answers that let it end the machine with no prompt at all.
-  The line appears only when such a request is asked,
-  so it warns nobody before it,
-  and on this machine it has not been seen reaching polkitd's journal at all.
-  Concrete example:
-  with the helper gone,
-  a run's `/usr/bin/systemctl kill some.service` stands the dialog it stands today,
-  and a run's `/usr/sbin/reboot` is authorized and the machine goes down.
-  Both were measured on a machine of this revision.
-  Why it is recommended:
-  the owner's own desktop and `pkexec` keep working while the helper is broken,
-  and the break is shown by the check in "What the owner can run,
-  with no dialog possible" within one run of it.
-- **Option B,
-  refuse only the twelve that are allowed silently today**.
-  How it works:
-  when the helper cannot answer,
-  the rule answers "no" for the eight power ids and the four `set-reboot-*`,
-  and "not handled" for the other 106.
-  What it changes for good:
-  a broken rule cannot reboot,
-  power off,
-  suspend or hibernate the machine for a run,
-  which is the harm this page exists to prevent.
-  What it gives up:
-  while it is broken,
-  your own desktop's Restart,
-  Power Off,
-  Suspend and Hibernate buttons,
-  and your own `/usr/sbin/reboot`,
-  are refused with nothing to answer,
-  because the rule cannot tell your request from a run's in those twelve ids;
-  a run's `/usr/bin/systemctl kill` stands a dialog again;
-  your `systemctl start` of a system unit and your `pkexec` keep working.
-  Concrete example:
-  with the helper gone,
-  pressing Restart does nothing,
-  and a run's `/usr/sbin/reboot` is refused.
-  Why it ranks below A:
-  it takes four of your own desktop's buttons away for as long as the break lasts.
-- **Option C,
-  refuse all 118**.
-  How it works:
-  the rule answers "no" for every listed id whenever the helper cannot answer,
-  whoever asked.
-  What it changes for good:
-  a broken rule fails shut,
-  so neither a dialog nor a silent reboot comes back.
-  What it gives up:
-  while it is broken,
-  with the twelve above,
-  your own `systemctl start` of a system unit,
-  your `pkexec`,
-  and every systemd-service action A's list holds are refused as well.
-  Concrete example:
-  with the helper gone,
-  pressing Restart does nothing and your own `pkexec` is refused.
-  Why it ranks below B:
-  it refuses strictly more of your own requests for the same protection.
+- the helper removed:
+  the twelve refused for all four requesters,
+  the console session's own included,
+  and the other listed ids answered as before,
+  a `manage-units` challenge at exit 2 (`shapes-no-helper.log.txt`);
+- the helper denied by polkitd's profile:
+  the same twelve refused for all four,
+  the kernel log naming the denial at `execve` (`shapes-enforce-no-grant.log.txt`);
+- the helper outliving polkit's own bound:
+  the same twelve refused,
+  each request waiting out the ten-second bound,
+  and a plain `reboot` taking 60.36 seconds because six spawns each wait it
+  (`one-check.log.txt`);
+- the helper unable to read a control group:
+  the same twelve refused,
+  from the shipped helper with only its read denied (`shapes-helper-read-denied.log.txt`).
 
-Ranking:
-A > B > C,
-because A leaves your own desktop and `pkexec` working while the helper is broken,
-and the break is visible within one run of the owner's check;
-B and C both stop a silent reboot,
-and B refuses fewer of your own requests than C.
+The other 106 listed ids were answered as with no rule in every one of those arms:
+one of them,
+`org.freedesktop.systemd1.manage-units`,
+answered 2 in all four,
+which is what it answers with no rule at all.
 
-### Question 4: if the rule is chosen, should it cover a Claude Code session's commands too?
+### Whether the rule also matches a Claude Code session's shared command group
 
-This question needs Question 1's Option A.
-Widening polkitd's AppArmor profile is not asked here:
-rule `AAW` of `AGENTS.md` is your standing answer to a profile that would deny the work,
-so Question 1's Option A adopts it,
-names it,
-states the one thing it does not decide,
-and carries the record `AAW` asks for.
-Nothing in this question changes the profile.
+The record's words:
+"Also match the shared group (Recommended)":
+one more pattern in the helper,
+for `app.slice/claude-code-bash`.
 
-The rule as written matches a Pi run's own unit and anything under `agent.slice`.
-A Claude Code session's commands run in `app.slice/claude-code-bash`,
-which it does not match,
-and that group held 4 processes in the census of 2026-11-30T16:17:33-05:00.
-The repository's own rule sends each non-trivial command into a `systemd-run --user --scope` of its own,
-and a scope that names no slice lands in `app.slice/run-p...scope` rather than in that group,
-so a command run that way is outside the group as well.
-Both recorded dialogs came from Pi runs,
-and none is recorded from a Claude Code session.
+What it costs,
+as the option's text said:
+a command the owner types through a Claude Code session that needs a password is refused,
+because the helper cannot tell the owner's command from the agent's,
+while the same command in the owner's own terminal is not.
+This round measured the pattern on the machine of 2026-12-01:
+a process moved into a group of that shape,
+`app.slice/claude-code-bash`,
+was refused every listed id and the console session's own process was not
+(`shapes-rule-shipped.log.txt`),
+and the group a Claude Code session really uses is read from this machine's census of 2026-11-30,
+not from the guest.
 
-- **Option A,
-  send each per-command scope into the agent slice by rule** (Recommended).
-  How it works:
-  rule `RXS` of `AGENTS.md` gains `--slice=agent-work.slice`,
-  as the Pi briefs already say,
-  so every non-trivial command of every session lands under `agent.slice`,
-  which the helper already matches;
-  the helper and the rule do not change.
-  What it changes for good:
-  one line of `AGENTS.md`,
-  and from then on a run's per-command scopes and a Claude Code session's are in the same tree,
-  which is also where the project counts agent work.
-  What it gives up:
-  it holds only for commands that obey the rule,
-  so a command typed directly in `claude-code-bash` stays unmatched,
-  and it reaches Claude Code sessions only from the commit that makes the rule change,
-  which is not this page's to make.
-  Concrete example:
-  a Claude Code session's non-trivial `/usr/bin/systemctl kill some.service` runs in
-  `agent.slice/agent-work.slice/run-...scope` and is refused;
-  one typed straight into the session's own group stands a dialog.
-  Why it is recommended:
-  it reaches the commands the repository's own rule already sends to a scope of their own,
-  and it costs you no command you type yourself.
-- **Option B,
-  also match `app.slice/claude-code-bash`**.
-  How it works:
-  one more pattern in the helper's `case`.
-  What it changes for good:
-  a request from a command that stays in that shared group is refused.
-  What it gives up:
-  a command **you** type inside a Claude Code session that needs your password is refused,
-  because the helper cannot tell your command from the agent's;
-  and it does not reach a command the session runs in its own scope,
-  which has left the group.
-  Concrete example:
-  a `pkexec` you type through a Claude Code session is refused;
-  the same `pkexec` run inside `systemd-run --user --scope` is not.
-  Why it ranks below A:
-  it refuses your own attended commands and reaches fewer of the agent's than A does.
-- **Option C,
-  Pi runs and the agent slice only,
-  which is the rule as it stands**.
-  How it works:
-  the helper's two patterns stay.
-  What it changes for good:
-  nothing more.
-  What it gives up:
-  every Claude Code session stays outside the rule,
-  and so does every batch-launcher unit.
-  Concrete example:
-  a Claude Code session's `/usr/bin/systemctl kill some.service` stands a dialog;
-  a Pi run's is refused.
-  Why it ranks below B:
-  B at least reaches the shared group,
-  and no dialog from one is on record either way.
+The same record keeps the page's own pick for one line of `AGENTS.md`:
+rule `RXS` has `--slice=agent-work.slice`,
+which is where the briefs already send every per-command scope,
+so a scope a session starts lands under `agent.slice`,
+which the rule already matches.
+The owner did not veto it,
+and `AGENTS.md` names it at commit `399992f4aa`.
+It is the project's own accounting rule and it costs the owner no command he types himself.
 
-Ranking:
-A > B > C,
-because A reaches the commands a session sends into a scope of their own and refuses none of yours,
-B reaches only the shared group and refuses your own typed commands there,
-and C reaches neither.
+### What the page no longer asks, and why
+
+- The fifth question of an earlier revision asked whether to widen polkitd's confinement.
+  It is not a separate question:
+  the widening is the third file of the first answer,
+  and the option's text says what the two lines let the daemon run.
+- The half of the fourth question that changed a line of `AGENTS.md`,
+  was already the project's own accounting rule,
+  so the page adopted it with the veto open rather than asking it.
+- The four questions' own texts,
+  as the owner received them,
+  are in the fourth gate read's own file,
+  `gate-read-of-2026-11-30-a-second-pass-read.md`,
+  under "Pasteable question texts",
+  and this page does not copy them again:
+  a page that keeps both the questions and the answers invites a reader to answer what is settled.
 
 ## What lies in the evidence folder
 
 `a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager-evidence/` holds:
 
-- the three reviews,
+- the four reviews,
   each unchanged apart from the line breaks the linter asked for:
   `gate-read-of-2026-11-30-a-second-pass-read.md`,
-  `second-gate-read-of-2026-11-30-a-second-pass-read.md` and `third-gate-read-of-2026-11-30-a-second-pass-read.md`;
+  `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
+  `third-gate-read-of-2026-11-30-a-second-pass-read.md` and
+  `gate-read-of-2026-11-30-a-fourth-read-a-second-pass-read.md`;
+  the fourth is the one the section "The fourth gate read of 2026-11-30,
+  finding by finding" answers,
+  and it is the file the owner's questions were put in,
+  under its section "Pasteable question texts";
 - `the-rehearsal-in-a-rented-guest-2026-11-30.md`,
   what the second revision ran,
   with the versions,
@@ -3967,3 +4671,64 @@ and C reaches neither.
     the guest-side scripts it pushed,
     and the two loops that ran the routes,
     so a reader can run the same arms again.
+- `the-evidence-of-2026-11-30-the-owners-four-answers/`,
+  the round that wrote the three files and measured them:
+
+  - `the-rule-the-helper-and-the-lines/`:
+    `the-helper-as-installed.sh`,
+    `the-rule-as-installed.rules.txt` and `the-two-lines-as-installed.txt`,
+    a copy of each file as the machine of 2026-12-01 installed it,
+    under names the ignore rules keep;
+  - `coverage-of-the-rule-and-its-failure-arms.ts`,
+    and `the-coverage-of-the-rule-and-its-failure-arms.log.txt`,
+    which run the shipped rule's own text over this machine's 469 action ids in four arms,
+    the helper answering `run`,
+    `leave`,
+    nothing,
+    and `unreadable`,
+    and print which ids each refuses;
+  - `the-policy-directory-by-answer.ts` and `the-policy-directory-by-answer.log.txt`,
+    which count the ids by what the policy files answer and print the 21 allowed with no prompt among
+    the 118 and the 143 that still ask;
+  - `the-logs-of-the-rented-machine-2026-12-01/`,
+    the whole output of every arm,
+    with each 8-4-4-4-12 hexadecimal string masked to its first two
+    characters so two boots in one file can still be told apart and no whole identifier is published:
+    `setup.log.txt`,
+    `routes.log.txt`,
+    `shapes-baseline-no-rule.log.txt`,
+    `shapes-rule-shipped.log.txt`,
+    `shapes-no-helper.log.txt`,
+    `shapes-enforce-no-grant.log.txt`,
+    `shapes-enforce-grant.log.txt`,
+    `shapes-slow-helper.log.txt`,
+    `shapes-helper-read-denied.log.txt`,
+    `one-check.log.txt`,
+    `helper-profile.log.txt`,
+    `precheck.log.txt`,
+    `owner-check.log.txt`,
+    `cost.log.txt`,
+    `swap.log.txt`,
+    `reload.log.txt`,
+    `ask.log.txt` and `diagnose.log.txt`;
+  - `the-scripts-that-ran-the-arms/`,
+    the host driver,
+    the guest-side scripts it pushed,
+    the hand-written profile of the rehearsal,
+    the Ubuntu spelling of the two lines,
+    the read-denying profile,
+    and the two diagnostic rule files kept as `.txt`,
+    so a reader can run the same arms again.
+
+  Three logs were taken and are not kept:
+  `apparmor.log`,
+  `apparmor-gaps.log` and `spawn-count.log`,
+  carry the rehearsal machine's own journal lines with its host name in them,
+  which a branch may not hold while the machine stands,
+  and the arms they measured are quoted in the page from the runs that hold the same facts
+  (`shapes-enforce-no-grant.log.txt` for the denial,
+  `one-check.log.txt` for the bound).
+  The counting helper they used could not write its record either:
+  polkitd's unit sets `ProtectSystem=strict`,
+  so a helper has no writable folder to count itself in,
+  which is worth knowing before a later round tries to count spawns that way.

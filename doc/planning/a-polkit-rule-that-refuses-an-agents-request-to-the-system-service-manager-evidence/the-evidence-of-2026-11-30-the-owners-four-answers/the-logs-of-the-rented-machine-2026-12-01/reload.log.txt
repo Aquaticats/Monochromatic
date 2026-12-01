@@ -1,0 +1,8 @@
+===== RELOAD at=2026-12-01T00:49:09+00:00
+step=A-rule-installed-shipped-helper reboot exit=1 rule=1ba100e2 helper=eaf3b053
+step=B-slow-helper reboot exit=0 rule=1ba100e2 helper=ad6b6eb6
+step=C-after-touch reboot exit=0 rule=1ba100e2 helper=ad6b6eb6
+step=D-after-append reboot exit=0 rule=8a8cd696 helper=ad6b6eb6
+step=E-second-rule-file reboot exit=0 rule=8a8cd696 helper=ad6b6eb6
+step=F-after-restart reboot exit=0 rule=8a8cd696 helper=ad6b6eb6
+step=G-shipped-helper reboot exit=1 rule=8a8cd696 helper=eaf3b053

@@ -2,8 +2,13 @@
 
 Status:
  the guard's four names are built and measured.
- The polkit rule and the sandbox below are proposals and nothing of them is installed.
- Authored 2026-11-30T03:16:29-05:00.
+ The polkit rule is decided by the owner,
+ and its three files are in this repository,
+ under `package/pi-shared/subagent-driver/polkit/`,
+ waiting for the coordinating session to place them with `sudo`.
+ The sandbox below is still a proposal and nothing of it is installed.
+ Authored 2026-11-30T03:16:29-05:00,
+ amended 2026-11-30T20:14:17-05:00 for the owner's four answers.
  Unapproved and non-final;
  the owner declares completion.
 
@@ -210,8 +215,16 @@ a run's ordinary work is not slowed or refused.
 
 ### A polkit rule keyed on the run's own unit
 
-`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md` proposes one,
-with a helper that reads `/proc/<pid>/cgroup` because `subject.system_unit` reports `user@<uid>.service` for every user service alike.
+`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md` carries the one the owner chose
+at 2026-11-30T18:16:02-05:00
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A polkit rule beside the driver's guard,
+and four points of it"),
+and its three files are in this repository,
+under `package/pi-shared/subagent-driver/polkit/`,
+which the coordinating session places with `sudo`.
+It needs a helper that reads `/proc/<pid>/cgroup`,
+because `subject.system_unit` reports `user@<uid>.service` for every user service alike.
 It returns `NO` for a listed set of action ids asked by a process inside a run's control-group path,
 and `NOT_HANDLED` for everything else,
 so it covers every direct route to those actions in one place:
@@ -228,6 +241,13 @@ the login manager's five power verbs with both sibling forms and six more of its
 the four `set-reboot-*`,
 and the actions of systemd's other eleven services,
 which is what `the-policy-directory-by-answer-2026-11-30.log.txt` in that page's evidence folder prints.
+It matches a Pi run's own unit,
+anything under `agent.slice`,
+and a Claude Code session's shared command group `app.slice/claude-code-bash`.
+When its helper gives no verdict it refuses the twelve ids that end or stop the machine,
+for every requester,
+the console session's own included,
+and answers the other 106 listed ids as it did before it was installed.
 It leaves the other 351 ids of this machine alone,
 and it leaves the desktop's own interface alone,
 because the requester there is `plasma-shutdown`.

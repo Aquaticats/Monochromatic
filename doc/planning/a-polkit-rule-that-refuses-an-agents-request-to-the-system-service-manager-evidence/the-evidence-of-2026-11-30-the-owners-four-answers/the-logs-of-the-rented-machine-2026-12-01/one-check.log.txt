@@ -1,0 +1,84 @@
+===== ONE CHECK slow at=2026-12-01T00:20:28+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=55774 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow.service
+reboot exit=0 micros=20031
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=14973
+===== ONE CHECK slow-with-rule at=2026-12-01T00:21:31+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=56105 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-with-rule.service
+reboot exit=0 micros=11358
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=13152
+Dec 01 00:21:07 polkitd[53859]: Error loading script /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+===== ONE CHECK slow-rule-empty at=2026-12-01T00:25:12+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=57565 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-rule-empty.service
+reboot exit=0 micros=15562
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=20116
+===== ONE CHECK slow-rule-fixed at=2026-12-01T00:26:01+00:00
+helper: # when it does not, and "unreadable" when its control group could not be read, on
+helper by hand, pid 1: leave exit=0
+subject pid=57761 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-rule-fixed.service
+polkit\56result=no
+Not authorized.
+reboot exit=1 micros=28843
+polkit\56result=no
+Not authorized.
+manage-units exit=1 micros=15296
+===== ONE CHECK slow-final at=2026-12-01T00:26:31+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=57945 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-final.service
+reboot exit=0 micros=12542
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=15627
+===== ONE CHECK slow-A at=2026-12-01T00:27:27+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=58116 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-A.service
+reboot exit=0 micros=13650
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=16675
+===== ONE CHECK counting at=2026-12-01T00:38:25+00:00
+helper: # number of helper runs can be counted. The record goes to /run because polkitd's unit
+helper by hand, pid 1: leave exit=0
+subject pid=62381 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-counting.service
+polkit\56result=no
+Not authorized.
+reboot exit=1 micros=27070
+polkit\56result=no
+Not authorized.
+manage-units exit=1 micros=15534
+===== ONE CHECK slow-counting at=2026-12-01T00:42:35+00:00
+helper: # and records when it ends. It says whether polkit started it and whether polkit killed it.
+helper by hand, pid 1: leave exit=0
+subject pid=63918 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-counting.service
+reboot exit=0 micros=12729
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=15450
+===== ONE CHECK slow-after-restart at=2026-12-01T00:43:29+00:00
+helper: # after ten seconds is killed, which `polkit.spawn` turns into a thrown error.
+helper by hand, pid 1: leave exit=0
+subject pid=64087 cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/pi-zp-one-slow-after-restart.service
+reboot exit=0 micros=19818
+polkit\56result=auth_admin_keep
+polkit\56retains_authorization_after_challenge=1
+Authorization requires authentication and -u wasn't passed.
+manage-units exit=2 micros=13867

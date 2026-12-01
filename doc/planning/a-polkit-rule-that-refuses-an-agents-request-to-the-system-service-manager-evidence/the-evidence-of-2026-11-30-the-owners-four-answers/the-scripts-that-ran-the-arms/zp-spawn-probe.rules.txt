@@ -1,0 +1,15 @@
+// A diagnostic rule: it spawns the helper for one listed action, logs what happened and
+// how long it took, and answers nothing. Placed beside the page's rule for one probe.
+polkit.addRule(function (action, subject) {
+  if (action.id !== "org.freedesktop.login1.reboot") {
+    return polkit.Result.NOT_HANDLED;
+  }
+  var started = Date.now();
+  try {
+    var answer = polkit.spawn(["/usr/local/libexec/an-agent-run-asked-polkit", String(subject.pid)]);
+    polkit.log("zp-spawn-probe: answer=" + JSON.stringify(answer) + " micros=" + (Date.now() - started));
+  } catch (error) {
+    polkit.log("zp-spawn-probe: threw after micros=" + (Date.now() - started) + ": " + error);
+  }
+  return polkit.Result.NOT_HANDLED;
+});
