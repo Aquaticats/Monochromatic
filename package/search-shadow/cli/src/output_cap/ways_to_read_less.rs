@@ -137,12 +137,18 @@ only a depth that leaves that folder out of the walk keeps from being the first 
         "du",
         "`-d/--max-depth=N` prints fewer totals, and `-s/--summarize` prints one total per argument",
     ),
-    // `ncdu --help` in that image offers `-x`, `--exclude` and `-o FILE`, and nothing that limits what it prints:
-    // it is a full-screen browser, so the scan it was pointed at is the only thing that can be narrowed.
+    // `ncdu` 2.9.2's help in that image offers `-x`, `--exclude`, `-o FILE` and `-O FILE`, and nothing that limits
+    // what it prints; its manual (`https://dev.yorhel.nl/ncdu/man`, fetched 2026-12-01) says of `-o`: "Export the
+    // directory tree in JSON format to *file* instead of opening the browser interface. If *file* is '-', the data is
+    // written to standard output", and says the same of `-O` for the binary format. Measured 2026-12-01T08:33:30-05:00
+    // in that image, `ncdu -o -` over a fixture of 310,501 entries wrote 9,633,087 bytes directly and 8,388,608 through
+    // the shadow, whose run ended 124 on a document its reader cannot parse. An export to a file keeps the bytes of
+    // standard output at nothing, which is the only narrowing this row offers; a cut export is not an answer at all.
     (
         "ncdu",
-        "nothing, because `ncdu` is a full-screen browser, so only a narrower folder or `--exclude PATTERN` shows \
-less",
+        "`-o FILE` and `-O FILE` write the export to a file rather than to standard output, which is the only thing \
+that narrows what is printed; an export this cap cut is not a valid export, and the whole of it is the real tool's, by \
+the path this line names, with `-x` or `--exclude PATTERN` leaving entries out of the scan",
     ),
     // `tokei --help` in that image, "Ignore all files & directories matching the pattern", "Filters output by language
     // type" and "Do not print statistics about embedded languages". Measured 2026-12-01T09:41:24Z: `--exclude vendor`
