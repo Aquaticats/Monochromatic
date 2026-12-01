@@ -24,6 +24,7 @@
 //! ```
 
 use super::TheReasonTheChildIsAsked;
+use super::make_the_childs_answer;
 use super::the_line_naming_a_child;
 use super::the_reasons_the_weighing_gave;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
@@ -40,13 +41,27 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 ///  A control that wrote the number out itself would agree with whatever the line says,
 ///  so the number it expects is the one the command path reads.
 use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
+use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    THE_OUTSIDE_DIRECTORY,
+    TheChildsRequest,
+    TheHandedRequest,
+};
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedProcess;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 /// What:
 ///  The one place the removal's command path turns a stop into the lines a person reads,
 ///  and the status the command ends in,
@@ -506,5 +521,235 @@ fn a_weighing_that_gives_neither_reason_answers_none() {
         the_reasons_the_weighing_gave(weighed.as_slice()),
         None,
         "a holder outside the two reasons asks for no child"
+    );
+}
+
+/// The one line the report of a rest a control states holds,
+/// which no ending line of an act says.
+const A_DESTROYED_LINE: &str = "  destroyed snapshot tank/wt/fix-flaky-test@a-controls-own";
+/// The other line that report holds,
+/// which names the bookmark the destruction took with it.
+const A_BOOKMARKS_LINE: &str =
+    "  1 bookmark(s) went with the clone's head and cannot be restored: a-controls-own";
+
+/// A rest of a removal a control states,
+/// which finished and left the two lines of a report behind.
+struct ARestThatFinishedAndSaysWhatItDestroyed;
+
+impl TheRestOfTheRemoval for ARestThatFinishedAndSaysWhatItDestroyed {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Done;
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE),
+        ];
+    }
+}
+
+/// The rest the controls of this file hand the child,
+/// which finished and answered a report.
+static A_REST_THAT_SAYS_WHAT_IT_DESTROYED: ARestThatFinishedAndSaysWhatItDestroyed =
+    ARestThatFinishedAndSaysWhatItDestroyed;
+
+/// The sentence the rest that stopped stopped with.
+const A_STOP_SENTENCE: &str = "the settle refused the registration, so nothing else was destroyed";
+
+/// A rest of a removal a control states,
+/// which stopped at a step and would answer a report if it were asked for one.
+/// Why:
+///  A rest that did not finish has no report,
+///  so a stand-in that answers one anyway is what proves the child asks only after it finished.
+struct ARestThatStopped;
+
+impl TheRestOfTheRemoval for ARestThatStopped {
+    fn make_the_rest(&self) -> TheRestOfTheAct {
+        return TheRestOfTheAct::Stopped {
+            said: String::from(A_STOP_SENTENCE),
+        };
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        return vec![String::from(A_DESTROYED_LINE)];
+    }
+}
+
+/// The rest a control hands the child when its subject is a rest that stopped.
+static A_REST_THAT_STOPPED: ARestThatStopped = ARestThatStopped;
+
+/// The act one control makes the child's answer for,
+/// over the rest the control states.
+fn the_act_whose_rest_is(rest: &'static dyn TheRestOfTheRemoval) -> TheActTheArmMakes<'static> {
+    let mut act: TheActTheArmMakes<'static> = the_act();
+    act.rest = rest;
+    return act;
+}
+
+/// The GUID of the clone these controls' answers name.
+fn a_dataset() -> DatasetGuid {
+    return DatasetGuid::parse("7828944690444299989").expect("a canonical GUID");
+}
+
+/// The nonce these controls' answers name.
+fn a_nonce() -> RequestNonce {
+    return RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a canonical nonce");
+}
+
+/// The request the child is handed,
+/// in a control that never forks one.
+struct ARequestAControlBuildsTheChild {
+    /// The session and ancestors the act may end,
+    /// which this file's controls never read.
+    ancestry: RecordedAncestry,
+    /// The progress file the child publishes its stages in,
+    /// which these controls never write.
+    progress: ProgressFile,
+    /// The identity the command read of itself before the fork.
+    command: CallerIdentity,
+    /// The claim the command holds on the slot.
+    claim: TheClaimTheChildTakesOver,
+}
+
+impl ARequestAControlBuildsTheChild {
+    /// One request over the paths this module's act names,
+    /// with nothing recorded of a session or an ancestor.
+    fn over_the_paths_this_module_states() -> ARequestAControlBuildsTheChild {
+        return ARequestAControlBuildsTheChild {
+            ancestry: RecordedAncestry {
+                session: 1,
+                session_leader: RecordedProcess {
+                    number: 1,
+                    started: 1,
+                },
+                ancestors: Vec::new(),
+            },
+            progress: ProgressFile::at(
+                PathBuf::from("/repo/.git"),
+                0,
+                a_dataset(),
+                a_nonce(),
+                std::time::Duration::from_millis(1),
+            ),
+            command: CallerIdentity {
+                nonce: a_nonce(),
+                pid: 4242,
+                started: 900,
+                parent: 4241,
+                parent_started: 899,
+                boot: String::from("3f0a1b2c-4d5e-6f70-8192-a3b4c5d6e7f8"),
+            },
+            claim: TheClaimTheChildTakesOver {
+                file: PathBuf::from("/repo/.git/a-slot.claim.1"),
+                prefix: std::ffi::OsString::from("a-slot.claim"),
+            },
+        };
+    }
+
+    /// The value the child is handed.
+    fn handed(&self) -> TheHandedRequest<'_> {
+        return TheHandedRequest {
+            ancestry: &self.ancestry,
+            plan: ThePlanToReread {
+                common_dir: Path::new("/repo/.git"),
+                dataset: a_dataset(),
+            },
+            trace: TheForcedActsTrace {
+                receipt: Path::new("/repo/.git/7.forced-act-receipt"),
+                lines: Path::new("/repo/.git/7.forced-act-lines"),
+                nonce: "00112233445566778899aabbccddeeff",
+            },
+            progress: &self.progress,
+            command: &self.command,
+            outside: Path::new(THE_OUTSIDE_DIRECTORY),
+            claim: &self.claim,
+        };
+    }
+}
+
+/// What:
+///  The child files the report a rest that finished left,
+///  after the lines the act's own endings made.
+/// Why:
+///  The command's terminal is gone once the act went to a child,
+///  so the report a removal prints is thrown away for a removed slot unless the child files it
+///  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+///  No holder is signalled here:
+///  the act weighs nothing,
+///  which is the shape of a removal whose holders a read found gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.outcome).toBe('done'); expect(lines).toEqual([A_DESTROYED_LINE, A_BOOKMARKS_LINE]);
+/// ```
+#[test]
+fn the_child_files_the_report_a_finished_rest_left() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_SAYS_WHAT_IT_DESTROYED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Done,
+        "the receipt names the rest that finished"
+    );
+    assert_eq!(
+        lines,
+        vec![
+            String::from(A_DESTROYED_LINE),
+            String::from(A_BOOKMARKS_LINE)
+        ],
+        "the child's lines hold the report a person would otherwise have read at the terminal"
+    );
+}
+
+/// What:
+///  The child files the sentence of a rest that stopped and no report,
+///  because a rest that did not finish has none.
+/// Why:
+///  A step that refused leaves the clone in a state the rest did not reach the end of,
+///  and a report of what a removal destroyed would say it destroyed what it did not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [answer, lines] = makeTheChildsAnswer(act, guid, [], held);
+/// expect(answer.failedStep).toBe('holder-unendable'); expect(lines).toEqual([A_STOP_SENTENCE]);
+/// ```
+#[test]
+fn the_child_files_no_report_for_a_rest_that_stopped() {
+    let request: ARequestAControlBuildsTheChild =
+        ARequestAControlBuildsTheChild::over_the_paths_this_module_states();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let held: TheChildsRequest<'_, ()> = TheChildsRequest {
+        handed: &handed,
+        requester: request.command.clone(),
+        plan: (),
+    };
+    let act: TheActTheArmMakes<'_> = the_act_whose_rest_is(&A_REST_THAT_STOPPED);
+    let (answer, lines): (TheActsAnswer, Vec<String>) =
+        make_the_childs_answer(&act, a_dataset(), &[], &held);
+    assert_eq!(
+        answer.outcome,
+        ReceiptOutcome::Failed,
+        "the receipt names the rest that did not finish"
+    );
+    assert_eq!(
+        answer.failed_step,
+        Some(RefusalWord::HolderUnendable),
+        "the failed answer names the step the design files a rest's refusal under"
+    );
+    assert_eq!(
+        lines,
+        vec![String::from(A_STOP_SENTENCE)],
+        "the lines hold the sentence the rest stopped with and no report line"
     );
 }

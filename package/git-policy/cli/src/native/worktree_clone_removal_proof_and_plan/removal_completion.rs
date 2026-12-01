@@ -62,6 +62,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
 };
+use std::cell::OnceLock;
 
 /// What:
 ///  One whole removal,
@@ -187,10 +188,19 @@ fn the_ordered_removal(
             // ```
             let mut forced: ForcedActs = entered.forced.clone();
             if input.force.is_twice() {
+                // What: the rest of this removal, which a child of the act's own session makes.
+                // Why:  the child is a copy of this process, so the value the act is handed is the whole of
+                //  what the child's last steps are made from, and the report they leave is kept in it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const rest = new TheRestOfOneRemoval(input, folder, entered, new SettleOnce());
+                // ```
                 let rest: TheRestOfOneRemoval<'_> = TheRestOfOneRemoval {
                     input,
                     folder: folder.clone(),
                     entered: entered.clone(),
+                    report: OnceLock::new(),
                 };
                 the_act_the_removal_asks_for(input, &entered.plan, &mut forced, &rest, claim)?;
                 entered.forced = forced;
@@ -234,6 +244,22 @@ struct TheRestOfOneRemoval<'a> {
     folder: PlanFolder,
     /// The entry the order made before the act.
     entered: crate::worktree_clone_removal_proof_and_plan::removal_entry::EnteredRemoval,
+    /// What:
+    ///  The report a rest that finished left,
+    ///  kept here because the value the rest answers carries only whether it finished.
+    /// Why:
+    ///  A rest is made once in the process that finishes the removal,
+    ///  so a slot filled once is the whole of what the child reads back out of it,
+    ///  and the trait hands this value over as a shared reference,
+    ///  so a `OnceLock` keeps the report where a plain field could not be given one.
+    ///  A field on the value the rest answers was the other way,
+    ///  and it would edit every stand-in rest another round's control states.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const report = new SettleOnce<string[]>();
+    /// ```
+    report: OnceLock<Vec<String>>,
 }
 
 impl TheRestOfTheRemoval for TheRestOfOneRemoval<'_> {
@@ -245,10 +271,47 @@ impl TheRestOfTheRemoval for TheRestOfOneRemoval<'_> {
             self.entered.clone(),
             lost,
         ) {
-            Ok(_done) => TheRestOfTheAct::Done,
+            Ok(done) => {
+                // What: the lines this removal's report holds, kept for the child to file.
+                // Why:  a removal that detaches has no terminal left to print the report into,
+                //  and the report is the only trace of the destruction past the removal's own records
+                //  (finding M1 of the second-pass read of 0.6.1-alpha.59).
+                //  A rest is made once in the process that finishes the removal,
+                //  so the first report stands and a second answer, which would be a second removal, is dropped.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // report.set(done.lines());   // the second call would keep the first
+                // ```
+                let _kept: Result<(), Vec<String>> = self.report.set(done.lines());
+                // What: the answer that the removal's last steps finished, in the value a receipt carries.
+                // Why:  the receipt's grammar has one word for a rest that finished, and the report travels
+                //  beside it rather than inside it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return { kind: 'done' };
+                // ```
+                TheRestOfTheAct::Done
+            }
             Err(stop) => TheRestOfTheAct::Stopped {
                 said: stop.message(),
             },
+        };
+    }
+
+    fn the_report_of_the_rest(&self) -> Vec<String> {
+        // What: the lines the finished rest kept, or a list with nothing in it where it kept none.
+        // Why:  the child files them only after a rest that finished, so the empty answer is the one
+        //  a rest that stopped or a stand-in a control states gives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return report.get() ?? [];
+        // ```
+        return match self.report.get() {
+            Some(lines) => lines.clone(),
+            None => Vec::new(),
         };
     }
 }
