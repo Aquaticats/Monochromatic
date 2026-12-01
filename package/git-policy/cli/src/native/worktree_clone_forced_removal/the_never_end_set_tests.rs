@@ -421,11 +421,8 @@ fn a_line_that_names_a_unit_spares_its_group_and_every_group_below_it() {
     let line: String = format!("0::{A_PERSONS_OWN_SCOPE_PATH}");
     let printed: String =
         the_path_the_line_prints(line.as_str()).expect("the unified line prints a path");
-    let set: TheNeverEndSet = TheNeverEndSet::of(
-        record(A_CALLER, 900, 900),
-        None,
-        Some(printed.clone()),
-    );
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
     assert_eq!(
         set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
         Some(SparedBy::RequesterUnit),
@@ -470,11 +467,8 @@ fn a_line_that_names_no_unit_still_spares_the_group_it_prints() {
     );
     let printed: String =
         the_path_the_line_prints(line.as_str()).expect("the unified line prints a path");
-    let set: TheNeverEndSet = TheNeverEndSet::of(
-        record(A_CALLER, 900, 900),
-        None,
-        Some(printed.clone()),
-    );
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
     assert_eq!(
         set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
         Some(SparedBy::RequesterUnit),
@@ -519,17 +513,14 @@ fn a_line_that_is_the_root_of_its_namespace_spares_every_task_of_it() {
         }),
         "the root names no component at all, so the line names no unit"
     );
-    let printed: String = the_path_the_line_prints(THE_CONTAINERS_OWN_LINE)
-        .expect("the unified line prints a path");
+    let printed: String =
+        the_path_the_line_prints(THE_CONTAINERS_OWN_LINE).expect("the unified line prints a path");
     assert_eq!(
         printed, "/",
         "the root of the hierarchy is the path it prints"
     );
-    let set: TheNeverEndSet = TheNeverEndSet::of(
-        record(A_CALLER, 900, 900),
-        None,
-        Some(printed.clone()),
-    );
+    let set: TheNeverEndSet =
+        TheNeverEndSet::of(record(A_CALLER, 900, 900), None, Some(printed.clone()));
     assert_eq!(
         set.why_spared(&record(A_CHILD, 900, 950), printed.as_str()),
         Some(SparedBy::RequesterUnit),
