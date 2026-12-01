@@ -58,6 +58,7 @@ fn an_intent(
         index: common.join("index"),
         git_dir: common,
         transports: Vec::new(),
+        staging_index: None,
     };
 }
 

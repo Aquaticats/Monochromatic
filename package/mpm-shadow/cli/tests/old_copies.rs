@@ -29,6 +29,8 @@
 //! (`the_printed_steps_remove_the_old_copy_machine_wide`),
 //! and the checkout's sentence's own steps removing it
 //! (`the_printed_steps_remove_the_old_copy_in_a_checkout`).
+//! The two steps controls run every command their sentence prints,
+//! which the sentence names commands only since the round of 2026-12-01 that gave `update` a version.
 //! Why:
 //! One fixture means the tests cannot disagree about what the binary sees.
 //!
@@ -376,26 +378,6 @@ impl Fixture {
         .expect("write the machine's pinned lock");
     }
 
-    /// What:
-    /// Edits the machine's plan so its row asks for `version`,
-    /// and leaves the lock alone.
-    /// Why:
-    /// This is the edit a person makes from the sentence's words:
-    /// the plan is the file people write and the lock is written only by this tool,
-    /// so the lock stays behind until a command moves it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// fixture.writeTheMachinesPlanAskingFor('0.4.6');
-    /// ```
-    fn write_the_machines_plan_asking_for(
-        &self,
-        version: &str,
-    ) {
-        fs::write(self.machine_plan_file(), pinned_plan_text(version))
-            .expect("write the machine's plan");
-    }
-
     /// The checkout's plan and lock with its one row pinned to `version`.
     fn write_the_trees_pinned_plan_and_lock(
         &self,
@@ -408,16 +390,6 @@ impl Fixture {
             pinned_lock_text(version),
         )
         .expect("write the checkout's pinned lock");
-    }
-
-    /// The checkout's plan edited to ask for `version`,
-    /// with its lock left alone.
-    fn write_the_trees_plan_asking_for(
-        &self,
-        version: &str,
-    ) {
-        fs::write(self.tree_plan_file(), pinned_plan_text(version))
-            .expect("write the checkout's plan");
     }
 
     /// The machine-global config directory,
@@ -581,6 +553,19 @@ fn pinned_lock_text(version: &str) -> String {
 }
 
 /// What:
+/// What:
+/// The plan entry's id,
+/// which is the crate's name with the route's prefix,
+/// and which the sentences of both arms print name.
+/// Why:
+/// The two steps controls hold the command their sentence prints, and a sentence names the tool by this id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOL_ID = 'cargo:monochromatic-git-policy-cli';
+/// ```
+const TOOL_ID: &str = "cargo:monochromatic-git-policy-cli";
+
 /// The crate the fixture's rows name,
 /// which its cargo record and its stand-in `cargo` both spell.
 /// Why:

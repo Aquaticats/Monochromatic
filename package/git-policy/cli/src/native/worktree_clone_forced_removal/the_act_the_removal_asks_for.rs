@@ -2,7 +2,6 @@
 //!  The act's own caller:
 //!  the refusal a holder no arm of this removal ends asks for before any child is forked,
 //!  the never-end set a two-force removal spares,
-//!  the blind reads a scan could not make,
 //!  the requester it records,
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
@@ -28,6 +27,14 @@
 //!  and a holder the command runs beneath or one the never-end set spares as its own unit or group
 //!  is ended only by the detached child,
 //!  because a command cannot end either without ending itself.
+//!  A read the holder scan could not finish is no refusal of this act:
+//!  by the owner's answer of 2026-12-01,
+//!  no unfinished read of the scan stops a two-force removal,
+//!  which ends the holders it saw and goes on,
+//!  and the report prints how many reads were unfinished
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "One answer of 2026-12-01:
+//!  no unfinished read of the holder scan stops a two-force removal").
 //!  The decision and the reason the line gives are one read
 //!  (`the_reasons_the_weighing_gave`),
 //!  so a line can never name a reason the weighing did not find.
@@ -226,7 +233,6 @@ fn the_points_of(holder: &AHolderTheActWeighed) -> String {
 
 /// What:
 ///  Make the act once:
-///  refuse a blind read,
 ///  name the requester,
 ///  read the set it spares,
 ///  weigh every task of every holder namespace,
@@ -283,22 +289,6 @@ fn make_the_act_of_one_requester<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    // What: one namespace the scan meant to read and could not, in the scan's own words.
-    // Why:  a namespace whose mounts are unknown is a state force has nothing to pass: the act does not know what
-    //  stands, so it refuses before any signal rather than ending what it happened to see.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (request.blind.length > 0) throw { said: `... ${request.blind[0]} ...` };
-    // ```
-    if let Some(blind) = request.blind.first() {
-        return Err(AHolderItCannotEnd {
-            said: format!(
-                "two forces were given, and the scan that names the holders of {} could not read every namespace it meant to ({blind}), so the act does not know what stands: nothing was ended and nothing else was changed",
-                request.slot
-            ),
-        });
-    }
     // What: the request this act answers, which is the plan's own unmount nonce and not one the act makes.
     // Why:  the next command matches the act's answer against the plan's nonce,
     //  so a fresh one here answered no plan and the line a person is owed never printed

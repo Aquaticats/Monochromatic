@@ -166,8 +166,25 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
             held.len()
         ),
     };
+    // What: the slot as one shell word, quoted where the text becomes a command and nowhere earlier,
+    //       and the `--` that ends each command's options before it.
+    // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$`, a backtick or a line break,
+    //       so a command that printed it bare would reach Git and this wrapper as several operands or as shell
+    //       syntax, and one that begins with a dash would reach them as an option.
+    // Gotcha: this folder may not take `crate::shell_quote` itself,
+    //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
+    //       line may be added, so the sentence asks the delegation the crate already keeps beside the quoter,
+    //       `lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and
+    //       decides no spelling of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(slot));
+    // ```
+    let quoted_slot: String =
+        crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
     return format!(
-        "the forced removal of the slot `{slot}` did not finish: its child's answer, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}.{lines} The word `{step}` is the act's own name for the step that stopped it, and this build's child files `holder-unendable` for every step of a detached act that did not finish. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove {slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report, and a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force`; `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot where the plan records nothing destroyed, and neither command restores a process the act ended. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
+        "the forced removal of the slot `{slot}` did not finish: its child's answer, filed under the clone GUID `{receipt}`, says `{outcome}` {at}{errno}.{lines} The word `{step}` is the act's own name for the step that stopped it, and this build's child files `holder-unendable` for every step of a detached act that did not finish. The destruction plan that still stands is what this line is read from, and a removal of this slot resumes it. Ways forward: `git worktree remove -- {quoted_slot}` resumes that plan, proves every name it records again, and carries what the act already destroyed into its report, and a removal that carries fewer than two forces ends no holder, so a clone that is still held needs `--force --force` given before that `--` and the slot; `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot where the plan records nothing destroyed, and neither command restores a process the act ended. Every command that reads this slot says this line again until that plan is gone, and nothing was written, moved or rewritten to say it.",
         receipt = ask.receipt.dataset.file_name(),
         outcome = ask.receipt.outcome.word(),
     );
@@ -201,8 +218,17 @@ pub(crate) fn the_receipt_that_could_not_be_read(ask: &AReceiptNobodyCouldRead<'
     // const said = refusal.message().replaceAll('\n', ' ');
     // ```
     let said: String = ask.refusal.replace('\n', " ");
+    // What: the slot as one shell word, for the same reason the sentence before this one gives.
+    // Why:  a line that printed it bare would tell the person to run something this command never named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(Path.from(slot));
+    // ```
+    let quoted_slot: String =
+        crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
     return format!(
-        "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove {slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
+        "the slot `{slot}` has a file where a forced removal's receipt is filed, and it cannot be read as one: {said} This line stops nothing: the plan that stands is what a removal of this slot resumes (`git worktree remove -- {quoted_slot}`), and `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot. Nothing was written, moved or rewritten to say it."
     );
 }
 

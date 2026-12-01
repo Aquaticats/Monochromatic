@@ -2942,10 +2942,8 @@ through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.r
 the removal's order asks the forced arm twice.
 Before it asks the root handler for the unmount it makes the refusals a read can make
 (`before_the_clone_leaves_its_slot`,
-over the holders its own fresh scan named
-and the reads that scan could not complete):
+over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
-a namespace the scan could not read whole,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
@@ -2968,8 +2966,7 @@ After the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
 it asks `before_the_removal_acts` again,
 and it reads every holder the second fresh scan named,
-refuses the whole act when a scan's read fell short,
-when a record cannot be read,
+refuses the whole act when a record cannot be read,
 when a namespace's tasks cannot be listed,
 when no task of a namespace that is not locked is shown to hold it,
 when a read of what a task holds is refused,
@@ -3035,7 +3032,9 @@ the command itself,
 every process above the unit that command's own control-group line names,
 which is the account's own user manager,
 an enclosing unit,
-or a control group the unit's own sits inside,
+a control group the unit's own sits inside,
+or a group the command's own control-group namespace does not hold at all,
+which the kernel prints with a part that climbs out of that namespace's root,
 and the machine's first process,
 which is in the set by its number.
 A holder of that half refuses the removal where the command reads the set,
@@ -3067,7 +3066,10 @@ a command no manager started,
 such as one inside a container that reads `0::/`,
 keeps its removal and spares the control group its own line printed,
 which that container's own cgroup namespace makes the root of the container,
-so every holder there is handed to the child rather than ended by the command's own process.
+so every holder there that descends from that root is handed to the child rather than ended by the command's own process.
+A path that holds a `..` part climbs out of that root and names a group the namespace does not hold,
+so a holder there is refused by the half no force count ends,
+because by its text such a group cannot be told from the account's own user manager's.
 What this caller does not reach is the structural stage of one holder namespace,
 and its unmount stage;
 the `T_release` wait the destroy is re-asked under it does reach,
@@ -3095,7 +3097,9 @@ the status every removal that did not finish answers with.
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
-A person reads what the act came to in the receipt the child files and in the plan,
+A person reads what the act came to in the receipt the child files,
+in the lines it files beside that receipt,
+and in the plan,
 not on a terminal that may have gone;
 and a failure in that child reaches them at the next command,
 which reads the slot and prints one line of that receipt
@@ -3110,7 +3114,7 @@ as does `settle-worktree-clone-record`
 (`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
 which asks
 `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
-`the_failed_acts_line_of_the_live_slot`).
+`the_failed_acts_line_of_a_slot`).
 The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
@@ -3119,9 +3123,10 @@ and the two commands that answer it.
 and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` puts the clone back.
 It is printed again on every such command until the plan is settled,
 and nothing is stored to say it was printed.
-The receipt and the plan are the whole of what the reader opens,
-and neither is written,
-moved or rewritten.
+The receipt,
+the lines it files beside it and the plan are the whole of what the reader opens,
+and the reader writes none of the three,
+moves none of them and rewrites none of them.
 A receipt the reader cannot read is said to be so and stops no command,
 and a receipt of an act that finished,
 or one whose nonce is not the unmount request the plan records,
@@ -3839,6 +3844,14 @@ and the new subvolume's directory there is the only copy of what it holds:
 the rollback names those entries and
  deletes nothing until `--discard-left-out` is given with `--rollback`
  (or you delete the new subvolume yourself).
+The folder of this program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry
+and never counts as an entry either kind of deletion holds back for:
+those records are this program's bookkeeping of the commands it started in a tree,
+and a record the checkout no longer holds is one a later command of this program swept there,
+never a file you deleted or unpacked
+(issue 6827).
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -4876,7 +4889,7 @@ and every push of `main` failed from then on with
 with nothing recording which command had made it.
 A push address like that ends its retry plan at once and is reported once:
 the record names the address,
-says that no try of it can land,
+says that it is a name below the clone's own directory and that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and gives `git remote set-url --push <remote> <address>` and `git push <remote> <branch>` as the ways on.
 A clone that was given such a word on purpose,
@@ -4890,6 +4903,12 @@ so neither of those ends a plan
 (`src/native/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+A name below the worktree keeps that same retry where the filesystem cannot prove no drive will fill it:
+a symbolic link among the name's parts or a place whose nearest existing directory holds nothing is what an unmounted
+drive looks like,
+so the plan is kept (issue 6806).
+The word rule `APQ` of `AGENTS.md` plants is neither of those,
+so its plan still ends (issue 6320).
 
 In a linked worktree,
  the one whose Git directory is not the common one,
@@ -6132,6 +6151,13 @@ none is waited out or retried on the moved head yet:
   A runtime directory whose path leaves no room for the service's socket file is not such a cause:
   the service is listened at an abstract name derived from that directory instead,
   and the commit is made (`SPEC.md`,
+  "Where the service listens").
+  The home folder's length decides nothing here:
+  the service's socket path is built from the session's runtime directory,
+  `/run/user/<your number>`,
+  which the home folder is no part of,
+  so a home folder whose name is long changes nothing about where the service listens,
+  and every commit goes as it does for anyone else (`SPEC.md`,
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
@@ -8061,6 +8087,15 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+One worktree can hold two records,
+one named after the journal of its copy and one after the claim an add wrote,
+and one line names it however many records do:
+the line carries the words of the earliest written of the records that give the answer every record of that worktree
+gives,
+by the moment each record's own file holds,
+because a record's name begins with a random identifier and says nothing about which record a command wrote first.
+So a line says a second attempt comes only when one does,
+and names the removal that is the way left only when nothing tries that copy again.
 The record is named after the journal of the copy it describes,
 so the command that finishes that journal takes the record with it:
 a copy the ceiling stopped writes its record before it removes its journal and its stage,
@@ -8192,10 +8227,7 @@ A directory is left out only when copying it would read real blocks from another
 - everything else is another file system:
   a ZFS dataset,
   a tmpfs,
-  a disk or another btrfs file system mounted inside the
-  checkout,
-  and an entry of the checkout's own overlay that lies in a layer the checkout's own new files are not written to if
-  that layer is a different file system.
+  and a disk or another btrfs file system mounted inside the checkout.
 
 The walk reads the mount table once for the whole walk,
 and only when an entry answers a device number other than the walk

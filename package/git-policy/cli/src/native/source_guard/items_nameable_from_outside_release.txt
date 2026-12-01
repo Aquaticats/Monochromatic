@@ -40,6 +40,11 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-12-01, in the round that taught a landing to carry the stat data of the index a commit
+#       was staged through: two names joined the list and none left it, because a commit request and a journaled
+#       intent each name that index, and both types are read from outside this crate. The constant naming the file
+#       inside the request's scratch tree is read inside this crate alone and takes `pub(crate)`.
+#
 # What changed on 2026-11-29, in the never-end set's round: three names left this list and two joined it. The
 #       caller's session and its ancestors are no longer the processes a forced removal never ends
 #       (`CallerChain::spares` and `CallerChain::why_spared` went with them), and the set is now
@@ -256,7 +261,6 @@ foundation::the_holders_a_forced_removal_hands_over field AHolderItCannotEnd::sa
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::at
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::task
 foundation::the_holders_a_forced_removal_hands_over field TheEndingsItMade::lines
-foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::blind
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::dataset
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::holders
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::slot
@@ -7245,6 +7249,7 @@ service::service_journal_intent_text_and_parse field Intent::paths
 service::service_journal_intent_text_and_parse field Intent::reference
 service::service_journal_intent_text_and_parse field Intent::repository
 service::service_journal_intent_text_and_parse field Intent::seq
+service::service_journal_intent_text_and_parse field Intent::staging_index
 service::service_journal_intent_text_and_parse field Intent::transports
 service::service_journal_intent_text_and_parse fn intent_text
 service::service_journal_intent_text_and_parse fn parse_intent
@@ -7333,6 +7338,7 @@ service::service_protocol_messages_and_name_checks field CommitRequest::referenc
 service::service_protocol_messages_and_name_checks field CommitRequest::repository
 service::service_protocol_messages_and_name_checks field CommitRequest::scratch
 service::service_protocol_messages_and_name_checks field CommitRequest::shadow
+service::service_protocol_messages_and_name_checks field CommitRequest::staging
 service::service_protocol_messages_and_name_checks field CommitRequest::tree
 service::service_protocol_messages_and_name_checks field LandedCapture::captured
 service::service_protocol_messages_and_name_checks field LandedCapture::commit

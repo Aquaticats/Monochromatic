@@ -11,11 +11,12 @@
 //!  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 //!  the FUSE incident),
 //!  so a control holds the step itself and the sweep waits for it exactly as it waits for a disk.
-//!  The point is compiled into the release executable and only the explicit variable arms it,
-//!  as `service_warm_request_control_window.rs` and `service_fault.rs` do with their own,
-//!  and a making that carries no variable reads one environment variable and goes on at once.
-//!  A release build holds no read of the variable at all,
-//!  so only a build made for a control can park a making.
+//!  The call that makes the step wait stands in the release executable and the read of the variable does not:
+//!  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+//!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
+//!  as `service_warm_request_control_window.rs` and `service_fault.rs` read their own,
+//!  so a release build holds no read of the variable at all and a making takes that nothing and goes on at once.
+//!  Only a build made for a control can park a making.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

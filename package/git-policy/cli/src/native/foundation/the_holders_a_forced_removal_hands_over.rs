@@ -101,15 +101,6 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     pub dataset: &'a str,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
-    /// The reads a scan could not make that say it did not read every namespace
-    /// it meant to,
-    /// one sentence each,
-    /// which refuse the removal before the clone leaves its slot.
-    /// Why:
-    ///  A namespace whose mounts are unknown is a state force has nothing to pass,
-    ///  so the removal does not know what stands and ends nothing
-    ///  (`ForcedRefusal::Blind`).
-    pub blind: &'a [String],
 }
 
 /// What:
@@ -203,12 +194,67 @@ pub trait TheHoldersAForceEnds {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, blind });   // throws AHolderItCannotEnd
+    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders });   // throws AHolderItCannotEnd
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
         over: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<(), AHolderItCannotEnd>;
+
+    /// What:
+    ///  Where the act of a two-force removal stands before the plan,
+    ///  once every refusal its own reads can make has been made:
+    ///  in this command,
+    ///  or in a program of its own that the command hands the rest to.
+    /// Why:
+    ///  The owner's answer puts the read of this account's holders,
+    ///  the endings force may make,
+    ///  and the process that carries the rest past the command's own shell
+    ///  before the destruction plan
+    ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    ///  "When a two-force removal looks for the processes that stop the clone's own unmount:
+    ///  the owner's answer"),
+    ///  and a process that ends the command's own session leader or an ancestor
+    ///  cannot be one this command starts in place,
+    ///  so the answer travels as the sentence a person's terminal reads
+    ///  rather than as a value the command could act on itself.
+    ///  The sentence is a `String` and not a word of this seam
+    ///  because it names the program,
+    ///  the session it started,
+    ///  the status the command ends with
+    ///  and where that program files its answer,
+    ///  and the stop the removal makes of it is the removal's own
+    ///  (`RemovalStop::TheActWentToAChildOfItsOwnSession`,
+    ///  which ends the command with `REFUSED_EXIT_CODE` and not with the status of a removal that finished).
+    ///  The question is asked over the same value the refusals above are asked over,
+    ///  because both sit at one moment of the order:
+    ///  after the claim and before the plan,
+    ///  with nothing ended before the last refusal a read can make.
+    ///  A default answer is here rather than a method every arm must spell,
+    ///  because the live arm of this build,
+    ///  and every stand-in another round's controls state,
+    ///  keeps the act in the command until a round asks this question for real.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const line = arm.thePlaceOfTheActBeforeThePlan({ slot, dataset, holders, blind });
+    /// // undefined: the act goes on in this command
+    /// // a string: the terminal reads it, and the rest of the removal runs in the program it names
+    /// ```
+    fn the_place_of_the_act_before_the_plan(
+        &self,
+        _over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Option<String> {
+        // What: the answer that the act goes on in this command, with the question left unread.
+        // Why:  an arm that says nothing about the placement keeps the rest of the removal where it already runs,
+        //  so the question changes nothing for it and no caller has to ask whether its arm answered at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
 
     fn before_the_removal_acts(
         &self,
@@ -252,17 +298,6 @@ pub struct TheActToMake<'a> {
     pub plan_path: std::path::PathBuf,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
-    /// The reads a scan could not make that say it did not read every
-    /// namespace it meant to,
-    /// one sentence each,
-    /// which the act refuses rather than ending what it happened to see.
-    /// Why:
-    ///  A read the scan could not make is a namespace whose mounts are unknown,
-    ///  so the act does not know what stands and force has nothing to pass
-    ///  (`ForcedRefusal::Blind`),
-    ///  while a namespace link this account may not read at all is the
-    ///  destroy-anyway residual the project accepted and is not one of these.
-    pub(crate) blind: &'a [String],
     /// The removal's own reader of the plan the detached child rereads,
     /// which the order supplies because only its folder knows the plan's grammar.
     pub reread: &'a dyn Fn(&ThePlanToReread<'_>) -> Result<(), String>,

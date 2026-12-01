@@ -479,12 +479,9 @@ and again from a second process of the account,
 which is refused the same reads:
 the refusal is the process's own state and not the reader's relation to it).
 `proc_pid_mountinfo(5)` gives a mount's number as "a unique ID for the mount (may be reused after `umount(2)`)",
-so two processes whose tables share no number stand in mount namespaces of their own,
-where the folder at this worktree's path is not this worktree.
-That is a positive fact,
-and it is the one the rule now reads before the age of the process:
-a hidden process whose mount table shares no mount with the command's is outside,
-and the removal goes on past it.
+so two processes whose tables share no number stand in mount namespaces of their own.
+A mount namespace of its own is not by itself another folder at this worktree's path,
+which the amendment below records.
 A hidden process with no mount namespace of its own is still decided by the age rule above,
 because the desktop programs that hide their folders share this account's mounts
 (measured the same day:
@@ -496,6 +493,38 @@ which is the miss this record still leaves open.
 The notice about a process that is kept now names the program as well as the number,
 says which files the kernel refused,
 and gives the way on.
+
+Amendment,
+measured 2026-12-01
+(issue 6824,
+`worktree_process_mount_namespace.rs`):
+the sentence "two processes whose tables share no number stand in mount namespaces of their own,
+where the folder at this worktree's path is not this worktree" held for the reading it was written for
+and not for the rule it became.
+A namespace copied from this command's (`unshare --mount`)
+holds every one of the command's mounts under a number of its own,
+and the folder at the worktree's path in it is this worktree.
+So where no mount number is shared the rule now compares the mount that covers the worktree's path in each table:
+the device that mount is on,
+which is field 3 of a mount-table line and is written `major:minor`,
+and the root within that filesystem,
+which is field 4.
+Only a different device or a different root puts the process outside the worktree.
+Those two fields are what names a folder:
+one filesystem and one directory in it.
+Measured on a rented machine,
+for a worktree standing on a file-backed pool and one standing on a btrfs subvolume,
+each beside a real copy of the command's namespace:
+the two tables share no mount number,
+and the covering mounts name the same device and the same root
+(`0:43` and `/` on the pool,
+`0:49` and `/` on the subvolume);
+a namespace that mounts a tmpfs over the worktree's parent names another device there (`0:52`),
+which is the shape the rule answers "outside" on.
+What the two fields cannot tell apart is one filesystem's own root named at another point:
+those two tables name one device and one root for two folders,
+and the rule answers "not outside there",
+which keeps the worktree and loses nothing.
 
 Amendment,
 owner decision of 2026-11-15T19:16:23-05:00 ("Accept the gap"):

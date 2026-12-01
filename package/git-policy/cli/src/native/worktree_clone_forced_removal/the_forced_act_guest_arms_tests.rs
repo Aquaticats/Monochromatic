@@ -2287,6 +2287,7 @@ fn phase_taskless(fixture: &Fixture) -> String {
         protected: None,
         // The guest arm asks the preflight the way the act's own caller does and never the way the detached child does.
         detached: false,
+        // The guest arm states a scan that read every namespace, so the preflight's blind list is empty.
         blind: &[],
         unenterable: &[],
         locked: &[],
