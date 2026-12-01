@@ -62,7 +62,7 @@ export const DEFAULT_CHECKS_DEADLINE_SECONDS = 900;
  A standing machine is matched to its round by this word: a name outside it belongs to another round, and a round that
  made one would be billed for a machine it may not destroy.
  */
-export const RENTED_GATE_NAME_PREFIX = 'xb-';
+export const RENTED_GATE_NAME_PREFIX = 'vh-';
 
 /**
  The character a decimal digit starts at, which is where every number this reader accepts begins its scan.
