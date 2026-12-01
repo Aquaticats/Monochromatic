@@ -229,6 +229,156 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
     );
 }
 
+/// A mount point the table names above the lock's own folder does not hide a lock the record names,
+/// and the same mount point over a record that names no lock there still names nothing.
+#[test]
+fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_names() {
+    // What: `XDG_CONFIG_HOME` is a folder this run's mount table names (a file system mounted there now), the folder
+    //  below it that held the machine-wide lock is gone, and the record of read locks names that lock.
+    // Why: L-6 of the second-pass read of `0.2.7-alpha.30`: a file system mounted above the lock's own folder can hide
+    //  a folder a person removed, so the rule that answers "names nothing" there removes every install only the
+    //  machine-wide lock names.
+    let (_directory, root, env, _home) = an_account();
+    let scope = repo_scope(&root, &env).expect("a scope");
+    let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
+    // What: the folder the mount table is about to name, three levels above the lock file itself: the lock's own
+    //  folder, then the tool's own config area, then `XDG_CONFIG_HOME`.
+    let mounted: PathBuf = lock
+        .parent()
+        .and_then(Path::parent)
+        .and_then(Path::parent)
+        .expect("the config folder")
+        .to_path_buf();
+    let held: PathBuf = the_folders_made(&lock);
+    fs::write(&lock, a_lock_text()).expect("write the lock");
+    assert_eq!(record(&scope.state_dir, &lock), None, "the record of read locks is written");
+    let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
+    // What: the tool's own config area removed, which takes the lock's folder and the lock with it,
+    //  so the deepest folder above the lock that is there is the mount point itself.
+    fs::remove_dir_all(mounted.join("monochromatic-dev")).expect("the tool's own area is gone, the lock with it");
+    assert!(
+        fs::symlink_metadata(&held).is_err(),
+        "the folder that held the lock is not there: {}",
+        held.display()
+    );
+    let mut mounted_now: std::collections::BTreeSet<PathBuf> = Default::default();
+    mounted_now.insert(mounted.clone());
+    // What: the side of the record that names a lock, which is the side a fixture folder has to plant.
+    // Why: the folder that held the lock carries no proof that the lock existed, so the record's line is the only
+    //  witness the keep rests on.
+    let read_locks: TheLocksThisToolHasRead = read_apart(record_file.as_deref());
+    assert!(
+        read_locks != TheLocksThisToolHasRead::Names(Default::default()),
+        "the record names the lock the fixture wrote inside the mount point, so an empty one passes nothing: {read_locks:?}"
+    );
+    let kept: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(mounted_now.clone()),
+        &read_locks,
+        record_file.as_deref(),
+    );
+    let read_before: UnreadableLock = kept
+        .expect("a mount point above the lock's own folder does not hide a lock the record names");
+    assert!(
+        read_before.state.contains("this tool has read a lock below"),
+        "the line says the record is why: {}",
+        read_before.state
+    );
+    assert!(
+        read_before.state.contains(&mounted.display().to_string()),
+        "the line names the folder the mount table names: {}",
+        read_before.state
+    );
+    // What: the sentence after the lock's path, which is the rule's own answer and must end in a word.
+    // Why: the keep line a person reads is `the lock <path> <state>`, so a state that ends in a folder's path reads as
+    //  a lock whose path was cut short.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastWord = readBefore.state.split(' ').at(-1)!;
+    // ```
+    let last_word: &str = read_before.state.split(' ').next_back().expect("the state has words");
+    assert!(
+        !last_word.ends_with('/') && !Path::new(last_word).is_absolute(),
+        "the state ends in a word and not in a folder's path: {}",
+        read_before.state
+    );
+    // What: the keep line's own clause about what stands in the lock's place now.
+    // Why: the fixture's mount point is there, so the line must not tell a person to mount a file system this run
+    //  already reads, and the answer for the unmounted folder is asked beside it.
+    assert!(
+        read_before.state.contains("a file system is mounted at that folder now")
+            && !read_before.state.contains("a mount point whose file system is not mounted"),
+        "the line names a mount point that is there: {}",
+        read_before.state
+    );
+    assert!(
+        read_before.remedy.contains("`mpm-shadow install --global`"),
+        "the remedy names the command that writes the lock there again: {}",
+        read_before.remedy
+    );
+    assert!(
+        read_before
+            .remedy
+            .contains(&the_file_in(&scope.state_dir).display().to_string()),
+        "the remedy names the record's line as the other way out: {}",
+        read_before.remedy
+    );
+    // What: the same folder with no file system mounted there now, which is the unmounted mount point the rule was
+    //  written for first.
+    // Why: one sentence cannot say both states, and the answer for each has to stay what a person in it acts on.
+    let unmounted: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(Default::default()),
+        &read_locks,
+        record_file.as_deref(),
+    );
+    let unmounted_kept: UnreadableLock = unmounted.expect("a folder nothing is mounted at keeps too");
+    assert!(
+        unmounted_kept
+            .state
+            .contains("a mount point whose file system is not mounted")
+            && unmounted_kept.remedy.contains("mount the file system that holds it"),
+        "the unmounted folder keeps with the remedy that mounts it: {} / {}",
+        unmounted_kept.state,
+        unmounted_kept.remedy
+    );
+    // What: the same mount point and a record that names no lock below it, which is an account that never read one.
+    // Why: the record is the one fact that tells this state from a lock that was never there, so a record without a
+    //  line for it must still read as a lock that names nothing; otherwise every account whose config folder is on a
+    //  file system of its own would keep every install.
+    let no_lock_named: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(mounted_now.clone()),
+        &TheLocksThisToolHasRead::Names(Default::default()),
+        record_file.as_deref(),
+    );
+    assert!(
+        no_lock_named.is_none(),
+        "a record that names no lock below the mount point names nothing: {no_lock_named:?}"
+    );
+    // What: the same mount point and a record this run cannot read.
+    // Why: a record that cannot be read says nothing about whether a lock was read below the folder, so the keep is
+    //  the answer every other state gives too.
+    let unreadable_record: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
+        &lock,
+        &TheMountsThisProcessSees::Names(mounted_now),
+        &TheLocksThisToolHasRead::CouldNotBeRead(String::from(
+            "/x/state/monochromatic-dev/mpm-shadow/read-locks: Permission denied (os error 13)",
+        )),
+        record_file.as_deref(),
+    );
+    let unread_record_kept: UnreadableLock = unreadable_record
+        .expect("a record this run cannot read keeps what the lock may name");
+    assert!(
+        unread_record_kept
+            .state
+            .contains("record of the locks this tool has read cannot be read"),
+        "the line names the record and why: {}",
+        unread_record_kept.state
+    );
+}
+
 /// An empty folder where the tool's own config area sits is the state a person's folder and an unmounted disk share.
 #[test]
 fn an_empty_config_folder_keeps_what_the_lock_may_name() {
