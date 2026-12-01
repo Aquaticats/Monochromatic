@@ -11,8 +11,13 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { createWithFallback, } from '../../../dist/final/node/index.mjs';
+import {
+  BACKENDS,
+  createWithFallback,
+  hetznerClone,
+} from '../../../dist/final/node/index.mjs';
 
 /**
  One recorded fetch invocation.
@@ -132,6 +137,72 @@ await describe({
           serverType: 'cx22',
           sshKeyId: 1,
         },),).rejects.toThrow('no capacity',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'hetzner create and clone asking for no network device',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'a create is refused before a server request, naming the backend whose machine always has an interface',
+      fn: async () => {
+        using _t = withToken();
+        using mock = installQueue([],);
+        /**
+         The backend the registry assembles, which is where `hetznerCreate` reaches a
+         caller: this file's create goes through it rather than through an export the
+         package's entry does not need.
+         */
+        const backend = await BACKENDS.hetzner.load();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        let caught: unknown;
+        try {
+          await backend.create({
+            name: 'quiet',
+            network: 'none',
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        /**
+         What the refusal says: the backend, why its machine cannot lack an
+         interface, and the backend that can.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('machine on the hetzner backend is an instance the provider starts with a network interface',);
+        expect(message,).toContain('--backend libvirt',);
+        // Refused before the SSH key or a server request, so nothing was created or billed.
+        expect(mock.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a clone is refused before the source is snapshot',
+      fn: async () => {
+        using _t = withToken();
+        using mock = installQueue([],);
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        let caught: unknown;
+        try {
+          await hetznerClone({
+            destination: 'dev-02',
+            network: 'none',
+            source: 'dev-01',
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('machine on the hetzner backend is an instance the provider starts with a network interface',);
+        expect(mock.calls,).toHaveLength(0,);
       },
     },),
   ],

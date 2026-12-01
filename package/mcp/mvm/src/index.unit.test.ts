@@ -277,6 +277,54 @@ await describe({
       },
     },),
     it({
+      name: 'advertises the network mode on the two tools that can start a guest',
+      fn: async () => {
+        /** Replies to a lone listing request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 11,
+            method: 'tools/list',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          tools: readonly {
+            name: string;
+            description: string;
+            inputSchema: {
+              properties: Readonly<Record<string, {
+                description?: string;
+                enum?: readonly string[];
+              }>>;
+            };
+          }[];
+        };
+        /** The two tools that can ask for a guest with no network device. */
+        const startingTools = result.tools.filter(function startsAGuest(tool,): boolean {
+          return (tool.name === 'create_vm') || (tool.name === 'run_in_vm');
+        },);
+
+        expect(startingTools.map(function nameOf(tool,) {
+          return tool.name;
+        },),).toEqual(['create_vm', 'run_in_vm',],);
+        for (const tool of startingTools) {
+          /**
+           The advertised argument, which is what a client reads before it sends one.
+           */
+          const argument = tool.inputSchema.properties.network;
+
+          // The words are the CLI's own, so a person reading either finds one concept,
+          // and the enum is what lets a client refuse a word this build does not take
+          // before anything reaches the server.
+          expect(argument?.enum,).toEqual(['user', 'none',],);
+          expect(argument?.description,).toContain('user (the default)',);
+          expect(argument?.description,).toContain('none',);
+          expect(tool.description,).toContain('network',);
+        }
+      },
+    },),
+    it({
       name: 'requires the backend argument in every advertised schema',
       fn: async () => {
         /** Replies to a lone listing request. */

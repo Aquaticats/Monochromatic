@@ -44,9 +44,11 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Under kyber it is accepted and ignored.
   If the kernel refuses the call,
   the tool runs at normal priority.
-  This is one of the crate's two `unsafe` calls;
-  the other asks the system whether this user may execute a candidate program,
-  in `src/real_binary.rs`.
+  This is one of the crate's three `unsafe` calls;
+  the others ask the system whether this user may execute a candidate program,
+  in `src/real_binary.rs`,
+  and replace this process with the program,
+  in `src/exec_directly.rs`.
 - Runs the first program on `PATH` that this user may execute,
   as a shell's own search does,
   so a file whose execute bits belong to another user is passed over (see "Which program runs").
@@ -69,6 +71,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   drop the pipe to search the path,
   or keep both by naming the pipe as one of ripgrep's own inputs:
   `-f -` and `--file=-` read the patterns from it,
+  `-f-` and `-f=-` spell the same value inside one word,
   `--in -` and `--in0 -` read the list of search paths from it,
   and `-` beside a path searches the pipe and that path.
   Naming `-` as a path or as the value of those four flags,
@@ -80,17 +83,41 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   while `--in -` reads that list from the pipe.
   There is no escape hatch.
 - Refuses `rg` with `--hidden` / `--no-ignore*` / `-u` / `-.`,
-  no search path and no piped input,
+  no search path and no input it reads,
   when run from a git repository root.
   A search path is a word of ripgrep's command line that is neither a flag nor a flag's value,
   or a path list named with `--in` / `--in0`,
   so `rg --hidden --max-bytes 100000 needle` is refused exactly as `rg --hidden needle` is,
   and `rg --hidden --in PATHLIST PATTERN` is not.
+  A later flag that turns the widening off again is read as ripgrep reads it:
+  the last flag for a part of the walk decides.
+  So `rg --hidden --no-hidden needle` and `rg -u --ignore needle` run,
+  while `rg -uu --ignore needle` is still a walk over hidden files.
+  `--files` lists files and reads no standard input,
+  so a pipe or a redirected file beside it bounds nothing.
   The exit code is 2,
   and the message names the command and the directory,
   then gives two ways forward:
   name a narrower path,
   or set `SEARCH_SHADOW_ALLOW_WIDE=1` for one deliberate full walk.
+- Reads the ripgrep configuration file that `RIPGREP_CONFIG_PATH` names before it decides,
+  because ripgrep prepends that file's words to the command line:
+  one shell argument per line after trimming whitespace,
+  and a line starting with `#` is ignored.
+  So `--hidden` on a line of that file is refused exactly as `--hidden` typed beside the pattern,
+  and `--no-config` on the command line stops both reads.
+  The shadow reads the file only when it is a regular file whose bytes are valid UTF-8,
+  and it declines to decide when it cannot:
+  a missing file is one it cannot see into,
+  and so are a file it may not read
+  and a pipe or a device,
+  so the real ripgrep decides,
+  as it does for a flag word the shadow cannot place.
+  What that leaves open:
+  a configuration file that is not a regular file can add a widening flag the shadow never saw,
+  and a regular file that changes between the shadow's read and ripgrep's read can too.
+  A file ripgrep itself cannot read makes ripgrep warn and search without it,
+  so nothing it holds can widen that run.
 - Refuses neither of those when the argument list holds a flag it does not know:
   a long flag outside ripgrep's own manual,
   or a one-letter flag ripgrep does not have.
@@ -99,10 +126,23 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and a wrong guess refuses a search that runs.
   The flag vocabulary is in `src/rg_flags.rs`,
   and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
+  Those three tests need a real ripgrep on `PATH`,
+  and one that is not found fails the suite with the line saying which install it wants,
+  rather than passing without the check.
+  The manual they read is the installed ripgrep's own,
+  so a ripgrep whose flags differ is a mismatch to mend in the lists,
+  not a check that may be skipped.
 - Refuses a recursive `grep` / `egrep` / `fgrep`
   (`-r` / `-R` / `--recursive` / `--dereference-recursive` / `-d recurse`)
   that names no path or names a wide one.
   Also refuses `find` or `bfs` that start at a wide path without `-maxdepth` of 3 or less.
+  The leading options are read as the tools read them:
+  `-S STRATEGY`,
+  `-f PATH` and `-D FLAG` take the next word,
+  and `-f`'s word is a start point of its own,
+  `-jN` and `-ON` carry their value in the word,
+  and `-Sdfs` is accepted as `bfs` accepts it,
+  so no option's value is taken for a start point.
   A wide path is a git repository root,
   the home directory or the filesystem root.
   The message suggests a narrower directory,
@@ -114,8 +154,11 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   Scripts that relied on plain GNU or ripgrep behavior for a wide walk will stop.
   That is deliberate.
 - Adds one line after a lone `--version` and one section after a lone `--help` (see "Version and help").
-- Never starts a shadow as the real tool,
-  of any version (see "Never starts a shadow").
+- Never starts a shadow as the real tool
+  (see "Never starts a shadow").
+  That holds for every release from `0.2.3-alpha.1` on,
+  which carries the identity text;
+  a copy of an older release on `PATH` ends the search with status 2 instead.
 - Passes arguments through byte for byte,
   including ones that are not valid UTF-8.
 
@@ -159,15 +202,20 @@ and the start checks it again while open.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.
-When a candidate is chosen and the system will not start it,
-which happens when its interpreter or its loader is gone,
+When a candidate is chosen and the system will not start it because its interpreter or its loader is gone,
 the search ends with exit code 126 and one line on standard error.
 That case is not retried at the next program of that name:
-asking whether a program starts costs starting it,
-`bash` ends at such a candidate too,
+asking whether a program starts costs starting it.
+A script whose interpreter is gone and a program whose loader is gone
+are not the same to the two programs a person would compare with:
+`bash` stops at the first with status 126 and at the second with status 127,
 and `execvp`,
 which `env` uses,
-goes on only when the interpreter is missing and stops when the file cannot be loaded.
+runs the next program of that name in both cases.
+The shadow ends at the candidate with 126 either way.
+Measured 2026-11-30 with bash 5.3.20 and coreutils 9.12,
+against a four-line script whose first line names an interpreter no machine has
+and a copy of `/usr/bin/true` whose `PT_INTERP` names a path that does not exist.
 
 ## Never starts a shadow
 
@@ -190,8 +238,24 @@ so the rule has three parts that do not depend on either:
   `.monochromatic_shadow_identity`:
   `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
   The lookup of the real tool skips a candidate that carries it,
-  of any version and under any name,
+  whatever its version and whatever name it sits under,
   without starting it.
+  Every release from `0.2.3-alpha.1` on carries that section;
+  `0.2.2` and the releases before it carry no section at all,
+  so a copy of one on `PATH` is taken for the real tool and started.
+  That copy looks the same name up again and finds this shadow,
+  which stops at the arrival stop below with status 2,
+  so the search does not run.
+  A lone `--version` or `--help` reads worse,
+  because the older copy writes no marker,
+  so the count of starts never reaches the shadow it starts,
+  and each of the two starts the other as a child until the system refuses another process.
+  Measured 2026-11-30 with the released `0.2.2` program under the name `rg`,
+  ahead of this release's link and behind it:
+  a search ended with status 2 and the stop line either way,
+  and `rg --version` ended with status 126 and `Resource temporarily unavailable`
+  once the scope it ran in refused another process,
+  where the same `0.2.2` program alone printed the match.
   A candidate with a launcher record beside it (`<launcher>.launch`,
   written by `mpm-shadow`)
   is judged by the program the record names,
@@ -209,6 +273,8 @@ so the rule has three parts that do not depend on either:
   so a path made to name a shadow after the check cannot reach the start.
   A script,
   an unreadable program or a launcher is started by its path.
+  The start is `execve` itself and never `execvp`,
+  so no shell stands between the file and the kernel (see "When a start fails").
 - Arrival.
   Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
   process number,
@@ -224,7 +290,14 @@ so the rule has three parts that do not depend on either:
   prints one line naming both shadows and the tool,
   and exits with status 2.
   A chain that keeps changing names stops the same way once it has made eight shadow starts,
-  which is what ends a ring of programs that hand the search to one another.
+  which is what ends a ring of programs that hand the search to one another with an `exec`.
+  The marker names the process the start began or that process's direct child and nothing else,
+  so a hand-off that runs the next program as a child of its own is a third process:
+  the marker is not meant for it,
+  the count it continues is its own,
+  and the ring it makes is ended by nothing here.
+  Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
+  the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start.
   This stops what no check of a file sees (a script that runs a shadow,
   a launcher with no record).
   A script the real tool runs is further down and passes,
@@ -277,6 +350,66 @@ not the `grep` the script reaches.
 A marker that names no tool still stops the shadow,
 because its shape cannot be told apart from a loop.
 An older release writes such a marker.
+
+## When a start fails
+
+The real tool is started with `execve` itself,
+never through `execvp`.
+`execvp` answers a file the kernel refuses (`ENOEXEC`) by running `/bin/sh` on it,
+and a compiled program is started through a descriptor that is closed on exec,
+so that shell found `/proc/self/fd/3` closed and printed
+`/bin/sh: /proc/self/fd/3: No such file or directory` with status 127:
+a message naming no tool,
+in place of this crate's line.
+`execve` makes no such retry,
+so the kernel's own answer reaches the line below
+(issue 6773).
+
+Every start this crate cannot make ends with one line on standard error and status 126:
+
+```text
+search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <what to check>
+```
+
+The first name is the tool the person typed,
+which is the name the shadow was started under.
+The path is the program the PATH lookup chose,
+never the descriptor path the kernel is given.
+One sentence follows the system's own words,
+chosen by a cause this crate can tell apart:
+
+- The program is gone.
+  The `stat` of its path at that moment answers that no file exists there,
+  so something moved it between the lookup and the start,
+  and the line says so and asks for the command again.
+- The program is there and its interpreter or loader is missing.
+  The line names that file:
+  the program after `#!` on a script's first line,
+  or the dynamic linker a compiled program's own file points at.
+  A program the shadow may not read is the one case its bytes cannot name (issue 6781).
+- The caller may not execute the program.
+  The lookup passes such a candidate over and runs the tool behind it (see "Which program runs"),
+  so this line comes from a file whose rights changed between that answer and the start.
+  It names the execute bit to add,
+  the folders on the way to search,
+  and a `noexec` mount,
+  which refuses every program on it.
+- The kernel refuses the file.
+  The line says which shape its first bytes show:
+  the ELF magic (cut short,
+  damaged,
+  or built for another processor),
+  a `#!` line the kernel will not take,
+  or neither.
+- The chosen file turned out to be a shadow.
+  The line names the shadow and says to put the real tool first on PATH.
+
+A fault no sentence knows keeps the system's own words and claims no cause.
+A start that reaches a program the shell then refuses is not a refused start:
+a script whose mode has no read bit for you is started by the kernel through its own interpreter,
+that interpreter cannot read the file either,
+and its message stands,
+because this crate may not read the file to see that it is a script.
 
 ## Version and help
 
@@ -366,7 +499,8 @@ and `search-shadow --help` opens by saying it is a shadow and not a tool of its 
 search-shadow link .cache/search-shadow-bin
 ```
 
-`link` links a name only when a real tool of that name is found on PATH (not counting a shadow of any version),
+`link` links a name only when a real tool of that name is found on PATH,
+where a candidate that carries the identity text is not counted (see "Never starts a shadow"),
 repairs a link whose program an upgrade removed,
 removes a shadow link whose real tool has gone,
 and reports what it linked,
@@ -375,8 +509,13 @@ removed,
 skipped,
 and left alone.
 It deletes or replaces only its own links:
-one that resolves to a shadow of any version,
-including the older release an upgrade takes over.
+one that resolves to this program,
+one whose spelled target is a file named `search-shadow`,
+and one that leads to a shadow.
+The middle one is how a link a release before `0.2.3-alpha.1` wrote is taken over,
+because that release's link names `<version folder>/search-shadow`
+and its program carries no identity text to recognize.
+A link whose target is another program is left where it is.
 An entry of a shadowed name that is anything else
 (a regular file,
 a directory,
@@ -476,9 +615,13 @@ mise run //package/search-shadow/cli:test:container
 
 ## Owner answers of 2026-11-10
 
-- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited
-  too, the owner answered at 2026-11-10T08:23:02-05:00: "Cap its output (Recommended)". So the shadow caps
-  its own output, rather than treating known scratch roots as a repository root.
+- Asked whether an unbounded `rg` over a large tree that is not a repository (issue 3474) should be limited too,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Cap its output (Recommended)".
+  So the shadow caps its own output,
+  rather than treating known scratch roots as a repository root.
 - Asked whether `SEARCH_SHADOW_ALLOW_WIDE=1` should lift the refusal of `rg` with a piped standard input and
-  a named path, the owner answered at 2026-11-10T08:23:02-05:00: "Keep no override". So the refusal stands
-  whatever that variable says.
+  a named path,
+  the owner answered at 2026-11-10T08:23:02-05:00:
+  "Keep no override".
+  So the refusal stands whatever that variable says.

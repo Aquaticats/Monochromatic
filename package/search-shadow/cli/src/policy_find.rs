@@ -45,9 +45,83 @@ const MAX_BOUNDED_DEPTH: u64 = 3;
 /// the single-dash spellings GNU find accepts).
 const INFORMATION_FLAGS: &[&str] = &["--version", "--help", "-version", "-help"];
 
-/// The leading one-token options of `find` and `bfs` that come before the start points
-/// (`-H` / `-L` / `-P` / `-E` / `-X` and so on).
-const LEADING_FLAGS: &[&str] = &["-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"];
+/// The one-token leading switches of `find` and `bfs` that come before the start points and take no value
+/// (`-H` / `-L` / `-P` / `-E` / `-X` / `-d` / `-s` / `-x`).
+/// The value-taking leading flags are the two lists below, and `bfs -help` is what a test holds all three against.
+const LEADING_SWITCHES: &[&str] = &["-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"];
+
+/// What:
+/// `const LEADING_SEPARATE_VALUE_FLAGS: &[&str]` holds the leading flags whose value stands in the next argument:
+/// `bfs -S dfs` (the search strategy),
+/// `bfs -f PATH` (a start path that begins with a dash)
+/// and `-D FLAG` (a debugging flag, which both `bfs` and GNU `find` take this way).
+/// Why:
+/// `bfs -S dfs / -name x` starts its walk at `/`,
+/// and reading `dfs` as the start point bounded the walk where it was not (issue 6780).
+/// `-f`'s value is a start point of its own, so `find_start_points` keeps it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEADING_SEPARATE_VALUE_FLAGS: readonly string[] = ['-D', '-S', '-f'];
+/// ```
+const LEADING_SEPARATE_VALUE_FLAGS: &[&str] = &["-D", "-S", "-f"];
+
+/// What:
+/// `const LEADING_GLUED_VALUE_FLAGS: &[&str]` holds the leading flags whose value is glued to the flag itself:
+/// `-jN` (the thread count) and `-ON` (the optimization level).
+/// Why:
+/// Measured with bfs 4.1.7: `bfs -j 2 /` and `bfs -O 2 /` are errors ("-j needs a value"),
+/// while `bfs -j2 /` and `bfs -O2 /` run,
+/// and GNU find refuses `-O 2` the same way,
+/// so the word after one of these is never their value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEADING_GLUED_VALUE_FLAGS: readonly string[] = ['-j', '-O'];
+/// ```
+const LEADING_GLUED_VALUE_FLAGS: &[&str] = &["-j", "-O"];
+
+/// What:
+/// `const LEADING_EITHER_VALUE_FLAGS: &[&str]` holds the one leading flag whose value `bfs` takes either in the next
+/// word or glued to the flag:
+/// `bfs -S dfs` and `bfs -Sdfs` both chose the search strategy, measured with bfs 4.1.7.
+/// Why:
+/// The manual writes only the separate form (`-S bfs|dfs|ids|eds`),
+/// so the glued form rests on that run;
+/// treating it as a start point let `bfs -Sdfs / -name x` walk the whole filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEADING_EITHER_VALUE_FLAGS: readonly string[] = ['-S'];
+/// ```
+const LEADING_EITHER_VALUE_FLAGS: &[&str] = &["-S"];
+
+/// What:
+/// `fn is_a_glued_value_flag(token: &str) -> bool` answers whether this word is a leading flag with its value written
+/// into the same word:
+/// `-j2` and `-O3` (value glued to two characters),
+/// or `-Sdfs` (value right after the letter).
+/// Why:
+/// Those words are the whole flag, so the parser skips them and never takes the next word as their value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAGluedValueFlag = (token: string): boolean =>
+///   [...LEADING_GLUED_VALUE_FLAGS, ...LEADING_EITHER_VALUE_FLAGS].some((flag) => token.length > flag.length && token.startsWith(flag));
+/// ```
+fn is_a_glued_value_flag(token: &str) -> bool {
+    for flag in LEADING_GLUED_VALUE_FLAGS {
+        if token.len() > flag.len() && token.starts_with(flag) {
+            return true;
+        }
+    }
+    for flag in LEADING_EITHER_VALUE_FLAGS {
+        if token.len() > flag.len() && token.starts_with(flag) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// What:
 /// `const VALUE_FLAGS: &[&str]` is a private constant list of the `find` and `bfs` options that take the argument
@@ -177,26 +251,44 @@ fn value_positions(arguments: &[String]) -> Vec<bool> {
 /// ```
 pub fn find_start_points(arguments: &[String]) -> Vec<String> {
     let mut index: usize = 0;
+    let mut starts: Vec<String> = Vec::new();
 
-    // Skip the leading global options; `-D` and `-O` carry a value or a level.
+    // Read the leading flags first; each one skips itself and, where it takes a separate value, that value too.
+    // `bfs -f PATH` names PATH as a start point, so that value is kept and every other value is skipped.
     while index < arguments.len() {
         let token: &str = arguments[index].as_str();
-        if LEADING_FLAGS.contains(&token) {
+        if LEADING_SWITCHES.contains(&token) {
             index += 1;
             continue;
         }
-        if token == "-D" {
+        if LEADING_SEPARATE_VALUE_FLAGS.contains(&token) {
+            // The value is the next argument; `bfs -f` makes that argument a start point, `-D` and `-S` do not.
+            if token == "-f" && index + 1 < arguments.len() {
+                starts.push(arguments[index + 1].clone());
+            }
             index += 2;
             continue;
         }
-        if token.starts_with("-O") {
+        if LEADING_GLUED_VALUE_FLAGS.contains(&token) {
+            // A bare `-j` or `-O` is not one of these: those refuse a separate value ("-j needs a value").
+            index += 1;
+            continue;
+        }
+        // `-j2`, `-O3` and `-Sdfs` carry their value in the word itself, so the word is the whole flag.
+        if is_a_glued_value_flag(token) {
             index += 1;
             continue;
         }
         break;
     }
 
-    let mut starts: Vec<String> = Vec::new();
+    // What:     the second loop reads the start points themselves, up to the first expression's word.
+    // Why:      Everything from `-name` or `(` on is an expression, not a directory to walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (; index < args.length; index += 1) { const token = args[index]; if (token.startsWith('-') || token === '(' || token === '!' || token === ',') break; starts.push(token); }
+    // ```
     while index < arguments.len() {
         let token: &str = arguments[index].as_str();
         if token.starts_with('-') || token == "(" || token == "!" || token == "," {
@@ -299,3 +391,8 @@ pub fn find_refusal(
     }
     return None;
 }
+
+/// The unit test of the leading flag lists against the installed `bfs`'s own help text.
+#[cfg(test)]
+#[path = "policy_find_tests.rs"]
+mod tests;

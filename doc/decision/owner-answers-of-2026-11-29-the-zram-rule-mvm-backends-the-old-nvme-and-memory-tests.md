@@ -4304,6 +4304,64 @@ which resolves dependencies and conflicts and installs nothing,
 and writes a line the owner sees when it fails.
 It does not show that NetworkManager starts from the copies.
 
+### How a refused dry run reaches the owner: taken by the session, with the owner's veto open
+
+Written by the coordinating session at 2026-11-30T19:21:45-05:00.
+Unapproved and non-final.
+The fifth gate read of the page
+(`doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone.md`;
+a second pass by a reader of the page's writers' vendor,
+never an independent review)
+ended with the verdict "RUN IT WITH THESE CHANGES":
+nothing that blocks the switch,
+six things to fix before it,
+eight before the second moment,
+and nine minor.
+The one that decides the correction round:
+the switch's list keeps an existing `/etc/iwd/main.conf`,
+so after a first boot that fails on that file the corrected file is never installed,
+and the recovery the owner chose
+("first boot fails,
+guard fires,
+correct the file,
+run the list again")
+does not work as the list stands.
+
+The read left one question no recorded answer covers:
+how a refused dry run reaches the owner.
+The answer of 2026-11-30T17:39:50-05:00 is recorded here as a line "the owner sees",
+and the page writes it to a file only root can read,
+to the journal,
+and to a failed service,
+which nobody sees who does not look.
+The read's options were:
+both of pacman's own output and a desktop notification (its recommendation);
+pacman's output alone;
+a notification alone;
+as written.
+
+The session took the first,
+under the owner's standing word of this session
+("Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for this session."),
+because it is the one that makes the recorded word "sees" true,
+and it changes nothing on the workstation until the owner runs the switch.
+How it works:
+the hook's marker program,
+which runs at the end of every `pacman` transaction,
+also prints the refusal file's contents when it is not empty,
+so every later transaction ends with the line until the cause is mended;
+and the refresh sends one notification to each logged-in user through the notification service,
+the way `/usr/share/libalpm/scripts/cachyos-reboot-required` does after a kernel upgrade.
+What it gives up:
+the pacman line appears one transaction late,
+because the refresh runs after the transaction ends;
+the notification is gone once dismissed and reaches only a logged-in graphical session.
+The owner can strike it;
+the page then goes back to one of the other three.
+
+A round corrects the page against this read,
+and the switch is put to the owner as a boot they choose after that round's page has been read once more.
+
 ### A polkit rule beside the driver's guard, and four points of it
 
 Unapproved and non-final.
