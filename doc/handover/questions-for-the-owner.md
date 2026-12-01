@@ -513,6 +513,7 @@ What the walk buys,
 measured on a rented machine:
 for a 67,108,856-byte index of 932,067 entries the call held 184,037,376 bytes at the peak on `main`
 and holds 1,056,768 bytes now,
+with the other two green runs at 1,671,168 and 1,933,312,
 about 0.6 per cent of the same,
 while the time is not separated at all (551 ms then,
 402 to 694 ms now).
