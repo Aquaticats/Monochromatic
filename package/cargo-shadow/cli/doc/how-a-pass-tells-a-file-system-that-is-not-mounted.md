@@ -141,14 +141,30 @@ because what is missing below a mounted file system is missing.
 
 `src/lean_mounts/remembered_mount_points.rs` keeps the record:
 `lean-mount-points` in `$XDG_STATE_HOME/cargo-shadow`,
-one `mount <path>` a line,
+one `mount <seconds> <path>` a line,
+where the seconds are when a pass last saw a file system mounted there,
 written through the same created-and-renamed staging name the progress record uses
 (`lean_progress::save_staged`).
-A pass adds the mount points of the table it reads and drops none,
-and a pass that saw nothing new writes nothing.
+A pass adds the mount points of the table it reads,
+writes a line's second down again once that second is a day old
+(`MOUNT_RECORD_STAMP_REFRESH_SECONDS`),
+and drops a line only when its own mount point folder is not there at all any more
+and no pass has seen a file system mounted there for seven days
+(`MOUNT_RECORD_STALE_SECONDS`,
+the age at which this tool removes a tree,
+so a dropped line cannot have been keeping a tree the age rule would keep).
+A line of the older shape,
+a mount point with no second,
+is weighed by the record file's own modification time.
+What that costs:
+a file system taken away for more than a week whose mount point folder went with it loses its line,
+and a path a ledger names below it then reads as gone;
+a mount point whose folder is there keeps its line however long its file system is away,
+and mounting such a folder and running a pass adds its line again.
+A pass that saw nothing new writes nothing.
 A record this pass cannot read is not overwritten:
-it is named in one line and every absence it would have qualified stays
-open.
+it is named in one line,
+and every absence it would have qualified stays open.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 

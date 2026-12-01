@@ -1,0 +1,97 @@
+series	questions_a_run	record	arm	run	repetition	total_ns	nanoseconds_a_question
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	1	1	17213120	43032.8
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	1	2	17566658	43916.6
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	1	3	16845931	42114.8
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	1	1	608134205	1520335.5
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	1	2	664947570	1662368.9
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	1	3	648096569	1620241.4
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	2	1	18707405	46768.5
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	2	2	17361229	43403.1
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	2	3	17377599	43444.0
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	2	1	726683991	1816710.0
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	2	2	659062937	1647657.3
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	2	3	601355486	1503388.7
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	3	1	18025087	45062.7
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	3	2	20958089	52395.2
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha28	3	3	18066407	45166.0
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	3	1	614296839	1535742.1
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	3	2	568355733	1420889.3
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	40	alpha29	3	3	601622096	1504055.2
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	1	1	619526654	1548816.6
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	1	2	578254484	1445636.2
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	1	3	566860028	1417150.1
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	1	1	37451029314	93627573.3
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	1	2	33533681132	83834202.8
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	1	3	33267207195	83168018.0
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	2	1	550350538	1375876.3
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	2	2	545562991	1363907.5
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	2	3	559346582	1398366.5
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	2	1	37444340679	93610851.7
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	2	2	36800795493	92001988.7
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	2	3	35396513529	88491283.8
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	3	1	604934021	1512335.1
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	3	2	611746222	1529365.6
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha28	3	3	621178765	1552946.9
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	3	1	38196264091	95490660.2
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	3	2	33125603830	82814009.6
+400 questions a run, three repetitions a run: alpha.28 against alpha.29, before any change	400	4000	alpha29	3	3	33673808935	84184522.3
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	1	1	157654015	394135.0
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	1	2	16769602	41924.0
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	1	1	13795001	34487.5
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	1	2	7340079	18350.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	2	1	17085441	42713.6
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	2	2	16535834	41339.6
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	2	1	13360222	33400.6
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	2	2	7292529	18231.3
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	3	1	16691853	41729.6
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	3	2	18581267	46453.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	3	1	15108667	37771.7
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	3	2	7807678	19519.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	4	1	17146972	42867.4
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	4	2	16803692	42009.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	4	1	13558732	33896.8
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	4	2	7943177	19857.9
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	5	1	16451524	41128.8
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	alpha28	5	2	16754552	41886.4
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	5	1	14162050	35405.1
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	40	fixed	5	2	7477279	18693.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	1	1	561653733	1404134.3
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	1	2	630316120	1575790.3
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	1	1	14826668	37066.7
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	1	2	8196977	20492.4
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	2	1	615499342	1538748.4
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	2	2	607154295	1517885.7
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	2	1	13264893	33162.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	2	2	7715558	19288.9
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	3	1	565087115	1412717.8
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	3	2	568071417	1420178.5
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	3	1	16906832	42267.1
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	3	2	8147257	20368.1
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	4	1	605763660	1514409.1
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	4	2	594767201	1486918.0
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	4	1	14685689	36714.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	4	2	8324317	20810.8
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	5	1	615348992	1538372.5
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	alpha28	5	2	611025765	1527564.4
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	5	1	17916899	44792.2
+400 questions a run, two repetitions a run: alpha.28 against this branch	400	4000	fixed	5	2	8959555	22398.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	alpha28	1	1	207908342	51977.1
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	fixed	1	1	149307588	37326.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	alpha28	2	1	173303520	43325.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	fixed	2	1	137882290	34470.6
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	alpha28	3	1	169896380	42474.1
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	fixed	3	1	136310235	34077.6
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	alpha28	4	1	167381256	41845.3
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	fixed	4	1	141122261	35280.6
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	alpha28	5	1	175426405	43856.6
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	40	fixed	5	1	142047899	35512.0
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	alpha28	1	1	5936227787	1484056.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	fixed	1	1	147265794	36816.4
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	alpha28	2	1	5867736092	1466934.0
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	fixed	2	1	151163413	37790.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	alpha28	3	1	5819075940	1454769.0
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	fixed	3	1	149748137	37437.0
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	alpha28	4	1	5917475653	1479368.9
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	fixed	4	1	150177956	37544.5
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	alpha28	5	1	5771970506	1442992.6
+4,000 questions in one process, a pass of its own: alpha.28 against this branch	4000	4000	fixed	5	1	168175415	42043.9
