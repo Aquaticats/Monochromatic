@@ -612,7 +612,10 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 /// `const ANOTHER_ACCOUNT: u32` is the account number a test gives a folder to,
 /// so the folder belongs to an account that is not the one running the test.
 /// `u32` is the width an account number has in the system's own records;
-/// its siblings are `u16` (too narrow: account numbers reach past 65535) and `u64` (wider than the field).
+/// its siblings are `u16` and `u64`.
+/// `u16` is too narrow,
+/// because account numbers reach past 65535,
+/// and `u64` is wider than the field.
 /// Why:
 /// The check under test compares a folder's owner with this process's account,
 /// so a test of it needs a second number,

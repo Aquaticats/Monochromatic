@@ -80,8 +80,9 @@ const START_FOLDER_PREFIX: &str = "start-";
 const START_FOLDER_ATTEMPTS: u32 = 100;
 
 /// The age at which a start's folder is taken for one whose process was replaced before it could /// remove it.
-/// What the threshold has to outlast is the few lines between the link being made and the kernel opening
-/// it, which is the only stretch in which the link is needed:
+/// What the threshold has to outlast is the few lines between the link being made
+/// and the kernel opening it,
+/// which is the only stretch in which the link is needed:
 /// measured at 191 to 299 microseconds for a start that replaces its process
 /// and 324 to 491 microseconds for one that starts a child,
 /// ten rounds for each under a tracer that inflates every reading
@@ -429,15 +430,17 @@ fn prepare_root(
 }
 
 /// What:
-/// `fn usable_root(folder: &Path, account: u32) -> Option<PathBuf>` makes the folder when it is not there and hands
-/// it back when it is a folder, owned by the account numbered `account`, that nothing else may write in.
+/// `fn usable_root(folder: &Path, account: u32) -> Option<PathBuf>` makes the folder when it is not there,
+/// and hands it back when it is a folder the account numbered `account` owns
+/// and that nothing else may write in.
 /// Why:
 /// The name of each start's folder may not be reachable by another account,
 /// so the folder it is made in is checked rather than trusted,
 /// and a folder that fails the check is passed over.
 /// Gotcha:
-/// Creating a folder that already exists answers "it exists" whatever its owner and mode are, so this check is the
-/// only thing that tells an existing folder of this account's own from one of another's.
+/// Creating a folder that already exists answers "it exists" whatever its owner and mode are,
+/// so this check is the only thing that tells an existing folder of this account's own
+/// from one of another's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -511,9 +514,9 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// so the next start does it:
 /// without the sweep the folders of every search would stay for as long as the login session.
 /// Gotcha:
-/// A folder this account does not own is left whole, and a name here may not become a folder of another account's
-/// between the check and the clearing: the folder is opened as a folder, and the clearing works from that open
-/// folder, so no link standing in its place is followed.
+/// A folder this account does not own is left whole.
+/// The folder is identified by the record of the one that was opened,
+/// so a name that is another account's folder is refused before anything inside it is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -572,13 +575,15 @@ fn sweep_abandoned(
 }
 
 /// What:
-/// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder and hands it back only
-/// when it is a folder the account numbered `account` owns.
+/// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder,
+/// and hands it back only when it is a folder the account numbered `account` owns.
 /// Why:
 /// The sweep unlinks what is inside a folder and then removes the folder,
-/// so the folder is identified once, by the record of the very folder that was opened,
+/// so the folder is identified once,
+/// by the record of the very folder that was opened,
 /// and a folder of another account is left whole:
-/// an account that may write in another account's folder (one running with root's rights) could otherwise clear it.
+/// an account that may write in another account's folder could otherwise clear it,
+/// which is what an account running with root's rights may do.
 /// Gotcha:
 /// The record is read from the open folder and never from the name again,
 /// so the answer is about the folder the caller then clears.
@@ -627,10 +632,11 @@ fn open_start_folder(
 /// but the sweep must not stop at a name it does not know,
 /// because a folder it cannot empty cannot be removed.
 /// Gotcha:
-/// This looks the name up again, which a process of this same account could point elsewhere between the owner check
-/// and this call;
-/// that is the same-account window this module already states as what the route gives up, and an account that does
-/// not own the folder cannot write in it, so no other account can move the name here.
+/// This looks the name up again,
+/// which a process of this same account could point elsewhere between the owner check and this call;
+/// that is the same-account window this module already states as what the route gives up,
+/// and an account that does not own the folder cannot write in it,
+/// so no other account can move the name here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
