@@ -4,7 +4,7 @@
   "measuredRevision": null,
   "measuredVersionLine": "ripgrep 16.0.0",
   "measuredProgram": "/usr/bin/rg",
-  "measuredAt": "2026-12-01T00:58:08Z",
+  "measuredAt": "2026-12-01T01:25:44Z",
   "generator": "package/search-shadow/cli/tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts",
   "measuredCommand": "node package/search-shadow/cli/tests/widening_flag_pairs/measure_the_widening_flag_pairs.ts <path to the real rg>",
   "fixture": {

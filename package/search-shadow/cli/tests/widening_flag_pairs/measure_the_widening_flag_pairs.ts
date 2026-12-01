@@ -194,6 +194,21 @@ function runRipgrep(
 }
 
 /**
+ The long flags of `rg --help` that mention ignoring something without turning a source of the walk on or off,
+ so that a name check on `ignore` does not read them as flags this table forgot.
+ `--ignore-case` is `-i`'s long spelling, `--ignore-file` names the rule file of a source, and the other two only
+ change what ripgrep prints.
+ */
+const FLAGS_THAT_MENTION_IGNORING_AND_ARE_NOT_ABOUT_THE_WALK = [
+  '--ignore-case',
+  '--ignore-file',
+  '--ignore-file-case-insensitive',
+  '--ignore-messages',
+  '--no-ignore-file-case-insensitive',
+  '--no-ignore-messages',
+] as const;
+
+/**
  Reads the version and the revision of the measured tool.
 
  @param ripgrep - absolute path of the real ripgrep
@@ -352,6 +367,28 @@ function checkHelp(ripgrep: string,): void {
     if (!help.includes(sentence,)) {
       throw new Error(`rg --help of ${ripgrep} does not hold \`${sentence}\` beside ${flag}`);
     }
+  }
+  // What:     Every long flag of `rg --help` whose name mentions ignoring, minus the ones that are not about the walk,
+  // must be one of this table's flags.
+  // Why:      A tool that adds or renames an ignore source would otherwise leave the table quietly incomplete,
+  // because the version gate only notices a new number.
+  //
+  // In TS you'd write (pseudocode):
+  // ```ts
+  // const named = [...help.matchAll(/^ +(--(?:no-)?ignore[a-z-]*)/gm)].map((match) => match[1]);
+  // const missing = setMinus(new Set(named), new Set([...WIDENING_FLAGS, ...FLAGS_THAT_MENTION_IGNORING_AND_ARE_NOT_ABOUT_THE_WALK]));
+  // if (missing.size > 0) throw new Error(`rg --help of ${ripgrep} names ${[...missing].join(', ')} ...`);
+  // ```
+  const namedInHelp = new Set<string>();
+  for (const match of help.matchAll(/^ {4}(--(?:no-)?ignore[a-z-]*)/gm,)) {
+    namedInHelp.add(match[1] ?? '',);
+  }
+  const known = new Set<string>([...WIDENING_FLAGS, ...FLAGS_THAT_MENTION_IGNORING_AND_ARE_NOT_ABOUT_THE_WALK,],);
+  const forgotten = [...namedInHelp].filter((flag,) => !known.has(flag,),);
+  if (forgotten.length > 0) {
+    throw new Error(
+      `rg --help of ${ripgrep} names ${forgotten.join(', ')}, which this table neither measures nor lists as not about the walk: add it to WIDENING_FLAGS and measure the table again`,
+    );
   }
 }
 
