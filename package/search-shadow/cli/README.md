@@ -468,6 +468,7 @@ so the rule has three parts that do not depend on either:
   A script the real tool runs is further down and passes,
   so `grep` called from inside `rg`'s own children still works,
   and a script that reaches another tool of the family passes too.
+
 - Cost.
   Measured 2026-11-07 with `hyperfine` (500 runs per arm,
   `rg x` through a link to `true`,
@@ -476,6 +477,39 @@ so the rule has three parts that do not depend on either:
   and 2.1 ms against 2.4 ms in the repeat,
   so the added work is about 0.2 ms.
   The program file of every shadow is read in a few small reads whatever its size.
+
+The line shows three texts that this program did not write itself,
+and each of them is escaped so that no character of it can reorder the line,
+hide itself in it or end it:
+
+- The stopped program's own path,
+  and every program of that name the `PATH` it was given holds,
+  are quoted,
+  with the quote and the escape's own backslash escaped,
+  a newline,
+  a carriage return and a tab named,
+  every other character the standard library calls unprintable written as `\u{..}`,
+  and a byte that is no text as `\xNN`.
+  Two paths that differ by one such byte therefore read apart,
+  which is what lets a person find the file the line names.
+- The tool's name is shown between two backticks,
+  escaped by that same rule,
+  with a backtick of the name's own escaped as well,
+  because the backticks around it are what delimits it.
+- The identity text the arriving marker carries is shown unquoted,
+  escaped by that same rule,
+  so the marker is not a way to end the one line or to reorder what follows it.
+
+The rule is `path_text` in `src/shadow_identity/arrival_stops.rs`,
+which is `format!("{path:?}")`,
+and a name or a marker's text is that rule without the quote characters a path is shown between.
+Measured 2026-12-01 against the built shadow,
+with a `PATH` whose folder was named with a right-to-left override,
+a zero-width space or a newline:
+the sentence that names the stopped program and the list of programs of that name each printed one line,
+with the character escaped rather than reaching the terminal.
+A marker whose starter text held each of the three printed one line as well,
+where before this the newline made it print two and the override reordered the rest of it.
 
 The same text,
 the same check and the same marker are in the other three shadows
@@ -549,7 +583,11 @@ So a run whose standard output is not a terminal passes that output through the 
 
   The same run of `grep` names `grep`'s own options (measured the same minute),
   and each of the seventeen shadowed names has a sentence of its own,
-  whose backing is the help text quoted in `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md`.
+  whose backing is the help text quoted in that doc,
+  `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`,
+  beside what a capped run of `du`,
+  `tree`,
+  `tokei` and `cloc` printed with each option those four rows name.
   Reading less never means a file:
   a file is the shape of the incident the cap answers,
   whose search wrote 13,328,044,032 bytes into a 16 GiB tmpfs.
