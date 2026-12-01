@@ -541,6 +541,12 @@ and each answered the same way:
   `1 test run: 1 passed, 1454 skipped`,
   2,607 MiB.
 
+The two commits after that merge changed no Rust:
+the first edited this report,
+and the second one bullet of `e2e/README.md`.
+So the tree the four calls read is this branch's tree at its Rust,
+and the branch's last commit is Markdown only.
+
 On this workstation the round ran `mise run //package/git-policy/cli:format:rust -- --check`,
 which printed nothing (exit 0),
 and the repository's linter over every file it changed.
