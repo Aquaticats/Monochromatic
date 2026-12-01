@@ -2446,15 +2446,44 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level
 export MVM_BACKEND=ovh
-mise run //package/git-policy/cli:native:rented:gate -- --flavor c3-16-flex xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- --flavor c3-16-flex zh-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- checks zh-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- destroy zh-r1
 ```
 
-The machine's name begins with the round's prefix,
-and a name outside it is refused before anything reaches a provider.
+Every step gives the round's own prefix with `--prefix <word>`,
+and the machine's name begins with it.
+The prefix is a word of the call and never a constant of a source file,
+so no round edits this package to name its machines,
+and two rounds never disagree about which prefix `main` holds.
+A call that gives no prefix is refused before any machine is made,
+with a sentence that says what to give,
+and a name outside the prefix the call gave is refused the same way.
+The word is `mvm`'s own for a listing,
+so a round reads one word for one thing on both command lines:
+`mise exec -- mvm --backend ovh list --prefix zh-`.
+
+`checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
+the checks' script lays the pushed tree down itself,
+with the three lines the gate's script uses,
+so it needs no `gate` call before it.
+It replaces the tree whole,
+as the gate's script does,
+and the crate's compile output lives beside the tree,
+so a `checks` call costs the machine an unpack and a `pnpm install --frozen-lockfile`
+and never a rebuild.
+The other way the defect could have been answered is a refusal that names the call which prepares the machine,
+which costs a round a whole gate,
+whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
+for a round that wants to mend one TypeScript check.
+
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+
+`doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
+a `checks` call as the first call on a fresh machine,
+its timeline's four marks,
+and the prefix a `gate` call gave its machine.
 
 The gate's two containers are started by `bin/native-rented-gate-program.ts`.
 Their bounds are the gate's own measured ones

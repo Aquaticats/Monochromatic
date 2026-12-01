@@ -102,3 +102,17 @@ Either the checks script unpacks the archive itself,
 or the task says the machine it needs is one a gate call prepared.
 This round laid the tree down with the three commands that the gate's own script runs,
 and made no change to the tool.
+
+Written on 2026-12-01,
+after this record:
+issue 6852 mends both of that round's findings.
+The checks' script now lays the pushed tree down itself,
+with the three lines the gate's script uses,
+so a `checks` call is a round's first call on a fresh machine too;
+and the machine-name prefix is the call's own `--prefix` word,
+never a constant of a source file,
+so no round's prefix stands in the package.
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+section "The whole gate runs on a rented machine,
+one command per run",
+says how a round gives it.

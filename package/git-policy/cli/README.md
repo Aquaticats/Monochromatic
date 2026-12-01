@@ -9040,10 +9040,11 @@ the same detached script streams its own output,
 and the same account runs the work.
 
 ```sh
-# Run from the repository top level. The machine's name begins with the round's own prefix.
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --flavor c3-16-flex xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh checks xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh destroy xb-r1
+# Run from the repository top level. Every step gives the round's own prefix with --prefix, and the
+# machine's name begins with it.
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- --flavor c3-16-flex xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- checks xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix xb- destroy xb-r1
 ```
 
 - A call makes the machine when none of that name is listed,
@@ -9053,10 +9054,17 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh destroy xb
   starts the package's three TypeScript checks beside them,
   streams the machine's output
   and ends with the gate's status.
+  `--prefix <word>` is the round's own prefix,
+  and no round edits a source file to give it:
+  a call that gives none is refused before any machine is made,
+  with a sentence saying what to give,
+  and a name outside the prefix the call gave is refused the same way.
+  The word is `mvm`'s own for a listing
+  (`mise exec -- mvm --backend ovh list --prefix <word>`),
+  so a round reads one word for one thing on both command lines.
   `--flavor <size>` names the size the provider's catalogue names
   (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
-  `--checks-deadline-seconds <count>` bounds each check,
-  and a name outside the round's prefix is refused before anything reaches a provider.
+  and `--checks-deadline-seconds <count>` bounds each check.
 - The gate's steps are the modules `native:test:container` runs,
   in its order:
   `bin/native-test-base.ts` pulls the CachyOS image and builds the derived base,
@@ -9071,9 +9079,15 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh destroy xb
   (`bin/native-gate-container-limits.ts`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
-- `checks <machine>` runs only the three TypeScript checks on a machine that stands,
-  which is what a round runs while it mends one,
-  and `destroy <machine>` takes the machine away.
+- `checks <machine>` runs only the three TypeScript checks,
+  which is what a round runs while it mends one.
+  It lays the pushed tree down itself,
+  with the same three lines the gate's own script uses,
+  so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
+  the tree is replaced whole,
+  and the crate's compile output lives outside the tree,
+  so replacing it costs the machine no build.
+  `destroy <machine>` takes the machine away.
   A machine bills by the second until then,
   and every call that ends prints the line that deletes it.
 - The report each call prints is read from two files the machine wrote:
