@@ -1,7 +1,8 @@
 //! Controls for the line a program that is not the installed wrapper says:
 //! its words,
 //! the two comparisons that keep it quiet,
-//! and a folder name no line could carry unescaped.
+//! and the characters a folder's name may hold,
+//! from a space and a line break through a letter outside ASCII to one that moves the text after it.
 //! The paths here are the control's own,
 //! under a fixture of this test thread.
 
@@ -101,6 +102,112 @@ fn a_path_with_a_space_and_a_line_break_lands_whole_and_escaped() {
     assert!(
         !line.contains('\n'),
         "no byte of the path ends the line: {line:?}"
+    );
+    remove(root.as_path());
+}
+
+/// A folder named with a character outside ASCII reaches the line as that character,
+/// so a reader reads the name the folder has rather than the two Latin-1 characters
+/// a reading of the text one byte at a time gives
+/// (`é` is the two bytes `C3` and `A9`,
+/// which are the characters `Ã` and `©`).
+#[test]
+fn a_path_with_a_character_outside_ascii_lands_as_that_character() {
+    let root: PathBuf = fixture("not-the-install-line-outside-ascii-lib");
+    // The letter the folder is named with, which is one character of two bytes.
+    let folder: &str = "café";
+    let program: PathBuf = root.join(format!("builds/{folder}/monochromatic-git-policy-cli"));
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains(format!("builds/{folder}/monochromatic-git-policy-cli").as_str()),
+        "the path lands with the character the folder is named with: {line}"
+    );
+    assert!(
+        !line.contains('\n'),
+        "no byte of the path ends the line: {line:?}"
+    );
+    remove(root.as_path());
+}
+
+/// A folder whose name holds a character that moves the text after it reaches the line escaped,
+/// so neither the rest of the sentence nor a second line is the path's to write:
+/// a direction override and a line separator are printed as the octal escapes of their own bytes
+/// (`\342\200\256` and `\342\200\250`),
+/// which is the escape the module uses for every character a line cannot carry.
+#[test]
+fn a_path_with_a_character_that_moves_the_line_lands_escaped() {
+    let root: PathBuf = fixture("not-the-install-line-moves-lib");
+    let program: PathBuf = root.join("builds/\u{202e}nam\u{2028}e/monochromatic-git-policy-cli");
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains("builds/\\342\\200\\256nam\\342\\200\\250e/monochromatic-git-policy-cli"),
+        "the two characters land as the octal escapes of their bytes: {line}"
+    );
+    for moving in ['\u{202e}', '\u{2028}'] {
+        assert!(
+            !line.contains(moving),
+            "no character moves or splits the line: {line:?}"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// A folder with a backslash in its name reaches the line with the backslash escaped,
+/// because a backslash would otherwise read as the start of one of the escapes above
+/// (`\134`).
+#[test]
+fn a_path_with_a_backslash_lands_escaped() {
+    let root: PathBuf = fixture("not-the-install-line-backslash-lib");
+    let program: PathBuf = root.join("builds/a\\b/monochromatic-git-policy-cli");
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains("builds/a\\134b/monochromatic-git-policy-cli"),
+        "the backslash lands as its own escape: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// A control character outside ASCII reaches the line escaped too:
+/// the control that begins a terminal's escape sequence is written as the octal escapes of its own two bytes
+/// (`\302\233`),
+/// so a name cannot drive the terminal the line is printed on.
+#[test]
+fn a_control_character_outside_ascii_lands_escaped() {
+    let root: PathBuf = fixture("not-the-install-line-c1-lib");
+    // A control that takes no room of its own and begins a terminal's escape sequence.
+    let program: PathBuf = root.join("builds/a\u{009b}2Kb/monochromatic-git-policy-cli");
+    let line: String = the_line(
+        the_link(root.as_path()).as_path(),
+        None,
+        program.as_path(),
+        root.join("toolchain/current/monochromatic-git-policy-cli")
+            .as_path(),
+    );
+    assert!(
+        line.contains("builds/a\\302\\2332Kb/monochromatic-git-policy-cli"),
+        "the control lands as the octal escapes of its bytes: {line}"
+    );
+    assert!(
+        !line.contains('\u{009b}'),
+        "no control character of the path reaches the terminal: {line:?}"
     );
     remove(root.as_path());
 }

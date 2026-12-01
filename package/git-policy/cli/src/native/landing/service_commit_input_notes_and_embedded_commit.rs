@@ -423,9 +423,11 @@ pub(crate) fn managed_client_config(
 /// a Git directory that cannot be resolved (a link to a drive that is not mounted) is not a machine without a service manager,
 ///  and a session that names a runtime directory and a program but started nothing is not shown to be an account without user
 ///  services either:
-///  the program a manager would start can be one that cannot load under the limit on open files it is given,
-///  which leaves the same state (`service_messages_of_no_service_and_no_manager.rs`,
-///  measured 2026-11-30).
+///  a user service manager this command could not reach can have started the program a manager would start,
+///  and a program that cannot load under the limit on open files it is given leaves the same state
+///  (`service_messages_of_no_service_and_no_manager.rs`,
+///  measured 2026-11-30 in a fixture that starts the service itself,
+///  with no manager to ask).
 ///  The platform's own sentence is kept for the sessions it is true of:
 ///  one that names no runtime directory,
 ///  one whose program is no file to name in a unit,
@@ -453,8 +455,8 @@ pub(crate) fn refusal_without_route(
             )
         )),
         // What: A program a manager could start is there and nothing listened, which a program that cannot load leaves too.
-        // Why:  Naming the account's manager as absent here is what sent a person with a manager after one, so the program and
-        //       both limits are named instead.
+        // Why:  Naming the account's manager as absent here is a claim this command has not established, so the account's own
+        //       way to a manager is named first, and the program and both limits follow it.
         NoRoute::NoServiceAndNoManager {
             program,
         } => crate::commit_transaction::client_stop(ClientFailure::NoServiceAndNoManager {
