@@ -50,6 +50,7 @@ const SCENARIOS = [
   'straggler',
   'size-retry',
   'no-text-recovery',
+  'slow-provider',
   'slash',
   'slash-error',
 ] as const;
