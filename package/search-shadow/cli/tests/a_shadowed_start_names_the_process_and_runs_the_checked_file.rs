@@ -16,9 +16,11 @@
 //!
 //! The shadow starts the tool in one of two routes,
 //! and the name must be right in both:
-//! a replacing start (`execve`, every run whose standard output is a terminal),
+//! a replacing start (`execve`,
+//! every run whose standard output is a terminal),
 //! where one process becomes the tool,
-//! and a capped start (a child, every run whose standard output is not a terminal),
+//! and a capped start (a child,
+//! every run whose standard output is not a terminal),
 //! where the shadow stays and the tool is its child.
 //! The control for the capped route read the shadow's own name for two releases
 //! (finding M8 of `doc/second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`):
@@ -139,7 +141,7 @@ fn running_file(process: u32) -> Option<PathBuf> {
 /// which the kernel keeps as a list of numbers separated by spaces.
 /// Why:
 /// In the capped route the tool is the shadow's child,
-/// so this is how a test names the process that runs the tool
+/// so this is how a test names the process that runs the tool,
 /// without asking the name it is testing.
 ///
 /// In TS you'd write (pseudocode):
