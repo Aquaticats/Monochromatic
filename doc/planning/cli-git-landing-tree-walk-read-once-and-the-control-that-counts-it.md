@@ -222,13 +222,36 @@ neither has been seen red.
 They compile and run only on the rented machine,
 and no machine has been made,
 which the section "The machine of this round" gives.
-The red is owed:
-the control's assertion is 3,
-and the build that reads a tree per name answers 34.
-The plan is to run the control on the machine
-with the old body of `entries_below` restored as a scratch edit in the machine's tree only,
-record the failing line,
-and then run it on the mended tree.
+The red is owed,
+and the way it is taken is written and checked here:
+the branch's own control is run against a tree carrying the walk from before the mend and nothing else different,
+so its assertion of 3 meets the 34 trees such a walk reads.
+That tree is made by `counters-and-the-walk-before-it.patch` in `keep/`,
+which was applied to a copy of the branch and diffed to be sure it applies and reproduces,
+and the run is `run-on-the-rented-machine.sh` in `keep/`.
+
+Two things about this mend are checked here without building the crate.
+The first is the new code itself:
+`index_reset_tree_snippet.rs` in `keep/` holds `entries_of`,
+`entries_below` and `tree_entries_at` verbatim,
+with the types they use replaced by stubs of the same shape,
+and `rustc --crate-type lib --emit=metadata` compiles it with no diagnostic,
+in a plain build and again with `--test` so the `#[cfg(test)]` counter is compiled too.
+That is not the crate's check:
+it links nothing,
+it runs on a file that is not the branch's,
+and the crate's own check still waits for the machine.
+What it does answer is that the code as written parses and passes the borrow checker,
+including the reborrow of `prefix` into the descent and the `names[first..after]` slice.
+The second is the crate's published surface.
+`nothing_becomes_nameable_from_outside_tests` holds every published name to a line of
+`items_nameable_from_outside_release.txt`,
+and `index_reset_tree`'s three lines there are `changed_paths`,
+`root_tree` and `tree_entries_at`,
+which are the three this change keeps.
+The new items are private,
+and `walk_work` is `pub(crate)`,
+which publishes nothing.
 
 ## Step 4: the measurement after, beside the unmended build
 
@@ -258,6 +281,47 @@ After:
 open,
 and it waits on the measurement.
 
+### The machinery of the measurement, made and checked while the provider is away
+
+Three pieces are written and checked short of running them,
+because the machine they run on is the one the provider refuses.
+
+- `add-counters.py` in `keep/` adds the page's counters to one checkout of the crate in two modes:
+  `mended`,
+  which keeps the control's own count beside the measurement's,
+  and `unmended`,
+  which also puts the walk from before the mend back and adds the test-only counter the branch's control needs.
+  It was run over a copy of the branch's tree and over a copy carrying `index_reset_tree.rs` from `7a3ea8b1b0`,
+  which is `main`'s file before this round.
+- `counters-mended.patch` and `counters-and-the-walk-before-it.patch` in `keep/` are the two diffs that script produced.
+  Both were applied to a fresh copy of the branch with `git apply`,
+  and the results were diffed against the trees the script made:
+  identical.
+  So the machine needs no script of this round's and no Node;
+  two patches do the same work.
+- `walk-once-measure.py` and `run-on-the-rented-machine.sh` in `keep/` are the measurement.
+  The page's own script is TypeScript,
+  and the preparation of a rented machine installs no Node (`bin/native-rented-machine-prepare.ts` says so,
+  and only `pnpm` arrives,
+  whose tarball carries a runtime of its own and no `node`),
+  so the same measurement is written in the image's own Python:
+  the same fixtures,
+  the same opt-outs,
+  the same service start,
+  the same two repositories per arm,
+  one service per arm,
+  and passes that alternate which build goes first.
+  The shell script around it applies the two patches,
+  builds both trees with the crate's own release line,
+  runs the control against the walk from before the mend and then against the mended walk,
+  and runs the measurement over the page's three shapes.
+
+What was not checked about them:
+none of the three has run.
+Python compiled the measurement script here (`python3 -m py_compile`),
+the shell script parses (`bash -n`),
+and neither has met a crate or a fixture.
+
 ## The machine of this round
 
 The machine is named `xk-r1` and its prefix is `xk-`.
@@ -265,7 +329,16 @@ No machine of this prefix stood when the round began,
 which the first listing showed,
 and none stands now because none has been made.
 
-The provider refused every listing and every create of this round.
+The provider refused every listing and every create of this round from 05:01,
+then a listing answered `no VM begins this round's prefix` at 2026-12-01T05:37:50-05:00,
+and the create that followed made the machine and answered that it was running.
+The shared-folder step after the create failed,
+because the provider's listing answered `500 Internal server error` again at that point,
+so that call ended nonzero and named the machine as one a person must check for.
+The machine therefore stands and bills by the second,
+and the round's next calls retry the listing until one answers,
+which is also the read that the destroy needs.
+Every address and identifier the provider printed is kept out of this file and out of every commit.
 `mvm --backend ovh list --prefix xk-` answered at 2026-12-01T05:01:17-05:00,
 and again on every attempt below,
 with one line:

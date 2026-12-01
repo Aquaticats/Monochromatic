@@ -189,7 +189,9 @@ fn entries_below(
     // Git stores a directory's entries in an order that treats a directory as if its own name ended in a slash,
     // while the names here are plain paths, so the entries are put in plain byte order first: the three looks below
     // are then binary searches over one order.
-    entries.sort_unstable_by(|left, right| left.name.cmp(&right.name));
+    entries.sort_unstable_by(|left, right| {
+        return left.name.cmp(&right.name);
+    });
     // The length of the path every name of this call continues, which is where each name's own part begins.
     let outer: usize = prefix.len();
     for entry in &entries {
@@ -210,7 +212,9 @@ fn entries_below(
         });
         // Whether a name of the list is exactly this entry's own path, which is what one entry answers by itself.
         let itself: bool = names
-            .binary_search_by(|name| (*name)[outer..].cmp(component))
+            .binary_search_by(|name| {
+                return (*name)[outer..].cmp(component);
+            })
             .is_ok();
         // The length of the path every name of this call continues, restored after this entry's own path is built.
         let length: usize = prefix.len();

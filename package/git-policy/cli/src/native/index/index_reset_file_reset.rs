@@ -89,15 +89,12 @@ fn reset_file(
     if names.is_empty() {
         return Some(names);
     }
-    // Scratch instrument of this round's measurement build: the wall clock of the walk alone.
-    let walk_began: std::time::Instant = std::time::Instant::now();
     let tree: Vec<FlatEntry> = tree_entries_at(
         &around.database,
         new_tree.as_slice(),
         names.as_slice(),
         around.layout.object_format,
     )?;
-    let walk_ms: u128 = walk_began.elapsed().as_millis();
     // What:
     //  Where the stat data of each entry the reset makes comes from:
     //  the worktree's own, for a path whose file provably holds the bytes the entry records.
@@ -151,16 +148,6 @@ fn reset_file(
         stamp,
         WorktreeStat::Recorded(&source),
     )?;
-    // Scratch instrument of this round's measurement build: one line a landing, on the service's standard error.
-    // Each count is taken with `swap`, so the line holds this landing's own work and the next line starts from nothing.
-    eprintln!(
-        "SCRATCH-MEASURE names={} tree_entries={} walk_ms={} tree_reads={} tree_parsed_entries={}",
-        names.len(),
-        tree.len(),
-        walk_ms,
-        crate::index_reset_tree::TREE_READS.swap(0, std::sync::atomic::Ordering::Relaxed),
-        crate::index_reset_tree::TREE_ENTRIES.swap(0, std::sync::atomic::Ordering::Relaxed),
-    );
     let format: ObjectFormat = around.layout.object_format;
     let hash: fn(&[u8]) -> Vec<u8> = if name_length(format) == 20 {
         sha1_bytes
