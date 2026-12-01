@@ -30,11 +30,11 @@ ContainmentInspection: the control's writer still runs after the run returned
 ```
 
 and just above the panic,
-on the reason's own standard error,
+on the process's own standard error,
 these two lines:
 
 ```text
-cargo-shadow: warning: the scope /sys/fs/cgroup/.../cargo-shadow-71b85691a78fb25be63136e0842c8790.scope could not be shown empty (injected failure to stop the scope)
+cargo-shadow: warning: the scope /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cargo-shadow-71b85691a78fb25be63136e0842c8790.scope could not be shown empty (injected failure to stop the scope)
 cargo-shadow: warning: the scope unit cargo-shadow-71b85691a78fb25be63136e0842c8790.scope of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop
 ```
 
@@ -85,13 +85,7 @@ Its assertion was one read,
 taken when the run returned:
 
 ```text
-assert!(
-    !control_scope.exists()
-        || fs::read_to_string(control_scope.join("cgroup.procs")).is_ok_and(|text| {
-            return text.trim().is_empty();
-        }),
-    "{fault:?}: the control's writer still runs after the run returned"
-);
+
 ```
 
 That is Rust source and not a program's output,
@@ -130,15 +124,14 @@ for the two states the kept tree's assertion failed on,
 read from the source on `main`:
 
 - the arm without a fault is a bounded wait,
-  `wait_up_to(STATE_WAIT, …)` with `STATE_WAIT` of twenty seconds
-  (`src/quiescence_failure_tests.rs:318-327`),
+  `wait_up_to(STATE_WAIT, …)` with `STATE_WAIT` of twenty seconds,
+  at `src/quiescence_failure_tests.rs:482-484`,
   so a group that empties or is removed within twenty seconds is no failure;
 - the read it waits on,
-  `scope_is_absent_or_empty`
-  (`src/quiescence_failure_tests.rs:189-211`),
+  `scope_is_absent_or_empty`,
+  at `src/quiescence_failure_tests.rs:198-215`,
   answers `ENOENT` and `ENODEV` as a group with no member,
-  which is the two answers the removal gives
-  (`:200-207`).
+  which is the two answers the removal gives.
 
 The control reaches the first
 (`quiescence_failure_tests::a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it`),
@@ -169,10 +162,10 @@ and the program under it is a child.
 An armed switch the run never reaches stays armed for the next run on that thread,
 and the loop has no check that nothing was armed before its control run.
 
-The order one iteration asks them
-(`src/quiescence_failure_tests.rs:285-296`
-and `:341`
-before the two mends moved those lines):
+The order one iteration asks them,
+at `src/quiescence_failure_tests.rs:446`
+(the loop) and `:505`
+(where the fault is armed before its run):
 
 1. `Point::ContainmentStopError` at the head of `stop_reading`
    (`src/control_group_stop.rs:489`),
@@ -199,8 +192,8 @@ so a member the look then reads is the member a stop that never wrote `cgroup.ki
 What an iteration leaves armed:
 
 - a spent arm leaves the cell `false`;
-- both fault arms end in a refusal and read their own switch back
-  (`:349` before the mends),
+- both fault arms end in a refusal and read their own switch back,
+  at `src/quiescence_failure_tests.rs:511`,
   and `assert!(consumed, …)` is what would name an arm no step reached;
   an arm no step of an iteration reaches was therefore not this loop's,
   and the capture is not that either.
@@ -212,9 +205,9 @@ one whole output of them kept,
 and every one shows one shape:
 
 ```text
-cargo-shadow: warning: the scope /sys/fs/cgroup/.../cargo-shadow-d4f80f263084627dde86e531d779ae39.scope could not be shown empty (injected failure to stop the scope)
+cargo-shadow: warning: the scope /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cargo-shadow-d4f80f263084627dde86e531d779ae39.scope could not be shown empty (injected failure to stop the scope)
 cargo-shadow: warning: the scope unit cargo-shadow-d4f80f263084627dde86e531d779ae39.scope of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop
-cargo-shadow: warning: the scope /sys/fs/cgroup/.../cargo-shadow-303a9c2c76567a517defaaebac98005f.scope could not be shown empty (injected failure to list the members)
+cargo-shadow: warning: the scope /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cargo-shadow-303a9c2c76567a517defaaebac98005f.scope could not be shown empty (injected failure to list the members)
 cargo-shadow: warning: the scope unit cargo-shadow-303a9c2c76567a517defaaebac98005f.scope of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop
 cargo-shadow: warning: the scope unit cargo-shadow-4f81133fa7fb14fc254a7bd53e2eea3f.scope of the run that just ended was left loaded: the kernel's `populated 1` line was read for its control group, so this step asked for no stop
 ```
@@ -253,13 +246,13 @@ read from the source:
   and the one state it refuses on is a scope the kernel still reports populated after the kill
   (`src/control_group_stop.rs:552-577`);
 - the run's last look reads the same line once more,
-  at `src/control_group_retire.rs:205-215`,
+  at `src/control_group_retire.rs:310`,
   and answers `Emptiness::Member` for `populated 1`;
-  that answer keeps the unit,
-  prints the line `was left loaded: the kernel's populated 1 line was read`,
-  at `src/control_group_retire.rs:790-792`,
+  that answer keeps the unit and prints this line:
+  `was left loaded: the kernel's populated 1 line was read`,
+  at `src/control_group_retire.rs:792-794`,
   and by design the look never turns it into "not quiescent",
-  at `src/control_group_retire.rs:740-750`,
+  as `src/control_group_retire.rs:755` says,
   so a run can return with a live member behind it,
   and the same standard error names it.
 
@@ -291,7 +284,9 @@ stop or look.
 
   (`keep/the-red-run-of-the-arm-name-control-2026-11-30.log`);
 - the words of a failure read the scope the way the shipped listing reads it:
-  `the_processes_listed_in_a_scope` walks the scope's own group and every group below it
+  `the_processes_listed_in_a_scope`,
+  at `src/quiescence_failure_tests.rs:237-286`,
+  walks the scope's own group and every group below it
   and names each member with the group it stands in,
   because `populated` counts a group below the scope
   (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`),
@@ -311,6 +306,25 @@ stop or look.
   ```
 
   (`keep/the-red-run-of-the-new-control-of-the-read-2026-12-01.log`);
+- the read that decides whether the run left anything reads the kernel's own count of the scope,
+  `populated_at`,
+  which counts every group below the scope,
+  as the shipped stop's proof does,
+  instead of the scope's own `cgroup.procs`,
+  which lists nothing for a live writer in a group below.
+  The control,
+  `quiescence_failure_tests::the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_scope`,
+  was red before the mend:
+
+  ```text
+  thread '...' panicked at src/quiescence_failure_tests.rs:771:5:
+  the read that judges a returned run answered that no member is left in a scope whose group below it holds a live writer (2041553): the record this control's own start names /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cargo-shadow-b9eea2211b517036e76c378eef879011.scope, whose own group and the groups below it listed 2041553 in nested, and whose cgroup.events read populated 1; frozen 0
+  ```
+
+  (`keep/the-red-run-of-the-member-below-the-scope-control-2026-11-30.log`),
+  and the message is the two halves of one moment against each other:
+  the walk names the member in `nested` and the events line says `populated 1`,
+  and the read answered that no member is left;
 - `a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it`
   is the control of the merge's mend,
   not of this round's:
@@ -338,7 +352,7 @@ not of its own group only.
   (`keep/the-clippy-run-that-was-red-on-a-shadowed-name-2026-11-30.log`),
   and the names were made apart.
 - `cargo nextest run -E 'test(quiescence_failure_tests)'`,
-  8 of 8 passed on the merged tree,
+  9 of 9 passed after the last mend,
   with the module's own names read from its output:
   `a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_scope_cannot_be_emptied`,
   `a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline`,
@@ -347,6 +361,7 @@ not of its own group only.
   `a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
   `the_words_of_one_arm_name_which_run_of_the_iteration_printed_them`,
   `the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_the_scope`,
+  `the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_scope`,
   `two_starts_and_an_unrelated_spawn_overlap_inside_startup_without_sharing_a_boundary`.
 - The package's whole `test` task once at the end:
   TO BE FILLED FROM THE RUN.
@@ -365,12 +380,12 @@ not of its own group only.
   the words now name that error,
   and no control reaches it.
 - The `ENODEV` half of `scope_is_absent_or_empty`,
-  at `src/quiescence_failure_tests.rs:200-207`,
+  at `src/quiescence_failure_tests.rs:205-214`,
   is not reached by a control:
   the removal's window cannot be timed from outside,
   and the `ENOENT` half is the half the control reaches,
   with the same two lines of code behind both.
-- The mem of a group below the scope is arranged by a program that makes that group itself,
+- The member of a group below the scope is arranged by a program that makes that group itself,
   which a real run of this tool can also do;
   a run's own stop reaches such a member with `cgroup.kill`,
   so the arrangement is the state a refused stop leaves and not one a stopped run leaves.
