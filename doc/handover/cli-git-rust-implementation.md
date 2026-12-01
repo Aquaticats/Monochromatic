@@ -8337,6 +8337,61 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **Rounds that are ready no longer start by hand** since 2026-12-01T12:28:30-05:00.
+  The unit `start-held-batches-at-the-writers-pace-2026-12-01` starts one held batch a pass,
+  in a written order,
+  when the pool cut no run in the last fifteen minutes,
+  the resume loop's last pass left no cut round waiting,
+  and that loop is active
+  (`whether-a-held-batch-may-start-this-pass.py` in the briefs-script folder is the test).
+  A batch is held by a file in `~/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting/`,
+  named by its order and its batch,
+  written under a dotted name and renamed;
+  a started batch's file moves to `started/`.
+  The unit ends twelve hours after its start,
+  so it needs a successor while batches are held.
+  The pool's cuts fell once the resume loop paced itself:
+  11 in the fifteen minutes before 12:05,
+  then 10,
+  3,
+  2,
+  and none before 12:26.
+  Its first start was the batch of issues 6839 and 6840.
+  Held after it,
+  in order:
+  the round on issue 6842,
+  the round on issue 6844,
+  the round on issue 6841,
+  the round on issue 6846,
+  the round on issue 6847.
+  Two holding units add the round on issue 6843 after the round on issue 6842 has merged,
+  and the round on issue 6845 after the round on issue 6844,
+  because each pair changes the same files.
+- **The second-pass read of `cargo-shadow` `0.1.5-alpha.30` says the cleanup timer's bar is not met**,
+  and the timer stays off.
+  The read is in the crate's docs
+  (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.30-of-2026-12-01.md`),
+  and the reads page beside it has a section on it.
+  Two removals it rates High are older than the release:
+  the mount table is read once in a pass that may last five hours (issue 6842),
+  and a bind mount of a path written another way is not matched with the record of mount points (issue 6843).
+  One Medium:
+  a record cut short inside its last line still parses (issue 6844).
+  Four Lows are issue 6845,
+  the words the code does not do are issue 6846,
+  and two things no read has checked are issue 6847.
+  The route is the project's own:
+  the bar's section of the decision record sends every finding to a fix round and a new alpha.
+  One choice is open and no round may settle it:
+  what a pass does with a record an older release wrote that carries no mark of being whole.
+  The round on issue 6844 lays it out and is merged only on the session's word;
+  the shadow merge owner knows.
+  The kernel-flag measurement round merged as `a54706f8e8`:
+  the kernel's flag read unsynchronized in every stepped-clock state it built,
+  and also for the first seconds of every boot and for good on a machine with no time service.
+  Whether a pass reads that flag is the session's to propose,
+  with a gate read before anything is built,
+  because it would change what a pass withholds in the three clock states the owner accepted as limits.
 - **The public OpenSnitch reproduction has its thirteenth commit**,
   `b4d3a53`,
   made at 2026-12-01T12:11:52-05:00 with `[skip ci]` and confirmed on its remote,
