@@ -82,12 +82,14 @@ Line numbers in the two read pages are the reads' own and were not corrected,
 because they describe the tree at the tag `monochromatic-git-policy-cli-v0.6.1-alpha.59`
 and the pages are their readers' text.
 
-`main` moved to `252ac5fe16` while this round ran,
-and the round merged it twice.
+The branch was made from `main` at `41558369ea`,
+and `main` was fast-forwarded to `74171c4454` before any reading here.
+`main` then moved to `252ac5fe16` while this round ran,
+and the round merged it once (`42cc0f4da0`).
 No file any finding rests on changed between `74171c4454` and `252ac5fe16`:
 `git log --oneline 74171c4454..252ac5fe16 --` over each finding's path answers nothing,
 taken one path at a time,
-and the two merges of `origin/main` brought only rounds about a copy's ceiling record and the closure lint.
+and the merge brought only rounds about a copy's ceiling record and the closure lint.
 
 ## The part about commits, pushes, merges and the rest
 
