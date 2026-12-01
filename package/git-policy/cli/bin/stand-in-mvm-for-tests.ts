@@ -1,0 +1,430 @@
+/**
+ A stand-in `mvm` for the rented-machine driver's tests, and a stand-in `node` for the guest recipe's own step.
+
+ The driver asks `mvm` which machines a backend lists, and pushes a worktree's snapshot with `mvm push`; both are answered
+ here from a fixture's own file, so a test reads what the driver made of an answer without a provider, a machine or a
+ network. It is a stand-in and nothing more: no claim about what the real `mvm` prints rests on it, and every line a case
+ hands it is copied from the producer's own text, with the path it was copied from beside the line that hands it over.
+
+ The stand-in `node` is the other half: the guest recipe's `create` step is started as `node <recipe> create ...`, and a
+ test that never reaches that step must say so. The stand-in records the words it was given and ends zero, so a case
+ reads whether a call tried to make a machine without any recipe of this package running.
+
+ Both programs are Node programs with the running Node's own path on their first line, because a stand-in reached through
+ a `PATH` whose first directory holds a program named `node` cannot find a `node` on `PATH` to run itself with.
+ */
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
+import { runGateCommand, } from './native-gate-run.ts';
+import { isMissingPathError, } from './native-gate-paths.ts';
+
+/**
+ Permission bits that give the owner alone access.
+ */
+const ownerOnlyMode = 0o700;
+
+/**
+ Scratch parent of every fixture directory; never the system temporary directory, whose backing device is unknowable.
+ */
+const scratchParent = join(
+  homedir(),
+  'temp',
+  'agent',
+);
+
+/**
+ The verbs the stand-in reads a command's own verb from, in the order `mvm` takes them: the backend words come first, so
+ the verb is the first word one of these names.
+ */
+const MVM_VERBS: readonly string[] = [
+  'list',
+  'push',
+  'exec',
+  'create',
+  'destroy',
+];
+
+/**
+ Environment variable naming the file the stand-in `mvm` reads its answers from.
+ */
+export const standInMvmAnswersVariable = 'MVM_STAND_IN_ANSWERS';
+
+/**
+ Environment variable naming the file the stand-in `mvm` records its calls in.
+ */
+export const standInMvmCallsVariable = 'MVM_STAND_IN_CALLS';
+
+/**
+ Environment variable naming the file the stand-in `node` records the recipe step's words in.
+ */
+export const standInRecipeCallsVariable = 'MVM_STAND_IN_RECIPE_CALLS';
+
+/**
+ One answer the stand-in `mvm` gives to a verb: what it writes on each stream and the status it ends with.
+ */
+export type StandInAnswer = {
+  /**
+   The status the stand-in exits with.
+   */
+  readonly status: number;
+  /**
+   What it writes to standard output, nothing when it writes none.
+   */
+  readonly stdout?: string;
+  /**
+   What it writes to standard error, nothing when it writes none.
+   */
+  readonly stderr?: string;
+};
+
+/**
+ The program written as `<programs>/mvm`.
+
+ The verb's answers are read in order, one per call of that verb, and the last answer is repeated once its list is spent:
+ a case hands the first answer of a verb that fails and the second that succeeds, which is the shape the record of issue
+ 6829 describes, where a later call's success erased the earlier call's reason.
+ */
+const standInMvmProgram = `
+const fs = require('node:fs')
+const verbs = ${JSON.stringify(MVM_VERBS,)}
+
+const args = process.argv.slice(2)
+const verb = args.find((word) => verbs.includes(word)) ?? ''
+const answersPath = process.env.${standInMvmAnswersVariable}
+const callsPath = process.env.${standInMvmCallsVariable}
+
+const calls = fs.existsSync(callsPath)
+  ? fs.readFileSync(callsPath, 'utf8').split(String.fromCharCode(10)).filter((line) => line !== '')
+  : []
+fs.appendFileSync(callsPath, JSON.stringify({ verb, args }) + String.fromCharCode(10))
+
+const answers = JSON.parse(fs.readFileSync(answersPath, 'utf8'))
+const queue = answers[verb] ?? []
+const earlier = calls.filter((line) => JSON.parse(line).verb === verb).length
+const answer = queue[Math.min(earlier, queue.length - 1)] ?? { status: 0 }
+
+if (typeof answer.stdout === 'string') process.stdout.write(answer.stdout)
+if (typeof answer.stderr === 'string') process.stderr.write(answer.stderr)
+process.exitCode = answer.status ?? 0
+`;
+
+/**
+ The program written as `<programs>/node`: it records the recipe step's own words and ends zero, so a call that reached
+ the recipe's `create` step is read from the record and no real recipe runs.
+ */
+const standInNodeProgram = `
+const fs = require('node:fs')
+fs.appendFileSync(process.env.${standInRecipeCallsVariable}, JSON.stringify(process.argv.slice(2)) + String.fromCharCode(10))
+`;
+
+/**
+ One fixture's stand-in programs, the directory that goes first on a child's `PATH`, and the answers a case hands over.
+ */
+export type MvmStandIn = AsyncDisposable & {
+  /**
+   The fixture's own directory, which holds the answers file and the two records.
+   */
+  readonly directory: string;
+  /**
+   The directory holding the two stand-in programs, which a caller puts first on the `PATH` of a child it starts.
+   */
+  readonly programsDirectory: string;
+  /**
+   The file the stand-in `mvm` reads its answers from, which a case may rewrite between calls.
+   */
+  readonly answersPath: string;
+  /**
+   The file the stand-in `mvm` records its calls in, one JSON object per line.
+   */
+  readonly callsPath: string;
+  /**
+   The file the stand-in `node` records the recipe step's words in, one JSON array per line.
+   */
+  readonly recipeCallsPath: string;
+  /**
+   The environment a child driver runs with: no session place of this account, the stand-ins first on `PATH`, and
+   `MVM_BACKEND` naming a backend so a driver that reads it instead of its words still names one.
+   */
+  readonly environment: Readonly<Record<string, string>>;
+};
+
+/**
+ Create the stand-in programs of one fixture.
+
+ @param answers - one list of answers per `mvm` verb, read in the order that verb is called; a verb given no list
+   answers status zero and nothing
+
+ @returns the fixture; declare it with `await using`
+
+ @example
+ ```ts
+ await using standIn = await createMvmStandIn({ answers: { list: [{ status: 0, stdout: 'zh-r1   active' }] } });
+ ```
+ */
+export async function createMvmStandIn({
+  answers = {},
+}: {
+  readonly answers?: Readonly<Record<string, readonly StandInAnswer[]>>;
+} = {},): Promise<MvmStandIn> {
+  await mkdir(
+    scratchParent,
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
+  /**
+   The directory this fixture owns.
+   */
+  const directory = await mkdtemp(join(
+    scratchParent,
+    'git-policy-mvm-stand-in-',
+  ));
+  /**
+   The directory that goes first on `PATH` and holds the two stand-in programs.
+   */
+  const programs = join(
+    directory,
+    'path',
+  );
+  await mkdir(
+    programs,
+    { recursive: true, },
+  );
+  /**
+   The first line of each stand-in, which names the running Node by its own path: a `PATH` that holds a stand-in named
+   `node` first cannot find a `node` for a `#!/usr/bin/env node` line, so the stand-in would run itself.
+   */
+  const firstLine = `#!${process.execPath}\n`;
+  await writeFile(
+    join(
+      programs,
+      'mvm',
+    ),
+    firstLine + standInMvmProgram,
+    { mode: ownerOnlyMode, },
+  );
+  await writeFile(
+    join(
+      programs,
+      'node',
+    ),
+    firstLine + standInNodeProgram,
+    { mode: ownerOnlyMode, },
+  );
+  /**
+   The file the stand-in `mvm` reads its answers from.
+   */
+  const answersPath = join(
+    directory,
+    'mvm-answers.json',
+  );
+  await writeFile(
+    answersPath,
+    `${JSON.stringify(answers,)}\n`,
+    { mode: ownerOnlyMode, },
+  );
+  /**
+   The file the stand-in `mvm` records its calls in.
+   */
+  const callsPath = join(
+    directory,
+    'mvm-calls.jsonl',
+  );
+  /**
+   The file the stand-in `node` records the recipe step's words in.
+   */
+  const recipeCallsPath = join(
+    directory,
+    'recipe-calls.jsonl',
+  );
+  return {
+    directory,
+    programsDirectory: programs,
+    answersPath,
+    callsPath,
+    recipeCallsPath,
+    environment: {
+      ...environmentAFixtureChildMayInherit(),
+      PATH: `${programs}:${searchPathOfThisProcess()}`,
+      MVM_BACKEND: 'ovh',
+      [standInMvmAnswersVariable]: answersPath,
+      [standInMvmCallsVariable]: callsPath,
+      [standInRecipeCallsVariable]: recipeCallsPath,
+    } as Readonly<Record<string, string>>,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        directory,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+}
+
+/**
+ Read one record a stand-in wrote, answering with empty text when it never wrote the file.
+
+ @param path - the record's path
+
+ @returns the record's whole text, one entry per line, or empty text when nothing was recorded
+
+ @throws Error when the file is there and cannot be read, which is no fixture this test made
+
+ @example
+ ```ts
+ const calls = await standInRecord({ path: standIn.callsPath });
+ ```
+ */
+export async function standInRecord({ path, }: { readonly path: string; },): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (isMissingPathError({ error, },))
+      return '';
+    throw error;
+  }
+}
+
+/**
+ Milliseconds one driver program of a case may run before the runner stops it.
+
+ Every case of these stand-ins is a program that starts two or three short commands and answers; a minute is far past
+ what one costs, and a driver still running then is a driver this file has to stop rather than wait for.
+ */
+const DRIVER_BOUND_MILLISECONDS = 60_000;
+
+/**
+ The name the driver program a case writes is given inside that case's own fixture folder, which is a folder no other
+ case writes to.
+
+ The name ends in `.mts` because the program is written with `import` and top-level `await`: Node reads a `.ts` file of a
+ folder with no `package.json` as CommonJS, where neither is allowed, and reads `.mts` as the module it is.
+ */
+const DRIVER_PROGRAM_NAME = 'driver.mts';
+
+/**
+ This process's own search path, which the stand-ins' folder is put in front of.
+
+ @returns the `PATH` this process was given, or the empty text where it names none
+
+ @example
+ ```ts
+ searchPathOfThisProcess();
+ ```
+ */
+function searchPathOfThisProcess(): string {
+  /**
+   The search path this process's own environment names, which no fixture's variable adds to.
+   */
+  const named = process.env
+    .PATH;
+  return named ?? '';
+}
+
+/**
+ Run one program of a case's own as a child, with the stand-ins first on its `PATH` and no session place of this account.
+
+ The subject of every case of this file is a process that starts `mvm` itself, so the case hands its program to a child
+ rather than changing this process's `PATH` or its environment, which belong to the whole test run
+ (`doc/how-to-write-this-packages-code-and-tests.md`, "Nothing a test changes may be process-wide"). The child is
+ started by the gate commands' own bounded runner, so a driver that never ends is stopped at its bound.
+
+ @param program - the program the child runs, which is written into the fixture's folder
+
+ @param standIn - the fixture whose programs the child finds first, and whose records it writes
+
+ @param variables - further variables the program reads, such as the module it imports
+
+ @param boundMilliseconds - how long the child may run before the runner stops it
+
+ @returns its exit status and what it wrote on each stream
+
+ @example
+ ```ts
+ const run = await runAStandInDriver({ program, standIn });
+ expect(run.status,).toBe(0,);
+ ```
+ */
+export async function runAStandInDriver({
+  program,
+  standIn,
+  variables = {},
+  boundMilliseconds = DRIVER_BOUND_MILLISECONDS,
+}: {
+  readonly program: string;
+  readonly standIn: MvmStandIn;
+  readonly variables?: Readonly<Record<string, string>>;
+  readonly boundMilliseconds?: number;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  /**
+   The file the case's program is written to, inside the fixture's own folder.
+   */
+  const programPath = join(
+    standIn.directory,
+    DRIVER_PROGRAM_NAME,
+  );
+  await writeFile(
+    programPath,
+    program,
+    { mode: ownerOnlyMode, },
+  );
+  /**
+   How the driver ended, and what it wrote.
+   */
+  const outcome = await runGateCommand({
+    program: process.execPath,
+    args: [programPath,],
+    deadlineMilliseconds: boundMilliseconds,
+    environment: {
+      ...standIn.environment,
+      ...variables,
+    } as NodeJS.ProcessEnv,
+    workingDirectory: standIn.directory,
+  },);
+  return {
+    status: outcome.status,
+    stdout: outcome.stdout,
+    stderr: outcome.stderr,
+  };
+}
+
+/**
+ Every call one stand-in recorded, one entry per line that holds one.
+
+ @param path - the record's path
+
+ @returns each recorded entry as its own text, in the order the stand-in wrote them
+
+ @throws Error when the record is there and cannot be read, which is no fixture this test made
+
+ @example
+ ```ts
+ const calls = await standInCalls({ path: standIn.callsPath });
+ ```
+ */
+export async function standInCalls({ path, }: { readonly path: string; },): Promise<readonly string[]> {
+  return (await standInRecord({ path, },)).split('\n',)
+    .filter(function hasText(line: string,): boolean {
+      return line !== '';
+    },);
+}

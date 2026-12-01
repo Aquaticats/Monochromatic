@@ -4,12 +4,29 @@ name: Reproduce the program-table fault
 # a patch mends it.  Two jobs run the same steps on two runners, each fresh from
 # its image, and differ in one argument:
 #
-#   stock    the kernel program as the release ships it.  This job is meant to
-#            fail, and to fail on the step that asserts the expected behaviour.
+#   stock    the kernel program as the line ships it.  This job is meant to fail,
+#            and to fail on the step that asserts the expected behaviour.
 #            A red run there means the daemon judged a forked child as the
 #            program that forked it.
-#   patched  the kernel program with patches/on-v1.8.0.patch.  This job is meant
-#            to pass every step.
+#   patched  the kernel program with the line's own patch.  This job is meant to
+#            pass every step.
+#
+# A push tests v1.8.0, the newest release.  A run started by hand names one of
+# the upstream lines this file lists, and the job called "line" maps that name to
+# the checkout, the checksum and the patch that line has:
+#
+#   v1.7.2            the tag v1.7.2, whose ebpf_prog/opensnitch-procs.c is the
+#                     same file as v1.8.0's, so it takes patches/on-v1.8.0.patch
+#   v1.8.0            the tag v1.8.0, with patches/on-v1.8.0.patch
+#   master-a1353848   master at a1353848ba1b660320e90cefea782c3fba272c00, with
+#                     patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch
+#
+# Nothing a person types when starting a run reaches a shell line or a checkout.
+# The input's value is handed to one shell as the variable LINE, and that shell
+# only compares it with the three literal names above, each comparison a case
+# pattern that the value is tested against and never read as code.  Every
+# checkout, checksum and patch path below is a literal of this file, and a value
+# that matches no literal stops the run in that job, before either arm starts.
 #
 # The steps before the asserting one are the setup: they install the tools,
 # build the daemon and the kernel programs, and start one daemon and one
@@ -17,30 +34,103 @@ name: Reproduce the program-table fault
 # fault and not as a machine that could not build it.
 #
 # Neither job needs anything of the reporting repository: the two checkouts are
-# this repository and evilsocket/opensnitch at the tag under test.
+# this repository and evilsocket/opensnitch at the line under test.
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      line:
+        description: >-
+          The upstream line to test.  A push runs v1.8.0.
+        required: true
+        type: choice
+        default: v1.8.0
+        options:
+          - v1.7.2
+          - v1.8.0
+          - master-a1353848
 
+# What: the token each job gets, written in each job.
+# Why: a job here checks out two public repositories and writes to neither of
+# them, so reading the contents is all it needs, and nothing else is granted:
+# the workflow's own default would be every scope the repository allows.
 jobs:
-  stock:
-    name: the release's own kernel program, where the fault appears
+  line:
+    name: the line, its checksum and its patch
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      sha256: ${{ steps.pick.outputs.sha256 }}
+      patch: ${{ steps.pick.outputs.patch }}
+      name: ${{ steps.pick.outputs.name }}
+    steps:
+      - name: Pick the checkout, the checksum and the patch this line has
+        id: pick
+        env:
+          LINE: ${{ inputs.line }}
+        run: |
+          set -euo pipefail
+          name=${LINE:-v1.8.0}
+          case "$name" in
+          v1.7.2)
+            ref=v1.7.2
+            sha256=566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7
+            patch=patches/on-v1.8.0.patch
+            ;;
+          v1.8.0)
+            ref=v1.8.0
+            sha256=566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7
+            patch=patches/on-v1.8.0.patch
+            ;;
+          master-a1353848)
+            ref=a1353848ba1b660320e90cefea782c3fba272c00
+            sha256=cf21d9e68df84dbbcf7058e5ce863c8ea98f4d81e1f763ec91a9455c7613916f
+            patch=patches/on-a1353848ba1b660320e90cefea782c3fba272c00.patch
+            ;;
+          *)
+            echo "this workflow tests one of the three lines its line input lists, and the value it was"
+            echo "started with is not one of them: it names no checkout, no checksum and no patch, so"
+            echo "nothing was built and nothing was run."
+            exit 1
+            ;;
+          esac
+          {
+            echo "ref=$ref"
+            echo "sha256=$sha256"
+            echo "patch=$patch"
+            echo "name=$name"
+          } >> "$GITHUB_OUTPUT"
+          echo "this run tests $name: it checks out $ref, compares the file's SHA-256 with $sha256,"
+          echo "and builds the patched arm with $patch"
+
+  stock:
+    name: stock, ${{ needs.line.outputs.name }}
+    needs: line
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    env:
+      PROC_SHA256: ${{ needs.line.outputs.sha256 }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Check out OpenSnitch at the release under test
+      - name: Check out OpenSnitch at the line under test
         uses: actions/checkout@v4
         with:
           repository: evilsocket/opensnitch
-          ref: v1.8.0
+          ref: ${{ needs.line.outputs.ref }}
           path: upstream
+          persist-credentials: false
 
       - name: Check that the file under test is the one that was measured
         run: |
-          echo "566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
+          echo "$PROC_SHA256  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
 
       - name: Install the tools the daemon and the probe need
         run: |
@@ -50,7 +140,7 @@ jobs:
             build-essential clang llvm golang-go protobuf-compiler \
             libnetfilter-queue-dev pkg-config libelf-dev bc \
             bpftool nftables jq python3 "linux-headers-$(uname -r)"
-          clang --version | head -1
+          clang --version | head --lines=1
           go version
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
           go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
@@ -63,22 +153,31 @@ jobs:
         run: sudo bash scripts/assert.sh
 
   patched:
-    name: the patched kernel program, where the fault should not appear
+    name: patched, ${{ needs.line.outputs.name }}
+    needs: line
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    env:
+      PROC_SHA256: ${{ needs.line.outputs.sha256 }}
+      PATCH_FILE: ${{ needs.line.outputs.patch }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Check out OpenSnitch at the release under test
+      - name: Check out OpenSnitch at the line under test
         uses: actions/checkout@v4
         with:
           repository: evilsocket/opensnitch
-          ref: v1.8.0
+          ref: ${{ needs.line.outputs.ref }}
           path: upstream
+          persist-credentials: false
 
       - name: Check that the file under test is the one that was measured
         run: |
-          echo "566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
+          echo "$PROC_SHA256  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
 
       - name: Install the tools the daemon and the probe need
         run: |
@@ -88,14 +187,14 @@ jobs:
             build-essential clang llvm golang-go protobuf-compiler \
             libnetfilter-queue-dev pkg-config libelf-dev bc \
             bpftool nftables jq python3 "linux-headers-$(uname -r)"
-          clang --version | head -1
+          clang --version | head --lines=1
           go version
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
           go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Build the daemon and the kernel programs, and start one of each
-        run: sudo --preserve-env=PATH bash scripts/build.sh "$PWD/upstream" patched "$PWD/patches/on-v1.8.0.patch"
+        run: sudo --preserve-env=PATH bash scripts/build.sh "$PWD/upstream" patched "$PWD/$PATCH_FILE"
 
       - name: Assert that the child is judged as itself
         run: sudo bash scripts/assert.sh

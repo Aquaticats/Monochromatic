@@ -1,0 +1,404 @@
+/**
+ The one script a rented machine runs for a whole gate: the worktree unpacked, the checks started beside the gate, the
+ gate itself, and the two files a reader takes its stages from.
+
+ The gate's steps are `bin/native-rented-gate-program.ts`, which is the four steps of `native:test:container` in the order
+ that task runs them, on a machine with no `systemd` unit around it; `bin/native-rented-gate-images.ts` holds the image
+ builds and the container bounds those steps run under, and those bounds are the gate's own measured ones. The checks'
+ words are `native:ts-checks`'s program, read out of `mise.toml` by `bin/native-rented-gate-script.unit.test.ts` and
+ repeated here as {@link CHECKS_PROGRAM_WORDS}. Nothing here names a `--memory` or a `--cpus`: the workstation's `systemd`
+ unit caps exist because that machine is shared with every other round, and this one is not.
+
+ Four files are this script's own evidence, and each names one producer:
+
+ - {@link RENTED_GATE_LOG}, every line the gate printed, each with the machine's epoch second in front of it, written by
+   an `awk` filter that prints `systime()` and flushes every line so a follower's page is never left behind;
+ - {@link RENTED_GATE_CHECKS_LOG}, the checks' own lines, stamped the same way;
+ - {@link RENTED_GATE_SAMPLES_FILE}, one line a second holding the machine's memory in use and the containers `podman ps`
+   named, which is where the suite's and Clippy's own lives come from;
+ - {@link RENTED_GATE_TIMELINE}, one `<epoch second> <mark>` line per step of the script, so a reader can say when the
+   tree was unpacked, when the checks started and when the gate answered.
+
+ The gate's status is read through `pipefail` and never through `${PIPESTATUS[0]}`
+ (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md` mirrors the shell rule), and the
+ script ends with that status, so the detached-script launcher's own `DONE=` line carries the gate's answer.
+
+ Unapproved and non-final: the owner declares completion.
+
+ @module
+ */
+
+import {
+  shellQuote,
+} from './mvm-guest-command-line.ts';
+import {
+  RENTED_ACCOUNT_HOME,
+  RENTED_GIT_PREFIX,
+  RENTED_MACHINE_ROOT,
+  RENTED_NODE_PREFIX,
+  RENTED_PNPM_PREFIX,
+} from './native-rented-machine-prepare.ts';
+import {
+  RENTED_CRATE_DIR,
+  RENTED_REPOSITORY_DIR,
+} from './native-rented-machine-command.ts';
+
+//region The words a rented gate repeats
+
+/**
+ The program the gate runs: the four steps of `native:test:container`, run by the module that is that task's second step
+ repeated for a machine with no `systemd` unit around it.
+
+ `bin/native-rented-gate-program.ts` names every stage each step is, and `bin/native-rented-gate-images.ts` holds the
+ bounds those steps run under.
+ */
+export const GATE_PROGRAM_WORDS: readonly string[] = [
+  'node',
+  'bin/native-rented-gate-program.ts',
+];
+
+/**
+ The line one check's own end is marked with in the checks' log, followed by the task's name and its status.
+
+ The reader takes each check's answer from this line, because the three run beside each other in one file and only the
+ task's own status says which of them passed.
+ */
+export const CHECK_END_MARK = 'CHECKS-END:';
+
+/**
+ The words one check is run by, which are `mise run` over one of the package's three recorded check tasks.
+
+ `native:ts-checks` starts each of the three in a capped systemd scope of its own, and a rented machine reached over SSH
+ gives the account that runs a gate no user manager to put a scope in: measured on the first call, `systemd-run --user`
+ answers no bus from that session. So the three are started here as the tasks' own lines, and the caps the scopes carried
+ are what a machine rented for one gate has no other work to share.
+ */
+export const CHECK_PROGRAM_WORDS: readonly string[] = [
+  'mise',
+  'run',
+];
+
+/**
+ The three tasks a gate's checks run, which are the package's recorded check tasks
+ (`bin/native-check-answers.ts`, `recordedCheckTasks`): its unit tests, its types and its lint.
+ */
+export const RENTED_GATE_CHECK_TASKS: readonly string[] = [
+  '//package/git-policy/cli:test:unit',
+  '//package/git-policy/cli:lint:types',
+  '//package/git-policy/cli:lint:oxlint',
+];
+
+//endregion The words a rented gate repeats
+
+//region Where the evidence is written
+
+/**
+ Every line the gate printed, each with the machine's epoch second in front of it.
+ */
+export const RENTED_GATE_LOG: string = `${RENTED_MACHINE_ROOT}/rented-gate.log`;
+
+/**
+ The checks' own lines, stamped the same way as the gate's.
+ */
+export const RENTED_GATE_CHECKS_LOG: string = `${RENTED_MACHINE_ROOT}/rented-checks.log`;
+
+/**
+ One `<epoch second> <mark>` line per step of the script, which places each step on the machine's clock.
+ */
+export const RENTED_GATE_TIMELINE: string = `${RENTED_MACHINE_ROOT}/rented-timeline.log`;
+
+/**
+ One line a second holding the machine's memory in use and the containers `podman ps` named.
+ */
+export const RENTED_GATE_SAMPLES_FILE: string = `${RENTED_MACHINE_ROOT}/rented-samples.txt`;
+
+/**
+ The line the gate's script stamps into the gate's own log when the gate has answered, followed by its status.
+
+ The checks' lines are appended after it, so the reader bounds the gate by this line and never by the last line of a
+ file that also holds the checks.
+ */
+export const GATE_END_MARK = 'GATE-END=';
+
+
+//endregion Where the evidence is written
+
+//region The filters and the sampler
+
+/**
+ The `awk` program that puts the machine's own epoch second in front of every line it reads.
+ */
+export const STAMP_FILTER = `awk '{ print systime(), $0; fflush() }'`;
+
+/**
+ The `awk` program that reads the memory in use out of `/proc/meminfo`, in MiB.
+ */
+const MEMORY_IN_USE_AWK =
+  `awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo`;
+
+/**
+ The words that read the names of the containers running at this moment, joined by a comma on one line.
+ */
+const CONTAINER_NAMES_WORDS = `podman ps --format '{{.Names}}' | tr '\\n' ','`;
+
+/**
+ How often the sampler writes a line, in seconds.
+ */
+const SAMPLE_SECONDS = '1';
+
+/**
+ The lines that start the sampler, which writes one line a second while the gate runs and stops with the script.
+
+ The samples file is truncated first, so a call's figures are that call's alone.
+
+ @returns the lines that start and end the sampler
+
+ @example
+ ```ts
+ samplerLinesOf(); // [': > /home/ubuntu/.../rented-samples.txt', ...]
+ ```
+ */
+function samplerLinesOf(): readonly string[] {
+  return [
+    `: > ${RENTED_GATE_SAMPLES_FILE}`,
+    `( while :; do printf '%s %s %s\\n' "$(date +%s)" "$(${MEMORY_IN_USE_AWK})" "$(${CONTAINER_NAMES_WORDS})" >> ${RENTED_GATE_SAMPLES_FILE}; sleep ${SAMPLE_SECONDS}; done ) &`,
+    'sampler_process=$!',
+    `trap 'kill "$sampler_process" 2>/dev/null || true' EXIT`,
+  ];
+}
+
+/**
+ One line of the timeline file, written at the step it marks.
+
+ @param mark - the step's own name, as a reader matches it
+
+ @returns the shell line that writes it
+
+ @example
+ ```ts
+ markLineOf({ mark: 'gate-start' }); // `printf '%s %s\n' "$(date +%s)" gate-start >> /.../rented-timeline.log`
+ ```
+ */
+function markLineOf({ mark, }: { readonly mark: string; },): string {
+  return `printf '%s %s\\n' "$(date +%s)" ${shellQuote(mark,)} >> ${RENTED_GATE_TIMELINE}`;
+}
+
+/**
+ The words one program is run by, each quoted so the machine's shell reads it as one word.
+
+ @param words - the words to run
+
+ @returns the whole line, with every word quoted
+
+ @example
+ ```ts
+ wordsLineOf({ words: ['node', 'bin/a b.ts'] }); // "'node' 'bin/a b.ts'"
+ ```
+ */
+function wordsLineOf({ words, }: { readonly words: readonly string[]; },): string {
+  return words.map(function quoted(word: string,): string {
+    return shellQuote(word,);
+  },)
+    .join(' ',);
+}
+
+/**
+ The lines that run the checks beside the gate, stamped and written to the checks' own log, with their status marked.
+
+ The checks write their own answers as they end, and this script's line waits for all of them: the gate is what the exit
+ status ends with, and a checks run that ends first never stops the gate.
+
+ @param checksDeadlineSeconds - the deadline every check is given, which `native:ts-checks` reads
+
+ @param checksProcess - the shell variable this script reads the checks' process from
+
+ @returns the lines that start the checks detached inside the script
+
+ @example
+ ```ts
+ checksStartLinesOf({ checksDeadlineSeconds: 900, checksProcess: 'checks_process' });
+ ```
+ */
+function checksStartLinesOf({
+  checksProcess,
+  checksDeadlineSeconds,
+}: {
+  readonly checksProcess: string;
+  readonly checksDeadlineSeconds: number;
+},): readonly string[] {
+  return [
+    `: > ${RENTED_GATE_CHECKS_LOG}`,
+    `${checksProcess}=''`,
+    ...RENTED_GATE_CHECK_TASKS.map(function onePerTask(task: string,): string {
+      /**
+       The source name the mark carries, which is the task's own name with its package prefix taken off.
+       */
+      const sourceName = task.replace(
+        '//package/git-policy/cli:',
+        '',
+      );
+      /**
+       The check's own command line, which is `mise run` over its task under the deadline the call gave.
+       */
+      const command = wordsLineOf({
+        words: [
+          ...CHECK_PROGRAM_WORDS,
+          task,
+        ],
+      },);
+      /**
+       The shell's own reference to the process list, which this run appends each check's number to.
+       */
+      const processList = `\${${checksProcess}}`;
+      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
+    },),
+  ];
+}
+
+//endregion The filters and the sampler
+
+//region The two scripts
+
+/**
+ The script a rented machine runs for a whole gate.
+
+ @param archivePath - the pushed snapshot inside the machine's shared folder
+
+ @param checksDeadlineSeconds - the deadline every check is given, which `native:ts-checks` reads
+
+ @returns the script, one line per step
+
+ @example
+ ```ts
+ const script = gateScriptOf({ archivePath: '/mnt/shared/subject.tar.gz', checksDeadlineSeconds: 900 });
+ ```
+ */
+export function gateScriptOf({
+  archivePath,
+  checksDeadlineSeconds,
+}: {
+  readonly archivePath: string;
+  readonly checksDeadlineSeconds: number;
+},): string {
+  return [
+    'set -eu',
+    // The gate's status is the pipeline's, so each line of the gate's own stream is stamped and the pipeline's status is
+    // still the program's; the reader never sees `${PIPESTATUS[0]}`.
+    'set -o pipefail',
+    // The gate and its containers belong to the account an OVHcloud image logs in as, which root reaches, so every path
+    // below is that account's own and no step needs it to be anything else.
+    `export HOME=${RENTED_ACCOUNT_HOME}`,
+    `export CARGO_HOME=${RENTED_ACCOUNT_HOME}/.cargo`,
+    `export RUSTUP_HOME=${RENTED_ACCOUNT_HOME}/.rustup`,
+    // The pinned Node comes first, then pnpm's own release, then the Git this machine builds, then cargo's programs: the
+    // gate runs its own programs under this Node, and the checks' tasks run the workspace's.
+    `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    // The workspace's own tools are the ones this repository pins, so mise reads the repository's configuration and
+    // installs nothing while it runs a task.
+    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
+    `export MISE_YES=1`,
+    // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock image's
+    // soft limit is below what such a chain takes; the machine's own hard limit is what this asks for.
+    'ulimit -n "$(ulimit -Hn)"',
+    `: > ${RENTED_GATE_TIMELINE}`,
+    // Every file this run's report is read from is truncated first, so a machine a call before this one left standing
+    // reports this run and never the last one's tail.
+    `: > ${RENTED_GATE_LOG}`,
+    markLineOf({ mark: 'unpack-start', },),
+    // The tree is replaced whole, so a file the round deleted is gone from the machine too, and the path is written out
+    // rather than held in a variable, as the rule for a deletion asks.
+    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    markLineOf({ mark: 'unpack-end', },),
+    markLineOf({ mark: 'install-start', },),
+    `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
+    // The TypeScript checks run the workspace's own programs, so the workspace's dependencies are installed once here
+    // from the lockfile the tree carries; nothing is installed from a resolution this call made up.
+    'pnpm install --frozen-lockfile',
+    markLineOf({ mark: 'install-end', },),
+    ...samplerLinesOf(),
+    markLineOf({ mark: 'checks-start', },),
+    ...checksStartLinesOf({
+      checksDeadlineSeconds,
+      checksProcess: 'checks_process',
+    },),
+    // The gate's image build vendors the crate's registry sources out of the machine's own Cargo cache, and every step
+    // of it runs offline, so the cache is filled once here rather than by a step of the gate. The fuzz sidecar beside
+    // the package is fetched too: the gate's first step resolves that crate's lock, and what it names is not in the
+    // wrapper's own.
+    `cd ${shellQuote(RENTED_CRATE_DIR,)}`,
+    'cargo fetch --locked',
+    'cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml',
+    markLineOf({ mark: 'gate-start', },),
+    // The gate's own defaults are the container bounds the workstation runs it with, so nothing is passed but the
+    // program: a bound the machine cannot spare is not this script's to lower.
+    'set +e',
+    `cd ${shellQuote(RENTED_CRATE_DIR,)} && ${wordsLineOf({ words: GATE_PROGRAM_WORDS, },)} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_LOG}`,
+    'gate_status=$?',
+    'set -e',
+    // The gate's own end line is stamped into its own log, so the reader bounds the gate by it rather than by the
+    // checks' lines that follow.
+    `printf '%s %s%s\\n' "$(date +%s)" '${GATE_END_MARK}' "$gate_status" | tee --append ${RENTED_GATE_LOG}`,
+    markLineOf({ mark: 'gate-status', },),
+    `printf '%s\\n' "$gate_status" > ${RENTED_MACHINE_ROOT}/rented-gate-status`,
+    // The checks' own lines are put at the end of the gate's stream, so the follower prints them once the gate has
+    // answered: they are a page of the same run, not a second one.
+    'for checks_pid in $checks_process; do wait "$checks_pid" || true; done',
+    `cat ${RENTED_GATE_CHECKS_LOG} >> ${RENTED_GATE_LOG}`,
+    markLineOf({ mark: 'checks-end', },),
+    'exit "$gate_status"',
+    '',
+  ].join('\n',);
+}
+
+/**
+ The script a rented machine runs when only the checks are asked for, which is what a round runs while it mends one.
+
+ The three are the same three tasks the gate's own script starts beside the gate, run the same way.
+
+ @param checksDeadlineSeconds - the deadline every check is given
+
+ @returns the script, one line per step
+
+ @example
+ ```ts
+ const script = checksScriptOf({ checksDeadlineSeconds: 900 });
+ ```
+ */
+export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDeadlineSeconds: number; },): string {
+  return [
+    'set -eu',
+    `export HOME=${RENTED_ACCOUNT_HOME}`,
+    `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
+    `export MISE_YES=1`,
+    `: > ${RENTED_GATE_TIMELINE}`,
+    `: > ${RENTED_GATE_CHECKS_LOG}`,
+    `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
+    'pnpm install --frozen-lockfile',
+    markLineOf({ mark: 'checks-start', },),
+    ...checksStartLinesOf({
+      checksDeadlineSeconds,
+      checksProcess: 'checks_process',
+    },),
+    // Every check's own end line is read back, and the step is red when any of the three is.
+    'for checks_pid in $checks_process; do wait "$checks_pid" || true; done',
+    `checks_failed=0`,
+    ...RENTED_GATE_CHECK_TASKS.map(function readBack(task: string,): string {
+      /**
+       The source name the mark carries, which is the task's own name with its package prefix taken off.
+       */
+      const sourceName = task.replace(
+        '//package/git-policy/cli:',
+        '',
+      );
+      return `if ! grep --quiet ' ${CHECK_END_MARK} ${sourceName} 0$' ${RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi`;
+    },),
+    markLineOf({ mark: 'checks-end', },),
+    'exit "$checks_failed"',
+    '',
+  ].join('\n',);
+}
+
+//endregion The two scripts

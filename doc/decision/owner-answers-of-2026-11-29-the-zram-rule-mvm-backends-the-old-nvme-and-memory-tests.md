@@ -4266,6 +4266,12 @@ A round corrects the page so that it ends in the one question still owed.
   Its reader found that the records already decide it:
   an incomplete scan is reported and does not refuse a two-force removal,
   which is what the release does.
+  Note of 2026-12-01:
+  a refusal for four kinds of unfinished read reached `main` later that day (`ea0a741cd1`),
+  so this was not what the code did;
+  the owner's answer of 2026-12-01 on unfinished reads of the holder scan,
+  under its own heading in this record,
+  decides it now.
   The page's premise that two decisions collide is not shown,
   and its question states four things the source contradicts.
   A round corrects the page.
@@ -5135,3 +5141,687 @@ One refusal of a two-force removal has two of its sentence's parts in each other
 (`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`),
 and a resumed removal can say that no destruction plan was written while one stands.
 Each goes to the round of the plan that already changes those lines.
+
+### Three answers of 2026-12-01T08:32:17-05:00: `ncdu` and the output cap, an acting `find` at the cap, and a handed-on removal that finished
+
+Unapproved and non-final.
+Written at 2026-12-01T08:33:31-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T08:29:54-05:00 and answered at 08:32:17.
+Before it the session read that no run had ended in a way only the session restarts,
+and that each of the twelve rented machines had its round running.
+
+Whether `ncdu` is exempt from `search-shadow`'s output cap.
+The owner had chosen that cap with no override,
+and an `ncdu` export past 8 MiB is cut and no longer valid.
+The options were "Do not cap ncdu (Recommended)",
+"Exempt only export flags" and "Keep the cap".
+The owner chose:
+
+> Do not cap ncdu (Recommended)
+
+whose text read:
+"How it works:
+when the name is `ncdu`,
+the shadow takes the start it already takes for a terminal.
+Stores or changes for good:
+nothing;
+one more exception beside `--version` and `--help`.
+Gives up:
+the byte bound on an export
+(the number of entries bounds it instead),
+and the cap's one rule for every output that is no terminal.
+Example:
+`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
+where today the file holds the compressed first 8 MiB of a document that no longer parses.
+Ranks first:
+the export works and nothing has to read arguments."
+
+What it covers:
+every `ncdu` run,
+whatever its arguments and wherever its output goes.
+What it does not cover:
+any other shadowed tool,
+and the refusals `search-shadow` makes before a tool starts.
+
+Whether a `find` that prints and also acts is still ended at the cap.
+The session had taken the cap's answer by its letter,
+and nobody had weighed an acting run when that answer was given.
+The options were "Keep:
+end it,
+say partial (Recommended)",
+"Drain output,
+let it finish",
+"Acting forms uncapped" and "Refuse acting forms".
+The owner chose:
+
+> Keep:
+> end it,
+> say partial (Recommended)
+
+whose text read:
+"How it works:
+as your answer says,
+the tool is killed at the cap with status 124;
+the stop line gains the one sentence that the work is partial and that running it again repeats it from its start.
+Stores or changes for good:
+nothing beyond that sentence.
+Gives up:
+an acting run whose output passes 8 MiB leaves its work undone,
+visibly;
+it deletes nothing extra and loses no data.
+Ranks first:
+it is the answer you gave,
+and the loss is told."
+
+So the taking this record holds under its heading on the shadow tools' design choices stands as an answer,
+and its veto is spent for this point.
+
+Whether a later command says that a removal handed on to a new program finished.
+The question put two earlier answers beside it:
+the option chosen on 2026-11-28,
+"the shell dies,
+the clone is gone,
+and the removal's own lines are in its receipt and plan,
+not on the dead terminal",
+and the answer of 2026-11-22 that the trace of a destruction is the printed report only,
+with a notice on later commands not chosen
+(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+For a handed-on removal no report is ever printed.
+The options were "Only when work is left (Recommended)",
+"Say nothing later",
+"Line for every finish" and "Every command until read".
+The owner chose:
+
+> Only when work is left (Recommended)
+
+whose text read:
+"How it works:
+when the command hands the removal on it writes a small record keyed by the slot's name;
+when the new program finishes it adds whether its report names something a person has to act on.
+`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word print one line naming the report's file when the record says so,
+and the add goes on.
+Stores for good:
+one small file per handed-on removal until that slot is added again.
+Gives up:
+a person who never returns to that slot is never told,
+and a clean finish stays silent.
+Ranks first:
+it speaks only when something is left for you to do."
+
+The example shown with it,
+a proposal that no code prints yet:
+after `git worktree add .claude/worktrees/one` the next day,
+"the removal of the slot `.claude/worktrees/one`,
+which went on in a new program,
+finished,
+and its report names something still to do:
+read <record home>/forced-acts/<clone GUID>.forced-act-lines.
+Nothing was written,
+moved or rewritten to say this line."
+
+What it covers:
+the record keyed by the slot's name,
+the judgement of whether a report names something to act on,
+the one line at the three commands that name a slot,
+and the record's end when that slot is added again.
+What it does not cover:
+the line's words,
+which the building round proposes;
+which of a report's lines count as something to act on,
+which that round reads from the report's own fields and lists in its record;
+and the journal entry of who a forced removal ended,
+decided on 2026-11-22 and placed as a round of its own.
+The ranking shown put "Say nothing later" above "Line for every finish",
+where the gate reader had them the other way;
+the session changed it after it put the answer of 2026-11-22 beside the question,
+and said so in the question.
+
+### Four items the shadow tools' merge owner left: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T09:04:46-05:00.
+Rounds on `mpm-shadow`,
+`cargo-shadow` and the folder the four shadow tools share left four items for the project.
+A Sonnet reader,
+of another vendor than the rounds' authors,
+judged them against the records and the source
+(`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing of the crates).
+The session read that review whole and takes these,
+each open to the owner's veto:
+
+- `mpm-shadow` gains `update <tool id>@<version>`,
+  with `-g` for the machine-wide plan,
+  in pnpm's own shape.
+  The package's rule that pnpm answers first decides it
+  (`package/mpm-shadow/cli/README.md`,
+  "Design rule:
+  pnpm answers first"),
+  and `doc/decision/file-enforcer-rust-rewrite.md` adopted `update <tool>...` under the same instruction.
+  The README's sentence that `<tool>@<range>` is not mirrored was a round's own choice and is corrected.
+  The command rewrites that entry's request in the plan,
+  keeping every comment and the layout,
+  as `install <tool>` does since the answer of 2026-11-13.
+  The sentence printed for an old copy then names commands only.
+  Every detail pnpm's page leaves open is measured with the installed pnpm first.
+- No removal verb for old copies is built.
+  By the reader's reading of the source,
+  which no run confirmed,
+  an install that finds its tool current still reaches the old copies,
+  and the decision that `prune --toolchain` does not remove them stands.
+- A machine-wide sentence may name a command that runs inside a checkout,
+  when it says so and no machine-wide command does that work.
+  That is what the tool has printed since 2026-10-31;
+  the README's rule gains the exception,
+  and a control lists each such place.
+- A clock record of `cargo-shadow` that is there and cannot be read withholds every mechanism of a pass,
+  and the `records` command,
+  as the round built it,
+  wider than its brief's "every tree".
+  The owner's bar counts a wrong removal in any state,
+  and the read of `0.1.5-alpha.29` counts every mechanism.
+  Its line tells a person to check the date and remove the file,
+  since a record cut short holds nothing to repair,
+  and the record is synced to disk before it is renamed into place.
+- `mpm-shadow` keeps its own count of nested starts beside the family's cap.
+  Neither makes the other unreachable.
+  The crate gets the end-to-end control of the cap that its three siblings have,
+  and the line of its own count names the variable,
+  the count,
+  the limit and the ways out.
+  One count for the four tools is a design choice nobody has asked for,
+  and it is not made.
+
+One question goes to the owner,
+and it waits in `doc/handover/questions-for-the-owner.md`:
+whether the clock states no pass can tell count against the bar for turning the cleanup service on.
+The reader reframed it.
+The round had asked whether a first pass should keep everything,
+which buys nothing:
+the pass after it compares with a reading taken on the same clock.
+Not yet a question:
+whether the kernel's flag for a synchronized clock can close those states,
+which a measurement on a rented machine answers first.
+
+### One answer of 2026-12-01T09:11:48-05:00: the clock states no pass can tell are stated limits of the cleanup's bar
+
+Unapproved and non-final.
+Written at 2026-12-01T09:12:32-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T09:09:13-05:00 and answered at 09:11:48.
+Before it the session read that no run had ended in a way only the session restarts.
+
+Whether three clock states count against the bar for turning `cargo-shadow`'s cleanup service on.
+In each of them a pass has no earlier reading of the clock to compare with:
+the first pass on an account,
+or after the file `lean-clock` was removed by hand;
+the first pass after a reboot;
+and a machine with no state folder.
+There the tool trusts the clock the machine reports,
+so a clock set forward by days makes things look older than they are.
+The read of `0.1.5-alpha.29` lists them as removals that still happen,
+and the bar asks for a read that "names no wrong removal in any state,
+fault states included",
+so as written no release could pass it.
+The options were "Accept as stated limits (Recommended)" and "Keep counting them".
+The owner chose:
+
+> Accept as stated limits (Recommended)
+
+whose text read:
+"How it works:
+the tool does not change.
+The decision record names the three states,
+and the README and the clock page say you accepted them,
+as they do for the mount-point state;
+the bar then reads "no wrong removal in any state,
+except the mount-point state and these three".
+Stores for good:
+that section and those sentences.
+Gives up:
+a clock set forward by days before the tool's first pass,
+before a reboot,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
+and no line says so.
+Example:
+a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot;
+a build tree last used three days ago is weighed as eight days idle,
+is removed if that passes its idle limit,
+and its next build compiles from scratch.
+Ranks first:
+the bar becomes a test a release can pass again."
+
+What it covers:
+those three states,
+for every mechanism of a pass that weighs an age.
+A read that names one of them names no removal that counts against the bar.
+What it does not cover:
+a record that is there and cannot be read,
+which withholds a pass since merge `4d2dc18664`;
+a step the tool can tell,
+which it still has to keep everything for;
+and any other state a read names.
+The question said that a round measures one more thing:
+whether the kernel's flag for a synchronized clock can tell such a pass that the clock is wrong.
+Closing the states later,
+if that measurement shows a way,
+stays open,
+and it would narrow this answer and not undo it.
+
+### The mount record's seven-day drop in `cargo-shadow`: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:50:33-05:00 by the coordinating session.
+No question went to the owner.
+
+Merge `2aa4235aff` mended what matching a path against `cargo-shadow`'s record of mount points costs,
+which is what finding M-4 of the read of `0.1.5-alpha.29` asked for.
+It also changed what the cleanup removes:
+a pass now drops a record line whose folder is gone and which no pass saw mounted for seven days,
+and each line carries the second a pass last saw a file system there.
+A Claude Sonnet reader read the merge against the owner's bar for turning the cleanup service on,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-cargo-shadows-mount-record-drop-rule-2026-12-01/keep/review.md`,
+scratch,
+finished 2026-12-01T09:46:53-05:00,
+nothing run:
+every statement about behaviour is read from the source).
+
+What the review found:
+
+- The drop is a removal the bar counts.
+  The state the owner accepted on 2026-12-01 is a folder no pass ever saw mounted,
+  with the code unchanged.
+  The drop forgets a line a pass did record,
+  so the trees below a drive that is away for a week,
+  and whose mount-point folder went with it,
+  can be removed at their seven idle days,
+  where `0.1.5-alpha.29` kept them.
+  A registered worktree below such a folder also leaves the checkouts list,
+  and a dated toolchain pinned only from there is no longer protected.
+- The reason written beside the drop is inverted.
+  It says a dropped line cannot have been keeping a tree the age rule would keep.
+  A line keeps exactly the trees the age rule would otherwise remove.
+- The seven-day figure has no measurement of its own and no decision of the owner's beside it.
+  It borrows the measurement of how long worktrees sit idle.
+- The finding did not need the drop.
+  The lookup mend alone brings a pass to 0.029 of the cost of `0.1.5-alpha.28` at a projected 4,000 lines,
+  and the account's record held 40 lines on 2026-11-30 and on 2026-12-01.
+- The new line shape is misread by `0.1.5-alpha.27` to `0.1.5-alpha.29`,
+  which take the second as part of the path,
+  so a line the newer copy wrote names nothing to an older copy on the same state folder.
+- A pass whose clock record cannot be read drops lines,
+  and a dry run drops lines whose effect shows only in the pass after it.
+
+What the session takes:
+
+- The drop and the new line shape are withdrawn before any release carries them.
+  The record keeps every line again,
+  in the shape `0.1.5-alpha.29` reads.
+- The lookup mend,
+  its measurement page and its table stay.
+- The limit comes back as the crate documented it:
+  dropping a line is a person's decision about a file system the tool cannot see.
+- No `cargo-shadow` release is made from a tree that holds the drop.
+
+Whether the record is ever bounded stays open.
+It would amend the bar for a new state,
+so it is the owner's,
+and a first step needs no owner:
+count the record's lines over days while rounds run containers,
+and how many name a folder that is not there.
+
+The earlier answers that bear on this,
+searched in `doc/decision/` by the reader with a search that must hit beside each null:
+the bar (this file,
+the option chosen on 2026-11-30),
+the mount-point answer and the clock answer of 2026-12-01,
+and the standing word on picks that destroy nothing.
+None of them decides a time bound on the record.
+
+### A lookup candidate whose identity cannot be read, in the four shadow tools: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:56:16-05:00 by the coordinating session.
+No question went to the owner.
+
+Each shadow tool looks along `PATH` for the real tool and passes over a candidate it can see is a shadow.
+A candidate it cannot open to read,
+such as an execute-only copy of a shadow,
+gives no verdict and is chosen.
+The copy then stops itself at the arrival stop with status 2,
+and a real tool further along `PATH` does not run
+(measured for `pnpm-shadow` by the round on issue 6767,
+merge `51115b0ce9`).
+The session had briefed a round to pass such a candidate over,
+and stopped it before it started,
+because no record decided that.
+A Claude Sonnet reader then read the four crates and the records,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
+scratch,
+last edited 2026-12-01T09:54:35-05:00,
+nothing run:
+the other three crates are read from the source).
+
+What the review found:
+
+- The crates' own promises decide against passing such a candidate over.
+  `search-shadow`'s README says an unreadable candidate "is chosen",
+  as a shell's own search runs the first program the account may execute,
+  and its control puts an execute-only candidate before a readable real tool and expects the first.
+  `cargo-shadow` has two controls whose only real `cargo` is execute-only.
+- The owner answered the nearest question on 2026-11-04,
+  for a launcher with no record that leads back to `cargo-shadow`:
+  the shadow reached stops at once,
+  and its message lets a person act
+  (`doc/planning/cargo-shadow-update.md`,
+  option A).
+- Passing over takes a working tool from a person who has no repair,
+  where the real tool is execute-only and owned by another account.
+  Passing over only when a readable real tool stands later runs another program than `PATH` order names,
+  with no line.
+- Nothing shipped makes an execute-only shadow:
+  the only mode the tools set on a program is `0o755`.
+
+What the session takes:
+
+- What a lookup chooses does not change in any of the four tools.
+- The stop line every shadow prints gains one sentence when the stopped copy cannot read its own file.
+  It says what the copy knows:
+  that its file cannot be read,
+  that a search meeting such a file cannot see what it is,
+  and how to mend it.
+  It never says a search chose the copy,
+  because a wrapper script reaches the same stop with no search.
+- `cargo-shadow`'s own longer message,
+  which carries the path its lookup chose,
+  may say that more firmly.
+- `cargo-shadow` and `mpm-shadow` gain the README section the other two have.
+- No signature of the shared folder changes,
+  and no new field goes into the arrival marker,
+  which three installed releases would misread.
+
+The one way the owner may still choose instead is in `doc/handover/questions-for-the-owner.md`,
+under its heading on a shadow copy that cannot be read.
+
+### One answer of 2026-12-01: no unfinished read of the holder scan stops a two-force removal
+
+Unapproved and non-final.
+Written at 2026-12-01T11:26:21-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T10:24:21-05:00,
+and its answer reached the session before 2026-12-01T11:24:52-05:00;
+the transcript carries no time for the answer itself.
+The question came from a Claude Sonnet reader's gate read of five Low findings of the wrapper's release reads,
+issue 6820 among them,
+and the session shortened the reader's wording for the dialog.
+
+The question,
+as the owner saw it:
+
+A worktree on its own ZFS clone can be held by a program that keeps a private copy of the clone in a view of the mounts only it can see (a container,
+a service with private mounts).
+Before it destroys anything,
+the wrapper looks through every process it may read to find such holders:
+the scan.
+Sometimes the scan cannot finish.
+With two `--force` flags the wrapper ends the holders it found,
+destroys the clone's snapshots one by one,
+then the clone;
+if a holder the scan never saw still keeps a copy,
+the last destroy fails busy,
+and where the cancellation is wired (the command path always wires it) the clone is put back at its slot and the snapshots already destroyed cannot be restored.
+Today a two-force removal that has found a holder stops,
+before touching anything,
+when the scan also failed in one of four ways:
+the `/proc` listing failed,
+a namespace's mount table could not be opened,
+a namespace had no live task left to read through,
+or the limit on namespaces was reached.
+It does not stop for three others:
+a namespace whose processes disagree about their root,
+the limit on findings,
+and the limit on mounts listed for one namespace.
+The package's SPEC says it stops for every unfinished read except two ordinary ones (a thread whose namespace link this account may not read,
+and a task that ended during the scan).
+When the scan finds no holder at all,
+the removal goes on today whatever it could not read,
+and no option here changes that.
+Your earlier words point different ways:
+"Destroy anyway" (2026-11-19) says "the scan that refuses the holders it sees stays,
+then the clone's snapshots and the head are destroyed";
+"Keep all three" (2026-11-28) says of states the act cannot read or cannot finish that they "stay refusals because force has nothing to pass there",
+and that question's text was not kept,
+so which unfinished reads it meant is not shown.
+Example for every option:
+you type `git worktree remove --force --force fix-flaky-test`;
+a service holds a copy of the clone and the scan names it;
+a second namespace has processes that disagree about their root,
+so the scan cannot trust any table of it.
+Which unfinished reads stop a two-force removal that has found a holder to end?
+Ranking:
+stop for every unfinished read > keep what stops today > none stops it.
+Every over today's:
+what happens then depends on whether the scan finished and not on which limit it hit,
+and no snapshot history is destroyed behind a scan the wrapper itself reports as unfinished;
+today's code stops at one limit and passes another for no reason any record gives.
+Today's over none:
+it still stops,
+with nothing ended and nothing changed,
+where a table is unknown or a namespace was not reached;
+none ends processes and destroys history with no check at all that the scan finished.
+
+The options were "Every unfinished read (Recommended)",
+"Keep what stops today" and "No unfinished read stops it".
+The owner chose:
+
+> No unfinished read stops it
+
+whose text read:
+
+How it works:
+the four kinds that stop today stop no longer;
+the removal ends the holders it saw,
+goes on,
+and the report prints how many reads were unfinished.
+This is the destroy-anyway answer applied unchanged to two forces.
+Stores or changes for good:
+it ends processes and destroys the clone's snapshot history while the wrapper itself says the scan did not finish.
+Gives up:
+every check of whether the scan finished,
+so a holder behind a limit or in an unread namespace is met only at the last destroy,
+after the history is gone.
+Example:
+the same command ends the service's holder and destroys;
+the report says one namespace read could not be completed and that the destroy-anyway decision accepts that;
+if the unread namespace held a copy,
+you also read the busy stop of the option before this one.
+Ranks third:
+two forces go furthest,
+and it is the only option that can destroy history with no check that the scan finished.
+
+The session had recommended the first option,
+whose text read:
+
+How it works:
+the check gains the three missing kinds,
+so the removal stops for everything the scan could not finish except a refused thread link and a task that ended;
+it is made before the unmount,
+where nothing has changed,
+and again after the plan.
+The SPEC's sentence becomes true as written.
+Stores or changes for good:
+nothing;
+when it stops,
+no process is ended and nothing is unmounted or destroyed.
+Gives up:
+a removal that would have worked stops on a machine where the scan reaches one of its limits (an account can make more namespaces than the limit at will),
+or where one namespace holds more mounts of the clone than the report lists,
+which is the one kind where no namespace went unread;
+you then clear the unread namespace or run the removal again from a state the scan can finish.
+Example:
+the command prints that two forces were given,
+that the scan could not read every namespace it meant to (no-task-at-the-namespace-root),
+that nothing was ended,
+and that the worktree stands mounted at 'fix-flaky-test' with no destruction plan written.
+Ranks first:
+one rule a person can predict,
+and nothing is lost when it stops.
+
+The option between them read:
+
+How it works:
+the code stays;
+the SPEC's sentence is rewritten to name the four kinds that stop the removal and to say the other three are accepted.
+Stores or changes for good:
+nothing in the code;
+when the removal goes on past an unread read it ends the holder's processes and destroys snapshots.
+Gives up:
+stops that mean the same thing to a person (the scan did not reach everything) behave differently:
+the namespace limit stops the removal and the findings limit does not,
+and a namespace the scan could not place is passed.
+Example:
+the command ends the service's holder with SIGTERM,
+waits and goes on;
+if the unread namespace held a copy,
+the last destroy fails busy and you read that the removal cancelled itself,
+that snapshots were destroyed and cannot be restored,
+and that the clone is mounted at its slot.
+Ranks second:
+it still stops where a table is unknown,
+but for no stated reason passes three kinds.
+
+What the answer covers:
+an unfinished read of the holder scan,
+of any kind,
+in a two-force removal whose scan named a holder.
+The four kinds that stopped such a removal stop it no longer,
+the removal ends the holders it saw and goes on,
+and the report prints how many reads were unfinished.
+What it does not cover:
+the other states the answer "Keep all three" of 2026-11-28 left as refusals,
+the holders no arm ever ends,
+a removal with fewer than two forces,
+and a scan that found no holder,
+which went on before this answer and goes on after it.
+
+The pick is against the session's recommendation.
+The session does not hold it to be a bad one and asked no reason for it:
+it is what the owner's words of 2026-11-28 say,
+"--force overrides anything and delete and destroy no matter what."
+and "Two force does everything.",
+and the option's text named its cost.
+
+This answer replaces what this record says under "Two questions that are not asked":
+that bullet called it decided that an incomplete scan is reported and does not refuse a two-force removal,
+and a refusal for four kinds of unfinished read reached `main` an hour after it was written (`ea0a741cd1`).
+
+### Four Low findings of the forced removal: what the session takes after a gate read, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T11:43:52-05:00 by the coordinating session.
+None of this is an answer of the owner's.
+A Claude Sonnet reader weighed five Low findings of the two reads of the wrapper's `0.6.1-alpha.59`,
+each of which would change what a removal refuses,
+ends or destroys
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`).
+One of the five,
+issue 6820,
+went to the owner and is answered under this record's heading on one answer of 2026-12-01 about the holder scan.
+After that answer the reader weighed the other four again,
+and its second part is in the same page.
+For three it gave a verdict that needs no decision.
+For the fourth it wrote a question,
+and the session takes one of that question's options without asking,
+for the reason given under it.
+
+Issue 6816,
+the removal's own control-group line cannot be read.
+Taken as the reader's verdict:
+a defect with one mend.
+Where the command was started by no service manager and its own control-group line cannot be read,
+the set of processes no force count ends has nothing to measure "above the command" from,
+so a holder in the account's manager's own group would be ended.
+The mend refuses the whole act before any signal,
+before the unmount and again after the plan,
+with a sentence that names the file and what the kernel answered.
+What decides it:
+the package's README promises that no count ends the account's manager or any control group above the command's unit,
+and the two-forces design states the same rule.
+Its cost:
+a removal stops in a state where today it goes on,
+and the state needs two reads of one small file to fail.
+
+Issue 6825,
+a control-group path that climbs out of the root.
+Taken as the reader's verdict:
+a defect with one mend.
+A command whose own group is the root of its control-group namespace reads a group outside that namespace as a path that begins with `/..`,
+and today the code takes every path that begins with a slash as lying below the root.
+The mend treats every holder path with a `..` part as lying above the command,
+for any requester,
+so such a holder is refused with a sentence and never ended.
+What decides it:
+the session's pick of 2026-12-01T04:51:04-05:00 says "below",
+and a path that climbs is not below.
+Its cost,
+stated by the reader:
+a task of a sibling unit,
+seen from a private control-group namespace that shares the host's process namespace,
+is refused and not ended,
+because its printed path cannot be told from the account's manager's.
+
+Issue 6824,
+the landed sweep reads a copied mount namespace as another folder.
+Taken as the reader's verdict.
+This is the merge's own removal of a landed worktree and no forced removal.
+A process that hides its working folder and stands in a copy of this command's mount namespace sees the same folder at the worktree's path,
+and today the sweep reads it as outside and removes the worktree under it.
+The mend compares,
+where no mount number is shared,
+the mount that covers the worktree's path in each table by its device and its root,
+and a copy keeps the worktree,
+with the notice the sweep already prints.
+What decides it:
+the owner's "Skip own parent chain" of 2026-11-14 and "Accept the gap" of 2026-11-15,
+by which a process the wrapper cannot place keeps its worktree.
+The round's first step reads a real copy's mount table on a rented machine,
+on ZFS and on btrfs,
+and stops if the two fields differ.
+
+Issue 6821,
+the weighing skips a task whose namespace link or control-group line it cannot read.
+Here the reader's second verdict is to ask,
+and it recommends stopping the removal.
+The session takes the reader's option B instead:
+the removal goes on as it does today,
+the process it could not weigh is not signalled,
+and the report gains a line that names it,
+the file the kernel refused and the kernel's answer.
+The reasons:
+compared with today this changes nothing that is ended,
+unmounted or destroyed,
+and adds only the line;
+it is the shape the owner chose on the same day for the scan's unfinished reads,
+going on with what was unread printed;
+and stopping would add a refusal,
+which is the direction the owner had just declined for the neighbouring state.
+What the option gives up is in the reader's words:
+"Any check that every candidate was weighed.
+If 4321 kept the clone,
+the last destroy fails busy after the history is gone."
+The reader's own ranking put stopping first,
+on the ground that here the wrapper knows exactly which process it did not weigh.
+The owner's veto on this taking is a choice between going on with the line and stopping,
+and the reader's question with all three options is in the page,
+under the heading that begins "Question for the owner" and asks what a two-force removal does with a process it found and cannot read.
+
+The order the rounds take,
+from the reader:
+the round on issue 6820 follows round B4 of the unmount build,
+and the round on issue 6816 follows the round on issue 6820,
+because all three change the act's file;
+issues 6816 and 6825 both come before round C4,
+which would otherwise copy both gaps into a second place;
+issue 6821 follows round B2 and comes before rounds C2 and E1;
+issue 6824 shares no file with any of them.

@@ -1,14 +1,19 @@
 //! What:
 //!  The controls of the act's own caller:
 //!  a requester that has gone ends nothing,
-//!  and a request that names a kind the table refuses ends nothing.
+//!  a request that names a kind the table refuses ends nothing,
+//!  and a holder no arm of this removal ends is refused before any child is made.
 //! Why:
 //!  The request's authority is the requester's own pin,
 //!  so a command that went before the next signal stops the act,
-//!  and a kind the table does not end by ending its blockers is refused whole
-//!  rather than served in part.
+//!  and a kind the table does not end by ending its blockers is refused whole rather than served in part.
+//!  The halves of the never-end set that no arm ends are the one class of holder the child refuses
+//!  before any signal,
+//!  so the command makes that refusal itself and never forks for it
+//!  (the release read's finding M4).
 //!  Every holder is a child this control started
 //!  (`spawn_owned`),
+//!  or a record the control wrote in a fixture process table,
 //!  so no control reads or signals a process it did not start.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,14 +26,24 @@ use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
     end_here,
+    refuse_the_holders_no_arm_ends,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
+    AHolderTheScanNamed,
+    TheActToMake,
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
+    TheHoldersAForceEnds,
     ThePlanToReread,
     TheRestOfTheAct,
     TheRestOfTheRemoval,
     WhereTheActWasMade,
+};
+use crate::single_owner_claim::{
+    ClaimRecord,
+    decode,
+    plant_claim_for_tests,
 };
 use crate::test_support::{
     fixture,
@@ -38,12 +53,21 @@ use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::process_session_record::{
+    ProcessRecord,
     ReadOutcome,
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_act_that_could_not_end_every_holder;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
+use crate::worktree_clone_forced_removal::the_never_end_set::{
+    FIRST_PROCESS_NUMBER,
+    SparedBy,
+};
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
+use std::os::unix::process::CommandExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -127,8 +151,8 @@ fn the_act(common: &Path) -> TheActTheArmMakes<'_> {
 ///  which the controls of this file never ask.
 /// Why:
 ///  The blind read refuses the act before any namespace is read,
-///  and the other controls of this file call `end_here` with holders they
-///  built themselves, so this read must exist and is never used.
+///  and the other controls of this file call `end_here` with holders they built themselves,
+///  so this read must exist and is never used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -488,3 +512,554 @@ fn a_blind_read_refuses_the_act_before_any_signal() {
         );
     }
 }
+
+//region the refusal of a holder no arm of this removal ends
+
+/// The slot a refused act's sentence names,
+/// which is the slot the arm is asked about.
+const A_SLOT_NO_ARM_MAY_END: &str = "the-slot-no-arm-ends";
+
+/// The namespace the holder no arm of this removal ends stands in.
+const THE_NAMESPACE_NO_ARM_MAY_END: &str = "mnt:[4026532011]";
+
+/// The namespace the holder this command may not end in place stands in.
+const THE_NAMESPACE_THIS_COMMAND_MAY_NOT_END: &str = "mnt:[4026532012]";
+
+/// The claim a control plants on the slot,
+/// named under the prefix the child reads the generations with.
+const THE_CLAIMS_PREFIX: &str = "a-slot.claim";
+
+/// How long a control waits for a child the act forked to end.
+const THE_CHILDS_DEADLINE_SECONDS: u64 = 30;
+
+/// What:
+///  One process record in the kernel's own field order,
+///  which the act's own reader parses.
+/// Why:
+///  The act reads `/proc/<pid>/stat` under the root it is handed,
+///  so a control states a record in that file's grammar and the release reader reads it,
+///  which keeps the control on the production path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = `${pid} (${comm}) S ${parent} ${group} ${session} 0 -1 4194560 0 ... ${started} ...`;
+/// ```
+fn a_stated_record(
+    pid: i32,
+    parent: i32,
+    group: i32,
+    session: i32,
+    started: u64,
+    comm: &str,
+) -> String {
+    return format!(
+        "{pid} ({comm}) S {parent} {group} {session} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 {started} 123456 789 18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0\n"
+    );
+}
+
+/// What:
+///  One fixture process table a control writes,
+///  a folder per process number,
+///  each holding the record the control states.
+/// Why:
+///  The act's record read,
+///  the caller walk and the namespace read are all reads of this tree,
+///  so a control states a holder without a process of this machine,
+///  and no signal can reach one it did not start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const table = aStatedProcessTable(folder); table.holding(1, 0, 1, 1, 1, 'a fixture');
+/// ```
+struct AStatedProcessTable {
+    /// The tree the reader is pointed at.
+    root: PathBuf,
+}
+
+impl AStatedProcessTable {
+    /// A table under one control's own folder.
+    fn under(folder: &Path) -> AStatedProcessTable {
+        let root: PathBuf = folder.join("proc");
+        std::fs::create_dir_all(root.as_path()).expect("the control's process table");
+        return AStatedProcessTable {
+            root,
+        };
+    }
+
+    /// One process's record.
+    fn holding(
+        &self,
+        pid: i32,
+        parent: i32,
+        group: i32,
+        session: i32,
+        started: u64,
+        comm: &str,
+    ) {
+        let entry: PathBuf = self.root.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("one process entry");
+        std::fs::write(
+            entry.join("stat"),
+            a_stated_record(pid, parent, group, session, started, comm),
+        )
+        .expect("the process's own record");
+    }
+
+    /// What:
+    ///  One holder's task folder,
+    ///  with every read the act makes of it:
+    ///  the two namespace links the table is listed by,
+    ///  the control-group line the set compares,
+    ///  and a working directory under the clone.
+    /// Why:
+    ///  The act weighs the tasks of the namespace the scan named,
+    ///  so a control states them rather than mounting a copy of the clone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const task = aTaskOfTheTable(table.root, 1, '/srv/clone', 'mnt:[4026532011]');
+    /// ```
+    fn a_task_of(
+        &self,
+        pid: i32,
+        clone_at: &Path,
+        namespace: &str,
+    ) -> PathBuf {
+        let process: PathBuf = self.root.join(pid.to_string());
+        let thread: PathBuf = process.join("task").join(pid.to_string());
+        std::fs::create_dir_all(thread.join("ns").as_path())
+            .expect("the thread's namespace folder");
+        std::os::unix::fs::symlink(namespace, thread.join("ns").join("mnt"))
+            .expect("the thread's namespace");
+        std::fs::create_dir_all(process.join("ns").as_path())
+            .expect("the process's namespace folder");
+        std::os::unix::fs::symlink(namespace, process.join("ns").join("mnt"))
+            .expect("the process's namespace");
+        std::fs::create_dir_all(process.join("fd").as_path()).expect("the process's descriptors");
+        std::fs::write(process.join("cgroup").as_path(), "0::/a-fixture-group\n")
+            .expect("the process's control-group line");
+        std::os::unix::fs::symlink(clone_at, process.join("cwd"))
+            .expect("the process's working directory");
+        std::os::unix::fs::symlink(Path::new("/"), process.join("root"))
+            .expect("the process's root");
+        std::fs::write(process.join("maps").as_path(), "").expect("the process's mappings");
+        return process;
+    }
+}
+
+/// One process record this machine answers,
+/// read through the release reader.
+fn the_live_record(number: i32) -> ProcessRecord {
+    return match read_process_record(Path::new("/proc"), number) {
+        ReadOutcome::Found(record) => record,
+        other => panic!("this machine's record of {number} is {other:?}"),
+    };
+}
+
+/// What:
+///  One holder namespace the scan named,
+///  with the one task the control wrote for it.
+/// Why:
+///  The scan names a namespace and one task of it,
+///  and the act weighs every task the namespace read answers,
+///  so the two values are the whole of what a control states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = { at, namespace, mounts: [{ mountId: 41, mountPoint }], task };
+/// ```
+fn a_holder_namespace(
+    table: &AStatedProcessTable,
+    pid: i32,
+    clone_at: &Path,
+    namespace: &str,
+) -> AHolderTheScanNamed {
+    return AHolderTheScanNamed {
+        at: format!("namespace {namespace} holds it at the control's own folder"),
+        namespace: String::from(namespace),
+        mounts: vec![AHeldMount {
+            mount_id: 41,
+            mount_point: clone_at.to_path_buf(),
+        }],
+        task: table.a_task_of(pid, clone_at, namespace),
+    };
+}
+
+/// What:
+///  The act the arm is asked to make,
+///  over the control's own process table and its own claim.
+/// Why:
+///  The arm's own builder is the door a command reaches the act by,
+///  so a control that drives it holds the whole path rather than the act's function alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const request = { slot, dataset, commonDir, datasetGuid, planPath, holders, blind: [], reread, rest, recordsRoot, claim, trace };
+/// ```
+fn the_request_the_arm_is_asked<'a>(
+    common: &'a Path,
+    records_root: &'a Path,
+    holders: &'a [AHolderTheScanNamed],
+) -> TheActToMake<'a> {
+    return TheActToMake {
+        slot: A_SLOT_NO_ARM_MAY_END,
+        dataset: DATASET,
+        common_dir: common,
+        dataset_guid: 7,
+        plan_path: common.join("a-plan"),
+        holders,
+        blind: &[],
+        reread: &a_plan_that_stands,
+        rest: &A_REST,
+        records_root,
+        claim: TheClaimTheChildTakesOver {
+            file: common.join(format!("{THE_CLAIMS_PREFIX}.1")),
+            prefix: OsStr::new(THE_CLAIMS_PREFIX).to_os_string(),
+        },
+        trace: TheForcedActsTrace {
+            receipt: Box::leak(common.join("a-clone.forced-act-receipt").into_boxed_path()),
+            lines: Box::leak(common.join("a-clone.forced-act-lines").into_boxed_path()),
+            nonce: "00112233445566778899aabbccddeeff",
+        },
+    };
+}
+
+/// What:
+///  The process id the claim a control planted names,
+///  read back through the grammar a second command reads it with.
+/// Why:
+///  The child takes the claim over before it says its own session,
+///  so a claim that still names the command is the one proof,
+///  on every path,
+///  that no child ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = decode(readFile(`${folder}/a-slot.claim.1`));
+/// return record.kind === 'owned' ? record.pid : undefined;
+/// ```
+fn the_claim_s_owner(folder: &Path) -> Option<i64> {
+    let text: String = std::fs::read_to_string(folder.join(format!("{THE_CLAIMS_PREFIX}.1")))
+        .expect("the claim file a control planted");
+    return match decode(text.as_str()) {
+        Some(ClaimRecord::Owned {
+            pid,
+            ..
+        }) => Some(pid),
+        _other => None,
+    };
+}
+
+/// What:
+///  End and reap one child the act forked,
+///  bounded by the control's own deadline,
+///  so a red run of this control leaves no process behind.
+/// Why:
+///  A control that asserts the act refuses never sees a child,
+///  and the run that shows the control failing is the one where the act forked:
+///  that child is the control's to end on every path,
+///  and only the number the act answered names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killpg(number, SIGKILL); waitpid(number, WNOHANG) until it answers or the deadline ends;
+/// ```
+fn end_the_child_the_act_forked(number: i32) {
+    // SAFETY: the number is the one this control's own act answered, and its group is that child's.
+    let _ended: libc::c_int = unsafe { libc::killpg(number, libc::SIGKILL) };
+    let deadline: Instant = Instant::now() + Duration::from_secs(THE_CHILDS_DEADLINE_SECONDS);
+    while Instant::now() < deadline {
+        let mut status: libc::c_int = 0;
+        // SAFETY: the status word is this call's own and the number is the act's own answer.
+        let waited: libc::pid_t = unsafe { libc::waitpid(number, &mut status, libc::WNOHANG) };
+        if waited != 0 {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("the child {number} the act forked outlasted the control's own deadline");
+}
+
+/// What:
+///  A process this command may not end in place,
+///  started by the control and owned by it,
+///  leading a session of its own.
+/// Why:
+///  A holder of the command's own session is the first reason the act hands a removal on,
+///  so the control needs one such holder to make the act fork at all,
+///  and it may not put itself in the holder's group:
+///  a child in its own session is one the act reaches through the recorded session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawnOwned(new Command('sleep').arg('120').preExec(setsid));
+/// ```
+fn a_holder_this_command_may_not_end() -> (Child, ProcessRecord) {
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg("120");
+    command.stdin(std::process::Stdio::null());
+    command.stdout(std::process::Stdio::null());
+    command.stderr(std::process::Stdio::null());
+    // SAFETY: `setsid` takes no argument and touches no memory of this process.
+    unsafe {
+        command.pre_exec(|| {
+            let _made: libc::pid_t = libc::setsid();
+            return Ok(());
+        });
+    }
+    let child: Child = spawn_owned(&mut command).expect("a holder of the control's own");
+    let record: ProcessRecord = the_live_record(child.id() as i32);
+    return (child, record);
+}
+
+/// What:
+///  A holder no force count ends is refused by the command before any child of its own is made.
+/// Why:
+///  The act hands a removal on when one holder is a process this command may not end in place,
+///  and it reaches that decision with a list that also holds a process no arm of this removal ends.
+///  Today the command forks,
+///  prints the hand-over line,
+///  and leaves a child that refuses the second holder and ends nothing,
+///  so the person reads a line that promises the child will end the holders and a refusal only at a later command
+///  (the release read's finding M4).
+///  The command refuses instead,
+///  in a sentence that names the holder,
+///  and it starts no child:
+///  the answer is a refusal and not a hand-over,
+///  and the claim the command holds still names the command.
+///  The first holder is a child this control started in a session of its own,
+///  and the second is the machine's first process,
+///  which the never-end set spares by its number on every machine,
+///  so the control asserts the same facts wherever it runs.
+#[test]
+fn a_holder_no_arm_ends_is_refused_before_the_act_makes_a_child() {
+    let common: PathBuf = fixture("the-act-refused-before-its-child");
+    let (mut route_holder, route_record) = a_holder_this_command_may_not_end();
+    let mine: ProcessRecord = the_live_record(std::process::id() as i32);
+    let table: AStatedProcessTable = AStatedProcessTable::under(common.as_path());
+    // What: the control's own record, whose session is the route holder's number, and the first process's record.
+    // Why:  the recorded session is one of the two sets the command may not end in place, so the act asks for a child
+    //  for that holder; and the child's request reads its own parent's record, which is the first process here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // table.holding(own.pid, 1, own.group, route.pid, own.started, 'a fixture');
+    // table.holding(1, 0, 1, 1, 1, 'a fixture');
+    // ```
+    table.holding(
+        mine.pid,
+        1,
+        mine.group,
+        route_record.pid,
+        mine.started,
+        "a fixture",
+    );
+    table.holding(FIRST_PROCESS_NUMBER, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        route_record.pid,
+        1,
+        route_record.pid,
+        route_record.pid,
+        route_record.started,
+        "sleep",
+    );
+    let clone_at: PathBuf = common.join("the-clone");
+    std::fs::create_dir_all(clone_at.as_path()).expect("the clone's own folder");
+    let holders: Vec<AHolderTheScanNamed> = vec![
+        a_holder_namespace(
+            &table,
+            route_record.pid,
+            clone_at.as_path(),
+            THE_NAMESPACE_THIS_COMMAND_MAY_NOT_END,
+        ),
+        a_holder_namespace(
+            &table,
+            FIRST_PROCESS_NUMBER,
+            clone_at.as_path(),
+            THE_NAMESPACE_NO_ARM_MAY_END,
+        ),
+    ];
+    plant_claim_for_tests(
+        common.as_path(),
+        OsStr::new(THE_CLAIMS_PREFIX),
+        1,
+        i64::from(std::process::id()),
+        "linux:42",
+    );
+    let request: TheActToMake<'_> =
+        the_request_the_arm_is_asked(common.as_path(), table.root.as_path(), holders.as_slice());
+    // What: the answer the arm gives and, where it forked, the child's number, which the control ends at once.
+    // Why:  a control that asserts a refusal must not leave the child a red run forked, and the number the answer
+    //  carries is the only thing that names it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = arm.beforeTheRemovalActs(request);
+    // if (made.kind === 'in-a-child-of-its-own-session') endTheChild(made.number);
+    // ```
+    let made: WhereTheActWasMade = TheForcedArmThisBuildHas.before_the_removal_acts(&request);
+    let said: String = match made {
+        WhereTheActWasMade::Refused {
+            said,
+        } => said,
+        other => {
+            if let WhereTheActWasMade::InAChildOfItsOwnSession {
+                number,
+                ..
+            } = &other
+            {
+                end_the_child_the_act_forked(*number);
+            }
+            panic!(
+                "a holder no force count ends is refused before this command makes a child, and the act answered \
+                 {other:?}"
+            );
+        }
+    };
+    for expected in [
+        "first process of the machine",
+        "no force count ends it",
+        "holds the clone at",
+        "through its working directory",
+        "this removal cannot end that process, so nothing was ended",
+        "Nothing was destroyed, and the clone has left its slot",
+        "had already unmounted it from 'the-slot-no-arm-ends' and written its destruction plan",
+        "cancel-worktree-removal",
+    ] {
+        assert!(
+            said.contains(expected),
+            "the refusal says {expected:?}: {said}"
+        );
+    }
+    assert!(
+        said.contains(format!("process {FIRST_PROCESS_NUMBER} (").as_str()),
+        "the refusal names the holder it refuses: {said}"
+    );
+    assert!(
+        said.contains(THE_NAMESPACE_NO_ARM_MAY_END),
+        "the refusal names the namespace the holder stood in: {said}"
+    );
+    assert!(
+        !said.contains("child of its own session"),
+        "the command refused rather than printing the hand-over line: {said}"
+    );
+    assert_eq!(
+        the_claim_s_owner(common.as_path()),
+        Some(i64::from(std::process::id())),
+        "the claim the command holds still names the command, so no child took it over"
+    );
+    assert!(
+        route_holder
+            .try_wait()
+            .expect("the holder answers")
+            .is_none(),
+        "nothing signalled the holder this command may not end in place"
+    );
+}
+
+/// What:
+///  The halves of the never-end set that no arm of this removal ends are refused,
+///  and the halves a route ends are left to the act's own order.
+/// Why:
+///  The refusal is one rule over the half the weighing already answered,
+///  so a rule that refused the requester's own unit would take a holder the detached child ends
+///  and stop a removal that would have finished.
+///  Each row is a value this control states and no program's output,
+///  except its sentence,
+///  which the release builds.
+#[test]
+fn the_halves_no_arm_ends_are_refused_and_the_halves_a_route_ends_are_left_alone() {
+    let mut weighed: Vec<AHolderTheActWeighed> = vec![a_stated_holder(None, "")];
+    assert_eq!(
+        refuse_the_holders_no_arm_ends(
+            A_SLOT_NO_ARM_MAY_END,
+            &weighed,
+            WhatTheRemovalHasChanged::NothingYet
+        ),
+        None,
+        "a holder no half of the set spares is no refusal of this rule"
+    );
+    weighed = vec![a_stated_holder(
+        Some(SparedBy::RequesterUnit),
+        "run-1.scope",
+    )];
+    assert_eq!(
+        refuse_the_holders_no_arm_ends(
+            A_SLOT_NO_ARM_MAY_END,
+            &weighed,
+            WhatTheRemovalHasChanged::NothingYet
+        ),
+        None,
+        "the requester's own unit is the half the detached child ends, so it is no refusal here"
+    );
+    for (half, reason) in [
+        (SparedBy::Caller, "that process is a task of the unit"),
+        (SparedBy::AboveTheRequesterUnit, "no force count ends it"),
+        (
+            SparedBy::TheFirstProcess,
+            "the first process of the machine",
+        ),
+    ] {
+        weighed = vec![
+            a_stated_holder(None, ""),
+            a_stated_holder(Some(half), "run-1.scope"),
+        ];
+        let refused = refuse_the_holders_no_arm_ends(
+            A_SLOT_NO_ARM_MAY_END,
+            &weighed,
+            WhatTheRemovalHasChanged::NothingYet,
+        )
+        .expect("a half no arm of this removal ends refuses the act");
+        assert!(
+            refused.said.contains(reason),
+            "the refusal of {half:?} says {reason:?}: {}",
+            refused.said
+        );
+        assert!(
+            refused
+                .said
+                .contains("Nothing was changed and nothing was ended"),
+            "the refusal of {half:?} names the state its caller stated: {}",
+            refused.said
+        );
+    }
+}
+
+/// What:
+///  Whether one holder spares a half of the never-end set,
+///  as the weighing would have answered it.
+/// Why:
+///  The rule reads the weighing's own field and nothing else,
+///  so a control states the field and the group the sentence names,
+///  and no control-group read of the machine decides what it proves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { at, namespace, mounts: [], proved, command: 'sleep', session: 1, how: WorkingDirectory, protected: false, spared, sparedByGroup }
+/// ```
+fn a_stated_holder(
+    spared: Option<SparedBy>,
+    spared_by_group: &str,
+) -> AHolderTheActWeighed {
+    return AHolderTheActWeighed {
+        at: String::from("namespace mnt:[1] holds it at /srv/clone"),
+        namespace: String::from("mnt:[4026532001]"),
+        mounts: vec![AHeldMount {
+            mount_id: 41,
+            mount_point: PathBuf::from("/srv/clone"),
+        }],
+        proved: AHolderProvedEndable {
+            kind: HolderKind::SessionTask,
+            pid: 4242,
+            started: 900,
+        },
+        command: String::from("sleep"),
+        session: 1,
+        how: HowItHolds::WorkingDirectory,
+        protected: false,
+        spared,
+        spared_by_group: String::from(spared_by_group),
+    };
+}
+
+//endregion

@@ -9,7 +9,8 @@
 //! so the first line names the command,
 //! the cap,
 //! what was dropped,
-//! and every way to read the rest;
+//! and every way to read the rest,
+//! and says that a tool which also changes what it walks was ended partway;
 //! the second says that the tool the shadow killed is still there,
 //! with its process number,
 //! because a tool left behind keeps reading the disk with nobody watching its output;
@@ -49,6 +50,85 @@ use super::ways_to_read_less::ways_to_read_less;
 use super::stopping_the_tool::STOP_KILL_BOUND;
 
 /// What:
+/// `pub const NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK: &[&str]` lists the four shadowed finders,
+/// the tools whose own command line can make them change what they walk while they print it.
+/// Why:
+/// The line is the only place a person learns that the tool was ended partway,
+/// and a `find -delete` or a `find -exec` that stopped at the cap has left its work half done:
+/// running the same words again starts that work over from its first path.
+/// The four are the finders of the crate's shadowed names,
+/// and each row of theirs in `ways_to_read_less.rs` is the finder's own.
+/// What the sentence leaves to the reader is whether the command that ran used such a form:
+/// `find -print` and `find -delete -print` reach the shadow as the same kind of argument list,
+/// so the sentence says what a command that also changed something has left,
+/// and a command that only printed has left no work at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK: readonly string[] = ['find', 'bfs', 'fd', 'fdfind'];
+/// ```
+pub const NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK: &[&str] = &["find", "bfs", "fd", "fdfind"];
+
+/// What:
+/// `const PARTIAL_WORK_SENTENCE: &str` is the one sentence the line adds for a tool in
+/// `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK`.
+/// Why:
+/// A `find -delete`, `find -exec`, `fd -x` or `bfs -exec` that stopped at the cap has left its work half done,
+/// and running the same words again starts that work over from its first path.
+/// The sentence begins with the space that separates it from the sentence before it,
+/// so a line for a tool that only reads keeps exactly the words it had.
+/// The period is the sentence's own, because it is a whole sentence and not a row of the table the line folds into
+/// another.
+/// Measured 2026-12-01T08:20:26-05:00 with GNU find 4.11.0 over `/usr/share`:
+/// `-fprintf FILE '%p\n' -print` made 237,584 actions run directly and 141,246 through the shadow,
+/// which ended 124 with 8,388,608 bytes of output and said nothing about the work it had left partway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PARTIAL_WORK_SENTENCE = ' A command that also changes what it walks, ...';
+/// ```
+const PARTIAL_WORK_SENTENCE: &str = " A command that also changes what it walks, as `find -delete`, `find -exec`, \
+`fd -x` and `bfs -exec` do, was ended where it stood, so its work is partial, and running the real tool again repeats \
+that work from its start; look at what it did first.";
+
+/// What:
+/// `fn partial_work_sentence(name: &str) -> &'static str` answers `PARTIAL_WORK_SENTENCE` for a name in
+/// `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK`,
+/// and the empty text for every other name.
+/// Why:
+/// A tool that only reads has no work to leave partway,
+/// and a sentence about partial work in its line would send its reader looking for a change that never happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function partialWorkSentence(name: string): string { ... }
+/// ```
+fn partial_work_sentence(name: &str) -> &'static str {
+    // What:     `NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.contains(&name)` answers whether this tool is one of the
+    // four finders; a name that is not gets the empty text before any sentence is built.
+    // Why:      Only the four can change what they walk from their own command line, so only their lines carry the
+    // sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.includes(name)) return '';
+    // ```
+    if !NAMES_THAT_CAN_ALSO_CHANGE_WHAT_THEY_WALK.contains(&name) {
+        return "";
+    }
+    // What:     `PARTIAL_WORK_SENTENCE` is the sentence, and its own leading space is what keeps the words before it and
+    // after it apart.
+    // Why:      The line composes it between two whole sentences, so the space is part of the sentence and not of the
+    // format string that could leave a doubled space in a line without it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return PARTIAL_WORK_SENTENCE;
+    // ```
+    return PARTIAL_WORK_SENTENCE;
+}
+
+/// What:
 /// `pub fn stopped_line(name: &str, arguments: &[OsString], real: &Path) -> String` builds the line a run the cap
 /// stopped writes to standard error.
 /// Why:
@@ -56,7 +136,8 @@ use super::stopping_the_tool::STOP_KILL_BOUND;
 /// so it says what ran,
 /// how much was kept,
 /// that the rest was dropped,
-/// and each way to read all of it or less of it.
+/// and each way to read all of it or less of it,
+/// and, for a finder that can also change what it walks, that its work was left partway.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +206,19 @@ pub fn stopped_line(
     // return `...`;
     // ```
     let ways: &str = ways_to_read_less(name);
+    // What:     `partial_work_sentence(name)` is the sentence about work the command had already begun, or the empty
+    // text for a tool that only reads.
+    // Why:      The rest of the line speaks only of output, and a reader of a capped `find -delete -print` must learn
+    // that the deletions stopped where the output did; a tool that only reads has no work to leave partway, and its line
+    // must keep exactly the words it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const partialWork = partialWorkSentence(name);
+    // ```
+    let partial_work: &str = partial_work_sentence(name);
     return format!(
-        "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of output (the shadow's output cap, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut. To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: {ways}. To read all of it, run the real tool itself, whose path is {}; count the whole answer first, as `{} ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.",
+        "search-shadow: stopped `{command}` after {MAX_OUTPUT_BYTES} bytes of output (the shadow's output cap, named `{token}`, exit status {CAPPED_EXIT_CODE}). Everything the real tool printed past that cap was dropped, so the output above is only its beginning, and its last line may be cut.{partial_work} To read less, narrow the request: a narrower path, and whatever that tool's own `--help` offers: {ways}. To read all of it, run the real tool itself, whose path is {}; count the whole answer first, as `{} ... | wc --bytes`, and send it to a file only if there is room for that many bytes, because the run this cap answers filled a 16 GiB disk. An output a terminal shows is never capped.",
         real.display(),
         real.display(),
     );

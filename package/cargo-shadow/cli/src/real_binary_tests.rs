@@ -7,6 +7,18 @@ use crate::real_binary::find_in_path;
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
+/// What:
+/// `use std::os::unix::ffi::OsStringExt;` imports the trait that adds `OsString::from_vec`,
+/// which builds an operating-system string from raw bytes.
+/// Why:
+/// The control of issue 6802 spells a `PATH` whose first entry ends in byte `0xFF`,
+/// which no text type can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const entry: Buffer = Buffer.from([0x23, 0xff]);
+/// ```
+use std::os::unix::ffi::OsStringExt;
 /// Imports the owner-only and executable mode helpers.
 use std::os::unix::fs::{
     PermissionsExt,
@@ -54,7 +66,7 @@ fn the_first_executable_in_path_order_wins() {
     let expected: PathBuf = write_program(first.path(), EXECUTABLE_MODE);
     write_program(second.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, &path_value(&[first.path(), second.path()]), &[]);
+    let found = find_in_path(NAME, path_value(&[first.path(), second.path()]), &[]);
 
     assert_eq!(found, Some(expected));
 }
@@ -66,7 +78,7 @@ fn a_file_without_an_execute_bit_is_skipped() {
     write_program(plain.path(), PLAIN_MODE);
     let expected: PathBuf = write_program(runnable.path(), EXECUTABLE_MODE);
 
-    let found = find_in_path(NAME, &path_value(&[plain.path(), runnable.path()]), &[]);
+    let found = find_in_path(NAME, path_value(&[plain.path(), runnable.path()]), &[]);
 
     assert_eq!(found, Some(expected));
 }
@@ -86,7 +98,7 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[link_directory.path(), real_directory.path()]),
+        path_value(&[link_directory.path(), real_directory.path()]),
         &[resolved_shadow],
     );
 
@@ -97,9 +109,54 @@ fn a_candidate_that_resolves_to_the_shadow_is_skipped_under_any_name() {
 fn an_empty_path_entry_is_ignored_and_a_missing_program_is_none() {
     let empty = scratch();
 
-    let found = find_in_path(NAME, &format!(":{}:", empty.path().display()), &[]);
+    let found = find_in_path(NAME, format!(":{}:", empty.path().display()), &[]);
 
     assert_eq!(found, None);
+}
+
+/// What:
+/// `fn finds_the_tool_behind_an_entry_that_is_not_valid_text()` is the unit control for issue 6802:
+/// the first entry's last byte is `0xFF`,
+/// which no text type holds,
+/// and the real program stands in the entry behind it.
+/// Why:
+/// The lookup reads the list as operating-system text and splits it at the platform's separator,
+/// so one entry that is not text costs none of the rest;
+/// the shadow used to read the whole value as text,
+/// fail,
+/// and answer that no program was on the list.
+/// The entry names no folder,
+/// which is the shape a shell also passes over.
+/// A boundary input of this test,
+/// not a copy of any program's output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('finds the tool behind an entry that is not valid text', () => { ... });
+/// ```
+#[test]
+fn finds_the_tool_behind_an_entry_that_is_not_valid_text() {
+    let real_directory = scratch();
+    let expected: PathBuf = write_program(real_directory.path(), EXECUTABLE_MODE);
+    // What: `OsString::from_vec(...)` builds the list from raw bytes: the entry `#\xff`, the separator,
+    // and the folder that
+    // holds the program.
+    // Why: A text type refuses the byte `0xFF`, which is the value this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const list = Buffer.concat([Buffer.from([0x23, 0xff]), Buffer.from(':'), Buffer.from(realDirectory)]);
+    // ```
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.push(b'#');
+    bytes.push(0xff);
+    bytes.push(b':');
+    bytes.extend_from_slice(real_directory.path().as_os_str().as_encoded_bytes());
+    let path_variable: std::ffi::OsString = std::ffi::OsString::from_vec(bytes);
+
+    let found = find_in_path(NAME, &path_variable, &[]);
+
+    assert_eq!(found, Some(expected));
 }
 
 #[test]
@@ -117,7 +174,7 @@ fn every_resolved_path_in_the_skip_list_is_skipped_not_only_the_first() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[
+        path_value(&[
             launcher_directory.path(),
             tried_directory.path(),
             real_directory.path(),
@@ -196,7 +253,7 @@ fn a_launcher_whose_record_names_the_shadow_is_skipped_directly_and_through_anot
     write_launcher_link(launchers.path(), links.path(), "direct", &named);
     let direct = find_in_path(
         NAME,
-        &path_value(&[links.path(), real_directory.path()]),
+        path_value(&[links.path(), real_directory.path()]),
         &skip,
     );
     assert_eq!(
@@ -215,7 +272,7 @@ fn a_launcher_whose_record_names_the_shadow_is_skipped_directly_and_through_anot
     );
     let through = find_in_path(
         NAME,
-        &path_value(&[other_links.path(), real_directory.path()]),
+        path_value(&[other_links.path(), real_directory.path()]),
         &skip,
     );
     assert_eq!(
@@ -243,7 +300,7 @@ fn a_launcher_of_another_program_a_broken_record_and_a_record_loop() {
     let link: PathBuf =
         write_launcher_link(launchers.path(), links.path(), "other", &other_program);
     assert_eq!(
-        find_in_path(NAME, &path_value(&[links.path()]), &skip),
+        find_in_path(NAME, path_value(&[links.path()]), &skip),
         Some(link.clone()),
         "a launcher of another program was skipped"
     );
@@ -251,7 +308,7 @@ fn a_launcher_of_another_program_a_broken_record_and_a_record_loop() {
     // A record that is not JSON: not a launcher, so not skipped.
     std::fs::write(launchers.path().join("other.launch"), "not json").expect("break the record");
     assert_eq!(
-        find_in_path(NAME, &path_value(&[links.path()]), &skip),
+        find_in_path(NAME, path_value(&[links.path()]), &skip),
         Some(link),
         "a broken record made the candidate skipped"
     );
@@ -272,7 +329,7 @@ fn a_launcher_of_another_program_a_broken_record_and_a_record_loop() {
     }
     symlink(&a, loop_links.path().join(NAME)).expect("link");
     assert_eq!(
-        find_in_path(NAME, &path_value(&[loop_links.path()]), &skip),
+        find_in_path(NAME, path_value(&[loop_links.path()]), &skip),
         None,
         "a loop of launcher records was followed or taken for a real cargo"
     );
@@ -306,7 +363,7 @@ fn a_hard_link_to_the_shadow_is_skipped_by_file_identity() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[
+        path_value(&[
             shadow_directory.path(),
             alias_directory.path(),
             real_directory.path(),
@@ -343,7 +400,7 @@ fn a_launcher_record_that_names_a_hard_linked_alias_of_the_shadow_is_skipped() {
 
     let found = find_in_path(
         NAME,
-        &path_value(&[links.path(), real_directory.path()]),
+        path_value(&[links.path(), real_directory.path()]),
         &skip,
     );
 
@@ -404,7 +461,7 @@ fn a_hard_link_of_the_running_image_is_skipped_after_the_installed_path_was_repl
 
     let by_path_only = find_in_path_with_image(
         NAME,
-        &path_value(&[
+        path_value(&[
             installed_directory.path(),
             alias_directory.path(),
             real_directory.path(),
@@ -414,7 +471,7 @@ fn a_hard_link_of_the_running_image_is_skipped_after_the_installed_path_was_repl
     );
     let with_the_image = find_in_path_with_image(
         NAME,
-        &path_value(&[
+        path_value(&[
             installed_directory.path(),
             alias_directory.path(),
             real_directory.path(),
@@ -482,7 +539,7 @@ fn a_launcher_chain_that_ends_at_a_hard_linked_alias_of_the_shadow_is_skipped() 
 
     let found = find_in_path(
         NAME,
-        &path_value(&[links.path(), real_directory.path()]),
+        path_value(&[links.path(), real_directory.path()]),
         &skip,
     );
 
@@ -528,12 +585,12 @@ fn running_image_lookup_fixture() {
     let own: PathBuf = crate::real_binary::own_real_path();
     let direct = find_in_path(
         NAME,
-        &path_value(&[&root.join("alias"), &root.join("real")]),
+        path_value(&[&root.join("alias"), &root.join("real")]),
         std::slice::from_ref(&own),
     );
     let chain = find_in_path(
         NAME,
-        &path_value(&[&root.join("links"), &root.join("real")]),
+        path_value(&[&root.join("links"), &root.join("real")]),
         std::slice::from_ref(&own),
     );
     std::fs::write(

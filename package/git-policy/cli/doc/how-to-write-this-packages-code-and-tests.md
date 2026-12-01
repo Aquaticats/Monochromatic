@@ -2193,16 +2193,49 @@ so a whole run that must show every refusal takes that word after the machine's 
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
 ```
 
-The five of those seventeen that are faults of the code under test take the filesystem's own route
-where a root that cannot snapshot or reflink never does:
-three in `worktree_add_source_proof`,
-`a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
-`a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
-and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`;
-`worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`;
-and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
-Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
-so a machine whose fixture root can make subvolumes reaches a route this workstation's ZFS root cannot.
+The five of those seventeen that were faults each take a route an add reaches only on some roots,
+and a second round on 2026-12-01 mended each
+(`doc/the-five-controls-of-the-executables-target-where-the-fixture-root-can-snapshot-or-reflink.md`,
+which holds each failing assertion and both arms after):
+
+- three in `worktree_add_source_proof`,
+  `a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
+  `a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
+  and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
+  are reached where a root that can reflink has no mean-file limit,
+  which is a btrfs root,
+  so the clone rung reads the tree the variables move;
+  the code was at fault:
+  `worktree_clone_partial_tracked.rs`'s `read_tracked` asked the object database a command's environment names,
+  so a held `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned the rung's own
+  decline into the reader's refusal of a store the source never named.
+  It asks `ObjectDatabase::open_of_the_repository_alone` now,
+  as the clean check's reader already does;
+- `worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand` was reached on a root
+  the clone rung can serve an add from,
+  which is a btrfs root:
+  the rung's first step is real Git's `worktree add --no-checkout`,
+  which is no checkout of the tree and so carries no `-c checkout.workers=0`,
+  and the line the control read was that step rather than the person's `worktree add`.
+  The control was at fault:
+  its fixture said "an untracked file,
+  so neither rung serves an add",
+  and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
+  which the project gives no btrfs root.
+  The fixture now carries one tracked file with an uncommitted change,
+  which the clone rung's changed-path cut declines on every filesystem,
+  so Git's own checkout is the line the stand-in records;
+- `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned` was reached where the clone rung
+  has no whole-tree limit at all,
+  which the project gives a btrfs root:
+  the control's claim is the ZFS and unmeasured-filesystem arm.
+  It was at fault:
+  it asserted Git's own checkout on a root whose decision clones such a source whatever its size.
+  It asks the build's own limit function for the fixture root's filesystem now and runs only where that answer is a
+  limit,
+  saying so where it is not,
+  and `a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned` states that other arm.
 
 The ten controls of `worktree_removal_around_a_volume` failed in those two earlier runs
 and passed in this one,
@@ -2211,11 +2244,96 @@ each makes a volume or a mount point inside a worktree,
 expects the removal to end with status 0 after printing the report that names what it left,
 and the removal then exited 2 and named the path again as one it cannot take.
 
-One control alternates under a suite this size,
+One control alternated under a suite this size,
 as the library's two do:
 `fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in one whole run,
 passed alone in a run of its own,
-and passed in the whole run after it,
-where the machine's own load is what a kill at one of two ioctls races.
-Reading those was reading their own text and their own history;
-the rounds that mend them are not this section's subject.
+and passed in the whole run after it.
+The round of 2026-12-01 measured what it raced,
+and neither the machine's load nor a defect of the copy was it:
+the counting run and the killing run of one sweep are two runs of the flow,
+and a fixture whose index is as new as its files makes the placement ladder's clone rung refuse its entries
+(`worktree_clean_stat_verdicts::stat_finding`),
+so the two runs made different calls and an ordinal named a different call in each.
+The fixture now writes its index a whole second after its files,
+and the control follows the report the wrapper prints for a checkout a kill cut short
+instead of demanding a worktree the wrapper is forbidden to finish.
+The measurements and the two facts behind them are in
+`package/git-policy/cli/doc/git-policy-cli-a-fault-trace-sweep-counts-one-thread-and-a-racy-index-changes-the-route.md`.
+
+## The whole gate runs on a rented machine, one command per run
+
+The gate is the largest block of this workstation that a routine task takes:
+its suite of 13,264 tests took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
+beside a Clippy container and an image build,
+and a whole log of that evening spanned 22 minutes 26 seconds.
+So the gate has the route the four everyday actions already had:
+one task makes a machine,
+prepares it,
+pushes the worktree to it,
+and runs the gate's own steps there
+(`bin/native-rented-gate.ts`,
+`native:rented:gate`,
+which `package/git-policy/cli/README.md` lists under "The gate on a rented machine").
+
+```sh
+# package/git-policy/cli: one command per run, from the repository top level
+export MVM_BACKEND=ovh
+mise run //package/git-policy/cli:native:rented:gate -- --flavor c3-16-flex xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+```
+
+The machine's name begins with the round's prefix,
+and a name outside it is refused before anything reaches a provider.
+The size is a word the provider's catalogue names:
+`mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+
+### What a gate's machine is prepared with
+
+A gate's steps are the gate's own modules,
+in the order `native:test:container` runs them,
+and each needs a program the four everyday actions never start:
+
+- the CachyOS base is pulled and the derived base built by `bin/native-test-base.ts`,
+  so the machine needs a container engine.
+  Ubuntu 24.04's own `podman` has no `--policy` on `pull`,
+  which the gate's first step names,
+  so the preparation installs the static release this workstation runs
+  (both answered `podman version 6.2.1` on 2026-12-01),
+  and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
+  which is the file the gate's containers derive theirs from.
+- the three TypeScript checks are the workspace's tasks,
+  started by `mise run` and run by Node,
+  so the machine needs the Node release `toolchain.lock.json` pins,
+  the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
+  and a `mise` of the release this workstation runs.
+  The tree the call pushes holds no `node_modules`,
+  so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
+- the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,
+  and every step of the gate runs offline,
+  so the script fills that cache with `cargo fetch --locked` before the gate starts.
+
+Each piece asks whether it is already there,
+so a second call costs a few answers.
+
+### What a rented gate does not carry
+
+- The workstation's `systemd` unit caps.
+  They exist because that machine is shared with every other round;
+  a rented machine is this run's alone,
+  so only the gate's own container bounds are passed,
+  and they are the ones this workstation measured.
+- The gate's own verdict line.
+  That line is the gate's systemd unit writing its exit status as the log's last line
+  (`bin/native-gate-unit.ts`),
+  and a rented run has no unit around it:
+  the call's own exit status is the gate's,
+  and `native:gate:verdict` reads a log a unit wrote.
+- `native:release:host-controls`,
+  which runs on this workstation's btrfs filesystem and never in a container.
+- The suite's two acknowledgements are the image's and not the machine's.
+  The gate's image states that its fixture root is neither btrfs nor ZFS
+  (`bin/native-test-containerfile.ts`),
+  so the controls that need one print a line naming themselves and pass,
+  on a rented machine exactly as here.

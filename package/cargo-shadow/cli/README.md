@@ -763,6 +763,14 @@ The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
 reaches no ninth shadow.
+The quote is what `0.1.5-alpha.28` printed;
+the line has changed since,
+and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+lists the programs of both names,
+and says that a count of starts reached the cap,
+that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+and what a chain a person meant to run does about it
+(`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file:
@@ -814,6 +822,66 @@ then any other account.
 Version histories are cached under `.cache/cargo-shadow/crates-io/` (gitignored);
 the API is called at most once per 1.1 seconds,
 and an HTTP 429 is retried after its `Retry-After`.
+
+## The list the shadow searches, and the entry that is not text
+
+The shadow reads `PATH` as operating-system text and splits it with the platform's own splitter
+(`std::env::split_paths`),
+so an entry whose bytes are not valid UTF-8 is an entry like any other:
+the value is never decoded,
+an entry that names no folder is passed over,
+and the rest of the list is still searched.
+Measured 2026-12-01T09:01:30-05:00 against the build of this branch,
+started under its shadowed name by its full path,
+with a `PATH` whose first entry ends in byte `0xFF` and a stand-in real `cargo` in the entry behind it:
+the shadow ran the stand-in and ended with the stand-in's own status,
+where the same shadow before the mend (2026-12-01T07:41:02-05:00) printed
+`cargo-shadow: no real cargo found on PATH` and ended `127`
+(issue 6802,
+`tests/shim.rs`:
+`runs_the_real_tool_after_a_path_entry_that_is_not_valid_text`).
+The same entry is nothing to `bash` either,
+which skips it and runs the tool;
+`env`,
+which uses `execvp`,
+refuses the whole list on it with `EILSEQ` and status `126`,
+which is not the behaviour the shadow copies (measured the same minute,
+bash 5.3.20,
+coreutils 9.12).
+
+With `PATH` not set at all there is no list to search:
+the shadow prints one line saying so,
+names the variable,
+is explicit that it keeps no default path of its own,
+and ends `127`,
+the status `bash` and `env` give a program they cannot find
+(measured 2026-12-01T08:10:08-05:00:
+both answered `127` about a program no machine here has).
+A shell does not behave that way:
+`bash` and `env` fall back to a list of their own that still finds `/usr/bin/cargo`
+(measured 2026-12-01T08:10:08-05:00 with `env --ignore-environment --unset=PATH`).
+The catalog CLI and the install step say the same thing in their own sentences,
+which name what needed the real cargo.
+
+An entry that is empty is skipped on purpose,
+which is a deliberate difference from a shell.
+A shell and `execvp` read an empty entry as the folder the command stands in,
+so a plain file named `cargo` there would become the program that runs the cargo command;
+the shadow does not let the folder a command was pointed at choose that program either.
+The one case this loses is a real `cargo` reachable only through the empty entry.
+Measured 2026-12-01T08:10:08-05:00 in a folder holding an executable file named `cargo`,
+with `PATH=:/usr/bin`:
+`env` ran the file in the folder and ended with its status `7`,
+and the shadow ran the real `cargo` from `/usr/bin` instead,
+which answered rustup's own line about a missing default toolchain
+(`tests/shim.rs`:
+`an_empty_path_entry_is_skipped_on_purpose`).
+
+When the list was read and holds no real `cargo`,
+the shadow prints `cargo-shadow: no real cargo found on PATH` and ends `127`.
+That sentence is true of every list the shadow can read,
+including one whose entries are not text,
+because such an entry is searched like any other (issue 6802).
 
 ## Limits
 
@@ -1182,9 +1250,20 @@ and an HTTP 429 is retried after its `Retry-After`.
   so a manager that stops answering can hold a recovery for five seconds a scope,
   and the whole step for one journal is bounded at `ABANDONED_SCOPE_TOTAL_BOUND`,
   ten seconds:
-  once that is gone the recovery stops asking,
-  leaves the journal open and prints one line naming the scopes it did not ask about,
-  which a later run asks about again.
+  once that is gone the recovery stops asking and prints one line naming the scopes it did not ask about.
+  The journal is not kept for them:
+  the recovery goes on with it as it goes on with any other journal its assessment cleared,
+  settling it,
+  making it durable and removing it.
+  A journal that cannot be settled stays open,
+  with a line saying what failed,
+  and the next recovery reads its records and asks about those units again.
+  A journal the recovery settled but could not remove carries the completion marker,
+  so a later run only finishes and removes that one and reads no record from it.
+  So for an ordinary journal no later run reads a record of those units,
+  and what ends them is the sweep below,
+  the unit's own deadline,
+  or a manager reload.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -1318,14 +1397,43 @@ and an HTTP 429 is retried after its `Retry-After`.
   while a service does
   (`src/core/dbus-service.c`,
   lines 104 and 308).
-  Both sentences mean the program never ran:
-  each comes from the launcher before it becomes the program,
+  Neither sentence decides anything by itself,
+  because a launcher and the command it starts write on one standard error:
+  a command that prints those words as a whole line is read as them too.
+  What a second run rests on is the start's own mark
+  (`src/scope_start_mark.rs`).
+  The launcher is given `/bin/sh` with one line in front of the command,
+  and that line writes one byte on a pipe this program made,
+  closes the pipe,
+  and replaces itself with the command.
+  The byte is written after the scope exists and before the command's first instruction,
+  and the command never holds the descriptor it is written on,
+  so no output of the command can stand where that byte does
+  (`the_command_does_not_hold_the_mark_channel` is the control of that).
+  A channel that ends without a byte is a launcher that never reached the marker:
+  the program did not run,
   so the run keeps the refusal for the rest of the process,
   prints the one line of the weaker path,
   and runs the command once more in a process group of its own.
   The runs after it in that process start no launcher at all.
+  A byte is the command starting:
+  its exit status and its words are the run's answer,
+  the run prints one line saying those words were the command's and that it ran once,
+  and nothing is started again.
+  A channel still open after the launcher ended,
+  and a channel that could not be made at all,
+  is a start that cannot be told:
+  the run ends with that first start's status and one line saying what happened and what to run again,
+  since a second run might run the command twice.
   Every other failure of a start does what it did,
   including a start that ran the program and then failed.
+  What the marker costs is measured:
+  about 1.0 ms of a program start
+  (`/bin/true` 2.284 ms against 3.294 ms by median,
+  40 interleaved rounds),
+  which is 1.1 percent of this host's 89 ms scope start,
+  and below what 25 interleaved rounds of that start can resolve
+  (`doc/the-cost-of-the-mark-a-scope-start-writes-measured-2026-12-01.md`).
   What that costs is measured:
   a discovery that asked the version read `127.0` ms against `66.0` ms for one that reads the refusal instead
   (20 interleaved rounds on this host on 2026-12-01,
@@ -2142,11 +2250,16 @@ Six mechanisms
   which are the trees it could read
   (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
   Idleness is read from the file times and the pass's own clock,
-  so a clock stepped weeks forward puts every tree past its bar at once.
-  Nothing in the pass sees that,
-  and a persisted reference that a step is measured against is the owner's decision and not this reader's,
-  which is why it is stated here and not fixed
-  (Low 6 of the same read).
+  so a clock stepped weeks forward would put every tree past its bar at once.
+  The pass weighs the times against the wall clock less any step it was set forward by,
+  which it keeps in `lean-clock` beside its other records,
+  and a record it cannot read keeps every tree for that pass and says so in one line:
+  the fourth record below and `doc/how-a-pass-tells-its-own-clock.md` describe that record and that rule,
+  and this paragraph sits in the units section of this file,
+  the one on removal by age.
+  The High 4 of the second-pass read of `0.1.5-alpha.29` is that record,
+  and the High 1 and the High 3 of the same read are the ages it missed.
+  (Low 6 of the second-pass read of `0.1.5-alpha.26`.)
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,
@@ -2276,10 +2389,24 @@ Six mechanisms
   and `Present` there would be the copy the outage made and not the file system:
   that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
   (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
-  Every pass adds the mount points of the table it reads to that record and never drops one,
-  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it;
-  a person removes a line of it when nothing will be mounted there again,
-  and a record this pass cannot read keeps every absence it would have qualified open,
+  Every pass adds the mount points of the table it reads to that record,
+  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
+  The record only grows:
+  no pass drops a line,
+  however long a file system is away and whether or not the mount point's own folder is still there,
+  because a folder that will never hold a file system again keeps every absence below it open
+  until a person removes its line,
+  and a pass in that state keeps more than it removes.
+  That is the stated limit,
+  and it is a person's decision about a file system the tool cannot see
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`):
+  a person removes a line when nothing will be mounted there again,
+  and mounting the folder and running a pass adds it again.
+  A record a build that bounded the record wrote is read:
+  a line `mount <ten digits> <path>` names the folder after its second,
+  and the pass writes the file again as one line a folder,
+  so a copy of an older release on the same state directory names every mount point a newer copy saw.
+  A record this pass cannot read keeps every absence it would have qualified open,
   with one line naming the record.
   A dry run writes the record too,
   because a dry run reads the same table and the pass after it is the one that needs the memory
@@ -2333,17 +2460,21 @@ Six mechanisms
   that nothing names as a mount point,
   and the owner chose `B: keep the rule, accept the limit`.
   What it can cost is a build tree a build makes again.
-  Every other wrong removal still counts against the bar for turning the cleanup service on,
-  and the states the second-pass read of `0.1.5-alpha.29` names still remove,
-  and no decision accepts them:
-  a dated nightly weighed against the raw wall clock (H-1 of that read),
-  a path reached through a link to a folder below a recorded mount point (H-2),
-  a clock put back by less than the step counted (H-3),
-  and a clock record that cannot be read (H-4).
-  A fix round answers each of them,
-  which is what that record's section "The cleanup timer's bar" says of every finding.
-  A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
-  because the record drops nothing
+  Every other wrong removal still counts against the bar for turning the cleanup service on.
+  Each of the four states the second-pass read of `0.1.5-alpha.29` names is answered by a branch and none is accepted.
+  Three are answered by the round whose record is
+  [doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
+  They are a dated nightly weighed against the raw wall clock,
+  which is H-1 of that read,
+  a clock put back by less than the step counted,
+  which is H-3,
+  and a clock record that cannot be read,
+  which is H-4.
+  H-2 of that read is answered by the mount rule above,
+  where a link to a folder below the mount point asks about both spellings.
+  That record's section "The cleanup timer's bar" says every finding gets a fix round.
+  A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+  because no pass drops a line and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
   and a pass whose record,
   register or table cannot be read keeps everything and says which file it was.
@@ -2848,15 +2979,55 @@ What a person needs from this section:
   and this machine's own boot second it read,
   and the difference of the two moves is the wall clock's own step.
   A step forward is subtracted from every age the pass judges,
+  and every mechanism of the run reads that one clock,
+  the dated nightlies' seven-day grace and the idle trees' bar included,
   the step stays counted until the clock is put back,
   and one line says which clock the pass weighed.
+  A clock put back subtracts that move from the step:
+  put back by the whole step the step is gone and every age is weighed against the clock again,
+  and put back by less the rest of the step stays counted,
+  because those files are still written on a clock that is behind.
   What a pass cannot tell:
   a clock set forward across a reboot,
   because two clocks cannot be compared across a boot;
   a machine with no state directory to keep the record in;
-  and a machine whose `/proc/uptime` cannot be read,
-  where the step the last pass found is kept without being judged again.
-  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs and reads wrongly.
+  a machine whose `/proc/uptime` cannot be read,
+  where the step the last pass found is kept without being judged again;
+  and a record at `lean-clock` that is there and cannot be read,
+  which is not a first pass:
+  a step it held would be dropped on the strength of one unreadable file,
+  so that pass weighs no age,
+  judges nothing in any mechanism,
+  prints one line naming the file,
+  and leaves the record as it was,
+  because no later pass reads a record cut short:
+  every pass keeps every age unweighed until a person removes that file,
+  which is the High 4 of the second-pass read of `0.1.5-alpha.29`.
+  A record that is not there at all is the ordinary first pass,
+  which trusts the clock and says nothing.
+  A first pass cannot tell whether the clock was stepped before it,
+  and keeping everything on one would not help:
+  it would still write the record with the wall second and the boot second it read,
+  so the pass after it compares the same already-moved clock and trusts it,
+  and the removal would only come one pass later.
+  Three of those states are stated limits of the bar for turning the cleanup service on:
+  a first pass,
+  the first pass after a reboot,
+  and a machine with no state directory to keep the record in,
+  because in each of them no earlier reading of the clock exists to compare with.
+  The owner accepted them on 2026-12-01,
+  as they accepted the mount-point state,
+  and nothing about the rule changes.
+  An unreadable record is not among them:
+  it still withholds a pass.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "One answer of 2026-12-01T09:11:48-05:00",
+  whose title goes on "the clock states no pass can tell are stated limits of the cleanup's bar",
+  recorded at 2026-12-01T09:12:32-05:00:
+  the question was whether these clock states count against the bar for turning the cleanup service on,
+  and the owner chose `Accept as stated limits`.
+  [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -2941,14 +3112,25 @@ and each of the two long passes continues where it stopped:
   never the run itself.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
-  holding every mount point a pass of this tool has seen a file system mounted at.
+  holding the mount points a pass of this tool has seen a file system mounted at:
+  `mount /home/user/.cargo/build`.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
-  and a pass adds the mount points it reads and drops none,
-  so the file is a memory of mounts and not a second reading of a table.
+  and a pass adds the mount points it reads and drops none.
+  So the file is a memory of mounts and not a second reading of a table,
+  and it grows by every mount point a pass met that no earlier pass did,
+  a container run's overlay folders included.
+  That growth is the record's stated limit:
+  a line keeps a folder that will never hold a file system again named until a person removes it,
+  and removing a line is a person's decision about a file system the tool cannot see
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
-  a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified,
-  and a person removes a line when nothing will be mounted there again.
+  and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  A record a build that bounded the record wrote is read as well:
+  a line `mount <ten digits> <path>` names the folder after its second,
+  and the pass writes the whole file again as one line a folder,
+  in the shape `0.1.5-alpha.29` reads,
+  so a copy of that release on this state directory names every mount point this build saw.
 - The fourth record is `lean-clock` in the same directory,
   three lines:
   the wall second this pass read,
@@ -2956,12 +3138,35 @@ and each of the two long passes continues where it stopped:
   and the step of the wall clock the pass is counting.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
+  and the staging file's bytes are forced to the disk before the rename gives them the record's name,
+  so a power cut between the two cannot leave a record cut short there,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
   A pass whose record is not there,
-  is of another kind,
   or is older than a boot,
   trusts the clock the machine reports and says nothing:
   that is the ordinary pass.
+  A record that is there and cannot be read,
+  or was read and is not one this version writes,
+  may hold a step this tool is counting:
+  that pass weighs no age,
+  so no mechanism of it removes or retires anything,
+  one line names the file and tells a person to check the machine's date and then remove it,
+  and the record is left as it was,
+  because no later pass reads a record cut short.
+  What makes a record unreadable is one of two things,
+  the same two the read of `0.1.5-alpha.29` counts as the High 4:
+  the file is at the name and could not be read at all,
+  because it is a folder,
+  a link,
+  a pipe,
+  or a file this user may not read;
+  or it was read whole,
+  and is not this record,
+  because its first line is another tool's or another version's,
+  or because one of the three lines the rule reads is missing or is not a number.
+  A line whose tag this version does not know is not a fault:
+  it is skipped,
+  and the pass weighs the clock as the record says.
   An account the state never happens on reads one small file and `/proc/uptime` once a pass,
   and weighs every age exactly as before.
 - Every pass reads the ledger of every tree of the base before it judges the first,
@@ -3268,7 +3473,14 @@ Release workflows that build with `cargo build --locked` fail on a stale lockfil
 # package/cargo-shadow/cli/README.md
 mise run //package/cargo-shadow/cli:test
 mise run //package/cargo-shadow/cli:lint:clippy
+mise run //package/cargo-shadow/cli:format:rust
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/cargo-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
 
 Unit tests sit beside the modules as `*_tests.rs`,
 declared by the module they test:
@@ -3282,10 +3494,17 @@ is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
-Three guards read this crate's own sources:
+Four guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),
 the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`),
-and the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`).
+the check that every warning takes its lead from one constant (`src/one_warning_lead_tests.rs`),
+and the ban on reading `PATH` as text (`src/path_read_as_text_guard_tests.rs`).
+The fourth is the rule that the list is read once,
+as operating-system text,
+in `src/real_binary.rs`,
+and that every other place takes it from there;
+it fails on a line of shipped code that reads an environment variable as text while naming the variable,
+and its own search text is assembled from pieces so the guard is not the copy it forbids.
 The third is the rule that the words `cargo-shadow: warning: ` are typed once,
 in `src/constants.rs`,
 and that every other place prints `WARNING_LEAD` from there;
@@ -3300,8 +3519,8 @@ a `.rs` file that is not a test and whose own name or a folder above it starts `
 at any depth,
 fails the lean guard when it was not read,
 and a production source that writes a trace event and is not one of the trace guard's files fails that guard.
-The third needs no list of its own:
-it judges every file the walk answers.
+The last two need no list of their own:
+they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_idle_trees`,

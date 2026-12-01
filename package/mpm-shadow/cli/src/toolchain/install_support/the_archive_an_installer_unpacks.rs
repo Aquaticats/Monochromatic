@@ -45,6 +45,10 @@ use super::super::runner::{
 /// which the `.conda` payload is recognised by.
 use super::super::util::file_name_text;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The archive file-name endings `tar` or `unzip` can unpack.
 pub const ARCHIVE_SUFFIXES: [&str; 6] = [".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".tar", ".zip"];
 
@@ -68,7 +72,7 @@ pub fn extract_archive(
     if let Err(error) = fs::create_dir_all(into) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            into.display()
+            shown_in_a_sentence(into)
         )));
     }
     let archive_text: String = archive.to_string_lossy().to_string();
@@ -126,7 +130,7 @@ pub fn extract_conda(
     if let Err(error) = fs::create_dir_all(&staging) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            staging.display()
+            shown_in_a_sentence(&staging)
         )));
     }
     let archive_text: String = archive.to_string_lossy().to_string();

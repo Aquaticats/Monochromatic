@@ -150,11 +150,22 @@ because what is missing below a mounted file system is missing.
 one `mount <path>` a line,
 written through the same created-and-renamed staging name the progress record uses
 (`lean_progress::save_staged`).
-A pass adds the mount points of the table it reads and drops none,
-and a pass that saw nothing new writes nothing.
+A pass adds the mount points of the table it reads and removes no line,
+so the record only grows,
+by every mount point a pass met that no earlier pass did.
+That is its stated limit:
+a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
+and dropping a line is a person's decision about a file system the tool cannot see
+(Low 4 of the second-pass read of `0.1.5-alpha.27`).
+Mounting such a folder and running a pass adds its line again.
+A pass that saw nothing new writes nothing.
+A record a build that bounded the record wrote is read as well:
+its line `mount <ten digits> <path>` names the folder after its second,
+and the pass writes the whole file again as one line a folder,
+so the file a person opens is one shape.
 A record this pass cannot read is not overwritten:
-it is named in one line and every absence it would have qualified stays
-open.
+it is named in one line,
+and every absence it would have qualified stays open.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 
@@ -237,6 +248,8 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so a folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   and a pass in that state keeps more than it removes
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
+  No pass drops a line,
+  whichever way the file system went and whether the mount point's own folder is still there.
 - A folder whose name is not valid UTF-8 is not written into the record,
   because a lossy copy would name a different folder.
   This account's pool refuses such a name (`utf8only=on`,

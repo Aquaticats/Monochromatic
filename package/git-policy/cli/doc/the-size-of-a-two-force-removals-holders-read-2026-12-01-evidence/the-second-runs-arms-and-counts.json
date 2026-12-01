@@ -1,0 +1,2543 @@
+{
+  "what": "one pass of the design page's read of this account's holders, measured in arms",
+  "program": "the-holders-read-arms.ts, a stand-in for the read and not the read: nothing of the crate imports it",
+  "takenAtTheClock": "2026-12-01T13:04:42.448Z",
+  "processorsOnThisMachine": 32,
+  "theLoadAverageWhenTheProgramStarted": [
+    9.13,
+    7.93,
+    9.48
+  ],
+  "warmupPasses": 2,
+  "spreadReadings": 7,
+  "rounds": 5,
+  "fixtureProcesses": 128,
+  "smallFixtureProcesses": 32,
+  "theParts": [
+    "cwd",
+    "root",
+    "descriptors",
+    "exe",
+    "mappings",
+    "threadCwds"
+  ],
+  "theEntryReadsLeftOut": [
+    "environ",
+    "fdinfo",
+    "map_files"
+  ],
+  "theSlotNoOneStandsIn": "two invented mount points, printed nowhere",
+  "theCensus": {
+    "processesOfThisAccount": 640,
+    "inTheCommandsMountNamespace": 632,
+    "inAnotherMountNamespace": 3,
+    "couldNotBePlaced": 5,
+    "inAUserNamespaceThisAccountDoesNotOwn": 32,
+    "threadsWhoseNamespaceLinkWasRefused": 173,
+    "refusedByCode": {
+      "user EACCES": 5,
+      "EACCES": 173
+    }
+  },
+  "warmup": [
+    {
+      "arm": "warmupEnumerate",
+      "wallMicroseconds": 39820.285,
+      "cpuMicroseconds": 74540,
+      "totals": {
+        "processesInTable": 1337,
+        "processesOfThisAccount": 628,
+        "processesInTheCommandsNamespace": 620,
+        "threadsInTheCommandsNamespace": 4897,
+        "namespaceLinksRead": 5073,
+        "linksRead": 0,
+        "foldersListed": 0,
+        "descriptorsRead": 0,
+        "mappingPathsRead": 0,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 0,
+        "mostMappingPathsOfOneProcess": 0,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 173,
+        "refusalsByCode": {
+          "EACCES": 173
+        }
+      }
+    },
+    {
+      "arm": "warmupRead",
+      "wallMicroseconds": 114118.329,
+      "cpuMicroseconds": 122208,
+      "totals": {
+        "processesInTable": 0,
+        "processesOfThisAccount": 0,
+        "processesInTheCommandsNamespace": 0,
+        "threadsInTheCommandsNamespace": 0,
+        "namespaceLinksRead": 0,
+        "linksRead": 18227,
+        "foldersListed": 620,
+        "descriptorsRead": 11469,
+        "mappingPathsRead": 10015,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 451,
+        "mostMappingPathsOfOneProcess": 40,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 1,
+        "refusalsByCode": {
+          "ENOENT": 1
+        }
+      }
+    },
+    {
+      "arm": "warmupReadWithoutMappings",
+      "wallMicroseconds": 76166.479,
+      "cpuMicroseconds": 75782,
+      "totals": {
+        "processesInTable": 0,
+        "processesOfThisAccount": 0,
+        "processesInTheCommandsNamespace": 0,
+        "threadsInTheCommandsNamespace": 0,
+        "namespaceLinksRead": 0,
+        "linksRead": 18226,
+        "foldersListed": 620,
+        "descriptorsRead": 11468,
+        "mappingPathsRead": 0,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 450,
+        "mostMappingPathsOfOneProcess": 0,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 1,
+        "refusalsByCode": {
+          "ENOENT": 1
+        }
+      }
+    },
+    {
+      "arm": "warmupEnumerate",
+      "wallMicroseconds": 38247.539,
+      "cpuMicroseconds": 45133,
+      "totals": {
+        "processesInTable": 1336,
+        "processesOfThisAccount": 631,
+        "processesInTheCommandsNamespace": 623,
+        "threadsInTheCommandsNamespace": 4903,
+        "namespaceLinksRead": 5079,
+        "linksRead": 0,
+        "foldersListed": 0,
+        "descriptorsRead": 0,
+        "mappingPathsRead": 0,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 0,
+        "mostMappingPathsOfOneProcess": 0,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 173,
+        "refusalsByCode": {
+          "EACCES": 173
+        }
+      }
+    },
+    {
+      "arm": "warmupRead",
+      "wallMicroseconds": 105384.364,
+      "cpuMicroseconds": 121814,
+      "totals": {
+        "processesInTable": 0,
+        "processesOfThisAccount": 0,
+        "processesInTheCommandsNamespace": 0,
+        "threadsInTheCommandsNamespace": 0,
+        "namespaceLinksRead": 0,
+        "linksRead": 18264,
+        "foldersListed": 623,
+        "descriptorsRead": 11491,
+        "mappingPathsRead": 10073,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 451,
+        "mostMappingPathsOfOneProcess": 40,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 1,
+        "refusalsByCode": {
+          "ENOENT": 1
+        }
+      }
+    },
+    {
+      "arm": "warmupReadWithoutMappings",
+      "wallMicroseconds": 79876.349,
+      "cpuMicroseconds": 83249,
+      "totals": {
+        "processesInTable": 0,
+        "processesOfThisAccount": 0,
+        "processesInTheCommandsNamespace": 0,
+        "threadsInTheCommandsNamespace": 0,
+        "namespaceLinksRead": 0,
+        "linksRead": 18255,
+        "foldersListed": 623,
+        "descriptorsRead": 11482,
+        "mappingPathsRead": 0,
+        "mappingsPastTheLimit": 0,
+        "mostDescriptorsOfOneProcess": 451,
+        "mostMappingPathsOfOneProcess": 0,
+        "pathsUnderAMountPoint": 0,
+        "refusals": 14,
+        "refusalsByCode": {
+          "ENOENT": 14
+        }
+      }
+    }
+  ],
+  "spread": [
+    {
+      "reading": 1,
+      "takenAtTheClock": "2026-12-01T13:04:37.403Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 37691.12,
+          "cpuMicroseconds": 39160,
+          "totals": {
+            "processesInTable": 1342,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4902,
+            "namespaceLinksRead": 5078,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 110924.729,
+          "cpuMicroseconds": 110517,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18264,
+            "foldersListed": 624,
+            "descriptorsRead": 11489,
+            "mappingPathsRead": 10129,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 105877.313,
+          "cpuMicroseconds": 106670,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18248,
+            "foldersListed": 624,
+            "descriptorsRead": 11473,
+            "mappingPathsRead": 10070,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 25,
+            "refusalsByCode": {
+              "ENOENT": 25
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3169.809999999999,
+            "root": 2022.727000000002,
+            "descriptors": 48457.52499999991,
+            "exe": 2384.9919999999997,
+            "mappings": 29258.551999999996,
+            "threadCwds": 20067.889000000006
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 74915.943,
+          "cpuMicroseconds": 83367,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18249,
+            "foldersListed": 624,
+            "descriptorsRead": 11474,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 22,
+            "refusalsByCode": {
+              "ENOENT": 22
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 34609.6,
+          "cpuMicroseconds": 41029,
+          "totals": {
+            "processesInTable": 1339,
+            "processesOfThisAccount": 633,
+            "processesInTheCommandsNamespace": 625,
+            "threadsInTheCommandsNamespace": 4905,
+            "namespaceLinksRead": 5081,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 2,
+      "takenAtTheClock": "2026-12-01T13:04:37.768Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 34493.44,
+          "cpuMicroseconds": 36041,
+          "totals": {
+            "processesInTable": 1339,
+            "processesOfThisAccount": 635,
+            "processesInTheCommandsNamespace": 626,
+            "threadsInTheCommandsNamespace": 4907,
+            "namespaceLinksRead": 5084,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 174,
+            "refusalsByCode": {
+              "EACCES": 173,
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 108675.585,
+          "cpuMicroseconds": 109831,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18279,
+            "foldersListed": 626,
+            "descriptorsRead": 11493,
+            "mappingPathsRead": 10142,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 8,
+            "refusalsByCode": {
+              "ENOENT": 8
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 103450.25,
+          "cpuMicroseconds": 109514,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18278,
+            "foldersListed": 626,
+            "descriptorsRead": 11492,
+            "mappingPathsRead": 10145,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 10,
+            "refusalsByCode": {
+              "ENOENT": 10
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3014.0230000000033,
+            "root": 1953.4680000000017,
+            "descriptors": 48041.16999999999,
+            "exe": 2337.316999999998,
+            "mappings": 27964.477,
+            "threadCwds": 19694.086999999996
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 77141.617,
+          "cpuMicroseconds": 76890,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18280,
+            "foldersListed": 626,
+            "descriptorsRead": 11494,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 9,
+            "refusalsByCode": {
+              "ENOENT": 9
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 35929.825,
+          "cpuMicroseconds": 36784,
+          "totals": {
+            "processesInTable": 1342,
+            "processesOfThisAccount": 637,
+            "processesInTheCommandsNamespace": 629,
+            "threadsInTheCommandsNamespace": 4910,
+            "namespaceLinksRead": 5086,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 3,
+      "takenAtTheClock": "2026-12-01T13:04:38.127Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 37027.863,
+          "cpuMicroseconds": 36858,
+          "totals": {
+            "processesInTable": 1342,
+            "processesOfThisAccount": 636,
+            "processesInTheCommandsNamespace": 628,
+            "threadsInTheCommandsNamespace": 4908,
+            "namespaceLinksRead": 5084,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 105564.324,
+          "cpuMicroseconds": 113927,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18290,
+            "foldersListed": 628,
+            "descriptorsRead": 11497,
+            "mappingPathsRead": 10220,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 103122.531,
+          "cpuMicroseconds": 102796,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18268,
+            "foldersListed": 628,
+            "descriptorsRead": 11475,
+            "mappingPathsRead": 10096,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 33,
+            "refusalsByCode": {
+              "ENOENT": 33
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3117.0899999999983,
+            "root": 1951.1449999999998,
+            "descriptors": 47725.820999999996,
+            "exe": 2354.0940000000014,
+            "mappings": 28097.00299999997,
+            "threadCwds": 19493.91799999997
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 72977.278,
+          "cpuMicroseconds": 72713,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18269,
+            "foldersListed": 628,
+            "descriptorsRead": 11476,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 28,
+            "refusalsByCode": {
+              "ENOENT": 28
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 34160.561,
+          "cpuMicroseconds": 34959,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4907,
+            "namespaceLinksRead": 5083,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 4,
+      "takenAtTheClock": "2026-12-01T13:04:38.480Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 34772.109,
+          "cpuMicroseconds": 36227,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 100917.417,
+          "cpuMicroseconds": 101094,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18281,
+            "foldersListed": 624,
+            "descriptorsRead": 11497,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 99999.74,
+          "cpuMicroseconds": 99744,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18281,
+            "foldersListed": 624,
+            "descriptorsRead": 11497,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2987.8549999999977,
+            "root": 1902.7630000000013,
+            "descriptors": 46330.78799999998,
+            "exe": 2261.7530000000006,
+            "mappings": 27068.509000000016,
+            "threadCwds": 19115.074999999993
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 71093.794,
+          "cpuMicroseconds": 70961,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18283,
+            "foldersListed": 624,
+            "descriptorsRead": 11498,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 2,
+            "refusalsByCode": {
+              "ENOENT": 2
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 33234.544,
+          "cpuMicroseconds": 33519,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 5,
+      "takenAtTheClock": "2026-12-01T13:04:38.820Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 35706.226,
+          "cpuMicroseconds": 36752,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 101166.247,
+          "cpuMicroseconds": 102096,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18282,
+            "foldersListed": 624,
+            "descriptorsRead": 11498,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 99075.552,
+          "cpuMicroseconds": 99745,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18275,
+            "foldersListed": 624,
+            "descriptorsRead": 11491,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2945.582999999998,
+            "root": 1876.3950000000013,
+            "descriptors": 45748.25499999996,
+            "exe": 2249.4950000000013,
+            "mappings": 26976.577000000016,
+            "threadCwds": 18967.326999999994
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 70525.366,
+          "cpuMicroseconds": 70400,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18273,
+            "foldersListed": 624,
+            "descriptorsRead": 11489,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 6,
+            "refusalsByCode": {
+              "ENOENT": 6
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 32347.986,
+          "cpuMicroseconds": 32264,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 631,
+            "processesInTheCommandsNamespace": 623,
+            "threadsInTheCommandsNamespace": 4910,
+            "namespaceLinksRead": 5086,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 6,
+      "takenAtTheClock": "2026-12-01T13:04:39.159Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 33181.293,
+          "cpuMicroseconds": 34758,
+          "totals": {
+            "processesInTable": 1337,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 100003.761,
+          "cpuMicroseconds": 101261,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18276,
+            "foldersListed": 624,
+            "descriptorsRead": 11492,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 99944.9,
+          "cpuMicroseconds": 99472,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18277,
+            "foldersListed": 624,
+            "descriptorsRead": 11493,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2908.4319999999984,
+            "root": 1866.8760000000018,
+            "descriptors": 46579.22499999997,
+            "exe": 2270.0320000000006,
+            "mappings": 26711.863000000023,
+            "threadCwds": 19311.622000000007
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 73307.127,
+          "cpuMicroseconds": 71999,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18280,
+            "foldersListed": 624,
+            "descriptorsRead": 11496,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 33716.622,
+          "cpuMicroseconds": 33479,
+          "totals": {
+            "processesInTable": 1336,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "reading": 7,
+      "takenAtTheClock": "2026-12-01T13:04:39.500Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 32989.985,
+          "cpuMicroseconds": 42228,
+          "totals": {
+            "processesInTable": 1336,
+            "processesOfThisAccount": 632,
+            "processesInTheCommandsNamespace": 624,
+            "threadsInTheCommandsNamespace": 4911,
+            "namespaceLinksRead": 5087,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 98961.033,
+          "cpuMicroseconds": 99137,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18275,
+            "foldersListed": 624,
+            "descriptorsRead": 11491,
+            "mappingPathsRead": 10101,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 97654.466,
+          "cpuMicroseconds": 97541,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18269,
+            "foldersListed": 624,
+            "descriptorsRead": 11484,
+            "mappingPathsRead": 10063,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 17,
+            "refusalsByCode": {
+              "ENOENT": 17
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2902.4559999999988,
+            "root": 1866.0260000000003,
+            "descriptors": 45144.337,
+            "exe": 2212.9849999999997,
+            "mappings": 26300.642000000003,
+            "threadCwds": 18943.710000000003
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 72815.249,
+          "cpuMicroseconds": 71843,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18269,
+            "foldersListed": 624,
+            "descriptorsRead": 11485,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 14,
+            "refusalsByCode": {
+              "ENOENT": 14
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 33307.814,
+          "cpuMicroseconds": 32852,
+          "totals": {
+            "processesInTable": 1340,
+            "processesOfThisAccount": 634,
+            "processesInTheCommandsNamespace": 626,
+            "threadsInTheCommandsNamespace": 4913,
+            "namespaceLinksRead": 5089,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "theRounds": [
+    {
+      "round": 1,
+      "takenAtTheClock": "2026-12-01T13:04:40.961Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 40550.192,
+          "cpuMicroseconds": 38045,
+          "totals": {
+            "processesInTable": 1468,
+            "processesOfThisAccount": 759,
+            "processesInTheCommandsNamespace": 751,
+            "threadsInTheCommandsNamespace": 5038,
+            "namespaceLinksRead": 5214,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 106945.39,
+          "cpuMicroseconds": 106994,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18263,
+            "foldersListed": 623,
+            "descriptorsRead": 11483,
+            "mappingPathsRead": 10053,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 19,
+            "refusalsByCode": {
+              "ENOENT": 19
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 101116.107,
+          "cpuMicroseconds": 100521,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18258,
+            "foldersListed": 623,
+            "descriptorsRead": 11478,
+            "mappingPathsRead": 10033,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 26,
+            "refusalsByCode": {
+              "ENOENT": 26
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2945.973000000001,
+            "root": 1911.3670000000004,
+            "descriptors": 46835.17799999998,
+            "exe": 2277.8519999999994,
+            "mappings": 27228.86400000003,
+            "threadCwds": 19611.613000000012
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 72441.46,
+          "cpuMicroseconds": 71995,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18234,
+            "foldersListed": 623,
+            "descriptorsRead": 11454,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 37,
+            "refusalsByCode": {
+              "ENOENT": 37
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 36587.404,
+          "cpuMicroseconds": 36294,
+          "totals": {
+            "processesInTable": 1466,
+            "processesOfThisAccount": 762,
+            "processesInTheCommandsNamespace": 754,
+            "threadsInTheCommandsNamespace": 5032,
+            "namespaceLinksRead": 5208,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "fixtureSmallWalk",
+          "wallMicroseconds": 331.139,
+          "cpuMicroseconds": 406,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 32,
+            "threadsInTheCommandsNamespace": 32,
+            "namespaceLinksRead": 32,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallRead",
+          "wallMicroseconds": 2272.024,
+          "cpuMicroseconds": 2230,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallReadWithParts",
+          "wallMicroseconds": 1946.054,
+          "cpuMicroseconds": 1940,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 150.149,
+            "root": 95.48000000000002,
+            "descriptors": 510.44,
+            "exe": 111.13900000000001,
+            "mappings": 904.1569999999998,
+            "threadCwds": 137.859
+          }
+        },
+        {
+          "arm": "fixtureLargeWalk",
+          "wallMicroseconds": 928.397,
+          "cpuMicroseconds": 927,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 128,
+            "threadsInTheCommandsNamespace": 128,
+            "namespaceLinksRead": 128,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeRead",
+          "wallMicroseconds": 8231.597,
+          "cpuMicroseconds": 8199,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeReadWithParts",
+          "wallMicroseconds": 7679.918,
+          "cpuMicroseconds": 7700,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 593.3789999999999,
+            "root": 377.82800000000003,
+            "descriptors": 1988.3530000000003,
+            "exe": 426.098,
+            "mappings": 3703.0709999999985,
+            "threadCwds": 531.3990000000002
+          }
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "takenAtTheClock": "2026-12-01T13:04:41.326Z",
+      "arms": [
+        {
+          "arm": "fixtureSmallWalk",
+          "wallMicroseconds": 226.689,
+          "cpuMicroseconds": 228,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 32,
+            "threadsInTheCommandsNamespace": 32,
+            "namespaceLinksRead": 32,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallRead",
+          "wallMicroseconds": 1869.514,
+          "cpuMicroseconds": 1863,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallReadWithParts",
+          "wallMicroseconds": 1755.995,
+          "cpuMicroseconds": 1750,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 114.80899999999995,
+            "root": 90.80000000000001,
+            "descriptors": 480.5,
+            "exe": 97.49899999999998,
+            "mappings": 842.3470000000001,
+            "threadCwds": 110.26
+          }
+        },
+        {
+          "arm": "fixtureLargeWalk",
+          "wallMicroseconds": 854.288,
+          "cpuMicroseconds": 850,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 128,
+            "threadsInTheCommandsNamespace": 128,
+            "namespaceLinksRead": 128,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeRead",
+          "wallMicroseconds": 7521.678,
+          "cpuMicroseconds": 7541,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeReadWithParts",
+          "wallMicroseconds": 7310.709,
+          "cpuMicroseconds": 7288,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 545.6789999999999,
+            "root": 379.29799999999994,
+            "descriptors": 1965.936,
+            "exe": 416.3789999999999,
+            "mappings": 3436.4680000000017,
+            "threadCwds": 504.93899999999985
+          }
+        },
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 34515.9,
+          "cpuMicroseconds": 34431,
+          "totals": {
+            "processesInTable": 1467,
+            "processesOfThisAccount": 762,
+            "processesInTheCommandsNamespace": 754,
+            "threadsInTheCommandsNamespace": 5032,
+            "namespaceLinksRead": 5208,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 72516.63,
+          "cpuMicroseconds": 73652,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18261,
+            "foldersListed": 626,
+            "descriptorsRead": 11478,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 8,
+            "refusalsByCode": {
+              "ENOENT": 8
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 103040.851,
+          "cpuMicroseconds": 103092,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18253,
+            "foldersListed": 626,
+            "descriptorsRead": 11470,
+            "mappingPathsRead": 10114,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 24,
+            "refusalsByCode": {
+              "ENOENT": 24
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3103.494000000003,
+            "root": 1955.316,
+            "descriptors": 47333.586999999905,
+            "exe": 2349.394000000001,
+            "mappings": 28429.263999999996,
+            "threadCwds": 19544.826999999983
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 100910.557,
+          "cpuMicroseconds": 100412,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18257,
+            "foldersListed": 626,
+            "descriptorsRead": 11474,
+            "mappingPathsRead": 10094,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 31,
+            "refusalsByCode": {
+              "ENOENT": 31
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 34075.302,
+          "cpuMicroseconds": 33955,
+          "totals": {
+            "processesInTable": 1471,
+            "processesOfThisAccount": 766,
+            "processesInTheCommandsNamespace": 758,
+            "threadsInTheCommandsNamespace": 5036,
+            "namespaceLinksRead": 5212,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "takenAtTheClock": "2026-12-01T13:04:41.695Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 34435.321,
+          "cpuMicroseconds": 34312,
+          "totals": {
+            "processesInTable": 1470,
+            "processesOfThisAccount": 766,
+            "processesInTheCommandsNamespace": 758,
+            "threadsInTheCommandsNamespace": 5036,
+            "namespaceLinksRead": 5212,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 102363.983,
+          "cpuMicroseconds": 103490,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18301,
+            "foldersListed": 630,
+            "descriptorsRead": 11502,
+            "mappingPathsRead": 10277,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 1,
+            "refusalsByCode": {
+              "ENOENT": 1
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 101672.975,
+          "cpuMicroseconds": 100801,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18288,
+            "foldersListed": 630,
+            "descriptorsRead": 11488,
+            "mappingPathsRead": 10221,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 450,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 22,
+            "refusalsByCode": {
+              "ENOENT": 22
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 2949.5389999999984,
+            "root": 1943.834999999999,
+            "descriptors": 47030.05499999996,
+            "exe": 2281.2090000000007,
+            "mappings": 27798.900999999983,
+            "threadCwds": 19365.447
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 73972.076,
+          "cpuMicroseconds": 73740,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18283,
+            "foldersListed": 630,
+            "descriptorsRead": 11484,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 27,
+            "refusalsByCode": {
+              "ENOENT": 27
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 35509.067,
+          "cpuMicroseconds": 35364,
+          "totals": {
+            "processesInTable": 1481,
+            "processesOfThisAccount": 772,
+            "processesInTheCommandsNamespace": 764,
+            "threadsInTheCommandsNamespace": 5045,
+            "namespaceLinksRead": 5221,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "fixtureSmallWalk",
+          "wallMicroseconds": 241.87,
+          "cpuMicroseconds": 243,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 32,
+            "threadsInTheCommandsNamespace": 32,
+            "namespaceLinksRead": 32,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallRead",
+          "wallMicroseconds": 1900.854,
+          "cpuMicroseconds": 1895,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallReadWithParts",
+          "wallMicroseconds": 2004.644,
+          "cpuMicroseconds": 2067,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 139.638,
+            "root": 95.3,
+            "descriptors": 502.9190000000001,
+            "exe": 104.19,
+            "mappings": 1011.1869999999998,
+            "threadCwds": 130.32
+          }
+        },
+        {
+          "arm": "fixtureLargeWalk",
+          "wallMicroseconds": 914.908,
+          "cpuMicroseconds": 1020,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 128,
+            "threadsInTheCommandsNamespace": 128,
+            "namespaceLinksRead": 128,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeRead",
+          "wallMicroseconds": 7275.939,
+          "cpuMicroseconds": 7257,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeReadWithParts",
+          "wallMicroseconds": 8806.204,
+          "cpuMicroseconds": 7676,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 615.178,
+            "root": 392.70899999999995,
+            "descriptors": 2085.6659999999997,
+            "exe": 433.75999999999993,
+            "mappings": 4570.590999999998,
+            "threadCwds": 637.7500000000002
+          }
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "takenAtTheClock": "2026-12-01T13:04:42.060Z",
+      "arms": [
+        {
+          "arm": "fixtureSmallWalk",
+          "wallMicroseconds": 235.779,
+          "cpuMicroseconds": 237,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 32,
+            "threadsInTheCommandsNamespace": 32,
+            "namespaceLinksRead": 32,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallRead",
+          "wallMicroseconds": 1898.254,
+          "cpuMicroseconds": 1895,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallReadWithParts",
+          "wallMicroseconds": 1792.105,
+          "cpuMicroseconds": 1790,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 126.17,
+            "root": 92.03800000000001,
+            "descriptors": 482.53799999999995,
+            "exe": 102.08000000000001,
+            "mappings": 851.359,
+            "threadCwds": 119.05000000000001
+          }
+        },
+        {
+          "arm": "fixtureLargeWalk",
+          "wallMicroseconds": 927.688,
+          "cpuMicroseconds": 1043,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 128,
+            "threadsInTheCommandsNamespace": 128,
+            "namespaceLinksRead": 128,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeRead",
+          "wallMicroseconds": 7323.828,
+          "cpuMicroseconds": 7581,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeReadWithParts",
+          "wallMicroseconds": 7265.919,
+          "cpuMicroseconds": 7237,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 544.1169999999998,
+            "root": 393.969,
+            "descriptors": 1944.8860000000009,
+            "exe": 421.90900000000005,
+            "mappings": 3402.310000000001,
+            "threadCwds": 495.4979999999998
+          }
+        },
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 35956.756,
+          "cpuMicroseconds": 36854,
+          "totals": {
+            "processesInTable": 1477,
+            "processesOfThisAccount": 772,
+            "processesInTheCommandsNamespace": 764,
+            "threadsInTheCommandsNamespace": 5055,
+            "namespaceLinksRead": 5231,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 73280.217,
+          "cpuMicroseconds": 73619,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18333,
+            "foldersListed": 636,
+            "descriptorsRead": 11497,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 51,
+            "refusalsByCode": {
+              "ENOENT": 51
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 100578.239,
+          "cpuMicroseconds": 100446,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18335,
+            "foldersListed": 636,
+            "descriptorsRead": 11499,
+            "mappingPathsRead": 10240,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 58,
+            "refusalsByCode": {
+              "ENOENT": 58
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3024.1949999999997,
+            "root": 1920.325999999999,
+            "descriptors": 46385.20999999996,
+            "exe": 2306.051,
+            "mappings": 27356.387,
+            "threadCwds": 19286.442
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 99746.76,
+          "cpuMicroseconds": 99338,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18328,
+            "foldersListed": 636,
+            "descriptorsRead": 11492,
+            "mappingPathsRead": 10202,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 73,
+            "refusalsByCode": {
+              "ENOENT": 73
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 35713.137,
+          "cpuMicroseconds": 36660,
+          "totals": {
+            "processesInTable": 1473,
+            "processesOfThisAccount": 769,
+            "processesInTheCommandsNamespace": 761,
+            "threadsInTheCommandsNamespace": 5045,
+            "namespaceLinksRead": 5221,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "takenAtTheClock": "2026-12-01T13:04:42.442Z",
+      "arms": [
+        {
+          "arm": "enumerate",
+          "wallMicroseconds": 35409.778,
+          "cpuMicroseconds": 35588,
+          "totals": {
+            "processesInTable": 1473,
+            "processesOfThisAccount": 770,
+            "processesInTheCommandsNamespace": 762,
+            "threadsInTheCommandsNamespace": 5045,
+            "namespaceLinksRead": 5221,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "read",
+          "wallMicroseconds": 106780.93,
+          "cpuMicroseconds": 110550,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18317,
+            "foldersListed": 634,
+            "descriptorsRead": 11496,
+            "mappingPathsRead": 10205,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 55,
+            "refusalsByCode": {
+              "ENOENT": 55
+            }
+          }
+        },
+        {
+          "arm": "readWithParts",
+          "wallMicroseconds": 110750.989,
+          "cpuMicroseconds": 110507,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18308,
+            "foldersListed": 634,
+            "descriptorsRead": 11488,
+            "mappingPathsRead": 10205,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 40,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 54,
+            "refusalsByCode": {
+              "ENOENT": 54
+            }
+          },
+          "partMicroseconds": {
+            "cwd": 3223.4430000000007,
+            "root": 2022.0829999999992,
+            "descriptors": 49007.96399999999,
+            "exe": 2447.952999999997,
+            "mappings": 32967.54100000002,
+            "threadCwds": 20712.355999999985
+          }
+        },
+        {
+          "arm": "readWithoutMappings",
+          "wallMicroseconds": 73094.578,
+          "cpuMicroseconds": 72881,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 18311,
+            "foldersListed": 634,
+            "descriptorsRead": 11491,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 451,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 47,
+            "refusalsByCode": {
+              "ENOENT": 47
+            }
+          }
+        },
+        {
+          "arm": "enumerateAtTheEnd",
+          "wallMicroseconds": 35819.506,
+          "cpuMicroseconds": 35562,
+          "totals": {
+            "processesInTable": 1475,
+            "processesOfThisAccount": 767,
+            "processesInTheCommandsNamespace": 759,
+            "threadsInTheCommandsNamespace": 5036,
+            "namespaceLinksRead": 5212,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 173,
+            "refusalsByCode": {
+              "EACCES": 173
+            }
+          }
+        },
+        {
+          "arm": "fixtureSmallWalk",
+          "wallMicroseconds": 234.609,
+          "cpuMicroseconds": 236,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 32,
+            "threadsInTheCommandsNamespace": 32,
+            "namespaceLinksRead": 32,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallRead",
+          "wallMicroseconds": 1878.115,
+          "cpuMicroseconds": 1875,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureSmallReadWithParts",
+          "wallMicroseconds": 1846.824,
+          "cpuMicroseconds": 1843,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 224,
+            "foldersListed": 32,
+            "descriptorsRead": 96,
+            "mappingPathsRead": 576,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 128.949,
+            "root": 93.70800000000001,
+            "descriptors": 497.409,
+            "exe": 104.09,
+            "mappings": 876.2080000000001,
+            "threadCwds": 123.64999999999996
+          }
+        },
+        {
+          "arm": "fixtureLargeWalk",
+          "wallMicroseconds": 902.438,
+          "cpuMicroseconds": 901,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 128,
+            "threadsInTheCommandsNamespace": 128,
+            "namespaceLinksRead": 128,
+            "linksRead": 0,
+            "foldersListed": 0,
+            "descriptorsRead": 0,
+            "mappingPathsRead": 0,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 0,
+            "mostMappingPathsOfOneProcess": 0,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeRead",
+          "wallMicroseconds": 7305.938,
+          "cpuMicroseconds": 7569,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          }
+        },
+        {
+          "arm": "fixtureLargeReadWithParts",
+          "wallMicroseconds": 7657.108,
+          "cpuMicroseconds": 8327,
+          "totals": {
+            "processesInTable": 0,
+            "processesOfThisAccount": 0,
+            "processesInTheCommandsNamespace": 0,
+            "threadsInTheCommandsNamespace": 0,
+            "namespaceLinksRead": 0,
+            "linksRead": 896,
+            "foldersListed": 128,
+            "descriptorsRead": 384,
+            "mappingPathsRead": 2304,
+            "mappingsPastTheLimit": 0,
+            "mostDescriptorsOfOneProcess": 3,
+            "mostMappingPathsOfOneProcess": 18,
+            "pathsUnderAMountPoint": 0,
+            "refusals": 0,
+            "refusalsByCode": {}
+          },
+          "partMicroseconds": {
+            "cwd": 588.4380000000002,
+            "root": 374.07800000000003,
+            "descriptors": 2155.612999999999,
+            "exe": 425.51899999999995,
+            "mappings": 3499.270999999999,
+            "threadCwds": 537.5290000000002
+          }
+        }
+      ]
+    }
+  ],
+  "fixtureProcessesStarted": 128,
+  "fixtureProcessesStopped": 128
+}

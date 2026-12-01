@@ -18,213 +18,244 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: should a later command say that a handed-on removal finished? (recorded 2026-12-01T08:16:03-05:00)
+## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
-Ready for the next dialog.
-The wording of the options is a Sonnet reader's,
-shortened here.
+`mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
+not the named one alone.
+Issue 6834 asked which is meant.
+Its round searched the records (merge `76208dcbbb`):
+none decides it,
+and no version of the code ever converged the named tool alone.
+The session keeps today's behaviour,
+which is pnpm's shape (`pnpm add <package>` installs the whole lockfile beside the package),
+and the round made the README,
+the help text and the module docs say so:
+"A name never narrows the install:
+every locked tool this host applies to is converged either way,
+and a row that fails and was not named still makes the command exit 1".
+What it costs,
+measured by an earlier round:
+naming the Android tool alone took 71,321 ms and 1,299,641,373 bytes for the whole lock,
+against 45,677 ms for the Android row alone,
+with failures on rows beside it.
+The other way is that `install <tool>` converges only the rows named,
+as `update <tool id>@<version>` does.
+The round's record lays both out under "The choice this leaves to the owner".
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-`git worktree remove --force --force <slot>` removes a worktree that lives on its own ZFS clone.
-Where a process that holds the clone is one the command may not end from where it stands,
-such as the command's own shell,
-the command starts the wrapper again as a new program and exits with status 1.
-That new program ends those holders,
-which may include the shell the command was typed in,
-and makes the rest of the removal.
-If it stops before it finishes,
-the next command this repository forwards prints one line of its answer:
-that is taken already.
-What is open is the other end.
-When the new program finishes,
-nothing prints anywhere,
-and its report is the only trace of which snapshots and bookmarks were destroyed,
-and of anything still left for a person to do:
-a registration or a leftover folder not removed,
-an origin cleanup that was blocked,
-a claim not released.
-A round is making the new program file that report.
+## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
 
-### Option 1 (recommended): one line, only when the report names something to do, at commands that name that slot
+Two rounds that merged on 2026-12-01 left points for you in their reports.
+The session searched the decision records for an earlier answer to each,
+with a search that must hit,
+and takes these.
 
-How it works:
-when the command hands the removal on,
-it writes a small record keyed by the slot's name.
-When the new program finishes,
-it adds whether its report names something a person has to act on.
-The commands that name a slot,
-`git worktree add <slot>`,
-`cancel-worktree-removal <slot>` and the settling word,
-print one line that names the report's file when the record says so,
-and the add goes on.
-What it stores for good:
-one small file for each handed-on removal,
-until that slot is added again.
-What it gives up:
-a person who never returns to that slot is never told,
-and a clean finish is silent,
-as today.
+- **A filling's leftovers at the name Git freed** (merge `ac490be730`).
+  When a worktree is removed and a folder still stands at its old path,
+  the wrapper now takes that folder away only when its own record names every file in it.
+  A copy's leftovers are taken that way.
+  A filling's leftovers are not,
+  so that folder is kept and the removal says what it kept.
+  It stays so:
+  taking them needs a change to which part of the code may read a filling's record,
+  and keeping a folder loses nothing.
+- **One status for "kept" and for "the registration could not be removed"**.
+  Both end with status 2,
+  and the printed line tells them apart.
+  It stays so:
+  no record asks for two statuses,
+  and a script that tests for a status other than zero reads both as "look at this".
+- **XFS takes the limits measured on ZFS**.
+  The round asked whether that is meant.
+  It is,
+  by your answer in the decision record on the clone rung
+  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`):
+  "Clone as main does on btrfs;
+  keep the rule on ZFS and on filesystems nobody measured."
+  What was missing is the measurement,
+  so issue 6837 has a round measure the clone against Git's own checkout on XFS,
+  changing no limit.
+
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
+ends or destroys.
+One became the question you answered on 2026-12-01,
+that no unfinished read of the holder scan stops a two-force removal.
+The session takes the other four as follows,
+and a round builds each.
+The reader's whole text is in the package's docs
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`),
+and the takings are in the decision record of 2026-11-29,
+under "Four Low findings of the forced removal".
+
+- **A command that cannot read its own control group** (issue 6816).
+  A two-force removal started outside any service manager,
+  whose own control-group line cannot be read,
+  stops before it ends anything.
+  Without that line it cannot tell which processes sit above it,
+  and the README promises it never ends your account's manager.
+  Today it goes on.
+- **A holder outside a container's control groups** (issue 6825).
+  Run inside a container that shares the host's processes,
+  a two-force removal refuses a holder whose control group lies outside the container,
+  with a sentence,
+  and does not end it.
+  Today it would end such a holder,
+  and by its printed path alone that holder cannot be told from your account's manager.
+- **A hidden process in a copy of the mount namespace** (issue 6824).
+  When a merge removes a landed worktree,
+  a process that hides its working folder and stands in a copy of your mount namespace now keeps the worktree,
+  with the notice the cleanup already prints.
+  Today the worktree is removed under it.
+  Nothing forced is involved.
+- **A process of a holder's namespace that cannot be read** (issue 6821).
+  The reader asked for a question here and recommended stopping the removal.
+  The session took the other way instead,
+  because it changes nothing that is ended or destroyed compared with today and matches your answer of the same day:
+  the removal goes on,
+  that process is left alone,
+  and the report names it with the file the kernel refused.
+  If it was the one keeping the clone,
+  the last destroy fails after the snapshots are gone,
+  as it would today,
+  and now a line says which process to look at.
+  The other way is that the removal stops before it touches anything.
+
+To veto any of the four,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
+## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
+
+The four shadow tools look along `PATH` for the real tool.
+A file they cannot open to read gives them nothing to judge by,
+so they start it,
+as a shell would.
+If that file is a copy of a shadow,
+the copy stops with status 2 and one line,
+and the real tool behind it does not run.
+A gate read found that the tools' own READMEs and tests promise exactly this,
+and that you chose the stop for the nearest case on 2026-11-04.
+The session keeps the behaviour and has the stop line say that the file cannot be read and how to mend it.
+The one other way:
+pass such a file over when a readable real tool stands later on `PATH`.
 Example:
-the next day,
-`git worktree add .claude/worktrees/one` first prints that the removal of that slot finished in a new program,
-that its report names something still to do,
-and where the report is.
+with `/usr/local/bin/cargo` at mode 711 before `~/.cargo/bin/cargo`,
+you type `cargo build`.
+Today the first runs,
+as a shell would run it.
+Under the other way the second runs and no line says so;
+in return,
+an unreadable shadow copy second on `PATH` no longer stops the call.
+To veto,
+write under this heading "pass it over when a readable one stands later",
+or say so in the session.
 
-### Option 2: one line for every finished handed-on removal, at the same commands
+## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
 
-How it works:
-as option 1,
-without the judgement:
-the line prints whether or not the report has anything to act on.
-What it stores for good:
-the same record.
-What it gives up:
-a line for a removal that needs nothing,
-which a person who meets it at every re-add learns to ignore,
-and that hides the one with something to do.
+A merge of this morning made a cleanup pass forget a mount point,
+once its folder was gone and no pass had seen it mounted for seven days.
+Build folders on a drive that is away for longer than a week could then be removed.
+A gate read found that your bar for the cleanup service counts that as a wrong removal,
+and that the change was not needed for the speed fix it came with.
+The session takes it back before any release carries it:
+the record keeps every line,
+as the last release does.
+What that gives up:
+a line for a folder that will never hold a file system again stays until a person removes it.
+The decision record has the whole of it under its heading on the mount record's seven-day drop.
+To veto,
+write under this heading "bound the record" and how long,
+or say so in the session.
 
-### Option 3: say nothing at later commands
+## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
 
-How it works:
-the line the command prints before it hands on names the report's file,
-and no later Git command prints anything about a removal that finished.
-What it stores for good:
-the report's file,
-which nothing deletes.
-What it gives up:
-a person who did not keep the path is never reminded that snapshots and bookmarks were destroyed,
-or that something is left for them to do.
-This is what the build does until the question is answered.
+The wrapper prints commands for you to paste.
+A word with a control character or a byte that is not UTF-8 is printed in a form bash,
+zsh and ksh read,
+and fish does not.
+Measured on fish 4.9.3:
+the pasted word ends with "Expected a variable name after this $" and status 127.
+A round's page left this as your choice because nobody had run the word in fish.
+The session ran it and filed issue 6833,
+whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
+each measured,
+or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-### Option 4: one line on every forwarded command until the person says they have read it
+## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
 
-How it works:
-every Git command in that checkout prints the line while the record stands,
-and a new word records that the person has read it.
-What it stores for good:
-the record,
-a marker and a new word.
-What it gives up:
-every Git command of the checkout,
-the hundreds an agent runs among them,
-carries the line until someone runs the word;
-and a command that only reads becomes one that writes.
+`mvm push`,
+`exec` and `pull` find an OVHcloud machine by listing the project's machines once.
+On 2026-12-01 that listing answered 500 five times in one round,
+and each command ended there,
+while the same command a minute later worked
+(issue 6830;
+the record is `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`).
+The package already sends a failed read again inside a wait,
+and says nothing of a single read.
+The session's pick,
+given to the round on issue 6830 as a suggestion:
+the single read is sent again by the same rule,
+inside a bound the round can cite a reason for;
+a request that creates,
+changes or destroys a machine is never sent twice.
+If the round can cite no bound,
+it builds no second read,
+and the failure line says instead that the listing failed,
+that the machine was not touched,
+and that the command can be run again.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-### Ranking of the four options
-
-1 over 2 over 3 over 4.
-1 over 2:
-2 prints for a removal that needs nothing,
-and a line seen at every re-add is a line a person stops reading.
-2 over 3:
-3 leaves a finished removal with something to do silent for good,
-where 2 at least tells.
-3 over 4:
-4 puts the line on every Git command of the checkout and makes reads write,
-where 3 costs nothing and breaks nothing.
-
-## Open: should `ncdu` be exempt from `search-shadow`'s output cap? (recorded 2026-12-01T08:06:11-05:00)
-
-Ready for the next dialog.
-`search-shadow` stops a shadowed tool whose output passes 8 MiB when the output is no terminal,
-and the owner chose that cap with no override.
-`ncdu` on a terminal is left alone.
-Without a terminal its only working mode is an export,
-`ncdu -o -`,
-which writes the whole tree as one JSON document:
-about 66 bytes an entry by its manual,
-so a folder of 237,584 files exports near 15 MB and is cut at 8 MiB,
-and a cut export is not valid.
-The largest export this machine could write is bounded by its entries:
-56,424,092 on the largest local file system,
-so near 3.47 GiB,
-with 1,406 GiB of room under the scratch tree.
-The words are being corrected in every case.
-The wording of the options is a Sonnet second pass's.
-
-### Option 1 (recommended): do not cap `ncdu`
-
-How it works:
-when the name is `ncdu`,
-the shadow takes the start it already takes for a terminal.
-What it stores or changes for good:
-nothing;
-one more exception beside `--version` and `--help`.
-What it gives up:
-the byte bound on an export,
-which the number of entries bounds instead,
-and the cap's one rule for every output that is no terminal.
-Example:
-`ncdu -o - /usr/share | gzip > share.json.gz` delivers the whole export,
-where today the file holds the compressed first 8 MiB of a document that no longer parses.
-
-### Option 2: exempt only the export flags
-
-How it works:
-the shadow reads `ncdu`'s arguments and leaves `-o -`,
-`-O -` and their glued spellings uncapped.
-What it gives up:
-an argument parser,
-for a tool whose only working mode without a terminal is the export anyway.
-
-### Option 3: keep the cap, with the corrected words
-
-How it works:
-the stop line says an export was cut and names the real tool's path for the whole of it.
-What it gives up:
-every export past 8 MiB fails through the shadow,
-and the person runs the real tool by its path.
-
-### Ranking of the three options
-
-1 over 2 over 3.
-1 over 2:
-the same working export,
-and no parser to get wrong.
-2 over 3:
-the export is whole at the price of a parser,
-where 3 leaves the use broken.
-
-## Veto open: an acting `find` is ended at `search-shadow`'s output cap, with its work partial (recorded 2026-12-01T08:06:11-05:00)
-
-The owner's answer of 2026-12-01 on the cap says the shadow kills the program and ends with status 124.
-A `find` that prints and also acts,
-such as one that deletes what it prints,
-is therefore ended partway:
-measured with a harmless action,
-141,702 of 237,584 actions were done when the cap ended the run.
-Nobody weighed that case when the question was put,
-so the session takes the answer by its letter and says so here.
-
-### Taken: end it, and say that the work is partial
-
-The stop line gains one sentence for the tools that can act:
-the command was ended where it stood,
-its work is partial,
-and running it again repeats that work from its start.
-It deletes nothing and loses no data;
-it leaves work undone,
-visibly.
-
-### Not taken: drop the output past the cap and let the tool finish
-
-The shadow would read and discard what passes the cap,
-and the run would end when the tool does.
-A deletion would complete.
-It gives up the early end:
-a runaway `find -exec` would run to its own length.
-
-### Not taken: run the acting forms uncapped
-
-The shadow would recognise `-delete`,
-`-exec` and their kin and leave such a run alone.
-It gives up the bound for exactly the commands with the most to lose,
-and needs an argument parser for three tools.
-
-### Not taken: refuse the acting forms when the output is no terminal
-
-It breaks every script that prints and acts.
-
-### The other takings of that read, and how to veto
+## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
 
 The decision record lists them under its heading on the shadow tools' design choices of 2026-12-01:
 the cut stays at exact bytes;

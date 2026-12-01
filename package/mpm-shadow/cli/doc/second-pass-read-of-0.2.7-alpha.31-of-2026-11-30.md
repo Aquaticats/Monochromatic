@@ -2267,6 +2267,30 @@ The end-to-end control the read names as
 `the_toolchain_prune_names_and_removes_the_archive_and_go_copies_of_the_other_routes` is on `main` as
 `the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_the_other_routes`.
 
+A dated note on the copy such a copy becomes,
+recorded 2026-12-01T08:37:59-05:00.
+Two merges since this section was written bear on it,
+and neither changes the rule it states.
+`cc957b238e` (2026-12-01T05:36:40-05:00) has `observe_android_sdk`
+(`src/toolchain/observe/what_the_file_system_holds.rs`)
+read the SDK's own `package.xml` in every package directory the row names,
+so a copy a failed package step left reads as drift in `list`;
+the copy this section is about carries every one of those records,
+because an install that ended did write them,
+so `list` still reads it as installed and still never reads the marker.
+`dc1a48106a` (2026-12-01T06:30:58-05:00) has `prune --toolchain` say one line on standard error for each tool folder no
+known lock names,
+keyed to the folder and said before any deletion.
+The note the draft of 2026-11-30T21:21:21-05:00 made in the Trace passage and on L-2 of this page is not in either place:
+this page's rule puts what is no longer true here instead of there,
+and this subsection is where the rule itself is stated.
+The round of 2026-12-01 that mends the sentence `M2` of the second-pass read of `0.2.7-alpha.32` quotes leaves its
+record at `doc/prune-names-the-android-copy-it-keeps-for-want-of-a-marker-2026-12-01.md`:
+that run says one line for each copy it keeps for want of a completion marker,
+the README says that no install re-installs such a copy unasked and names the two ways a person ends the state,
+and the words this page's quoted sentence calls the owner's answer are named for what they are,
+the session's taking of 2026-11-30T20:54:38-05:00 with the owner's veto open.
+
 #### `runner.rs` is no longer one file
 
 The read cites `runner.rs` by line throughout its Trace section and its Tests section,
@@ -2299,3 +2323,104 @@ the nit against the length of `runner.rs` is answered by `9bf6742b33`,
 and the nit about a control that asserts the words of a message rather than the states it lists was not placed,
 because no merge names it and I did not read that control at `origin/main`.
 The remaining two stand as the read wrote them.
+
+### The old-copy sentence's promise, mended on 2026-12-01
+
+Unapproved and non-final;
+the owner declares completion.
+The section named for the machine-wide arm of the old-copy upgrade sentence ends with a promise left open:
+the sentence quoted there named the update of the scope's lock and no install,
+and the update pasted as printed moved nothing.
+This round ran it and mended the sentence in three commits:
+`9f143b01b2` carries the two controls and is red,
+`bc2e9b217b` carries the sentence,
+and `cfeabc7e2e` carries the two README passages.
+
+**Reproduced** over a disposable home laid out the way `tests/old_copies.rs` lays one out:
+the plan pinning `cargo:monochromatic-git-policy-cli@0.4.5`,
+cargo's record naming the old copy at `0.4.6`,
+a managed `0.4.5`,
+and `~/.local/bin/git` pointing at the old copy.
+`mpm-shadow install --global --frozen-lockfile` printed the sentence,
+run outside every checkout where a person pastes it.
+That command pasted as printed in that home's shell exited 0 and printed:
+
+```text
+pinned    cargo:monochromatic-git-policy-cli
+toolchain update: toolchain.lock.json is already current
+```
+
+and the copy and its link stood where they were.
+The checkout's command did the same in a checkout,
+which has the same gap.
+
+**Why it moved nothing.**
+The lock is derived from the plan,
+and `resolve_origin` (`update_resolve.rs`) answers `keep(locked)` when the plan's request is exact and equals the locked one,
+so a plan that pins the managed version makes `update` write the same lock text:
+`the_update_itself` publishes only a text that differs.
+No command but an `install` reaches the old copies at all,
+because the only call sites of `retire_after_install` are in `sync/the_install_entry_points.rs`.
+A machine-wide install keeps the copy even then,
+because a global run searches no checkout (`visible_checkouts` in `old_copy_places.rs`).
+
+**What the sentence says now.**
+It names the plan file and the version its request has to ask for,
+then the update and the install of its own scope,
+and for a machine-wide run the checkout's install as the one that removes the copy:
+
+```text
+cargo's record says it is <crate> <copy's version>, newer than the managed <managed>; set the request of <tool id> in <the machine's plan file> to <copy's version> if it still pins <managed>, then run `mpm-shadow update -g <tool id>` and `mpm-shadow install -g`, and then `mpm-shadow install` inside a checkout, which is the run that removes this copy: a machine-wide install keeps it, because it does not search the checkouts
+```
+
+```text
+cargo's record says it is <crate> <copy's version>, newer than the managed <managed>; set the request of <tool id> in <this tree's plan file> to <copy's version> if it still pins <managed>, then run `mpm update <tool id>` and `mpm install`: the install is the run that removes this copy
+```
+
+Those steps run as printed from the same fixture ended with:
+
+```text
+toolchain install: removed <copy> (old copy of <tool id>; the managed copy is <managed copy>; `cargo uninstall` removed it from cargo's record of <crate> <copy's version>)
+```
+
+with the copy gone and the link on the managed copy.
+
+**The verb that is missing.**
+No command of this tool raises a request the plan pins,
+so the sentence names the edit a person makes:
+`update` takes tool names and `-g` and nothing else,
+and `install <request>` adds a new entry rather than moving a declared one
+(`target` and `collision` in `install_argument/`).
+A verb like `update --to <version> <tool id>`,
+or a removal of its own (`prune --old-copies`),
+would let the sentence be commands only,
+and the owner has not decided that.
+
+**The controls.**
+`tests/old_copies/` held three about the machine-wide arm,
+and it now holds five.
+The two new ones read the sentence out of the run's report,
+take every command it prints from the backticks,
+make the plan edit its words ask for,
+run each command where it belongs,
+and hold that the old copy is gone:
+
+- `the_machine_wide_sentence_steps_remove_the_old_copy` (`old_copies/the_printed_steps_remove_the_old_copy_machine_wide.rs`).
+- `the_checkouts_sentence_steps_remove_the_old_copy` (`old_copies/the_printed_steps_remove_the_old_copy_in_a_checkout.rs`).
+
+The fixture's `cargo` is a stand-in and says so:
+a run in that home has no network.
+
+**Statements above that are no longer true** stand as the round that wrote them wrote them:
+
+- the sentence quoted in "The machine-wide arm of the old-copy upgrade sentence" is printed by no run now.
+- that section says `precondition_reason` takes the run's `ScopeKind`,
+  and it takes the run's `&Scope`:
+  the sentence names that scope's plan file and commands.
+- the promise that section leaves open is held by the five controls,
+  for the shape its own reproduction used:
+  a plan that pins a version.
+  A plan that asks `@latest` moves only through a registry lookup,
+  which no control here can run,
+  because a program built in this worktree cannot reach one.
+  That shape rests on the source and not on a run.

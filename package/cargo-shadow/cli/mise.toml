@@ -18,6 +18,10 @@ run = "cargo clippy --release --all-targets -- --deny warnings"
 description = "Apply clippy's machine-applicable suggestions in place"
 run = "cargo clippy --fix --allow-dirty --allow-staged"
 
+[tasks."format:rust"]
+description = "Format the crate's Rust sources as the root `rustfmt.toml` lays them out; `-- --check` prints every file it would rewrite and changes nothing"
+run = "cargo fmt"
+
 [tasks.test]
 description = "cargo nextest run --release where this host can give the tests a delegated control group; where it cannot (a container, a check with no user manager) a run whose totals are of the tests that ran, naming every test it left out with the reason and the command that runs it, and reporting none of them as passed or as a failure of cargo-shadow; it runs the suite twice there, once to find those tests and once to report; a failing run leaves its whole output in a file the task's last lines name; the task takes no arguments (run `cargo nextest run --release <filter>` for a subset)"
 shell = "node --input-type=module-typescript -e"

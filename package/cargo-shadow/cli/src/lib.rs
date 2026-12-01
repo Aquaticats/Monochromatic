@@ -172,6 +172,10 @@ pub(crate) mod bounded_run_deadline_refusal;
 /// The run of one call and the fallback a refused scope deadline ends it in (split out of the bounded run module).
 pub(crate) mod bounded_run_fallback;
 
+/// The mark a scope start leaves when the command is about to start,
+/// and the reading of it (split out of the bounded run module).
+pub(crate) mod scope_start_mark;
+
 /// Error text that is built only when a failure happens,
 /// passed as a `format_args!` value instead of a closure.
 pub mod lazy_error_text;
@@ -683,3 +687,9 @@ mod lean_no_recursion_tests;
 /// which a build of the crate's tests alone does not compile.
 #[cfg(test)]
 mod one_warning_lead_tests;
+
+/// The guard that every read of `PATH` in this crate's shipped code takes operating-system text.
+/// It sits here for the same reason as the guard above:
+/// it reads the sources through the crate's own walk of them.
+#[cfg(test)]
+mod path_read_as_text_guard_tests;

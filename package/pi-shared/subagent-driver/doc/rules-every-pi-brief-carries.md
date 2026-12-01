@@ -32,6 +32,15 @@ Each rule is the project's own requirement.
   fixture repositories,
   binaries,
   dependency folders).
+- A run of a test,
+  a check or a measurement that failed keeps its whole output in `keep/` under a name of its own,
+  written once:
+  a later run writes its output under another name and never over that file,
+  and a report that says a run failed names the file.
+  On 2026-12-01 a round reported one failure in a whole run of a suite and cited a log that a later run had written over.
+  The log read `282 passed`,
+  the run's feed held no failing line,
+  and the failure could be neither confirmed nor filed as an issue.
   Name every folder inside it for what it holds,
   so someone who was not there needs no context
   (`twenty-commits-timed-against-real-git`,
