@@ -1,9 +1,15 @@
 /**
  The command a person runs for the two units: which of the three steps it takes, what it refuses, and the paths it derives from the home
- and the checkout it is given.
+ and the checkout it finds.
 
  Each case gives a checkout-shaped folder of its own, a home of its own, and a runner that answers instead of asking a service manager,
  so a case shows the files this command writes and the words it says without this machine's manager being asked anything.
+
+ The runner also refuses a Git question the way this repository's wrapper does, from any folder but a checkout's root: `mise` runs a
+ package task in the package's own folder
+ (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`),
+ which is several folders below the root, so a case that asks Git from the folder it was started in is refused here as it is
+ refused on this workstation.
 
  @module
  */
@@ -12,6 +18,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -47,6 +54,31 @@ const UNIT_SOURCE_FOLDER = new URL('../systemd/', import.meta.url,);
  */
 const NODE = '/usr/bin/node';
 
+/**
+ The folder of the fixture that stands for a linked worktree of its checkout, named as Git names the worktrees of a repository.
+ */
+const WORKTREE_FOLDER_NAME = 'worktree-one';
+
+/**
+ The Git directory Git gives the fixture's worktree, inside the Git directory every worktree of the fixture shares.
+ */
+const WORKTREE_GIT_DIRECTORY_PARTS: readonly string[] = [
+  '.git',
+  'worktrees',
+  WORKTREE_FOLDER_NAME,
+];
+
+/**
+ The line a worktree's `.git` file holds, naming the Git directory Git gave it.
+ */
+const WORKTREE_MARKER_PREFIX = 'gitdir:';
+
+/**
+ The text a worktree's Git directory holds in its `commondir` file, which is the Git directory every worktree of the repository
+ shares, two folders above it.
+ */
+const WORKTREE_COMMONDIR_TEXT = '../..';
+
 //endregion
 
 //region What one case is given
@@ -66,19 +98,29 @@ type Fixture = {
   readonly home: string;
 
   /**
+   The folder of this repository's package inside the fixture, which is where `mise` starts the command's own code.
+   */
+  readonly packageFolder: string;
+
+  /**
+   A linked worktree of the fixture, marked with the two files Git writes into one.
+   */
+  readonly worktreeFolder: string;
+
+  /**
    Every command the command ran, in the order it ran them.
    */
   readonly commands: string[];
 
   /**
+   The folder every Git question was asked in, in the order the questions were asked, which is empty when no Git was asked.
+   */
+  readonly gitFolders: string[];
+
+  /**
    Every line it reported.
    */
   readonly reported: string[];
-
-  /**
-   Whether the folder stands for a linked worktree rather than the checkout itself.
-   */
-  worktree: boolean;
 
   /**
    Whether the fixture holds a commit on `main`, which is what writes its reflog.
@@ -109,9 +151,29 @@ async function makeFixture({ holdsTheReflog = true, }: { readonly holdsTheReflog
   const repository = join(folder, 'checkout',);
   const home = join(folder, 'home',);
   const packageFolder = join(repository, 'package', 'pi-shared', 'subagent-driver',);
+  const worktreeFolder = join(folder, WORKTREE_FOLDER_NAME,);
   await mkdir(join(packageFolder, 'systemd',), { recursive: true, },);
   await mkdir(join(packageFolder, 'src',), { recursive: true, },);
   await mkdir(join(repository, '.git', 'logs', 'refs', 'heads',), { recursive: true, },);
+  // The worktree a run works in has the package's folder too, so a case can start the command's own code where `mise` would start it
+  // there.
+  await mkdir(
+    join(
+      worktreeFolder,
+      'package',
+      'pi-shared',
+      'subagent-driver',
+      'src',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      repository,
+      ...WORKTREE_GIT_DIRECTORY_PARTS,
+    ),
+    { recursive: true, },
+  );
   await mkdir(home, { recursive: true, },);
   await Promise.all([SERVICE_UNIT_NAME, PATH_UNIT_NAME,].map(async function copySource(unitName,) {
     await cp(
@@ -123,12 +185,35 @@ async function makeFixture({ holdsTheReflog = true, }: { readonly holdsTheReflog
   if (holdsTheReflog) {
     await writeFile(join(repository, '.git', 'logs', 'refs', 'heads', 'main',), '', 'utf8',);
   }
+  // The two files Git writes into a linked worktree, in the shapes a capture of this repository's own worktree holds
+  // (`src/throwaway-repository-fixture.ts` writes the same two for the main checkout guard's tests).
+  await Promise.all([
+    writeFile(
+      join(worktreeFolder, '.git',),
+      `${WORKTREE_MARKER_PREFIX} ${join(
+        repository,
+        ...WORKTREE_GIT_DIRECTORY_PARTS,
+      )}\n`,
+      'utf8',
+    ),
+    writeFile(
+      join(
+        repository,
+        ...WORKTREE_GIT_DIRECTORY_PARTS,
+        'commondir',
+      ),
+      `${WORKTREE_COMMONDIR_TEXT}\n`,
+      'utf8',
+    ),
+  ],);
   return {
     repository,
     home,
+    packageFolder,
+    worktreeFolder,
     commands: [],
+    gitFolders: [],
     reported: [],
-    worktree: false,
     holdsTheReflog,
     async [Symbol.asyncDispose]() {
       await rm(folder, { recursive: true, force: true, },);
@@ -137,8 +222,79 @@ async function makeFixture({ holdsTheReflog = true, }: { readonly holdsTheReflog
 }
 
 /**
- The runner one case gives the command: git's answers from the fixture, `which` answering one interpreter, and the manager answering
- that every step succeeded.
+ The folder a Git question is refused in, when it is not the root of a checkout: the finding this repository's wrapper answers
+ instead of Git's own answer.
+
+ Every field and the sentence are built the way the wrapper builds them: the code and the message text are the policy's own
+ (`package/git-policy/cli/src/native/command/rule_require_root.rs`, `resolve_require_root`), and the envelope's field order,
+ `schemaVersion` first and `fix` last, is the event writer's
+ (`package/git-policy/cli/src/native/policy/policy_events.rs`, `event_head` and the writer that appends `fix`). A capture of the real
+ refusal is the same line with this workstation's own paths in it.
+
+ @param folder - the folder the command was asked to run in
+
+ @param root - the root of the checkout the folder lies inside
+
+ @returns the one line the wrapper prints on standard error, with its own newline
+
+ @example
+ ```ts
+ const refused = notAtTheRootFinding({ folder: '/repo/package/x', root: '/repo', });
+ ```
+ */
+function notAtTheRootFinding({
+  folder,
+  root,
+}: {
+  readonly folder: string;
+  readonly root: string;
+},): string {
+  return `${JSON.stringify({
+    schemaVersion: 1,
+    sequence: 0,
+    type: 'finding',
+    trigger: 'pre-forward',
+    policyId: 'require-root',
+    severity: 'error',
+    code: 'require-root/not-at-root',
+    message: `monochromatic-git-policy-cli: not at the root of the git repository. Repo root is ${root} but effective cwd is`
+      + ` ${folder}. This rule exists because agents and humans frequently forget which directory they are in. Tip: cd to ${root}`
+      + ` or pass -C ${root} before the subcommand.`,
+    fix: 'none',
+  },)}\n`;
+}
+
+/**
+ Says whether a folder lies inside another, by whole path segments, so a folder whose name begins with the other's is not inside it.
+
+ @param folder - the folder being looked at
+
+ @param root - the folder it may lie inside
+
+ @returns whether the folder is the root or lies below it
+
+ @example
+ ```ts
+ isInside({ folder: '/repo/package/x', root: '/repo', }); // true
+ ```
+ */
+function isInside({
+  folder,
+  root,
+}: {
+  readonly folder: string;
+  readonly root: string;
+},): boolean {
+  return (folder === root) || folder.startsWith(`${root}/`,);
+}
+
+/**
+ The runner one case gives the command: the wrapper's own answers from the fixture, `which` answering one interpreter, and the manager
+ answering that every step succeeded.
+
+The stand-in for Git is the wrapper where it matters to this command: a question asked below a checkout's root is refused, and a
+ question asked at the root of the fixture's worktree answers that worktree's own Git directory and the one every worktree of the
+ fixture shares, which is the pair the wrapper's `require-root` policy lets Git answer.
 
  @param fixture - the fixture the answers come from
 
@@ -153,18 +309,39 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
   return async function runOneCommand(request: {
     readonly command: string;
     readonly words: readonly string[];
+    readonly folder?: string;
   },) {
     fixture.commands.push(`${request.command} ${request.words.join(' ',)}`,);
     if (request.command === 'git') {
       /**
-       The Git directory this checkout's own folder holds, which a worktree's answer differs from.
+       The folder the question was asked in, which is this process's own folder when the command named none.
        */
-      const own = fixture.worktree
-        ? `${fixture.repository}/.git/worktrees/one`
-        : `${fixture.repository}/.git`;
+      const asked = request.folder ?? '';
+      fixture.gitFolders.push(asked,);
+      /**
+       The root of the checkout the question's folder lies inside, when it lies inside one.
+       */
+      const root = [fixture.worktreeFolder, fixture.repository,].find(function holdsThisFolder(one,) {
+        return isInside({ folder: asked, root: one, },);
+      },);
+      if (root === undefined) {
+        return { status: 128, stdout: '', stderr: `fatal: not a git repository: ${asked}\n`, };
+      }
+      if (asked !== root) {
+        return { status: 1, stdout: '', stderr: notAtTheRootFinding({ folder: asked, root, },), };
+      }
+      /**
+       The Git directory this folder's checkout holds, which a worktree's differs from the directory every worktree shares.
+       */
+      const own = (root === fixture.worktreeFolder)
+        ? join(
+          fixture.repository,
+          ...WORKTREE_GIT_DIRECTORY_PARTS,
+        )
+        : join(fixture.repository, '.git',);
       return {
         status: 0,
-        stdout: request.words.includes('--absolute-git-dir',) ? `${own}\n` : `${fixture.repository}/.git\n`,
+        stdout: request.words.includes('--absolute-git-dir',) ? `${own}\n` : `${join(fixture.repository, '.git',)}\n`,
         stderr: '',
       };
     }
@@ -206,6 +383,60 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
  */
 function wordsFor({ fixture, step, }: { readonly fixture: Fixture; readonly step: string },): readonly string[] {
   return [step, '--home', fixture.home, '--repository', fixture.repository,];
+}
+
+/**
+ The words one case passes without naming a checkout, which is the way the package's README gives the task and the only way a case
+ holds the checkout the command finds for itself.
+
+ @param fixture - the fixture the words name
+
+ @param step - the word of the three that names the step
+
+ @returns the command line's words
+
+ @example
+ ```ts
+ const words = wordsFoundFor({ fixture, step: '--check', });
+ ```
+ */
+function wordsFoundFor({ fixture, step, }: { readonly fixture: Fixture; readonly step: string },): readonly string[] {
+  return [step, '--home', fixture.home,];
+}
+
+/**
+ The text of one unit a case installed into its own home.
+
+ @param fixture - the fixture whose home holds it
+
+ @param unitName - the unit's name
+
+ @returns what the installed file holds
+
+ @throws Error when nothing was installed under that name
+
+ @example
+ ```ts
+ const text = await installedUnitTextOf({ fixture, unitName: SERVICE_UNIT_NAME, });
+ ```
+ */
+async function installedUnitTextOf({
+  fixture,
+  unitName,
+}: {
+  readonly fixture: Fixture;
+  readonly unitName: string;
+},): Promise<string> {
+  return await readFile(
+    join(
+      fixture.home,
+      '.config',
+      'systemd',
+      'user',
+      unitName,
+    ),
+    'utf8',
+  );
 }
 
 //endregion
@@ -309,11 +540,16 @@ await describe({
           name: 'refuses an install whose checkout is a linked worktree',
           fn: async () => {
             await using fixture = await makeFixture();
-            fixture.worktree = true;
             let caught: unknown;
             try {
               await mainOfThePiPluginsRebuildUnit({
-                argv: wordsFor({ fixture, step: '--install', },),
+                argv: [
+                  '--install',
+                  '--home',
+                  fixture.home,
+                  '--repository',
+                  fixture.worktreeFolder,
+                ],
                 run: runnerFor({ fixture, }),
                 report: function report(line,) {
                   fixture.reported.push(line,);
@@ -417,6 +653,104 @@ await describe({
             expect(fixture.reported.at(-1,),).toContain('the rebuild on a move of main stands',);
           },
         },),
+        //region The checkout the command finds for itself
+
+        it({
+          name: 'finds the main checkout when its own code lies in the package folder, where mise starts a package task, and asks git only at that checkout\'s root',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const exitCode = await mainOfThePiPluginsRebuildUnit({
+              argv: wordsFoundFor({ fixture, step: '--install', },),
+              run: runnerFor({ fixture, }),
+              codeFolderOf: function thePackagesSourceFolder() {
+                return join(fixture.packageFolder, 'src',);
+              },
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(0,);
+            // Every Git question was asked at the checkout's root, which is the only folder the wrapper answers in: the stand-in
+            // refuses the question anywhere else with the wrapper's own finding.
+            expect(fixture.gitFolders.length,).toBeGreaterThan(0,);
+            expect(fixture.gitFolders.filter(function notAtTheRoot(one,) {
+              return one !== fixture.repository;
+            },),).toEqual([],);
+            // The units name the checkout the command's own code belongs to, never the folder mise started it in.
+            const installed = await installedUnitTextOf({ fixture, unitName: SERVICE_UNIT_NAME, },);
+            expect(installed,).toContain(`WorkingDirectory=${fixture.repository}\n`,);
+            expect(installed,).toContain(
+              `ExecStart=${NODE} ${join(
+                fixture.repository,
+                'package',
+                'pi-shared',
+                'subagent-driver',
+                'src',
+                'refresh-the-built-files-while-main-moves.ts',
+              )} --repository ${fixture.repository}\n`,
+            );
+          },
+        },),
+        it({
+          name: 'finds the main checkout when its own code lies in a linked worktree of it, and names no path of that worktree',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const exitCode = await mainOfThePiPluginsRebuildUnit({
+              argv: wordsFoundFor({ fixture, step: '--install', },),
+              run: runnerFor({ fixture, }),
+              codeFolderOf: function theWorktreesSourceFolder() {
+                return join(
+                  fixture.worktreeFolder,
+                  'package',
+                  'pi-shared',
+                  'subagent-driver',
+                  'src',
+                );
+              },
+              report: function report(line,) {
+                fixture.reported.push(line,);
+              },
+            },);
+            expect(exitCode,).toBe(0,);
+            // A worktree is removed with the run that works in it, so no unit names one: the checkout the worktree belongs to is
+            // what both units describe, and it is where every Git question was asked.
+            expect(fixture.gitFolders.length,).toBeGreaterThan(0,);
+            expect(fixture.gitFolders.filter(function notAtTheCheckoutsRoot(one,) {
+              return one !== fixture.repository;
+            },),).toEqual([],);
+            const installed = await Promise.all([SERVICE_UNIT_NAME, PATH_UNIT_NAME,].map(async function readOne(unitName,) {
+              return await installedUnitTextOf({ fixture, unitName, },);
+            },),);
+            expect(installed.join('',),).not.toContain(fixture.worktreeFolder,);
+            expect(installed.join('',),).toContain(fixture.repository,);
+          },
+        },),
+        it({
+          name: 'refuses a start in a folder that lies in no checkout, and names the option that settles it',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            let caught: unknown;
+            try {
+              await mainOfThePiPluginsRebuildUnit({
+                argv: wordsFoundFor({ fixture, step: '--check', },),
+                run: runnerFor({ fixture, }),
+                codeFolderOf: function noCheckoutAtAll() {
+                  return scratchRoot();
+                },
+                report: function report(line,) {
+                  fixture.reported.push(line,);
+                },
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toContain('--repository',);
+            expect(fixture.gitFolders,).toHaveLength(0,);
+          },
+        },),
+
+        //endregion The checkout the command finds for itself
       ],
     },),
   ],
