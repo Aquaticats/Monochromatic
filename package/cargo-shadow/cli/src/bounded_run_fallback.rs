@@ -213,7 +213,7 @@ pub(crate) fn run_bounded(
     // if (attempt.start !== StartVerdict.DidNotRun) { print the line; return attempt.output }
     // ```
     let Some(reason) = words else {
-        return first.map(|attempt| attempt.output);
+        return first.map(|answered| return answered.output);
     };
     let attempt: OneAttempt = first?;
     if attempt.start != StartVerdict::DidNotRun {
@@ -275,5 +275,5 @@ pub(crate) fn run_bounded(
         rerun: bound.rerun.clone(),
     };
     return run_once(command, input, &retry, clean_environment, &fallback)
-        .map(|attempt| attempt.output);
+        .map(|retried| return retried.output);
 }
