@@ -1231,13 +1231,21 @@ and a new site fails until it is moved or entered with its reason.
 The section "Every wait has a deadline" is enforced for test sources the same way:
 `source_guard/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
 `.status()`,
-`.wait()` or `.wait_with_output()` with no bound on its line or in the window beside it,
-names `real_git_within`,
+`.wait()` or `.wait_with_output()` that is given no bound,
+which it reads in the argument list the wait is given:
+the lines the call's own argument list is written on,
+the lines of the argument list of the call that takes the wait as an argument,
+and a ceiling the `let` on the line above declares and that call then names.
+A `Duration` written beside the wait rather than handed to it is no bound for it (issue 6809).
+Its message names `real_git_within`,
 `output_of_within_bound`,
-`wait_within` and `passed` in its message,
-and fails too on a ledger line whose site is gone,
+`wait_within` and `passed`,
+and it fails too on a ledger line whose site is gone,
 and on an entry of `BOUNDED_BY_THE_HARNESS` whose function holds no such wait.
 The sites the tree still holds are one line each in `source_guard/test_waits_not_yet_bounded.txt`,
+naming the file,
+the function the wait stands in and the call it makes,
+so a wait added to a file the ledger lists is a finding while the place it stands in is not counted yet,
 and the sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to nextest's five minutes are the entries of
 `BOUNDED_BY_THE_HARNESS` in that control,
 so a fixture helper given no bound of its own needs one of those two lists to pass.
@@ -1357,6 +1365,11 @@ never the number of the line it sits on,
 because an entry naming a line is made stale by every edit earlier in the file.
 The scan answers that function (`item_a_line_declares`),
 so a wait that moved into another function is still a finding.
+That guard's ledger,
+`source_guard/test_waits_not_yet_bounded.txt`,
+names each site the same three ways and is counted for the place it names rather than for the file,
+so a wait written into a function the ledger does not count is a finding although the file's own count of waits has not
+risen (issue 6809).
 
 Anchor.
 `anchors_the_scope_no_longer_holds(sources, anchors)` fails when no file of the scope holds a text that proves
