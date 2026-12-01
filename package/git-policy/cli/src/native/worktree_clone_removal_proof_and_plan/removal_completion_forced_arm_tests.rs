@@ -662,6 +662,15 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
         a_pool_that_lost_a_bookmark_and_pinned_its_origin(),
     );
+    // What: the clone's GUID, read before the removal runs, because the child removes the binding it is read from.
+    // Why:  the child's removals take the binding and both inventories with them, so a read afterwards finds nothing,
+    //  and the GUID is what names the lines file the child files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
         .expect_err("a holder of the removal's own unit takes the detach");
@@ -686,8 +695,7 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
     // ```ts
     // const filed = readFileSync(ForcedActTraces.home(fixture.common()).linesPath(guid), 'utf8');
     // ```
-    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common())
-        .lines_path(whole.fixture.recorded().clone_guid);
+    let filed_where: PathBuf = ForcedActTraces::home(whole.fixture.common()).lines_path(clone_guid);
     let filed: String =
         std::fs::read_to_string(filed_where.as_path()).expect("the child filed its lines");
     // What: the four facts only the report holds: the slot's clone is destroyed, which snapshots went,
