@@ -847,9 +847,13 @@ and `the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text` with t
 `an_unset_path_says_the_variable_is_missing` still passes,
 because that reader distinguishes the absent variable either way.
 
-All of them are green on the merged branch:
-`mise run //package/search-shadow/cli:test` printed `167 tests run: 167 passed, 0 skipped`,
+All of them are green on the merged branch.
+`mise run //package/search-shadow/cli:test` printed `167 tests run: 167 passed, 0 skipped` before the later merges of
+`origin/main`,
+and `174 tests run: 174 passed, 0 skipped` after them,
 and `mise run //package/search-shadow/cli:lint:clippy` printed `Finished` with no warning.
+Two merges of `origin/main` resolved conflicts in `src/cli.rs` and `tests/shim.rs` (issue 6783's directory bytes)
+and left everything else of this section as it stands.
 
 #### What the README says, and what this round left alone
 
