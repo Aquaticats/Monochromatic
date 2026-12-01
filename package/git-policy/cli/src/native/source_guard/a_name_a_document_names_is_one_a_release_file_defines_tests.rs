@@ -9,7 +9,7 @@
 //!  `SPEC.md` named `weigh_the_holders`,
 //!  which `420f1a8050` moved out of `the_acts_shapes_and_endings.rs`,
 //!  and both documents named `the_failed_acts_line_of_the_live_slot`,
-//!  which `039e1da3ad` replaced with `the_failed_acts_line_of_a_slot`
+//!  which `039e1da3ad` added and `0b1f8f0121` dissolved back into `the_failed_acts_line_of_a_slot`
 //!  (issue 6822,
 //!  finding L7 of the second-pass read of `0.6.1-alpha.59`).
 //!  A name a document gives is a promise that the file it names beside the name answers it,
@@ -138,7 +138,7 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
     ANameNoReleaseFileDefines {
         retired: "the_failed_acts_line_of_the_live_slot",
         stands_instead: "the_failed_acts_line_of_a_slot",
-        why: "039e1da3ad named the read for the whole question a management word asks rather than for the live receipts folder, so a name put back sends a reader to a function nothing defines",
+        why: "039e1da3ad added this wrapper for the two words' read and 0b1f8f0121 dissolved it back into the function it called, so a name put back sends a reader to a function nothing defines",
     },
 ];
 
