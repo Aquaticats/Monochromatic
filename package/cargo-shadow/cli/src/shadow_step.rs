@@ -432,17 +432,20 @@ pub struct Prepared {
 }
 
 /// What:
-/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on `PATH`.
+/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on the list of folders the install step searched.
 /// Why:
 /// The install step needs the real cargo,
 /// and without it the shadow reports that instead of looping on itself.
+/// The sentence names the state a person is in:
+/// a list that was read and holds no real tool,
+/// or no list at all (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const missingCargoMessage = () => 'cargo-shadow: no real cargo found on PATH for the install step';
+/// const missingCargoMessage = () => `cargo-shadow: no real cargo found on PATH for the install step`;
 /// ```
 fn missing_cargo_message() -> String {
-    return "cargo-shadow: no real cargo found on PATH for the install step".to_string();
+    return crate::real_binary::no_real_cargo_line(" for the install step");
 }
 
 /// What:
