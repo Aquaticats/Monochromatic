@@ -4812,7 +4812,7 @@ in this order:
 4. The mount table could not be read,
    and the folder is inside this tool's own config area:
    the lock could not be read.
-5. The record of the locks this tool has read cannot be read:
+5. The record of the locks this tool has read or written cannot be read:
    the lock could not be read,
    and the line names the record.
 6. That record names a lock at or below the folder:
@@ -4829,17 +4829,23 @@ and the lock names nothing.
 
 The order changed on the branch that answers L-6 of the read of `0.2.7-alpha.30`,
 which no release ships yet:
-the record of the locks this tool has read is asked before the mount table's answer for a folder above the lock's own
-folder,
+the record of locks read or written is asked before the mount table's answer for a folder above the lock's own folder,
 because a file system mounted above it can hide the folder the lock was read in,
 and a folder the table names is still the lock's own answer when it is the lock's own folder.
 The README states the order as that branch asks it.
 
 The record is `<data home>/monochromatic-dev/mpm-shadow/read-locks`,
 one `lock <path>` a line,
-written by a run that read that lock and by no read-only verb;
+written by a run that read that lock or wrote it and by no read-only verb;
 a run that could not write it says so in the same report,
 because a later run would otherwise read that lock as not there.
+Those sentences said the record held the locks a run read and no other,
+which is what it held until the merge `1cc3d688d4` of 2026-11-30,
+when `install --global` and the other writing runs began to record the lock they leave;
+since the commit `c1222f33dd` of 2026-12-01T05:33:29-05:00 every sentence about the record here,
+and every sentence about it in this package's `README.md`,
+names both,
+and the words that stood are the ones this paragraph has just named.
 `cargo-shadow` keeps the same kind of record for its mount points,
 and this rule is that rule with this tool's record in place of a register of mounts.
 
@@ -5029,7 +5035,7 @@ the real `prune --managers`,
 `prune --toolchain --dry-run` and the real `prune --toolchain`.
 
 ```text
-state               | arm  | kept | list | prune --toolchain | record of read locks
+state               | arm  | kept | list | prune --toolchain | record of locks read or written
 control             | a29  | yes  | 0    | 0                 | (none)
 control             | mine | yes  | 0    | 0                 | names the lock
 dangling link       | a29  | no   | 1    | 0                 | (none)
@@ -5061,7 +5067,7 @@ which is why they are controls rather than fixes
 and `summary-of-s48-the-machine-wide-lock-states.txt` for the table).
 
 The read-only verbs write nothing,
-and the record of read locks is what a writing verb writes:
+and the record of locks read or written is what a writing verb writes:
 a listing of the whole fixture account of 144 entries is identical before and after `list`,
 `prune --managers --dry-run`,
 `prune --toolchain --dry-run` and `install --lockfile-only`,

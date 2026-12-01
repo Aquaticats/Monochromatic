@@ -12,7 +12,7 @@
 //! A folder the table names above the lock's own folder is the weaker fact:
 //! that file system holds a tree of its own,
 //! which can be missing the folder the lock was read in,
-//! so the rule asks the record of read locks before it rests on that answer
+//! so the rule asks the record of locks read or written before it rests on that answer
 //! (L-6 of the second-pass read of `0.2.7-alpha.30`).
 //! It is read here rather than through `findmnt`,
 //! which reads these same bytes and adds a process start.
