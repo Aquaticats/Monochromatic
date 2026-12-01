@@ -425,11 +425,13 @@ static JUDGEMENT: OnceLock<Judgement> = OnceLock::new();
 
 /// What:
 /// `fn judged() -> &'static Judgement` is the answer this thread judges ages by:
-/// the one a control on this thread stated, or else the one this process read from the two clocks.
+/// the one a control on this thread stated,
+/// or else the one this process read from the two clocks.
 /// Why:
 /// The judgement is needed at the first mechanism and the line is printed before it,
 /// so one place makes it and every reader of a process gets the same answer;
-/// a control cannot step this machine's clock, so it states the answer instead,
+/// a control cannot step this machine's clock,
+/// so it states the answer instead,
 /// and the statement is the thread's so that one test's clock never reaches another test's files.
 ///
 /// In TS you'd write (pseudocode):

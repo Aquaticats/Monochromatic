@@ -1185,7 +1185,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   once that is gone the recovery stops asking and prints one line naming the scopes it did not ask about.
   The journal is not kept for them:
   the recovery goes on with it as it goes on with any other journal its assessment cleared,
-  settling it, making it durable and removing it.
+  settling it,
+  making it durable and removing it.
   Only a journal that cannot be settled or removed is kept,
   with a line saying what failed,
   and a later run does read that one again.

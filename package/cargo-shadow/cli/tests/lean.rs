@@ -1301,18 +1301,22 @@ fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_na
 //region The clock the Podman pass judges an image's age by
 
 /// The id of the image nothing uses,
-/// twelve characters, which is what `podman images` prints and what the inspect answer is cut to.
+/// twelve characters,
+/// which is what `podman images` prints and what the inspect answer is cut to.
 const AN_OLD_IMAGE: &str = "aaaaaaaaaaaa";
 
 /// The id of the newest image of the same repository,
 /// which the judgement keeps as the repository's current one in either arm.
 const THE_NEWEST_IMAGE: &str = "bbbbbbbbbbbb";
 
-/// Writes a stand-in `podman` that answers the four calls the pass makes, and the log it appends to.
+/// Writes a stand-in `podman` that answers the four calls the pass makes,
+/// and the log it appends to.
 /// Why:
-/// The pass is the real `run_podman`, which starts the `podman` its search path names, and this fixture's search path
-/// begins with the folder this program is written in.
-/// It is a stand-in built from the shapes `parse_images`, `parse_volumes` and `RealPodman::image_id_of` read,
+/// The pass is the real `run_podman`,
+/// which starts the `podman` its search path names,
+/// and this fixture's search path begins with the folder this program is written in.
+/// It is a stand-in built from the shapes `parse_images`,
+/// `parse_volumes` and `RealPodman::image_id_of` read,
 /// so no claim about this machine's Podman rests on it.
 fn a_podman_that_lists_two_images(
     world: &World,
@@ -1353,7 +1357,8 @@ fn a_podman_that_lists_two_images(
 /// The eight-day-old image is six days old to the corrected clock and inside the seven-day grace,
 /// and eight days old to the wall clock,
 /// so a pass that read `now_seconds()` instead of `pass_now()` at `lean_run_steps.rs:374` would say it would remove it.
-/// Nothing in the suite set a step for this pass, which is M-2 of the second-pass read of `0.1.5-alpha.29`.
+/// Nothing in the suite set a step for this pass,
+/// which is M-2 of the second-pass read of `0.1.5-alpha.29`.
 #[test]
 fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock() {
     let world: World = make_world();

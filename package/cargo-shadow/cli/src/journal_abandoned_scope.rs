@@ -95,9 +95,11 @@ pub(crate) const ABANDONED_SCOPE_STOP_BOUND: Duration = Duration::from_secs(5);
 /// a recovery still meeting unanswered stops when the ten seconds are gone stops asking
 /// and says how many scopes it did not ask about.
 /// It goes on with that journal as it does with any other one it cleared,
-/// settling it, making it durable and removing it,
+/// settling it,
+/// making it durable and removing it,
 /// so an ordinary journal leaves no record of those units for a later run to read,
-/// and what ends them is the sweep, the unit's own deadline or a manager reload.
+/// and what ends them is the sweep,
+/// the unit's own deadline or a manager reload.
 /// Only a journal the recovery cannot settle or remove is kept,
 /// with a line saying what failed,
 /// and that one does name those units to the next run.

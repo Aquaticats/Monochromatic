@@ -1391,9 +1391,11 @@ fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants
 /// three leftovers a manager never answers a stop about,
 /// and the whole step run on them.
 /// Why:
-/// The production settings control above reads `total` and every other control builds its own settings, so a shipped budget of
+/// The production settings control above reads `total` and every other control builds its own settings,
+/// so a shipped budget of
 /// zero or of `Duration::MAX` left the suite green (M-2 of the second-pass read of `0.1.5-alpha.29`).
-/// The step here is driven by the settings the binary itself would sweep with, so the number the route is given is the number
+/// The step here is driven by the settings the binary itself would sweep with,
+/// so the number the route is given is the number
 /// that ends the step.
 #[test]
 fn the_sweep_the_binary_arms_stops_asking_when_the_shipped_budget_is_gone() {

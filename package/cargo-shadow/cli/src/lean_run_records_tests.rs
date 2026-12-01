@@ -543,8 +543,10 @@ fn the_records_pass_names_what_the_sweep_deleted_and_what_it_left() {
 /// which is thirteen days old to a pass that weighs the corrected clock and past the fourteen-day retention to a pass that
 /// reads the wall clock.
 /// Why:
-/// This is the wire `lean_run_records_glue.rs:58` carries: nothing in the suite set a step for the records pass, so putting
-/// `now_seconds()` there left every control green (M-2 of the second-pass read of `0.1.5-alpha.29`).
+/// This is the wire `lean_run_records_glue.rs:58` carries:
+/// nothing in the suite set a step for the records pass,
+/// so putting `now_seconds()` there left every control green
+/// (M-2 of the second-pass read of `0.1.5-alpha.29`).
 #[test]
 fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() {
     let root = scratch();
@@ -574,7 +576,7 @@ fn the_records_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock(
         lines: Vec::new(),
     }));
     let ordinary: Vec<String> = crate::lean_run_steps::run_records(
-        &[directory.clone()],
+        std::slice::from_ref(&directory),
         true,
         &Deadline::after(Duration::from_secs(60)),
         &real_environment(),

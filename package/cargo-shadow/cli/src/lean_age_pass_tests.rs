@@ -294,10 +294,13 @@ fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
 /// a shared build folder whose reads were first seen recorded five days ago,
 /// and one unit whose use file was last read three days ago by the wall clock.
 /// Why:
-/// The wall clock was stepped forward two days, so the file is one day idle to the pass and three days idle to a pass that reads
-/// the wall clock itself, and the two-day bar decides between them.
-/// This is the wire `lean_run_steps.rs:123` carries: nothing else in the suite sets a step for the units pass, so putting
-/// `now_seconds()` there left every control green (M-2 of the second-pass read of `0.1.5-alpha.29`).
+/// The wall clock was stepped forward two days,
+/// so the file is one day idle to the pass and three days idle to a pass that reads the wall clock itself,
+/// and the two-day bar decides between them.
+/// This is the wire `lean_run_steps.rs:123` carries:
+/// nothing else in the suite sets a step for the units pass,
+/// so putting `now_seconds()` there left every control green
+/// (M-2 of the second-pass read of `0.1.5-alpha.29`).
 #[test]
 fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() {
     let root = scratch();
