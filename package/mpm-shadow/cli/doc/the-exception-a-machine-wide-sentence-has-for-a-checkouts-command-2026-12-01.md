@@ -58,9 +58,11 @@ and the page's own text is carried by a sixth after them:
   the assertion beside the command without `-g`,
   and this page's section on it.
 
-`origin/main` was merged twice,
-at `ec2a7adec8` and at `52c9d18a2b`,
-and the three Rust tasks and the linter were run again after the second merge,
+`origin/main` was merged three times,
+at `ec2a7adec8`,
+at `52c9d18a2b`,
+and at `6ce2f1e937`,
+and the two Rust tasks and the linter were run again after the second and the third,
 on the tree this page is committed with.
 
 No process,
@@ -243,17 +245,18 @@ every finding of the second run is a finding of the first with its line number r
 which is the number of lines the paragraph added,
 and no finding is new.
 The 54 include one error,
-`markdown/semantic-line-breaks` at line 3010 of `origin/main` (line 3020 of this branch),
+`markdown/semantic-line-breaks` at line 3019 of `origin/main` (line 3029 of this branch),
 which stood on `main` before the round,
 in the passage about a copy a killed run was removing:
 it is not on a line this round wrote,
 and this round did not touch it.
 The whole output of both runs is kept,
 as `readme-lint-at-origin-main-before-the-exception-sentence.jsonl` and `readme-lint-after-the-exception-sentence.jsonl`,
-and a script compared them by shifting every base finding at or below the insertion by ten lines:
+and a script compared them by shifting every base finding at or below the insertion by ten lines
+(the insertion is at line 973 of the file as `origin/main` stands at `ec8ee8b054`):
 the two lists are equal,
 and the script printed `findings that are not a shifted base finding: 0`
-and `findings on a line the round wrote (971 to 980): []`.
+and `findings on a line the round wrote (973 to 982): []`.
 
 ## The header of the machine-wide control
 
@@ -445,13 +448,18 @@ on the tree this page is committed with.
   on the tree after the merge of `origin/main` at `3f004457e8`,
   printed `Starting 1371 tests across 15 binaries (6 tests skipped)`
   and `Summary [ 46.466s] 1371 tests run: 1371 passed, 6 skipped`.
-  The nine more tests are the ones `main` merged between the two runs,
-  which a comparison of the two runs' test names names one by one:
-  three in `the_sentences_about_a_killed_install_tests`,
-  two in the new `no_shipped_code_reads_the_environment_as_text` binary,
-  three in `shim/the_path_the_shadow_is_given`,
-  and one in `toolchain`,
-  `a_path_entry_that_is_not_text_does_not_end_a_toolchain_command`.
+  A third run followed the next merge of `origin/main`,
+  at `ec8ee8b054`,
+  and printed `Starting 1383 tests across 15 binaries (6 tests skipped)`
+  and `Summary [ 47.201s] 1383 tests run: 1383 passed, 6 skipped`,
+  with `lint:types` ahead of it in the same scope and no warning.
+  The nine more tests between the first two runs are the ones `main` merged in that time,
+  and the twelve more between the second and the third are the ones it merged after:
+  a comparison of each pair of runs' test names lists them one by one,
+  and none of them is one this round wrote.
+  Seven of the last twelve are in `the_sentences_about_a_killed_install_tests`,
+  two in `the_rust_rows_own_toolchain_holds_every_bin_it_declares_tests`,
+  and three in `toolchain` name the Android copy a prune keeps.
   The names this round's files answer to,
   read from that output:
 
@@ -465,7 +473,9 @@ on the tree this page is committed with.
   - `printed_remedy the_commands_of_a_machine_wide_sentence_run_outside_every_checkout::a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted`
 
   Both runs' whole output is kept,
-  as `test-run-1-full-suite.log` and `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`.
+  as `test-run-1-full-suite.log`,
+  `test-run-2-full-suite-after-the-merge-of-origin-main-ec2a7adec8.log`,
+  and `test-run-3-lint-types-and-full-suite-after-the-third-merge-6ce2f1e937.log`.
 - `monochromatic-lint` (the repository's own linter,
   from the worktree's root) on every Markdown and Rust file this round changed,
   It reports no finding on a line this round wrote,
