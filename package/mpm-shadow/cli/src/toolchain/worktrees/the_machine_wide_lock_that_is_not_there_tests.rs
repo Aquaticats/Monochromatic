@@ -1,5 +1,5 @@
 //! What:
-//! Tests of the record of read locks,
+//! Tests of the record of locks read or written,
 //! the mount table reader,
 //! and the rule that decides what a missing machine-wide lock means.
 //! Why:
@@ -9,7 +9,7 @@
 //! The fixtures use ordinary folders and ordinary symbolic links:
 //! no test mounts anything,
 //! so a mount point whose file system is away is planted the way this tool sees it,
-//! as a folder the record of read locks names.
+//! as a folder the record of locks read or written names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,7 +23,7 @@ use super::{
     the_folder_above,
     the_word_for_a_machine_wide_lock_that_is_not_there,
 };
-/// Imports the record of read locks the rule asks about,
+/// Imports the record of locks read or written the rule asks about,
 /// and the record a machine-wide run leaves of the lock it wrote.
 use super::super::the_locks_this_tool_has_read::{
     TheLocksThisToolHasRead,
@@ -75,7 +75,7 @@ use std::path::{
 /// a checkout with a plan,
 /// and the environment that names both.
 /// Why:
-/// The record of read locks lives under the state directory,
+/// The record of locks read or written lives under the state directory,
 /// and the machine-wide lock lives under the config directory,
 /// so both have to be inside the fixture.
 ///
@@ -139,7 +139,7 @@ fn the_folders_made(lock: &Path) -> PathBuf {
 #[test]
 fn a_lock_that_was_never_there_names_nothing() {
     // The state before anyone ran `install --global`: this tool's own folder tree was never made, and the tool has read
-    // no lock at that path, so the absence is the lock's own.
+    // or written no lock at that path, so the absence is the lock's own.
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
@@ -166,15 +166,15 @@ fn a_lock_that_was_never_there_names_nothing() {
 fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone() {
     // What: the folder the lock lived in is removed, which is what a mount point whose file system went away leaves
     //  when the mount point itself is a folder inside the tree.
-    // Why: nothing on the file system says a lock was ever there, so the record of read locks is the only witness,
-    //  and a run that read the absence as "names nothing" removes what that lock asks for.
+    // Why: nothing on the file system says a lock was ever there, so the record of locks read or written is the only
+    //  witness, and a run that read the absence as "names nothing" removes what that lock asks for.
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
     let folder: PathBuf = the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
     let recorded: Option<String> = record(&scope.state_dir, &lock);
-    assert_eq!(recorded, None, "the record of read locks is written");
+    assert_eq!(recorded, None, "the record of locks read or written is written");
     fs::remove_dir_all(&folder).expect("the folder is gone, its lock with it");
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
@@ -196,12 +196,12 @@ fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone()
     );
 }
 
-/// A mount point the record of read locks names is a file system this run cannot see,
+/// A mount point the record of locks read or written names is a file system this run cannot see,
 /// and one the mount table names now is a file system that is there.
 #[test]
 fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
     // What: the folder above the lock holds nothing (a file system that is not mounted leaves it empty) and the record
-    //  of read locks names a lock below it, which a run made while the file system was mounted.
+    //  of locks read or written names a lock below it, which a run made while the file system was mounted.
     // Why: this is the state the whole rule exists for, and the mount table is what tells the other direction: a folder
     //  the table names is a file system that is there now, so a lock missing below it is a lock that is not there.
     let (_directory, root, env, _home) = an_account();
@@ -212,7 +212,7 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
     assert_eq!(
         record(&scope.state_dir, &lock),
         None,
-        "the record of read locks is written"
+        "the record of locks read or written is written"
     );
     fs::remove_file(&lock).expect("the lock is gone, its folder stays");
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
@@ -246,7 +246,7 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
 #[test]
 fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_names() {
     // What: `XDG_CONFIG_HOME` is a folder this run's mount table names (a file system mounted there now), the folder
-    //  below it that held the machine-wide lock is gone, and the record of read locks names that lock.
+    //  below it that held the machine-wide lock is gone, and the record of locks read or written names that lock.
     // Why: L-6 of the second-pass read of `0.2.7-alpha.30`: a file system mounted above the lock's own folder can hide
     //  a folder a person removed, so the rule that answers "names nothing" there removes every install only the
     //  machine-wide lock names.
@@ -266,7 +266,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     assert_eq!(
         record(&scope.state_dir, &lock),
         None,
-        "the record of read locks is written"
+        "the record of locks read or written is written"
     );
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     // What: the tool's own config area removed, which takes the lock's folder and the lock with it,
@@ -359,7 +359,8 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         unmounted_kept.state,
         unmounted_kept.remedy
     );
-    // What: the same mount point and a record that names no lock below it, which is an account that never read one.
+    // What: the same mount point and a record that names no lock below it, which is an account that never read or
+    //  wrote one.
     // Why: the record is the one fact that tells this state from a lock that was never there, so a record without a
     //  line for it must still read as a lock that names nothing; otherwise every account whose config folder is on a
     //  file system of its own would keep every install.
@@ -389,16 +390,25 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     assert!(
         unread_record_kept
             .state
-            .contains("record of the locks this tool has read cannot be read"),
+            .contains("record of the locks this tool has read or written cannot be read"),
         "the line names the record and why: {}",
         unread_record_kept.state
+    );
+    // What: the way out the same line gives, which may delete the record only on an account that wrote none.
+    // Why: a record holds the locks a run read and the locks a run wrote, so a person told "no lock was ever read"
+    //  could delete the line `install --global` left and lose the installs only that lock names.
+    assert!(
+        unread_record_kept.remedy.contains("never read or written a lock"),
+        "the remedy says when a person may delete the record: {}",
+        unread_record_kept.remedy
     );
 }
 
 /// An empty folder where the tool's own config area sits is the state a person's folder and an unmounted disk share.
 #[test]
 fn an_empty_config_folder_keeps_what_the_lock_may_name() {
-    // What: the folder this tool's folders live in is there and holds nothing, and the tool has read no lock there.
+    // What: the folder this tool's folders live in is there and holds nothing, and the tool has read or written no lock
+    //  there.
     // Why: a mount point whose disk is not mounted holds nothing, and so does a folder nothing was ever written into;
     //  the two cannot be told apart, so the answer keeps what the lock may name and says what a person does about both.
     let (_directory, root, env, _home) = an_account();
@@ -431,8 +441,8 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
 fn an_empty_home_folder_is_not_an_unmounted_disk() {
     // What: the home folder is there and holds nothing, and every folder below it is missing.
     // Why: a fresh account is exactly this, so keeping every install there would make the first run of the tool on a
-    //  new account keep every install for ever; the mount table and the record of read locks are the facts that can
-    //  still say a file system is away, and neither names this folder.
+    //  new account keep every install for ever; the mount table and the record of locks read or written are the facts
+    //  that can still say a file system is away, and neither names this folder.
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
@@ -537,10 +547,10 @@ fn a_mount_table_that_cannot_be_read_keeps_what_the_lock_may_name() {
     );
 }
 
-/// A record of read locks this run could not read qualifies nothing either,
+/// A record of locks read or written that this run could not read qualifies nothing either,
 /// and the line names the file and the way to mend it.
 #[test]
-fn a_record_of_read_locks_that_cannot_be_read_keeps_what_the_lock_may_name() {
+fn a_record_that_cannot_be_read_keeps_what_the_lock_may_name() {
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
@@ -556,7 +566,7 @@ fn a_record_of_read_locks_that_cannot_be_read_keeps_what_the_lock_may_name() {
     );
     let no_record: UnreadableLock = word.expect("a record this run cannot read is a state it may not pass");
     assert!(
-        no_record.state.contains("record of the locks this tool has read cannot be read"),
+        no_record.state.contains("record of the locks this tool has read or written cannot be read"),
         "the line says which record and why: {}",
         no_record.state
     );
@@ -574,10 +584,10 @@ fn a_record_of_read_locks_that_cannot_be_read_keeps_what_the_lock_may_name() {
     );
 }
 
-/// The record of read locks is a text with one line per lock,
+/// The record is a text with one line per lock,
 /// and a text of another shape is not read as one.
 #[test]
-fn the_record_of_read_locks_names_the_locks_a_run_read() {
+fn the_record_names_the_locks_a_run_read_or_wrote() {
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
     let lock: PathBuf = PathBuf::from("/a/folder/toolchain.lock.json");
