@@ -390,4 +390,20 @@ fn a_check_the_system_does_not_report_gone_is_not_waited_for() {
         message.contains("still there") && message.contains("may still be in the process table"),
         "the sentence says the check program may still be running: {message}"
     );
+    // What:
+    // the figure the sentence gives for how long it waited after the stop,
+    // written from the constant rather than typed here.
+    // Why:
+    // The sentence's number and the bound that ends the wait are one figure,
+    // and a reader who reads 300 ms in the message and a millisecond in the source has two.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(message).toContain(`${THE_BOUND_ON_ENDING_THE_CHECK.asMilliseconds()} ms`);
+    // ```
+    let the_bound_the_sentence_names: String =
+        format!("{} ms", THE_BOUND_ON_ENDING_THE_CHECK.as_millis());
+    assert!(
+        message.contains(&the_bound_the_sentence_names),
+        "the sentence gives the bound that ends this wait ({the_bound_the_sentence_names}): {message}"
+    );
 }

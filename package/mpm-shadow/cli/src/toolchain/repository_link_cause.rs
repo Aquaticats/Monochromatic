@@ -100,23 +100,40 @@ const CHECK_POLL: Duration = Duration::from_millis(10);
 /// Where the figure comes from:
 /// it is `THE_BOUND_ON_ENDING_A_PROGRAM`,
 /// the runner's bound on the same wait after the same kind of stop,
-/// which rests on 1,200 stops of ordinary programs measured on this machine on 2026-11-30 (0.1830 ms and 0.1903 ms at the medians and 4.5965 ms and 5.8619 ms at the slowest,
-/// `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// section "The wait after a stop,
-/// 1,200 waits"),
-/// and 100 ms is 17 times the slowest of them.
+/// and the sentence under it cites two measurements of this machine's.
+/// The first is of the program this wait really holds,
+/// the installed check itself,
+/// stopped the way this module stops it (`child.kill()`,
+/// then the system asked whether it has gone):
+/// 2,226 stops of it,
+/// measured on 2026-12-01,
+/// took 0.2768 ms at the median and 26.1044 ms at the slowest,
+/// and two of them were in an uninterruptible wait when they were stopped,
+/// one of which took 17.5065 ms;
+/// the same harness stopped `sleep` stand-ins 2,900 times beside them,
+/// at 0.1552 ms at the median and 1.6462 ms at the slowest.
+/// The shipped loop's own figure,
+/// asked at the `CHECK_POLL` below,
+/// was 10.0853 ms at the median and 12.9341 ms at the slowest of 2,232 stops,
+/// and it never spent the bound.
+/// The second measurement is of the stand-ins alone,
+/// 1,200 stops on 2026-11-30 at 0.1830 ms and 0.1903 ms at the medians
+/// and 4.5965 ms and 5.8619 ms at the slowest.
+/// The count of stops,
+/// the fixture they were taken in,
+/// the harness that took them and the commands are in `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+/// section "The stop of the check program itself,
+/// 2,226 stops".
 /// What it gives up,
 /// and what no bound can do:
-/// a stop the kernel answers after 200 ms is reported as unanswered,
-/// and a check the kernel is holding does not end in any bound;
+/// a stop the kernel answers after 300 ms is reported as unanswered,
+/// and a check the kernel is holding in a call that never returns does not end in any bound;
 /// this is the point at which this check stops asking,
 /// and the sentence says the program may still be there.
-/// The measurement was taken of `sh` and `sleep` stand-ins and not of this check program,
-/// whose stop no run here timed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_BOUND_ON_ENDING_THE_CHECK = 100; // ms, the runner's own bound on the same wait
+/// const THE_BOUND_ON_ENDING_THE_CHECK = 300; // ms, the runner's own bound on the same wait
 /// ```
 const THE_BOUND_ON_ENDING_THE_CHECK: Duration = super::runner::THE_BOUND_ON_ENDING_A_PROGRAM;
 
@@ -343,7 +360,7 @@ fn wait_for_check(
 /// so a clock that has already spent the bound answers at once
 /// rather than spending one more ask on a program the system has not reported gone.
 /// It asks at the same pause the wait above polls at (`CHECK_POLL`),
-/// so the 100 ms bound is about ten asks of the same cost as the poll's,
+/// so the 300 ms bound is about thirty asks of the same cost as the poll's,
 /// and a person waits a hundredth of a second past the stop before the answer comes.
 /// What it does not do:
 /// reap the program when the bound runs out.
