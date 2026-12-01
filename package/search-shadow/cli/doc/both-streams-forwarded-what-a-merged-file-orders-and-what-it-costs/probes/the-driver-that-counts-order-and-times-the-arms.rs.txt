@@ -1,0 +1,1954 @@
+//! What:
+//! The throwaway driver of the measurement
+//! `package/search-shadow/cli/doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/`:
+//! it runs `rg`, `grep` and `find` directly and through the throwaway forwarder, compares the order lines
+//! reach a merged file, and times four arms against a control arm.
+//! Why:
+//! The question whether the output cap should bound standard error rests on four facts nobody has
+//! measured. This program produces two of them from runs, and its own output is the log the report
+//! cites. Nothing here is built into `search-shadow`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // measurements.ts: subcommands `order` and `cost`; prints one line per run and a summary per cell.
+//! ```
+
+// What:     `use std::collections::HashMap;` brings the hash map: a collection that finds a value by
+//           its key rather than by position. The siblings a reader might expect are `Vec` (a list
+//           found by position) and `BTreeMap` (ordered by key). A hash map is what labels a line as
+//           "came from standard error" in one lookup.
+// Why:      Deciding which merged line came from which stream is a lookup by the line's own bytes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Map } from 'node:collection' // or new globalThis.Map<string, number>()
+// ```
+use std::collections::HashMap;
+
+// What:     `use std::env;` brings the module that reads this program's arguments.
+// Why:      The subcommand, the workspace folder, the forwarder's path and the round count all arrive
+//           as arguments.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { argv } from 'node:process';
+// ```
+use std::env;
+
+// What:     `use std::fs;` brings the file-system module in: `fs::read` reads a whole file and
+//           `fs::metadata` asks a file's size.
+// Why:      The driver reads back the files the tools and the forwarder wrote, and clears its own
+//           output folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import * as fs from 'node:fs';
+// ```
+use std::fs;
+
+// What:     `use std::fs::File;` brings the type that is an open file. `File::create` makes one and
+//           `file.try_clone()` asks the system for a second handle on the same open file.
+// Why:      Sending both streams to one file is one open file whose handle is handed to the tool
+//           twice, which is what a shell's `2>&1` does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { openSync } from 'node:fs';
+// ```
+use std::fs::File;
+
+// What:     `use std::io;` brings the input/output module in for its result type, `io::Result`: either
+//           a value or the system's reason a file or a process call failed.
+// Why:      Every call that touches a file or starts a program can fail, and the driver reports the
+//           reason instead of panicking.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No equivalent: Node throws and the caller catches.
+// ```
+use std::io;
+
+// What:     `use std::path::{Path, PathBuf};` brings the two path types: `Path` is a borrowed path
+//           (read-only, like a `&str`) and `PathBuf` is an owned one that can be built up (like a
+//           `String`).
+// Why:      Every run needs a folder and a file path built from the workspace's path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { join } from 'node:path';
+// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+// What:     `use std::process::{Command, Stdio};` brings the types that start another program:
+//           `Command` describes it and `Stdio` says where its three standard streams point.
+// Why:      Each arm starts either the real tool or the forwarder, with its streams on files.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { spawnSync } from 'node:child_process';
+// ```
+use std::process::{
+    Command,
+    Stdio,
+};
+
+// What:     `use std::time::{Duration, Instant};` brings `Instant` (a point on the system's clock a
+//           difference can be taken between) and `Duration` (that difference, in seconds and
+//           nanoseconds).
+// Why:      The cost measurement is the difference between two instants around one run.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const start = performance.now(); // ... const microseconds = (performance.now() - start) * 1000;
+// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+/// `const DEFAULT_ORDER_ROUNDS: usize = 10;` is the number of pairs the order measurement runs per tool
+/// and scenario unless an argument says otherwise.
+/// The siblings a reader might expect are `u32` (not an index) and `u64` (a byte count elsewhere in
+/// this file); `usize` is what a loop counter and a `Vec` length take.
+/// Why:
+/// The report's claim is "how often", so it needs a count of rounds; ten is enough to say "nine of
+/// ten" and small enough to stay a measurement rather than repeated load.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEFAULT_ORDER_ROUNDS = 10;
+/// ```
+const DEFAULT_ORDER_ROUNDS: usize = 10;
+
+/// What:
+/// `const DEFAULT_COST_ROUNDS: usize = 5;` is the number of interleaved rounds of the cost measurement
+/// per tool and workload.
+/// Why:
+/// Five rounds of four arms give a range and a median for each ratio without becoming repeated load.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEFAULT_COST_ROUNDS = 5;
+/// ```
+const DEFAULT_COST_ROUNDS: usize = 5;
+
+/// What:
+/// `struct Tool` is one real search tool the measurement runs: its word in the log, the absolute path
+/// of the real program, the words the measurement gives it, and whether those words make its output the
+/// same on every run.
+/// A `struct` is a record type, like a TS object type.
+/// Why:
+/// The tools differ only in those fields, so one loop over the list runs every arm of the measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Tool = { label: string; name: string; program: string; arguments: string[]; deterministic: boolean };
+/// ```
+struct Tool {
+    /// What: `label` is the word this record is called in the log; for `rg` it differs from `name`
+    /// because the same program is measured twice, once with the flags that settle its output order.
+    /// Why: A log line has to say which record it measured, and two records share one program.
+    label: &'static str,
+    /// What: `name` is the tool's own name, `rg` or `grep` or `find`, so the report can group records by
+    /// tool.
+    /// Why: The question names three tools, and one tool has two records.
+    name: &'static str,
+    /// What: `program` is the absolute path of the real tool, so no `PATH` lookup can pick a shadow.
+    /// Why: The measurement must run the real tool rather than a shadow under test elsewhere.
+    program: &'static str,
+    /// What: `arguments` are the words given to the tool in the order measurement and in two of the cost
+    /// workloads: one that prints matching lines or paths on standard output, and one error line per
+    /// folder the account may not read on standard error.
+    /// Why: Identical words in every arm keep the arms measuring the same work.
+    arguments: &'static [&'static str],
+    /// What: `deterministic` says whether those words make the tool write the same bytes on every run over
+    /// an unchanged tree.
+    /// Why: A merged file's order can only be compared with a direct run's when the direct run writes the
+    /// same lines each time; `rg` walks in parallel threads by default and does not.
+    deterministic: bool,
+}
+
+/// What:
+/// `fn tools() -> Vec<Tool>` builds the records the measurement runs: `grep`, `find`, and `rg` twice, once
+/// with its ordinary walk and once with `--sort path --threads 1`.
+/// Why:
+/// `rg`'s default walk writes its two streams in a different order on every run (measured: three direct
+/// runs over one tree gave three different standard-output files), so the order comparison needs the
+/// settled form, and the ordinary form is kept as the case that shows why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tools(): Tool[] { return [rgSorted, grep, find, rg]; }
+/// ```
+fn tools() -> Vec<Tool> {
+    // What:     `vec![Tool { ... }, ...]` builds a growable list of the four records, the deterministic
+    //           one first so the reader meets the comparable measurement before the caveat.
+    // Why:      Every loop below takes this list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [ { label: 'rg-sorted', ... }, { label: 'grep', ... }, { label: 'find', ... }, { label: 'rg', ... } ];
+    // ```
+    vec![
+        Tool {
+            label: "rg-sorted",
+            name: "rg",
+            program: "/usr/bin/rg",
+            arguments: &["--no-config", "--sort", "path", "--threads", "1", "needle", "."],
+            deterministic: true,
+        },
+        Tool {
+            label: "grep",
+            name: "grep",
+            program: "/usr/bin/grep",
+            arguments: &["-rn", "needle", "."],
+            deterministic: true,
+        },
+        Tool {
+            label: "find",
+            name: "find",
+            program: "/usr/bin/find",
+            arguments: &["-type", "f"],
+            deterministic: true,
+        },
+        Tool {
+            label: "rg",
+            name: "rg",
+            program: "/usr/bin/rg",
+            arguments: &["--no-config", "needle", "."],
+            deterministic: false,
+        },
+    ]
+}
+
+/// What:
+/// `fn main()` reads the arguments and runs one of the two subcommands.
+/// Why:
+/// One entry point keeps `process::exit` out of the measurement functions, which then report their
+/// failures as an error value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void { const [command, ...rest] = argv.slice(2); ... }
+/// ```
+fn main() {
+    // What:     `env::args().skip(1).collect()` drops the program's own path and collects the rest into
+    //           a `Vec<String>`.
+    // Why:      The first word is the subcommand and the rest are its options.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = argv.slice(2);
+    // ```
+    let words: Vec<String> = env::args().skip(1).collect();
+    // What:     `words.first()` answers `Option<&String>`: the first word, when there is one.
+    // Why:      A missing subcommand must print the usage rather than run nothing.
+    let Some(command): Option<&String> = words.first() else {
+        eprintln!("usage: both_streams_forwarding_measurements order|cost --workspace <folder> --forwarder <path> [--repo <path>] [--rounds <n>]");
+        std::process::exit(64);
+    };
+    // What:     `option(&words, "--workspace")` looks up one `--name value` pair; it answers `Option<String>`.
+    // Why:      The workspace and the forwarder are required, and a missing one is a wrong start.
+    let Some(workspace): Option<String> = option(&words, "--workspace") else {
+        eprintln!("missing --workspace");
+        std::process::exit(64);
+    };
+    let Some(forwarder): Option<String> = option(&words, "--forwarder") else {
+        eprintln!("missing --forwarder");
+        std::process::exit(64);
+    };
+    // What:     `--repo` names the checkout the `rg --trace` workload walks; it defaults to the current
+    //           folder, which the wrapping command sets.
+    // Why:      That workload reads a real wide tree rather than a fixture.
+    let repository: String = option(&words, "--repo").unwrap_or_else(|| ".".to_string());
+    // What:     `--rounds` overrides the default count for the chosen subcommand.
+    // Why:      The order measurement needs ten rounds and the cost measurement five.
+    let rounds_argument: Option<usize> = option(&words, "--rounds").and_then(|text| text.parse().ok());
+
+    // What:     `PathBuf::from(&workspace)` turns the option's word into an owned path, and the two
+    //           lines after it do the same for the forwarder and the checkout.
+    // Why:      The measurement functions take paths, and the words arrived as text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workspacePath = path.resolve(workspace);
+    // ```
+    let workspace_path: PathBuf = PathBuf::from(&workspace);
+    let forwarder_path: PathBuf = PathBuf::from(&forwarder);
+    let repository_path: PathBuf = PathBuf::from(&repository);
+
+    // What:     `match command.as_str()` picks the subcommand, as the forwarder picks its mode.
+    // Why:      Two subcommands, one refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (command) { case 'order': ...; break; case 'cost': ...; break; default: usage(); }
+    // ```
+    let outcome: io::Result<()> = match command.as_str() {
+        "order" => {
+            let rounds: usize = rounds_argument.unwrap_or(DEFAULT_ORDER_ROUNDS);
+            order(&workspace_path, &forwarder_path, rounds)
+        }
+        "cost" => {
+            let rounds: usize = rounds_argument.unwrap_or(DEFAULT_COST_ROUNDS);
+            cost(&workspace_path, &forwarder_path, &repository_path, rounds)
+        }
+        // What:     The underscore pattern matches any other word.
+        // Why:      A misspelt subcommand must not read as a successful measurement of nothing.
+        other => {
+            eprintln!("unknown subcommand: {other}");
+            std::process::exit(64);
+        }
+    };
+
+    // What:     `if let Err(error) = outcome` prints the reason the measurement failed and ends with 1.
+    // Why:      A failed run of the driver must not pass for a measurement.
+    if let Err(error) = outcome {
+        eprintln!("measurement failed: {error}");
+        std::process::exit(1);
+    }
+}
+
+/// What:
+/// `fn option(words: &[String], name: &str) -> Option<String>` finds `name` in the argument list and
+/// answers the word after it, when both are there.
+/// Why:
+/// Every option is the same two words, so one function reads them all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function option(words: string[], name: string): string | undefined { const at = words.indexOf(name); return at < 0 ? undefined : words[at + 1]; }
+/// ```
+fn option(
+    words: &[String],
+    name: &str,
+) -> Option<String> {
+    // What:     `words.iter().position(|word| word == name)` walks the list and answers the index of
+    //           the first word equal to `name`; the closure `|word| word == name` is the test.
+    // Why:      The value is the word after that index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = words.indexOf(name);
+    // ```
+    let found: Option<usize> = words.iter().position(|word| word == name);
+    // What:     `?` returns `None` from this function when `found` is `None`; otherwise it unwraps the index.
+    // Why:      A missing option is not an error here, it is the absence of a value.
+    let index: usize = found?;
+    // What:     `words.get(index + 1)` answers the word after the option, when it exists.
+    //             `.cloned()` copies it out of the borrowed list into an owned `String`.
+    // Why:      The caller keeps the value past this function's borrow of the list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return words[at + 1];
+    // ```
+    words.get(index + 1).cloned()
+}
+
+/// What:
+/// `fn order(workspace, forwarder, rounds) -> io::Result<()>` runs the order measurement: for each tool
+/// and each of two trees, one direct run whose two streams go to one file and one run through the
+/// forwarder in `--both`, then it compares the two files' line order.
+/// Why:
+/// This is the fact the ranking of the options rests on: whether forwarding each stream separately
+/// changes the order of lines in a merged file, how often, and in what way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function order(workspace: string, forwarder: string, rounds: number): Promise<void> { ... }
+/// ```
+fn order(
+    workspace: &Path,
+    forwarder: &Path,
+    rounds: usize,
+) -> io::Result<()> {
+    // What:     `workspace.join("measurement-output")` builds the folder this subcommand writes its
+    //           files into; `fs::create_dir_all` makes it and any missing parent.
+    // Why:      The driver's own files stay under the run's scratch folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outputFolder = join(workspace, 'measurement-output');
+    // fs.mkdirSync(outputFolder, { recursive: true });
+    // ```
+    let output_folder: PathBuf = workspace.join("measurement-output");
+    fs::create_dir_all(&output_folder)?;
+
+    // What:     `[("small", "small-tree"), ("wide", "wide-tree")]` is a fixed list of the two scenarios:
+    //           a word for the log and the fixture folder the tool walks.
+    // Why:      The ordinary case (each stream under a pipe's 64 KiB) and the large case (standard output
+    //           far past it) can differ in how much the order moves.
+    let scenarios: [(&str, &str); 2] = [("small", "small-tree"), ("wide", "wide-tree")];
+
+    // What:     `for tool in tools()` runs the block once per record.
+    // Why:      The question names `rg`, `grep` and `find`, and `rg` has two records.
+    for tool in tools() {
+        for scenario in scenarios {
+            // What:     `workspace.join("fixtures").join(scenario.1)` is the folder the tool walks, which
+            //           is also its working directory, so its arguments name `.`.
+            // Why:      A fixed folder and fixed arguments make the two arms the same work.
+            let directory: PathBuf = workspace.join("fixtures").join(scenario.1);
+            // What:     `filled_arguments(tool.arguments)` copies the fixed words into owned `String`s.
+            // Why:      The forwarder's word list is built from them.
+            let arguments: Vec<String> = filled_arguments(tool.arguments);
+            // What:     `forwarder_arguments("--both", ...)` builds the words the forwarded arm is started
+            //           with, once per record and scenario.
+            // Why:      Every round of this cell starts the same program with the same words.
+            let forwarded_words: Vec<String> = forwarder_arguments("--both", &tool, &arguments);
+            // What:     `shadow_shaped_words` is the same forwarder started in `--stdout-only`, the mode that
+            //           models `search-shadow`'s output cap: one pipe on standard output, standard error left to
+            //           the tool.
+            // Why:      Without this arm a difference could be blamed on the second pipe when today's shape
+            //           already produces it.
+            let shadow_shaped_words: Vec<String> = forwarder_arguments("--stdout-only", &tool, &arguments);
+
+            let mut differing_rounds: usize = 0;
+            // What:     `shadow_shaped_differing_rounds` counts the rounds in which the shadow-shaped arm's
+            //           merged file differed from the direct run's.
+            // Why:      Options A and B change what today's shape does only if today's shape already differs in
+            //           this way; the report has to state which arm the difference belongs to.
+            let mut shadow_shaped_differing_rounds: usize = 0;
+            let mut direct_stable_rounds: usize = 0;
+            let mut forwarded_matching_first: usize = 0;
+            let mut direct_matching_first: usize = 0;
+            let mut first_direct: Option<Vec<u8>> = None;
+            let mut first_forwarded: Option<Vec<u8>> = None;
+            let mut merging_counts: HashMap<(Vec<u8>, bool), usize> = HashMap::new();
+            // What:     `reference_counts` is the multiset of lines the tool's two streams wrote, taken from
+            //           the direct two-file run of round one.
+            // Why:      It is what makes "a line neither stream wrote" measurable in each merged file: a
+            //           forwarder that cuts a chunk mid-line splices one stream's fragment with the other's
+            //           line, and this is the count that shows it.
+            let mut reference_counts: Option<HashMap<Vec<u8>, usize>> = None;
+            let mut stderr_bytes: u64 = 0;
+            let mut stdout_bytes: u64 = 0;
+
+            for round in 1..=rounds {
+                // What:     `format!(...)` builds a file name from the record, the scenario and the round,
+                //           so no round overwrites another's evidence.
+                // Why:      A reader of the log can open the exact files a line describes.
+                let direct_merged: PathBuf =
+                    output_folder.join(format!("order-{}-{}-round{:02}-direct-merged.txt", tool.label, scenario.0, round));
+                let forwarded_merged: PathBuf =
+                    output_folder.join(format!("order-{}-{}-round{:02}-forwarded-merged.txt", tool.label, scenario.0, round));
+
+                // What:     The direct arm runs the real tool with both streams on one file.
+                // Why:      That file is the order the tool itself writes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // runCaptured(tool.program, arguments, directory, directMerged, directMerged);
+                // ```
+                run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_merged, &direct_merged)?;
+                // What:     The forwarded arm runs the forwarder in `--both` with both of its streams on one
+                //           file.
+                // Why:      That file is the order options A and B deliver.
+                run_captured(forwarder, &forwarded_words, &directory, &forwarded_merged, &forwarded_merged)?;
+
+                // What:     `fs::read(path)` reads a whole file into a `Vec<u8>`.
+                // Why:      The comparison is over the bytes that reached the file.
+                let direct_bytes: Vec<u8> = fs::read(&direct_merged)?;
+                let forwarded_bytes: Vec<u8> = fs::read(&forwarded_merged)?;
+                // What:     `lines_of(&bytes)` splits the file into lines.
+                // Why:      The claim is about the order of lines.
+                let direct_lines: Vec<&[u8]> = lines_of(&direct_bytes);
+                let forwarded_lines: Vec<&[u8]> = lines_of(&forwarded_bytes);
+
+                if round == 1 {
+                    // What:     The two-file direct and forwarded runs are the labelling source: they say
+                    //           which merged line came from which stream, and they say whether each
+                    //           stream's own bytes arrived whole.
+                    // Why:      "In what way the order differs" needs the stream of every line, and a
+                    //           moved line is only an ordering fact if no line was lost or mangled.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // runCaptured(tool.program, arguments, directory, directStdout, directStderr);
+                    // runCaptured(forwarder, forwardedWords, directory, forwardedStdout, forwardedStderr);
+                    // ```
+                    let direct_stdout: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-direct-stdout.txt", tool.label, scenario.0));
+                    let direct_stderr: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-direct-stderr.txt", tool.label, scenario.0));
+                    let forwarded_stdout: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-forwarded-stdout.txt", tool.label, scenario.0));
+                    let forwarded_stderr: PathBuf =
+                        output_folder.join(format!("order-{}-{}-content-forwarded-stderr.txt", tool.label, scenario.0));
+                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &direct_stdout, &direct_stderr)?;
+                    run_captured(forwarder, &forwarded_words, &directory, &forwarded_stdout, &forwarded_stderr)?;
+                    let direct_stdout_bytes: Vec<u8> = fs::read(&direct_stdout)?;
+                    let direct_stderr_bytes: Vec<u8> = fs::read(&direct_stderr)?;
+                    let forwarded_stdout_bytes: Vec<u8> = fs::read(&forwarded_stdout)?;
+                    let forwarded_stderr_bytes: Vec<u8> = fs::read(&forwarded_stderr)?;
+                    stdout_bytes = direct_stdout_bytes.len() as u64;
+                    stderr_bytes = direct_stderr_bytes.len() as u64;
+                    let direct_stderr_lines: Vec<&[u8]> = lines_of(&direct_stderr_bytes);
+                    let direct_stdout_lines: Vec<&[u8]> = lines_of(&direct_stdout_bytes);
+                    // What:     `merging_counts` counts every line of the direct two-file run, each stream's
+                    //           lines mapped to `false` for standard output and `true` for standard error.
+                    // Why:      With key `(line, stream)` a repeated line in one stream cannot be taken for
+                    //           the same line in the other, which keeps the labels exact.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // for (const line of directStdoutLines) counts.set([line, false], (counts.get([line, false]) ?? 0) + 1);
+                    // ```
+                    for line in &direct_stdout_lines {
+                        let entry: &mut usize = merging_counts.entry((line.to_vec(), false)).or_insert(0_usize);
+                        *entry += 1;
+                    }
+                    for line in &direct_stderr_lines {
+                        let entry: &mut usize = merging_counts.entry((line.to_vec(), true)).or_insert(0_usize);
+                        *entry += 1;
+                    }
+                    // What:     The content line answers whether each stream arrived whole through the
+                    //           forwarder.
+                    // Why:      A "no" here would make every later order finding a byte-level difference
+                    //           instead.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // console.log(`order-content ... stdout_identical=... stderr_identical=...`);
+                    // ```
+                    println!(
+                        "order-content tool={} scenario={} stdout_bytes={} stdout_lines={} stdout_identical={} stderr_bytes={} stderr_lines={} stderr_identical={}",
+                        tool.label,
+                        scenario.0,
+                        stdout_bytes,
+                        direct_stdout_lines.len(),
+                        identical_word(&forwarded_stdout_bytes, &direct_stdout_bytes),
+                        stderr_bytes,
+                        direct_stderr_lines.len(),
+                        identical_word(&forwarded_stderr_bytes, &direct_stderr_bytes),
+                    );
+
+                    // What:     `reference_counts` is built from the two direct files' lines, then
+                    //           unwrapped into `Some(...)`; `.unwrap_or_default()` would be wrong here, so the
+                    //           value is built directly.
+                    // Why:      Every merged file's own lines are compared against it below.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const reference = new Map([...lineCounts(directStdoutBytes), ...lineCounts(directStderrBytes)]);
+                    // ```
+                    let mut gathered: HashMap<Vec<u8>, usize> = line_counts(&direct_stdout_bytes);
+                    // What:     `for (line, count) in line_counts(&direct_stderr_bytes)` walks the standard
+                    //           error file's counts and adds each to the standard output file's.
+                    // Why:      The reference is the union of both streams' lines.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // for (const [line, count] of lineCounts(directStderrBytes)) gathered.set(line, (gathered.get(line) ?? 0) + count);
+                    // ```
+                    for (line, count) in line_counts(&direct_stderr_bytes) {
+                        let entry: &mut usize = gathered.entry(line).or_insert(0_usize);
+                        *entry += count;
+                    }
+                    reference_counts = Some(gathered);
+
+                    // What:     The baseline is a second direct run with both streams on one file.
+                    // Why:      A forwarder that moves a line proves nothing if the tool itself writes the
+                    //               line elsewhere on every run; this run is the baseline the forwarded
+                    //               order is really compared against.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // runCaptured(tool.program, arguments, directory, baseline, baseline);
+                    // ```
+                    let baseline: PathBuf =
+                        output_folder.join(format!("order-{}-{}-round01-baseline-direct-merged.txt", tool.label, scenario.0));
+                    run_captured(&PathBuf::from(tool.program), &arguments, &directory, &baseline, &baseline)?;
+                    let baseline_bytes: Vec<u8> = fs::read(&baseline)?;
+                    let baseline_lines: Vec<&[u8]> = lines_of(&baseline_bytes);
+                    let baseline_comparison: Comparison = compare(&baseline_lines, &direct_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built above"));
+                    println!(
+                        "order-baseline tool={} scenario={} direct_vs_baseline_identical={} first_difference={} differing_positions={} direct_spliced={} baseline_spliced={}",
+                        tool.label,
+                        scenario.0,
+                        if baseline_comparison.identical { "yes" } else { "no" },
+                        baseline_comparison.first_difference_text(),
+                        baseline_comparison.differing_positions,
+                        baseline_comparison.direct_excess,
+                        baseline_comparison.forwarded_excess,
+                    );
+
+                    // What:     The positive control runs the forwarder in `--hold-stdout`, which holds
+                    //           standard output until the tool has ended.
+                    // Why:      A probe that cannot show a difference shows nothing: this arm must differ
+                    //           from the direct run, and its lines must still be the same set of lines.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // runCaptured(forwarder, heldWords, directory, heldMerged, heldMerged);
+                    // ```
+                    let held_merged: PathBuf =
+                        output_folder.join(format!("order-{}-{}-round01-held-merged.txt", tool.label, scenario.0));
+                    let held_arguments: Vec<String> = forwarder_arguments("--hold-stdout", &tool, &arguments);
+                    run_captured(forwarder, &held_arguments, &directory, &held_merged, &held_merged)?;
+                    let held_bytes: Vec<u8> = fs::read(&held_merged)?;
+                    let held_lines: Vec<&[u8]> = lines_of(&held_bytes);
+                    let held_comparison: Comparison = compare(&baseline_lines, &held_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built above"));
+                    println!(
+                        "order-positive-control tool={} scenario={} arm=hold-stdout held_vs_direct={} held_lines={} first_difference={} differing_positions={} stream_set_identical={} broken_pairs={} held_spliced={}",
+                        tool.label,
+                        scenario.0,
+                        if held_comparison.identical { "yes" } else { "no" },
+                        held_lines.len(),
+                        held_comparison.first_difference_text(),
+                        held_comparison.differing_positions,
+                        yes_no(same_line_set(&baseline_bytes, &held_bytes)),
+                        held_comparison.pairs_broken,
+                        held_comparison.forwarded_excess,
+                    );
+
+                    // What:     The second positive control holds standard error where the first held standard
+                    //           output.
+                    // Why:      A cell can be one where the tool writes one stream after the other, so holding
+                    //           only standard output moves nothing; holding standard error then shows the
+                    //           apparatus can still see a difference, and a cell where neither moves is one whose
+                    //           merged order cannot show a difference at all.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // runCaptured(forwarder, holdStderrWords, directory, heldStderrMerged, heldStderrMerged);
+                    // ```
+                    let held_stderr_merged: PathBuf =
+                        output_folder.join(format!("order-{}-{}-round01-held-stderr-merged.txt", tool.label, scenario.0));
+                    let held_stderr_arguments: Vec<String> = forwarder_arguments("--hold-stderr", &tool, &arguments);
+                    run_captured(forwarder, &held_stderr_arguments, &directory, &held_stderr_merged, &held_stderr_merged)?;
+                    let held_stderr_bytes: Vec<u8> = fs::read(&held_stderr_merged)?;
+                    let held_stderr_lines: Vec<&[u8]> = lines_of(&held_stderr_bytes);
+                    let held_stderr_comparison: Comparison =
+                        compare(&baseline_lines, &held_stderr_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built above"));
+                    println!(
+                        "order-positive-control tool={} scenario={} arm=hold-stderr held_vs_direct={} held_lines={} first_difference={} differing_positions={} stream_set_identical={} broken_pairs={}",
+                        tool.label,
+                        scenario.0,
+                        if held_stderr_comparison.identical { "yes" } else { "no" },
+                        held_stderr_lines.len(),
+                        held_stderr_comparison.first_difference_text(),
+                        held_stderr_comparison.differing_positions,
+                        yes_no(same_line_set(&baseline_bytes, &held_stderr_bytes)),
+                        held_stderr_comparison.pairs_broken,
+                    );
+                }
+
+                // What:     The shadow-shaped arm runs the forwarder in `--stdout-only` with both of its streams
+                //           on one file.
+                // Why:      It is today's cap shape in front of the same tool, so the comparison between the two
+                //           forwarded arms says whether the second pipe is what moves the order.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // runCaptured(forwarder, shadowShapedWords, directory, shadowShapedMerged, shadowShapedMerged);
+                // ```
+                let shadow_shaped_merged: PathBuf =
+                    output_folder.join(format!("order-{}-{}-round{:02}-shadow-shaped-merged.txt", tool.label, scenario.0, round));
+                run_captured(forwarder, &shadow_shaped_words, &directory, &shadow_shaped_merged, &shadow_shaped_merged)?;
+                let shadow_shaped_bytes: Vec<u8> = fs::read(&shadow_shaped_merged)?;
+                let shadow_shaped_lines: Vec<&[u8]> = lines_of(&shadow_shaped_bytes);
+                let shadow_shaped_comparison: Comparison =
+                    compare(&direct_lines, &shadow_shaped_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built in round one"));
+                if !shadow_shaped_comparison.identical {
+                    shadow_shaped_differing_rounds += 1;
+                }
+                println!(
+                    "order-shadow-shaped tool={} scenario={} round={:02} identical={} first_difference={} differing_positions={} stream_set_identical={} cross_stream_pairs={} broken_pairs={} spliced={}",
+                    tool.label,
+                    scenario.0,
+                    round,
+                    if shadow_shaped_comparison.identical { "yes" } else { "no" },
+                    shadow_shaped_comparison.first_difference_text(),
+                    shadow_shaped_comparison.differing_positions,
+                    yes_no(same_line_set(&direct_bytes, &shadow_shaped_bytes)),
+                    shadow_shaped_comparison.pairs_direct,
+                    shadow_shaped_comparison.pairs_broken,
+                    shadow_shaped_comparison.forwarded_excess,
+                );
+
+                // What:     `compare(&direct_lines, &forwarded_lines, &merging_counts)` labels both files
+                //           and answers every order fact for this round.
+                // Why:      One function answers the identical question, the position, the count and the
+                //           alternations.
+                let comparison: Comparison = compare(&direct_lines, &forwarded_lines, &merging_counts, reference_counts.as_ref().expect("the reference is built in round one"));
+                // What:     `if !comparison.identical` counts the round as one where the forwarded order
+                //           differed from the direct one.
+                // Why:      The report says "N of 10 rounds differed".
+                if !comparison.identical {
+                    differing_rounds += 1;
+                }
+                // What:     `if first_forwarded.as_ref() == Some(&forwarded_bytes)` counts a round whose
+                //           forwarded bytes were the same as round one's.
+                // Why:      It says whether the forwarded order is itself stable.
+                if first_forwarded.is_none() {
+                    first_forwarded = Some(forwarded_bytes.clone());
+                }
+                if first_forwarded.as_ref() == Some(&forwarded_bytes) {
+                    forwarded_matching_first += 1;
+                }
+                if first_direct.is_none() {
+                    first_direct = Some(direct_bytes.clone());
+                }
+                if first_direct.as_ref() == Some(&direct_bytes) {
+                    direct_matching_first += 1;
+                }
+                // What:     `if same_line_set(&direct_bytes, first)` counts this round's direct run as stable
+                //           when it wrote exactly round one's lines.
+                // Why:      The summary says how many of the rounds the direct arm itself varied in, which is
+                //           the control the forwarded count is read against.
+                if let Some(first) = first_direct.as_ref() {
+                    if same_line_set(&direct_bytes, first) {
+                        direct_stable_rounds += 1;
+                    }
+                }
+                // What:     `yes_no(same_line_set(&first_direct_bytes, &direct_bytes))` asks whether this
+                //           round's direct run wrote exactly the lines round one's did.
+                // Why:      A tool whose walk is not settled makes the direct arm's own order vary, and the
+                //           report must say so rather than blame the forwarder.
+                // What:     `direct_stable` asks whether this round's direct run wrote exactly the lines
+                //           round one's did, which is what makes the direct arm a usable baseline.
+                // Why:      A tool whose walk is not settled must be marked as such in the same line as the
+                //           forwarded difference.
+                let direct_stable: bool = match first_direct.as_ref() {
+                    Some(first) => same_line_set(&direct_bytes, first),
+                    None => true,
+                };
+                println!(
+                    "order tool={} scenario={} round={:02} lines={} stdout_lines={} stderr_lines={} identical={} first_difference={} differing_positions={} stream_set_identical={} alternations_direct={} alternations_forwarded={} cross_stream_pairs={} broken_pairs={} stderr_displacement_max={} stderr_displacement_total={} direct_spliced={} forwarded_spliced={} direct_stable={}",
+                    tool.label,
+                    scenario.0,
+                    round,
+                    comparison.lines,
+                    comparison.stdout_lines,
+                    comparison.stderr_lines,
+                    if comparison.identical { "yes" } else { "no" },
+                    comparison.first_difference_text(),
+                    comparison.differing_positions,
+                    yes_no(same_line_set(&direct_bytes, &forwarded_bytes)),
+                    comparison.alternations_direct,
+                    comparison.alternations_forwarded,
+                    comparison.pairs_direct,
+                    comparison.pairs_broken,
+                    comparison.stderr_displacement_max,
+                    comparison.stderr_displacement_total,
+                    comparison.direct_excess,
+                    comparison.forwarded_excess,
+                    yes_no(direct_stable),
+                );
+            }
+
+            // What:     The summary line per record and scenario: how many rounds' order differed, how
+            //           often each arm matched round one, and how many rounds the direct arm itself was
+            //           stable.
+            // Why:      "How often" is the count the report quotes, and a count without its denominator or
+            //           without its control says nothing.
+            println!(
+                "order-summary tool={} scenario={} rounds={} settled={} differing_rounds={} shadow_shaped_differing_rounds={} direct_matching_first_round={} direct_same_line_set_rounds={} forwarded_matching_first_round={} stdout_bytes={} stderr_bytes={}",
+                tool.label,
+                scenario.0,
+                rounds,
+                yes_no(tool.deterministic),
+                differing_rounds,
+                shadow_shaped_differing_rounds,
+                direct_matching_first,
+                direct_stable_rounds,
+                forwarded_matching_first,
+                stdout_bytes,
+                stderr_bytes,
+            );
+        }
+    }
+    Ok(())
+}
+
+/// What:
+/// `fn cost(workspace, forwarder, repository, rounds) -> io::Result<()>` runs the cost measurement: for
+/// each tool and workload, four interleaved arms per round, then a summary of the ratios.
+/// Why:
+/// The question's cost is the difference between today's shape and a shape with a pipe for each stream,
+/// and a ratio to a control arm run in the same round is the only honest way to state it on a host
+/// other work loads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function cost(...): Promise<void> { ... }
+/// ```
+fn cost(
+    workspace: &Path,
+    forwarder: &Path,
+    repository: &Path,
+    rounds: usize,
+) -> io::Result<()> {
+    let output_folder: PathBuf = workspace.join("measurement-output");
+    fs::create_dir_all(&output_folder)?;
+
+    // What:     The three arms plus the control arm's repeat: `direct` (the tool alone), `today` (one
+    //           pipe on standard output, as the shadow ships), `today-again` (the same arm again, which
+    //           gives the probe's noise floor) and `both` (a pipe on each stream, options A and B).
+    // Why:      Without the repeat, a ratio near 1 could be the probe's resolution rather than the
+    //           cost.
+    let arms: [&str; 4] = ["direct", "today", "today-again", "both"];
+
+    // What:     `for workload in ["answers", "refusals", "trace"]` walks the three shapes of work.
+    // Why:      The added pipe costs in proportion to what standard error carries, so one shape with
+    //           ordinary warnings and one with a flood are both needed.
+    for workload in ["answers", "refusals", "trace"] {
+        for tool in tools() {
+            // What:     `if workload == "trace" && tool.name != "rg"` skips the trace shape for the two
+            //           tools that have no `--trace` flag.
+            // Why:      A workload a tool cannot run is not a measurement.
+            if workload == "trace" && tool.name != "rg" {
+                continue;
+            }
+            let Some((directory, arguments)): Option<(PathBuf, Vec<String>)> = cost_workload(workload, &tool, workspace, repository)
+            else {
+                continue;
+            };
+
+            let mut times: HashMap<String, Vec<Duration>> = HashMap::new();
+            let mut bytes: u64 = 0;
+            for round in 1..=rounds {
+                // What:     `(round - 1) % 4` rotates the arms' order each round, so no arm always runs
+                //           first or last, where a warm or cold cache would favour it.
+                // Why:      Interleaving in a fixed order alone would let a systematic order effect read
+                //           as a cost.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const order = arms.map((_, index) => arms[(index + round - 1) % arms.length]);
+                // ```
+                for step in 0..arms.len() {
+                    let arm: &str = arms[(step + round - 1) % arms.len()];
+                    // What:     `merged` names this arm's one file: one file per record, workload and arm,
+                    //           overwritten every round.
+                    // Why:      A shared file would be truncated by the next arm, and one file per round would
+                    //           leave twenty copies of eleven megabytes behind.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const merged = join(outputFolder, `cost-${tool.label}-${workload}-round${round}-${arm}.txt`);
+                    // ```
+                    let merged: PathBuf = output_folder.join(format!("cost-{}-{}-{}.txt", tool.label, workload, arm));
+                    // What:     Each arm is expressed as a program and its words: the arms that run
+                    //           through the forwarder name it first, then the mode, then the tool and the
+                    //           tool's words.
+                    // Why:      The four arms differ only in those words, so one loop times them all.
+                    let (program, filled): (PathBuf, Vec<String>) = match arm {
+                        "direct" => (PathBuf::from(tool.program), arguments.clone()),
+                        "today" => (forwarder.to_path_buf(), forwarder_arguments("--stdout-only", &tool, &arguments)),
+                        "today-again" => (forwarder.to_path_buf(), forwarder_arguments("--stdout-only", &tool, &arguments)),
+                        _ => (forwarder.to_path_buf(), forwarder_arguments("--both", &tool, &arguments)),
+                    };
+                    // What:     `run_captured(...)` starts the program and answers how long it took and how
+                    //           it ended; `?` returns early with a failed start or an unreadable file.
+                    // Why:      The wall-clock time of one run is the measurement's raw reading.
+                    let (elapsed, status): (Duration, std::process::ExitStatus) =
+                        run_captured(&program, &filled, &directory, &merged, &merged)?;
+                    // What:     `fs::metadata(&merged)?.len()` asks the file's length in bytes.
+                    // Why:      A run that wrote nothing would make the timings incomparable.
+                    let merged_bytes: u64 = fs::metadata(&merged)?.len();
+                    if round == 1 && arm == "direct" {
+                        bytes = merged_bytes;
+                    }
+                    // What:     `times.entry(arm.to_string()).or_default()` finds the arm's list of times,
+                    //           making an empty one the first time; `.push(elapsed)` adds this round.
+                    // Why:      The summary below needs every round's time per arm.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // (times.get(arm) ?? times.set(arm, []).get(arm)).push(elapsed);
+                    // ```
+                    let list: &mut Vec<Duration> = times.entry(arm.to_string()).or_default();
+                    list.push(elapsed);
+                    println!(
+                        "cost tool={} workload={} round={:02} arm={} microseconds={} bytes={} status={}",
+                        tool.label,
+                        workload,
+                        round,
+                        arm,
+                        elapsed.as_micros(),
+                        merged_bytes,
+                        status.code().unwrap_or(-1),
+                    );
+                }
+            }
+            // What:     `ratio_summary(name, &times)` prints one ratio's range and median, and
+            //           `direct_span(&times)` prints the control arm's own spread.
+            // Why:      A timing is reported as a ratio with its range, never as an absolute number
+            //           alone.
+            println!(
+                "cost-summary tool={} workload={} rounds={} merged_bytes={} {} {} {} {}",
+                tool.label,
+                workload,
+                rounds,
+                bytes,
+                ratio_summary("both_over_direct", &times, "both", "direct"),
+                ratio_summary("both_over_today", &times, "both", "today"),
+                ratio_summary("today_over_direct", &times, "today", "direct"),
+                ratio_summary("noise_today_over_today_again", &times, "today", "today-again"),
+            );
+            println!(
+                "cost-span tool={} workload={} direct_span={} today_span={} both_span={}",
+                tool.label,
+                workload,
+                span_of(&times, "direct"),
+                span_of(&times, "today"),
+                span_of(&times, "both"),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// What:
+/// `fn cost_workload(workload, tool, workspace, repository) -> Option<(PathBuf, Vec<String>)>` answers
+/// the folder and the words of one workload, or `None` when the workload names nothing this tool can do.
+/// Why:
+/// The three shapes differ only in which folder the tool walks (and, for the trace shape, in the extra
+/// flag), so one function names them all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function costWorkload(workload, tool, workspace, repository): [string, string[]] | undefined { ... }
+/// ```
+fn cost_workload(
+    workload: &str,
+    tool: &Tool,
+    workspace: &Path,
+    repository: &Path,
+) -> Option<(PathBuf, Vec<String>)> {
+    // What:     `match workload` picks the shape by name; `return Some(...)` builds the pair the caller
+    //           needs.
+    // Why:      One place says what each workload is.
+    match workload {
+        // What:     `answers` walks the wide fixture tree: standard output far past a pipe's capacity
+        //           and a few hundred lines of warnings.
+        "answers" => Some((workspace.join("fixtures").join("wide-tree"), filled_arguments(tool.arguments))),
+        // What:     `refusals` walks the tree of unreachable folders: standard output empty, standard
+        //           error two thousand lines.
+        "refusals" => Some((workspace.join("fixtures").join("refused-tree"), filled_arguments(tool.arguments))),
+        // What:     `trace` walks a real wide tree with `--trace`, the flood a standard-error cap would
+        //           answer: `--no-config` keeps `rg`'s own configuration file out of the run.
+        "trace" => Some((
+            repository.to_path_buf(),
+            vec![
+                "--no-config".to_string(),
+                "--trace".to_string(),
+                "nosuchneedlepattern".to_string(),
+                "doc/planning".to_string(),
+            ],
+        )),
+        // What:     The underscore pattern answers `None` for any other word.
+        // Why:      The caller skips a workload it has no shape for instead of inventing one.
+        _ => None,
+    }
+}
+
+/// What:
+/// `fn filled_arguments(words: &[&str]) -> Vec<String>` copies the tool's fixed words into owned
+/// strings a process call takes.
+/// Why:
+/// The forwarder's word list is built by pushing onto a copy, and building it needs owned values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function filledArguments(words: string[]): string[] { return words.map((word) => word); }
+/// ```
+fn filled_arguments(words: &[&str]) -> Vec<String> {
+    // What:     `words.iter().map(|word| word.to_string()).collect()` turns each borrowed word into an
+    //           owned `String` and collects the results into a `Vec<String>`.
+    // Why:      The process call takes owned values, and the caller keeps the list across calls.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return words.map((word) => String(word));
+    // ```
+    words.iter().map(|word| word.to_string()).collect()
+}
+
+/// What:
+/// `fn forwarder_arguments(mode: &str, tool: &Tool, tool_arguments: &[String]) -> Vec<String>` builds the
+/// word list the forwarder is started with: its mode, the tool's absolute path, then the tool's words.
+/// Why:
+/// Every forwarder arm is the same program and differs only in its first word, so one function builds
+/// all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forwarderArguments(mode: string, tool: Tool, toolArguments: string[]): string[] { return [mode, tool.program, ...toolArguments]; }
+/// ```
+fn forwarder_arguments(
+    mode: &str,
+    tool: &Tool,
+    tool_arguments: &[String],
+) -> Vec<String> {
+    // What:     `vec![mode.to_string(), tool.program.to_string()]` is the list's first two words.
+    // Why:      The forwarder's own argument reading takes them as the mode and the tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = [mode, tool.program];
+    // ```
+    let mut words: Vec<String> = vec![mode.to_string(), tool.program.to_string()];
+    // What:     `words.extend(tool_arguments.iter().cloned())` appends a copy of every tool word.
+    // Why:      The forwarder passes the tool's words on unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // words.push(...toolArguments);
+    // ```
+    words.extend(tool_arguments.iter().cloned());
+    // What:     The tail expression is the filled list.
+    // Why:      The caller starts the forwarder with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return words;
+    // ```
+    words
+}
+
+/// What:
+/// `fn run_captured(program, arguments, directory, stdout_path, stderr_path) -> io::Result<(Duration, ExitStatus)>`
+/// runs one program with its two streams on the named files, times the run, and answers the time and how
+/// the program ended.
+/// Why:
+/// Both measurements need the same start shape; only the timing's use differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runCaptured(program: string, args: string[], cwd: string, stdoutPath: string, stderrPath: string) {
+///   const out = openSync(stdoutPath, 'w'); const err = stdoutPath === stderrPath ? out : openSync(stderrPath, 'w');
+///   const start = performance.now(); const status = spawnSync(program, args, { cwd, stdio: ['ignore', out, err] });
+///   return [(performance.now() - start) * 1000, status];
+/// }
+/// ```
+fn run_captured(
+    program: &Path,
+    arguments: &[String],
+    directory: &Path,
+    stdout_path: &Path,
+    stderr_path: &Path,
+) -> io::Result<(Duration, std::process::ExitStatus)> {
+    // What:     `File::create(stdout_path)` makes (or empties) the file the standard output will go to.
+    // Why:      Every round writes its own file, so a later round cannot read an earlier one's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdoutFile = openSync(stdoutPath, 'w');
+    // ```
+    let stdout_file: File = File::create(stdout_path)?;
+    // What:     When the two paths are the same, `stdout_file.try_clone()` asks the system for a second
+    //           handle on the same open file, which shares its write position; that is exactly what a
+    //           shell's `2>&1` builds. Otherwise the standard-error file is opened on its own.
+    // Why:      "Both streams on one file" must be one file at one position, or the two streams would
+    //           overwrite each other's bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stderrFile = stdoutPath === stderrPath ? dupSync(stdoutFile) : openSync(stderrPath, 'w');
+    // ```
+    let stderr_file: File = if stdout_path == stderr_path {
+        stdout_file.try_clone()?
+    } else {
+        File::create(stderr_path)?
+    };
+    // What:     `Instant::now()` reads the clock once, before the program starts.
+    // Why:      The elapsed time below is what the run cost the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = performance.now();
+    // ```
+    let start: Instant = Instant::now();
+    // What:     `Command::new(program).args(arguments).current_dir(directory)` describes the program, its
+    //           words and the folder it runs in; `.stdin(Stdio::null())` gives it an empty standard input
+    //           so a search can never block reading a pipe; `.stdout(Stdio::from(file))` and
+    //           `.stderr(...)` hand the two open files over; `.status()` runs it and waits.
+    // Why:      A caller capturing a search's two streams to files is the shape measured.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = spawnSync(program, args, { cwd: directory, stdio: ['ignore', stdoutFile, stderrFile] });
+    // ```
+    let status: std::process::ExitStatus = Command::new(program)
+        .args(arguments)
+        .current_dir(directory)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(stdout_file))
+        .stderr(Stdio::from(stderr_file))
+        .status()?;
+    // What:     `start.elapsed()` is the time from that clock reading to now, after the program ended.
+    // Why:      It is the run's wall-clock cost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elapsed = performance.now() - start;
+    // ```
+    let elapsed: Duration = start.elapsed();
+    // What:     The tail expression pairs the time with the program's status.
+    // Why:      A caller checks both: the time is only a costing of a run that produced its output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [elapsed, status];
+    // ```
+    Ok((elapsed, status))
+}
+
+/// What:
+/// `fn lines_of(bytes: &[u8]) -> Vec<&[u8]>` splits a file's bytes into lines, dropping the empty piece
+/// after a final newline.
+/// Why:
+/// The order claim is about lines, and a file that ends in a newline would otherwise count one empty
+/// line at its end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linesOf(bytes: Buffer): Buffer[] { const lines = bytes.toString('latin1').split('\n'); if (lines.at(-1) === '') lines.pop(); return lines.map((line) => Buffer.from(line, 'latin1')); }
+/// ```
+fn lines_of(bytes: &[u8]) -> Vec<&[u8]> {
+    // What:     `bytes.split(|byte| *byte == b'\n')` splits the bytes at every newline byte (`b'\n'` is
+    //           the byte whose value is 10); the closure is the test for one byte.
+    // Why:      A line ends at a newline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pieces = bytes.split(0x0a);
+    // ```
+    let mut lines: Vec<&[u8]> = bytes.split(|byte| *byte == b'\n').collect();
+    // What:     `if let Some(last) = lines.last()` runs the block with the last piece, when the list is
+    //           not empty; `last.is_empty()` asks whether it is the empty piece after a final newline.
+    // Why:      Counting that piece as a line would add one line to every file ending in a newline.
+    if let Some(last) = lines.last() {
+        if last.is_empty() {
+            // What:     `lines.pop()` removes the last piece.
+            // Why:      It is not a line.
+            lines.pop();
+        }
+    }
+    // What:     The tail expression is the list of lines.
+    // Why:      The comparison walks it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return lines;
+    // ```
+    lines
+}
+
+/// What:
+/// `struct Comparison` is what comparing a direct merged file with a forwarded one answers.
+/// Why:
+/// The report states four things per round: whether the order differed, where it first differed, how many
+/// positions differed, and how the two streams took turns in each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Comparison = { identical: boolean; lines: number; stdoutLines: number; stderrLines: number; firstDifference?: number; differingPositions: number; alternationsDirect: number; alternationsForwarded: number };
+/// ```
+struct Comparison {
+    /// What: `identical` is true when the two files' line lists are equal at every position.
+    /// Why: The "how often" count is over this answer.
+    identical: bool,
+    /// What: `lines` is the number of lines the direct run's merged file holds.
+    /// Why: A count of differing positions means nothing without the total.
+    lines: usize,
+    /// What: `stdout_lines` and `stderr_lines` are how many lines came from each stream.
+    /// Why: A scenario whose streams are both nonempty is what makes ordering observable.
+    stdout_lines: usize,
+    stderr_lines: usize,
+    /// What: `first_difference` is the position of the first line that is not equal, when there is one.
+    /// Why: It says whether the difference is early (a stream grouped first) or late.
+    first_difference: Option<usize>,
+    /// What: `differing_positions` counts the positions whose lines are not equal.
+    /// Why: Two lines swapped cost two positions; a stream moved to the front costs many.
+    differing_positions: usize,
+    /// What: `alternations_direct` and `alternations_forwarded` count how often the sequence switched
+    /// between a line of standard output and a line of standard error in each file.
+    /// Why: It is the "how" of an order difference: the tool's own interleaving against the
+    /// forwarder's.
+    alternations_direct: usize,
+    alternations_forwarded: usize,
+    /// What: `pairs_direct` and `pairs_broken` count the adjacent line pairs of the direct merged file whose
+    /// two lines came from different streams, and how many of those pairs are not the same two lines in the
+    /// same order and adjacent in the forwarded file.
+    /// Why: It is the sharpest statement of "the order moved": a preserved pair is a place where the two
+    /// streams are still interleaved exactly as the tool wrote them.
+    pairs_direct: usize,
+    pairs_broken: usize,
+    /// What: `stderr_displacement_max` and `stderr_displacement_total` measure how far each standard-error
+    /// line moved among the standard-output lines: the count of standard-output lines before it in one file
+    /// against the same count in the other.
+    /// Why: Alternations and pair counts say a stream was grouped; the displacement says by how many lines.
+    stderr_displacement_max: usize,
+    stderr_displacement_total: usize,
+    /// What: `direct_excess` and `forwarded_excess` count the lines in each merged file that occur more times
+    /// than the tool's two streams wrote them.
+    /// Why: A chunk boundary inside a line lets the other stream's bytes be written into the middle of it, and
+    /// this count is the only thing that shows such a spliced line: it is a line neither stream wrote.
+    direct_excess: usize,
+    forwarded_excess: usize,
+}
+
+impl Comparison {
+    /// What:
+    /// `fn first_difference_text(&self) -> String` answers the first difference's position for a log
+    /// line, or `-` when the two files are identical.
+    /// Why:
+    /// One log format for both the per-round lines and the positive control's line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// firstDifferenceText(): string { return this.firstDifference === undefined ? '-' : String(this.firstDifference); }
+    /// ```
+    fn first_difference_text(&self) -> String {
+        // What:     `match self.first_difference` picks the `Some` or `None` case; `Some(position)` binds
+        //           the line number and `position.to_string()` makes it text.
+        // Why:      The log prints a number or a dash.
+        match self.first_difference {
+            Some(position) => position.to_string(),
+            // What:     `None` is the absent variant; the arm answers a dash.
+            // Why:      Identical files have no first difference.
+            None => "-".to_string(),
+        }
+    }
+}
+
+/// What:
+/// `fn compare(direct: &[&[u8]], forwarded: &[&[u8]], merging_counts: &HashMap<(Vec<u8>, bool), usize>) -> Comparison`
+/// compares two merged files' line lists and labels each line with the stream it came from.
+/// Why:
+/// One function answers every question the order measurement asks about one pair of files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compare(direct: Buffer[], forwarded: Buffer[], stderrCounts: Map<string, number>): Comparison { ... }
+/// ```
+fn compare(
+    direct: &[&[u8]],
+    forwarded: &[&[u8]],
+    merging_counts: &HashMap<(Vec<u8>, bool), usize>,
+    reference_counts: &HashMap<Vec<u8>, usize>,
+) -> Comparison {
+    // What:     `direct.iter().zip(forwarded.iter())` pairs each line of one list with the line at the
+    //           same position of the other; `.position(|(left, right)| left != right)` answers the index
+    //           of the first pair whose lines differ.
+    // Why:      The first difference's position is one of the reported facts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstDifference = direct.findIndex((line, at) => line !== forwarded[at]);
+    // ```
+    let mut first_difference: Option<usize> = None;
+    let mut differing_positions: usize = 0;
+    let mut position: usize = 0;
+    // What:     `while position < direct.len().min(forwarded.len())` walks both lists to the shorter one's
+    //           end; `.min` answers the smaller of two numbers.
+    // Why:      A length difference is itself a difference, and the walk must not read past either list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let at = 0; at < Math.min(direct.length, forwarded.length); at += 1) { ... }
+    // ```
+    while position < direct.len().min(forwarded.len()) {
+        // What:     `if direct[position] != forwarded[position]` compares the two lines' bytes.
+        // Why:      A line that moved is a position whose lines differ.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = direct[at].equals(forwarded[at]);
+        // ```
+        if direct[position] != forwarded[position] {
+            differing_positions += 1;
+            // What:     `first_difference.is_none()` is true until the first difference is recorded.
+            // Why:      Only the earliest difference is reported.
+            if first_difference.is_none() {
+                first_difference = Some(position);
+            }
+        }
+        position += 1;
+    }
+    // What:     A length difference counts every extra line as a differing position.
+    // Why:      A lost or extra line is a difference the report must not hide.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extra = Math.abs(direct.length - forwarded.length);
+    // ```
+    let length_difference: usize = direct.len().abs_diff(forwarded.len());
+    let differing_positions_total: usize = differing_positions + length_difference;
+    // What:     `labels(...)` says which stream each line came from in each file.
+    // Why:      Counting alternations needs that labelling.
+    let direct_labels: Vec<bool> = labels(direct, merging_counts);
+    let forwarded_labels: Vec<bool> = labels(forwarded, merging_counts);
+    // What:     `Comparison { ... }` builds the record the caller prints; the two `count` fields come
+    //           from counting the labels' true and false values.
+    // Why:      Every field is one of the facts the report names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { identical: differingPositionsTotal === 0, lines: direct.length, stdoutLines: ..., stderrLines: ..., firstDifference, differingPositions: differingPositionsTotal, alternationsDirect: alternations(directLabels), alternationsForwarded: alternations(forwardedLabels) };
+    // ```
+    let direct_excess: usize = excess_lines(direct, reference_counts);
+    let forwarded_excess: usize = excess_lines(forwarded, reference_counts);
+    let direct_pairs: Vec<(Vec<u8>, Vec<u8>)> = cross_stream_pairs(direct, &direct_labels);
+    let broken_pairs: usize = count_broken_pairs(direct, forwarded, &direct_labels);
+    let (displacement_max, displacement_total): (usize, usize) =
+        stderr_displacement(direct, forwarded, &direct_labels, &forwarded_labels);
+    // What:     The record built at the tail of this function carries every fact the log line and the
+    //           summary need.
+    // Why:      One value per comparison keeps the caller from recomputing anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { identical, lines: direct.length, ..., pairsDirect: directPairs.length, pairsBroken: brokenPairs, stderrDisplacementMax, stderrDisplacementTotal };
+    // ```
+    Comparison {
+        identical: differing_positions_total == 0,
+        lines: direct.len(),
+        stdout_lines: direct_labels.iter().filter(|is_error| !**is_error).count(),
+        stderr_lines: direct_labels.iter().filter(|is_error| **is_error).count(),
+        first_difference,
+        differing_positions: differing_positions_total,
+        alternations_direct: alternations(&direct_labels),
+        alternations_forwarded: alternations(&forwarded_labels),
+        pairs_direct: direct_pairs.len(),
+        pairs_broken: broken_pairs,
+        direct_excess,
+        forwarded_excess,
+        stderr_displacement_max: displacement_max,
+        stderr_displacement_total: displacement_total,
+    }
+}
+
+/// What:
+/// `fn labels(lines: &[&[u8]], merging_counts: &HashMap<(Vec<u8>, bool), usize>) -> Vec<bool>` answers, for each
+/// line, whether it came from standard error.
+/// Why:
+/// A merged file holds both streams' lines, and which stream a line came from is what the alternation
+/// count is built on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function labels(lines: Buffer[], stderrCounts: Map<string, number>): boolean[] { ... }
+/// ```
+fn labels(
+    lines: &[&[u8]],
+    merging_counts: &HashMap<(Vec<u8>, bool), usize>,
+) -> Vec<bool> {
+    // What:     `stderr_counts.clone()` copies the map, so the counts this walk uses up do not disturb the
+    //           next caller's.
+    // Why:      Each merged file is labelled from scratch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const remaining = new Map(stderrCounts);
+    // ```
+    let mut remaining: HashMap<(Vec<u8>, bool), usize> = merging_counts.clone();
+    // What:     `Vec::with_capacity(lines.len())` makes an empty list with room for one entry per line.
+    // Why:      The walk below pushes exactly that many entries.
+    let mut answer: Vec<bool> = Vec::with_capacity(lines.len());
+    // What:     `for line in lines` walks the borrowed lines.
+    // Why:      Each line needs a label.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of lines) { ... }
+    // ```
+    for line in lines {
+        // What:     `line.to_vec()` copies the borrowed bytes into an owned `Vec<u8>`, which is the map's key
+        //           type.
+        // Why:      A borrowed slice cannot be a key the map can look up by value here.
+        let key: (Vec<u8>, bool) = (line.to_vec(), true);
+        // What:     `remaining.get_mut(&key)` asks for the count of this line, leaving room to lower it;
+        //           `match` picks the two cases: a line standard error wrote (count above zero) or any
+        //           other line.
+        // Why:      A line standard error wrote exactly once must be labelled once, not on every repeat.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const count = remaining.get(key) ?? 0;
+        // const isError = count > 0;
+        // if (isError) remaining.set(key, count - 1);
+        // ```
+        let is_error: bool = match remaining.get_mut(&key) {
+            // What:     `Some(count) if *count > 0` matches a count that is still above zero; `*count -= 1`
+            //           uses one up; the arm's value is `true`.
+            // Why:      A line that is still waiting to be labelled came from standard error.
+            Some(count) if *count > 0 => {
+                *count -= 1;
+                true
+            }
+            // What:     The underscore arm matches every other case (no entry, or a used-up count) and
+            //           answers `false`.
+            // Why:      Such a line came from standard output.
+            _ => false,
+        };
+        answer.push(is_error);
+    }
+    // What:     The tail expression is the labels, one per line.
+    // Why:      The caller counts alternations and stream sizes over it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return answer;
+    // ```
+    answer
+}
+
+/// What:
+/// `fn cross_stream_pairs(lines: &[&[u8]], labels: &[bool]) -> Vec<(Vec<u8>, Vec<u8>)>` lists the adjacent
+/// line pairs of one merged file whose two lines came from different streams.
+/// Why:
+/// Those pairs are where the two streams are actually interleaved; if a forwarder preserves them, the order a
+/// person reads is the tool's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function crossStreamPairs(lines: Buffer[], labels: boolean[]): [Buffer, Buffer][] { ... }
+/// ```
+fn cross_stream_pairs(
+    lines: &[&[u8]],
+    labels: &[bool],
+) -> Vec<(Vec<u8>, Vec<u8>)> {
+    // What:     `Vec::new()` is the empty list this function fills.
+    // Why:      The pairs are collected before they are counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pairs = [];
+    // ```
+    let mut pairs: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+    // What:     `for position in 1..lines.len()` walks every line but the first.
+    // Why:      Each line is paired with the one before it.
+    for position in 1..lines.len() {
+        // What:     `labels[position] != labels[position - 1]` is a switch between the two streams.
+        // Why:      Only a switch makes a pair worth counting.
+        if labels[position] != labels[position - 1] {
+            // What:     `(lines[position - 1].to_vec(), lines[position].to_vec())` is the pair of the two
+            //           lines' bytes, copied into owned buffers.
+            // Why:      The pair has to outlive this function's borrow of the lines.
+            pairs.push((lines[position - 1].to_vec(), lines[position].to_vec()));
+        }
+    }
+    // What:     The tail expression is the list of pairs.
+    // Why:      The caller counts how many of them the forwarded file kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return pairs;
+    // ```
+    pairs
+}
+
+/// What:
+/// `fn count_broken_pairs(direct: &[&[u8]], forwarded: &[&[u8]], direct_labels: &[bool]) -> usize` counts the
+/// direct file's cross-stream pairs that the forwarded file does not hold, adjacent, in the same order.
+/// Why:
+/// It says how much of the tool's own interleaving survived; a forwarder that groups one stream first breaks
+/// all of them, and one that copies as the tool writes breaks few.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countBrokenPairs(direct: Buffer[], forwarded: Buffer[], directLabels: boolean[]): number { ... }
+/// ```
+fn count_broken_pairs(
+    direct: &[&[u8]],
+    forwarded: &[&[u8]],
+    direct_labels: &[bool],
+) -> usize {
+    // What:     `HashMap<(Vec<u8>, Vec<u8>), usize>` counts how many times each adjacent pair of lines occurs
+    //           in the forwarded file; the key is the two lines' bytes.
+    // Why:      A pair that occurs anywhere in the forwarded file, adjacent and in that order, was preserved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const available = new Map<string, number>();
+    // ```
+    let mut available: HashMap<(Vec<u8>, Vec<u8>), usize> = HashMap::new();
+    // What:     `for position in 1..forwarded.len()` walks every adjacent pair of the forwarded file.
+    // Why:      Every pair is a candidate answer for one of the direct file's pairs.
+    for position in 1..forwarded.len() {
+        // What:     `entry(...).or_insert(0_usize)` finds this pair's count, making zero the first time;
+        //           `*entry += 1` counts it.
+        // Why:      A repeated pair (two identical consecutive lines) must be counted per occurrence.
+        let entry: &mut usize = available
+            .entry((forwarded[position - 1].to_vec(), forwarded[position].to_vec()))
+            .or_insert(0_usize);
+        *entry += 1;
+    }
+    // What:     `cross_stream_pairs(direct, direct_labels)` lists the pairs to look for.
+    // Why:      Only a pair whose lines came from different streams is evidence about interleaving.
+    let wanted: Vec<(Vec<u8>, Vec<u8>)> = cross_stream_pairs(direct, direct_labels);
+    let mut broken: usize = 0;
+    // What:     `for pair in wanted` walks each direct pair.
+    // Why:      Each is matched against the forwarded file's own pairs.
+    for pair in wanted {
+        // What:     `available.get_mut(&pair)` asks for that pair's remaining count.
+        // Why:      A pair that turned up once can answer only one direct pair.
+        let remaining: Option<&mut usize> = available.get_mut(&pair);
+        // What:     `match remaining` picks the two cases: the pair is still available (count above zero) or it
+        //           is absent.
+        // Why:      One case uses the pair up, the other counts the direct pair as broken.
+        match remaining {
+            // What:     `Some(count) if *count > 0` matches a count still above zero; `*count -= 1` uses one up.
+            // Why:      The forwarded file held this pair, so the order survived there.
+            Some(count) if *count > 0 => {
+                *count -= 1;
+            }
+            // What:     The underscore arm matches an absent or used-up pair and adds one to the broken count.
+            // Why:      That is the count of pairs whose two lines are no longer adjacent in that order.
+            _ => {
+                broken += 1;
+            }
+        }
+    }
+    // What:     The tail expression is the number of direct pairs the forwarded file lost.
+    // Why:      It is the pair half of the "how" the report states.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return broken;
+    // ```
+    broken
+}
+
+/// What:
+/// `fn stderr_displacement(direct: &[&[u8]], forwarded: &[&[u8]], direct_labels: &[bool], forwarded_labels: &[bool]) -> (usize, usize)`
+/// answers the largest and the total distance each standard-error line moved among the standard-output lines.
+/// Why:
+/// A standard-error line's position among the standard-output lines is what a person reading a merged file
+/// sees; the distance says how far the forwarder's copy moved it, in lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stderrDisplacement(direct, forwarded, directLabels, forwardedLabels): [number, number] { ... }
+/// ```
+fn stderr_displacement(
+    direct: &[&[u8]],
+    forwarded: &[&[u8]],
+    direct_labels: &[bool],
+    forwarded_labels: &[bool],
+) -> (usize, usize) {
+    // What:     `standard_output_before(labels)` builds, for each standard-error line in file order, the
+    //           number of standard-output lines before it.
+    // Why:      It is the position that is compared between the two files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beforeDirect = standardOutputBefore(directLabels);
+    // const beforeForwarded = standardOutputBefore(forwardedLabels);
+    // ```
+    let before_direct: Vec<usize> = standard_output_before(direct_labels);
+    let before_forwarded: Vec<usize> = standard_output_before(forwarded_labels);
+    // What:     `usize::min(before_direct.len(), before_forwarded.len())` is the shorter list's length; the walk
+    //           compares only positions both files had.
+    // Why:      A lost line would otherwise read as a large displacement; the length difference is counted
+    //           elsewhere.
+    let wanted: usize = before_direct.len().min(before_forwarded.len());
+    let mut largest: usize = 0;
+    let mut total: usize = 0;
+    // What:     `for position in 0..wanted` walks the standard-error lines in order of appearance.
+    // Why:      Each stream keeps its own order, so line `n` of standard error in one file is line `n` in the
+    //           other.
+    for position in 0..wanted {
+        // What:     `before_direct[position].abs_diff(before_forwarded[position])` is the distance between the
+        //           two positions, always positive.
+        // Why:      A line that moved earlier and one that moved later are the same distance.
+        let distance: usize = before_direct[position].abs_diff(before_forwarded[position]);
+        // What:     `if distance > largest` keeps the largest distance seen.
+        // Why:      The report names the worst case.
+        if distance > largest {
+            largest = distance;
+        }
+        total += distance;
+    }
+    // What:     `(direct.len(), forwarded.len())` are unused here; the pair is the largest and total distance.
+    // Why:      Two numbers per comparison: the worst line and the sum over all of them.
+    let _ = (direct.len(), forwarded.len());
+    // What:     The tail expression is the largest distance and the total.
+    // Why:      The log prints both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return [largest, total];
+    // ```
+    (largest, total)
+}
+
+/// What:
+/// `fn standard_output_before(labels: &[bool]) -> Vec<usize>` answers, for each standard-error line in file
+/// order, how many standard-output lines came before it.
+/// Why:
+/// That count is a standard-error line's position among the lines a reader of the merged file reads first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standardOutputBefore(labels: boolean[]): number[] { const answer = []; let count = 0; for (const isError of labels) { if (isError) answer.push(count); else count += 1; } return answer; }
+/// ```
+fn standard_output_before(labels: &[bool]) -> Vec<usize> {
+    // What:     `Vec::new()` is the empty answer and `0_usize` is the count before the first line.
+    // Why:      Both are built up as the walk goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer: number[] = []; let count = 0;
+    // ```
+    let mut answer: Vec<usize> = Vec::new();
+    let mut count: usize = 0;
+    // What:     `for is_error in labels` walks the labels in file order.
+    // Why:      Each standard-error line records the count at that moment.
+    for is_error in labels {
+        // What:     `if *is_error` is a standard-error line; the otherwise branch counts a standard-output line.
+        // Why:      Only the standard-output lines advance the count.
+        if *is_error {
+            answer.push(count);
+        } else {
+            count += 1;
+        }
+    }
+    // What:     The tail expression is the list of positions.
+    // Why:      `stderr_displacement` compares it with the other file's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return answer;
+    // ```
+    answer
+}
+
+/// What:
+/// `fn excess_lines(lines: &[&[u8]], reference_counts: &HashMap<Vec<u8>, usize>) -> usize` counts the lines of one
+/// file that occur more times there than the reference multiset allows.
+/// Why:
+/// A spliced line is one stream's fragment glued to the other stream's line, and the only sign of it is a line the
+/// two streams never wrote; this count is that sign.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function excessLines(lines: Buffer[], reference: Map<string, number>): number { ... }
+/// ```
+fn excess_lines(
+    lines: &[&[u8]],
+    reference_counts: &HashMap<Vec<u8>, usize>,
+) -> usize {
+    // What:     `seen` counts how many times each line has turned up so far in this file.
+    // Why:      The walk needs to know when a line's occurrences pass the reference's count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = new Map<string, number>();
+    // ```
+    let mut seen: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut excess: usize = 0;
+    // What:     `for line in lines` walks the file's lines.
+    // Why:      Each occurrence is compared with the reference's allowance.
+    for line in lines {
+        // What:     `entry(line.to_vec()).or_insert(0_usize)` finds the line's count so far and `*entry += 1`
+        //           counts this occurrence.
+        // Why:      The count after this line is what is compared with the reference.
+        let entry: &mut usize = seen.entry(line.to_vec()).or_insert(0_usize);
+        *entry += 1;
+        // What:     `reference_counts.get(line).copied().unwrap_or(0_usize)` is how many times the tool's two
+        //           streams wrote this line (zero when they never did).
+        // Why:      Anything above that allowance is a line the file invented.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const allowed = reference.get(line) ?? 0;
+        // ```
+        let allowed: usize = reference_counts.get(*line).copied().unwrap_or(0_usize);
+        // What:     `if *entry > allowed` counts the occurrence as excess.
+        // Why:      That is exactly one line the streams never wrote.
+        if *entry > allowed {
+            excess += 1;
+        }
+    }
+    // What:     The tail expression is the excess count.
+    // Why:      The log prints it beside the direct run's own count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return excess;
+    // ```
+    excess
+}
+
+/// What:
+/// `fn same_line_set(left: &[u8], right: &[u8]) -> bool` answers whether two files hold exactly the same
+/// lines, each as many times, in any order.
+/// Why:
+/// It separates "the order moved" from "a line was lost or added", which are different findings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sameLineSet(left: Buffer, right: Buffer): boolean { ... }
+/// ```
+fn same_line_set(
+    left: &[u8],
+    right: &[u8],
+) -> bool {
+    // What:     `line_counts(bytes)` counts each line's occurrences; equal counts mean the same set.
+    // Why:      Comparing two maps compares every line and every repetition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mapsEqual(lineCounts(left), lineCounts(right));
+    // ```
+    line_counts(left) == line_counts(right)
+}
+
+/// What:
+/// `fn line_counts(bytes: &[u8]) -> HashMap<Vec<u8>, usize>` counts how many times each line occurs in a file.
+/// Why:
+/// Two files with the same counts hold the same lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineCounts(bytes: Buffer): Map<string, number> { const counts = new Map(); for (const line of linesOf(bytes)) counts.set(line, (counts.get(line) ?? 0) + 1); return counts; }
+/// ```
+fn line_counts(bytes: &[u8]) -> HashMap<Vec<u8>, usize> {
+    // What:     `HashMap::new()` is the empty count map.
+    // Why:      It is filled one line at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counts = new Map<string, number>();
+    // ```
+    let mut counts: HashMap<Vec<u8>, usize> = HashMap::new();
+    // What:     `for line in lines_of(bytes)` walks the file's lines.
+    // Why:      Each line is counted.
+    for line in lines_of(bytes) {
+        // What:     `counts.entry(line.to_vec()).or_insert(0_usize)` finds this line's count, making zero the
+        //           first time, and `*entry += 1` counts this occurrence.
+        // Why:      Repetitions must be counted, not merely noticed.
+        let entry: &mut usize = counts.entry(line.to_vec()).or_insert(0_usize);
+        *entry += 1;
+    }
+    // What:     The tail expression is the map.
+    // Why:      Two maps are compared with `==`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // return counts;
+    // ```
+    counts
+}
+
+/// What:
+/// `fn yes_no(answer: bool) -> &'static str` turns a yes-or-no into the word the log prints.
+/// Why:
+/// Every field of the log reads the same way, so a reader can search for one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function yesNo(answer: boolean): 'yes' | 'no' { return answer ? 'yes' : 'no'; }
+/// ```
+fn yes_no(answer: bool) -> &'static str {
+    // What:     `if answer` picks the yes branch and its tail is the text "yes"; the other branch's tail is "no".
+    // Why:      The log prints one of the two.
+    if answer {
+        "yes"
+    } else {
+        "no"
+    }
+}
+
+/// What:
+/// `fn alternations(labels: &[bool]) -> usize` counts how often the sequence switched between a line of
+/// standard output and a line of standard error.
+/// Why:
+/// It is the compact description of an order: the tool's own interleaving has many switches, and a
+/// forwarder that groups a stream first has one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function alternations(labels: boolean[]): number { let count = 0; for (let at = 1; at < labels.length; at += 1) if (labels[at] !== labels[at - 1]) count += 1; return count; }
+/// ```
+fn alternations(labels: &[bool]) -> usize {
+    let mut count: usize = 0;
+    // What:     `for position in 1..labels.len()` walks every position but the first.
+    // Why:      Each position is compared with the one before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let at = 1; at < labels.length; at += 1) { ... }
+    // ```
+    for position in 1..labels.len() {
+        // What:     `labels[position] != labels[position - 1]` is a switch between the two streams.
+        // Why:      That is what the count counts.
+        if labels[position] != labels[position - 1] {
+            count += 1;
+        }
+    }
+    // What:     The tail expression is the number of switches.
+    // Why:      The log prints it beside the other facts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return count;
+    // ```
+    count
+}
+
+/// What:
+/// `fn identical_word(left: &[u8], right: &[u8]) -> &'static str` answers `yes` or `no` for whether two
+/// byte lists are equal.
+/// Why:
+/// The log's fields read the same way everywhere, and a caller that greps for `_identical=no` finds every
+/// difference at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function identicalWord(left: Buffer, right: Buffer): 'yes' | 'no' { return left.equals(right) ? 'yes' : 'no'; }
+/// ```
+fn identical_word(
+    left: &[u8],
+    right: &[u8],
+) -> &'static str {
+    // What:     `if left == right` compares the two byte lists element by element.
+    // Why:      Equality is the whole question.
+    if left == right {
+        // What:     The tail of this branch is the `&'static str` "yes" (a string baked into the binary).
+        // Why:      The log says yes.
+        "yes"
+    } else {
+        // What:     The other branch's tail is "no".
+        // Why:      The log says no.
+        "no"
+    }
+}
+
+/// What:
+/// `fn ratio_summary(field: &str, times: &HashMap<String, Vec<Duration>>, top: &str, bottom: &str) -> String`
+/// builds the `field=min/median/max` text for one ratio of two arms' per-round times.
+/// Why:
+/// A timing is reported as a ratio with its range; nothing here prints an absolute ratio-free time as a
+/// finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ratioSummary(field: string, times: Map<string, number[]>, top: string, bottom: string): string { ... }
+/// ```
+fn ratio_summary(
+    field: &str,
+    times: &HashMap<String, Vec<Duration>>,
+    top: &str,
+    bottom: &str,
+) -> String {
+    // What:     `(Vec::new(), Vec::new())` starts two empty lists: one for each arm's microseconds and one
+    //           for the round-by-round ratios.
+    // Why:      The summary reports the ratios' range, and the arms' own span is reported beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ratios: number[] = [];
+    // ```
+    let mut ratios: Vec<f64> = Vec::new();
+    // What:     `times.get(top)` and `times.get(bottom)` answer the arms' lists, when both are there;
+    //           `zip` pairs round with round.
+    // Why:      A ratio must pair the same round's two arms, or a drift in the host's load would read as a
+    //           cost.
+    if let (Some(top_times), Some(bottom_times)) = (times.get(top), times.get(bottom)) {
+        // What:     `for (top_time, bottom_time) in top_times.iter().zip(bottom_times.iter())` walks both
+        //           lists in step.
+        // Why:      Round `n` of one arm is compared with round `n` of the other.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let at = 0; at < Math.min(topTimes.length, bottomTimes.length); at += 1) { ... }
+        // ```
+        for (top_time, bottom_time) in top_times.iter().zip(bottom_times.iter()) {
+            // What:     `bottom_time.as_nanos()` and `top_time.as_nanos()` are each duration as a whole and
+            //           fractional count of nanoseconds (`u128`, a 128-bit unsigned integer); the division is
+            //           a float ratio.
+            // Why:      A ratio below 1 must not be rounded to zero by integer division.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ratio = topTime / bottomTime;
+            // ```
+            let ratio: f64 = top_time.as_nanos() as f64 / bottom_time.as_nanos() as f64;
+            ratios.push(ratio);
+        }
+    }
+    // What:     `ratios.sort_by(|left, right| left.partial_cmp(right).unwrap())` sorts the ratios so the
+    //           median is the middle one. `partial_cmp` compares two floats and answers `Option<Ordering>`
+    //           because a float can be "not a number"; `unwrap()` takes the ordering (no ratio here is
+    //           `NaN`, since every run took a measurable time).
+    // Why:      The range and the median are read off a sorted list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ratios.sort((left, right) => left - right);
+    // ```
+    ratios.sort_by(|left, right| left.partial_cmp(right).unwrap());
+    // What:     `ratios.first()` and `ratios.last()` answer the smallest and largest ratio; the median is the
+    //           middle element when there is one.
+    // Why:      The summary prints all three.
+    let minimum: f64 = *ratios.first().unwrap_or(&f64::NAN);
+    let maximum: f64 = *ratios.last().unwrap_or(&f64::NAN);
+    let median: f64 = ratios.get(ratios.len() / 2).copied().unwrap_or(f64::NAN);
+    // What:     `format!("{field}={minimum:.3}/{median:.3}/{maximum:.3}")` builds the field's text with
+    //           three decimal places, in the order minimum, median, maximum.
+    // Why:      One printed field per ratio keeps the log greppable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${field}=${minimum.toFixed(3)}/${median.toFixed(3)}/${maximum.toFixed(3)}`;
+    // ```
+    format!("{field}={minimum:.3}/{median:.3}/{maximum:.3}")
+}
+
+/// What:
+/// `fn span_of(times: &HashMap<String, Vec<Duration>>, arm: &str) -> String` answers one arm's own
+/// smallest and largest time in milliseconds.
+/// Why:
+/// A ratio near 1 means nothing unless the arms' own spread is smaller than the difference, so the spread
+/// is printed beside every summary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spanOf(times: Map<string, number[]>, arm: string): string { const list = [...(times.get(arm) ?? [])].sort((a, b) => a - b); return `${list[0]}..${list.at(-1)}`; }
+/// ```
+fn span_of(
+    times: &HashMap<String, Vec<Duration>>,
+    arm: &str,
+) -> String {
+    // What:     `times.get(arm)` answers the arm's list; the `else` arm answers "none" for a missing arm.
+    // Why:      One arm may be absent when a workload was skipped.
+    let Some(list): Option<&Vec<Duration>> = times.get(arm) else {
+        // What:     The tail of this branch is text saying the arm was not run.
+        // Why:      A missing arm reads as missing, not as zero milliseconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return 'not-run';
+        // ```
+        return "not-run".to_string();
+    };
+    // What:     `list.iter().map(|time| time.as_millis()).min()` and `.max()` answer the smallest and
+    //           largest time in whole milliseconds.
+    // Why:      The span is what a reader compares a ratio against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const smallest = Math.min(...list); const largest = Math.max(...list);
+    // ```
+    let smallest: u128 = list.iter().map(|time| time.as_millis()).min().unwrap_or(0_u128);
+    let largest: u128 = list.iter().map(|time| time.as_millis()).max().unwrap_or(0_u128);
+    // What:     The tail expression is the span as text.
+    // Why:      The log prints it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${smallest}..${largest}`;
+    // ```
+    format!("{smallest}..{largest}")
+}

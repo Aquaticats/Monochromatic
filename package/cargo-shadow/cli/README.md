@@ -669,39 +669,93 @@ or a launcher whose record leads to one,
 without starting it,
 and the start checks the open file again.
 A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-was started by a shadow:
-it does nothing,
-prints one line and exits with status 2.
+was started by a shadow,
+and the marker says which tool that start looked up and how many shadow starts its chain has made.
+It stops before doing anything,
+with one line and exit status 2,
+in three states:
+the marker names the tool this shadow runs as
+(`cargo`),
+so looking that tool up again would reach this program once more;
+the chain has made eight shadow starts
+(`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
+which is what ends a chain that changes its name at every start;
+and the marker names no tool,
+which is the shape every release from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote.
+A marker that names another tool and counts fewer than eight starts
+is a script of the family that handed this shadow another name,
+as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
+and this shadow then runs the real cargo of the name it runs as,
+writing the next count of the same chain.
+Every release from `0.1.5-alpha.28` on writes a marker that ends with two keyed fields,
+` hop=<n> tool=<name>`,
+and the marker grows by one named field at a time:
+a later release may add one after these two,
+and this release still reads both by name
+(`a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool`).
 The full description,
 the measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
 and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
 
+A marker that names no tool is the one stop this release cannot classify.
+Every cargo-shadow from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote that shape for every start
+(`0.1.5-alpha.1` and `0.1.5-alpha.2` wrote no marker at all),
+so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
+The line names the shadow that started this one,
+and the repair for the second source is to update that shadow:
+a release that names the tool it looked up lets this chain run.
+The repair for the first source is the one the line's PATH advice gives.
+
+A marker left for another process is not an arrival:
+a real tool's own children inherit the one this shadow wrote,
+and they run.
+The marker names the process the start began or that process's direct child and nothing else,
+so a hand-off that runs this shadow as a child of its own is a third process:
+the marker is not meant for it,
+the count it continues is its own,
+and the ring it makes is ended by nothing here,
+as in the other three shadows
+(measured 2026-11-30 against the built shadow:
+a `cargo` script that ran the shadow as its child made the shadow start itself
+until the scope refused another process).
+
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
-and the program is started through that open file.
-The start's own check is this crate's and not the other shadow crates' shared refusal:
-it has two outcomes that refusal has no word for,
-so a refused start here keeps its own line.
-The real cargo that the install step starts inside its contained runner (`src/cargo_run.rs`) sets no arrival marker:
-it is chosen by the same lookup that skips shadows by identity,
-and it keeps `vet` and the repeated check before its start.
-Two arrival stops exist:
-the guard value `CARGO_SHADOW_GUARD` (cargo-shadow's own,
-with the long message below) and the marker above
-(any shadow,
-one line);
-both exit with status 2.
-A cargo-shadow that finds it was started by another cargo-shadow's own start of the real cargo (a script or launcher named `cargo`
-with no `.launch` record beside it that leads back) stops at once with exit status 2,
-before doing any work,
-and prints what happened,
-the chain,
+and the shim's own start goes through that open file:
+a link named after the tool in a folder of that start,
+or the descriptor's own path where this machine gives no such folder
+("The name the started program shows").
+The install step is this crate's own exception:
+its contained runner (`src/cargo_run.rs`) starts the real cargo by its path,
+because it starts it inside a delegated scope of the user manager
+(`systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect`),
+whose launcher starts the program from a process of its own (see "Limits").
+That start carries the same two values the shim's starts carry,
+and a `cargo` it reaches that turns out to lead back here is stopped at its first instruction:
+by the guard when it is a cargo-shadow,
+and by the marker when it is a shadow of another crate or of a release that wrote no tool name.
+Two arrival stops exist,
+and both exit with status 2.
+The start's own check here is this crate's and not the other shadow crates' shared refusal,
+because it has two outcomes that refusal has no word for:
+an earlier cargo-shadow that replaced itself with the file it chose,
+and one that started that file as a child.
+A shadow that finds the guard value `CARGO_SHADOW_GUARD` meant for its own process (after an `exec`)
+or for its direct child (after a child start)
+was started by a cargo-shadow whose start had already picked the file this one runs as,
+so it prints a message of its own:
+what happened,
+the chain and which of those two ways the file was started,
 the PATH it saw,
 every `cargo` on it,
 and two fixes with lines that can be copied as printed:
-put the real cargo's folder
-first on PATH,
+put the real cargo's folder first on PATH,
 or write the `.launch` record beside the launcher.
+`tests/shim.rs` prints that message in full,
+and pastes its two fix lines back into a shell.
+The second is the marker above,
+which any shadow of any crate writes,
+and it prints one line naming both shadows and the tool.
 
 Settings (`minimumReleaseAge`,
 `minimumReleaseAgeExclude`,
@@ -1081,7 +1135,7 @@ and an HTTP 429 is retried after its `Retry-After`.
   or when what it shows cannot be told.
   A stop that does not answer holds the recovery for its bound while the workspace lock is held,
   once for each scope the journal names,
-  so a manager that stops answering can hold a recovery for five seconds a journal.
+  so a manager that stops answering can hold a recovery for five seconds for each scope a journal names.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -1582,8 +1636,8 @@ and an HTTP 429 is retried after its `Retry-After`.
   where no registry index is cached).
 - Before a run asks for a scope of its own,
   and once in the life of the process,
-  it stops the `cargo-shadow-*.scope` units of this account that an earlier run left empty
-  (`sweep_scopes` in `src/control_group_sweep.rs`).
+  it stops the empty `cargo-shadow-*.scope` units of this account
+  whose control group is shown spent (`sweep_scopes` in `src/control_group_sweep.rs`).
   The owner chose this sweep on 2026-11-30 as one of three clean-ups
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "What clears a scope a `cargo-shadow` run leaves"),
@@ -1591,6 +1645,15 @@ and an HTTP 429 is retried after its `Retry-After`.
   nothing proves such a scope abandoned,
   so this is an exception to "stop only what you started",
   and the grace it uses is a guess.
+  What the exception reaches is every loaded unit of that name in this account,
+  whatever made it:
+  the sweep asks the manager for the pattern and judges what comes back,
+  so a unit of that shape that a person's own `systemd-run --unit=cargo-shadow-...` made,
+  that a probe of this repository's rounds made,
+  or that this crate's own suite planted under this account's manager
+  is judged beside this package's own leftovers and stopped by the same rules.
+  A unit of that shape whose own directory is not in the slice this run is about to write in is listed and left:
+  the kernel's two files are read beside that slice and nowhere else.
   The exception is cut as narrow as the kernel and the manager let it be cut,
   and it has two arms:
   a scope whose control group once held a process and holds none now has run and ended,
@@ -1604,6 +1667,14 @@ and an HTTP 429 is retried after its `Retry-After`.
   the version this host runs),
   so a scope that is empty and whose unit the manager does not report `active` is a run filling its own group,
   and it is left whatever its age.
+  A run that has just ended is one of these units too:
+  its group holds none once its program has ended,
+  and the manager has not collected its unit yet,
+  so another run's sweep stops it at once and says so.
+  Nothing is harmed by that stop
+  (the group is empty and the manager was about to free the unit),
+  and the line does not claim to know which run left the unit,
+  because the kernel's files cannot say.
   What is left is a unit that became active and whose group still holds nothing,
   and only its age decides that:
   a sweep stops it once it has been active for `SWEEP_GRACE`,
@@ -1622,6 +1693,14 @@ and an HTTP 429 is retried after its `Retry-After`.
   so the manager's own pattern keeps a unit of another name out of the answer
   (`SCOPE_GLOB` in `src/control_group_sweep.rs`);
   each unit's two kernel files are then read out of the slice the run is about to make its own scope in.
+  A unit whose `pids.peak` cannot be read is left and nothing is said about it:
+  that file exists only where the group's parent enables the pids controller,
+  so an older kernel or such a parent leaves a group this step cannot judge,
+  and it says nothing rather than guessing
+  (the end-of-run step,
+  above,
+  asks the manager once in that state instead,
+  because there the run has its own proof that no writer is left).
   A unit is stopped only through `retire_unit`,
   the same one-question stop the end of a run asks,
   bounded at `RETIRE_BOUND`,
@@ -1642,27 +1721,54 @@ and an HTTP 429 is retried after its `Retry-After`.
   What the exception still risks:
   nothing in the kernel says an empty scope is abandoned,
   so a unit that became active and then waited out the grace with nothing in its group is stopped,
-  and the case that makes that reachable is the one the decision named:
-  two shells that start in the same second under load,
-  where the second's sweep meets the first's scope while the manager has not attached its launcher ten seconds
-  after the unit became active,
-  and stopping it fails the first build.
-  The kernel's files cannot narrow that window further;
-  a marker in the unit's name could,
+  and stopping one whose shadow is still to attach its program would fail that build.
+  The manager's own order is what keeps that case out of reach:
+  `scope_enter_running` attaches the processes to the group and only then sets the unit's state to running,
+  and a scope whose processes all left before they could be attached is refused outright
+  ("No PIDs left to attach to the scope's control group,
+  refusing."),
+  so a unit that is active with an empty group has no program left to run.
+  The lines,
+  read in the manager's own source at the tag of the version above (`v262`):
+  `src/core/scope.c:387` is `scope_enter_running`,
+  `:399` is the attach,
+  `:405` is the refusal,
+  and `:412` is the state set to running.
+  The one state the grace arm was written for is the one the section above names:
+  a process that was already exiting when the manager wrote its id into the scope's group
+  (issue 6578),
+  which leaves the unit active with an empty group and with no empty notification ever arriving,
+  and it is a leftover of a run that has ended.
+  The decision of 2026-11-30 names that arm from the other side
+  ("two shells that start in the same second under load"),
+  and the manager's order is why the second shell's sweep cannot meet the first one's start.
+  What neither kernel file answers is whether a group ever held a process where that file is not there at all,
+  and such a unit is left.
+  A marker in the unit's name could separate a leftover from a start without the clock,
   and nothing in the package writes one today.
   Measured 2026-11-30 against a build of `main` without the sweep,
   the same shadow call making four scoped cargo calls in a fixture,
   twelve passes alternating the two arms:
-  median ratio 1.006 with a range of 0.713 to 1.661,
-  and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.8 ms over
+  median ratio 1.005 with a range of 0.713 to 1.661
+  (the median of the twelve ratios,
+  the mean of the two middle readings 1.003 and 1.006;
+  the arm's own medians are 385.7 ms with the sweep and 391.6 ms without it),
+  and one question to the manager measures 4.4 ms (shortest) to 18.8 ms (slowest) with a median of 5.7 ms over
   forty calls on the same machine at load average 21 on 6 CPUs.
   The ratio's range is the machine's own spread,
   not a cost that appears in it:
-  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.156 with a range of
+  a positive control that made the sweep's own question sleep 300 ms moved the median to 1.092 with a range of
   0.923 to 1.406,
-  and both the range and the median of the sweep arm sit inside the control's,
-  so this measurement bounds the sweep's cost above at one manager question and its two file reads per scope,
-  and the question is 5.8 ms at the median here.
+  and the control's whole range sits inside the sweep arm's,
+  so by range the two arms cannot be told apart,
+  although the control added 300 ms to a call of about 357 ms.
+  That is what the ratio table can say:
+  the sweep's own cost is smaller than the spread of one caller's four cargo calls on this machine,
+  and this measurement therefore bounds the sweep's cost above at one manager question and its two file reads
+  per scope,
+  which is where the separate question table comes in:
+  one question is 5.7 ms at the median here,
+  measured on its own rather than through a ratio.
   The tables are `doc/the-cost-of-the-sweep-measured-2026-11-30.tsv`,
   `doc/the-cost-of-one-manager-question-measured-2026-11-30.tsv`,
   `doc/the-positive-control-of-the-cost-measured-2026-11-30.tsv` and the empty-window table above.
@@ -1678,6 +1784,16 @@ and an HTTP 429 is retried after its `Retry-After`.
   a unit the manager had already collected is asked for and not claimed as stopped,
   two runs that start together leave the first's young scope alone,
   and the sweep asks the manager once per process.
+  Six more hold the branches this paragraph's own claims rest on:
+  a group with no `pids.peak` is left and nothing is said,
+  a unit whose stamp this machine's clock cannot place is left,
+  an uptime file that holds no number stops only the groups the kernel proves have run,
+  a stop the manager refuses is one warning naming the command that ran,
+  a member the last look before the stop finds is not stopped over,
+  and the settings the binary sweeps with are the route's manager and slice with the two shipped constants.
+  The last look is the only read a control hands in instead of the kernel's own,
+  because a fixture's kernel files cannot change between two reads of one sweep
+  (`SweepSettings::last_look`).
 
 ## Keeping the build folders lean
 

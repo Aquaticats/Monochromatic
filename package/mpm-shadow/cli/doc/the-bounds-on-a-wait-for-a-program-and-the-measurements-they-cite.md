@@ -259,7 +259,7 @@ not a second measurement.
 
 ### 100 ms between a stop and giving up on it
 
-`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner.rs`.
+`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner/the_bounds_on_a_wait.rs`.
 100 ms is 17 times the slowest of the 1,200 waits measured above (5.8619 ms),
 which is the room an ordinary stop keeps on a machine slower than the one measured.
 It is below the 0.5 s a question waits before it is stopped at all,
@@ -275,7 +275,7 @@ and the sentence is the report.
 
 ### 1 ms between two asks
 
-`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES` in `src/toolchain/runner.rs`.
+`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES` in `src/toolchain/runner/the_bounds_on_a_wait.rs`.
 The loop it belongs to is reached only by a request that carries a deadline:
 a request with no deadline blocks in `wait(2)` after both pipes end,
 which is the old behaviour and costs no timer at all.
@@ -432,7 +432,7 @@ gets less room than the 14 times.
 The figures themselves are unchanged and are the ones the deadline's own record
 holds.
 A control,
-`toolchain::runner_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
+`toolchain::runner::the_request_and_what_a_program_answers_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
 reads `README.md` and holds it to the sentence this code builds,
 word for word.
 
@@ -543,6 +543,36 @@ on a loaded host,
 and a slower
 host makes every figure larger.
 
+## The file this record names, split
+
+`src/toolchain/runner.rs` held 457 code lines against the linter's 300,
+and it was over that bound before the round that wrote this record
+(384 code lines at `54e9af49f8`,
+475 once the state a program ends in and the bounded ending were added).
+The round of 2026-11-30 split it (`AGENTS.md` rule `MXL`),
+in commit `48aa903362`.
+Every part now sits under `src/toolchain/runner/`:
+the figures above,
+in `the_bounds_on_a_wait.rs`,
+each with the measurement this record cites;
+the state a program ends in,
+in `the_request_and_what_a_program_answers.rs`;
+the bounded ending and the asks after the stop,
+in `ending_a_program_at_its_deadline.rs`;
+and the wait with its one line and its two readers,
+in `waiting_for_a_program.rs`.
+
+The linter reports no `rust/max-lines` finding on any file of the module,
+since the split,
+and the same counter,
+run over the module's 16 files with its limit lowered to one line,
+so that it reports every count,
+gives 183 code lines for the largest part (`waiting_for_a_program.rs`),
+and 274 for the largest file overall (`waiting_for_a_program_tests.rs`).
+Each control this record names moved beside the part it holds,
+into that part's `_tests` file,
+so a path here that names a test names the new file.
+
 ## What is open
 
 - The measurement behind the 100 ms bound is of ordinary stops only.
@@ -557,14 +587,3 @@ and its CPU figure is
 - The four copies of `arrival_marker.rs` carry the sentence about the honest chain
   in all four crates,
   so the copies check is unchanged in what it decides.
-- `src/toolchain/runner.rs` is over the repository linter's 300-code-line limit,
-  and was before this round:
-  384 code lines at `54e9af49f8`,
-  475 after the state
-  and the bounded ending were added to it.
-  Splitting it (`AGENTS.md` rule `MXL`) is the way out and is not part of this
-  round:
-  the wait,
-  its bounds and the state a program ends in belong in a file of
-  their own,
-  and the seam's types belong where they are.

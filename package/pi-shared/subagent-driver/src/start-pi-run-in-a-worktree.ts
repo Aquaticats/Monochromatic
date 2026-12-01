@@ -61,6 +61,7 @@ import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
 import { unitCommandOf, } from './unit-command-of-a-run.ts';
 import { unitNameOfGiven, } from './running-pi-units.ts';
+import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import {
   launcherEndedLineOf,
   unitStateNow,
@@ -119,6 +120,14 @@ const agentScratchFolder = join(
   env.HOME ?? '',
   ...AGENT_SCRATCH_FOLDER_PARTS,
 );
+
+// The calls every run going now holds open past the limit the finished runs give are named as early as this start can name them,
+// before its first refusal, so a session that starts one more run is told about a run that has not come back (issue 6795). Naming
+// another run is no part of the start that was asked for: a read that fails is a line of its own and the start goes on.
+await sayWhatEveryRunGoingNowHoldsOpen({
+  runsFolder: options.runsFolder,
+  runName: options.name,
+},);
 
 /**
  The folder the process table is read from, which is where a Linux machine keeps it. A test points this at a folder of its own, so

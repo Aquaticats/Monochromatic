@@ -4626,3 +4626,40 @@ Not chosen:
 listing first what the repository's files cite in old scratch and mending after;
 and leaving it as it is.
 The mend was made at 20:38 that evening.
+
+### The shadow tools' later questions: what the session takes, with the owner's veto open
+
+Recorded at 2026-11-30T20:54:38-05:00.
+A gate read of that evening,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged eleven questions the shadow tools' rounds had left.
+The session takes these from the records and the measurements the read names,
+and each stays open to the owner's veto:
+
+- `search-shadow` reads an absent `PATH` as empty and adds no default path,
+  as the other shadow tools do.
+- `search-shadow`'s two limits on what it can tell from ripgrep's configuration files stay as documented limits,
+  because the crate declines where it cannot tell.
+- `cargo-shadow` keeps its grace of 10 s before a run stops empty scopes of its own kind,
+  on the measurement beside the constant.
+- `search-shadow`'s output cap stays at 8 MiB,
+  on the measurement beside the constant;
+  the owner's answer of 2026-11-10 chose the cap and named no size.
+- The cap's grace of five seconds stays.
+- `mpm-shadow`'s Android route gets a completion marker that `prune` alone reads,
+  so that the route is cleaned as the others are;
+  copies installed before the marker stay kept.
+
+Four of the eleven are not decisions and go to rounds as corrections or measurements:
+the sweep's residual risk,
+a killed capped search,
+the stop line's words,
+and an issue that is already closed.
+
+One is the owner's and waits for a measurement:
+whether the output cap also stops a search whose standard error runs away.
+The read's own ranking rests on a fact nobody has measured,
+whether lines reach a file in another order when both streams are forwarded,
+so a round measures it first and the question follows with the result.
+Until then standard error stays unbounded,
+as it is.
