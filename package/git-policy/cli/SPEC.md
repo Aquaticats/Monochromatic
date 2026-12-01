@@ -7060,6 +7060,52 @@ and a task whose mount-namespace link this account cannot read is never named as
 The two kinds are ended where the caller may signal them,
 which a task of this account's own is and a task of another account's is not.
 
+A removal run as root is not refused by its act.
+The refusal an account could meet is not one this act writes:
+the never-end set is read from the command's own control-group line,
+and the guard on a command a service manager started from that command's own parent and its own line,
+neither of which names an account
+(`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
+`src/native/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`,
+`the_manager_started_this_command`),
+so the account a removal runs as is no part of what that set spares or of what the guard refuses.
+What root changes is the kernel's own answers.
+`pidfd_open(2)` makes a descriptor for a task of any account,
+and the signal through it is answered `EPERM` because of the credentials that signal checks,
+not because of a decision of this arm
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+F7 and F8),
+so a removal that runs as root is one whose signal to a task of another account or of a system unit is taken,
+and the guest arm's `other-account-task-ended` and `system-unit-task-ended` phases show both kinds ended as root
+(`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
+The act's reads follow the kernel's rule the same way:
+`the_processes_of_one_namespace` skips a thread whose `ns/mnt` link it cannot read,
+and `why_this_task_holds` answers `TaskHolds::Unreadable` for a working directory,
+a root,
+a descriptor or a mapping it may not read,
+which stops the whole act before any signal
+(`src/native/worktree_clone_forced_removal/the_live_process_table.rs`,
+`the_processes_of_one_namespace` and `why_this_task_holds`),
+and the kernel shows that link only to a caller that may ptrace the thread
+(`src/native/mount_namespace_scan/mount_namespace_tasks.rs`),
+so a removal that runs as root is shown a task of another account holding the clone,
+where a removal of another account is shown no such thing.
+The one read of the caller's own account is a locked holder's unit,
+which names the manager whose number the effective user carries
+(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+`names_the_accounts_own_unit`),
+so under root another account's manager is never the caller's own,
+and a locked holder that is a service unit of that manager is ended through the signal stage
+where a removal of that account refuses the act at it.
+No refusal here is written on the account,
+because the owner's words are "Two force does everything",
+and "root and the account are not a security boundary here",
+and a refusal there would stop the guest arms,
+which run as root
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Eight saved questions that are not asked,
+and what stands in their place").
+
 The act has its caller in this release,
 and it makes endings.
 A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the act once,
