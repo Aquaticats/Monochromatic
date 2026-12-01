@@ -618,7 +618,7 @@ fn the_root_of_a_hierarchy() -> String {
 ///  so the control does not spell the empty text itself.
 ///  A manager-started command that meets such a line is refused before a set is built
 ///  (`the_unit_the_line_names` answers `NoUnitNamesThisCommand::NoComponent`,
-///  held by `the_unit_a_two_force_removal_reads_tests.rs`),
+///  held by `an_empty_path_names_no_component` in `the_requesters_unit_tests.rs`),
 ///  which is why the text reaches this set only from a read of another shape.
 ///
 /// In TS you'd write (pseudocode):
