@@ -2331,15 +2331,18 @@ Six mechanisms
   that nothing names as a mount point,
   and the owner chose `B: keep the rule, accept the limit`.
   What it can cost is a build tree a build makes again.
-  Every other wrong removal still counts against the bar for turning the cleanup service on,
-  and the states the second-pass read of `0.1.5-alpha.29` names still remove,
-  and no decision accepts them:
-  a dated nightly weighed against the raw wall clock (H-1 of that read),
-  a path reached through a link to a folder below a recorded mount point (H-2),
-  a clock put back by less than the step counted (H-3),
-  and a clock record that cannot be read (H-4).
-  A fix round answers each of them,
-  which is what that record's section "The cleanup timer's bar" says of every finding.
+  Every other wrong removal still counts against the bar for turning the cleanup service on.
+  Three of the four states the second-pass read of `0.1.5-alpha.29` names are answered by the round whose record is
+  [doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
+  They are a dated nightly weighed against the raw wall clock,
+  which is H-1 of that read,
+  a clock put back by less than the step counted,
+  which is H-3,
+  and a clock record that cannot be read,
+  which is H-4.
+  What still removes and what no decision accepts is H-2 of that read.
+  That state is a path reached through a link to a folder below a recorded mount point.
+  That record's section "The cleanup timer's bar" says every finding gets a fix round.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line of the record,
   because the record drops nothing
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
