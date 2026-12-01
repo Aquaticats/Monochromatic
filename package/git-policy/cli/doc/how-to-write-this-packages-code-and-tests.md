@@ -2130,9 +2130,16 @@ so one control of the library's target cannot do its work there:
 It does not skip,
 and the whole-library run recorded below failed it.
 
-Such a machine's kernel answers `errno: 25` to `NS_GET_ID`,
-and no namespace listing either,
-so the walk's controls read no id there.
+Measured on 2026-12-01,
+a rented machine's kernel answers by image:
+the catalogue's `Ubuntu 24.04` image,
+which the recipe's own create boots,
+answered `ENOTTY` (`errno: 25`) to `NS_GET_ID` and `ENOSYS` (`errno: 38`) to `listns`,
+and its release was `6.8.0-136-generic`;
+the catalogue's `Ubuntu 26.04` image booted `7.0.0-28-generic`,
+which answered an id to `NS_GET_ID` and listed that machine's own mount namespaces.
+So the walk's controls read no id on a machine of the recipe's own image,
+where
 `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`
 prints a `CONTROL NOT RUN` line naming that refusal rather than failing,
 and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
@@ -2143,7 +2150,7 @@ A control that asks the running kernel states what it does on a kernel without t
 A round runs the ZFS control,
 and the walk's two,
 here on this workstation,
-where they belong:
+because the recipe's own image boots the kernel that answers no id:
 
 ```sh
 # package/git-policy/cli: the ZFS control a rented machine cannot run, and the walk's controls, here
