@@ -23,6 +23,9 @@
 //! The mount point is asked about wherever it stands above the path and whether the path is there or not,
 //! because a bare mount point is an ordinary folder that holds whatever was written into it while its file system was away
 //! (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.27`).
+//! The folders are asked about under the spelling the path was given and under the spelling its symbolic links lead to,
+//! because a link to a folder below a mount point names that folder and stands on neither the mount point nor any folder above it
+//! (H-2 of the second-pass read of `0.1.5-alpha.29`).
 //! The rule is written in `src/lean_mounts/absence.rs`,
 //! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
 //! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
@@ -93,7 +96,9 @@ mod a_reading_prepared_for_the_match;
 mod declared_and_mounted;
 /// This tool's own record of the mount points a pass has seen a file system mounted at.
 mod remembered_mount_points;
-/// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently.
+/// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently,
+/// the folders a path stands at or above under both spellings,
+/// and the prepared lookups a reading answers it with.
 /// Why:
 /// A person reaches a mount point through a link,
 /// and the table keeps the spelling the kernel gave it,
@@ -101,9 +106,24 @@ mod remembered_mount_points;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { sameFolder } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// export { Spellings, ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
+/// The deepest entry at or above a path that is there,
+/// and the deepest folder at or above a path that is there.
+/// Why:
+/// Every question the rule asks starts from the folder that held a missing path,
+/// and these two questions answer which folder that is,
+/// so they sit beside the rule,
+/// in a file of their own,
+/// because the rule's file has no code line left for them (`rust/max-lines`,
+/// 300).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { nearestExistingEntry, nearestExistingDirectory } from './lean_mounts/the_nearest_entry_that_is_there.ts'
+/// ```
+mod the_nearest_entry_that_is_there;
 /// Imports the three answers a path's absence has,
 /// and the rule itself.
 ///

@@ -1,0 +1,30 @@
+A1: 1 paths
+B1: 2 paths
+B2: 3 paths
+B3: 2 paths
+B5: 5 paths
+B6: 2 paths
+C1: 6 paths
+A2: 1 paths
+B4: 6 paths
+C2: 6 paths
+C3: 7 paths
+C7: 9 paths
+C4: 4 paths
+C5: 3 paths
+C8: 2 paths
+C6: 2 paths
+D1: 4 paths
+D2: 2 paths
+no path is named by two rounds of one wave
+--- shared across waves ---
+the_act_the_removal_asks_for_tests.rs: B1 (wave 1), B4 (wave 2)
+the_acts_shapes_and_endings_tests.rs: B2 (wave 1), B4 (wave 2)
+the_weighing_the_act_makes_tests.rs: B2 (wave 1), B4 (wave 2)
+package/git-policy/cli/e2e/README.md: B3 (wave 1), D1 (wave 6)
+e2e/forced-act-guest.ts: B3 (wave 1), D1 (wave 6)
+src/native/foundation/the_holders_a_forced_removal_hands_over.rs: B5 (wave 1), C3 (wave 2), C4 (wave 3)
+src/native/worktree_clone_forced_removal/mod.rs: C1 (wave 1), C2 (wave 2), C4 (wave 3)
+src/native/testing/items_nameable_from_outside_release.txt: C1 (wave 1), C2 (wave 2)
+the_lines_of_the_endings_before_the_plan_tests.rs: C2 (wave 2), C8 (wave 4)
+removal_resume.rs: C5 (wave 4), C6 (wave 5)

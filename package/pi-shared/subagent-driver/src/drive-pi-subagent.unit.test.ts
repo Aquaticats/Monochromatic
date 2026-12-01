@@ -49,6 +49,9 @@ import {
   NESTED_RUN_VARIABLE,
   NEURALWATT_DEEPSEEK_FLEX,
   NEURALWATT_STANDARD,
+  NAMED_CALL_NOTIFICATION_APP_NAME,
+  NAMED_CALL_NOTIFICATION_COMMAND,
+  NAMED_CALL_NOTIFICATION_TITLE,
   OPENCODE_GO,
   OVERDUE_CALL_FILE_NAME,
   POLL_MILLISECONDS,
@@ -63,6 +66,7 @@ import {
   type RunSummary,
   SCRATCH_ROOT_VARIABLE,
   scratchFolderLineOf,
+  sayTheCallPastTheLimit,
   START_ATTEMPTS,
   STOP_FILE_NAME,
   TEMPORARY_FOLDER_LINKS_NAME,
@@ -348,9 +352,13 @@ const NAMING_WALL_SECONDS = 30;
 const CLOSED_CALL_LIMIT_MILLISECONDS = 2 * MILLISECONDS_PER_SECOND;
 
 /**
+ The variable that names the file the stand-in `notify-send` of these tests records each call in, so no case reaches a desktop.
+ */
+const DESKTOP_NOTIFICATION_LOG_VARIABLE = 'DESKTOP_NOTIFICATION_LOG';
+
+/**
  Milliseconds a driver is given for one run before the test kills it: the run's own wall limit, and everything the driver does
  after it.
-
  @param wallSeconds - the run's own wall limit
 
  @returns the milliseconds the driver may take
@@ -405,6 +413,12 @@ const ABSENT_SUMMARY: RunSummary = {
 type Finished = {
   readonly status: number;
   readonly standardError: string;
+
+  /**
+   What the driver wrote to its own standard output, which is the stream a caller reads its answer on and the one a line a
+   reader of the journal needs must never reach.
+   */
+  readonly standardOutput: string;
   readonly summary: RunSummary;
   readonly feed: readonly Record<string, unknown>[];
   readonly commands: readonly string[];
@@ -471,6 +485,14 @@ type Finished = {
    Every file the run wrote, whole, which is what a test of what a run leaves behind reads.
    */
   readonly runFiles: Readonly<Record<string, string>>;
+
+  /**
+   One entry per `notify-send` this run's driver ran, each holding the arguments that call was given, in order.
+
+   The driver's `PATH` holds a recording stand-in under that name, so what these hold is what a real desktop would have been told,
+   and no test sends a notification.
+   */
+  readonly desktopNotifications: readonly (readonly string[])[];
 };
 
 type RunPaths = {
@@ -827,12 +849,21 @@ async function installStandIn(folder: string,): Promise<void> {
   const launcher = join(folder, 'pi',);
   await writeFile(launcher, `#!/usr/bin/env bash\nexec '${process.execPath}' '${STAND_IN}' "$@"\n`,);
   await chmod(launcher, 0o700,);
+  // The driver's `PATH` is this folder and nothing else, so a `notify-send` found here is the one its naming runs, and `/usr/bin`
+  // behind it holds this machine's own. The stand-in records the arguments of each call and tells no desktop anything, which is
+  // what keeps every case of this file off the owner's desktop.
+  const notifier = join(folder, 'notify-send',);
+  await writeFile(
+    notifier,
+    `#!/usr/bin/env bash\nexec '${process.execPath}' -e 'require("node:fs").appendFileSync(process.env.${DESKTOP_NOTIFICATION_LOG_VARIABLE}, JSON.stringify(process.argv.slice(1)) + "\\n");' -- "$@"\n`,
+  );
+  await chmod(notifier, 0o700,);
 }
 
-async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<readonly [number, string,]> {
+async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<readonly [number, string, string,]> {
   try {
     const result = await running;
-    return [CLEAN_STATUS, String(result.stderr,),];
+    return [CLEAN_STATUS, String(result.stderr,), String(result.stdout,),];
   }
   catch (error) {
     /**
@@ -842,16 +873,19 @@ async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<reado
       readonly code?: unknown;
       readonly signal?: unknown;
       readonly stderr?: unknown;
+      readonly stdout?: unknown;
     };
     // A driver the test's own outer deadline killed has no exit code, so the signal that ended it is named in the text a
     // failing test prints, instead of the test reporting a bare null status.
     const endedBySignal = (typeof failure.signal) === 'string';
     const exitCodeIsNumber = (typeof failure.code) === 'number';
     const standardErrorIsText = (typeof failure.stderr) === 'string';
+    const standardOutputIsText = (typeof failure.stdout) === 'string';
     const signalNote = endedBySignal ? `\n[the driver was ended by ${failure.signal}]` : '';
     return [
       exitCodeIsNumber ? failure.code : FAILED_STATUS,
       `${standardErrorIsText ? failure.stderr : ''}${signalNote}`,
+      standardOutputIsText ? failure.stdout : '',
     ];
   }
 }
@@ -975,6 +1009,10 @@ async function runDriver(
   }
   const log = join(folder.path, 'commands.log',);
   /**
+   Where the stand-in `notify-send` records what a real desktop would have been told, one JSON array of arguments per line.
+   */
+  const notificationsLog = join(folder.path, 'desktop-notifications.log',);
+  /**
    Where a stand-in counts the starts of this run, which the separate processes of one run share.
    */
   const startCount = join(folder.path, 'starts.count',);
@@ -1014,6 +1052,7 @@ async function runDriver(
       // The test's own scratch folder, so the link a run's temporary folder is handed stands beside the test's files rather than
       // among the links of the runs this machine keeps.
       [SCRATCH_ROOT_VARIABLE]: folder.path,
+      [DESKTOP_NOTIFICATION_LOG_VARIABLE]: notificationsLog,
       STAND_IN_PI_SCENARIO: scenario,
       STAND_IN_PI_INBOX_FILE: join(runFolder, 'inbox', 'before-settle.txt',),
       STAND_IN_PI_LOG: log,
@@ -1025,7 +1064,7 @@ async function runDriver(
     killSignal: 'SIGKILL',
   },);
   await using driver = await owningDriver(running,);
-  const [[status, standardError,],] = await Promise.all([
+  const [[status, standardError, standardOutput,],] = await Promise.all([
     exitOf(driver.running,),
     whileRunning?.({
       runFolder,
@@ -1047,6 +1086,7 @@ async function runDriver(
   return {
     status,
     standardError,
+    standardOutput,
     scratchFolder,
     summary: await readSummary(join(runFolder, 'summary.json',),),
     feed: (await readLines(join(runFolder, 'feed.jsonl',),)).map((line,) => JSON.parse(line,) as Record<string, unknown>),
@@ -1076,6 +1116,9 @@ async function runDriver(
     logWasWritten: logged.length > 0,
     runFolderWasMade: await exists(runFolder,),
     runFiles: await textsOfEveryFileIn({ folder: runFolder, },),
+    desktopNotifications: (await readLines(notificationsLog,)).map(function argumentsOf(line,) {
+      return JSON.parse(line,) as readonly string[];
+    },),
   };
 }
 
@@ -3337,6 +3380,67 @@ await describe({
         expect(named,).toContain(`99.9% of 1 finished calls ended within ${String(CLOSED_CALL_LIMIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} s`,);
         // One line for one call, however many looks of the watch followed it.
         expect(named.trim().split('\n',),).toHaveLength(1,);
+        // The desktop is told once about that one naming, with the run named and the folder's line in front of it: a desktop
+        // showing several runs has nothing else to tell them by.
+        expect(run.desktopNotifications,).toHaveLength(1,);
+        expect(run.desktopNotifications[0]?.[0],).toBe(`--app-name=${NAMED_CALL_NOTIFICATION_APP_NAME}`,);
+        expect(run.desktopNotifications[0]?.[1],).toBe(NAMED_CALL_NOTIFICATION_TITLE,);
+        expect(run.desktopNotifications[0]?.at(-1,),).toBe(`${basename(run.runFolder,)}: ${named.trim()}`,);
+        // No line of a delivery that did not go out: the stand-in took the notification the driver handed it.
+        expect(run.standardError,).not.toContain(NAMED_CALL_NOTIFICATION_COMMAND,);
+      },
+    },),
+    it({
+      name: 'writes the line it names to its own standard error, which its unit\'s journal reads, and nothing to its standard output',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: 'call-never-returns',
+          wallSeconds: NAMING_WALL_SECONDS,
+          // The same limit as the test above plants: one finished call that took the whole limit, which this run's call passes.
+          prepare: async function plantTheLimit({ runFolder, }) {
+            await plantAFinishedCall({
+              runsFolder: dirname(runFolder,),
+              closedCallMilliseconds: CLOSED_CALL_LIMIT_MILLISECONDS,
+            },);
+          },
+          whileRunning: async function waitForTheLine({ runFolder, driverHasStopped, }) {
+            await waitForLine({
+              file: join(
+                runFolder,
+                OVERDUE_CALL_FILE_NAME,
+              ),
+              text: 'STUCK?',
+              driverHasStopped,
+            },);
+            await writeFile(
+              join(
+                runFolder,
+                STOP_FILE_NAME,
+              ),
+              '',
+            );
+          },
+        },);
+        expect(run.summary.endReason,).toBe('stop-file',);
+        /**
+         The driver's own lines about a call, which its unit's journal takes from its standard error.
+         */
+        const journal = run.standardError.split('\n',)
+          .filter(function namesACall(line,) {
+            return line.includes('STUCK?',);
+          },);
+        // One line for the one call named, however many looks of the watch followed it: the journal is told once, as the file is
+        // written once.
+        expect(journal,).toHaveLength(1,);
+        // The line names the run whose folder holds the call, the tool, and the limit the call passed.
+        expect(journal[0],).toContain(`${basename(run.runFolder,)}: STUCK? bash open `,);
+        expect(journal[0],).toContain(
+          `99.9% of 1 finished calls ended within ${String(CLOSED_CALL_LIMIT_MILLISECONDS / MILLISECONDS_PER_SECOND,)} s`,
+        );
+        // The line is tagged with the function that writes it, as every line this package logs is.
+        expect(journal[0],).toContain(`[${sayTheCallPastTheLimit.name}]`,);
+        // A run's answer is what a caller reads on its standard output, which holds no journal line.
+        expect(run.standardOutput,).not.toContain('STUCK?',);
       },
     },),
     it({
@@ -3369,6 +3473,8 @@ await describe({
         },);
         expect(run.summary.endReason,).toBe('stop-file',);
         expect(run.runFiles[OVERDUE_CALL_FILE_NAME],).toBeUndefined();
+        // A run that names no call tells no desktop anything.
+        expect(run.desktopNotifications,).toEqual([],);
       },
     },),
   ],

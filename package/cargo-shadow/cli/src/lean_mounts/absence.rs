@@ -79,6 +79,33 @@ use super::the_walk_over_the_folders_above_a_path::{
     WhyNotConfirmed,
     not_mounted_at_or_above,
 };
+/// Imports the question every folder at or above a path stands at,
+/// under the spelling the path was given,
+/// and under the spelling its symbolic links lead to.
+/// Why:
+/// A mount point above the folder a link leads to stands in no folder the path spells,
+/// so a walk of the spelled folders alone never meets it and reads the absence below it as a deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ancestorsUnderEverySpelling } from './one_folder_in_two_spellings.ts'
+/// ```
+use super::one_folder_in_two_spellings::ancestors_under_every_spelling;
+/// Imports the two questions that find the folder that held a missing path:
+/// the deepest entry at or above it that is there,
+/// and the deepest folder there.
+/// Why:
+/// The rule starts from that folder,
+/// and the questions sit in a file of their own because this one has no code line left for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { nearestExistingDirectory, nearestExistingEntry } from './the_nearest_entry_that_is_there.ts'
+/// ```
+use super::the_nearest_entry_that_is_there::{
+    nearest_existing_directory,
+    nearest_existing_entry,
+};
 /// Imports the operating system's own answer about whether an entry is there,
 /// which is where every question here starts.
 use crate::lean_identity::missing;
@@ -266,10 +293,13 @@ pub(super) fn absence_of_the_path(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
+    // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestorsUnderEverySpelling(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
     // ```
     if !missing(path) {
-        return match not_mounted_at_or_above(&readings, path.ancestors()) {
+        return match not_mounted_at_or_above(
+            &readings,
+            ancestors_under_every_spelling(path).iter().map(PathBuf::as_path),
+        ) {
             Some((folder, why)) => Absence::MaybeNotMounted {
                 folder,
                 why,
@@ -407,23 +437,33 @@ pub(super) fn absence_of_the_path(
             why: WhyNotConfirmed::APassSawItMounted,
         };
     }
-    // What: `not_mounted_at_or_above(mounted, declared, remembered, path.ancestors().skip_while(|above| above != folder).skip(1))` asks about every
-    // folder above the one that held the path.
+    // What: `not_mounted_at_or_above(mounted, declared, remembered, ancestors_under_every_spelling(folder).skip(1))` asks about every
+    // folder above the one that held the path,
+    // once as the path spells them and once as the links along the path resolve them.
     // Why: the deepest folder that is there is the folder the rule asked about before this, and it is the wrong one as soon as anything has
     // written a folder into a bare mount point: what cargo recreates under `~/.cache` is a folder the rule names, and the dataset is the
     // folder above it (Medium 2 of the second-pass read of `0.1.5-alpha.27`).
+    // The folders above the resolved spelling are what a link to a folder below a mount point hides:
+    // the mount point stands above the folder the link leads to and above nothing the path spells
+    // (H-2 of the second-pass read of `0.1.5-alpha.29`).
     // A folder a file system is mounted at now is passed over, because what is missing below it is missing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const above = notMountedAtOrAbove(mounted, declared, remembered, path.ancestors().slice(indexOf(folder) + 1)); if (above) return { kind: 'maybe-not-mounted', folder: above[0], why: above[1] };
+    // const above = notMountedAtOrAbove(mounted, declared, remembered, ancestorsUnderEverySpelling(folder).slice(1)); if (above) return { kind: 'maybe-not-mounted', folder: above[0], why: above[1] };
     // ```
     if let Some((named_above, why)) = not_mounted_at_or_above(
         &readings,
-        path.ancestors()
-            .skip_while(|above| {
-                return *above != folder.as_path();
-            })
+        // What: `skip(1)` drops the first folder of the list, which is the folder that held the path itself.
+        // Why: that folder is what the five arms above this one answered, and asking the readings about it again cannot answer differently.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .slice(1)
+        // ```
+        ancestors_under_every_spelling(&folder)
+            .iter()
+            .map(PathBuf::as_path)
             .skip(1),
     ) {
         return Absence::MaybeNotMounted {
@@ -462,10 +502,14 @@ pub(super) fn absence_of_the_path(
 /// (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
 /// The two readings that qualify nothing are this question's own,
 /// because a folder that is there is answered before they are reached above.
+/// The folders above the folder are asked about under both spellings,
+/// because the base a person configured through a link to a folder below a mount point
+/// is a folder whose mount point the path never spells
+/// (H-2 of the second-pass read of `0.1.5-alpha.29`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fileSystemNotMountedAt = (mounted: Reading, declared: Reading, remembered: Reading, folder): Absence | undefined => { if (mounted.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-mount-table-could-not-be-read' }; const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(folder)); if (found) return { kind: 'maybe-not-mounted', folder: found[0], why: found[1] }; if (remembered.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-record-could-not-be-read' }; return undefined; };
+/// const fileSystemNotMountedAt = (mounted: Reading, declared: Reading, remembered: Reading, folder): Absence | undefined => { if (mounted.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-mount-table-could-not-be-read' }; const found = notMountedAtOrAbove(mounted, declared, remembered, ancestorsUnderEverySpelling(folder)); if (found) return { kind: 'maybe-not-mounted', folder: found[0], why: found[1] }; if (remembered.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-record-could-not-be-read' }; return undefined; };
 /// ```
 pub(super) fn file_system_not_mounted_at(
     mounted: &Reading,
@@ -491,7 +535,10 @@ pub(super) fn file_system_not_mounted_at(
         declared,
         remembered,
     };
-    if let Some((point, why)) = not_mounted_at_or_above(&readings, folder.ancestors()) {
+    if let Some((point, why)) = not_mounted_at_or_above(
+        &readings,
+        ancestors_under_every_spelling(folder).iter().map(PathBuf::as_path),
+    ) {
         return Some(Absence::MaybeNotMounted {
             folder: point,
             why,
@@ -518,70 +565,6 @@ pub(super) fn file_system_not_mounted_at(
             folder: folder.to_path_buf(),
             why: WhyNotConfirmed::TheRecordCouldNotBeRead,
         });
-    }
-    return None;
-}
-
-/// What:
-/// `pub(super) fn nearest_existing_entry(path: &Path) -> Option<PathBuf>` is the deepest entry at or above a path that is there,
-/// whether it is a folder or not.
-/// Why:
-/// `nearest_existing_directory` answers `None` for a path under a link that leads nowhere,
-/// and that answer stood for `Gone` with no reading of the mount table,
-/// the register or the record asked at all:
-/// a mount point whose folder went with its dataset leaves exactly such a link,
-/// so the absence below it is no more the pass's to rest on than one under an empty folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nearestExistingEntry = (path: string): string | undefined => { for (const above of ancestors(path)) { if (lstatSync(above, { throwIfNoEntry: false }) !== undefined) return above; } return undefined; };
-/// ```
-pub(super) fn nearest_existing_entry(path: &Path) -> Option<PathBuf> {
-    for above in path.ancestors() {
-        if std::fs::symlink_metadata(above).is_ok() {
-            return Some(above.to_path_buf());
-        }
-    }
-    return None;
-}
-
-/// What:
-/// `pub(super) fn nearest_existing_directory(path: &Path) -> Option<PathBuf>` is the deepest folder at or above a path that is there.
-/// Why:
-/// It is the folder a file system that is not mounted would be mounted at,
-/// and `None` means the whole path to the root is there,
-/// which no absence below a missing folder can be said of.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nearestExistingDirectory = (path: string): string | undefined => { for (const above of ancestors(path)) { const link = lstatSync(above, { throwIfNoEntry: false }); if (link === undefined) continue; const found = statSync(above, { throwIfNoEntry: false }); return found !== undefined && found.isDirectory() ? above : undefined; } return undefined; };
-/// ```
-pub(super) fn nearest_existing_directory(path: &Path) -> Option<PathBuf> {
-    for above in path.ancestors() {
-        let Ok(found) = std::fs::symlink_metadata(above) else {
-            continue;
-        };
-        // What: `std::fs::metadata(above)` is this entry's target when it is a symbolic link, and the entry itself otherwise.
-        // Why: a folder reached through a link is the folder the mount table names its mount point as, and reading the link as
-        // "not a folder" answered `Gone` about every path under it on no reading at all.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const target = found.isSymbolicLink() ? statSync(above, { throwIfNoEntry: false }) : found;
-        // ```
-        let target = if found.is_symlink() {
-            match std::fs::metadata(above) {
-                Ok(reached) => reached,
-                Err(_) => return None,
-            }
-        } else {
-            found
-        };
-        return if target.is_dir() {
-            Some(above.to_path_buf())
-        } else {
-            None
-        };
     }
     return None;
 }

@@ -16,7 +16,7 @@
 //! ```ts
 //! // old_copies/a_machine_wide_listing_names_the_same_lock_and_changes_nothing.test.ts
 //! const listed = fixture.runGlobal(['list', '--global']);
-//! expect(text(listed.stdout)).toContain('upgrade this machine\'s global lock with `mpm-shadow update -g cargo:monochromatic-git-policy-cli`');
+//! expect(text(listed.stdout)).toContain('`mpm-shadow update -g cargo:monochromatic-git-policy-cli` and `mpm-shadow install -g`');
 //! expect(fs.readFileSync(machineLock, 'utf8')).toBe(lockBefore);
 //! ```
 
@@ -65,13 +65,18 @@ fn a_machine_wide_listing_names_the_same_lock_and_changes_nothing() {
     );
     assert!(
         printed.contains(&format!(
-            "upgrade this machine's global lock with `mpm-shadow update -g {TOOL_ID}` so the newest copy is the managed one"
+            "`mpm-shadow update -g {TOOL_ID}` and `mpm-shadow install -g`, and then `mpm-shadow install` inside a \
+             checkout"
         )),
         "the listing carries the machine's own arm of the sentence: {printed}"
     );
     assert!(
+        printed.contains(&fixture.machine_plan_file().display().to_string()),
+        "and the machine's own plan, the file a person edits: {printed}"
+    );
+    assert!(
         !printed.contains("this tree's lock") && !printed.contains("`mpm update"),
-        "and none of a checkout's spelling: {printed}"
+        "and none of a checkout's update spelling: {printed}"
     );
     assert_eq!(
         fs::read_to_string(&machine_lock).expect("read the machine's lock again"),

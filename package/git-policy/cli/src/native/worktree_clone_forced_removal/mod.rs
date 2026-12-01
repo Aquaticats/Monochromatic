@@ -18,11 +18,17 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  accepted with its V10 answer "Stop that unit" by
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-//!  Nothing in this folder ends a holder except the act's own caller:
+//!  Nothing in this folder ends a holder except the act's own caller and the child it detaches:
 //!  `the_holders_a_force_ends.rs` asks the arm the crate root builds,
 //!  and that arm's `before_the_removal_acts` weighs the holders a fresh scan named
 //!  and ends the ones the table ends by ending their blockers,
 //!  here or in a child of the command's own session.
+//!  The refusals a read can make come first,
+//!  through the same arm's `before_the_clone_leaves_its_slot`:
+//!  a holder a read proves the removal cannot finish with refuses it while the worktree
+//!  still stands mounted at its slot,
+//!  with no plan written and no process ended
+//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`).
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
@@ -34,6 +40,7 @@
 //!  Two forces are the count that reaches the arm,
 //!  one force and none never do.
 //!  What a person's two-force removal reaches is a holder ended through its own pin,
+//!  a child of the command's own session that ends the holders the command may not and makes the rest of the removal,
 //!  or a sentence that names every holder it ended and every one it could not.
 //!  The endings the preflight would make are not built into the order:
 //!  the structural stage and the unmount stage of one holder namespace answer no caller,
@@ -75,11 +82,13 @@
 //!   the tasks the kernel lists in that unit's control group,
 //!   and the refusal a line that names no unit answers.
 //! - `the_never_end_set.rs`:
-//!   the processes a forced removal never ends:
-//!   the command itself,
+//!   the processes a forced removal spares in the set's two halves:
+//!   the half no force count ends,
+//!   which is the command itself,
 //!   the first process,
-//!   the tasks of the requester's own unit,
-//!   and every process above that unit.
+//!   and every process above the requester's own unit,
+//!   and the half the detached child ends,
+//!   which is the tasks of that unit and of a group below it.
 //! - `holder_scan_file.rs`:
 //!   how root's finding reaches the account's wrapper:
 //!   the second root-owned file beside the receipt,
@@ -172,9 +181,11 @@
 //! - `forced_receipt.rs`:
 //!   the receipt the act files for its own answer.
 //! - `the_acts_journal_lines.rs`:
-//!   the handler's journal lines,
+//!   the lines the design gives the handler's journal,
 //!   which the records record makes the record of
-//!   who a forced removal ended.
+//!   who a forced removal ended,
+//!   and which this build puts in the report or the child's lines file
+//!   because its act writes no journal.
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints.
 //! - `the_recorded_set_a_forced_act_may_end.rs`:
@@ -206,13 +217,19 @@
 //!   the live answer to one holder namespace's tasks:
 //!   every thread group of one mount namespace,
 //!   read from the kernel's own tree under the root the caller names.
+//! - `the_tasks_the_act_weighs.rs`:
+//!   every refusal a read of the holders can prove,
+//!   and every task it proves the act may end,
+//!   with no never-end set,
+//!   requester or plan,
+//!   which is what lets the removal ask it before it unmounts anything.
 //! - `the_weighing_the_act_makes.rs`:
-//!   every task of every holder namespace a fresh scan named,
-//!   weighed by what each read showed and which half of the never-end set
-//!   spared it.
+//!   the half that needs the plan:
+//!   which half of the never-end set spares each task,
+//!   and which of them the command may not end in place.
 //! - `the_acts_shapes_and_endings.rs`:
 //!   the signal stage the command's own act ends its weighed holders through,
-//!   with the line a person reads and the journal line for each ending.
+//!   with the line a person reads and the `blocker-ended` line for each ending.
 //! - `the_childs_act.rs`:
 //!   the child that takes the act out of the command's session,
 //!   rereads the plan the order wrote,
@@ -222,6 +239,12 @@
 //! - `the_unit_a_two_force_removal_reads.rs`:
 //!   the unit a two-force removal spares,
 //!   and the refusal a command the service manager started answers when its own line names none.
+//! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
+//!   the refusals the account's own reads make before the removal asks for the unmount:
+//!   the unit guard,
+//!   a scan that could not read every namespace it meant to,
+//!   a holder's record this account may not read,
+//!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:
 //!   the act's own caller:
 //!   the unit read,
@@ -261,7 +284,7 @@ pub mod caller_chain_walk;
 /// and its tasks.
 pub mod the_requesters_unit;
 
-/// The processes a forced removal never ends.
+/// The two halves of the processes a forced removal spares.
 pub mod the_never_end_set;
 
 /// How root's finding reaches the wrapper.
@@ -346,7 +369,8 @@ pub mod the_progress_file_writes;
 /// The receipt the act files for its own answer.
 pub mod forced_receipt;
 
-/// The handler's journal lines.
+/// The lines the design gives the handler's journal,
+/// which this build prints.
 pub mod the_acts_journal_lines;
 
 /// The sentences a forced removal prints.
@@ -363,6 +387,7 @@ pub(crate) mod the_detached_child;
 pub mod the_acts_shapes_and_endings;
 
 /// The weighing of the holders one fresh scan named.
+pub mod the_tasks_the_act_weighs;
 pub mod the_weighing_the_act_makes;
 
 /// The live answer to one holder namespace's tasks.
@@ -374,6 +399,10 @@ pub mod the_childs_act;
 /// The unit a two-force removal spares,
 /// and the refusal a manager's child answers.
 pub mod the_unit_a_two_force_removal_reads;
+
+/// The refusals a two-force removal makes from its own reads
+/// before the clone leaves its slot.
+pub(crate) mod the_refusals_before_the_clone_leaves_its_slot;
 
 /// The act's own caller:
 /// the unit read,
@@ -562,7 +591,8 @@ pub use taskless_namespace_walk::{
     the_ids_this_machines_tasks_hold,
     the_table_of_namespace,
 };
-/// The handler's journal lines.
+/// The lines the design gives the handler's journal,
+/// which this build prints.
 pub use the_acts_journal_lines::{
     ABlockersEnd,
     AClosingLine,
@@ -624,7 +654,7 @@ pub use the_namespace_listing::{
     pages_until_the_end,
     the_mount_namespaces_on_this_machine,
 };
-/// The processes a forced removal never ends.
+/// The two halves of the processes a forced removal spares.
 pub use the_never_end_set::{
     FIRST_PROCESS_NUMBER,
     SparedBy,
@@ -644,6 +674,7 @@ pub use the_progress_file_writes::ProgressWriting;
 /// The sentences a forced removal prints.
 pub use the_refusal_sentences::{
     TheHolder,
+    WhatTheRemovalHasChanged,
     WhyNotStopped,
     a_holder_that_would_not_end,
     a_locked_holder,

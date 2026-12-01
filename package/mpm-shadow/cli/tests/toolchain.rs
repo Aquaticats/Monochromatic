@@ -1166,20 +1166,60 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
     assert!(only.is_dir(), "a dry run removes nothing: {stderr}");
 }
 
-/// A copy a `prune --toolchain` moved aside to delete and a kill left behind is judged by the next run,
-/// and one whose remover cannot be judged is named in one line that says who removes it and what deleting it by hand
-/// costs.
-/// The name below is the shape an earlier release wrote,
-/// which carries no boot and no namespace,
-/// so no run can judge the process that made it.
+/// What:
+/// The identifier of the boot these tests run in,
+/// which is the boot the binary they start reads too.
+/// Why:
+/// A name of this boot is judged by its start time and its process namespace,
+/// so a control that writes one has to carry the boot the run compares against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisBoot(): string { return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); }
+/// ```
+fn this_boot() -> String {
+    let text: String =
+        fs::read_to_string("/proc/sys/kernel/random/boot_id").expect("this boot's identifier");
+    return text.trim().to_string();
+}
+
+/// What:
+/// The inode number of the process namespace these tests run in,
+/// which is the namespace the binary they start is in too.
+/// Why:
+/// A name of another process namespace is one this run may not judge,
+/// and a name of this one is judged,
+/// so a control writing either has to know which it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisNamespace(): bigint {
+///   return BigInt(readlinkSync('/proc/self/ns/pid').replace(/^pid:\[/, '').replace(/\]$/, ''));
+/// }
+/// ```
+fn this_namespace() -> u64 {
+    let target: PathBuf = fs::read_link("/proc/self/ns/pid").expect("this process namespace");
+    let text: String = target.display().to_string();
+    let inside: &str = text
+        .trim_start_matches("pid:[")
+        .trim_end_matches(']');
+    return inside.parse().expect("a namespace inode number");
+}
+
+/// A copy a `prune --toolchain` moved aside to delete whose name carries no boot and no process namespace is named in
+/// one line that says no run removes it,
+/// because no boot can differ from it and no run ever judges the process that wrote it.
+/// The short name is the one `hidden_sibling` writes when the run cannot read its own boot or namespace,
+/// and the purpose `removing` is this release's,
+/// so the run that wrote it is a this-release prune in such a process and not an install of an earlier shape.
 #[test]
-fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() {
+fn the_prune_says_no_run_removes_a_copy_it_moved_aside_whose_name_carries_no_place() {
     let fixture = Fixture::new();
     a_global_lock_naming_nothing(&fixture);
     let tool_directory = global_toolchain_root(&fixture).join("uv");
     fs::create_dir_all(&tool_directory).expect("make the tool directory");
     // What: a copy under the name a prune writes for what it is removing, one file left in it.
-    // Why: that is the state a kill inside a removal leaves once the run that made it can no longer be judged.
+    // Why: that is the state a kill inside a removal leaves once the run that made it cannot be judged.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1197,11 +1237,110 @@ fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() 
     assert!(
         stderr.contains(&format!(
             "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
-             the next `prune --toolchain` in this process namespace, or after a reboot, removes it, \
-             and deleting it by hand loses whatever that name holds",
+             no `prune --toolchain` removes it, not even after a reboot, \
+             because its name carries no boot and no process namespace to judge the run that moved it aside by; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
             taken_aside.display()
         )),
-        "the line says who removes it and what deleting it by hand costs: {stderr}"
+        "the line says no run removes it and what deleting it by hand costs: {stderr}"
+    );
+    assert!(
+        !stderr.contains("a prune after a reboot"),
+        "no run after a reboot judges a name that carries no boot, and the line promises none: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+/// A copy a prune moved aside whose name carries this boot and this process namespace but no start time is named in one
+/// line that says only a run after a reboot removes it,
+/// because a run of this boot reads the zero as a moment nobody reported.
+#[test]
+fn the_prune_says_only_a_run_after_a_reboot_removes_a_copy_whose_name_carries_no_start_time() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: the name a run writes when it could read its boot and its namespace but not its own start time.
+    // Why: a run killed there leaves a copy this boot cannot place, and the zero in the name is the whole reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join(`.0.12.0.removing.42.0.${thisNamespace()}.${thisBoot()}`);
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(format!(
+        ".0.12.0.removing.42.0.{}.{}",
+        this_namespace(),
+        this_boot()
+    ));
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `prune --toolchain` in this boot removes it, \
+             because the name carries no start time to judge the run that moved it aside by, \
+             and a prune after a reboot that can read its own boot and process namespace removes it; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
+            taken_aside.display()
+        )),
+        "the line names the run after a reboot and no run of this boot: {stderr}"
+    );
+    assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
+}
+
+/// A copy a prune moved aside whose name another process namespace wrote is named in one line that says a run in that
+/// namespace removes it and no run in this one judges it,
+/// because a process number means one thing inside the namespace that gave it out.
+#[test]
+fn the_prune_says_a_run_in_that_namespace_removes_a_copy_another_namespace_wrote() {
+    let fixture = Fixture::new();
+    a_global_lock_naming_nothing(&fixture);
+    let tool_directory = global_toolchain_root(&fixture).join("uv");
+    fs::create_dir_all(&tool_directory).expect("make the tool directory");
+    // What: the name of a copy a prune in another process namespace moved aside, one number beside this namespace.
+    // Why: this run holds no process number of that namespace, so it may not judge the run that wrote the name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takenAside = toolDirectory.join(`.0.11.0.removing.42.100.${thisNamespace() + 1n}.${thisBoot()}`);
+    // mkdirSync(join(takenAside, 'bin'), { recursive: true });
+    // writeFileSync(join(takenAside, 'bin', 'uv'), 'part');
+    // ```
+    let taken_aside: PathBuf = tool_directory.join(format!(
+        ".0.11.0.removing.42.100.{}.{}",
+        this_namespace() + 1,
+        this_boot()
+    ));
+    fs::create_dir_all(taken_aside.join("bin")).expect("make the copy that was moved aside");
+    fs::write(taken_aside.join("bin").join("uv"), "part").expect("leave one file of it");
+
+    let output = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!(
+            "mpm-shadow: left {}: the run that moved it aside to remove it cannot be judged, so it is not removed; \
+             no `prune --toolchain` of this process namespace judges it before a reboot, \
+             a prune in the namespace that wrote it removes it once that run has ended \
+             when its reads of that run and of its own boot and process namespace answer, \
+             and a prune after a reboot that can read its own boot and process namespace removes it; \
+             deleting it by hand loses nothing a prune would keep, \
+             because the run that moved it aside chose to delete this copy whatever the known locks say",
+            taken_aside.display()
+        )),
+        "the line names the namespace that removes it and this one that does not: {stderr}"
+    );
+    assert!(
+        !stderr.contains("`prune --toolchain` of this process namespace removes it"),
+        "no run of this namespace judges a name another namespace wrote before a reboot: {stderr}"
     );
     assert!(taken_aside.is_dir(), "a dry run removes nothing: {stderr}");
 }
@@ -1446,6 +1585,331 @@ fn a_global_install_refuses_to_add_a_tool_offline_and_leaves_the_machine_files_a
         lock_before
     );
 }
+
+//region The tool folders no known lock names, said before the prune deletes
+
+/// The words every line about an unnamed tool folder starts with and ends with.
+/// Why:
+/// A control reads the lines this round added out of a standard error stream that carries other notices as well,
+/// and it holds both ends of each line:
+/// the folder in the middle and the flag that answers it at the end.
+const THE_UNNAMED_FOLDER_LINE: &str = "mpm-shadow: no lock this run reads names the tool folder ";
+
+/// What:
+/// The machine-wide lock one case of this region writes:
+/// `uv` at the version installed,
+/// whose folder is named,
+/// and `conda:bubblewrap` at a version that is not installed,
+/// whose folder is named at another version.
+/// Why:
+/// The two are the two states a folder can be in while this run deletes a copy from it,
+/// and the case holds that only one of them earns a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LOCK_OF_THE_REGION = JSON.stringify({ schemaVersion: 1, tools: { uv: {...}, 'conda:bubblewrap': {...} } });
+/// ```
+const THE_LOCK_OF_THE_REGION: &str = r#"{"schemaVersion":1,"tools":{"uv":{"request":"github:astral-sh/uv@0.13.10","version":"0.13.10","route":"archive","bins":["uv"],"env":{},"options":{},"artifacts":{}},"conda:bubblewrap":{"request":"conda:bubblewrap@0.12.0","version":"0.12.0","route":"archive","bins":["bwrap"],"env":{},"options":{},"artifacts":{}}}}"#;
+
+/// What:
+/// The lines of `stderr` this region is about,
+/// in the order they were written.
+/// Why:
+/// The command says other things on standard error in other states,
+/// and a control about these lines must not depend on whether another notice appears beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnnamedFolderLines(stderr: string): string[] { return stderr.split('\n').filter((line) => line.startsWith(THE_UNNAMED_FOLDER_LINE)); }
+/// ```
+fn the_unnamed_folder_lines(stderr: &str) -> Vec<String> {
+    return stderr
+        .lines()
+        .filter(|line| return line.starts_with(THE_UNNAMED_FOLDER_LINE))
+        .map(|line| return line.to_string())
+        .collect();
+}
+
+/// What:
+/// A finished `archive` copy at `version` of the tool whose folder is `name`,
+/// holding `program` and the completion marker an install writes last.
+/// Why:
+/// A copy whose finish shows is the copy the walk judges,
+/// so a folder holding one is a folder this run deletes from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function a_finished_archive_copy(root: string, name: string, version: string, program: string): string
+/// ```
+fn a_finished_archive_copy(
+    root: &Path,
+    name: &str,
+    version: &str,
+    program: &str,
+) -> PathBuf {
+    let directory: PathBuf = root.join(name).join(version);
+    write_program(&directory.join("bin").join(program));
+    fs::write(
+        directory.join(COMPLETE_MARKER),
+        format!("{name} {version} sha256:{}\n", "0".repeat(64)),
+    )
+    .expect("write the copy's completion marker");
+    return directory;
+}
+
+#[test]
+fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
+    let fixture = Fixture::new();
+    let root = global_toolchain_root(&fixture);
+    // What: the machine-wide lock, which is the only lock a `--global` run reads, naming `uv` at the version
+    //  installed and `conda:bubblewrap` at a version that is not installed.
+    // Why: the two folders are named by a lock at the versions they hold or at another one,
+    //  and the four below are named by no lock at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), THE_LOCK_OF_THE_REGION);
+    // ```
+    fs::create_dir_all(global_config(&fixture)).expect("make the machine-wide config folder");
+    fs::write(global_config(&fixture).join(LOCK_FILE_NAME), THE_LOCK_OF_THE_REGION)
+        .expect("write the machine-wide lock");
+    // The copy the lock names, in the folder it names: kept, and no line about the folder.
+    let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
+    // A finished copy of a folder the lock names at another version: this version goes, and the folder earns no line.
+    let older_of_a_named_folder: PathBuf = a_finished_archive_copy(&root, "conda-bubblewrap", "0.11.0", "bwrap");
+    // A Go copy: the executables `go install` wrote and nothing else.
+    let go: PathBuf = root.join("goserve").join("1.0.0");
+    write_program(&go.join("bin").join("goserve"));
+    // A build from a Git source: the program, then a marker that records no digest.
+    let git: PathBuf = root.join("github-example-b-tool").join("0.5.0");
+    write_program(&git.join("bin").join("github-example-b-tool"));
+    fs::write(git.join(COMPLETE_MARKER), "github:example/b-tool 0.5.0\n")
+        .expect("write the Git copy's completion marker");
+    // A `cargo-binstall` copy: the program, and cargo's own record of the crate inside the version's folder.
+    let binstall: PathBuf = root.join("cargo").join("fd-find").join("10.5.0");
+    write_program(&binstall.join("bin").join("fd"));
+    fs::write(
+        binstall.join(".crates.toml"),
+        "\"fd-find 10.5.0 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"fd\"]\n",
+    )
+    .expect("write cargo's record");
+    // An Android copy this run may not judge, beside a finished one in the same folder:
+    // the unfinished one stays and the finished one goes, and the folder is named once.
+    let android_unfinished: PathBuf = root.join("android-sdk").join("23.0");
+    write_program(&android_unfinished.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    let android_finished: PathBuf =
+        a_finished_archive_copy(&root, "android-sdk", "24.0", "android");
+
+    // What: the folders this run has to name, in the order the rule answers with them:
+    //  the crate folders first, then the tool folders, each half in name order.
+    // Why: the crate versions are deleted before the version directories are, so the lines follow the order the work
+    //  happens in, and the order is part of what a person reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named_folders = [join(root, 'cargo', 'fd-find'), join(root, 'android-sdk'), join(root, 'github-example-b-tool'), join(root, 'goserve')];
+    // ```
+    let named_folders: Vec<PathBuf> = vec![
+        root.join("cargo").join("fd-find"),
+        root.join("android-sdk"),
+        root.join("github-example-b-tool"),
+        root.join("goserve"),
+    ];
+    // What: the deletions this run has to make, in the order the command prints them:
+    //  the cargo versions first, then the version directories in name order.
+    // Why: the copies are the ones no known lock names, and the set is the same one the run made before the line
+    //  existed (the fixture of L-7 in the round's report).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deleted = [binstall, android_finished, older_of_a_named_folder, git, go];
+    // ```
+    let deleted: Vec<&PathBuf> = vec![
+        &binstall,
+        &android_finished,
+        &older_of_a_named_folder,
+        &git,
+        &go,
+    ];
+
+    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run", "--lock", lock_of_the_region(&fixture).to_str().expect("utf-8")]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    let stdout = text(&dry_run.stdout);
+    let mut would_delete: Vec<String> = Vec::new();
+    for path in &deleted {
+        would_delete.push(format!("would delete {}", path.display()));
+    }
+    assert_eq!(
+        stdout,
+        format!("{}\n", would_delete.join("\n")),
+        "a dry run deletes the same copies it deleted before the line existed"
+    );
+    let lines = the_unnamed_folder_lines(&text(&dry_run.stderr));
+    assert_eq!(lines.len(), named_folders.len(), "one line per folder: {lines:?}");
+    for (line, folder) in lines.iter().zip(named_folders.iter()) {
+        assert!(
+            line.starts_with(&format!("{THE_UNNAMED_FOLDER_LINE}{},", folder.display())),
+            "the line names the folder: {line}"
+        );
+        assert!(
+            line.ends_with("`--lock <the lock of that repository>` keeps it"),
+            "the line names the flag that keeps a copy: {line}"
+        );
+    }
+    assert!(
+        !text(&dry_run.stderr).contains(&format!("{THE_UNNAMED_FOLDER_LINE}{},", named.display())),
+        "the folder the lock names at the version it holds earns no line"
+    );
+    assert!(
+        !text(&dry_run.stderr)
+            .contains(&format!("{THE_UNNAMED_FOLDER_LINE}{},", older_of_a_named_folder.parent().expect("a folder").display())),
+        "a folder the lock names at another version earns no line, and a copy it does not name still goes"
+    );
+    assert!(named.is_dir(), "a dry run deletes nothing");
+    assert!(android_unfinished.is_dir(), "a dry run deletes nothing");
+
+    let real = fixture.run(&["prune", "--toolchain", "--global", "--lock", lock_of_the_region(&fixture).to_str().expect("utf-8")]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    let real_stdout = text(&real.stdout);
+    let mut deleted_lines: Vec<String> = Vec::new();
+    for path in &deleted {
+        deleted_lines.push(format!("deleted {}", path.display()));
+    }
+    assert_eq!(
+        real_stdout,
+        format!("{}\n", deleted_lines.join("\n")),
+        "the real run deleted the same set of paths, and says so"
+    );
+    for path in &deleted {
+        assert!(!path.exists(), "{} went", path.display());
+    }
+    assert!(named.is_dir(), "the copy the lock names stays");
+    assert!(
+        android_unfinished.is_dir(),
+        "a copy whose finish does not show stays"
+    );
+    assert_eq!(
+        the_unnamed_folder_lines(&text(&real.stderr)).len(),
+        named_folders.len(),
+        "a real run says the same lines, and says them before it deletes"
+    );
+}
+
+#[test]
+fn the_prune_says_nothing_about_tool_folders_when_every_one_is_named() {
+    let fixture = Fixture::new();
+    let root = global_toolchain_root(&fixture);
+    // What: a folder the machine-wide lock names at the only version installed in it.
+    // Why: every folder under this root is named, which is the state no line is owed for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // aFinishedArchiveCopy(root, 'uv', '0.13.10', 'uv');
+    // ```
+    let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
+    a_global_lock_naming_the_uv_copy(&fixture);
+    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    assert!(
+        the_unnamed_folder_lines(&text(&dry_run.stderr)).is_empty(),
+        "no folder is unnamed, so no line: {}",
+        text(&dry_run.stderr)
+    );
+    assert!(
+        text(&dry_run.stdout).starts_with("nothing to delete under "),
+        "{}",
+        text(&dry_run.stdout)
+    );
+    assert!(named.is_dir(), "a dry run deletes nothing");
+}
+
+#[test]
+fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_says_them() {
+    let fixture = Fixture::new();
+    let root = global_toolchain_root(&fixture);
+    // What: one finished copy in a folder no lock names, and the folder made one this account may not write in.
+    // Why: the first deletion is the rename that takes the copy aside, and in a folder without the write bit it fails,
+    //  so this run refuses before it deletes anything; a line said only after the deletions never reaches a reader of
+    //  that run, and the line is the one thing a person needs before deciding to let the copy go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
+    // chmodSync(join(root, 'goserve'), 0o555);
+    // ```
+    let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
+    let folder: PathBuf = root.join("goserve");
+    let writable = fs::metadata(&folder).expect("the folder's metadata").permissions();
+    let mut read_only = writable.clone();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut read_only, 0o555);
+    fs::set_permissions(&folder, read_only).expect("make the folder one this account may not write in");
+    a_global_lock_naming_nothing(&fixture);
+    let output = fixture.run(&["prune", "--toolchain", "--global"]);
+    // What: the mode put back, so the fixture's own removal can clean up after the test.
+    // Why: a folder without the write bit cannot be emptied when the fixture drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(folder, 0o755);
+    // ```
+    fs::set_permissions(&folder, writable).expect("let the fixture clean up");
+
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a removal that cannot be finished refuses the run: {}",
+        text(&output.stderr)
+    );
+    let stderr = text(&output.stderr);
+    let lines = the_unnamed_folder_lines(&stderr);
+    assert_eq!(lines.len(), 1, "the folder is named before the deletion: {stderr}");
+    assert!(
+        lines[0].starts_with(&format!("{THE_UNNAMED_FOLDER_LINE}{},", folder.display())),
+        "the line names the folder it could not empty: {stderr}"
+    );
+    assert!(
+        stderr.contains("nothing was deleted"),
+        "the refusal says the copy is still there: {stderr}"
+    );
+    assert!(go.is_dir(), "the copy a run could not delete is still there");
+}
+
+/// The machine-wide lock of the region's first case,
+/// written where a `--global` run reads it,
+/// and handed back as the file the run names with `--lock` beside its own.
+/// Why:
+/// The scope's own lock has to be there for the verb to run at all,
+/// and naming the same file with `--lock` keeps the case from depending on which of the two reads answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockOfTheRegion(fixture: Fixture): string { const path = join(globalConfig(fixture), LOCK_FILE_NAME); writeFileSync(path, THE_LOCK_OF_THE_REGION); return path; }
+/// ```
+fn lock_of_the_region(fixture: &Fixture) -> PathBuf {
+    let path: PathBuf = global_config(fixture).join(LOCK_FILE_NAME);
+    fs::write(&path, THE_LOCK_OF_THE_REGION).expect("write the machine-wide lock");
+    return path;
+}
+
+/// The machine-wide lock naming the one copy a case installed at `uv` 0.13.10.
+/// Why:
+/// A run whose every folder is named is the state no line is owed for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aGlobalLockNamingTheUvCopy(fixture: Fixture): void { writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: { uv: {...} } })); }
+/// ```
+fn a_global_lock_naming_the_uv_copy(fixture: &Fixture) {
+    let folder: PathBuf = global_config(fixture);
+    fs::create_dir_all(&folder).expect("make the machine-wide config folder");
+    fs::write(
+        folder.join(LOCK_FILE_NAME),
+        r#"{"schemaVersion":1,"tools":{"uv":{"request":"github:astral-sh/uv@0.13.10","version":"0.13.10","route":"archive","bins":["uv"],"env":{},"options":{},"artifacts":{}}}}"#,
+    )
+    .expect("write the machine-wide lock");
+}
+
+//endregion
 
 //region A build from a Git source (issue 6682)
 

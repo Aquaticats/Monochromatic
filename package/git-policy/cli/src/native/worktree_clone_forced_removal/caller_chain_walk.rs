@@ -12,9 +12,10 @@
 //!  and the design's fifth decision,
 //!  "A command that must end its own session or one of its own ancestors",
 //!  `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`).
-//!  It is no longer a half of the processes a removal never ends:
-//!  the sixth decision replaces that set with the tasks of the requester's own unit,
-//!  and that set is `holder_preflight.rs`'s `TheNeverEndSet`.
+//!  It is no longer a half of the never-end set:
+//!  the sixth decision replaces that half with the tasks of the requester's own unit,
+//!  and that set is `the_never_end_set.rs`'s `TheNeverEndSet`,
+//!  which `holder_preflight.rs` reads.
 //!  A number can be reused between two reads,
 //!  so each step re-reads the child's recorded parent after reading the
 //!  parent's own record and compares the parent's start time with the child's,
@@ -104,9 +105,10 @@ pub enum ChainRefusal {
 ///  so the set travels with the request rather than being walked again after the fork
 ///  (`the_recorded_set_a_forced_act_may_end.rs`,
 ///  the design's fifth decision);
-///  it is not the set a removal never ends,
-///  which is the tasks of the requester's own unit
-///  (`holder_preflight.rs`,
+///  it is not the never-end set,
+///  whose own half no count ends and whose other half the detached child ends,
+///  and whose unit is the requester's own
+///  (`the_never_end_set.rs`,
 ///  `TheNeverEndSet`).
 ///
 /// In TS you'd write (pseudocode):

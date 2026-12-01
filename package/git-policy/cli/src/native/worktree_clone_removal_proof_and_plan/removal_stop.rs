@@ -383,6 +383,9 @@ pub enum RemovalStop {
     /// All-namespace holders the fresh scan named stand between the removal and its destroy,
     /// and this removal carried less than two forces.
     HoldersSeeTheClone {
+        /// The slot the removal is removing,
+        /// which the sentence names with the way back.
+        slot: String,
         /// Each namespace and the mounts it holds,
         /// in the scan's own words.
         holders: Vec<String>,
@@ -400,9 +403,16 @@ pub enum RemovalStop {
         said: String,
     },
 
+    /// The fresh scan before a destroy sees the clone held again,
+    /// after the act this removal asked once.
     TheForcedActEndedTheHoldersFirst {
+        /// The slot the removal is removing,
+        /// which the sentence names with the way back.
+        slot: String,
+        /// Each namespace and the mounts it holds,
+        /// in the scan's own words.
         holders: Vec<String>,
-
+        /// How many reads the scan could not complete.
         incomplete: usize,
     },
 

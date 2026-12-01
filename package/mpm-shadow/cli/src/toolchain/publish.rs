@@ -243,6 +243,7 @@ pub fn publish_lock(
     scope: &Scope,
     expected: &Revisions,
     text: &str,
+    command: &str,
 ) -> Result<(), ToolchainError> {
     let guard: Guard = acquire_guard(scope)?;
     let observed: Revisions = read_revisions(scope)?;
@@ -276,7 +277,8 @@ pub fn publish_lock(
     // drop(guard);
     // return trouble;
     // ```
-    let record_trouble: Result<(), ToolchainError> = record_the_machine_wide_lock_a_writing_run_left(scope);
+    let record_trouble: Result<(), ToolchainError> =
+        record_the_machine_wide_lock_a_writing_run_left(scope, command);
     drop(guard);
     return record_trouble;
 }

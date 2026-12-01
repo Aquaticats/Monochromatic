@@ -66,7 +66,13 @@ use super::the_mounts_this_process_sees::{
 };
 /// Imports the scope whose machine-wide lock this is about,
 /// and the environment the record of locks read or written is found through.
-use super::super::scope::Scope;
+use super::super::scope::{
+    PLAN_FILE_NAME,
+    Scope,
+};
+/// Imports the sentence a repair prints after a person has mended the record by hand,
+/// which names the command that records the machine-wide lock once more.
+use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 /// Imports the answer to whether an entry is at a path,
 /// which is what tells "not there" from "there and unusable".
 use std::fs;
@@ -275,6 +281,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
     mounts: &TheMountsThisProcessSees,
     read_locks: &TheLocksThisToolHasRead,
     record_file: Option<&Path>,
+    command: &str,
 ) -> Option<UnreadableLock> {
     // What: the deepest folder above the lock that is there, and what state it is in.
     // Why: every answer below is a statement about that one folder.
@@ -390,19 +397,26 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
         "the folder above this one is a mount point whose file system is not mounted, or it was removed"
     };
     // What: the first clause of the way out of that keep, which depends on the same question.
-    // Why: a file system that is mounted at that folder needs no mounting, so the command that writes the lock there
-    //  again is the way out a person in that state has, and the record's own line is the other.
+    // Why: a file system that is mounted at that folder needs no mounting, so the plan and the command that writes the
+    //  lock there again are the way out a person in that state has, and the record's own line is the other.
+    //  The plan comes first because `mpm-shadow install --global` reads it before it writes anything: a folder whose
+    //  lock is hidden by a mount above it holds no plan either (measured on 2026-12-01 in the empty-folder state,
+    //  where the same command answered exit 2, `the toolchain plan … does not exist`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const theWayOut = mountedAbove
-    //   ? 'run `mpm-shadow install --global` to write the machine-wide lock there again'
+    //   ? `write the machine-wide plan at ${join(folder, PLAN_FILE_NAME)} and run `mpm-shadow install --global` to write the machine-wide lock there again`
     //   : 'mount the file system that holds it and run the command again';
     // ```
-    let the_way_out: &str = if mounted_above_the_locks_own_folder {
-        "run `mpm-shadow install --global` to write the machine-wide lock there again"
+    let the_way_out: String = if mounted_above_the_locks_own_folder {
+        format!(
+            "write the machine-wide plan at {} and run `mpm-shadow install --global` to write the machine-wide lock \
+             there again",
+            folder.join(PLAN_FILE_NAME).display()
+        )
     } else {
-        "mount the file system that holds it and run the command again"
+        String::from("mount the file system that holds it and run the command again")
     };
     // What: whether this tool has recorded a lock behind that folder before, by reading it or by writing it, or the
     //  reason it cannot say.
@@ -419,13 +433,13 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 ),
                 remedy: match record_file {
                     Some(record) => format!(
-                        "make {} readable, or delete it if this account has never read or written a lock, then run \
-                         the command again",
-                        record.display()
+                        "make {} readable, or delete it if this account has never read or written a lock, {}",
+                        record.display(),
+                        the_steps_after_the_record_is_mended(command)
                     ),
-                    None => String::from(
-                        "make the record of the locks this tool has read or written readable, then run the command \
-                         again",
+                    None => format!(
+                        "make the record of the locks this tool has read or written readable, {}",
+                        the_steps_after_the_record_is_mended(command)
                     ),
                 },
             });
@@ -459,7 +473,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                              again",
                             record.display()
                         ),
-                        None => String::from(the_way_out),
+                        None => the_way_out,
                     },
                 });
             }
@@ -487,10 +501,15 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                  system is not mounted leaves and what a folder a person made leaves",
                 folder.display()
             ),
+            // What: what a person does first, then the command that works once they have done it.
+            // Why: an empty folder holds no machine-wide plan either, and `mpm-shadow install --global` refuses a
+            //  folder without one before it writes anything (measured on 2026-12-01: exit 2, `the toolchain plan …
+            //  does not exist`), so the plan comes before the command that needs it.
             remedy: format!(
-                "mount the file system that holds it and run the command again, or run `mpm-shadow install \
-                 --global` to write the machine-wide lock there, or remove that empty folder if nothing will be \
-                 mounted there"
+                "mount the file system that holds it and run the command again, or write the machine-wide plan at {} \
+                 and run `mpm-shadow install --global` to write the machine-wide lock there, or remove that empty \
+                 folder if nothing will be mounted there",
+                folder.join(PLAN_FILE_NAME).display()
             ),
         });
     }
@@ -532,7 +551,10 @@ fn is_inside_the_tools_own_config_area(
 /// ```ts
 /// const theWordForTheScope = (scope: Scope): UnreadableLock | undefined => { const lock = scope.otherScopeLock; if (!lock) return undefined; const record = theFileIn(scope.stateDir); return theWordForAMachineWideLockThatIsNotThere(lock, read(), readApart(record), record); }
 /// ```
-pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(scope: &Scope) -> Option<UnreadableLock> {
+pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(
+    scope: &Scope,
+    command: &str,
+) -> Option<UnreadableLock> {
     let lock: &PathBuf = scope.other_scope_lock.as_ref()?;
     let record: PathBuf = the_file_in(&scope.state_dir);
     return the_word_for_a_machine_wide_lock_that_is_not_there(
@@ -540,6 +562,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_the_scope(scope: &Scope) -> 
         &read(),
         &read_apart(Some(&record)),
         Some(&record),
+        command,
     );
 }
 

@@ -22,6 +22,7 @@ import {
   RENTED_BTRFS_ROOT,
   RENTED_GIT_PREFIX,
   RENTED_MACHINE_ROOT,
+  RENTED_OPENSSH_PREFIX,
 } from './native-rented-machine-prepare.ts';
 
 /**
@@ -209,6 +210,11 @@ export function actionScriptOf({
     `export RUSTUP_HOME=${RENTED_ACCOUNT_HOME}/.rustup`,
     // The Git this machine builds comes first: the crate's fixtures ask for releases Ubuntu's own Git is too old for.
     `export PATH=${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:$PATH`,
+    // The OpenSSH this machine built, which is where the four terminal controls find a throwaway `sshd` that reads the
+    // keyword they write. Without this word they would start the distribution's own, whose `sshd` refuses it, and the
+    // path is named here rather than linked over `/usr/sbin/sshd` because that path is what the machine's own
+    // `ssh.socket` starts for every connection.
+    `export CLI_GIT_OPENSSH_DIRECTORY=${RENTED_OPENSSH_PREFIX}`,
     // The preparation's own btrfs filesystem, which the subvolume controls ask for by this name.
     `export CLI_GIT_TEST_ROOT=${RENTED_BTRFS_ROOT}`,
     // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock
