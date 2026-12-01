@@ -764,9 +764,8 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     // Why: a pass that forgot what it saw could not keep the next state, and one that dropped the line a person wrote would lose
     // the evidence it just acted on.
     let kept: String = std::fs::read_to_string(&record).expect("the record after the pass");
-    // What: the folder is one of the lines the pass left, in the shape a pass writes it: a second, then the folder.
-    // Why: the pass reads the line a person wrote and writes the record again in its own shape, so the assertion is about the
-    // folder the record names and not about the bytes of the line.
+    // What: the folder is one of the lines the pass left, in the shape a pass writes it: the prefix and the folder.
+    // Why: the record keeps the shape 0.1.5-alpha.29 reads, so the assertion is about the folder the record names.
     assert!(
         recorded_mount_points(&world).iter().any(|point| {
             return point == &mount_point.display().to_string();
@@ -807,49 +806,20 @@ fn the_mount_record(world: &World) -> PathBuf {
     return world.state_directory().join("lean-mount-points");
 }
 
-/// The second a fixture writes into a record line,
-/// which is the second a pass of the fixture is at.
-/// Why:
-/// A line a pass writes carries when it last saw a file system mounted there,
-/// and a fixture that wrote a second of its own would state a pass that ran at another time;
-/// this is the clock of the machine the fixture runs on,
-/// which is the second a pass of it reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mountRecordSecond = (): number => Math.floor(Date.now() / 1000);
-/// ```
-fn mount_record_second() -> i64 {
-    return i64::try_from(
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("a clock after the epoch")
-            .as_secs(),
-    )
-    .expect("a second the record can hold");
-}
-
 /// Writes a record naming these mount points,
 /// the way a pass that saw them writes it:
-/// `mount <seconds> <path>`,
-/// with the second a pass saw the file system mounted at.
-/// The second is the pass's own clock,
-/// which the fixture sets,
-/// so these lines are a pass's own and not a file's time.
+/// `mount <path>`,
+/// one to a line under the header the record's writer writes.
 fn record_mount_points(
     world: &World,
     points: &[&Path],
 ) {
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
     let mut text: String = String::from(
-        "# the mount points a pass of cargo-shadow has seen a file system mounted at, and the second it last saw one there, one to a line\n",
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n",
     );
     for point in points {
-        text.push_str(&format!(
-            "mount {} {}\n",
-            mount_record_second(),
-            point.display()
-        ));
+        text.push_str(&format!("mount {}\n", point.display()));
     }
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
@@ -861,17 +831,12 @@ fn recorded_mount_points(world: &World) -> Vec<String> {
     return text
         .lines()
         .filter_map(|line| {
-            // What: a line is `mount <seconds> <path>`, so the folder is what stands after the second and its space.
-            // Why: the pass writes a line's second before the folder, and a reader that took the rest of the line would take the
-            // second for part of the folder.
-            return line
-                .strip_prefix("mount ")
-                .and_then(|rest| {
-                    return rest.split_once(' ')
-                        .map(|(_second, point)| {
-                            return point.to_owned();
-                        });
-                });
+            // What: a line is `mount <path>`, so the folder is the whole of what stands after the prefix.
+            // Why: the record keeps the shape 0.1.5-alpha.29 reads, and a fixture that read a second out of it would
+            // stop holding the writer to that shape.
+            return line.strip_prefix("mount ").map(|point| {
+                return point.to_owned();
+            });
         })
         .collect();
 }
