@@ -405,15 +405,17 @@ exit 0.
 and `cargo fmt --check` by the same task.
 - `monochromatic-lint` on every file this round changed,
 from the worktree's root.
-- The calls after the first two merges of `origin/main`,
-on machines `xf-r3` and `xf-r4`:
+- The calls after `origin/main` was merged in:
 `native:rented:check -- xf-r3`
 (`Finished` in 1m 50s,
 5,803 MiB,
-`merged-check.log`),
+`merged-check.log`);
 then `native:rented:test:binary -- xf-r4 --no-fail-fast <the five and their siblings>`
-(`8 tests run: 8 passed`,
-`merged2-five.log`).
+(`8 tests run: 8 passed, 1446 skipped`,
+`merged2-five.log`);
+and after the last merge the same binary call on `xf-r6`
+(`8 tests run: 8 passed, 1446 skipped`,
+`merged4-five.log`).
 - `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`:
 `branch-scan: nothing of a refusing class` over 674 added lines,
 2 new file names and 41 commit message lines (`scan-branch.log`).
@@ -436,21 +438,24 @@ and why").
 
 ## The machine of this round's prefix
 
-This round used five machines of its prefix,
+This round used six machines of its prefix,
 one after the other and never two at once:
 `xf-r1` for the first build,
 the red run,
 the three fixture-root arms and the first round of tasks;
 `xf-r2` for the check and the clippy of the committed tree;
 `xf-r3` and `xf-r4` for the check and the five controls after the first two merges of `origin/main`;
-and `xf-r5` for the five controls and the library modules after the last one.
+`xf-r5` for the library modules after the last one;
+and `xf-r6` for the five controls on the merged tree,
+whose log is the one this record quotes.
 A provider read answered `500` for stretches of the round,
-so a call that failed at one was typed again,
-on the machine it had already made or on the next one.
-The machine after the last merge (a `xf-r5`) could not be made at all:
-`mvm --backend ovh create` answered `no flavor named "c3-16-flex" is in stock in region DE1` on every attempt
-(`merged3-five.attempt-*.log` and `mvm-create.log`),
-which is the gap "What this round did not verify" names.
+and for about twenty-five minutes `mvm`'s own create refusal was
+`no flavor named "c3-16-flex" is in stock in region DE1`
+(`merged3-five.attempt-*.log`,
+`merged4-five.attempt-1` to `:5`,
+and `mvm-create.log`),
+so a call that failed at a provider read or at a create was typed again until it answered.
+That is why six machines served five rounds of calls.
 Each machine was destroyed by `native:rented:destroy` before the next was made,
 and `mise exec -- mvm --backend ovh list --prefix xf-` answers `no VM begins this round's prefix` (count 0).
 No listing,
@@ -464,33 +469,41 @@ project or key of a machine is in this file or in any commit of this branch.
 - **The wrapper's own `reset --hard` arm of the checkout-workers control.**
   The control states both checkouts that can make a worktree,
   the person's `worktree add` and the wrapper's `reset --hard` after a rung's `--no-checkout` add.
-  All four arms this round ran (the red one and the three fixture roots) reached the person's add,
+  Every run of it this round (the red one,
+  the three fixture roots,
+  and the two runs after the merges) reached the person's add,
   which each run printed,
   and none reached the wrapper's own reset:
   a rung that ends after its `--no-checkout` add is what leaves that shape,
   and no fixture root of these arms made one end there.
   The second arm is stated and unexercised.
-- **A root that can make subvolumes and whose adds therefore run through `prepare_subvolume_destination`.**
-  I read in the source that the empty subvolume a btrfs destination parent receives is the ladder's own preparation
-  and that the person's `worktree add` still runs as Git's checkout,
-  and the three arms' own `CHECKOUT OF THE WORKTREE` lines agree with that reading:
-  on btrfs,
-  ext4 and XFS the checkout was the person's add carrying the option.
-  What I did not do is watch a run where the subvolume is made and the checkout is the wrapper's reset.
-- **The checks after the last merge of `origin/main`,
-which brought the tree to `74171c445422`.**
-  That merge changed 8 files of this crate,
-  all of them documents under `doc/` and one evidence folder,
-  and no file under `src/`
-  (`git diff --name-only 402c10f8d2 74171c445422 -- package/git-policy/cli`).
-  The five and the library modules ran on the tree after the merge before it,
-  and the check ran there too,
-  but no machine of the round's prefix could be made for the last merge:
-  the provider had no `c3-16-flex` in stock in `DE1` for the twenty minutes the round kept asking,
-  measured by `mvm`'s own refusal,
-  which names the flavor and the region.
-  So nothing of that exact tree was compiled or run,
-  and that one is recorded as a gap rather than as a result.
+- **The empty subvolume a btrfs destination parent can receive.**
+  On all three roots,
+  btrfs,
+  ext4 and XFS,
+  the checkout that made the worktree was the person's own `worktree add`,
+  which each run printed,
+  so on the btrfs root the wrapper made no empty subvolume at the destination
+  (`prepare_subvolume_destination` returns nothing unless the destination's parent reads as btrfs and its own
+  `BTRFS_IOC_SUBVOL_CREATE` succeeds).
+  Why it made none there I did not read from the run:
+  the `MONOCHROMATIC_VERBOSE` I set for that arm reached the test process and not the wrapper's children,
+  whose environment a fixture clears (`hermetic` in `binary_support.rs`),
+  so that log holds no debug line.
+  What would have read it is one debug line in that arm's log,
+  and the arm has none.
+- **Which tree each call was made on,
+after the last merge.**
+  The five ran on the tree of this branch's last merge of `origin/main`,
+  `601f750291`,
+  whose log is `merged4-five.log`.
+  The check and the clippy ran on the tree before that merge,
+  `26177dd569`,
+  and the two trees' `src/` is byte-identical
+  (`git diff --name-only 26177dd569 HEAD -- package/git-policy/cli/src` names no file),
+  so the compile those tasks did is the compile of this branch's release code.
+  That rests on the diff and not on a second run,
+  and it is said here rather than called a run.
 - **This workstation.**
 Nothing of this crate was compiled here,
 so the five were not run on this ZFS root,
