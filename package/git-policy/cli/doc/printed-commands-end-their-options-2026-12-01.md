@@ -490,7 +490,11 @@ every one of them `rust/folder-uses-links` in a file this round did not change (
 and `worktree_clone_forced_removal/the_detached_child.rs`),
 and one `rust/avoidable-closure` step that cannot run
 (`cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`).
-No finding stands on a line this round wrote.
+No finding of a rule about code stands on a line this round wrote.
+This record's own Markdown keeps a second class: `markdown/semantic-line-breaks` and
+`markdown/semantic-line-breaks-at-no-boundary` still name eleven breaks in it, whose fix is to join the two lines a
+finding names, and a join that makes a line wider than the crate's own style allows is named again by the same rule:
+the eleven are what two rounds of joining left, and they are recorded here rather than posed as clean.
 Its `--fix` pass rewrote the line breaks of the two new files,
 which is where the 99 changed lines of the guard's own file came from.
 
