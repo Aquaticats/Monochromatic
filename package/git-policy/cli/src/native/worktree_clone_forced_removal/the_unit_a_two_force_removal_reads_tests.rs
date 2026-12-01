@@ -1,7 +1,10 @@
 //! Controls for the unit a two-force removal spares and the guard the record keeps.
 
 use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
-use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::the_units_a_two_force_removal_keeps;
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    the_manager_started_this_command,
+    the_units_a_two_force_removal_keeps,
+};
 
 /// The slot every sentence a control reads spells.
 const SLOT: &str = "fix-flaky-test";
@@ -106,4 +109,87 @@ fn a_line_that_names_a_unit_keeps_the_unit_and_its_tasks() {
     let unit = kept.expect("the unit travels");
     assert_eq!(unit.unit, "run-p1-i2.scope");
     assert_eq!(unit.tasks, vec![7, 8]);
+}
+
+/// A process table a control writes:
+/// the process, its parent and the parent's control-group line.
+fn a_table(
+    name: &str,
+    parents_command: &str,
+    parents_line: &str,
+) -> std::path::PathBuf {
+    let root: std::path::PathBuf = crate::test_support::fixture(name).join("proc");
+    for (pid, parent, started, command) in [(4100, 4101, 90, "git"), (4101, 1, 80, parents_command)]
+    {
+        let entry: std::path::PathBuf = root.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("one process entry");
+        std::fs::write(
+            entry.join("stat"),
+            format!(
+                "{pid} ({command}) S {parent} {pid} {pid} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 {started} 1 2 3 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0\n"
+            ),
+        )
+        .expect("the process's own record");
+    }
+    std::fs::write(root.join("4101").join("cgroup"), parents_line)
+        .expect("the parent's control-group line");
+    return root;
+}
+
+/// What:
+///  A command a unit's own shell started is read as one the manager started.
+/// Why:
+///  The released guard keyed on the parent's command word alone,
+///  so a service's own `ExecStart` shell was not caught;
+///  the parent's control group is what names the unit there.
+#[test]
+fn a_command_a_units_own_shell_started_is_read_as_a_managers() {
+    let root: std::path::PathBuf = a_table(
+        "the-units-own-shell",
+        "sh",
+        "0::/user.slice/user-1000.slice/user@1000.service/a-service.service\n",
+    );
+    assert!(
+        the_manager_started_this_command(root.as_path(), 4100),
+        "a parent that sits directly in a unit's own group is a manager's own task"
+    );
+}
+
+/// What:
+///  A command this machine's own harness started is not read as a manager's.
+/// Why:
+///  The harness's group is `.../app.slice/claude-code-bash`,
+///  which names no unit,
+///  and reading it as one would refuse every forced removal that harness runs.
+#[test]
+fn a_command_a_harness_started_is_not_read_as_a_managers() {
+    let root: std::path::PathBuf = a_table(
+        "the-harness-s-own-group",
+        "claude",
+        "0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash\n",
+    );
+    assert!(
+        !the_manager_started_this_command(root.as_path(), 4100),
+        "a parent in a group that names no unit is no manager's task"
+    );
+}
+
+/// What:
+///  A command whose parent is the manager itself is read as one the manager
+///  started,
+///  whatever its own control-group line says.
+/// Why:
+///  A unit's main process is the manager's child,
+///  and that is the shape the released guard already caught.
+#[test]
+fn a_command_whose_parent_is_the_manager_is_read_as_a_managers() {
+    let root: std::path::PathBuf = a_table(
+        "the-managers-own-child",
+        "systemd",
+        "0::/user.slice/user-1000.slice/user@1000.service/a-service.service\n",
+    );
+    assert!(
+        the_manager_started_this_command(root.as_path(), 4100),
+        "the manager's own child is a manager's task"
+    );
 }
