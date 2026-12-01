@@ -35,11 +35,7 @@ use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
-    AHolderTheActWeighed,
-    end_here,
-};
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::end_here;
 use crate::worktree_clone_forced_removal::the_detached_child::{
     THE_OUTSIDE_DIRECTORY,
     TheHandedRequest,
@@ -51,6 +47,10 @@ use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end:
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
+};
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
+    AHolderTheActWeighed,
+    TheActTheArmMakes,
 };
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
@@ -76,7 +76,7 @@ use std::path::{
 /// ```
 pub(super) fn detach_the_act<'a, Read>(
     request: &TheActTheArmMakes<'_>,
-    weighed: &[AHolderTheActWeighed<'a>],
+    weighed: &[AHolderTheActWeighed],
     read: &Read,
     chain: &CallerChain,
     requester: &CallerIdentity,
@@ -115,18 +115,15 @@ where
         outside: Path::new(THE_OUTSIDE_DIRECTORY),
         claim: &request.claim,
     };
-    // What: the child is beneath none of the holders it was handed, so none of them is protected from it.
-    // Why:  the protected set is the command's, and the child is the process the fifth answer makes the act's caller.
-    let others: Vec<AHolderTheActWeighed<'_>> = weighed
-        .iter()
-        .map(|holder| {
-            return AHolderTheActWeighed {
-                at: holder.at,
-                proved: holder.proved,
-                protected: false,
-            };
-        })
-        .collect();
+    // What: the child is beneath none of the holders it was handed, so none of the command's own set protects them.
+    // Why:  the protected set is the command's, and the child is the process the fifth answer makes the act's caller,
+    //  so the weighing's answer travels to it unchanged and only the read that made it decides.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const others = weighed;
+    // ```
+    let others: &[AHolderTheActWeighed] = weighed;
     let child: TheDetachedChild = detach(
         &handed,
         |place: &TheChildsPlan<'_>| {
@@ -135,7 +132,7 @@ where
                 dataset_guid: place.dataset.value(),
             });
         },
-        |held| return make_the_childs_answer(request, dataset, &others, held),
+        |held| return make_the_childs_answer(request, dataset, others, held),
     )
     .map_err(|refusal| {
         return AHolderItCannotEnd {
@@ -215,7 +212,7 @@ fn the_line_naming_a_child(
 fn make_the_childs_answer(
     request: &TheActTheArmMakes<'_>,
     dataset: DatasetGuid,
-    others: &[AHolderTheActWeighed<'_>],
+    others: &[AHolderTheActWeighed],
     held: &crate::worktree_clone_forced_removal::the_detached_child::TheChildsRequest<'_, ()>,
 ) -> (TheActsAnswer, Vec<String>) {
     let requester: CallerIdentity = held.requester.clone();

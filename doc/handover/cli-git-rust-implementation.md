@@ -7580,37 +7580,87 @@ and a copy that ended always leaves its record.
   the owner's later answer takes the first rehearsal out of the switch.
   The corrected page gets a gate read,
   and the switch itself is a boot the owner chooses.
+- **The polkit rule.**
+  The owner answered the page's four questions in its fourth reader's corrected words:
+  a polkit rule and no second account;
+  the 118 action ids;
+  no for the twelve power ids when the helper cannot run;
+  and the Claude Code shared command group matched too.
+  Rule `RXS` of `AGENTS.md` now names `--slice=agent-work.slice`.
+  A round started at 18:18:00 writes the rule,
+  its helper,
+  the two profile lines and the install's commands to those answers and shows them on a rented machine.
+  Nothing is installed on the workstation.
+  After its merge:
+  a Sonnet read of the rule and the install commands,
+  then the session places the three root-owned files with `sudo --non-interactive`,
+  reloads the profile,
+  runs the page's check that can raise no dialog,
+  and logs the widening in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 - **Gate reads before questions.**
-  The polkit page's third revision is with a Sonnet reader,
-  four questions waiting on it
-  (`~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/`).
-  The design page on ending what stops the unmount gets one when it merges.
+  The design page on ending what stops the unmount gets a Sonnet gate read when it merges,
+  and so does the corrected page on the move to iwd alone.
 - **The worktree-place policy** is decided and not built:
   nothing is built until the owner says the ZFS clone route has landed.
 - **Releases.**
-  `mpm-shadow` `0.2.7-alpha.30` is published
-  (version commit `44357ebd70`),
-  and its Sonnet second pass is being read into
-  `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.30-2026-11-30/keep/review.md`.
-  The user unit `release-search-shadow-then-pnpm-shadow-alphas-2026-11-30`,
-  started at 18:07:53,
-  releases `search-shadow` `0.2.3-alpha.3` and then `pnpm-shadow` `0.1.3-alpha.3`,
-  each only after a green dry run,
-  and writes each step to `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`;
-  each then gets a second pass.
-  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
-  its alpha follows that round.
+  Published on the evening of 2026-11-30,
+  each after a green dry run:
+  `mpm-shadow` `0.2.7-alpha.30`,
+  `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
 - **The wrapper's `0.6.1-alpha.59`.**
-  A whole gate runs on `main` at `16d3943026` since 18:07:39
-  (unit `gpc-gate-wrapper-next-alpha-on-16d3943026-20261130T180739-0500`,
-  its log under `~/temp/agent/gate/`,
-  the verdict in `~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`).
-  It was started to be read for failures beyond the six stale library tests,
-  which it is expected to show.
-  The release waits for three rounds
-  (the two resumed ones and the one on those six tests)
-  and then one more whole gate;
-  the daily update is at about 01:50 on 2026-12-01.
+  The gate on `main` at `16d3943026` ended red at 18:30:05:
+  13,264 tests,
+  eight failed
+  (`~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`,
+  and the log under `~/temp/agent/gate/`).
+  Six are the stale expectations a round already mends.
+  Two are new and are a regression of the code:
+  both tests of `native_binary` `worktree_removal_around_a_volume` about a mount point,
+  where the removal now exits 2 and prints a second sentence that contradicts its report
+  (from `2105956edc`).
+  Beside the gate,
+  the package's unit tests failed on the planted-controls harness digest,
+  oxlint ended with fourteen errors,
+  and the type check passed.
+  Rounds started at 18:34:14 on each:
+  the removal that leaves a mount point;
+  the package's TypeScript unit tests and oxlint;
+  and one more,
+  not a gate step,
+  that gives the rented machine an action for the binary target,
+  which the rented actions do not run.
+  The release waits for five rounds
+  (the two alpha.58 rounds resumed at 18:01:19,
+  the six-test round,
+  the mount-point round and the TypeScript round)
+  and then one whole gate on `main`,
+  green.
+- **The shadow tools' next alphas.**
+  The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
+  copied into the package's `doc` folder as `second-pass-read-of-<version>-of-2026-11-30.md`:
+  `mpm-shadow` `0.2.7-alpha.30` (no high,
+  four medium,
+  nine low),
+  `pnpm-shadow` `0.1.3-alpha.3` (four low),
+  and `search-shadow` `0.2.3-alpha.3` (one medium,
+  seven low).
+  Every finding was judged worth a mend,
+  and ten rounds started between 18:34 and 18:44 take them,
+  grouped by code area,
+  each writing under its own findings' headings in the read's file.
+  Three of them change the folder of source all four shadows copy
+  (the bound on arrival hops,
+  the marker's reader,
+  and the start that shows a digit as a started program's process name),
+  so they merge one at a time with the copies check between.
+  One round closes,
+  by its commits,
+  the `search-shadow` issues whose own reproduction it ran and saw mended.
+  When a tool's rounds have merged,
+  its next alpha goes out and gets its own second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round,
+  and brings its copy of the shared folder level with the other three.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
   or no start rebuilds a plugin.

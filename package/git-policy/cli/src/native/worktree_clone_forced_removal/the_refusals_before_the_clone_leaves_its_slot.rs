@@ -35,12 +35,20 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_holders_a_read_can_end;
-use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
+use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
+};
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
+    AnEmptyNamespace,
+    TheHoldersAReadWeighs,
+    the_tasks_the_act_weighs,
 };
 use std::path::Path;
 
@@ -57,7 +65,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheReadBeforeTheUnmount = { slot; holders; recordsRoot };
+/// type TheReadBeforeTheUnmount = { slot; holders; blind; recordsRoot };
 /// ```
 pub(crate) struct TheReadBeforeTheUnmount<'a> {
     /// The slot the removal is about,
@@ -65,6 +73,10 @@ pub(crate) struct TheReadBeforeTheUnmount<'a> {
     pub(crate) slot: &'a str,
     /// One entry per holder namespace the scan found.
     pub(crate) holders: &'a [AHolderTheScanNamed],
+    /// The reads a scan could not make that say it did not read every namespace
+    /// it meant to,
+    /// one sentence each.
+    pub(crate) blind: &'a [String],
     /// The tree the kernel's process records are read under.
     pub(crate) records_root: &'a Path,
 }
@@ -122,6 +134,26 @@ fn the_refusals_of_one_read<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
+    // What: one namespace the scan meant to read and could not, in the scan's own words.
+    // Why:  the removal does not know what stands there, so it ends nothing and refuses before the clone moves:
+    //  the act refuses the same read after the plan, and this is the state where nothing has changed yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (blind.length > 0) throw aHolderItCannotEnd(`two forces were given, and ... (${blind[0]}), ...\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`);
+    // ```
+    if let Some(blind) = request.blind.first() {
+        return Err(AHolderItCannotEnd {
+            said: format!(
+                "two forces were given, and the scan that names the holders of {slot} could not read every namespace it meant to ({blind}), so the removal does not know what stands: nothing was ended.\n{changed}",
+                slot = request.slot,
+                changed = what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::NothingYet
+                )
+            ),
+        });
+    }
     // SAFETY: `getpid` takes no argument and reads one number.
     let mine: i32 = unsafe { libc::getpid() };
     // What: the unit this command spares, and the sentence that stops a manager's child whose own line names none.
@@ -137,19 +169,26 @@ where
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::NothingYet,
     )?;
-    // What: every holder the scan named, weighed by its own record and its kind, with nothing ended.
-    // Why:  a record the kernel refuses and a kind the table does not end are refusals a removal can make before it changes anything.
+    // What: every task of every holder namespace the scan named, read whole, with nothing ended.
+    // Why:  a record this account may not read, a locked holder that is its own manager's unit, and a kind the table
+    //  does not end are refusals a removal can make before it changes anything, and the act makes the same read again
+    //  because a holder can appear in between.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // theHoldersAReadCanEnd(slot, holders, recordsRoot, read, 'nothing-yet');
+    // theTasksTheActWeighs({ slot, recordsRoot, holders }, read, namespaces, 'is-no-refusal-yet');
     // ```
-    let _endable = the_holders_a_read_can_end(
-        request.slot,
-        request.holders,
-        request.records_root,
+    let _proved = the_tasks_the_act_weighs(
+        &TheHoldersAReadWeighs {
+            slot: request.slot,
+            records_root: request.records_root,
+            holders: request.holders,
+        },
         read,
-        WhatTheRemovalHasChanged::NothingYet,
+        &TheLiveProcessTable {
+            records_root: request.records_root,
+        },
+        AnEmptyNamespace::IsNoRefusalYet,
     )?;
     // What: no refusal was found, so the removal may ask for the unmount.
     // Why:  the endings are the act's and come after the plan, and this read decides only whether the removal can finish at all.

@@ -35,7 +35,10 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
     NoUnitNamesThisCommand,
+    THE_LINE_LIMIT,
+    THE_UNIT_ENDINGS,
     TheRequestersUnit,
+    the_path_the_line_prints,
 };
 use std::path::Path;
 
@@ -73,7 +76,57 @@ pub(crate) fn the_manager_started_this_command(
     let ReadOutcome::Found(parent) = read_process_record(proc_root, own.parent) else {
         return false;
     };
-    return parent.command.text() == THE_SERVICE_MANAGERS_COMMAND;
+    // What: the manager's own command word, which is the shape a unit's own task has.
+    // Why:  a unit's main process is the manager's child, and the kernel prints the manager's own name for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parent.commandWord === 'systemd') return true;
+    // ```
+    if parent.command.text() == THE_SERVICE_MANAGERS_COMMAND {
+        return true;
+    }
+    return the_parent_sits_in_a_unit_s_own_group(proc_root, own.parent);
+}
+
+/// What:
+///  Whether one process sits directly in a control group a unit's own line names.
+/// Why:
+///  A command a unit's own shell started has that shell as its parent and no manager above it,
+///  and the shell sits in the unit's own control group,
+///  so the parent's line is the one fact that tells that shape from a harness's:
+///  this machine's own Bash tool's group is `.../app.slice/claude-code-bash`,
+///  which names no unit and must not be read as one.
+///  A read that fails answers false, which leaves the guard where it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const last = thePathTheLinePrints(readText(`${procRoot}/${parent}/cgroup`)).split('/').filter(Boolean).at(-1);
+/// return THE_UNIT_ENDINGS.some((ending) => last.endsWith(ending));
+/// ```
+fn the_parent_sits_in_a_unit_s_own_group(
+    proc_root: &Path,
+    parent: i32,
+) -> bool {
+    let file: std::path::PathBuf = proc_root.join(parent.to_string()).join("cgroup");
+    let Ok(text) =
+        crate::foundation::plain_file::read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
+    else {
+        return false;
+    };
+    let Some(path) = the_path_the_line_prints(text.as_str()) else {
+        return false;
+    };
+    let Some(component) = path
+        .split('/')
+        .filter(|part| return !part.is_empty())
+        .next_back()
+    else {
+        return false;
+    };
+    return THE_UNIT_ENDINGS
+        .iter()
+        .any(|ending| return component.ends_with(ending));
 }
 
 /// What:

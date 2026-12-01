@@ -810,6 +810,10 @@ pub struct TheHoldersAskedBeforeTheUnmount {
     pub dataset: String,
     /// The holders the scan named.
     pub holders: Vec<AHoldersAnswer>,
+    /// How many reads the scan could not make that left a namespace's mounts
+    /// unknown,
+    /// which the read before the unmount refuses on.
+    pub blind: usize,
 }
 
 /// What:
@@ -954,6 +958,7 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
                 slot: String::from(over.slot),
                 dataset: String::from(over.dataset),
                 holders: kept,
+                blind: over.blind.len(),
             });
         return match &self.refuses_before_the_unmount {
             Some(said) => Err(AHolderItCannotEnd {

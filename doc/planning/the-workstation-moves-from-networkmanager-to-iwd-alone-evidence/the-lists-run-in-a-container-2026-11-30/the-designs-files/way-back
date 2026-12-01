@@ -71,20 +71,25 @@ install_the_copies() {
 		return 3
 	fi
 	# The stand-in the second moment installs provides the names `libnm` and `lib32-libnm` and holds no file,
-	# which is what keeps an update from fetching the two libraries back.  NetworkManager's daemon needs the
-	# library itself rather than a name, so the stand-in goes before the copies come in, and the copies hold
-	# both real libraries.
-	if pacman --query libnm-stand-in >/dev/null 2>&1; then
-		echo "way-back: removing the stand-in, so the two real libraries can be installed from the copies"
-		if ! pacman --remove --noconfirm libnm-stand-in; then
-			echo "way-back: the stand-in did not go; nothing else was touched and iwd keeps running" >&2
-			return 3
-		fi
-	fi
+	# which is what keeps an update from fetching the two libraries back.  It goes AFTER the copies and never
+	# before them: while it is the only provider of `lib32-libnm`, a removal with the dependency check on is
+	# refused for every package that needs that name (measured in a container: `error: failed to prepare
+	# transaction (could not satisfy dependencies) :: removing libnm-stand-in breaks dependency 'lib32-libnm'
+	# required by ...`), and a way back that removed it first could neither go on nor put it back.  Installing
+	# the copies first is accepted with the stand-in still installed, and once the two real libraries are in,
+	# the removal answers the same with the check on, because the names are then satisfied by the libraries.
 	echo "way-back: NetworkManager is not installed; installing it and the libraries it needs"
 	if ! pacman --upgrade --noconfirm "$copies"/*.pkg.tar.zst; then
 		echo "way-back: the copies did not install; nothing else was touched and iwd keeps running" >&2
 		return 3
+	fi
+	if pacman --query libnm-stand-in >/dev/null 2>&1; then
+		echo "way-back: removing the stand-in, whose two names the real libraries now satisfy"
+		if ! pacman --remove --noconfirm libnm-stand-in; then
+			# NetworkManager is installed, which is what this step is for.  A stand-in that stays provides two
+			# names nothing needs any more, so it is a leftover to remove by hand and not a reason to stop.
+			echo "way-back: the stand-in did not go; NetworkManager is installed and this run goes on" >&2
+		fi
 	fi
 	echo "way-back: installed $(pacman --query networkmanager wpa_supplicant 2>/dev/null | tr '\n' ' ')"
 	return 0
@@ -203,7 +208,11 @@ if [ "$act" = false ] && [ "$force" = false ]; then
 	# 2026-11-29 comes before the switch.  The first boot this guard judges is therefore the first boot of
 	# the whole move, and it records in one file what that baseline's journal would have been read for:
 	# when the IPv4 route appeared, whether IPv6 appeared at all, and which daemon was in charge.
-	if [ "$judged" -eq 1 ]; then
+	#
+	# The test is the count read above and not the count the file holds now: that one was already incremented,
+	# so `[ "$judged" -eq 1 ]` is true on the second boot this guard judges and never on the first, and a first
+	# boot that fails is never judged again, because the way back masks iwd and no later boot is judged.
+	if [ "$judged" -eq 0 ]; then
 		{
 			printf 'recorded %s\n' "$(date --iso-8601=seconds)"
 			printf 'device %s\n' "${device:-none}"

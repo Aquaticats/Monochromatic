@@ -58,7 +58,8 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     the_release_wait,
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
+use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use crate::worktree_clone_forced_removal::the_detached_child::THE_RECORDS_ROOT;
 use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::{
     TheReadBeforeTheUnmount,
@@ -99,7 +100,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// theRefusalsBeforeTheCloneLeavesItsSlot({ slot: over.slot, holders: over.holders, recordsRoot: '/proc' });
+    /// theRefusalsBeforeTheCloneLeavesItsSlot({ slot: over.slot, holders: over.holders, blind: over.blind, recordsRoot: '/proc' });
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
@@ -108,6 +109,7 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
         return the_refusals_before_the_clone_leaves_its_slot(&TheReadBeforeTheUnmount {
             slot: over.slot,
             holders: over.holders,
+            blind: over.blind,
             records_root: Path::new(THE_RECORDS_ROOT),
         });
     }
@@ -116,6 +118,17 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
         &self,
         over: &TheActToMake<'_>,
     ) -> WhereTheActWasMade {
+        // What: the reads of a holder namespace's tasks, which a release answers from the process table the removal
+        //       handed it.
+        // Why:  a control states them instead, so no control mounts anything or reads another account's processes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namespaces = new TheLiveProcessTable(over.recordsRoot);
+        // ```
+        let namespaces = TheLiveProcessTable {
+            records_root: over.records_root,
+        };
         let made: Result<WhereTheActWasMade, AHolderItCannotEnd> =
             make_the_act(&TheActTheArmMakes {
                 slot: over.slot,
@@ -123,9 +136,11 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
                 common_dir: over.common_dir,
                 dataset_guid: over.dataset_guid,
                 holders: over.holders,
+                blind: over.blind,
                 reread: over.reread,
                 rest: over.rest,
                 records_root: over.records_root,
+                namespaces: &namespaces,
                 detached: false,
                 claim: over.claim.clone(),
                 trace: over.trace,
