@@ -45,10 +45,10 @@ use super::{
 /// This is M-2's state:
 /// `SIGKILL` to a program in an uninterruptible wait is pending until the call returns,
 /// so the old `wait()` waited for as long as the kernel took and printed nothing.
-/// The state is stated by the clock, not by the program:
+/// The state is stated by the clock,
+/// not by the program:
 /// the wait reads the bound before it asks the system about the program,
-/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop`
-/// whatever the kernel has done with the program meanwhile.
+/// so a clock that has already spent the bound makes the answer `StillRunningAfterTheStop` whatever the kernel has done with the program meanwhile.
 /// That is what the earlier control lacked (L-11 of the second pass of `0.2.7-alpha.31`):
 /// it relied on the first ask still answering "not yet",
 /// which a descheduled test thread,
