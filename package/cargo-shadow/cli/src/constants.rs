@@ -91,7 +91,7 @@ pub const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
 /// Why:
 /// Every place in this crate that prints a warning writes this constant in front of its own sentence,
 /// so the words a person reads and the words a control looks for are one text that cannot drift apart.
-/// `tests/one_warning_lead.rs` reads this definition and fails when any other line of the crate types the words again.
+/// `src/one_warning_lead_tests.rs` reads this definition and fails when any other line of the crate spells the words again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
