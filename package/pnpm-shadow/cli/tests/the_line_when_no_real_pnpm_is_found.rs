@@ -31,6 +31,7 @@ use crate::world::{
     a_dangling_link,
     a_folder_holding,
     a_folder_named_the_tool,
+    a_launcher_that_leads_to_a_shadow,
     a_link_that_leads_to_itself,
     a_pipe,
     a_plain_file,
@@ -260,12 +261,50 @@ fn a_copy_of_a_shadow_is_named_as_a_shadow_of_pnpm() {
         "the copy of the shadow is not named: {stderr}"
     );
     assert!(
-        stderr.contains("is a shadow of pnpm"),
+        stderr.contains("is or leads to a shadow of pnpm"),
         "the line does not say it is a shadow: {stderr}"
     );
     assert!(
         stderr.contains(env!("CARGO_PKG_VERSION")),
         "the line does not say which shadow stands there: {stderr}"
+    );
+}
+
+#[test]
+fn a_launcher_that_leads_to_a_shadow_is_named_as_leading_to_one() {
+    let world = make_world();
+    let shadow_folder: PathBuf = a_folder_holding("the-shadow-itself", &world.root);
+    let shadow: PathBuf = a_copy_of_the_shadow(&shadow_folder);
+    // What:     `std::fs::canonicalize(&shadow)` resolves the link the copy is reachable through, so the record names
+    // the file rather than the link.
+    // Why:      The check follows the record to a file and reads that file's identity, which a link's own bytes would
+    // not carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolvedShadow: string = realpathSync(shadow);
+    // ```
+    let resolved_shadow: PathBuf = std::fs::canonicalize(&shadow).expect("resolve the copy of the shadow");
+    let entry: PathBuf = a_folder_holding("entry-launcher", &world.root);
+    let launcher: PathBuf = a_launcher_that_leads_to_a_shadow(&entry, &resolved_shadow);
+    let mut path: Vec<PathBuf> = the_path_of(&world);
+    path.push(entry);
+
+    let output = run(&world, &path);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(output.status.code(), Some(NOT_FOUND_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains(&format!("{launcher:?}")),
+        "the launcher is not named: {stderr}"
+    );
+    assert!(
+        stderr.contains("is or leads to a shadow of pnpm"),
+        "the line does not say the launcher leads to a shadow: {stderr}"
+    );
+    assert!(
+        stderr.contains("monochromatic-pnpm-shadow"),
+        "the line does not say which shadow it leads to: {stderr}"
     );
 }
 

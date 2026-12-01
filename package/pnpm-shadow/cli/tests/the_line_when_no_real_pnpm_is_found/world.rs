@@ -318,6 +318,53 @@ pub(crate) fn a_copy_of_the_shadow(folder: &Path) -> PathBuf {
 }
 
 /// What:
+/// `fn a_launcher_that_leads_to_a_shadow(folder: &Path, shadow: &Path) -> PathBuf` puts a program named `pnpm` in
+/// `folder` with a record beside it that names `shadow`,
+/// which is what the toolchain writes beside a launcher.
+/// Why:
+/// The check follows that record,
+/// so this candidate is passed over for a shadow that is not its own bytes,
+/// and the line has to say that it leads to one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLauncherThatLeadsToAShadow = (folder: string, shadow: string): string => { copyFile('/usr/bin/true', join(folder, TOOL)); writeFile(join(folder, `${TOOL}.launch`), JSON.stringify({ real: shadow })); return join(folder, TOOL); };
+/// ```
+pub(crate) fn a_launcher_that_leads_to_a_shadow(
+    folder: &Path,
+    shadow: &Path,
+) -> PathBuf {
+    fs::create_dir_all(folder).expect("make a folder");
+    let launcher: PathBuf = folder.join(TOOL);
+    // What:     `fs::copy(source, target)` copies a program's bytes and keeps the target's own mode, and
+    // `.expect(...)` fails the test when the copy cannot be made.
+    // Why:      A launcher is an executable of its own; `/usr/bin/true` stands in for it because the check never runs
+    // the program, it reads the record beside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync('/usr/bin/true', launcher);
+    // ```
+    fs::copy("/usr/bin/true", &launcher).expect("copy a program to stand in for the launcher");
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    // What:     `format!(r#"{{"toolId":"t","lockFile":"/dev/null","real":"{}","scope":"repo"}}"#, shadow.display())`
+    // is the record the toolchain writes beside a launcher, with `real` naming the program it starts.
+    // Why:      The record is the only thing that makes the launcher lead anywhere, so the fixture needs its shape.
+    // Gotcha:   `display()` is lossy for a path whose bytes are not text, which no folder of this test is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(`${launcher}.launch`, JSON.stringify({ toolId: 't', lockFile: '/dev/null', real: shadow, scope: 'repo' }));
+    // ```
+    let record: String = format!(
+        r#"{{"toolId":"t","lockFile":"/dev/null","real":"{}","scope":"repo"}}"#,
+        shadow.display()
+    );
+    fs::write(format!("{}.launch", launcher.display()), record).expect("write the launcher record");
+    return launcher;
+}
+
+/// What:
 /// `fn a_stand_in_for_the_real_tool(folder: &Path) -> PathBuf` writes a shell script named `pnpm` in `folder`
 /// that prints [`STAND_IN_MARKER`] with the arguments it was given and exits with [`STAND_IN_EXIT_CODE`],
 /// and answers its path.

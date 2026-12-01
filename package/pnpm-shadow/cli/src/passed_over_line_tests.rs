@@ -177,7 +177,7 @@ fn a_shadow_on_path_is_named_with_the_identity_it_carries() {
         NAME,
     );
 
-    assert!(block.contains("is a shadow of pnpm"), "{block}");
+    assert!(block.contains("is or leads to a shadow of pnpm"), "{block}");
     assert!(
         block.contains("monochromatic-pnpm-shadow 0.0.0"),
         "the line does not say which shadow stands there: {block}"

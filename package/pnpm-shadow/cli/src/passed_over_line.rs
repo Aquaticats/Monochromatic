@@ -179,19 +179,22 @@ fn reason_words(
         SkipReason::PassedOverByAnEarlierStart => format!(
             "was already tried by an earlier start of this shadow, which came back to this one: remove it, or put the real {name} before it on PATH"
         ),
-        // What:     `SkipReason::Shadow { identity }` is the case of a file that carries a shadow's identity text, and
-        // `identity` is that text with the shadow's name and version.
-        // Why:      A shadow is never started as the real tool, so the entry has to go or the real `pnpm` has to come
-        // first, and the version tells the person which shadow of the family stands there.
+        // What:     `SkipReason::Shadow { identity }` is the case of a program that is a shadow or leads to one, and
+        // `identity` is what the check found: the identity text a shadow carries, or the sentence about a chain of
+        // launcher records that never reaches a program.
+        // Why:      The check reads a candidate's own bytes and follows the record beside a launcher, so the file the
+        // line names is not always the shadow itself; saying both reads true for both.
+        // The entry has to go or the real `pnpm` has to come first, and the identity tells the person which shadow of
+        // the family is behind it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'shadow': return `is a shadow of ${name} (${escapeForTheLine(reason.identity)}), which this shadow never starts: remove it, or put the real ${name} before it on PATH`;
+        // case 'shadow': return `is or leads to a shadow of ${name} (${escapeForTheLine(reason.identity)}), which this shadow never starts: remove it, or put the real ${name} before it on PATH`;
         // ```
         SkipReason::Shadow {
             identity,
         } => format!(
-            "is a shadow of {name} ({}), which this shadow never starts: remove it, or put the real {name} before it on PATH",
+            "is or leads to a shadow of {name} ({}), which this shadow never starts: remove it, or put the real {name} before it on PATH",
             without_its_quotes(identity)
         ),
     };
