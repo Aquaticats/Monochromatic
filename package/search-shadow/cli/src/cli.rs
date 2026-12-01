@@ -38,7 +38,8 @@ use std::env;
 /// the one that can hold a directory name whose bytes are not valid UTF-8
 /// (its sibling `String` can only hold valid UTF-8).
 /// Why:
-/// The command line arrives as those, and `link` must act on the bytes it was given.
+/// The command line arrives as those,
+/// and `link` must act on the bytes it was given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,7 +133,8 @@ pub fn build_command() -> Command {
 /// What:
 /// `pub fn run_cli(arguments: Vec<OsString>) -> i32` declares a public function that takes the owned list of
 /// command-line arguments as operating-system text and returns the exit code.
-/// `Vec<OsString>` is an owned growable list of that type; its sibling `Vec<String>` can only hold valid UTF-8.
+/// `Vec<OsString>` is an owned growable list of that type;
+/// its sibling `Vec<String>` can only hold valid UTF-8.
 /// Why:
 /// `main.rs` calls it for every invocation that is not under a shadowed name,
 /// and a directory argument's bytes must reach the file system unchanged.

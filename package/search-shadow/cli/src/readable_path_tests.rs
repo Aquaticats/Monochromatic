@@ -19,7 +19,8 @@ use std::ffi::OsStr;
 /// What:
 /// `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `from_bytes` to `OsStr`.
 /// Why:
-/// The test builds a path from a list of bytes that is not valid UTF-8, which no string literal can hold.
+/// The test builds a path from a list of bytes that is not valid UTF-8,
+/// which no string literal can hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,7 +31,8 @@ use std::os::unix::ffi::OsStrExt;
 /// Imports the borrowed path type.
 use std::path::Path;
 
-/// An ordinary directory path is written as it is, with no quotes and no escapes,
+/// An ordinary directory path is written as it is,
+/// with no quotes and no escapes,
 /// because that is the text every other message of the crate already uses for it.
 #[test]
 fn writes_a_path_of_valid_text_as_it_is() {

@@ -27,7 +27,8 @@ use std::fs;
 /// which names a directory whose bytes need not be valid UTF-8
 /// (its sibling `&str` can only hold valid UTF-8).
 /// Why:
-/// One test hands the link function a directory name the file system may refuse, byte by byte.
+/// One test hands the link function a directory name the file system may refuse,
+/// byte by byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +39,8 @@ use std::ffi::OsStr;
 /// What:
 /// `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `from_bytes` to `OsStr`.
 /// Why:
-/// The test builds a directory name from a list of bytes, and no string literal can hold the byte `0xFF`.
+/// The test builds a directory name from a list of bytes,
+/// and no string literal can hold the byte `0xFF`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,11 +279,13 @@ fn takes_over_a_dangling_link_that_points_at_a_search_shadow_program() {
     assert!(report.left_alone.is_empty());
 }
 
-/// A directory argument whose last byte is `0xFF` is acted on as those bytes, or not acted on at all:
+/// A directory argument whose last byte is `0xFF` is acted on as those bytes,
+/// or not acted on at all:
 /// the function never builds a name from a text form that replaced the byte,
 /// so no directory of a name the person did not write can appear.
 /// On a file system that refuses such a name (this development machine's stores the home folder on ZFS,
-/// which answers `EILSEQ`), the function reports the file system's own refusal of those exact bytes.
+/// which answers `EILSEQ`),
+/// the function reports the file system's own refusal of those exact bytes.
 #[test]
 fn a_directory_name_the_file_system_may_refuse_is_never_replaced_by_a_different_name() {
     let world = crate::test_scratch::scratch();

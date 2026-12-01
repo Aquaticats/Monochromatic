@@ -58,11 +58,13 @@ use std::os::unix::ffi::OsStringExt;
 use std::path::Path;
 
 /// What:
-/// `use std::ffi::OsStr;` imports the borrowed operating-system text, which names a directory whose bytes need not be
-/// valid UTF-8, and `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `OsStr::from_bytes`,
+/// `use std::ffi::OsStr;` imports the borrowed operating-system text,
+/// which names a directory whose bytes need not be valid UTF-8,
+/// and `use std::os::unix::ffi::OsStrExt;` imports the trait that adds `OsStr::from_bytes`,
 /// which builds one from a list of raw bytes.
 /// Why:
-/// One test passes a directory name whose last byte is `0xFF`, which no string literal can hold.
+/// One test passes a directory name whose last byte is `0xFF`,
+/// which no string literal can hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -517,7 +519,8 @@ fn the_link_subcommand_links_only_present_tools_and_help_mentions_it() {
 /// What:
 /// `fn link_world() -> (tempfile::TempDir, String)` makes a world for the `link` command's tests:
 /// `home` and `run` (the directory that `XDG_RUNTIME_DIR` names) for the child process's own environment,
-/// and `tools`, which holds one stand-in `rg` script.
+/// and `tools`,
+/// which holds one stand-in `rg` script.
 /// It answers the guard that keeps the world alive and the `tools` path as text for `PATH`.
 /// Why:
 /// `link` links a name only when a real program of that name is on PATH,
@@ -540,11 +543,12 @@ fn link_world() -> (tempfile::TempDir, String) {
 
 /// What:
 /// `fn run_link(root: &Path, links_directory: &OsStr, path_variable: &str) -> Output` starts the built binary as
-/// `search-shadow link LINKS_DIRECTORY` with its own HOME, XDG_RUNTIME_DIR and PATH, and answers what it wrote and
-/// the status it ended with.
+/// `search-shadow link LINKS_DIRECTORY` with its own HOME,
+/// XDG_RUNTIME_DIR and PATH,
+/// and answers what it wrote and the status it ended with.
 /// Why:
-/// The directory travels as the bytes the shell passed, and only a real start shows whether the program still holds
-/// those bytes when it reaches the file system.
+/// The directory travels as the bytes the shell passed,
+/// and only a real start shows whether the program still holds those bytes when it reaches the file system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -569,8 +573,8 @@ fn run_link(
 /// What:
 /// `fn entry_names(directory: &Path) -> Vec<OsString>` lists the names in a directory as the operating system spells
 /// them.
-/// `Vec<OsString>` is an owned growable list of operating-system text; the sibling `Vec<String>` could not hold a name
-/// with a byte that is not valid UTF-8.
+/// `Vec<OsString>` is an owned growable list of operating-system text,
+/// which the sibling `Vec<String>` cannot be for a name with a byte that is not valid UTF-8.
 /// Why:
 /// What appeared on disk is the whole question of these two tests.
 ///
@@ -592,7 +596,8 @@ fn entry_names(directory: &Path) -> Vec<OsString> {
 /// `fn says(output: &Output, text: &str) -> bool` answers whether the given text appears in the child's standard
 /// error.
 /// Why:
-/// A refusal is a line a person reads, so a test checks the line and not only the status.
+/// A refusal is a line a person reads,
+/// so a test checks the line and not only the status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -607,11 +612,12 @@ fn says(
 }
 
 /// What:
-/// `fn built_binary_real_path() -> PathBuf` answers the path of the binary these tests start, with every symbolic link
-/// on the way resolved.
+/// `fn built_binary_real_path() -> PathBuf` answers the path of the binary these tests start,
+/// with every symbolic link on the way resolved.
 /// Why:
-/// Each link the program makes points at its own executable, and the test compares that target with the program it
-/// started without depending on how cargo spells the path.
+/// Each link the program makes points at its own executable,
+/// and the test compares that target with the program it started,
+/// without depending on how cargo spells it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -624,7 +630,8 @@ fn built_binary_real_path() -> PathBuf {
 /// A directory argument whose last byte is `0xFF` is used as those bytes or refused with a line that names them,
 /// and the program never makes a directory out of a text form in which the byte was replaced.
 /// On this development machine's file system (ZFS answers `EILSEQ` for a name that is not valid UTF-8) the run is the
-/// refusal; a file system that holds such a name takes the other branch.
+/// refusal;
+/// a file system that holds such a name takes the other branch.
 #[test]
 fn the_link_subcommand_never_uses_a_directory_the_argument_does_not_name() {
     let (root, path_variable) = link_world();

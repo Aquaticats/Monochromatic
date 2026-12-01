@@ -385,7 +385,8 @@ and the run names it on standard error,
 so pointing `link` at a directory you also use for other things (`~/.local/bin`) cannot destroy a file there.
 Run it again after installing or removing a tool.
 
-The directory argument is taken as the bytes the shell passed, all the way to the file-system calls.
+The directory argument is taken as the bytes the shell passed,
+all the way to the file-system calls.
 An argument whose bytes are not valid UTF-8 is therefore used as it is,
 never replaced by a text form of it,
 and no directory of a different name is ever made or filled.
@@ -394,7 +395,9 @@ this development machine's ZFS answers `EILSEQ` for a name that is not valid UTF
 so here the run is that refusal.
 The line names the argument's own bytes with each byte that is not valid UTF-8 written as `\xHH` inside quotes,
 for example `could not link into "/home/you/bin\xFF": Invalid or incomplete multibyte or wide character`.
-The same form names a link, a repaired link, a removed link or an entry left alone whose name holds such a byte,
+The same form names a link,
+a repaired link,
+a removed link or an entry left alone whose name holds such a byte,
 so a line never shows the replacement character that a text conversion would invent.
 
 ### What a link names

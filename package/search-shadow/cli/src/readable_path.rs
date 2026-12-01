@@ -4,7 +4,8 @@
 //! Why:
 //! `Path::display` writes each byte that is not valid UTF-8 as the replacement character,
 //! so a line built from it names a different file than the one the program handled
-//! (issue 6783: the line said the links went into `linkdir` plus a replacement character).
+//! (issue 6783:
+//! the line said the links went into `linkdir` plus a replacement character).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,15 +13,18 @@
 //! export function readablePath(path: Buffer): string { ... }
 //! ```
 
-/// Imports `Path`, the borrowed path type that holds a list of bytes (its sibling `PathBuf` owns them).
+/// Imports `Path`,
+/// the borrowed path type that holds a list of bytes (its sibling `PathBuf` owns them).
 use std::path::Path;
 
 /// What:
 /// `pub fn readable_path(path: &Path) -> String` takes a borrowed path and returns owned text that names the same
 /// file.
-/// A path whose bytes are all valid UTF-8 is written exactly as `Path::display` writes it (no quotes, no escapes),
+/// A path whose bytes are all valid UTF-8 is written exactly as `Path::display` writes it (no quotes,
+/// no escapes),
 /// so a message about an ordinary directory reads as it always did.
-/// Any other path is written the way Rust prints a value for a programmer: surrounded by quotes,
+/// Any other path is written the way Rust prints a value for a programmer:
+/// surrounded by quotes,
 /// with each byte that is not valid UTF-8 as `\xHH` and each backslash doubled,
 /// which is what the standard library's own debug form does.
 /// `String` and not `&str` because the escaped form is built at run time (its sibling `&str` would have to be
