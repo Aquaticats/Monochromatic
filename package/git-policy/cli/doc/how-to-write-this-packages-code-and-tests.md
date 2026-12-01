@@ -2193,16 +2193,49 @@ so a whole run that must show every refusal takes that word after the machine's 
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
 ```
 
-The five of those seventeen that are faults of the code under test take the filesystem's own route
-where a root that cannot snapshot or reflink never does:
-three in `worktree_add_source_proof`,
-`a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
-`a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
-and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`;
-`worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`;
-and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
-Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
-so a machine whose fixture root can make subvolumes reaches a route this workstation's ZFS root cannot.
+The five of those seventeen that were faults each take a route an add reaches only on some roots,
+and a second round on 2026-12-01 mended each
+(`doc/the-five-controls-of-the-executables-target-where-the-fixture-root-can-snapshot-or-reflink.md`,
+which holds each failing assertion and both arms after):
+
+- three in `worktree_add_source_proof`,
+  `a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
+  `a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
+  and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
+  are reached where a root that can reflink has no mean-file limit,
+  which is a btrfs root,
+  so the clone rung reads the tree the variables move;
+  the code was at fault:
+  `worktree_clone_partial_tracked.rs`'s `read_tracked` asked the object database a command's environment names,
+  so a held `GIT_OBJECT_DIRECTORY`,
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES` or `GIT_REPLACE_REF_BASE` turned the rung's own
+  decline into the reader's refusal of a store the source never named.
+  It asks `ObjectDatabase::open_of_the_repository_alone` now,
+  as the clean check's reader already does;
+- `worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand` was reached on a root
+  the clone rung can serve an add from,
+  which is a btrfs root:
+  the rung's first step is real Git's `worktree add --no-checkout`,
+  which is no checkout of the tree and so carries no `-c checkout.workers=0`,
+  and the line the control read was that step rather than the person's `worktree add`.
+  The control was at fault:
+  its fixture said "an untracked file,
+  so neither rung serves an add",
+  and that held on the ZFS fixture root only through the mean-file limit a clean source takes there,
+  which the project gives no btrfs root.
+  The fixture now carries one tracked file with an uncommitted change,
+  which the clone rung's changed-path cut declines on every filesystem,
+  so Git's own checkout is the line the stand-in records;
+- `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned` was reached where the clone rung
+  has no whole-tree limit at all,
+  which the project gives a btrfs root:
+  the control's claim is the ZFS and unmeasured-filesystem arm.
+  It was at fault:
+  it asserted Git's own checkout on a root whose decision clones such a source whatever its size.
+  It asks the build's own limit function for the fixture root's filesystem now and runs only where that answer is a
+  limit,
+  saying so where it is not,
+  and `a_dirty_ordinary_source_on_a_root_with_no_whole_tree_limit_is_cloned` states that other arm.
 
 The ten controls of `worktree_removal_around_a_volume` failed in those two earlier runs
 and passed in this one,
@@ -2211,11 +2244,19 @@ each makes a volume or a mount point inside a worktree,
 expects the removal to end with status 0 after printing the report that names what it left,
 and the removal then exited 2 and named the path again as one it cannot take.
 
-One control alternates under a suite this size,
+One control alternated under a suite this size,
 as the library's two do:
 `fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in one whole run,
 passed alone in a run of its own,
-and passed in the whole run after it,
-where the machine's own load is what a kill at one of two ioctls races.
-Reading those was reading their own text and their own history;
-the rounds that mend them are not this section's subject.
+and passed in the whole run after it.
+The round of 2026-12-01 measured what it raced,
+and neither the machine's load nor a defect of the copy was it:
+the counting run and the killing run of one sweep are two runs of the flow,
+and a fixture whose index is as new as its files makes the placement ladder's clone rung refuse its entries
+(`worktree_clean_stat_verdicts::stat_finding`),
+so the two runs made different calls and an ordinal named a different call in each.
+The fixture now writes its index a whole second after its files,
+and the control follows the report the wrapper prints for a checkout a kill cut short
+instead of demanding a worktree the wrapper is forbidden to finish.
+The measurements and the two facts behind them are in
+`package/git-policy/cli/doc/git-policy-cli-a-fault-trace-sweep-counts-one-thread-and-a-racy-index-changes-the-route.md`.

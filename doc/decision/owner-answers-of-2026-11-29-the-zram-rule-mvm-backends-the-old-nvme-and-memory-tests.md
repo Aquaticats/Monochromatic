@@ -5270,3 +5270,271 @@ The ranking shown put "Say nothing later" above "Line for every finish",
 where the gate reader had them the other way;
 the session changed it after it put the answer of 2026-11-22 beside the question,
 and said so in the question.
+
+### Four items the shadow tools' merge owner left: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T09:04:46-05:00.
+Rounds on `mpm-shadow`,
+`cargo-shadow` and the folder the four shadow tools share left four items for the project.
+A Sonnet reader,
+of another vendor than the rounds' authors,
+judged them against the records and the source
+(`~/temp/agent/gate-read-of-four-shadow-tool-items-of-the-merge-owners-digest-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing of the crates).
+The session read that review whole and takes these,
+each open to the owner's veto:
+
+- `mpm-shadow` gains `update <tool id>@<version>`,
+  with `-g` for the machine-wide plan,
+  in pnpm's own shape.
+  The package's rule that pnpm answers first decides it
+  (`package/mpm-shadow/cli/README.md`,
+  "Design rule:
+  pnpm answers first"),
+  and `doc/decision/file-enforcer-rust-rewrite.md` adopted `update <tool>...` under the same instruction.
+  The README's sentence that `<tool>@<range>` is not mirrored was a round's own choice and is corrected.
+  The command rewrites that entry's request in the plan,
+  keeping every comment and the layout,
+  as `install <tool>` does since the answer of 2026-11-13.
+  The sentence printed for an old copy then names commands only.
+  Every detail pnpm's page leaves open is measured with the installed pnpm first.
+- No removal verb for old copies is built.
+  By the reader's reading of the source,
+  which no run confirmed,
+  an install that finds its tool current still reaches the old copies,
+  and the decision that `prune --toolchain` does not remove them stands.
+- A machine-wide sentence may name a command that runs inside a checkout,
+  when it says so and no machine-wide command does that work.
+  That is what the tool has printed since 2026-10-31;
+  the README's rule gains the exception,
+  and a control lists each such place.
+- A clock record of `cargo-shadow` that is there and cannot be read withholds every mechanism of a pass,
+  and the `records` command,
+  as the round built it,
+  wider than its brief's "every tree".
+  The owner's bar counts a wrong removal in any state,
+  and the read of `0.1.5-alpha.29` counts every mechanism.
+  Its line tells a person to check the date and remove the file,
+  since a record cut short holds nothing to repair,
+  and the record is synced to disk before it is renamed into place.
+- `mpm-shadow` keeps its own count of nested starts beside the family's cap.
+  Neither makes the other unreachable.
+  The crate gets the end-to-end control of the cap that its three siblings have,
+  and the line of its own count names the variable,
+  the count,
+  the limit and the ways out.
+  One count for the four tools is a design choice nobody has asked for,
+  and it is not made.
+
+One question goes to the owner,
+and it waits in `doc/handover/questions-for-the-owner.md`:
+whether the clock states no pass can tell count against the bar for turning the cleanup service on.
+The reader reframed it.
+The round had asked whether a first pass should keep everything,
+which buys nothing:
+the pass after it compares with a reading taken on the same clock.
+Not yet a question:
+whether the kernel's flag for a synchronized clock can close those states,
+which a measurement on a rented machine answers first.
+
+### One answer of 2026-12-01T09:11:48-05:00: the clock states no pass can tell are stated limits of the cleanup's bar
+
+Unapproved and non-final.
+Written at 2026-12-01T09:12:32-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T09:09:13-05:00 and answered at 09:11:48.
+Before it the session read that no run had ended in a way only the session restarts.
+
+Whether three clock states count against the bar for turning `cargo-shadow`'s cleanup service on.
+In each of them a pass has no earlier reading of the clock to compare with:
+the first pass on an account,
+or after the file `lean-clock` was removed by hand;
+the first pass after a reboot;
+and a machine with no state folder.
+There the tool trusts the clock the machine reports,
+so a clock set forward by days makes things look older than they are.
+The read of `0.1.5-alpha.29` lists them as removals that still happen,
+and the bar asks for a read that "names no wrong removal in any state,
+fault states included",
+so as written no release could pass it.
+The options were "Accept as stated limits (Recommended)" and "Keep counting them".
+The owner chose:
+
+> Accept as stated limits (Recommended)
+
+whose text read:
+"How it works:
+the tool does not change.
+The decision record names the three states,
+and the README and the clock page say you accepted them,
+as they do for the mount-point state;
+the bar then reads "no wrong removal in any state,
+except the mount-point state and these three".
+Stores for good:
+that section and those sentences.
+Gives up:
+a clock set forward by days before the tool's first pass,
+before a reboot,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
+and no line says so.
+Example:
+a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot;
+a build tree last used three days ago is weighed as eight days idle,
+is removed if that passes its idle limit,
+and its next build compiles from scratch.
+Ranks first:
+the bar becomes a test a release can pass again."
+
+What it covers:
+those three states,
+for every mechanism of a pass that weighs an age.
+A read that names one of them names no removal that counts against the bar.
+What it does not cover:
+a record that is there and cannot be read,
+which withholds a pass since merge `4d2dc18664`;
+a step the tool can tell,
+which it still has to keep everything for;
+and any other state a read names.
+The question said that a round measures one more thing:
+whether the kernel's flag for a synchronized clock can tell such a pass that the clock is wrong.
+Closing the states later,
+if that measurement shows a way,
+stays open,
+and it would narrow this answer and not undo it.
+
+### The mount record's seven-day drop in `cargo-shadow`: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:50:33-05:00 by the coordinating session.
+No question went to the owner.
+
+Merge `2aa4235aff` mended what matching a path against `cargo-shadow`'s record of mount points costs,
+which is what finding M-4 of the read of `0.1.5-alpha.29` asked for.
+It also changed what the cleanup removes:
+a pass now drops a record line whose folder is gone and which no pass saw mounted for seven days,
+and each line carries the second a pass last saw a file system there.
+A Claude Sonnet reader read the merge against the owner's bar for turning the cleanup service on,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-cargo-shadows-mount-record-drop-rule-2026-12-01/keep/review.md`,
+scratch,
+finished 2026-12-01T09:46:53-05:00,
+nothing run:
+every statement about behaviour is read from the source).
+
+What the review found:
+
+- The drop is a removal the bar counts.
+  The state the owner accepted on 2026-12-01 is a folder no pass ever saw mounted,
+  with the code unchanged.
+  The drop forgets a line a pass did record,
+  so the trees below a drive that is away for a week,
+  and whose mount-point folder went with it,
+  can be removed at their seven idle days,
+  where `0.1.5-alpha.29` kept them.
+  A registered worktree below such a folder also leaves the checkouts list,
+  and a dated toolchain pinned only from there is no longer protected.
+- The reason written beside the drop is inverted.
+  It says a dropped line cannot have been keeping a tree the age rule would keep.
+  A line keeps exactly the trees the age rule would otherwise remove.
+- The seven-day figure has no measurement of its own and no decision of the owner's beside it.
+  It borrows the measurement of how long worktrees sit idle.
+- The finding did not need the drop.
+  The lookup mend alone brings a pass to 0.029 of the cost of `0.1.5-alpha.28` at a projected 4,000 lines,
+  and the account's record held 40 lines on 2026-11-30 and on 2026-12-01.
+- The new line shape is misread by `0.1.5-alpha.27` to `0.1.5-alpha.29`,
+  which take the second as part of the path,
+  so a line the newer copy wrote names nothing to an older copy on the same state folder.
+- A pass whose clock record cannot be read drops lines,
+  and a dry run drops lines whose effect shows only in the pass after it.
+
+What the session takes:
+
+- The drop and the new line shape are withdrawn before any release carries them.
+  The record keeps every line again,
+  in the shape `0.1.5-alpha.29` reads.
+- The lookup mend,
+  its measurement page and its table stay.
+- The limit comes back as the crate documented it:
+  dropping a line is a person's decision about a file system the tool cannot see.
+- No `cargo-shadow` release is made from a tree that holds the drop.
+
+Whether the record is ever bounded stays open.
+It would amend the bar for a new state,
+so it is the owner's,
+and a first step needs no owner:
+count the record's lines over days while rounds run containers,
+and how many name a folder that is not there.
+
+The earlier answers that bear on this,
+searched in `doc/decision/` by the reader with a search that must hit beside each null:
+the bar (this file,
+the option chosen on 2026-11-30),
+the mount-point answer and the clock answer of 2026-12-01,
+and the standing word on picks that destroy nothing.
+None of them decides a time bound on the record.
+
+### A lookup candidate whose identity cannot be read, in the four shadow tools: what the session takes, with the owner's veto open
+
+Unapproved and non-final.
+Written at 2026-12-01T09:56:16-05:00 by the coordinating session.
+No question went to the owner.
+
+Each shadow tool looks along `PATH` for the real tool and passes over a candidate it can see is a shadow.
+A candidate it cannot open to read,
+such as an execute-only copy of a shadow,
+gives no verdict and is chosen.
+The copy then stops itself at the arrival stop with status 2,
+and a real tool further along `PATH` does not run
+(measured for `pnpm-shadow` by the round on issue 6767,
+merge `51115b0ce9`).
+The session had briefed a round to pass such a candidate over,
+and stopped it before it started,
+because no record decided that.
+A Claude Sonnet reader then read the four crates and the records,
+and the session read its review whole
+(`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
+scratch,
+last edited 2026-12-01T09:54:35-05:00,
+nothing run:
+the other three crates are read from the source).
+
+What the review found:
+
+- The crates' own promises decide against passing such a candidate over.
+  `search-shadow`'s README says an unreadable candidate "is chosen",
+  as a shell's own search runs the first program the account may execute,
+  and its control puts an execute-only candidate before a readable real tool and expects the first.
+  `cargo-shadow` has two controls whose only real `cargo` is execute-only.
+- The owner answered the nearest question on 2026-11-04,
+  for a launcher with no record that leads back to `cargo-shadow`:
+  the shadow reached stops at once,
+  and its message lets a person act
+  (`doc/planning/cargo-shadow-update.md`,
+  option A).
+- Passing over takes a working tool from a person who has no repair,
+  where the real tool is execute-only and owned by another account.
+  Passing over only when a readable real tool stands later runs another program than `PATH` order names,
+  with no line.
+- Nothing shipped makes an execute-only shadow:
+  the only mode the tools set on a program is `0o755`.
+
+What the session takes:
+
+- What a lookup chooses does not change in any of the four tools.
+- The stop line every shadow prints gains one sentence when the stopped copy cannot read its own file.
+  It says what the copy knows:
+  that its file cannot be read,
+  that a search meeting such a file cannot see what it is,
+  and how to mend it.
+  It never says a search chose the copy,
+  because a wrapper script reaches the same stop with no search.
+- `cargo-shadow`'s own longer message,
+  which carries the path its lookup chose,
+  may say that more firmly.
+- `cargo-shadow` and `mpm-shadow` gain the README section the other two have.
+- No signature of the shared folder changes,
+  and no new field goes into the arrival marker,
+  which three installed releases would misread.
+
+The one way the owner may still choose instead is in `doc/handover/questions-for-the-owner.md`,
+under its heading on a shadow copy that cannot be read.

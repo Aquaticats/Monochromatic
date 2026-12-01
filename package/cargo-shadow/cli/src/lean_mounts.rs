@@ -70,11 +70,35 @@ use std::path::Path;
 /// the three answers it gives,
 /// and the two questions it asks of the folder above a missing path.
 mod absence;
+/// The walk over the folders above a path,
+/// which asks the three readings whether they name one of them.
+/// Why:
+/// `absence.rs` has no code line left for it,
+/// and the walk is read by the rule alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
+/// ```
+mod the_walk_over_the_folders_above_a_path;
+/// One reading of mount points,
+/// with the lookups its lines answer built once when the reading is read.
+/// Why:
+/// The rule asks three readings about every folder above every path,
+/// and a reading it scanned line by line for every one of those questions is the cost measured on 2026-12-01.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reading } from './a_reading_prepared_for_the_match.ts'
+/// ```
+mod a_reading_prepared_for_the_match;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
 /// This tool's own record of the mount points a pass has seen a file system mounted at.
 mod remembered_mount_points;
-/// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently.
+/// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently,
+/// the folders a path stands at or above under both spellings,
+/// and the prepared lookups a reading answers it with.
 /// Why:
 /// A person reaches a mount point through a link,
 /// and the table keeps the spelling the kernel gave it,
@@ -82,7 +106,7 @@ mod remembered_mount_points;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { sameFolder } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// export { Spellings, ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
 /// The deepest entry at or above a path that is there,
@@ -107,10 +131,18 @@ mod the_nearest_entry_that_is_there;
 /// ```ts
 /// import { Absence, WhyNotConfirmed, absenceOfThePath } from './lean_mounts/absence.ts'
 /// ```
-pub use self::absence::{
-    Absence,
-    WhyNotConfirmed,
-};
+pub use self::absence::Absence;
+/// Imports the fact that leaves an absence open,
+/// which is the walk's answer about a folder.
+/// Why:
+/// It is re-exported with the three answers because a caller reads the two together,
+/// and it lives in the walk's file because that is the file that decides it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WhyNotConfirmed } from './lean_mounts/the_walk_over_the_folders_above_a_path.ts'
+/// ```
+pub use self::the_walk_over_the_folders_above_a_path::WhyNotConfirmed;
 /// Imports the one rule the three answers are made by.
 /// Why:
 /// The table holds the readings and the rule decides,
@@ -131,6 +163,17 @@ use self::absence::absence_of_the_path;
 /// import { fileSystemNotMountedAt } from './lean_mounts/absence.ts'
 /// ```
 use self::absence::file_system_not_mounted_at;
+/// Imports one reading of mount points,
+/// with the lookups its lines answer built once.
+/// Why:
+/// The table holds its three readings prepared,
+/// so no question of a pass scans a file again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reading } from './a_reading_prepared_for_the_match.ts'
+/// ```
+use self::a_reading_prepared_for_the_match::Reading;
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
 /// Why:
@@ -176,14 +219,17 @@ use self::declared_and_mounted::{
 pub struct MountTable {
     /// The mount points of every file system mounted in this process's namespace,
     /// as the mount table spells them,
-    /// or the reason the table could not be read.
-    mounted: DeclaredMounts,
+    /// or the reason the table could not be read,
+    /// and the lookups those mount points answer.
+    mounted: Reading,
     /// The mount points a register declares,
-    /// or the reason it could not be read.
-    declared: DeclaredMounts,
+    /// or the reason it could not be read,
+    /// and the lookups those mount points answer.
+    declared: Reading,
     /// The mount points a pass of this tool saw a file system mounted at,
-    /// or the reason the record could not be read.
-    remembered: DeclaredMounts,
+    /// or the reason the record could not be read,
+    /// and the lookups those mount points answer.
+    remembered: Reading,
 }
 
 /// What:
@@ -237,9 +283,9 @@ impl MountTable {
         remembered: DeclaredMounts,
     ) -> MountTable {
         return MountTable {
-            mounted,
-            declared,
-            remembered,
+            mounted: Reading::of(mounted),
+            declared: Reading::of(declared),
+            remembered: Reading::of(remembered),
         };
     }
 
@@ -311,17 +357,17 @@ impl MountTable {
         for (what, reading, cost) in [
             (
                 "mount table",
-                &self.mounted,
+                self.mounted.reading(),
                 "so no absence is read as gone, and nothing is removed or retired on one",
             ),
             (
                 "mount register",
-                &self.declared,
+                self.declared.reading(),
                 "so no line names a file system a register declares and no file system is mounted at",
             ),
             (
                 "mount record",
-                &self.remembered,
+                self.remembered.reading(),
                 "so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from",
             ),
         ] {
@@ -387,14 +433,21 @@ fn read_declared() -> DeclaredMounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRemembered = (): DeclaredMounts => { const [points, unread] = readApart(stateDirectory()); return unread === undefined ? { kind: 'names', names: [...points] } : { kind: 'not-read', why: unread }; };
+/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory()); return record.unread === undefined ? { kind: 'names', names: [...record.points] } : { kind: 'not-read', why: record.unread }; };
 /// ```
 fn read_remembered() -> DeclaredMounts {
-    let (points, unread): (std::collections::BTreeSet<std::path::PathBuf>, Option<String>) =
+    // What: `record` is every mount point the record names.
+    // Why: the rule asks only whether a folder is named, and nothing here weighs a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = readApart(stateDirectory())
+    // ```
+    let record: remembered_mount_points::Record =
         remembered_mount_points::read_apart(crate::lean_progress::state_directory().as_deref());
-    return match unread {
+    return match record.unread {
         Some(why) => DeclaredMounts::NotRead(why),
-        None => DeclaredMounts::Names(points.into_iter().collect()),
+        None => DeclaredMounts::Names(record.points.into_iter().collect()),
     };
 }
 
@@ -518,15 +571,20 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
         )];
     };
     let mounted: DeclaredMounts = read_mounted();
-    let DeclaredMounts::Names(points) = mounted else {
-        return match mounted {
-            DeclaredMounts::NotRead(why) => vec![format!(
-                "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
-            )],
-            DeclaredMounts::Names(_) => Vec::new(),
-        };
+    return match &mounted {
+        // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
+        // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a
+        // person removes a line when nothing will be mounted there again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // DeclaredMounts::Names(points) => remember(directory, points),
+        // ```
+        DeclaredMounts::Names(points) => remembered_mount_points::remember(Some(directory), points),
+        DeclaredMounts::NotRead(why) => vec![format!(
+            "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
+        )],
     };
-    return remembered_mount_points::remember(Some(directory), &points);
 }
 
 /// What:

@@ -69,6 +69,10 @@ use super::why_the_older_copies_stay::precondition_reason;
 /// which the forward of the plan is built from.
 use super::where_a_versions_copy_sits_in_a_root::current_in;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The plan for the older copies of one tool in one root:
 /// the links that resolve to them,
@@ -166,7 +170,7 @@ pub(super) fn plan_root(
     for directory in unreadable {
         reasons.push(format!(
             "{} could not be listed, so links in it are unseen",
-            directory.display()
+            shown_in_a_sentence(&directory)
         ));
     }
     let kept: Option<String> = if reasons.is_empty() {

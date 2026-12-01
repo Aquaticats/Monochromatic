@@ -77,6 +77,10 @@ use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_men
 /// which is what tells "not there" from "there and unusable".
 use std::fs;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// What the deepest folder above a lock that is there is,
 /// in the four states a path can be in on the way down to it.
@@ -302,11 +306,11 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 state: format!(
                     "is behind the folder {}, which this run cannot list ({why}), so whether a lock is there cannot \
                      be told",
-                    folder.display()
+                    shown_in_a_sentence(&folder)
                 ),
                 remedy: format!(
                     "check that this account may search and list {}, then run the command again",
-                    folder.display()
+                    shown_in_a_sentence(&folder)
                 ),
             });
         }
@@ -315,7 +319,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 file: file.to_path_buf(),
                 state: format!(
                     "is in a path whose folder {} is a file and not a folder, so no lock can be read there",
-                    path.display()
+                    shown_in_a_sentence(&path)
                 ),
                 remedy: format!(
                     "move that file out of the way, so the folder the machine-wide lock lives in can be made, and \
@@ -373,7 +377,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                     state: format!(
                         "is not there, and whether a file system is mounted at {} cannot be told ({why}), so this \
                          run cannot tell a lock that is not there from one on a disk that is not mounted",
-                        folder.display()
+                        shown_in_a_sentence(&folder)
                     ),
                     remedy: "mount the file system that holds it and run the command again".to_string(),
                 });
@@ -413,7 +417,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
         format!(
             "write the machine-wide plan at {} and run `mpm-shadow install --global` to write the machine-wide lock \
              there again",
-            folder.join(PLAN_FILE_NAME).display()
+            shown_in_a_sentence(&folder.join(PLAN_FILE_NAME))
         )
     } else {
         String::from("mount the file system that holds it and run the command again")
@@ -429,12 +433,12 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 state: format!(
                     "is not there, and the record of the locks this tool has read or written cannot be read ({why}), \
                      so this run cannot tell a lock that was never there from one behind {}, which it cannot reach",
-                    folder.display()
+                    shown_in_a_sentence(&folder)
                 ),
                 remedy: match record_file {
                     Some(record) => format!(
                         "make {} readable, or delete it if this account has never read or written a lock, {}",
-                        record.display(),
+                        shown_in_a_sentence(record),
                         the_steps_after_the_record_is_mended(command)
                     ),
                     None => format!(
@@ -465,13 +469,13 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                     state: format!(
                         "is not there, and this tool has recorded a lock below {} before, which its record of the \
                          locks it has read or written names, so {what_holds_it_now}",
-                        folder.display()
+                        shown_in_a_sentence(&folder)
                     ),
                     remedy: match record_file {
                         Some(record) => format!(
                             "{the_way_out}, or delete its line from {} if no machine-wide lock will be at that path \
                              again",
-                            record.display()
+                            shown_in_a_sentence(record)
                         ),
                         None => the_way_out,
                     },
@@ -499,7 +503,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
             state: format!(
                 "is not there, and {}, the folder that holds it, is empty, which is what a mount point whose file \
                  system is not mounted leaves and what a folder a person made leaves",
-                folder.display()
+                shown_in_a_sentence(&folder)
             ),
             // What: what a person does first, then the command that works once they have done it.
             // Why: an empty folder holds no machine-wide plan either, and `mpm-shadow install --global` refuses a
@@ -509,7 +513,7 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                 "mount the file system that holds it and run the command again, or write the machine-wide plan at {} \
                  and run `mpm-shadow install --global` to write the machine-wide lock there, or remove that empty \
                  folder if nothing will be mounted there",
-                folder.join(PLAN_FILE_NAME).display()
+                shown_in_a_sentence(&folder.join(PLAN_FILE_NAME))
             ),
         });
     }

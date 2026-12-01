@@ -1,0 +1,17 @@
+  SYSHDR  arch/x86/include/generated/uapi/asm/unistd_32.h
+  SYSHDR  arch/x86/include/generated/uapi/asm/unistd_64.h
+  SYSHDR  arch/x86/include/generated/uapi/asm/unistd_x32.h
+  SYSTBL  arch/x86/include/generated/asm/syscalls_32.h
+[...]
+  one_arg += ' {}**\ '.format(a['star'].replace('*', '\\*'))
+libbpf.c: In function ‘resolve_full_path’:
+libbpf.c:10687:35: error: assignment discards ‘const’ qualifier from pointer target type [-Werror=discarded-qualifiers]
+10687 |                         next_path = strchr(s, ':');
+      |                                   ^
+cc1: all warnings being treated as errors
+make[4]: *** [/root/xp/kern/host/linux-6.0/tools/build/Makefile.build:97: /root/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf.o] Error 1
+make[3]: *** [Makefile:157: /root/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf-in.o] Error 2
+make[2]: *** [Makefile:55: /root/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids//libbpf/libbpf.a] Error 2
+make[1]: *** [Makefile:76: bpf/resolve_btfids] Error 2
+make: *** [Makefile:1348: tools/bpf/resolve_btfids] Error 2
+prepare status=2

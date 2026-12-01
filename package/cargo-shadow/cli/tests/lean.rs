@@ -764,9 +764,12 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     // Why: a pass that forgot what it saw could not keep the next state, and one that dropped the line a person wrote would lose
     // the evidence it just acted on.
     let kept: String = std::fs::read_to_string(&record).expect("the record after the pass");
+    // What: the folder is one of the lines the pass left, in the shape a pass writes it: the prefix and the folder.
+    // Why: the record keeps the shape 0.1.5-alpha.29 reads, so the assertion is about the folder the record names.
     assert!(
-        kept.contains(&format!("mount {}\n", mount_point.display()))
-            || kept.contains(&format!("mount {}", mount_point.display())),
+        recorded_mount_points(&world).iter().any(|point| {
+            return point == &mount_point.display().to_string();
+        }),
         "the record still names the folder it kept the tree for: {kept}"
     );
     // What: an empty mount point with no record is the state the rule already kept.
@@ -804,14 +807,17 @@ fn the_mount_record(world: &World) -> PathBuf {
 }
 
 /// Writes a record naming these mount points,
-/// the way a pass that saw them writes it.
+/// the way a pass that saw them writes it:
+/// `mount <path>`,
+/// one to a line under the header the record's writer writes.
 fn record_mount_points(
     world: &World,
     points: &[&Path],
 ) {
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
-    let mut text: String =
-        String::from("# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n");
+    let mut text: String = String::from(
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n",
+    );
     for point in points {
         text.push_str(&format!("mount {}\n", point.display()));
     }
@@ -825,7 +831,12 @@ fn recorded_mount_points(world: &World) -> Vec<String> {
     return text
         .lines()
         .filter_map(|line| {
-            return line.strip_prefix("mount ").map(str::to_owned);
+            // What: a line is `mount <path>`, so the folder is the whole of what stands after the prefix.
+            // Why: the record keeps the shape 0.1.5-alpha.29 reads, and a fixture that read a second out of it would
+            // stop holding the writer to that shape.
+            return line.strip_prefix("mount ").map(|point| {
+                return point.to_owned();
+            });
         })
         .collect();
 }
@@ -1297,7 +1308,13 @@ fn a_wall_clock_set_forward_keeps_a_nightly_only_the_step_pushed_out_of_its_grac
 /// which dropped the step it counted and removed on the wall clock.
 /// The mount record's rule is the other one:
 /// a record that cannot be read keeps every absence open.
-/// The first arm has no record at all, which is the ordinary first pass, and shows the same fixture removing.
+/// The first arm has no record at all,
+/// which is the ordinary first pass,
+/// and shows the same fixture removing.
+/// The last arm removes the file the line names and runs the pass again,
+/// which is the remedy the line gives;
+/// that remedy has a control of its own below,
+/// because a run of it here would take the tree the arms after it need.
 #[test]
 fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let world: World = make_mount_world();
@@ -1348,6 +1365,20 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         keeping.contains("could not be read") && keeping.contains("lean-clock"),
         "one line names the record the pass could not read: {keeping}"
     );
+    // What: the line's remedy, in the words the line uses: check the machine's date, then remove the file, and the next pass trusts
+    // the clock the machine reports.
+    // Why: a record cut short holds nothing to read, so the line this control replaced sent a person to a repair no pass can carry
+    // out, and the remedy a person can carry out has to be the one printed.
+    assert!(
+        keeping.contains("check the machine's date")
+            && keeping.contains("then remove that file")
+            && keeping.contains("trusts the clock the machine reports"),
+        "the line says what a person does: {keeping}"
+    );
+    assert!(
+        !keeping.contains("read that file") && !keeping.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {keeping}"
+    );
     assert!(
         kept_tree.exists(),
         "the tree is still there after a pass that could not tell the clock"
@@ -1382,7 +1413,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     assert_eq!(
         std::fs::read_to_string(&clock_record).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
-        "the record the pass could not read is left as it was, so a step it may hold is not overwritten with none"
+        "the record the pass could not read is left as it was, so the file the line names is the file a person removes"
     );
     assert!(kept_tree.exists(), "the tree is still there");
     // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
@@ -1395,6 +1426,10 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     );
     let silence: String = everything(&whole);
     assert_eq!(whole.status.code(), Some(0), "{silence}");
+    assert!(
+        silence.contains("could not be read") && silence.contains("lean-clock"),
+        "one line names the record the whole run could not read: {silence}"
+    );
     for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
         assert!(
             silence.contains(&format!(
@@ -1403,10 +1438,6 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
             "the {mechanism} mechanism says it judged nothing, and the line is there to read: {silence}"
         );
     }
-    assert!(
-        silence.contains("could not be read") && silence.contains("lean-clock"),
-        "one line names the record the whole run could not read: {silence}"
-    );
     assert!(
         !silence.contains("would remove 1") && !silence.contains("would retire 1"),
         "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
@@ -1465,6 +1496,78 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
         "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
     );
     assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+}
+
+/// The line an unreadable clock record prints,
+/// and the remedy it names.
+/// A record cut short holds nothing a person can read,
+/// so the line says to check the machine's date and then remove the file,
+/// and says the next pass trusts the clock the machine reports.
+/// This control holds that line's words against the real binary and then carries the remedy out:
+/// a run record thirty days old is past the fourteen-day retention,
+/// the pass withholds it while the clock record cannot be read,
+/// and the pass after the file is removed sweeps it.
+#[test]
+fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it() {
+    let world: World = make_world();
+    // What: a record of a minute of ordinary time first, so the fixture's state directory holds a record a pass wrote.
+    // Why: the record under test is written over that one, and the fixture's own clock stays the one this machine reports.
+    record_the_clock(&world, 60, 60);
+    let verification: PathBuf = world.root().join("verification");
+    // What: one record of a producer thirty days idle, which is past the fourteen days the command keeps records for.
+    // Why: it is what the pass after the remedy removes, so the claim that the next pass trusts the clock is held by a removal.
+    let record: PathBuf = add_run_record(&verification, "clippy-2Vt7Kd", THIRTY_DAYS);
+    let clock_record: PathBuf = world.state_directory().join("lean-clock");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    let withheld: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let line: String = everything(&withheld);
+    assert_eq!(withheld.status.code(), Some(0), "{line}");
+    assert!(
+        line.contains("could not be read") && line.contains("lean-clock"),
+        "one line names the record the command could not read: {line}"
+    );
+    // What: the two things the line has to say, in its own words: what a person does, and what the next pass does.
+    // Why: the line this control replaced sent a person to read a file that holds nothing to repair and to run the pass again
+    // where it can be read, which no pass does.
+    assert!(
+        line.contains("check the machine's date")
+            && line.contains("then remove that file")
+            && line.contains("trusts the clock the machine reports"),
+        "the line says to check the date, remove the file, and what the next pass trusts: {line}"
+    );
+    assert!(
+        !line.contains("read that file") && !line.contains("where it can be read"),
+        "the line does not point at a file there is nothing to read in: {line}"
+    );
+    assert!(record.exists(), "the record is withheld while the clock record cannot be read");
+    assert_eq!(
+        std::fs::read_to_string(&clock_record).expect("the record"),
+        "cargo-shadow lean clock 1\nwall 1\n",
+        "the file the line names is the file that is there after the pass"
+    );
+    // What: the remedy the line gives, carried out: the file is removed and the same command runs again.
+    // Why: the line claims what the next pass does, and a claim about a command is held by running that command.
+    std::fs::remove_file(&clock_record).expect("the file the line names is removed");
+    let after_remedy: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+    );
+    let swept: String = everything(&after_remedy);
+    assert_eq!(after_remedy.status.code(), Some(0), "{swept}");
+    assert!(
+        !swept.contains("could not be read"),
+        "the pass after the remedy reads no unreadable record: {swept}"
+    );
+    assert!(
+        swept.contains("run records:") && swept.contains("removed 1"),
+        "the pass after the remedy trusts the clock the machine reports and sweeps the record past its retention: {swept}"
+    );
+    assert!(!record.exists(), "the record is gone after the pass that trusts the clock");
 }
 
 /// A run record of a producing task:
@@ -1540,6 +1643,121 @@ fn a_build_base_whose_own_folder_is_not_there_retires_no_nightly_and_the_line_na
         started(&world)
     );
     assert!(installed.is_dir(), "the nightly is still installed");
+}
+
+//endregion
+
+//region The clock the Podman pass judges an image's age by
+
+/// The id of the image nothing uses,
+/// twelve characters,
+/// which is what `podman images` prints and what the inspect answer is cut to.
+const AN_OLD_IMAGE: &str = "aaaaaaaaaaaa";
+
+/// The id of the newest image of the same repository,
+/// which the judgement keeps as the repository's current one in either arm.
+const THE_NEWEST_IMAGE: &str = "bbbbbbbbbbbb";
+
+/// Writes a stand-in `podman` that answers the four calls the pass makes,
+/// and the log it appends to.
+/// Why:
+/// The pass is the real `run_podman`,
+/// which starts the `podman` its search path names,
+/// and this fixture's search path begins with the folder this program is written in.
+/// It is a stand-in built from the shapes `parse_images`,
+/// `parse_volumes` and `RealPodman::image_id_of` read,
+/// so no claim about this machine's Podman rests on it.
+fn a_podman_that_lists_two_images(
+    world: &World,
+    old_created: i64,
+    new_created: i64,
+) {
+    let images: String = format!(
+        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
+         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
+    );
+    let program: PathBuf = world.fakes.join("podman");
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{log}\"\n\
+             case \"$1\" in\n\
+             images) printf '%s\\n' '{images}' ;;\n\
+             ps) exit 0 ;;\n\
+             volume) printf '%s\\n' '[]' ;;\n\
+             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
+             *) exit 0 ;;\n\
+             esac\n",
+            log = world.log.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// What:
+/// `fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock()` is the control of the clock the Podman pass
+/// reads:
+/// one image nothing uses and one tag of its repository that is newer,
+/// so the age alone decides the older one,
+/// with the wall clock set forward two days.
+/// Why:
+/// The eight-day-old image is six days old to the corrected clock and inside the seven-day grace,
+/// and eight days old to the wall clock,
+/// so a pass that read `now_seconds()` instead of `pass_now()` at `lean_run_steps.rs:374` would say it would remove it.
+/// Nothing in the suite set a step for this pass,
+/// which is M-2 of the second-pass read of `0.1.5-alpha.29`.
+#[test]
+fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock() {
+    let world: World = make_world();
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the fixture can hold");
+    a_podman_that_lists_two_images(
+        &world,
+        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
+        wall - 60,
+    );
+    // What: the first arm is a minute of ordinary time, which moved both of this machine's clocks and no step.
+    // Why: the image is eight days old and past the seven-day grace, so this arm shows the fixture removing and the pass reading
+    // the clock it was given.
+    record_the_clock(&world, 60, 60);
+    let ordinary: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let removing: String = everything(&ordinary);
+    assert_eq!(ordinary.status.code(), Some(0), "{removing}");
+    assert!(
+        started(&world).contains("images --all --format json"),
+        "the pass never listed the images this control wrote: {removing} {}",
+        started(&world)
+    );
+    assert!(
+        removing.contains("podman: would remove 1 images"),
+        "an image eight days old is past the seven-day grace while the two clocks agree: {removing}"
+    );
+    // What: the second arm is the same images with the wall clock set two days and a minute forward of the last pass's second.
+    // Why: the image is six days old to the corrected clock and inside the grace, and eight days old to the wall clock, so a pass
+    // that read the wall clock itself would still say it would remove it.
+    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
+    let stepped: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let keeping: String = everything(&stepped);
+    assert_eq!(stepped.status.code(), Some(0), "{keeping}");
+    assert!(
+        keeping.contains("podman: would remove 0 images"),
+        "an image six days old to the corrected clock was judged against the wall clock: {keeping}"
+    );
 }
 
 //endregion

@@ -196,6 +196,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and the same `SEARCH_SHADOW_ALLOW_WIDE=1` escape.
 - Caps the real tool's standard output at 8,388,608 bytes (8 MiB)
   when that output is not a terminal (see "The output cap").
+  `ncdu` is the one name it never caps:
+  a `ncdu` export cut short is not a valid export.
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -634,7 +636,7 @@ So a run whose standard output is not a terminal passes that output through the 
   ```
 
   The same run of `grep` names `grep`'s own options (measured the same minute),
-  and each of the seventeen shadowed names has a sentence of its own,
+  and each of the sixteen shadowed names the cap can stop has a sentence of its own,
   whose backing is the help text quoted in that doc,
   `doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md`,
   beside what a capped run of `du`,
@@ -660,6 +662,22 @@ So a run whose standard output is not a terminal passes that output through the 
   There the shadow still replaces itself with the real tool,
   so colors,
   a pager and a full-screen tool such as `ncdu` behave as they do without the shadow.
+- `ncdu` is never capped,
+  whatever its output is.
+  Without a terminal its one working mode is an export:
+  `ncdu -o -` and `ncdu -O -` write the whole tree as one JSON or binary document,
+  and a document cut at a byte count is not a valid one,
+  so a run of that name takes the start a terminal's run takes.
+  No argument is read for this:
+  every `ncdu` run is left alone.
+  What bounds an export instead is the number of entries it scans,
+  so the byte bound is given up for this one tool and every other shadowed name is still capped.
+  The owner decided it on 2026-12-01 at 08:32:17 -05:00
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Three answers of 2026-12-01T08:32:17-05:00:
+  `ncdu` and the output cap,
+  an acting `find` at the cap,
+  and a handed-on removal that finished").
 - A signal sent to the search (`SIGINT`,
   `SIGTERM`,
   `SIGHUP`,
@@ -693,6 +711,9 @@ The cap runs after the refusal policies,
 so a refused run still prints only its refusal.
 It does not apply to a lone `--version` or `--help`,
 whose output is the tool's own short text.
+It never applies to `ncdu`:
+that run is left whole,
+because a cut export is not a valid export.
 It also does not apply to a shadow that a script of the family reached (`egrep` runs this shadow's `grep`):
 the shadow the caller started is the one that caps,
 so one run adds one process.
@@ -703,9 +724,34 @@ What the cap is not:
   The walk runs,
   its head arrives,
   and the status says the answer is only its beginning.
+- Not a stop that lets a tool finish its work.
+  A tool that also changes what it walks is ended where it stood once its output passes the cap,
+  so its work is partial,
+  and running the same command again repeats that work from its start:
+  measured 2026-12-01T08:20:26-05:00,
+  GNU find 4.11.0 walked `/usr/share` with `-fprintf FILE '%p\n' -print`,
+  where the action wrote one line to a file for each path and `-print` printed it.
+  The direct run made 237,584 actions in 13,877,117 bytes;
+  through the shadow 141,246 actions ran,
+  in the 8,388,608 bytes that passed,
+  and the run ended `124`.
+  A tool that acts and prints nothing on standard output is never capped,
+  because nothing reaches the cap:
+  the same `find` with `-fprintf` and no `-print` made all 237,584 actions through the shadow and ended 0.
 - Not line-aware.
   It counts bytes,
   so the cut can fall inside a line and the last line on standard output may be incomplete.
+  A consumer that acts on lines acts on that fragment:
+  `find DIR -type f -print | xargs rm` and `rg -l PATTERN DIR | xargs rm` are handed a path that is only the
+  beginning of a longer one.
+  A pipeline answers with the status of its last command,
+  so the `124` is lost unless the shell keeps it with `set -o pipefail`,
+  or the caller reads `${PIPESTATUS[0]}` under `bash`:
+  measured 2026-12-01T08:30:31-05:00,
+  one capped run piped into `xargs --no-run-if-empty printf '<%s>\n'` ended 0,
+  and the last thing the consumer acted on was the two bytes `/s` of a cut `/some/path/of/the/walk`;
+  the same pipeline ended `124` with `set -o pipefail` and with `${PIPESTATUS[0]}`.
+  In that run the one line on standard error was the only mark that the command had been stopped early.
 - Not a bound on standard error.
   The tool's standard error reaches the caller unchanged,
   so a tool that floods it is not limited.
@@ -968,7 +1014,10 @@ and what the shadow adds for that tool:
 Every section also names the output cap:
 its 8,388,608 bytes and the status `124` a capped run ends with.
 That line belongs to the shadow rather than to one tool,
-so every section carries it.
+so every section carries it,
+except `ncdu`'s:
+that one says `ncdu` is never capped,
+because a `ncdu` export cut at a byte count is not a valid export.
 
 Only a lone flag counts.
 `rg --version foo`,
@@ -1129,6 +1178,7 @@ which holds the locked ripgrep.
 ## Checks
 
 ```bash
+mise run //package/search-shadow/cli:format:rust
 mise run //package/search-shadow/cli:lint
 mise run //package/search-shadow/cli:lint:clippy
 mise run //package/search-shadow/cli:test
@@ -1139,6 +1189,12 @@ mise run //package/search-shadow/cli:test
 # repository root each refusal exits 2 while the tools that are only throttled are not refused.
 mise run //package/search-shadow/cli:test:container
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/search-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
 
 ## Owner answers of 2026-11-10
 

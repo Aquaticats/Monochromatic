@@ -924,6 +924,8 @@ naming the program and every argument it was started with:
   and the superseded versions of this repository's release archives (see "Cleanup").
   Before it deletes anything it says one line on standard error for each tool folder no known lock names,
   naming the folder and the `--lock` flag that keeps a copy in it,
+  and one line for each copy it keeps for want of a completion marker,
+  naming the copy and saying that a person removes that directory by hand once no lock of theirs wants it,
   and a dry run says the same lines.
   A copy is judged only once its own finish shows,
   so an Android copy that carries no completion marker stays:
@@ -967,6 +969,16 @@ and a checkout's run names no scope word at all.
 The scope word follows the verb,
 so `mpm-shadow update -g <tool id>` and `mpm-shadow install -g --lockfile-only --offline` are one command each,
 and every sentence still names the same repair it named before.
+
+A machine-wide sentence may name a checkout's command when it says "inside a checkout",
+and no machine-wide command does that work:
+the sentence printed for an old copy,
+in `src/toolchain/old_copies/why_the_copy_stays.rs`,
+names `mpm-shadow install` that way,
+because a machine-wide install searches no checkout and keeps the copy,
+and the note a machine-wide install records when it searched no checkout,
+in `src/toolchain/old_copy_places.rs`,
+names the same command for the checkouts it did not read.
 
 Issue 6402 reported what the missing word cost.
 In a disposable home that held a machine-global plan and lock,
@@ -1558,7 +1570,14 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   What it reads is the programs and the SDK's records,
   and not the marker:
   the marker stays `prune --toolchain`'s to read,
-  as the owner's answer of 2026-11-30 keeps it.
+  which is the decision of 2026-11-30T20:54:38-05:00,
+  taken by the coordinating session with the owner's veto open,
+  not an answer of the owner's:
+  see the section "The shadow tools' later questions:
+  what the session takes,
+  with the owner's veto open"
+  of `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  whose words say the marker is written and read this way.
   The programs alone are not enough.
   The shipped plan declares seventeen programs,
   every one of them exists in an SDK whose package step finished,
@@ -2442,6 +2461,21 @@ and it holds one link per declared bin
 (`.cache/toolchain-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
 
+A program a toolchain command starts reads a `PATH` built here,
+which holds the scope's exposure,
+toolchain and manager `bin` directories,
+then every entry of the environment's own `PATH`.
+That inherited list is read as operating-system text,
+so a `PATH` whose bytes are not valid UTF-8 no longer ends a toolchain command.
+`mpm-shadow list` with one entry holding byte `0xFF` used to abort on the standard library's own panic (`exit status 134`),
+and it now reads the toolchain as it does from a list of text alone.
+The child's own environment is text,
+so an inherited entry whose bytes are not valid UTF-8 is written there as its nearest text,
+which names a directory the program finds nothing in;
+every other entry stands as it was,
+and the one entry it cannot read costs no other entry its place.
+A `PATH` that is not set at all gives the child the scope's directories alone.
+
 - A link is named after the bin its row declares,
   and points at the program that row's route finds.
   A repository-published tool's link points at this tree's launcher instead,
@@ -2923,6 +2957,13 @@ from one list in the code.
   A run whose command line is not this tool's own keeps the older words,
   `then run the command again`,
   because no command it never ran may be printed for a person to paste.
+  A path in such a sentence is shown with every character nobody can see escaped,
+  so a folder named with a line break or a terminal escape cannot end the line the sentence is on,
+  and a path inside one of these commands is quoted as one word a shell reads back,
+  so a folder named with a space or a quote still reaches the program as one path
+  (`src/a_path_in_a_printed_line.rs`,
+  and `tests/printed_remedy/a_path_in_a_printed_line_is_quoted_for_a_shell_or_shown_on_one_line.rs`
+  reads the words a shell makes of each printed command).
   A record this tool cannot read is not overwritten and keeps every install it would qualify.
   A person edits its lines by hand:
   one line is `lock <path>`,
@@ -2992,7 +3033,8 @@ from one list in the code.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
   and a name whose run cannot be judged is printed and left,
-  with words that name which run judges it, or that no run does.
+  with words that name which run judges it,
+  or that no run does.
   Such a run reads three facts before it removes anything:
   its own boot,
   its own process namespace,
@@ -3050,8 +3092,22 @@ from one list in the code.
   The marker is taken away before a re-install writes anything inside the version directory,
   so a re-install that ends before its own marker leaves an unmarked copy rather than a marked half one.
   A copy installed before this marker existed carries none,
-  so it stays until an install of that version runs again;
-  that is every Android copy on a machine whose SDK predates the release that writes it.
+  and every Android copy on a machine whose SDK predates the release that writes it is in that state.
+  No install runs over it unasked:
+  `list` reads that copy as installed,
+  because its `cmdline-tools` directory,
+  its programs and its packages' records are all there,
+  and an `install` then leaves it alone rather than downloading over it.
+  A person has two ways to end the state.
+  Remove that copy's `cmdline-tools/<version>` directory and run `install`,
+  and the next install unpacks the command-line tools again,
+  runs the package step,
+  and writes the marker last,
+  at the price of the download.
+  Or remove the version's directory by hand,
+  which is what `prune --toolchain` names the copy for in its line about it.
+  Taking away the marker alone changes nothing,
+  because no command but `prune --toolchain` reads it.
   The same directory is `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the rest of the repository,
   so an install's copy can also receive packages written by the SDK's own programs,
   `sdkmanager` among them and a Gradle build that installs a missing component:
@@ -3068,6 +3124,22 @@ from one list in the code.
   is not judged.
   The tool's own directory stays after its last version goes,
   so the hidden names an install left inside it are still judged by the bullet above.
+  A copy this rule keeps for want of a completion marker is named too,
+  one line per copy on standard error before the first deletion and in a dry run alike:
+
+  ```text
+  mpm-shadow: kept <the version directory>: it carries no completion marker, so nothing shows an install of it finished, and no lock this run reads names it at that version; delete the directory by hand if no lock of yours wants it
+  ```
+  The line is keyed to the copy and not to the folder:
+  a marked copy that this run deletes is not named,
+  a version a known lock names is not named,
+  and a copy whose finish is a Go install's `bin` directory alone is not named,
+  because that route writes no marker and its copies are judged by their executables.
+  It changes no decision:
+  what this run deletes is what it deleted before the line existed,
+  and the copies it names are the ones it kept in silence.
+  The line above about a tool folder no known lock names is a different one about a different state,
+  and a folder can earn both.
 - It refuses,
   deleting nothing,
   when git cannot list the worktrees,
@@ -4023,6 +4095,18 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   A path that could not be removed is always listed,
   with the system's reason,
   and the summary line counts it.
+- Finds the real `mpm` by reading `PATH` as operating-system text:
+  an entry whose bytes are not valid UTF-8 is an entry like any other,
+  and the real `mpm` behind it is found and started as it would be from any other entry
+  (issue 6803).
+  An entry that is empty is skipped on purpose,
+  because a shell reads it as the folder the run stands in,
+  so a plain file named `mpm` in that folder would otherwise become the real tool.
+  A `PATH` that is not set at all is its own state,
+  never an empty list:
+  the shadow prints a line that names the missing variable,
+  says it keeps no default path of its own,
+  and ends with status `127`.
 - Skips every candidate that resolves to its own executable when it looks for the real `mpm`,
   and every launcher whose record names its own executable.
   `install` links `mpm` to a per-tree launcher (a copy or hard link of this binary with a `.launch` record beside it),
@@ -4114,8 +4198,12 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the cap,
   and the variable the count rides in,
   `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and the two ways past it for a chain a person meant to run;
-  the tool it names is the one the marker was written for,
+  and the two ways past it for a chain a person meant to run:
+  the inner command started with that variable unset,
+  written as `env --unset=MONOCHROMATIC_SHADOW_STARTED_BY <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  The tool it names is the one the marker was written for,
   not only the one this shadow runs as
   (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
@@ -4152,6 +4240,21 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,
   and exits with status 126.
+  That line names the variable the count rides in,
+  `MPM_SHADOW_NESTING`,
+  with the count this process inherited,
+  and the limit;
+  it says a chain that deep is what this count stops,
+  and not proof of a loop;
+  and it gives the same two ways past it as the cap of starts:
+  the inner command started with that variable unset,
+  written as `env --unset=MPM_SHADOW_NESTING <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  Taking either way past the shared marker's count does not lift this one:
+  a chain whose every start leaves the marker unset still ends at this count,
+  at four starts,
+  with status 126.
   The shared marker's count is carried through the same hand-off,
   the four starts' markers reading `hop=1` to `hop=4`,
   so this crate's own count is the tighter of the two limits.
@@ -4446,7 +4549,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the shadow refused to start it because the program was or led to a shadow,
   or the shadow refused to start it because too many shadows were nested.
 - `127`:
-  (shadow mode) no real `mpm` on `PATH`.
+  (shadow mode) no real `mpm` on `PATH`,
+  or `PATH` is not set at all.
+  The line says which of the two states it is:
+  a list that was read and holds no real `mpm`,
+  or a variable that is not there,
+  in which case the shadow keeps no default path of its own.
 - Anything else in shadow mode:
   mpm's own exit code.
 
@@ -4483,9 +4591,16 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
+mise run //package/mpm-shadow/cli:format:rust
 mise run //package/mpm-shadow/cli:lint
 mise run //package/mpm-shadow/cli:lint:types
 mise run //package/mpm-shadow/cli:lint:clippy
 mise run //package/mpm-shadow/cli:test
 mise run //package/mpm-shadow/cli:test:debug
 ```
+
+`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
+and `mise run //package/mpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+changing nothing.
+As of 2026-12-01 the crate's Rust is not laid out by it yet,
+and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.

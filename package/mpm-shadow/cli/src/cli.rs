@@ -60,6 +60,10 @@ use crate::toolchain::scope::{
 /// Imports the owned path type.
 use std::path::PathBuf;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The root verb `prune`:
 /// the only top-level verb whose arguments this module owns.
@@ -301,10 +305,10 @@ fn prune_now() -> i32 {
     let roots: Vec<PathBuf> = toolchain_roots(&EnvMap::from_process());
     let deleted = prune_stale_own_crates(&directory, &roots);
     for path in &deleted {
-        crate::notices::report_line(&format!("deleted stale {}", path.display()));
+        crate::notices::report_line(&format!("deleted stale {}", shown_in_a_sentence(path)));
     }
     if deleted.is_empty() {
-        crate::notices::report_line(&format!("nothing stale under {}", directory.display()));
+        crate::notices::report_line(&format!("nothing stale under {}", shown_in_a_sentence(&directory)));
     }
     return 0;
 }

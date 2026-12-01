@@ -125,7 +125,7 @@ fn make_world() -> (tempfile::TempDir, String) {
     let real_directory: PathBuf = root.path().join("real");
     fs::create_dir(&shadow_directory).expect("make the shadow directory");
     fs::create_dir(&real_directory).expect("make the real directory");
-    for name in ["rg", "grep", "find"] {
+    for name in ["rg", "grep", "find", "ncdu"] {
         std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name)).expect("make the shadow link");
     }
     // What:     The stand-in real tool prints its arguments, which is enough to show that a run under the cap reached
@@ -285,6 +285,68 @@ fn every_shadowed_tool_is_capped_the_same_way() {
     );
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE));
     assert!(String::from_utf8_lossy(&output.stderr).contains("search-shadow: stopped"));
+}
+
+/// A tool that acts while it prints is ended where it stood,
+/// and the line says so.
+#[test]
+fn a_tool_that_acts_while_it_prints_is_stopped_partway_and_the_line_says_so() {
+    // What:     `CHUNK_BYTES` is the output one action is worth and `CHUNKS` is how many actions the stand-in would do
+    // if nothing stopped it; its body prints one chunk and appends one line to `action.txt` for each of them, which is
+    // the shape of `find -fprintf FILE -print`.
+    // Why:      Measured with the real tool on 2026-12-01T08:20:26-05:00, GNU find 4.11.0 over `/usr/share`:
+    // `-fprintf FILE '%p\n' -print` made 237,584 actions run directly and 141,246 through the shadow, so the work of a
+    // capped run really does stop with its output; this stands a fixture in front of the same shape without a copy of
+    // a system tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const CHUNK_BYTES = 65_536; const CHUNKS = 512;
+    // writeScript(real, 'find', `chunk=0; while [ $chunk -lt ${CHUNKS} ]; do printf '%${CHUNK_BYTES}s' a; echo chunk $chunk >> action.txt; chunk=$((chunk+1)); done`);
+    // ```
+    const CHUNK_BYTES: u64 = 65_536;
+    const CHUNKS: u64 = 512;
+    let (root, path_variable) = make_world();
+    let body: String = format!(
+        "chunk=0\nwhile [ \"$chunk\" -lt {CHUNKS} ]; do\n  printf '%{CHUNK_BYTES}s' a\n  printf 'chunk %s\\n' \"$chunk\" >> action.txt\n  chunk=$((chunk+1))\ndone"
+    );
+    write_script(&root.path().join("real"), "find", &body);
+
+    let output: Output = run_tool(root.path(), "find", &texts(&["x", "-name", "y"]), &path_variable);
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    let actions: String = fs::read_to_string(root.path().join("action.txt")).expect("the stand-in's action file");
+
+    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "{stderr}");
+    assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
+    assert!(
+        stderr.contains("was ended where it stood"),
+        "the line must say the command was ended where it stood: {stderr}"
+    );
+    assert!(
+        stderr.contains("its work is partial"),
+        "the line must say the work is partial: {stderr}"
+    );
+    // What:     `action_lines` counts what the stand-in did before it was ended, and the two bounds are the stop's own
+    // arithmetic: at least one action ran, and no action ran that the cap did not let through, with one chunk for the
+    // bytes already in the pipe when the copy stopped.
+    // Why:      The whole finding is that the actions stop where the output does; a fixture that did them all would show
+    // the opposite of what the line says.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const actionLines = actions.split('\n').filter((l) => l !== '').length;
+    // expect(actionLines).toBeLessThan(CHUNKS); expect(actionLines).toBeLessThanOrEqual(MAX_OUTPUT_BYTES / CHUNK_BYTES + 1);
+    // ```
+    let action_lines: u64 = actions.lines().count() as u64;
+    assert!(action_lines > 0, "the stand-in must have begun its actions: {stderr}");
+    assert!(
+        action_lines < CHUNKS,
+        "the actions must stop with the output, and {action_lines} of {CHUNKS} ran"
+    );
+    assert!(
+        action_lines <= MAX_OUTPUT_BYTES / CHUNK_BYTES + 1,
+        "the actions ran past what the cap let through: {action_lines} chunks of {CHUNK_BYTES} bytes"
+    );
 }
 
 /// A terminal shows the whole output:
@@ -913,4 +975,240 @@ fn a_search_the_grep_family_hands_on_is_capped_once() {
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
     let stops: usize = stderr.matches("search-shadow: stopped").count();
     assert_eq!(stops, 1, "the run must be capped once and not once per shadow: {stderr}");
+}
+
+/// What:
+/// `const A_STAND_INS_OWN_STATUS: i32 = 3;` is the status the two `ncdu` controls' stand-in ends with:
+/// a failure code of its own that is neither a success nor the cap's `124`.
+/// Why:
+/// A run that arrives whole keeps the tool's own status,
+/// and the status a run ends with is how a case tells the tool's own ending from the cap's:
+/// `124` could only ever mean the cap,
+/// and `0` could be a stand-in that said nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_STAND_INS_OWN_STATUS = 3;
+/// ```
+const A_STAND_INS_OWN_STATUS: i32 = 3;
+
+/// What:
+/// `fn printing_past_the_cap_and_ending_with_its_own_status() -> String` builds a stand-in body that writes twice the
+/// cap's bytes on standard output and then ends with `A_STAND_INS_OWN_STATUS`.
+/// Why:
+/// Both controls need one output that is past the cap and one ending that is the tool's own,
+/// so the only thing that differs between them is the name the shadow was started under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pastTheCap = (): string => `${printing(MAX_OUTPUT_BYTES * 2)}\nexit ${A_STAND_INS_OWN_STATUS}`;
+/// ```
+fn printing_past_the_cap_and_ending_with_its_own_status() -> String {
+    // What:     `printing(MAX_OUTPUT_BYTES * 2)` is the crate's own stand-in body, which writes that many `a` bytes,
+    // and the `exit` line after it makes the shell end with the stand-in's own code rather than the last writer's.
+    // Why:      The size comes from the cap's named constant, so a case cannot drift from the shipped figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${printing(MAX_OUTPUT_BYTES * 2)}\nexit ${A_STAND_INS_OWN_STATUS}`;
+    // ```
+    return format!("{}\nexit {A_STAND_INS_OWN_STATUS}", printing(MAX_OUTPUT_BYTES * 2));
+}
+
+/// What:
+/// `fn run_tool_into_a_file(root: &Path, name: &str, arguments: &[OsString], path_variable: &str) -> (Output, PathBuf)`
+/// runs the shadow link of one tool with its standard output on a file of the case's own,
+/// and answers what the caller saw beside the path of that file.
+/// Why:
+/// The file is the second half of the exemption:
+/// a run whose output is a file is the shape of an export
+/// (`ncdu -o - DIR > share.json`),
+/// and only a real file shows what arrived in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolIntoAFile(root: string, name: string, args: string[], pathVariable: string): { output: Output; file: string }
+/// ```
+fn run_tool_into_a_file(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    path_variable: &str,
+) -> (Output, PathBuf) {
+    // What:     `root.join(format!("{name}-output"))` names a file of this case's own inside its scratch directory,
+    // and `fs::File::create` makes it empty and open for writing.
+    // Why:      The case reads that file back, so it must be a path nothing else writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = join(root, `${name}-output`); const out = openSync(file, 'w');
+    // ```
+    let export: PathBuf = root.join(format!("{name}-output"));
+    let file: fs::File = fs::File::create(&export).expect("make the output file");
+    let mut command: Command = Command::new(root.join("shadow").join(name));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    // What:     `Stdio::from(file)` gives the child the made file as its standard output, which is not a terminal.
+    // Why:      That is the arrangement the cap's decision reads as "nothing is watching this output".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.stdout = out;
+    // ```
+    command.stdout(Stdio::from(file));
+    command.stderr(Stdio::piped());
+    // What:     `command.output()` starts the shadow, waits and collects the two streams it does not own; the file's
+    // bytes are read from the path afterwards.
+    // Why:      The standard error is where a cap's line would appear, so it is collected rather than shown.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { output: spawnSync(link, args, { stdio: ['ignore', out, 'pipe'] }), file };
+    // ```
+    return (command.output().expect("run the shadow"), export);
+}
+
+/// A run of `ncdu` is never capped:
+/// a stand-in named `ncdu` that writes twice the cap's bytes delivers every byte,
+/// through a pipe and into a file,
+/// keeps its own status and gets no stop line.
+#[test]
+fn an_ncdu_run_past_the_cap_arrives_whole_to_a_pipe_and_to_a_file() {
+    let (root, path_variable) = make_world();
+    // What:     `past_the_cap` is the number of bytes the stand-in writes, twice the shipped cap, so the run is past it
+    // and the case can state the whole count it expects.
+    // Why:      A run that is not past the cap would prove nothing about the exemption.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pastTheCap = MAX_OUTPUT_BYTES * 2;
+    // ```
+    let past_the_cap: u64 = MAX_OUTPUT_BYTES * 2;
+    write_script(
+        &root.path().join("real"),
+        "ncdu",
+        &printing_past_the_cap_and_ending_with_its_own_status(),
+    );
+    // What:     `texts(&["-o", "-", "fixture"])` is the export the decision names: the JSON document written to standard
+    // output, and a path for it to scan.
+    // Why:      The exemption covers every `ncdu` run, and this is the one a person pipes into `gzip`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments_ = ['-o', '-', 'fixture'];
+    // ```
+    let arguments_: Vec<OsString> = texts(&["-o", "-", "fixture"]);
+
+    // The pipe: what an export to `gzip` or `wc` gets.
+    let piped: Output = run_tool(root.path(), "ncdu", &arguments_, &path_variable);
+    let piped_stderr: String = String::from_utf8_lossy(&piped.stderr).to_string();
+    assert_eq!(
+        piped.stdout.len() as u64,
+        past_the_cap,
+        "every byte of an ncdu export must arrive through a pipe: {piped_stderr}"
+    );
+    assert_eq!(
+        piped.status.code(),
+        Some(A_STAND_INS_OWN_STATUS),
+        "an ncdu run must keep the tool's own status: {piped_stderr}"
+    );
+    assert!(
+        !piped_stderr.contains("search-shadow:"),
+        "an ncdu run must get no line from the shadow: {piped_stderr}"
+    );
+
+    // The file: what `ncdu -o - DIR > share.json` gets.
+    let (filed, export): (Output, PathBuf) = run_tool_into_a_file(root.path(), "ncdu", &arguments_, &path_variable);
+    let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
+    let arrived: Vec<u8> = fs::read(&export).expect("read the export back");
+    assert_eq!(
+        arrived.len() as u64,
+        past_the_cap,
+        "every byte of an ncdu export must arrive in a file: {filed_stderr}"
+    );
+    assert_eq!(
+        filed.status.code(),
+        Some(A_STAND_INS_OWN_STATUS),
+        "an ncdu run whose output is a file must keep the tool's own status: {filed_stderr}"
+    );
+    assert!(
+        !filed_stderr.contains("search-shadow:"),
+        "an ncdu run whose output is a file must get no line from the shadow: {filed_stderr}"
+    );
+    // What:     `.all(|byte| *byte == b'a')` asks whether every byte of the file is the stand-in's own byte, so the
+    // file is the stand-in's whole answer and not a shadow's shorter one.
+    // Why:      A file of the right length could still be the head of the answer in one place and something else in
+    // another; the bytes are what says it is the answer, whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(arrived.every((byte) => byte === 0x61)).toBe(true);
+    // ```
+    assert!(
+        arrived.iter().all(|byte| return *byte == b'a'),
+        "the file must hold the stand-in's own bytes and nothing else"
+    );
+}
+
+/// The positive control of the case above:
+/// the same stand-in,
+/// writing the same bytes and ending with the same status,
+/// is still cut at the cap with the cap's status and one stop line when the shadow is started under another name.
+#[test]
+fn the_same_output_from_a_tool_the_cap_can_stop_is_still_cut_at_the_cap() {
+    let (root, path_variable) = make_world();
+    write_script(
+        &root.path().join("real"),
+        "find",
+        &printing_past_the_cap_and_ending_with_its_own_status(),
+    );
+    // What:     `texts(&["fixture", "-name", "x"])` is a `find` command line, which reaches the cap's path because
+    // `find` is a name the cap applies to.
+    // Why:      The same output must still be cut for every other tool, so the exemption cannot have widened the cap's
+    // decision for the names beside `ncdu`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments_ = ['fixture', '-name', 'x'];
+    // ```
+    let arguments_: Vec<OsString> = texts(&["fixture", "-name", "x"]);
+
+    let piped: Output = run_tool(root.path(), "find", &arguments_, &path_variable);
+    let piped_stderr: String = String::from_utf8_lossy(&piped.stderr).to_string();
+    assert_eq!(
+        piped.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "another tool's output past the cap must still be cut at it: {piped_stderr}"
+    );
+    assert_eq!(
+        piped.status.code(),
+        Some(CAPPED_EXIT_CODE),
+        "the run must end with the cap's status: {piped_stderr}"
+    );
+    assert!(
+        piped_stderr.contains("search-shadow: stopped"),
+        "the run must say it was stopped: {piped_stderr}"
+    );
+
+    let (filed, output_file): (Output, PathBuf) = run_tool_into_a_file(root.path(), "find", &arguments_, &path_variable);
+    let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
+    let arrived: Vec<u8> = fs::read(&output_file).expect("read the cut output back");
+    assert_eq!(
+        arrived.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "another tool's output into a file must still be cut at the cap: {filed_stderr}"
+    );
+    assert_eq!(
+        filed.status.code(),
+        Some(CAPPED_EXIT_CODE),
+        "a run whose output is a file must end with the cap's status: {filed_stderr}"
+    );
+    assert!(
+        filed_stderr.contains("search-shadow: stopped"),
+        "a run whose output is a file must say it was stopped: {filed_stderr}"
+    );
 }

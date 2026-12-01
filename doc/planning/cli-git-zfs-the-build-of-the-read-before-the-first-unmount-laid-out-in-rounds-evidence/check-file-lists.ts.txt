@@ -2,6 +2,7 @@
 // Why: kept as text, because no task runs a script this repository did not ship, and a reader can still read it.
 // Run: copy this file to a name ending .ts, then node <that copy> <the page path>.
 // Read the plan page, take each round's "Changes:" bullet, and report any path two rounds of one wave share.
+// A round named beside the plan (E1, E2) is read the same way: its letter is one of A to E.
 // Run: node --input-type=module-typescript <this file> <page>
 import { readFileSync } from "node:fs";
 
@@ -10,12 +11,14 @@ const text: string = readFileSync(pagePath, "utf8");
 
 const waves: Record<string, string[]> = {
   one: ["A1", "B1", "B2", "B3", "B5", "B6", "C1"],
-  two: ["A2", "B4", "C2", "C3", "C7"],
-  three: ["C4"],
-  four: ["C5", "C8"],
-  five: ["C6"],
-  six: ["D1"],
-  seven: ["D2"],
+  two: ["B4", "C3"],
+  three: ["C2", "C7"],
+  four: ["C4"],
+  five: ["C5", "E3"],
+  six: ["C6", "C9"],
+  seven: ["D1"],
+  eight: ["D2"],
+  nine: ["E1", "E2"],
 };
 
 // Every bullet of a round runs from its "- Changes:" line to the next "- " bullet or the next heading.
@@ -24,7 +27,7 @@ let round: string | undefined;
 let inChanges: boolean = false;
 let listTail: string = "";
 for (const line of text.split("\n")) {
-  const heading: RegExpMatchArray | null = line.match(/^### Round ([A-D]\d):/);
+  const heading: RegExpMatchArray | null = line.match(/^### Round ([A-E]\d):/);
   if (heading !== null) {
     round = heading[1] as string;
     inChanges = false;

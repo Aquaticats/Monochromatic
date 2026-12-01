@@ -1382,13 +1382,29 @@ Read-only commands,
      A program of this wrapper writes into a new worktree after its add returned,
      and a write whose own directories are made again puts the folder back at the name a destroy or Git's own walk
      freed,
-     so the removal looks at that name once more through the descriptor of the directory that holds it,
-     takes what stands there with the same walk the trash uses,
-     and a folder that stays makes the command answer with one line instead of success:
+     so the removal looks at that name once more through the descriptor of the directory that holds it.
+     What stands there goes only when every name in it is one a record of the wrapper says one of its own writers writes
+     at the top of that worktree,
+     and it goes with the same walk the trash uses:
+     the copy's journal names the ignored roots it copies and every path it created,
+     and a filling's record names each build directory it fills.
+     Every other folder stays,
+     and the command answers with one line instead of success,
+     in the status a removal that left something ends in,
+     so the name is never read as free:
      the line names the folder,
      what it holds,
-     the record of the writer when the wrapper keeps one,
-     and the command that takes it once nothing writes there.
+     what put it there as far as a record of the wrapper can say,
+     and the command that takes it once you are sure it holds nothing of yours.
+     A relink's record names the tools it runs and no path,
+     so a folder such a writer leaves is kept and reported rather than taken:
+     where the wrapper cannot tell,
+     it keeps.
+     The name the look acts on is the name of the worktree Git removed and never a folder of another spelling:
+     the plan of a removal names only a directory the repository registers,
+     because under `core.ignorecase` Git's own suffix match picks a worktree whose registered path differs from the typed
+     name only by case,
+     while the wrapper compares the bytes.
      That look belongs to a removal that promised a folder that is gone,
      which is the destroy and Git's own walk;
      a removal that went around a volume someone else put inside the worktree answered with that volume's own report,
@@ -8036,6 +8052,11 @@ with what ended it in that record,
 so the later lines say which entry differs,
 not only that files are missing,
 and no later command stages the source again for it.
+The record is named after the journal of the copy it describes,
+so the command that finishes that journal takes the record with it:
+a copy the ceiling stopped writes its record before it removes its journal and its stage,
+and a kill between the two leaves the whole journal and its stage beside the record,
+which the next command installs and ends the record with.
 An add records the worktree its ignored state comes from and which of that worktree's ignored paths it takes,
 so a command killed after the checkout and before the copy's own records leaves enough for the next command run in that
 worktree to make
@@ -8056,7 +8077,21 @@ and when the wrapper removes one").
 
 A `git worktree add` killed between Git's registration of the worktree and the end of its checkout leaves a record in the
  common Git directory.
-Every command that runs the recovery before it prints one line on standard error about that worktree,
+The recovery finishes that checkout itself where everything standing at the destination is provably the interrupted add's
+own,
+and the line below is the answer for a destination holding something else.
+A file of no bytes at a name the source holds a file at is the add's own copy of it:
+the placement ladder's clone creates the destination file and then clones the source's bytes into it,
+so a kill at that clone leaves the file empty,
+and filling it replaces no byte of anyone's
+(`src/native/worktree_copying/worktree_copy_interrupted_checkout.rs`,
+`is_the_adds_unfilled_copy`).
+A file of one byte of other bytes is still the person's and is named,
+never replaced.
+That matters because the empty file can be the repository's own configuration,
+which every command of this program reads before it does anything,
+so a worktree left unfinished that way refuses even the reset line below with `config-invalid`.
+Every command that runs the recovery before it prints one line on standard error about a worktree it did not finish,
 with `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` to finish the checkout and
 `git worktree remove --force <path>` to remove it,
 and names the worktree's `index.lock` first when a Git killed inside the index install left one,

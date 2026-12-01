@@ -1417,6 +1417,12 @@ or an
 untracked file.
 Callers and the sentence for the person decide by the kind,
 never by the words of the reason.
+The proof of a worktree's own files reads the repository's own object store,
+as `main`'s reader did,
+so a store,
+an alternate object directory or a replacement base a command's environment names turns that proof into no refusal:
+the question is about this worktree's own files,
+and a store the environment moves is read by Git's own answers and not by this reader.
 
 The two halves of that check are waits of the process's runtime:
 the listing of untracked files is a Git run awaited there,
@@ -4414,21 +4420,40 @@ A program of this wrapper writes into a new worktree after its add returned:
 the package state the commit service relinks or fills,
 and the ignored-state copy a later add makes.
 A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
-so a removal that finished looks at that name once more through the descriptor of the directory that holds it,
-takes what stands there with the walk the trash uses,
-and answers with one line instead of success when a folder stays:
-the folder,
+so a removal that finished looks at that name once more through the descriptor of the directory that holds it.
+What stands there goes only when every name in it is one a record of this wrapper says one of its own writers writes at the
+top of that worktree,
+and it goes with the walk the trash uses:
+the copy's journal names the ignored roots it copies and every path it created,
+and a filling's record names each build directory it fills,
+so a folder of those names is shown to be a writer's own leftovers.
+Every other folder stays,
+and the command answers with one line instead of success,
+in the status a removal that left something ends in,
+so the name is never read as free:
+the line names the folder,
 what it holds,
-the record of the writer when this wrapper keeps one,
-and the command that takes it once nothing writes there.
+what put it there as far as a record of this wrapper can say,
+and the command that takes it once the person is sure it holds nothing of theirs.
+A relink's record names the tools it runs and no path,
+so a folder such a writer leaves is kept and reported rather than taken:
+where this wrapper cannot tell,
+it keeps.
+A line that names no record says that no record this wrapper keeps names the folder,
+so a program outside it wrote there,
+and never guesses which one.
+The name a look acts on is the name of the worktree Git removed,
+and never a folder of another spelling:
+the plan of a removal names only a directory this repository registers
+(`src/native/worktree/worktree_remove_plan.rs`),
+because under `core.ignorecase` Git's own suffix match picks a worktree whose registered path differs from the typed name
+only by case,
+while this wrapper compares the bytes.
 That look belongs to a removal that promised a folder that is gone,
 which is the destroy and Git's own walk;
 a removal that went around a volume someone else put inside the worktree reported that folder standing there,
 so the folder is what its own report said and nothing reads it again as one a program outside wrote into
 (`src/native/worktree_copying/worktree_copy_forward_the_name_a_removal_freed.rs`).
-A line that names no record says that no record this wrapper keeps names the folder,
-so a program outside it wrote there,
-and never guesses which one.
 The writer's own answer is the other half:
 the ignored-state copy proves before every batch of entries that the directory it fills is still the worktree it was
 made for,
@@ -7833,11 +7858,20 @@ because the owner allows that add its own time.
 A copy that reaches the ceiling ends as a copy that could not be finished:
 the worktree is named by the record of an unfilled worktree with the sentence that names the ceiling,
 saying that nothing tries the copy again,
+and that record is named after the journal of the copy it ends,
 which is written before its journal and its stage are removed:
 the record must be durable first,
 because removing a stage costs as long as the tree it holds,
 and a kill or a failed removal inside it would otherwise leave nothing that names the worktree,
 so the next command would call an unfilled worktree recovered.
+A record named after the journal is the one the command that finishes that journal ends with the copy it describes,
+while the copy's own removal of its journal and its stage leaves the record standing,
+which is what names a worktree that received nothing;
+so a kill after the record and before the journal's removal leaves that whole journal and its stage,
+and the next command's installation of that stage takes the record with it.
+A record named after the add's claim outlived that installation,
+because the claim is released before the ceiling is asked and an installation forgets only the record named after the
+journal it read.
 A journal in the complete phase whose destination a record names as unfilled is settled as that record's copy and is
 not counted among the recovered ones.
 `git worktree remove --force`,

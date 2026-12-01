@@ -104,6 +104,7 @@ use crate::shadow_identity::{
 /// re-exported because the shim asks it.
 pub use self::what_the_cap_applies_to::{
     cap_applies,
+    cap_never_applies_to,
     standard_output_is_terminal,
 };
 /// The line a failed delivery prints.
@@ -499,8 +500,10 @@ fn ending_code(
         }
         // What:     `Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe` is a reader that stopped
         // listening, which is the ordinary close `rg PATTERN | head` gives the tool without a shadow.
-        // Why:      It is not the cap and not a failure of the shadow: the run keeps the tool's own status and adds no
-        // line.
+        // Why:      It is not the cap and not a failure of the shadow: the run keeps the tool's own status, and a tool
+        // that ends by itself inside the stop's grace adds no line at all. `stop_and_say` can still print one, for a
+        // tool the system does not report gone inside the bound: that tool may still be running, so the line about it
+        // is printed and the run ends `1`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
