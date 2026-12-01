@@ -15,4 +15,6 @@ grep --extended-regexp '^Server' /etc/pacman.d/cachyos-v4-mirrorlist
 
 pacman --sync --refresh --noconfirm >/dev/null
 pacman --sync --noconfirm --needed iwd networkmanager >/dev/null
+# strace is the container's own, and this round's copies-swap cell traces the one rename the refresh makes.
+pacman --sync --noconfirm --needed strace >/dev/null
 pacman --query iwd networkmanager ell

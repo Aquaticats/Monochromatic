@@ -229,6 +229,12 @@ When a line names a unit,
 with their age,
 state and kernel wait.
 Both commands and their options are in `package/pi-shared/subagent-driver/README.md`.
+A run that sits in one tool call past the limit that command computes is named by its own driver,
+with no watch running for it,
+because every start of a run prints what every run going now holds open and `check-in-on-pi-runs` prints it too;
+read that run's folder with `check-in-on-pi-runs`,
+drop a message in its `inbox/`,
+and end the hung process by process number.
 A quiet feed is usually a long test run.
 A message in `inbox/` reaches Pi only between tool calls,
 so a tool call that will never return gets the message first,
