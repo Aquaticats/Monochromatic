@@ -108,7 +108,7 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   and it declines to decide when it cannot:
   a missing file is one it cannot see into,
   and so are a file it may not read
-  and a pipe or a device.
+  and a pipe or a device,
   so the real ripgrep decides,
   as it does for a flag word the shadow cannot place.
   What that leaves open:
