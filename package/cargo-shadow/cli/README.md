@@ -690,8 +690,9 @@ the marker is not meant for it,
 the count it continues is its own,
 and the ring it makes is ended by nothing here,
 as in the other three shadows
-(measured 2026-11-30 against the built shadow: a `cargo` script that ran the shadow as its child
-made the shadow start itself until the scope refused another process).
+(measured 2026-11-30 against the built shadow:
+a `cargo` script that ran the shadow as its child made the shadow start itself
+until the scope refused another process).
 
 The vetting of the chosen program (`vet` in `src/real_binary.rs`) refuses a program that is a shadow while the file is open,
 and the shim's own start goes through that open file.
