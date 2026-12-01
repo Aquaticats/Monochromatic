@@ -2394,8 +2394,8 @@ Six mechanisms
   The record only grows:
   no pass drops a line,
   however long a file system is away and whether or not the mount point's own folder is still there,
-  because a folder that will never hold a file system again keeps every absence below it open until a person removes
-  its line,
+  because a folder that will never hold a file system again keeps every absence below it open
+  until a person removes its line,
   and a pass in that state keeps more than it removes.
   That is the stated limit,
   and it is a person's decision about a file system the tool cannot see
