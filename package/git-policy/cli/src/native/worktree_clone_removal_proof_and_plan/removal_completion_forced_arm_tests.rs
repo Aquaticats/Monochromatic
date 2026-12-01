@@ -674,14 +674,28 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
         .expect_err("a holder of the removal's own unit takes the detach");
+    // What: the line the command printed, which is the stop's own sentence.
+    // Why:  this control is about what the child filed, and a stop of another kind would leave it asserting
+    //  on a removal that never detached, so the stop is named before the number is read out of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = match (stop) { case 'the-act-went-to-a-child-of-its-own-session': return stop.said; default: throw new Error(stop.kind); };
+    // ```
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}"),
+    };
     // What: the child's own number, read from the line that names it.
     // Why:  the removal went on in that child, so what it destroyed is filed by that child and not by this process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const number = theChildTheLineNames(stop.said);
+    // const number = theChildTheLineNames(said);
     // ```
-    let number: i32 = the_child_the_line_names(stop.message().as_str());
+    let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
     assert_eq!(status, 0, "the child ended as one that finished");
     assert!(
