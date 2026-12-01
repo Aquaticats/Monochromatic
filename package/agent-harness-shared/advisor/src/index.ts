@@ -16,6 +16,8 @@ export type * from './types.ts';
 export type * from './ports.ts';
 export * from './advisor-completion-error.ts';
 export * from './advisor-deadline.ts';
+export * from './advisor-reasoning-level.ts';
+export * from './provider-transient-retry.ts';
 export * from './advisor-request.ts';
 export * from './advisor-requested-model.ts';
 export * from './advisor-client.ts';

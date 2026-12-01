@@ -9,12 +9,13 @@ const usage = {
 };
 /** Attempt fixture. */
 const attempt: AdvisorAttemptRecord = {
-  id: 1, model: 'fixture/one', provider: 'fixture', attempt: 1, state: 'running', startedAtMs: 0,
-  dispatchedAtMs: 1, contextChars: 20, estimatedInputTokens: 5, truncated: false, usageIncomplete: true, requests: [],
+  id: 1, model: 'fixture/one', provider: 'fixture', attempt: 1, recovery: 'initial', state: 'running',
+  startedAtMs: 0, dispatchedAtMs: 1, contextChars: 20, estimatedInputTokens: 5, truncated: false,
+  usageIncomplete: true, requests: [],
 };
 /** Request fixture: one provider dispatch on that attempt. */
 const request: AdvisorRequestRecord = {
-  request: 1, attemptId: 1, attempt: 1, model: 'fixture/one', dispatchedAtMs: 1,
+  request: 1, attemptId: 1, attempt: 1, model: 'fixture/one', recovery: 'initial', dispatchedAtMs: 1,
   contextChars: 20, estimatedInputTokens: 5, truncated: false, state: 'running', usageIncomplete: true,
 };
 
