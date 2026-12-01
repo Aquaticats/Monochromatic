@@ -33,10 +33,7 @@ fn the_name_is_what_git_printed_before_its_line_feed() {
     let raw: RefName = RefName::from_git_output(b"refs/heads/topic-\xff\n");
     assert_eq!(raw.bytes(), b"refs/heads/topic-\xff");
     assert_eq!(raw.to_string(), "refs/heads/topic-\u{fffd}");
-    assert_eq!(
-        raw.spoken(),
-        "'refs/heads/topic-'\"$(printf '\\377')\""
-    );
+    assert_eq!(raw.spoken(), "'refs/heads/topic-'\"$(printf '\\377')\"");
     assert_eq!(raw.short().spoken(), "'topic-'\"$(printf '\\377')\"");
     // What: the name a message shows as a word a person may type, read back by the parser a control reads printed
     //       commands with.

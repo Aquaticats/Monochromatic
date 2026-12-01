@@ -74,14 +74,8 @@ fn controls_are_written_by_a_printf_and_a_line_break_is_printed() {
     // expect(shellQuote(Buffer.from('a\nb\tc'))).toBe(`'a\nb'"$(printf '\\011')"'c'`);
     // ```
     assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb'\"$(printf '\\011')\"'c'");
-    assert_eq!(
-        shell_quote(b"a\x1b[0m"),
-        "'a'\"$(printf '\\033')\"'[0m'"
-    );
-    assert_eq!(
-        shell_quote(b"work-\xff"),
-        "'work-'\"$(printf '\\377')\""
-    );
+    assert_eq!(shell_quote(b"a\x1b[0m"), "'a'\"$(printf '\\033')\"'[0m'");
+    assert_eq!(shell_quote(b"work-\xff"), "'work-'\"$(printf '\\377')\"");
     assert_eq!(
         shell_quote(b"a\xc2\x85b"),
         "'a'\"$(printf '\\302\\205')\"'b'"
@@ -469,7 +463,8 @@ fn version_of(shell: &str) -> Option<String> {
     // ```
     let mut command: Command = Command::new(shell);
     command.arg("--version");
-    let answer = crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING);
+    let answer =
+        crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING);
     // What: the answer, or `None` where the program is not on this machine at all.
     // Why:  a missing shell is a shell to name as skipped, not a finding about the form.
     //
@@ -571,7 +566,10 @@ fn bytes_a_shell_hands_a_program(
     } else {
         command.arg("-c").arg(script.as_str());
     }
-    return crate::captured_child_run_to_its_end::output_of_within_bound(&mut command, WORDS_CEILING);
+    return crate::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        WORDS_CEILING,
+    );
 }
 
 /// What:

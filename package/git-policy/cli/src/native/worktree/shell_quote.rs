@@ -246,7 +246,8 @@ impl SpelledWord {
         // ```ts
         // self.text += `"$(printf '${payload}')"`; self.escaped = [];
         // ```
-        self.text.push_str(format!("\"$(printf '{payload}')\"").as_str());
+        self.text
+            .push_str(format!("\"$(printf '{payload}')\"").as_str());
         self.escaped.clear();
     }
 
@@ -260,7 +261,10 @@ impl SpelledWord {
     /// ```ts
     /// spelled.closeTheEscapedRun(); spelled.literal += text;
     /// ```
-    fn literal_text(&mut self, text: &str) {
+    fn literal_text(
+        &mut self,
+        text: &str,
+    ) {
         self.close_the_escaped_run();
         self.literal.push_str(text);
     }
@@ -275,7 +279,10 @@ impl SpelledWord {
     /// ```ts
     /// spelled.closeTheLiteralRun(); spelled.escaped.push(byte);
     /// ```
-    fn escaped_byte(&mut self, byte: u8) {
+    fn escaped_byte(
+        &mut self,
+        byte: u8,
+    ) {
         self.close_the_literal_run();
         self.escaped.push(byte);
     }
@@ -292,7 +299,10 @@ impl SpelledWord {
     /// ```ts
     /// spelled.closeBothRuns(); spelled.text += `\\${byte}`;
     /// ```
-    fn outside_the_quotes(&mut self, byte: u8) {
+    fn outside_the_quotes(
+        &mut self,
+        byte: u8,
+    ) {
         self.close_the_literal_run();
         self.close_the_escaped_run();
         // What: the backslash and then the byte as text, which every shell reads as that one byte.
