@@ -14,7 +14,8 @@
 //!  and the commit that concludes it is made by whatever command comes next,
 //!  so the block is written into that file instead,
 //!  and only while the operation waiting in the checkout is a merge:
-//!  a pick, a revert and a rebase read the same file for their own commit,
+//!  a pick,
+//!  a revert and a rebase read the same file for their own commit,
 //!  and their messages keep the picked commit's without these lines.
 //!  Every place that words the block lives here,
 //!  so no two of those callers can write it differently.
@@ -64,7 +65,8 @@ pub(crate) const PREPARED_MESSAGE: &str = "MERGE_MSG";
 pub(crate) const THE_MERGE_HEAD: &str = "MERGE_HEAD";
 
 /// The message a squashed merge leaves,
-/// which is the only sign of a squash in progress, because a squash writes no merge head.
+/// which is the only sign of a squash in progress,
+/// because a squash writes no merge head.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +92,8 @@ pub(crate) const MERGE_OPERATIONS: &[&[u8]] = &[b"merge", b"pull"];
 /// What:
 ///  The directories a rebase or an `am` keeps while it waits.
 /// Why:
-///  A `pull` runs either a merge or a rebase, and one of these standing says the rebase stopped,
+///  A `pull` runs either a merge or a rebase,
+///  and one of these standing says the rebase stopped,
 ///  so a message a squash left is no merge waiting for it;
 ///  `merge_second_pass_finish::operation_in_progress` reads the same two names.
 ///
@@ -289,18 +292,24 @@ pub(crate) fn prepare_the_message(
 /// What:
 ///  Whether the operation `operation` that has just stopped is a merge waiting for the commit that concludes it.
 /// Why:
-///   A cherry-pick, a revert and a rebase write their commit's message into the same prepared file a merge does,
+///   A cherry-pick,
+///  a revert and a rebase write their commit's message into the same prepared file a merge does,
 /// and the pass runs on those too;
 ///  only a merge leaves a merge head,
 /// and only a squashed merge leaves a message and no head,
-///  so the word is what says a merge stopped, and the state says whether it still waits.
-///  The state alone cannot answer it: a pick told `--no-commit` leaves the prepared message and nothing else
+///  so the word is what says a merge stopped,
+///  and the state says whether it still waits.
+///  The state alone cannot answer it:
+///  a pick told `--no-commit` leaves the prepared message and nothing else
 ///  (measured 2026-12-01 with Git 2.56.1),
 ///  while Git reads `SQUASH_MSG` before `MERGE_MSG` at any commit
-///  (measured the same day: a pick beside a `SQUASH_MSG` an earlier squash left was committed
-///  with the squash's whole message as its subject).
-///  The state is read from the worktree's own Git directory, which is the directory Git resolves
-///  `SQUASH_MSG`, `MERGE_MSG` and `MERGE_HEAD` in, a linked worktree's `.git/worktrees/<name>` included
+///  (measured the same day:
+///  a pick beside a `SQUASH_MSG` an earlier squash left was committed with the squash's whole message as its subject).
+///  The state is read from the worktree's own Git directory,
+///  the one Git resolves these names in:
+///  `SQUASH_MSG`,
+///  `MERGE_MSG` and `MERGE_HEAD`,
+///  a linked worktree's `.git/worktrees/<name>` included
 ///  (measured the same day).
 ///
 /// In TS you'd write (pseudocode):

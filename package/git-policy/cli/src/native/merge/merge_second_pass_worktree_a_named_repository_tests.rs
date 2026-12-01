@@ -187,7 +187,9 @@ fn direct_environment(environment: &[(OsString, OsString)]) -> Vec<(OsString, Os
 /// ```
 const PICK_WORDS: &[&str] = &["cherry-pick", "topic"];
 
-/// The path both sides of the pick add, with text of their own, which the word pass leaves for the person.
+/// The path both sides of the pick add,
+/// with text of their own,
+/// which the word pass leaves for the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,7 +197,8 @@ const PICK_WORDS: &[&str] = &["cherry-pick", "topic"];
 /// ```
 const ADDED_ON_BOTH: &str = "added-on-both.md";
 
-/// The path the branch the squash takes adds, which is the squash's whole change.
+/// The path the branch the squash takes adds,
+/// which is the squash's whole change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -525,11 +528,12 @@ fn a_merge_with_an_index_of_its_own_is_told_the_pass_did_not_run() {
 ///  one the word pass settles and one it leaves,
 ///  with a `SQUASH_MSG` an earlier squash merge left standing.
 /// Why:
-///   A pick the pass settles whole is finished by the planned finish, which writes the message itself;
+///   A pick the pass settles whole is finished by the planned finish,
+///  which writes the message itself;
 ///  the question this control is about is reached only while a conflict is left,
 ///  because that is when no finish is planned and the write into `MERGE_MSG` is decided on its own.
-///  The branch the squash took changes a file of its own, so the squash itself is clean and the person's
-///  unstaging is what leaves its message standing.
+///  The branch the squash took changes a file of its own,
+///  so the squash itself is clean and the person's unstaging is what leaves its message standing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -608,14 +612,16 @@ fn a_pick_that_leaves_one_conflict_beside_a_stale_squash_message(root: &Path) ->
 /// What:
 ///  A cherry-pick that stops beside a `SQUASH_MSG` an earlier squash left,
 ///  with one conflict the pass settles and one it leaves,
-///  keeps the pick's message exactly as Git wrote it: no line of the pass enters it.
+///  keeps the pick's message exactly as Git wrote it:
+///  no line of the pass enters it.
 /// Why:
 ///   `MERGE_MSG` is the pick's message as well as a merge's,
 ///  and Git reads `SQUASH_MSG` before it (measured 2026-12-01 with Git 2.56.1:
 ///  a pick beside a stale `SQUASH_MSG` was committed with the squash's whole message),
 ///  so the question the pass asks before writing must be about the operation waiting now.
 ///  README and `SPEC.md` promise a pick's message keeps the picked commit's without these lines.
-///  One conflict is left on purpose, because that is when no finish is planned and the write is decided here.
+///  One conflict is left on purpose,
+///  because that is when no finish is planned and the write is decided here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

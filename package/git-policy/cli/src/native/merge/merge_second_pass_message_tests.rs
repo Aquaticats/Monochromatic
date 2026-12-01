@@ -419,8 +419,10 @@ fn clear(
 ///  a pick beside a `SQUASH_MSG` an earlier squash left was committed with the squash's whole message),
 ///  and a pick told `--no-commit` leaves no state file of its own at all (measured the same day:
 ///  `.git` held `MERGE_MSG` and nothing else),
-///  so the file alone never says which operation is waiting, and the operation's own word must.
-///  One row per word and per state, because a row a later change breaks is the whole question.
+///  so the file alone never says which operation is waiting,
+///  and the operation's own word must.
+///  One row per word and per state,
+///  because a row a later change breaks is the whole question.
 #[test]
 fn a_merge_is_waiting_only_for_the_operations_a_merge_belongs_to() {
     let root: PathBuf = fixture("word-merge-message-waiting");
@@ -534,12 +536,16 @@ fn a_repository_a_pick_conflicts_with(root: &Path) -> PathBuf {
 }
 
 /// What:
-///  The `SQUASH_MSG` a real squash merge leaves, with the index put back,
+///  The `SQUASH_MSG` a real squash merge leaves,
+///  with the index put back,
 ///  so nothing of the squash is staged and the message alone stands.
 /// Why:
 ///   `git restore --staged --worktree .` is the route a person takes to drop a squash
-///  (measured 2026-12-01 with Git 2.56.1, beside `git read-tree --reset -u HEAD`;
-///  `git switch -f`, `git checkout -f`, `git stash` and a bare `git reset` remove the file),
+///  (measured 2026-12-01 with Git 2.56.1,
+///  beside `git read-tree --reset -u HEAD`;
+///  `git switch -f`,
+///  `git checkout -f`,
+///  `git stash` and a bare `git reset` remove the file),
 ///  and the controls must start from a state a person can really make.
 ///
 /// In TS you'd write (pseudocode):
@@ -567,7 +573,8 @@ fn a_squash_the_person_dropped(repo: &Path) {
 ///   The README promises that a pick's commit message keeps the picked commit's without these lines,
 ///  and a pick told `--no-commit` leaves no state file of its own (measured 2026-12-01 with Git 2.56.1),
 ///  so only the operation's word can keep the pass from writing a merge's lines into it.
-///  The commit here is real Git's, because the question is what the person's commit says.
+///  The commit here is real Git's,
+///  because the question is what the person's commit says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
