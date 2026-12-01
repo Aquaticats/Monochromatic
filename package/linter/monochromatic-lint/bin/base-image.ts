@@ -14,6 +14,7 @@ import { runCaptured } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/
 import {
   baseImageNameProblem,
   containerfileBaseProblem,
+  NO_PROBLEM,
 } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
 
 //region Constants
@@ -121,7 +122,7 @@ export function refusePinnedBase({
     containerfile,
     text,
   },);
-  if (problem !== undefined)
+  if (problem !== NO_PROBLEM)
     throw new LinterTestImageError(`${problem} (doc/decision/container-base-distro.md).`);
 }
 
@@ -181,7 +182,7 @@ export async function testBaseImage(): Promise<TestBaseImage> {
    What the reference does that the record forbids, which is nothing for one the resolver builds.
    */
   const problem = baseImageNameProblem({ base: image, },);
-  if (problem !== undefined)
+  if (problem !== NO_PROBLEM)
     throw new LinterTestImageError(`The base image resolved for ${resolverImageName} cannot be used: ${problem}.`);
   /**
    Result of the pull, which asks the registry for the tag's digest and downloads only a different image.

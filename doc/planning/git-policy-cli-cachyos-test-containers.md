@@ -357,6 +357,11 @@ moved verbatim on 2026-11-23:
   not a base image,
   so the base rule does not move it.
 
+Checked on 2026-11-30 against each file's own source:
+ the entry for `package/forbidden-strings/cli/bin/snapshot-constants.ts` names the base that file names,
+ and the linter's test image and the fuzz sidecar left this list at `49f15b0813`,
+ after their own sources had left their Debian bases at `49df95b5cd` and `b12487a0bec8`.
+
 ## Measured on 2026-11-04 (this host under its ordinary load, two-CPU containers)
 
 Gate image build with the cache switched off,

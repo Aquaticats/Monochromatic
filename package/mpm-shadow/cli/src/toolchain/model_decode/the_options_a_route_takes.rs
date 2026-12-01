@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function decodeOptions(value: unknown, path: string): Options;
+//! function decodeOptions(scope: 'repo' | 'global', value: unknown, path: string): Options;
 //! ```
 
 /// Imports the JSON value the options object is read from.
@@ -37,6 +37,9 @@ use super::super::model_decode_support::{
 };
 /// Imports the check that a bin alias is one plain program name.
 use super::super::segment::check_bin_name;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan a refused alias names the repair for.
+use super::super::scope::ScopeKind;
 
 /// Imports the postinstall step an entry may declare,
 /// and the check that a tag prefix may be the start of a release tag.
@@ -46,6 +49,7 @@ use super::a_request_and_its_postinstall::{
 };
 /// The options object at `path`.
 pub(super) fn decode_options(
+    scope: ScopeKind,
     value: &Value,
     path: &str,
 ) -> DecodeResult<Options> {
@@ -106,7 +110,7 @@ pub(super) fn decode_options(
             let primary_path: String = format!("{alias_path}.{alias}");
             let primary_name: String = as_nonempty_text(primary, &primary_path)?;
             for name in [alias, &primary_name] {
-                if let Err(message) = check_bin_name(name) {
+                if let Err(message) = check_bin_name(scope, name) {
                     return Err(format!("{primary_path}: {message}"));
                 }
             }

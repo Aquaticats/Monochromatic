@@ -323,7 +323,7 @@ export function watchContainerMemory({
     await reading;
   }
   return {
-    lastRead: function read() {
+    lastRead: function read(): ContainerMemoryRead {
       return state.lastRead;
     },
     stop,

@@ -1,11 +1,11 @@
 //! What:
-//!  The copy an interrupted `git worktree add` still owes:
-//!  the next command makes it from the source the record names,
-//!  never over something the worktree gained,
-//!  and a copy that cannot be made is named on every later command with what ended it.
+//! The copy an interrupted `git worktree add` still owes:
+//! the next command makes it from the source the record names,
+//! never over something the worktree gained,
+//! and a copy that cannot be made is named on every later command with what ended it.
 //! Why:
-//!  A worktree that stands without its source's ignored files looks ordinary and holds less than the source ignores;
-//!  a person who must remove it and add it again loses the work they already did there.
+//! A worktree that stands without its source's ignored files looks ordinary and holds less than the source ignores;
+//! a person who must remove it and add it again loses the work they already did there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,15 +33,15 @@ use crate::worktree_copy_recovery::{
 use crate::worktree_copy_stage_claim::stage_claims_exist;
 use crate::worktree_copy_stage_claim_reaping::read_claim;
 use crate::worktree_copy_unfilled_record::unfilled_records_exist;
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
-///  A repository whose `cache/` is ignored,
+/// A repository whose `cache/` is ignored,
 /// with a worktree Git registered with a whole checkout and no ignored state,
 /// and the claim an add killed before its copy ran leaves.
 /// Why:
-///   That is exactly the state a kill between real Git's checkout and the copy's own records leaves,
-/// so a control
-///  starts from the state a kill produces instead of racing one.
+/// That is exactly the state a kill between real Git's checkout and the copy's own records leaves,
+/// so a control starts from the state a kill produces instead of racing one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,9 +66,9 @@ fn interrupted_add(name: &str) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 /// What:
-///  The claim an add killed just after its checkout leaves for one destination.
+/// The claim an add killed just after its checkout leaves for one destination.
 /// Why:
-///   The destination and the ignored-state copy the add owed are the whole record,
+/// The destination and the ignored-state copy the add owed are the whole record,
 /// and a control writes it rather than racing a kill.
 ///
 /// In TS you'd write (pseudocode):
@@ -171,6 +171,10 @@ fn the_next_command_makes_the_copy_an_interrupted_add_owed() {
 /// the copy never replaces it,
 /// the person's bytes stay,
 /// and every later command names the entry that differs.
+/// The stage was whole when this copy failed,
+/// so a second attempt would pay for the whole stage again and stop at the same entry:
+/// the record says nothing tries it again,
+/// and the line names the way that loses nothing.
 #[test]
 fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_instead() {
     let (root, repo, destination) = interrupted_add("owed-copy-differs");
@@ -185,8 +189,9 @@ fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_in
     assert!(
         said.contains("holds less than")
             && said.contains("differing destination entry")
-            && said.contains("git worktree remove --force"),
-        "the line names the worktree, the entry that differs and what settles it: {said}"
+            && said.contains("git worktree remove --force")
+            && said.contains("minus `-b`"),
+        "the line names the worktree, the entry that differs and the way that loses nothing: {said}"
     );
     assert!(
         unfilled_records_exist(repo.join(".git").as_path()).expect("records"),
@@ -200,7 +205,63 @@ fn a_copy_that_would_replace_what_the_worktree_gained_is_named_with_the_entry_in
     );
     assert!(
         !stage_claims_exist(repo.join(".git").as_path()).expect("claims"),
-        "the claim is settled, so nothing runs the copy again"
+        "the claim is settled, so nothing pays for that stage again"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+/// A copy whose staging failed for a cause the person removed is made by the next command,
+/// which is what an earlier release did for every failure and what a record that says so promises.
+/// Why:
+/// The release that made every failure final also made the failures a person fixes in a minute final:
+/// a directory the copy could not make its stage in,
+/// a full disk,
+/// a file the person then removed.
+/// The ceiling is the one cause no second attempt escapes,
+/// and a failure after the stage was whole is the other,
+/// because a second attempt would pay for that whole stage again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(root, 0o500); expect(toldIn(common, destination)).toContain('tries that copy again'); chmod(root, 0o700); toldIn(common, destination); expect(read(destination, 'cache/data')).toEqual('payload');
+/// ```
+#[test]
+fn a_copy_whose_staging_failed_for_a_mended_cause_is_made_by_the_next_command() {
+    let (root, repo, destination) = interrupted_add("owed-copy-mended-cause");
+    let common: PathBuf = repo.join(".git");
+    // What: the folder the stage is made in, closed to writes for the first command.
+    // Why: it is a cause of a staging failure that one command removes, and a cause the person can remove the same way.
+    std::fs::set_permissions(root.as_path(), std::fs::Permissions::from_mode(0o500))
+        .expect("the fixture root closed to writes");
+    let said: String = told_in(common.as_path(), destination.as_path());
+    assert!(
+        said.contains("holds less than"),
+        "the copy that could not be staged is named: {said}"
+    );
+    assert!(
+        said.contains("tries that copy again"),
+        "and the record promises the attempt that mends it: {said}"
+    );
+    assert!(
+        !destination.join("cache/data").exists(),
+        "nothing was installed while the cause stood"
+    );
+    assert!(
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim stays, because it is what makes the second attempt: {said}"
+    );
+    std::fs::set_permissions(root.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the fixture root writable again");
+    let again: String = told_in(common.as_path(), destination.as_path());
+    assert_eq!(
+        std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
+        b"payload",
+        "the next command makes the copy once the cause is gone: {again}"
+    );
+    assert!(
+        !unfilled_records_exist(common.as_path()).expect("records"),
+        "and nothing promises a missing file any more: {again}"
     );
     remove(root.as_path());
 }
@@ -259,20 +320,17 @@ fn a_source_that_is_no_worktree_ends_the_copy_with_the_reason() {
 }
 
 /// What:
-///  A record whose source was removed altogether ends the copy with the unfilled record and its reason,
+/// A record whose source was removed altogether ends the copy with the unfilled record and its reason,
 /// so the worktree is named on every later command instead of promising a copy no command can make.
 /// Why:
-///   The listing that decides whether a source is registered runs inside the source's own directory,
-/// so a
-///  source that is not there any more cannot even be asked;
-/// before this it left the claim and a line saying the
-///  copy was still owed,
+/// The listing that decides whether a source is registered runs inside the source's own directory,
+/// so a source that is not there any more cannot even be asked;
+/// before this it left the claim and a line saying the copy was still owed,
 /// which the first command in that worktree never made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const owed = { source: join(root, 'gone'), selection: 'ignored' }; claimStageForAddAsOwing(...);
-/// const said = toldIn(common, destination); expect(said).toMatch(/no longer a worktree/); expect(unfilledRecordsExist(common)).toBe(true);
+/// const owed = { source: join(root, 'gone'), selection: 'ignored' }; claimStageForAddAsOwing(...); const said = toldIn(common, destination); expect(said).toMatch(/no longer a worktree/); expect(unfilledRecordsExist(common)).toBe(true);
 /// ```
 #[test]
 fn a_source_whose_directory_was_removed_ends_the_copy_with_the_unfilled_record() {
@@ -340,21 +398,17 @@ fn a_source_whose_directory_was_removed_ends_the_copy_with_the_unfilled_record()
 }
 
 /// What:
-///  When the unfilled record cannot be written,
+/// When the unfilled record cannot be written,
 /// the claim and its record are still there,
-/// so the worktree is
-///  still named.
+/// so the worktree is still named.
 /// Why:
-///   A command can be killed between the record and the claim,
+/// A command can be killed between the record and the claim,
 /// and the record's own write can fail;
-/// both are
-///  the same order,
+/// both are the same order,
 /// and a claim settled first would leave nothing at all on disk,
-/// so no later
-///  command could tell that worktree from a whole one.
+/// so no later command could tell that worktree from a whole one.
 /// The settlement is called directly,
-/// so a record that cannot be read cannot make the pass fail
-///  before the order it is asked about is reached.
+/// so a record that cannot be read cannot make the pass fail before the order it is asked about is reached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,7 +429,11 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
         crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
     std::fs::create_dir(record.as_path()).expect("a record name a write cannot take");
     let refused: Result<Option<String>, crate::worktree_copy_error::WorktreeCopyError> =
-        settle_unfilled(&add, "the source is gone");
+        settle_unfilled(
+            &add,
+            "the source is gone",
+            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+        );
     assert!(
         refused.is_err(),
         "the record that cannot be written is a failure this pass reports: {refused:?}"
@@ -396,13 +454,11 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
 }
 
 /// What:
-///  A copy that is given up writes the record that names the worktree before it settles the claim.
+/// A copy that is given up writes the record that names the worktree before it settles the claim.
 /// Why:
-///   The record is the only durable line that names a worktree holding less than its source ignores;
-/// the
-///  claim settled first would leave a kill between the two with nothing at all,
-/// so the order is part of what the
-///  settlement promises.
+/// The record is the only durable line that names a worktree holding less than its source ignores;
+/// the claim settled first would leave a kill between the two with nothing at all,
+/// so the order is part of what the settlement promises.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -419,7 +475,12 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
     let add = owed_add_of(claim_path.as_path(), container.as_path()).expect("the add's own state");
     let record: PathBuf =
         crate::worktree_copy_unfilled_record::unfilled_path_of(claim_path.as_path());
-    let notice: Option<String> = settle_unfilled(&add, "the source is gone").expect("settled");
+    let notice: Option<String> = settle_unfilled(
+        &add,
+        "the source is gone",
+        crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
+    )
+    .expect("settled");
     assert!(
         notice.is_none(),
         "the record's own line is what names the worktree: {notice:?}"
@@ -440,23 +501,21 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
 }
 
 /// What:
-///  The container the copy clears for itself,
-///  and the two it refuses to touch.
+/// The container the copy clears for itself,
+/// and the two it refuses to touch.
 /// Why:
-///   A copy creates its container and then records the registration it fills,
+/// A copy creates its container and then records the registration it fills,
 /// so a kill between the two leaves an empty container nothing in it can be lost from;
 /// a container holding an entry nothing proves the copy made,
 /// and one whose binding names another worktree,
 /// are never the copy's to remove.
 /// These lines ask that judgement where it is made,
-/// because a command that meets such a stage also reaps it once the process that made it is proved gone
-/// (`worktree_copy_stage_reaping_proof_and_words.rs`),
+/// because a command that meets such a stage also reaps it once the process that made it is proved gone (`worktree_copy_stage_reaping_proof_and_words.rs`),
 /// which is another question with its own control below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(clearTheOwnStage(empty, destination)).toBe(true);
-/// expect(clearTheOwnStage(holding, destination)).toBe(false);
+/// expect(clearTheOwnStage(empty, destination)).toBe(true); expect(clearTheOwnStage(holding, destination)).toBe(false);
 /// ```
 #[test]
 fn the_copy_clears_only_a_stage_it_proves_is_its_own() {
@@ -576,15 +635,13 @@ fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
 
 /// The copy fills one worktree,
 /// so only a command in that worktree makes it:
-/// a command in another linked worktree of the same repository names the worktree that is short of
-/// files and starts nothing.
+/// a command in another linked worktree of the same repository names the worktree that is short of files and starts nothing.
 /// Why:
-///  Before this,
+/// Before this,
 /// any command of the repository finished the copy and waited for it:
 /// 63.5 s for a `git merge` and 119.8 s for a `git push` in another worktree,
 /// silently,
-/// after an add was killed while copying 15,151 ignored entries
-/// (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
+/// after an add was killed while copying 15,151 ignored entries (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
 #[test]
 fn a_command_in_another_worktree_leaves_the_copy_to_the_worktree_it_fills() {
     let (root, repo, destination) = interrupted_add("owed-copy-other-worktree");
@@ -666,13 +723,12 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
 /// so the line that says it finished is a line of its own.
 ///
 /// What holds it:
-///  the notice written before the first entry is read is written as a line,
-///  not as text the next notice continues.
+/// the notice written before the first entry is read is written as a line,
+/// not as text the next notice continues.
 ///
 /// Why:
-///  The sentence a person reads about a copy that finished began in the middle of the line before it
-///  (the alpha.56 read's L5):
-///  `… for a copy it did not start.monochromatic-git-policy-cli: finished …`.
+/// The sentence a person reads about a copy that finished began in the middle of the line before it (the alpha.56 read's L5):
+/// `… for a copy it did not start.monochromatic-git-policy-cli: finished …`.
 #[test]
 fn the_line_that_says_the_copy_is_being_made_is_a_line_of_its_own() {
     let (root, repo, destination) = interrupted_add("owed-copy-line-of-its-own");
@@ -694,8 +750,7 @@ fn the_line_that_says_the_copy_is_being_made_is_a_line_of_its_own() {
     remove(root.as_path());
 }
 
-/// A copy that runs past the ceiling a command holds for work it did not start ends as a worktree named
-/// for removal,
+/// A copy that runs past the ceiling a command holds for work it did not start ends as a worktree named for removal,
 /// names what ended it,
 /// and is never staged again on every later command.
 #[test]
@@ -762,16 +817,15 @@ fn a_copy_that_passes_its_ceiling_ends_named_and_is_not_staged_again() {
 }
 
 /// What:
-///  An add killed after it bound its record and before its copy ran still names the copy it owes,
+/// An add killed after it bound its record and before its copy ran still names the copy it owes,
 /// and the command run in that worktree makes it.
 /// Why:
-///   The binding is recorded the moment real Git returns,
+/// The binding is recorded the moment real Git returns,
 /// which is before the copy runs,
-/// so a record written with the binding alone
-///  named no source and no later command could ever make that copy;
+/// so a record written with the binding alone named no source and no later command could ever make that copy;
 /// the person was left with a worktree that looks ordinary,
 /// holds less than its source ignores,
-///  and a message that offered removing it.
+/// and a message that offered removing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -818,11 +872,11 @@ fn a_bound_record_keeps_the_copy_it_owes_until_the_worktree_makes_it() {
 }
 
 /// What:
-///  A record that names a copy is kept by a command that runs elsewhere,
+/// A record that names a copy is kept by a command that runs elsewhere,
 /// and says which worktree makes it,
 /// while the same record settles at once when it names no copy.
 /// Why:
-///   The record is the only place the copy's source and selection survive,
+/// The record is the only place the copy's source and selection survive,
 /// so a command that removes it leaves a worktree nothing can fill;
 /// a record written by an earlier release names no source,
 /// and nothing can fill that one,
@@ -882,13 +936,11 @@ fn a_record_that_names_a_copy_is_kept_by_a_command_in_another_worktree() {
 }
 
 /// A destination that holds the object the add's own snapshot became owes no copy,
-/// and the directory Git made at the
-/// stage name goes with the add's records.
+/// and the directory Git made at the stage name goes with the add's records.
 ///
 /// This is the kill point right after the exchange that publishes an add:
 /// the record still names the copy the add owed,
-/// so every command of the repository used to finish a copy nobody needed and to say the worktree was missing files it
-/// already held,
+/// so every command of the repository used to finish a copy nobody needed and to say the worktree was missing files it already held,
 /// and the stage name held Git's own directory for ever (sonnet audit of alpha.10,
 /// F6).
 #[test]
@@ -970,14 +1022,15 @@ fn a_destination_that_holds_the_adds_snapshot_owes_no_copy_and_leaves_no_stage()
 }
 
 /// What:
-///  A worktree a copy already ended in is named, and no command stages its source again.
+/// A worktree a copy already ended in is named,
+/// and no command stages its source again.
 /// Why:
-///  A copy that ended ends the same way again:
-///  the ceiling a command holds for work it did not start does not move,
-///  and an entry the worktree holds with other bytes than the source's is still not replaced.
-///  So the record the ending copy left is what every later command reads,
-///  the claim that named the stage goes with the copy,
-///  and one plain line says what ended it and what settles it by hand.
+/// A copy that ended ends the same way again:
+/// the ceiling a command holds for work it did not start does not move,
+/// and an entry the worktree holds with other bytes than the source's is still not replaced.
+/// So the record the ending copy left is what every later command reads,
+/// the claim that named the stage goes with the copy,
+/// and one plain line says what ended it and what settles it by hand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1035,18 +1088,17 @@ fn a_copy_that_ended_is_named_and_never_staged_again() {
 }
 
 /// What:
-///  A stage a dead copy left is removed by the next command in the repository,
-///  whichever worktree that command runs in,
-///  and the worktree the copy was made for is named instead of staged again.
+/// A stage a dead copy left is removed by the next command in the repository,
+/// whichever worktree that command runs in,
+/// and the worktree the copy was made for is named instead of staged again.
 /// Why:
-///  A stage holds the whole copy,
+/// A stage holds the whole copy,
 /// so a stage whose maker is gone is gigabytes nothing reads:
-///  measured under `.claude/worktrees/` at 02:50 on 2026-11-30 as two folders of 5,674 and 5,670 MiB,
-///  made at 20:29 and 20:30 the evening before
-///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "What was found").
-///  A stage a living copy owns is never taken from under it,
-///  which the controls of `worktree_copy_stage_claim` prove.
+/// measured under `.claude/worktrees/` at 02:50 on 2026-11-30 as two folders of 5,674 and 5,670 MiB,
+/// made at 20:29 and 20:30 the evening before (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "What was found").
+/// A stage a living copy owns is never taken from under it,
+/// which the controls of `worktree_copy_stage_claim` prove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

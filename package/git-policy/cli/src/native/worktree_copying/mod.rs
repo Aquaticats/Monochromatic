@@ -136,6 +136,9 @@
 //! - `worktree_copy_stage_binding.rs`:
 //!   the registration one staged copy is bound to,
 //!   recorded beside its payload and checked before every write into a worktree.
+//! - `worktree_copy_stage_left_out.rs`:
+//!   the repository paths one staged copy left out,
+//!   recorded beside its payload so a copy a kill cut off says the same lines the command that staged it would have.
 //! - `worktree_copy_stage_snapshot_origin.rs`:
 //!   what the filesystem says about the snapshot a command recorded before making it:
 //!   the source it is taken from,
@@ -278,9 +281,24 @@
 //!   its suffix,
 //!   its five fields,
 //!   and the name the record of one journal takes.
+//! - `worktree_copy_unfilled_record_reading.rs`:
+//!   the records one repository's journal root holds,
+//!   the record one file holds,
+//!   and the damage a crash leaves named instead of refused.
+//! - `worktree_copy_unfilled_record_notices.rs`:
+//!   the line a person reads about one worktree a copy gave up on,
+//!   and the sentence that says whether anything of this release tries that copy again.
+//! - `worktree_copy_unfilled_record_second_attempts.rs`:
+//!   what a record says about a second attempt at the copy it names,
+//!   and what every record of one standing worktree says together.
+//! - `worktree_copy_unfilled_record_where_it_stands.rs`:
+//!   where the worktree one record names stands now,
+//!   and which records still describe a worktree that is there.
 //! - `worktree_copy_unfilled_record.rs`:
 //!   the durable record of a worktree left without part of its source's ignored state,
 //!   reported by every later command until the worktree is gone or replaced.
+//! - `worktree_copy_ceiling_control_switch.rs`:
+//!   the switch a control arms so one copy's last check before its installation answers that its bound has passed.
 //! - `worktree_copy_source_still_being_filled.rs`:
 //!   whether a source worktree is itself the destination of a copy that still runs:
 //!   a copy stages nothing from it and tells the person why.
@@ -330,6 +348,9 @@
 //!   its selection,
 //!   its destination,
 //!   and the identity that proves the worktree there is still that one.
+//! - `worktree_copy_owed_copy_settling.rs`:
+//!   what a copy this pass made says about a second attempt,
+//!   and how an add whose copy cannot be made becomes the durable record of an unfilled worktree.
 //! - `worktree_copy_owed_copy_making_it.rs`:
 //!   how one owed copy is made:
 //!   the checks that still hold,
@@ -368,6 +389,10 @@
 //!   the settled run of one forwarded invocation:
 //!   the copy's lifecycle with real Git as its runner,
 //!   and how its ending becomes this command's answer.
+//! - `worktree_copy_forward_the_name_a_removal_freed.rs`:
+//!   what a served invocation answered,
+//!   who answered for the name a removal freed,
+//!   and the line a folder that no removal of this program left makes the command answer with.
 //! - `worktree_copy_forward.rs`:
 //!   which forwarded invocations the copy applies to,
 //!   and the runs that answer them:
@@ -652,6 +677,11 @@ pub mod worktree_copy_swapped_add_settlement;
 #[cfg(unix)]
 pub mod worktree_copy_stage_binding;
 
+/// The repository paths one staged copy left out,
+/// recorded beside its payload so the command that finishes a copy a kill cut off prints them too.
+#[cfg(unix)]
+pub mod worktree_copy_stage_left_out;
+
 /// The words one unfilled-copy record holds.
 #[cfg(unix)]
 pub mod worktree_copy_unfilled_record_words;
@@ -660,6 +690,27 @@ pub mod worktree_copy_unfilled_record_words;
 /// reported by every later command until the worktree is gone or replaced.
 #[cfg(unix)]
 pub mod worktree_copy_unfilled_record;
+
+/// The records one repository's journal root holds,
+/// what one file holds,
+/// and the damage a crash leaves named instead of refused.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_reading;
+
+/// What a record says about a second attempt at the copy it names,
+/// and what every record of one standing worktree says together.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_second_attempts;
+
+/// The line that names one worktree a copy gave up on,
+/// and the sentence that says whether anything of this release tries that copy again.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_notices;
+
+/// Where the worktree one record names stands now,
+/// and which records still describe a worktree that is there.
+#[cfg(unix)]
+pub mod worktree_copy_unfilled_record_where_it_stands;
 
 /// The target a copied symbolic link must hold at its new place,
 /// and the rule that tells two links naming one place.
@@ -719,6 +770,10 @@ pub mod worktree_copy_registration_naming;
 #[cfg(unix)]
 pub mod worktree_copy_ceiling;
 
+/// The switch a control arms so one copy's last check before its installation answers that its bound has passed.
+#[cfg(unix)]
+pub mod worktree_copy_ceiling_control_switch;
+
 /// The checkout an interrupted `git worktree add` never finished,
 /// finished by a command in the worktree Git registered for it.
 #[cfg(unix)]
@@ -753,9 +808,14 @@ pub mod worktree_copy_owed_copy_records;
 /// How one owed copy is made:
 /// the checks that still hold,
 /// the staging and installation under the journal,
-/// and the record of an unfilled worktree when it cannot be made.
+/// and what a failure of it is written down as.
 #[cfg(unix)]
 pub mod worktree_copy_owed_copy_making_it;
+
+/// What a copy this pass made says about a second attempt,
+/// and the durable record of an unfilled worktree that settles it.
+#[cfg(unix)]
+pub mod worktree_copy_owed_copy_settling;
 
 /// The ignored-state copy an interrupted `git worktree add` still owes,
 /// made by a command in the worktree it fills.
@@ -883,6 +943,12 @@ pub mod worktree_copy_forward_step_runner;
 /// the copy's lifecycle with real Git as its runner,
 /// and how its ending becomes this command's answer.
 pub mod worktree_copy_forward_settled_run;
+
+/// What a served invocation answered,
+/// who answered for the name a removal freed,
+/// and the line a folder that no removal of this program left makes the command answer with.
+#[cfg(unix)]
+pub mod worktree_copy_forward_the_name_a_removal_freed;
 
 /// Which forwarded invocations the copy applies to,
 /// and the runs that answer them:

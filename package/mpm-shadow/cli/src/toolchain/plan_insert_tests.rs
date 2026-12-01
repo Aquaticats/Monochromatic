@@ -4,6 +4,7 @@
 //! Each test works on its own text in memory;
 //! nothing here reads or writes a real file.
 
+use super::scope::ScopeKind;
 use super::model::{
     Declaration,
     Options,
@@ -72,7 +73,7 @@ fn fastmod() -> Declaration {
 
 #[test]
 fn an_added_entry_keeps_every_comment_trailing_comma_and_the_plans_own_order() {
-    let updated = plan_with_entries(PLAN, "plan", &[fastmod()]).expect("the entry is added");
+    let updated = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[fastmod()]).expect("the entry is added");
     let expected = r#"// The plan of this fixture: people write these comments.
 {
   "schemaVersion": 1,
@@ -98,7 +99,7 @@ fn an_added_entry_keeps_every_comment_trailing_comma_and_the_plans_own_order() {
 }
 "#;
     assert_eq!(updated, expected);
-    let plan = parse_plan(&updated, "plan").expect("the new text parses");
+    let plan = parse_plan(ScopeKind::Repo, &updated, "plan").expect("the new text parses");
     let ids: Vec<&str> = plan
         .tools
         .iter()
@@ -127,8 +128,8 @@ fn two_entries_in_one_call_land_in_the_order_they_were_given() {
         Route::MpmPnpm,
         &["is-odd"],
     );
-    let updated = plan_with_entries(PLAN, "plan", &[fastmod(), second]).expect("both are added");
-    let plan = parse_plan(&updated, "plan").expect("the new text parses");
+    let updated = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[fastmod(), second]).expect("both are added");
+    let plan = parse_plan(ScopeKind::Repo, &updated, "plan").expect("the new text parses");
     let ids: Vec<&str> = plan
         .tools
         .iter()
@@ -143,33 +144,33 @@ fn two_entries_in_one_call_land_in_the_order_they_were_given() {
 #[test]
 fn a_line_comment_beside_the_last_entry_stays_with_that_entry() {
     let plan = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"tokei\": {\"request\": \"cargo:tokei@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"tokei\"]},\n  }\n}\n";
-    let updated = plan_with_entries(plan, "plan", &[fastmod()]).expect("the entry is added");
+    let updated = plan_with_entries(ScopeKind::Repo, plan, "plan", &[fastmod()]).expect("the entry is added");
     // The comma goes before the comment, and the new entry after the line the comment ends.
     let expected = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"tokei\": {\"request\": \"cargo:tokei@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"tokei\"]},\n    \"cargo:fastmod\": {\n      \"request\": \"cargo:fastmod@latest\",\n      \"route\": \"cargo-binstall\",\n      \"bins\": [\n        \"fastmod\"\n      ]\n    },\n  }\n}\n";
     assert_eq!(updated, expected);
-    assert_eq!(parse_plan(&updated, "plan").expect("parses").tools.len(), 2);
+    assert_eq!(parse_plan(ScopeKind::Repo, &updated, "plan").expect("parses").tools.len(), 2);
 
     let without_comma = plan.replacen("]},", "]} // why tokei is here", 1);
     let commented =
-        plan_with_entries(&without_comma, "plan", &[fastmod()]).expect("the entry is added");
+        plan_with_entries(ScopeKind::Repo, &without_comma, "plan", &[fastmod()]).expect("the entry is added");
     assert!(
         commented.contains("\"bins\": [\"tokei\"]}, // why tokei is here\n    \"cargo:fastmod\""),
         "the comment stays above the entry it explains: {commented}"
     );
     assert_eq!(
-        parse_plan(&commented, "plan").expect("parses").tools.len(),
+        parse_plan(ScopeKind::Repo, &commented, "plan").expect("parses").tools.len(),
         2
     );
 
     let block = plan.replacen("]},", "]} /* why tokei is here */", 1);
     let block_commented =
-        plan_with_entries(&block, "plan", &[fastmod()]).expect("the entry is added");
+        plan_with_entries(ScopeKind::Repo, &block, "plan", &[fastmod()]).expect("the entry is added");
     assert!(
         block_commented.contains("/* why tokei is here */\n    \"cargo:fastmod\""),
         "the block comment stays above the entry it explains: {block_commented}"
     );
     assert_eq!(
-        parse_plan(&block_commented, "plan")
+        parse_plan(ScopeKind::Repo, &block_commented, "plan")
             .expect("parses")
             .tools
             .len(),
@@ -180,32 +181,32 @@ fn a_line_comment_beside_the_last_entry_stays_with_that_entry() {
 #[test]
 fn an_empty_tools_object_gets_the_entry_inside_it_and_keeps_its_indentation() {
     let empty = "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n";
-    let updated = plan_with_entries(empty, "plan", &[fastmod()]).expect("the entry is added");
+    let updated = plan_with_entries(ScopeKind::Repo, empty, "plan", &[fastmod()]).expect("the entry is added");
     let expected = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"cargo:fastmod\": {\n      \"request\": \"cargo:fastmod@latest\",\n      \"route\": \"cargo-binstall\",\n      \"bins\": [\n        \"fastmod\"\n      ]\n    }\n  }\n}\n";
     assert_eq!(updated, expected);
-    assert_eq!(parse_plan(&updated, "plan").expect("parses").tools.len(), 1);
+    assert_eq!(parse_plan(ScopeKind::Repo, &updated, "plan").expect("parses").tools.len(), 1);
 }
 
 #[test]
 fn an_empty_tools_object_whose_braces_are_on_their_own_lines_keeps_them_there() {
     let empty = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n  }\n}\n";
-    let updated = plan_with_entries(empty, "plan", &[fastmod()]).expect("the entry is added");
+    let updated = plan_with_entries(ScopeKind::Repo, empty, "plan", &[fastmod()]).expect("the entry is added");
     let expected = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"cargo:fastmod\": {\n      \"request\": \"cargo:fastmod@latest\",\n      \"route\": \"cargo-binstall\",\n      \"bins\": [\n        \"fastmod\"\n      ]\n    }\n  }\n}\n";
     assert_eq!(updated, expected);
-    assert_eq!(parse_plan(&updated, "plan").expect("parses").tools.len(), 1);
+    assert_eq!(parse_plan(ScopeKind::Repo, &updated, "plan").expect("parses").tools.len(), 1);
 }
 
 #[test]
 fn a_plan_whose_last_entry_pins_a_version_keeps_the_comma_the_person_wrote() {
     let plan = "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n    \"cargo:tokei\": {\"request\": \"cargo:tokei@1.0.0\", \"route\": \"cargo-binstall\", \"bins\": [\"tokei\"]}\n  }\n}\n";
-    let updated = plan_with_entries(plan, "plan", &[fastmod()]).expect("the entry is added");
+    let updated = plan_with_entries(ScopeKind::Repo, plan, "plan", &[fastmod()]).expect("the entry is added");
     assert!(updated.contains("{\"request\": \"cargo:tokei@1.0.0\", \"route\": \"cargo-binstall\", \"bins\": [\"tokei\"]},\n    \"cargo:fastmod\""), "{updated}");
     assert_eq!(
         updated.matches("\"cargo:fastmod\"").count(),
         1,
         "the entry appears once: {updated}"
     );
-    assert_eq!(parse_plan(&updated, "plan").expect("parses").tools.len(), 2);
+    assert_eq!(parse_plan(ScopeKind::Repo, &updated, "plan").expect("parses").tools.len(), 2);
 }
 
 #[test]
@@ -216,7 +217,7 @@ fn an_entry_whose_binary_name_is_taken_is_refused_and_no_text_comes_back() {
         Route::CargoBinstall,
         &["tokei"],
     );
-    let error = plan_with_entries(PLAN, "plan", &[collides]).expect_err("the binary name is taken");
+    let error = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[collides]).expect_err("the binary name is taken");
     assert!(error.message.contains("tokei"), "{error}");
     assert!(error.message.contains("declared by both"), "{error}");
 }
@@ -229,20 +230,20 @@ fn an_entry_whose_id_is_taken_is_refused_and_no_text_comes_back() {
         Route::CargoBinstall,
         &["tokei2"],
     );
-    let error = plan_with_entries(PLAN, "plan", &[twice]).expect_err("the id is taken");
+    let error = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[twice]).expect_err("the id is taken");
     assert!(error.message.contains("\"tokei\""), "{error}");
 }
 
 #[test]
 fn a_plan_without_a_tools_object_is_refused_by_name() {
-    let error = plan_with_entries("{\n  \"schemaVersion\": 1\n}\n", "plan", &[fastmod()])
+    let error = plan_with_entries(ScopeKind::Repo, "{\n  \"schemaVersion\": 1\n}\n", "plan", &[fastmod()])
         .expect_err("no tools");
     assert!(error.message.contains("no \"tools\" object"), "{error}");
 }
 
 #[test]
 fn a_plan_that_does_not_parse_is_refused_before_anything_is_added() {
-    let error = plan_with_entries(
+    let error = plan_with_entries(ScopeKind::Repo, 
         "{\n  \"schemaVersion\": 1,\n  \"tools\": {\n",
         "plan",
         &[fastmod()],
@@ -253,6 +254,6 @@ fn a_plan_that_does_not_parse_is_refused_before_anything_is_added() {
 
 #[test]
 fn no_declarations_leave_the_text_exactly_as_it_was() {
-    let updated = plan_with_entries(PLAN, "plan", &[]).expect("nothing to add");
+    let updated = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[]).expect("nothing to add");
     assert_eq!(updated, PLAN);
 }

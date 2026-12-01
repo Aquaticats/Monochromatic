@@ -37,7 +37,10 @@ import {
   startQueued,
 } from './scenario-queue-fixture.ts';
 import { planFaultOffset, } from './seeded-schedule-fixture.ts';
-import { realGit, } from './repository-fixture.ts';
+import {
+  realGit,
+  type RepositoryOptions,
+} from './repository-fixture.ts';
 import { waitForPushRecord, } from './work-record-fixture.ts';
 import {
   runWrapper,
@@ -359,7 +362,7 @@ function faultScenario({
     // The agents' commits touch different files, so a retry after the restart never has a branch to lose a race on.
     replayPlumbing: 'unused',
     summary: `SIGKILL the commit service at ${point} (${instant}) while two agents commit, restart it, recover`,
-    repository(random,) {
+    repository(random,): RepositoryOptions {
       return repositoryOptions({
         seedFiles: seedTexts({
           random,
@@ -372,7 +375,7 @@ function faultScenario({
         afterCommitRecords: true,
       },);
     },
-    async run(context,) {
+    async run(context,): Promise<Expectations> {
       return await killServiceAt({
         context,
         point,

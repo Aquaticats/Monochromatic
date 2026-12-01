@@ -4362,6 +4362,98 @@ the page then goes back to one of the other three.
 A round corrects the page against this read,
 and the switch is put to the owner as a boot they choose after that round's page has been read once more.
 
+### Eight saved questions that are not asked, and what stands in their place
+
+Written by the coordinating session at 2026-11-30T19:54:51-05:00.
+Unapproved and non-final.
+Two gate reads of 2026-11-30,
+each a second pass by a reader of the writers' vendor and never an independent review,
+went through eight questions that merged rounds had left for the owner.
+None is asked.
+Five have an answer the records already determine,
+taken here with the owner's veto open;
+three are not ready or rest on something untrue.
+The reads are scratch that expires
+(`~/temp/agent/gate-read-of-six-wrapper-questions-2026-11-30/keep/review.md`,
+`~/temp/agent/gate-read-of-two-mvm-network-questions-2026-11-30/keep/review.md`),
+so what decides each is restated here.
+
+Taken with the veto open:
+
+- **A two-force removal run as root is not refused by its act.**
+  The round merged as `ea0a741cd1` asked whether the forced act should refuse an effective user of 0.
+  The owner's words decide it:
+  "Two force does everything",
+  and "root and the account are not a security boundary here";
+  the refusals the owner kept are named one by one,
+  and a refusal on the caller's account is none of them.
+  The never-end set still spares the first process,
+  the account's manager,
+  the requester's own unit and every group above it.
+  A veto would add a refusal no force count passes,
+  and would stop the guest arms,
+  which run as root.
+  Owed in the wrapper's `SPEC.md` and `README.md`:
+  a sentence on what a removal run as root does.
+- **The guard on a process the manager started stays its own read**,
+  apart from the never-end set,
+  because it is one of the refusals kept "named with its reason so the owner can lift any one by name".
+- **Git's own summary still prints for a commit the service then refuses**,
+  and the wrapper's refusal after it says what stands.
+  The owner's words of 2026-11-03T04:50:41-05:00:
+  "never append --quiet ... letting native git emit whatever it wants to is expected".
+- **A refusal of a built commit names the `git update-ref` remedy.**
+  The other remedy that was offered,
+  naming the kept reference by its number,
+  cannot be built as posed:
+  the failure the client receives carries no such number,
+  and three of the refusals come before any batch exists.
+  Naming the kept reference would be a decision about a protocol field,
+  with a question of its own.
+- **`mvm create` and `mvm run` keep the networked default,
+  and `--network none` stays a switch the caller sets.**
+  The owner asked on 2026-11-18 for a built-in way to disable the network,
+  not for networking to be off;
+  a flipped default would stop the guest recipes that download packages inside the guest.
+  Nothing about the default was built.
+
+Already answered:
+what becomes of a scratch folder whose launcher never reached its end,
+by "Let the expiry take it (Recommended)" earlier on 2026-11-30.
+The driver README's sentence that this "waits for the owner" is stale.
+
+Not asked,
+and why:
+
+- **Whether Windows templates are built with networking and run without.**
+  Its premise is false:
+  `--network none` exists only on `create` and `run`,
+  and a template bake always takes the user-mode device,
+  so building with a network and running without is what the code already does.
+  The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  What is unknown is a measurement,
+  and the owner's "Ignore Win and mac until I say so."
+  holds it.
+- **What a landing writes for a path the commit staged.**
+  The recommended option rests on whether the staging index's stat data equals the files',
+  which the page calls open and which can be measured;
+  the page also contradicts itself on whether real Git's routes carry.
+  A round measures it and corrects the page first.
+
+One finding outside the eight,
+a defect and not a question:
+the rule that scratch expires a day after its last change is not taking old scratch.
+Of 912 folders named `*-scratch`,
+190 held an entry beside `keep/` at about 19:35,
+162 of them older than a day and the oldest 313 hours.
+The rule that exists is the account's own `e %h/temp - - - 24h -`
+in `~/.config/user-tmpfiles.d/temp.conf`
+(file time 2026-11-26),
+where two records still quote a file under `/etc/tmpfiles.d/` that is gone
+(moved before 2026-11-30;
+the current value is the line quoted here).
+The cause is not known.
+
 ### A polkit rule beside the driver's guard, and four points of it
 
 Unapproved and non-final.
@@ -4435,3 +4527,35 @@ Nothing is installed on the workstation yet.
 A round writes the rule,
 its helper and the install's commands to these four answers and shows them on a rented machine;
 the session then places the three files and reloads the profile.
+
+### Points of the unmount question's draft taken by the session, with the owner's veto open
+
+The second gate read of the page
+`doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
+(2026-11-30,
+a second pass by a reader of the session's own vendor,
+kept in the session's scratch folder)
+returned "ask with these changes" and wrote the page's question out again.
+Its draft adds points that no record had adopted,
+and it says the session or the owner adopts or rejects them before the question is asked.
+The session takes them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto:
+
+- In both options of the question,
+  no process is ended until every refusal the removal can make from reads has been made.
+  This follows the owner's answer of 2026-11-30,
+  "Refuse first (Recommended)".
+- The read of this account's holders sits before the deletion of a lock a person put on the worktree,
+  so a refusal at the read leaves that lock where it is.
+  In the build as it stands,
+  two forces delete that lock before the unmount,
+  and the deletion cannot be undone.
+- The read sits at both places the removal asks for an unmount:
+  a fresh removal,
+  and one that resumes over a plan an earlier run left.
+
+This section builds nothing.
+The question goes to the owner once a reviewer of another vendor has checked the reader's draft against the source,
+with these points named in it as the session's.
