@@ -100,7 +100,7 @@ use crate::walk_reader::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function rgRefusal(name, args, allowWide, inRepositoryRoot, stdinKind, workingDirectory): string | undefined {
-///   return rgRefusalWithRipgrepConfig(name, args, { kind: 'not-read' }, allowWide, inRepositoryRoot, stdinKind, workingDirectory);
+/// return rgRefusalWithRipgrepConfig(name, args, { kind: 'not-read' }, allowWide, inRepositoryRoot, stdinKind, workingDirectory);
 /// }
 /// ```
 pub fn rg_refusal(
@@ -129,6 +129,9 @@ pub fn rg_refusal(
 /// ripgrep reads those words before the command line,
 /// so `--hidden` on a line of the file widens a walk exactly as `--hidden` on the command line does,
 /// and a refusal that read only the command line would let that walk through (issue 6780).
+/// A file that cannot be read adds no word,
+/// because ripgrep reads none from it,
+/// so the refusals below stand whatever that file's state is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,22 +151,36 @@ pub fn rg_refusal_with_ripgrep_config(
         return None;
     }
 
-    // What:     `words_ripgrep_reads(arguments, configuration)?` gives the word list ripgrep parses; the `?` at the end
-    // hands the absent case straight out of this function as its own `None` (the "nothing" case of `Option`).
-    // Why:      The walk is described over the words ripgrep reads, which are the file's words followed by the command line,
-    // and a configuration file the shadow could not read may hold a word that widens the walk, so this refusal declines.
+    // What:     `words_ripgrep_reads(arguments, configuration)` gives the word list ripgrep parses: the file's words
+    // when it was read, and the command line's alone when it was not.
+    // Why:      The walk is described over the words ripgrep reads, and a file that cannot be read adds none
+    // (ripgrep warns about it and searches without it), so every refusal below stands on that reading.
+    // A pipe or a device holding the file's words is the one state that leaves the reading short, and the two
+    // decisions a word of it could turn are guarded on `configuration.words_are_known()`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const decisionWords = wordsRipgrepReads(args, configuration);
-    // if (decisionWords === undefined) return undefined;
     // const walk = describeWalk(decisionWords);
     // ```
-    let decision_words: Vec<String> = words_ripgrep_reads(arguments, configuration)?;
+    let decision_words: Vec<String> = words_ripgrep_reads(arguments, configuration);
     let walk: WalkDescription = describe_walk(&decision_words);
     // The words a person typed, which the message names; a configuration file's words are named beside them.
     let typed: String = arguments.join(" ");
-    // The sentence that says where a widening or path-naming word came from, empty for a run with no readable file.
+    // What:     `match configuration` splits the record's four cases, and `if !words.is_empty()` runs the first arm
+    // only when the file held a word to name.
+    // Why:      The refusal message names the file's words when there are any, and otherwise says what became of the
+    // file, so a person reading a refusal sees the whole reading it was made on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fromTheFile = (configuration) => {
+    //   if (configuration.kind === 'words' && configuration.words.length > 0) return ` The file ...`;
+    //   if (configuration.kind === 'unreadable') return ` The file ... could not be read ...`;
+    //   if (configuration.kind === 'words-cannot-be-known') return ` The file ... is not a regular file ...`;
+    //   return '';
+    // };
+    // ```
     let from_the_file: String = match configuration {
         RipgrepConfig::Words { path, words } if !words.is_empty() => format!(
             " The file `{}`, named by {}, prepends `{}` to that command line.",
@@ -171,15 +188,34 @@ pub fn rg_refusal_with_ripgrep_config(
             rg_config::CONFIG_PATH_VARIABLE,
             words.join(" "),
         ),
+        RipgrepConfig::Unreadable { path } => format!(
+            " The file `{}`, named by {}, could not be read, so ripgrep searches without a word of it.",
+            rg_config::path_text(path),
+            rg_config::CONFIG_PATH_VARIABLE,
+        ),
+        RipgrepConfig::WordsCannotBeKnown { path } => format!(
+            " The file `{}`, named by {}, is not a regular file, so the words it holds are not known here.",
+            rg_config::path_text(path),
+            rg_config::CONFIG_PATH_VARIABLE,
+        ),
         _ => String::new(),
     };
 
     // The `-r` ban applies everywhere and has no escape hatch: the long `--replace` stays available for real replacement.
+    // No word of a configuration file can undo a `-r` a person typed (ripgrep has no flag that turns replacement off:
+    // `rg --no-replace` answers `unrecognized flag`), so this refusal is decided even when the file's words are not known.
     if walk.short_replace {
         let replace_message: String = format!(
             "search-shadow: refused `rg {typed}`. In ripgrep `-r` is `--replace`, not grep's \"recursive\" flag: it rewrites each match in the output (`rg -rl PATTERN` prints the text `l` in place of every match, and lists no files). ripgrep already searches directories recursively, so drop `-r`; use `-l` to list file names, or write `--replace TEXT` if you really mean replacement.{from_the_file}",
         );
         return Some(replace_message);
+    }
+
+    // The two decisions below turn on how many search paths the words name and which parts of the walk a flag left
+    // wide, and a word the shadow never saw may change either. A pipe, a socket or a device holding the file decides
+    // nothing: the shadow says so and lets ripgrep run, because a refused search costs the search.
+    if !configuration.words_are_known() {
+        return None;
     }
 
     // A pipe on standard input beside a named search path loses the caller's lines: ripgrep reads the paths and never

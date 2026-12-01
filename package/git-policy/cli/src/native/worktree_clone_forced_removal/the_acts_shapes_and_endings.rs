@@ -6,7 +6,8 @@
 //!  The act and the child that takes the protected set out of the command's session
 //!  both weigh holders and both end them,
 //!  and two files that used each other would be a loop the folder's file-order rule refuses.
-//!  So the shared shapes and the endings live here, before both,
+//!  So the shared shapes and the endings live here,
+//!  before both,
 //!  and the child is the only one of the three that rereads the plan.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,7 +40,11 @@ use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
     TheActsJournal,
 };
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
-use crate::worktree_clone_forced_removal::the_refusal_sentences::why_no_count_ends_it;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+    why_no_count_ends_it,
+};
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
@@ -60,8 +65,10 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
 ///  the child sits in neither the recorded session nor the recorded ancestry,
 ///  so it may end the task the command could not.
 ///  Each ending leaves two lines:
-///  the sentence a person reads, which names the process by its number and its
-///  command word, the namespace it stood in and the read that showed it held
+///  the sentence a person reads,
+///  which names the process by its number and its
+///  command word,
+///  the namespace it stood in and the read that showed it held
 ///  the clone,
 ///  and the `blocker-ended` line,
 ///  which the design makes the record of who a forced removal ended,
@@ -93,7 +100,7 @@ pub(super) fn end_here(
             if !(detached && half == SparedBy::RequesterUnit) {
                 return Err(AHolderItCannotEnd {
                     said: format!(
-                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended and nothing else was changed",
+                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended, and nothing else was changed.\n{}",
                         holder.proved.pid,
                         shown_so_it_cannot_rewrite_the_line(
                             holder.command.as_str(),
@@ -102,6 +109,10 @@ pub(super) fn end_here(
                         holder.namespace,
                         the_points(holder),
                         holder.how.said(),
+                        what_the_removal_has_changed(
+                            request.slot,
+                            WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                        ),
                         why_no_count_ends_it(half, holder.spared_by_group.as_str())
                     ),
                 });
@@ -110,7 +121,7 @@ pub(super) fn end_here(
         if holder.protected && !detached {
             return Err(AHolderItCannotEnd {
                 said: format!(
-                    "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and that process is this command's own session leader or one of its ancestors, so this command may not end it: nothing was ended",
+                    "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and that process is this command's own session leader or one of its ancestors, so this command may not end it: nothing was ended.\n{}",
                     holder.proved.pid,
                     shown_so_it_cannot_rewrite_the_line(
                         holder.command.as_str(),
@@ -118,7 +129,11 @@ pub(super) fn end_here(
                     ),
                     holder.namespace,
                     the_points(holder),
-                    holder.how.said()
+                    holder.how.said(),
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
                 ),
             });
         }
@@ -145,7 +160,7 @@ pub(super) fn end_here(
         window,
         std::thread::sleep,
     )
-    .map_err(|refusal| return the_request_it_could_not_serve(refusal))?;
+    .map_err(|refusal| return the_request_it_could_not_serve(request.slot, refusal))?;
     // What: every ending the stage answered, collected before any of them is judged.
     // Why:  an act that ended one holder and stopped at another still owes the person the line of what it
     //       ended, and a return at the first ending that is no end drops that line with the local list
@@ -358,9 +373,19 @@ fn the_points(holder: &AHolderTheActWeighed) -> String {
 /// ```ts
 /// const refusal = { said: stageRefusal.said };
 /// ```
-fn the_request_it_could_not_serve(refusal: TheRequestThisCannotServe) -> AHolderItCannotEnd {
+fn the_request_it_could_not_serve(
+    slot: &str,
+    refusal: TheRequestThisCannotServe,
+) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
-        said: refusal.said,
+        said: format!(
+            "{}\n{}",
+            refusal.said,
+            what_the_removal_has_changed(
+                slot,
+                WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+            )
+        ),
     };
 }
 
