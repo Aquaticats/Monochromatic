@@ -7,13 +7,15 @@
 //! leave the link where it is,
 //! and name the machine's own lock and the machine's own command.
 //! Why:
-//! That arm is the one place a machine-wide run printed a checkout's remedy
-//! ("this tree's lock", `` `mpm update <tool id>` ``),
-//! and `mpm` in a shell outside a checkout is the real mpm,
-//! which refuses `update -g` as its own verb (`README.md`, "the machine-wide `mpm` is the real mpm").
+//! That arm is the one place a machine-wide run printed a checkout's remedy.
+//! It named "this tree's lock" and the checkout's `` `mpm update <tool id>` ``.
+//! `mpm` outside a checkout is the real mpm,
+//! and it refuses `update -g` as its own verb
+//! (`README.md`,
+//! "the machine-wide `mpm` is the real mpm").
 //! Measured on 2026-12-01 by the run this file belongs to:
 //! the sentence printed is the one `expected_sentence` holds,
-//! and the copy and its link are where they were (`keep/red-...` and `keep/green-...` logs beside the round's report).
+//! and the copy and its link are where they were.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,7 +49,8 @@ const TOOL_ID: &str = "cargo:monochromatic-git-policy-cli";
 const MANAGED: &str = "0.4.5";
 
 /// The version cargo's record names for the old copy,
-/// above `MANAGED` by `compare_versions`, which is what makes the branch under test fire.
+/// above `MANAGED` by `compare_versions`,
+/// which is what makes the branch under test fire.
 const NEWER: &str = "0.4.6";
 
 /// What:
@@ -56,7 +59,8 @@ const NEWER: &str = "0.4.6";
 /// Why:
 /// A control on a sentence holds the sentence,
 /// so a word moved in the source fails here by the word;
-/// the comparison is exact, so a checkout's spelling ("this tree's lock", `` `mpm update` ``) cannot pass as this one.
+/// the comparison is exact,
+/// so neither of the checkout's two spellings can pass as this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

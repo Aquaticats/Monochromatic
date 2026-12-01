@@ -2,8 +2,7 @@
 //! The other half of the machine-wide arm's control:
 //! a machine-wide `install` in a disposable home,
 //! outside every checkout,
-//! whose cargo record does not put the old copy above the managed one
-//! must not name an upgrade at all,
+//! whose cargo record does not put the old copy above the managed one must name no upgrade at all,
 //! must move the link a person already has to the managed copy,
 //! and must still keep the copy,
 //! because a machine-wide run searches no checkout.
@@ -53,9 +52,7 @@ const MANAGED: &str = "0.4.5";
 /// ```ts
 /// function installAndRead(record: string | undefined): { printed: string; localGit: string; fixture: Fixture }
 /// ```
-fn install_and_read(
-    record: Option<&str>,
-) -> (Fixture, String, std::path::PathBuf) {
+fn install_and_read(record: Option<&str>) -> (Fixture, String, std::path::PathBuf) {
     let fixture = Fixture::new();
     fixture.write_the_machines_plan_and_lock();
     if let Some(version) = record {

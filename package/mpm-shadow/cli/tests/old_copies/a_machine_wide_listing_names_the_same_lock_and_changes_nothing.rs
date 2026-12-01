@@ -7,8 +7,10 @@
 //! and until this control existed nothing ran `list --global` over a home whose old copy its record outranks;
 //! a sentence that is right in the install report and wrong in the listing is one a person reads before the change.
 //! Measured on 2026-12-01 by the run this file belongs to:
-//! the listing exits 0, prints `toolchain list: warning: old copy <path> of <id> stays: ...` with the machine's words,
-//! and leaves the copy, the link and the machine's lock exactly as they were.
+//! the listing exits 0,
+//! prints `toolchain list: warning: old copy <path> of <id> stays: ...` with the machine's words,
+//! and leaves the copy,
+//! the link and the machine's lock exactly as they were.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,7 +31,8 @@ use crate::{
 /// The tool id the fixture's lock declares.
 const TOOL_ID: &str = "cargo:monochromatic-git-policy-cli";
 
-/// The version cargo's record names for the old copy, above the managed copy's `0.4.5`.
+/// The version cargo's record names for the old copy,
+/// above the managed copy's `0.4.5`.
 const NEWER: &str = "0.4.6";
 
 #[test]

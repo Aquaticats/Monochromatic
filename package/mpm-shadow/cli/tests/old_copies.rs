@@ -54,14 +54,14 @@ use std::process::{
 };
 use through_a_child_process::write_program;
 
+use mpm_shadow::toolchain::lock::{
+    parse_lock,
+    render_lock,
+};
 use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
     ScopeKind,
-};
-use mpm_shadow::toolchain::lock::{
-    parse_lock,
-    render_lock,
 };
 
 /// The plan:
@@ -258,14 +258,16 @@ impl Fixture {
             .expect("run mpm-shadow");
     }
 
-    /// A directory outside every checkout, the way a person's shell is when they paste a machine-wide command.
+    /// A directory outside every checkout,
+    /// the way a person's shell is when they paste a machine-wide command.
     fn elsewhere(&self) -> PathBuf {
         let elsewhere: PathBuf = self.directory.path().join("away");
         fs::create_dir_all(&elsewhere).expect("make the directory outside the checkout");
         return elsewhere;
     }
 
-    /// The machine-global config directory, `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`.
+    /// The machine-global config directory,
+    /// `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`.
     fn global_config(&self) -> PathBuf {
         return self
             .home()
@@ -274,17 +276,20 @@ impl Fixture {
             .join("toolchain");
     }
 
-    /// The machine's own lock file, the one a machine-wide run moves and a checkout's run never writes.
+    /// The machine's own lock file,
+    /// the one a machine-wide run moves and a checkout's run never writes.
     fn machine_lock_file(&self) -> PathBuf {
         return self.global_config().join(LOCK_FILE_NAME);
     }
 
     /// What:
-    /// Writes the machine's own plan and lock, holding the same row the checkout's lock does.
+    /// Writes the machine's own plan and lock,
+    /// holding the same row the checkout's lock does.
     /// Why:
     /// A machine-wide run reads the config directory's two files and nothing from a checkout,
     /// so a fixture for such a run must put the row there;
-    /// the lock is signed with this crate's own `render_lock`, because `install` refuses a lock it did not write.
+    /// the lock is signed with this crate's own `render_lock`,
+    /// because `install` refuses a lock it did not write.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -292,7 +297,8 @@ impl Fixture {
     /// ```
     fn write_the_machines_plan_and_lock(&self) {
         fs::create_dir_all(self.global_config()).expect("make the machine's config directory");
-        fs::write(self.global_config().join(PLAN_FILE_NAME), PLAN).expect("write the machine's plan");
+        fs::write(self.global_config().join(PLAN_FILE_NAME), PLAN)
+            .expect("write the machine's plan");
         let parsed = parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "the machine's lock")
             .expect("the fixture's machine-wide lock parses");
         fs::write(
@@ -303,7 +309,8 @@ impl Fixture {
     }
 
     /// What:
-    /// Writes cargo's record in the shared cargo home, naming the git wrapper crate at `version` for its one bin.
+    /// Writes cargo's record in the shared cargo home,
+    /// naming the git wrapper crate at `version` for its one bin.
     /// Why:
     /// The record is the only file that says which version the old copy is,
     /// and the branch under test is the one that compares it with the managed copy's version;
@@ -368,11 +375,13 @@ mod lockfile_only_touches_no_link;
 #[path = "old_copies/a_tree_git_cannot_list_keeps_the_copy.rs"]
 mod a_tree_git_cannot_list_keeps_the_copy;
 
-/// The machine-wide run that keeps a copy its record says is newer, naming the machine's own lock and command.
+/// The machine-wide run that keeps a copy its record says is newer,
+/// naming the machine's own lock and command.
 #[path = "old_copies/a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy.rs"]
 mod a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy;
 
-/// The machine-wide run whose record does not outrank the managed copy: the link moves and no upgrade is named.
+/// The machine-wide run whose record does not outrank the managed copy:
+/// the link moves and no upgrade is named.
 #[path = "old_copies/a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank.rs"]
 mod a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank;
 
