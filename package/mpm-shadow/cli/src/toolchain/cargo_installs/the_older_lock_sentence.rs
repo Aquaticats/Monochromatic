@@ -47,64 +47,37 @@ use super::super::scope::{
 /// Imports `is_repository_published` from this module's parent.
 use super::is_repository_published;
 
-/// Whether a character may appear in a word that needs no quoting.
-fn is_plain_word_character(character: char) -> bool {
-    return character.is_ascii_alphanumeric() || "@%+=:,./_-".contains(character);
-}
-
 /// What:
 /// `shell_word(word)` gives `word` as one word that a POSIX shell reads back unchanged:
-/// bare when every character is an ASCII letter,
-/// a digit or one of `@%+=:,./_-`,
-/// otherwise inside single quotes,
-/// with each single quote of the word written as `'\''` (close the quotes,
-/// an escaped quote,
-/// reopen them).
-/// An empty word becomes `''`.
+/// bare when every byte of it is one a shell leaves alone,
+/// inside single quotes when it is text,
+/// and in the `$'...'` form when it holds a character nobody can see or a byte that is no text.
 /// Why:
 /// The older-lock hints print a command for the person to paste into a shell;
 /// a tool id holding a space,
 /// a quote,
-/// a `;` or a `$` must still name exactly that tool and run nothing else.
+/// a `;`,
+/// a `$` or a line break must still name exactly that tool and run nothing else.
+/// The rule is the crate's one rule for a word inside a printed command
+/// (`crate::a_path_in_a_printed_line::quoted_for_a_shell`),
+/// and this function is where a text rather than a path reaches it,
+/// because a path's bytes and a tool id's bytes are the same question to a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function shellWord(word: string): string {
-///   return /^[A-Za-z0-9@%+=:,.\/_-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+///   return quotedForAShell(word);
 /// }
 /// ```
 pub fn shell_word(word: &str) -> String {
-    // What: `word.chars()` walks the text one Unicode character at a time;
-    //  `.all(|character| { ... })` is true only when the closure `|character| { ... }` (TS: `(character) => { ... }`)
-    //  returns true for every character.
-    //  `is_ascii_alphanumeric` is true for `A-Z`, `a-z` and `0-9` only.
-    // Why: such a word needs no quoting, and leaving it bare keeps the common hint (`cargo:monochromatic-...`) readable.
+    // What: the word as the one quoting rule spells it, which takes a path's bytes.
+    // Why: a tool id is a text and a path is a byte sequence, and this operating system's rule reads both the same way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const plain = word !== '' && [...word].every((character) => /[A-Za-z0-9]/.test(character) || '@%+=:,./_-'.includes(character));
+    // return quotedForAShell(word);
     // ```
-    let plain: bool = !word.is_empty() && word.chars().all(is_plain_word_character);
-    if plain {
-        // What: `.to_string()` copies the borrowed text `&str` into a new owned `String` (TS strings need no such step).
-        // Why: the function hands back text the caller keeps after `word` is gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return word;
-        // ```
-        return word.to_string();
-    }
-    // What: `word.replace('\'', "'\\''")` swaps every single quote (the char literal `'\''`) for the four characters
-    //  `'\''`; `format!("'{}'", ...)` wraps the result in one more pair of single quotes.
-    // Why: inside single quotes a shell treats every character literally except the closing quote itself,
-    //  so only the quotes need this close-escape-reopen form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `'${word.replaceAll("'", "'\\''")}'`;
-    // ```
-    return format!("'{}'", word.replace('\'', "'\\''"));
+    return crate::a_path_in_a_printed_line::quoted_for_a_shell(Path::new(word));
 }
 
 /// What:

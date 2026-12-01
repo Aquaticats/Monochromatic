@@ -22,7 +22,11 @@
 //! and that is what these controls read.
 //!
 //! Nothing here reads the completion marker,
-//! which the owner's answer of 2026-11-30 keeps for `prune --toolchain` alone.
+//! which the decision of 2026-11-30T20:54:38-05:00 keeps for `prune --toolchain` alone,
+//! and that decision is the coordinating session's taking with the owner's veto open,
+//! never an answer of the owner's
+//! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! "The shadow tools' later questions: what the session takes, with the owner's veto open").
 //! The copy these controls plant is the state such a step leaves:
 //! the command-line tools unpacked,
 //! the packages that landed,

@@ -18,85 +18,272 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: do the clock states no pass can tell count against the bar for turning the cleanup service on? (recorded 2026-12-01T09:04:46-05:00)
+## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
 
-Ready for the next dialog.
-The wording is a Sonnet reader's,
-shortened here.
+Your answer gave standard error a bound of its own,
+8 MiB on each stream,
+and the round that built it merged as `ad3b75f85d`.
+One case your answer did not name:
+a command typed at a terminal with one stream redirected,
+for example `rg x 2> messages`.
+Until now a terminal on standard output meant the shadow replaced itself with the real tool and capped nothing.
+Now each stream that is no terminal gets its own pipe and its own cap,
+so in that example the messages are cut at 8,388,608 bytes with the stop line,
+the tool runs as a child of the shadow,
+and what goes to the terminal stays unbounded.
+The session takes it as built,
+because it is your rule read plainly:
+a stream that is not a terminal is capped,
+and one that is a terminal never is.
+What it costs,
+by the round's own words:
+one more process and one pipe copy for a stream nothing watches,
+neither measured.
+The other ways the round did not take:
+pipe both streams whenever either is redirected,
+which would take the terminal from the tool,
+or cap nothing while either stream is a terminal,
+as before.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-`cargo-shadow` has a cleanup that deletes build folders,
-old build units,
-run records,
-container images and dated toolchains once they have gone unused for a set number of days.
-If the machine's clock is set forward by days,
-everything looks older than it is,
-and the cleanup deletes things a person still builds from.
-What goes is what a build makes again or a download fetches again,
-never a source file.
-The tool keeps the clock's reading and the boot time of its last pass in a small file,
-`lean-clock`,
-and compares the two at the next pass,
-so a step shows.
-It needs an earlier reading for that.
-In three states it has none:
-the first pass on an account or after that file was removed by hand;
-the first pass after a reboot;
-and a machine with no state folder.
-There it trusts the clock the machine reports,
-and a more careful first pass would only delay the same removal by one pass.
+## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
-The owner's bar for turning the cleanup service on is that a release is installed,
-its dry run lists neither named tree,
-and "its read names no wrong removal in any state,
-fault states included".
-On 2026-12-01 the owner accepted one state as a stated limit and said nothing of the others.
-The read of `0.1.5-alpha.29` lists these clock states as removals that still happen,
-so as written no release can pass the bar.
-The service is off.
+`mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
+not the named one alone.
+Issue 6834 asked which is meant.
+Its round searched the records (merge `76208dcbbb`):
+none decides it,
+and no version of the code ever converged the named tool alone.
+The session keeps today's behaviour,
+which is pnpm's shape (`pnpm add <package>` installs the whole lockfile beside the package),
+and the round made the README,
+the help text and the module docs say so:
+"A name never narrows the install:
+every locked tool this host applies to is converged either way,
+and a row that fails and was not named still makes the command exit 1".
+What it costs,
+measured by an earlier round:
+naming the Android tool alone took 71,321 ms and 1,299,641,373 bytes for the whole lock,
+against 45,677 ms for the Android row alone,
+with failures on rows beside it.
+The other way is that `install <tool>` converges only the rows named,
+as `update <tool id>@<version>` does.
+The round's record lays both out under "The choice this leaves to the owner".
+To veto,
+write under this heading what you want,
+or say so in the session.
 
-### Option A (recommended): accept these clock states as stated limits
+## Veto open: two open points of the freed-name round stay as merged, and XFS is measured (recorded 2026-12-01T11:50:07-05:00)
 
-How it works:
-the tool does not change.
-The decision record names the states,
-and the README and the clock page say the owner accepted them,
-as they do for the mount state.
-What it stores for good:
-that section and those sentences.
-What it gives up:
-a clock set two or more days forward before the tool's first pass,
-before a reboot,
-or on a machine with no state folder can make a pass delete things that look old only because of the step,
-and no line says so.
+Two rounds that merged on 2026-12-01 left points for you in their reports.
+The session searched the decision records for an earlier answer to each,
+with a search that must hit,
+and takes these.
+
+- **A filling's leftovers at the name Git freed** (merge `ac490be730`).
+  When a worktree is removed and a folder still stands at its old path,
+  the wrapper now takes that folder away only when its own record names every file in it.
+  A copy's leftovers are taken that way.
+  A filling's leftovers are not,
+  so that folder is kept and the removal says what it kept.
+  It stays so:
+  taking them needs a change to which part of the code may read a filling's record,
+  and keeping a folder loses nothing.
+- **One status for "kept" and for "the registration could not be removed"**.
+  Both end with status 2,
+  and the printed line tells them apart.
+  It stays so:
+  no record asks for two statuses,
+  and a script that tests for a status other than zero reads both as "look at this".
+- **XFS takes the limits measured on ZFS**.
+  The round asked whether that is meant.
+  It is,
+  by your answer in the decision record on the clone rung
+  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`):
+  "Clone as main does on btrfs;
+  keep the rule on ZFS and on filesystems nobody measured."
+  What was missing is the measurement,
+  so issue 6837 has a round measure the clone against Git's own checkout on XFS,
+  changing no limit.
+
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
+ends or destroys.
+One became the question you answered on 2026-12-01,
+that no unfinished read of the holder scan stops a two-force removal.
+The session takes the other four as follows,
+and a round builds each.
+The reader's whole text is in the package's docs
+(`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md`),
+and the takings are in the decision record of 2026-11-29,
+under "Four Low findings of the forced removal".
+
+- **A command that cannot read its own control group** (issue 6816).
+  A two-force removal started outside any service manager,
+  whose own control-group line cannot be read,
+  stops before it ends anything.
+  Without that line it cannot tell which processes sit above it,
+  and the README promises it never ends your account's manager.
+  Today it goes on.
+- **A holder outside a container's control groups** (issue 6825).
+  Run inside a container that shares the host's processes,
+  a two-force removal refuses a holder whose control group lies outside the container,
+  with a sentence,
+  and does not end it.
+  Today it would end such a holder,
+  and by its printed path alone that holder cannot be told from your account's manager.
+- **A hidden process in a copy of the mount namespace** (issue 6824).
+  When a merge removes a landed worktree,
+  a process that hides its working folder and stands in a copy of your mount namespace now keeps the worktree,
+  with the notice the cleanup already prints.
+  Today the worktree is removed under it.
+  Nothing forced is involved.
+- **A process of a holder's namespace that cannot be read** (issue 6821).
+  The reader asked for a question here and recommended stopping the removal.
+  The session took the other way instead,
+  because it changes nothing that is ended or destroyed compared with today and matches your answer of the same day:
+  the removal goes on,
+  that process is left alone,
+  and the report names it with the file the kernel refused.
+  If it was the one keeping the clone,
+  the last destroy fails after the snapshots are gone,
+  as it would today,
+  and now a line says which process to look at.
+  The other way is that the removal stops before it touches anything.
+
+To veto any of the four,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: the writer keeps its members while two of them are held, and ended rounds are started again (recorded 2026-12-01T10:04:54-05:00)
+
+Rounds write through four providers in turn.
+Two of the four are held by the provider's own answer for longer than a round lasts,
+one of them since 2026-11-30,
+so every round shares the other two.
+When both of those are full at the same moment for one request,
+the round ends,
+and the loop starts it again with its conversation kept.
+Measured from 09:50 on 2026-12-01,
+with 43 to 46 rounds running:
+4 rounds ended that way in 15 minutes,
+and the ones started again waited 135 to 291 seconds.
+That is about one part in fifty of the rounds' running time.
+From 09:00 to 09:50,
+with 28 to 34 rounds running,
+none ended that way.
+The session's pick:
+add no provider,
+keep handing rounds out,
+and let the loop start again what ends.
+Standard Neuralwatt stays closed for writers,
+as you asked on 2026-11-11 and again on 2026-11-23.
+What that gives up:
+those minutes,
+and more of them if more rounds run at once.
+To veto,
+write under this heading which provider and model to add and where in the order,
+or say so in the session.
+
+## Veto open: a shadow copy that cannot be read still stops, and now says why (recorded 2026-12-01T09:56:16-05:00)
+
+The four shadow tools look along `PATH` for the real tool.
+A file they cannot open to read gives them nothing to judge by,
+so they start it,
+as a shell would.
+If that file is a copy of a shadow,
+the copy stops with status 2 and one line,
+and the real tool behind it does not run.
+A gate read found that the tools' own READMEs and tests promise exactly this,
+and that you chose the stop for the nearest case on 2026-11-04.
+The session keeps the behaviour and has the stop line say that the file cannot be read and how to mend it.
+The one other way:
+pass such a file over when a readable real tool stands later on `PATH`.
 Example:
-a machine whose clock restarted five days ahead runs `cargo-shadow lean run` as its first pass after the boot.
-A tree last built three days ago is weighed as eight days idle against a seven-day bar and removed,
-and its next build compiles from scratch.
+with `/usr/local/bin/cargo` at mode 711 before `~/.cargo/bin/cargo`,
+you type `cargo build`.
+Today the first runs,
+as a shell would run it.
+Under the other way the second runs and no line says so;
+in return,
+an unreadable shadow copy second on `PATH` no longer stops the call.
+To veto,
+write under this heading "pass it over when a readable one stands later",
+or say so in the session.
 
-### Option B: keep counting them
+## Veto open: `cargo-shadow`'s record of mount points keeps every line again (recorded 2026-12-01T09:50:33-05:00)
 
-How it works:
-the tool does not change and the bar stays as written.
-Every read keeps naming these states,
-so no release meets the bar's last part,
-and the service goes on only by the owner's own word or after a later round closes the states.
-What it stores for good:
-nothing.
-What it gives up:
-the bar stops being a test a release can pass,
-and the service stays off while the pool fills.
+A merge of this morning made a cleanup pass forget a mount point,
+once its folder was gone and no pass had seen it mounted for seven days.
+Build folders on a drive that is away for longer than a week could then be removed.
+A gate read found that your bar for the cleanup service counts that as a wrong removal,
+and that the change was not needed for the speed fix it came with.
+The session takes it back before any release carries it:
+the record keeps every line,
+as the last release does.
+What that gives up:
+a line for a folder that will never hold a file system again stays until a person removes it.
+The decision record has the whole of it under its heading on the mount record's seven-day drop.
+To veto,
+write under this heading "bound the record" and how long,
+or say so in the session.
 
-### Ranking of the two options
+## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
 
-A over B.
-B protects nothing that A does not,
-since the states are open under both,
-and it only keeps the service off.
-A gives up a rebuild after a step no pass could have seen,
-which is the cost accepted for the mount state.
-Accepting now and closing the states later,
-if a measurement shows the kernel's flag for a synchronized clock can,
-is reachable from A.
+The wrapper prints commands for you to paste.
+A word with a control character or a byte that is not UTF-8 is printed in a form bash,
+zsh and ksh read,
+and fish does not.
+Measured on fish 4.9.3:
+the pasted word ends with "Expected a variable name after this $" and status 127.
+A round's page left this as your choice because nobody had run the word in fish.
+The session ran it and filed issue 6833,
+whose round is told that every word the wrapper can print is read to the same bytes by all four shells,
+each measured,
+or that the line says which shells it is for where no one form can carry a word.
+Added at 2026-12-01T11:33:45-05:00:
+a round on `mpm-shadow` found that `dash` does not read the form either (merge `32cd9e2520`),
+so a person whose `/bin/sh` is `dash` reads a literal dollar sign.
+The round on issue 6833 now measures `dash` beside the four shells and builds nothing for it:
+it reports what `dash` reads of today's forms and of the new ones.
+Whether printed commands are also meant for `dash` is not decided,
+and that table is what a question on it would rest on.
+To veto,
+write under this heading what you want,
+or say so in the session.
+
+## Veto open: a single read of the machine listing is sent again when the provider gives no usable answer (recorded 2026-12-01T09:30:50-05:00)
+
+`mvm push`,
+`exec` and `pull` find an OVHcloud machine by listing the project's machines once.
+On 2026-12-01 that listing answered 500 five times in one round,
+and each command ended there,
+while the same command a minute later worked
+(issue 6830;
+the record is `package/git-policy/cli/doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`).
+The package already sends a failed read again inside a wait,
+and says nothing of a single read.
+The session's pick,
+given to the round on issue 6830 as a suggestion:
+the single read is sent again by the same rule,
+inside a bound the round can cite a reason for;
+a request that creates,
+changes or destroys a machine is never sent twice.
+If the round can cite no bound,
+it builds no second read,
+and the failure line says instead that the listing failed,
+that the machine was not touched,
+and that the command can be run again.
+To veto,
+write under this heading what you want,
+or say so in the session.
 
 ## Veto open: the other takings of the gate read of the shadow tools' design choices (recorded 2026-12-01T08:06:11-05:00)
 

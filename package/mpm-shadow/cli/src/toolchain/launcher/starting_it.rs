@@ -89,6 +89,10 @@ use crate::start_retry::{
     retry_busy_refused_start,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// Replaces this process with `program`,
 /// keeping `arguments` (argv[0] included) as they were;
 /// returns only when that failed.
@@ -193,7 +197,7 @@ fn say_why_the_lock_is_unreadable(lock_file: &Path) {
             //  so a stream that refuses this line must not stop the start.
             crate::notices::say(&format!(
                 "mpm-shadow: warning: {} cannot be read, so the version check was skipped and the tool runs anyway: {message}",
-                lock_file.display()
+                shown_in_a_sentence(lock_file)
             ));
         }
         LinkVerdict::CheckUnavailable {
@@ -203,7 +207,7 @@ fn say_why_the_lock_is_unreadable(lock_file: &Path) {
             // Why: the same reason: the tool runs anyway.
             crate::notices::say(&format!(
                 "mpm-shadow: warning: {} cannot be read, so the version check was skipped and the tool runs anyway; the cause is unknown: {why}",
-                lock_file.display()
+                shown_in_a_sentence(lock_file)
             ));
         }
         LinkVerdict::NotConfigured | LinkVerdict::Ready => {}
@@ -239,11 +243,11 @@ fn missing_lines(
         } => (
             format!(
                 "the interpreter its first line names (`{}`) is not there ({error}); the program itself was there when this launcher checked the path",
-                interpreter.display()
+                shown_in_a_sentence(&interpreter)
             ),
             format!(
                 "{repair}, and install the interpreter its first line names (`{}`) if that is the file that is missing",
-                interpreter.display()
+                shown_in_a_sentence(&interpreter)
             ),
         ),
         MissingInterpreter::DynamicLinker {
@@ -251,11 +255,11 @@ fn missing_lines(
         } => (
             format!(
                 "its dynamic linker (`{}`) is not there ({error}), and a compiled program cannot start without it; the program itself was there when this launcher checked the path",
-                linker.display()
+                shown_in_a_sentence(&linker)
             ),
             format!(
                 "{repair}, and install or upgrade the package that provides `{}` if that linker is the file that is missing",
-                linker.display()
+                shown_in_a_sentence(&linker)
             ),
         ),
         MissingInterpreter::SaysNothing => (
@@ -354,7 +358,7 @@ pub fn run_launcher(
         let (cause, remedy) = being_written_cause_and_remedy(&launch.program, &error, &retry.file_busy);
         crate::notices::say(&format!(
             "mpm-shadow: could not start {}: {cause}",
-            launch.program.display()
+            shown_in_a_sentence(&launch.program)
         ));
         crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
         return EXEC_FAILED_EXIT_CODE;
@@ -368,14 +372,14 @@ pub fn run_launcher(
         let (cause, remedy) = missing_lines(record, &launch.program, &error);
         crate::notices::say(&format!(
             "mpm-shadow: could not start {}: {cause}",
-            launch.program.display()
+            shown_in_a_sentence(&launch.program)
         ));
         crate::notices::say(&format!("mpm-shadow: what to do: {remedy}"));
         return NOT_FOUND_EXIT_CODE;
     }
     crate::notices::say(&format!(
         "mpm-shadow: could not start {}: {error}",
-        launch.program.display()
+        shown_in_a_sentence(&launch.program)
     ));
     return EXEC_FAILED_EXIT_CODE;
 }
@@ -416,7 +420,7 @@ fn report_program_not_found(
 ) -> i32 {
     crate::notices::say(&format!(
         "mpm-shadow: not starting {}: no file exists there",
-        program.display()
+        shown_in_a_sentence(program)
     ));
     crate::notices::say(&format!("mpm-shadow: {}", advice_for(record, lock_text)));
     return NOT_FOUND_EXIT_CODE;

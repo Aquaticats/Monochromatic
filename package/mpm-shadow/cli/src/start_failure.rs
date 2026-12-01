@@ -33,14 +33,24 @@ use crate::constants::{
     SHADOWED_NAME,
 };
 /// The deepest nesting of shadow starts allowed,
-/// named in the message about a nested start.
-use crate::nesting::MAX_NESTING;
+/// and the variable the count rides in,
+/// both named in the message about a nested start:
+/// the figure is what the message refuses at,
+/// and the variable is what a person acts on.
+use crate::nesting::{
+    MAX_NESTING,
+    NESTING_ENV,
+};
 /// Every `mpm` the PATH lookup saw,
 /// which a refusal of a shadow has to name.
 use crate::real_binary::Lookup;
 /// What the retry of a refused start did,
 /// which the message reports.
 use crate::start_retry::RetryReport;
+
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// The cause and the remedy of a start that did not happen,
@@ -72,7 +82,8 @@ mod path_commands;
 /// so the words say which interpreter that program names.
 pub use self::cause_and_remedy::being_written_cause_and_remedy;
 /// What:
-/// `pub use self::path_commands::describe_missing_real_mpm;` hands out the message for a PATH with no real `mpm`.
+/// `pub use self::path_commands::describe_missing_real_mpm;` hands out the message for a PATH with no real `mpm`,
+/// and for a PATH that is not set at all.
 /// Why:
 /// `shim.rs` prints it,
 /// and it names this module for the words of every message about a start.
@@ -258,7 +269,7 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
         format!("  command you ran: {command}"),
         format!(
             "  program it tried to start: {} ({})",
-            failure.program.display(),
+            shown_in_a_sentence(failure.program),
             program_note(failure.refusal)
         ),
         format!(
@@ -270,7 +281,7 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
     // What:     A refusal of a shadow is the one arm whose remedy names the `mpm` commands the lookup read.
     // Why:      The list is printed here, so no sentence has to send the reader to a command a shell may reject.
     if matches!(failure.refusal, StartRefusal::Shadow { .. }) {
-        lines.push(self::path_commands::commands_on_path(failure.lookup));
+        lines.push(self::path_commands::commands_on_path(failure.lookup, true));
     }
     lines.push(format!("  what to do: {remedy}"));
     lines.push(format!(
@@ -290,10 +301,23 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
 /// grows until the host runs out of processes;
 /// stopping it at a bound turns that into a short,
 /// explained failure.
+/// What the message has to say:
+/// which variable carried the count,
+/// what the count and the limit are,
+/// and the way past it for a chain a person meant to run,
+/// in the words the cap on a chain of starts uses
+/// (`arrival_line`,
+/// `src/shadow_identity/arrival_stops.rs`):
+/// the inner command with that variable unset,
+/// or the real program by its own path.
+/// Why the cause names no loop:
+/// a chain of `mpm` starts that pass through programs in between reaches this count without any shadow
+/// having mistaken another for the real `mpm`,
+/// so a person told they have a loop would look for a fault that is not there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function describeNestingRefusal(outer: string[], program: string, depth: number): string
+/// export function describeNestingRefusal(outer: string[], program: string, depth: number, lookup: Lookup): string
 /// ```
 pub fn describe_nesting_refusal(
     outer: &[OsString],
@@ -302,16 +326,36 @@ pub fn describe_nesting_refusal(
     lookup: &Lookup,
 ) -> String {
     let command: String = command_line(outer);
+    // What:     `NESTING_ENV` is the variable the count came from, and `SHADOWED_NAME` the tool name this shadow runs as.
+    // Why:      The variable is what a person unsets, and the tool name is what they look up on PATH.
+    let variable: &str = NESTING_ENV;
     let lines: Vec<String> = vec![
+        // What:     The opening names the program it would have started, the command, the count and the limit.
+        // Why:      A person has to know how deep the chain is and where the bound is before the ways out mean anything.
         format!(
             "mpm-shadow: refusing to start {} for `{command}`: this mpm-shadow was started by another mpm-shadow (nesting level {depth}, limit {limit}).",
-            program.display(),
+            shown_in_a_sentence(program),
             limit = MAX_NESTING,
         ),
-        "  cause: a shadow found a shadow (or a launcher of one) on PATH and took it for the real `mpm`, so each started the next; a shadow that starts itself would go on until the host refuses new processes.".to_string(),
-        self::path_commands::commands_on_path(lookup),
+        // What:     The cause names the variable, its value and the limit, and says a chain this deep is what the count
+        //           stops, whether or not any shadow mistook another for the real `mpm`.
+        // Why:      The count is a count of nested `mpm` starts and not proof of a loop, and a person decides what to do
+        //           from which of the two they have.
         format!(
-            "  what to do: put the real `mpm` on PATH after the shadow, or remove the `mpm` from the `{SHADOWED_NAME}` commands this run found on PATH that is a shadow, then run the command again."
+            "  cause: the `{variable}` value this process inherited is {depth}, so {depth} mpm-shadow starts already sit above it, and this crate starts none at {limit}; a chain that deep is what this count stops, whether its starts came through programs in between or from a shadow that took a shadow for the real `{tool}`.",
+            variable = variable,
+            depth = depth,
+            limit = MAX_NESTING,
+            tool = SHADOWED_NAME,
+        ),
+        self::path_commands::commands_on_path(lookup, true),
+        // What:     The two ways past the count, in the words the cap on a chain of starts prints, and the repair for a
+        //           chain that really is a loop.
+        // Why:      A chain a person meant to run is not a fault to repair, and a stop a person cannot get past is a wall.
+        format!(
+            "  what to do: when the chain is one you meant to run, start the inner command with that variable unset, as `env --unset={variable} <the command>`, or run the real `{tool}` by its own path, where no shadow stands in front of it; when the chain is a loop, put the real `{tool}` on PATH before every shadow of that name.",
+            variable = variable,
+            tool = SHADOWED_NAME,
         ),
         format!(
             "  exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}; nothing of `{command}` ran in this process, and the post-run cleanup did not run."

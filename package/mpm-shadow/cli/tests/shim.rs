@@ -27,6 +27,11 @@
 /// makes links and fixtures).
 use std::fs;
 
+/// Imports the borrowed operating-system text type,
+/// whose owning sibling is `OsString`
+/// and whose text-only cousin is `&str`,
+/// so a fixture can give the shadow a `PATH` whose bytes are not text.
+use std::ffi::OsStr;
 /// Imports the borrowed path type.
 use std::path::Path;
 use std::process::{
@@ -86,6 +91,7 @@ fn write_fake_mpm(
     through_a_child_process::write_program(&directory.join("mpm"), script.as_bytes());
 }
 
+
 /// What:
 /// `fn start_shadow(root: &Path, arguments: &[&str]) -> Output` declares a helper that links the built binary
 ///           as `mpm` and runs it with a PATH holding the link directory then the fake mpm's directory.
@@ -104,6 +110,121 @@ fn start_shadow(
     return start_shadow_with(root, arguments, &[]);
 }
 
+/// What:
+/// `fn text_path(root: &Path) -> String` is the fixture's `PATH` of text alone:
+/// the link directory,
+/// the stand-in real `mpm`'s directory,
+/// and the two system directories.
+/// Why:
+/// A test that adds one entry in front of it differs from a run without that entry in nothing else,
+/// so the two arms answer the same thing for one reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function textPath(root: string): string { return `${root}/links:${root}/real:/usr/bin:/bin` }
+/// ```
+fn text_path(root: &Path) -> String {
+    return format!(
+        "{}:{}:/usr/bin:/bin",
+        root.join("links").display(),
+        root.join("real").display()
+    );
+}
+
+/// What:
+/// `fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf` makes the fixture's link and answers its path.
+/// Why:
+/// The shadow decides what it is from the name it was started under,
+/// so every arm starts the same link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkTheShadowAsMpm(root: string): string { symlinkSync(binPath, `${root}/links/mpm`); return `${root}/links/mpm` }
+/// ```
+fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
+    let links: std::path::PathBuf = root.join("links");
+    fs::create_dir_all(&links).expect("make the link directory");
+    // `env!("CARGO_BIN_EXE_mpm-shadow")` is a compile-time macro Cargo sets to the built binary's path.
+    let _ = fs::remove_file(links.join("mpm"));
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_mpm-shadow"), links.join("mpm"))
+        .expect("link the shadow as mpm");
+    return links.join("mpm");
+}
+
+/// What:
+/// `fn a_command_for_the_shadow(root: &Path, arguments: &[&str]) -> Command` is the one place every arm builds its
+/// command line:
+/// the link,
+/// the arguments,
+/// and the three directories the shadow reads its records from.
+/// Why:
+/// The arms differ in the `PATH` they give the child alone,
+/// so everything else about the run has to be built the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommandForTheShadow(root: string, args: string[]): ChildProcess {
+///   return spawn(linkTheShadowAsMpm(root), args, { env: { CARGO_HOME: `${root}/cargo`, HOME: `${root}/home`, XDG_DATA_HOME: `${root}/data` } })
+/// }
+/// ```
+fn a_command_for_the_shadow(
+    root: &Path,
+    arguments: &[&str],
+) -> Command {
+    let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
+    let mut command: Command = Command::new(link);
+    // The shadow finds the toolchain roots through these two, so they point into the fixture:
+    // the machine's own install records must never decide what a test prunes.
+    command
+        .args(arguments)
+        .env("CARGO_HOME", root.join("cargo"))
+        .env("HOME", root.join("home"))
+        .env("XDG_DATA_HOME", root.join("data"));
+    return command;
+}
+
+/// What:
+/// `fn start_shadow_with_path(root: &Path, arguments: &[&str], path_variable: &OsStr) -> Output` starts the shadow
+/// with the `PATH` a test builds,
+/// byte for byte.
+/// Why:
+/// A `PATH` whose bytes are not text cannot travel through `&str`,
+/// and the case under test is exactly such a value (issue 6803).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startShadowWithPath(root: string, args: string[], pathVariable: Buffer): SpawnSyncReturns
+/// ```
+fn start_shadow_with_path(
+    root: &Path,
+    arguments: &[&str],
+    path_variable: &OsStr,
+) -> Output {
+    let mut command: Command = a_command_for_the_shadow(root, arguments);
+    command.env("PATH", path_variable);
+    return command.output().expect("run the shadow");
+}
+
+/// What:
+/// `fn start_shadow_without_path(root: &Path, arguments: &[&str]) -> Output` starts the shadow with no `PATH` at all.
+/// Why:
+/// An absent variable and an empty one are different states,
+/// and `env_remove` is how a child is given the first;
+/// a `PATH=""` would be the second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startShadowWithoutPath(root: string, args: string[]): SpawnSyncReturns
+/// ```
+fn start_shadow_without_path(
+    root: &Path,
+    arguments: &[&str],
+) -> Output {
+    let mut command: Command = a_command_for_the_shadow(root, arguments);
+    command.env_remove("PATH");
+    return command.output().expect("run the shadow");
+}
+
 /// Like `start_shadow`,
 /// with extra environment variables for the shadow.
 fn start_shadow_with(
@@ -111,28 +232,60 @@ fn start_shadow_with(
     arguments: &[&str],
     extra_env: &[(&str, &str)],
 ) -> Output {
-    let links: std::path::PathBuf = root.join("links");
-    fs::create_dir_all(&links).expect("make the link directory");
-    // `env!("CARGO_BIN_EXE_mpm-shadow")` is a compile-time macro Cargo sets to the built binary's path.
-    let _ = fs::remove_file(links.join("mpm"));
-    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_mpm-shadow"), links.join("mpm"))
-        .expect("link the shadow as mpm");
-    let path_variable: String = format!(
-        "{}:{}:/usr/bin:/bin",
-        links.display(),
-        root.join("real").display()
-    );
-    return Command::new(links.join("mpm"))
-        .args(arguments)
-        .env("PATH", path_variable)
-        .env("CARGO_HOME", root.join("cargo"))
-        // The shadow finds the toolchain roots through these two, so they point into the fixture:
-        // the machine's own install records must never decide what a test prunes.
-        .env("HOME", root.join("home"))
-        .env("XDG_DATA_HOME", root.join("data"))
+    let mut command: Command = a_command_for_the_shadow(root, arguments);
+    command
+        .env("PATH", text_path(root))
+        .envs(extra_env.iter().copied());
+    return command.output().expect("run the shadow");
+}
+
+/// What:
+/// `fn start_shadow_with_the_variable_unset(root, arguments, variable, extra_env) -> Output` runs the same shadow
+/// through `env --unset=<variable>`,
+/// with the fixture's `PATH` and its extra variables on the `env` process itself.
+/// Why:
+/// The nesting refusal prints this very command as one of the two ways past its count,
+/// so a control runs the wrapper the line names rather than a stand-in for it,
+/// and the variable is set on the outer process so that only the unset can be what lets the start through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startShadowWithTheVariableUnset(root, args, variable, extraEnv): SpawnSyncReturns {
+///   return spawnSync('/usr/bin/env', [`--unset=${variable}`, linkTheShadowAsMpm(root), ...args], { env: fixtureEnv(root, extraEnv) });
+/// }
+/// ```
+fn start_shadow_with_the_variable_unset(
+    root: &Path,
+    arguments: &[&str],
+    variable: &str,
+    extra_env: &[(&str, &str)],
+) -> Output {
+    let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
+    // What:     The command line every other arm builds, whose `PATH` and variables are copied out below.
+    // Why:      The way-out arm then runs the same command as the arm beside it and differs in the wrapper alone.
+    let command: Command = a_command_for_the_shadow(root, arguments);
+    // What:     `get_envs()` walks each variable the builder set, as a name and possibly a value.
+    // Why:      `envs` takes owned pairs, and a copy is what lets the builder go before the wrapper is built.
+    let mut variables: Vec<(std::ffi::OsString, std::ffi::OsString)> = Vec::new();
+    for (name, value) in command.get_envs() {
+        // What:     A value of `None` is a variable the builder removed, and the wrapper is given none of those.
+        // Why:      The shadow under the wrapper has to meet the environment the arm beside it meets.
+        if let Some(set_value) = value {
+            variables.push((name.to_os_string(), set_value.to_os_string()));
+        }
+    }
+    // What:     `/usr/bin/env` is named by its own path, because the fixture's `PATH` names only its own folders.
+    // Why:      `env` is the wrapper the printed way out names, and this machine answers `/usr/bin/env` for it.
+    // What:     The fixture's own `PATH`, without which the shadow would look the real `mpm` up on the machine's.
+    // Why:      The arm must meet the same `PATH` as the arm beside it, and no run here reaches a real `mpm`.
+    return Command::new("/usr/bin/env")
+        .arg(format!("--unset={variable}"))
+        .arg(link)
+        .env("PATH", text_path(root))
+        .envs(variables)
         .envs(extra_env.iter().copied())
         .output()
-        .expect("run the shadow");
+        .expect("run the shadow through env");
 }
 
 /// What:
@@ -181,3 +334,10 @@ mod a_start_that_fails_and_the_nesting_bound;
 /// The tests of pnpm's verbs on `mpm` and of the per-tree launcher.
 #[path = "shim/pnpm_verbs_and_the_per_tree_launcher.rs"]
 mod pnpm_verbs_and_the_per_tree_launcher;
+
+/// The tests of the `PATH` the shadow is given:
+/// one entry whose bytes are not text,
+/// no variable at all,
+/// and an empty one (issue 6803).
+#[path = "shim/the_path_the_shadow_is_given.rs"]
+mod the_path_the_shadow_is_given;

@@ -35,11 +35,15 @@
 /// Imports the process-environment module (PATH,
 /// CARGO_HOME,
 /// HOME).
+/// `env::var_os` is the reader that answers a variable as operating-system text,
+/// so a value that is not valid UTF-8 is still a value (issue 6803).
 use std::env;
 
 /// Imports the owned operating-system text type:
 /// arguments may be invalid UTF-8,
-/// and the shim passes them byte for byte.
+/// and the shim passes them byte for byte;
+/// `PATH` is held in it for the same reason,
+/// whose borrowed sibling is `OsStr` and whose text-only cousin is `String`.
 use std::ffi::OsString;
 
 /// Imports the file-system module (resolves the shadow's own path).
@@ -496,25 +500,44 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         crate::notices::say(&arrival_line(SHADOWED_NAME, &handed_on, ArrivalStop::TooManyHopsThroughAnotherProcess));
         return ARRIVAL_EXIT_CODE;
     }
-    let path_variable: String = env::var("PATH").unwrap_or_default();
-    let own_path: PathBuf = own_real_path();
-
-    // What:     `let lookup: Lookup = lookup_in_path(...)`, then `match &lookup.chosen { Some(program) => ..., None => ... }`
-    //           picks the branch for found or not found. `&` lends the borrowed arguments.
-    // Why:      With no real mpm on PATH there is nothing to run, and the lookup's own list of what it saw is what
-    //           the message names: a file without its execute bit and a directory of that name need different repairs.
+    // What:     `env::var_os("PATH")` reads PATH as operating-system text (an `OsString`) and answers
+    //           `Option`: `Some(value)` when the variable is there, whatever its bytes, and `None` when it is not
+    //           there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8 and answers the same error a missing variable
+    //           gives, so it cannot tell the two apart, and one entry whose bytes are not text made the whole list
+    //           read as empty while the real mpm stood behind it (issue 6803).
+    // Gotcha:   `Some("")` and `None` are different states: an empty value is one empty entry, while `None` is no
+    //           list at all, and the line below says which one a person is looking at.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lookup = lookupInPath(...); if (lookup.chosen === undefined) { console.error(describeMissingRealMpm(lookup)); return 127; }
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
     // ```
-    let lookup: Lookup = lookup_in_path(SHADOWED_NAME, &path_variable, &own_path);
+    let path_variable: Option<OsString> = env::var_os("PATH");
+    let own_path: PathBuf = own_real_path();
+
+    // What:     `match &path_variable { Some(value) => ..., None => ... }` picks the branch for a PATH that is there
+    //           and one that is not; `Lookup::default()` is the lookup's own empty answer, which is what a lookup on
+    //           no list would have produced.
+    // Why:      With no PATH there is no list of directories to walk, and the line below still has to name what was
+    //           found and what to do about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lookup = pathVariable === undefined ? emptyLookup : lookupInPath(SHADOWED_NAME, pathVariable, ownPath);
+    // ```
+    let lookup: Lookup = match &path_variable {
+        Some(value) => lookup_in_path(SHADOWED_NAME, value, &own_path),
+        None => Lookup::default(),
+    };
     let program: PathBuf = match &lookup.chosen {
         Some(found) => found.clone(),
         None => {
-            // What:     The whole message, the cause and the remedy, is one text built where the words live.
-            // Why:      A person who sees only one line and no remedy has to guess whether mpm is missing or out of order on PATH.
-            crate::notices::say(&describe_missing_real_mpm(&lookup));
+            // What:     The whole message, the cause and the remedy, is one text built where the words live; the
+            //           last input says whether `PATH` was there to look on at all.
+            // Why:      A person who sees only one line and no remedy has to guess whether mpm is missing or out of
+            //           order on PATH, and a PATH that was never read is a third state they have to be told apart.
+            crate::notices::say(&describe_missing_real_mpm(&lookup, path_variable.is_some()));
             return NOT_FOUND_EXIT_CODE;
         }
     };
@@ -563,7 +586,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         } => {
             crate::notices::say(&format!(
                 "mpm-shadow: started {} for `{}` but waiting for it failed ({error}); whether the command finished is unknown, and the post-run cleanup did not run",
-                program.display(),
+                crate::a_path_in_a_printed_line::shown_in_a_sentence(&program),
                 command_line(&arguments)
             ));
             return EXEC_FAILED_EXIT_CODE;

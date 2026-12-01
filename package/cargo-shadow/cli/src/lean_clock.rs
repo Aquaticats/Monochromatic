@@ -362,8 +362,13 @@ pub fn uptime_seconds() -> Option<i64> {
 /// `pub fn parse_record(text: &str) -> Option<ClockRecord>` is the record a block of lines holds,
 /// or nothing when the block is not one this version wrote.
 /// Why:
-/// A record that cannot be read is treated as a first pass,
-/// so a file of another kind at the name cannot decide what a removal rests on.
+/// A file that answers nothing is not a first pass:
+/// its caller tells the two apart and keeps everything for this one,
+/// because a step the file held would otherwise be dropped.
+/// The file is not this record when its first line is another tool's or another version's,
+/// or when one of the three lines the rule reads is missing or is not a number;
+/// a line whose tag this version does not know is skipped rather than read as a fault,
+/// so a record a later version adds a line to is still this version's record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -419,11 +424,13 @@ fn record_text(record: &ClockRecord) -> String {
 /// or something there that it could not read as the record.
 /// Why:
 /// The three are not one answer.
-/// A name with nothing at it is a first pass, which trusts the clock and says nothing;
+/// A name with nothing at it is a first pass,
+/// which trusts the clock and says nothing;
 /// a name with a record the pass cannot read may hold a step this tool was counting,
 /// and taking it for a first pass drops the step in the direction that removes
 /// (High 4 of the second-pass read of `0.1.5-alpha.29`).
-/// The mount record's rule is the one a fault is answered by: a record that cannot be read keeps everything it would have qualified.
+/// The mount record's rule is the one a fault is answered by:
+/// a record that cannot be read keeps everything it would have qualified.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,12 +439,22 @@ fn record_text(record: &ClockRecord) -> String {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ClockReading {
     /// The record the last pass left.
-    Record(ClockRecord),
-    /// Nothing is at the name, so this pass is the first one this account runs.
+    Record(
+        /// The wall second,
+        /// the boot second,
+        /// and the step it counted,
+        /// as the last pass wrote them.
+        ClockRecord,
+    ),
+    /// Nothing is at the name,
+    /// so this pass is the first one this account runs and it trusts the wall clock.
     NotThere,
-    /// Something is at the name and this pass could not read it as the record,
-    /// with the reason it gives.
-    Unreadable(String),
+    /// Something is at the name and this pass could not read it as the record.
+    Unreadable(
+        /// The reason the read or the parse gave,
+        /// which the line a person reads repeats in its own brackets.
+        String,
+    ),
 }
 
 /// What:
@@ -518,18 +535,38 @@ pub fn save_record(
 static JUDGEMENT: OnceLock<Judgement> = OnceLock::new();
 
 /// What:
-/// `fn judged() -> &'static Judgement` reads the record,
-/// judges the two clocks once,
-/// and keeps what the pass leaves behind.
+/// `fn judged() -> &'static Judgement` is the answer this thread judges ages by:
+/// the one a control on this thread stated,
+/// or else the one this process read from the two clocks.
 /// Why:
 /// The judgement is needed at the first mechanism and the line is printed before it,
-/// so one place makes it and every reader gets the same answer.
+/// so one place makes it and every reader of a process gets the same answer;
+/// a control cannot step this machine's clock,
+/// so it states the answer instead,
+/// and the statement is the thread's so that one test's clock never reaches another test's files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const judged = (): Judgement => (judgement ??= judgeThisPass(stateDirectory(), nowSeconds(), uptimeSeconds()));
+/// const judged = (): Judgement => stated ?? (judgement ??= judgeThisPass(stateDirectory(), nowSeconds(), uptimeSeconds()));
 /// ```
 fn judged() -> &'static Judgement {
+    // What: `INSTALLED` is the answer a control on this thread stated, and nothing when this thread stated none.
+    // Why: a control's answer has to win over the one the process read, and the process's answer must not be the one a control
+    //      meant to replace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = installed; if (stated !== undefined) return stated;
+    // ```
+    #[cfg(test)]
+    {
+        let stated: Option<&'static Judgement> = INSTALLED.with(|slot| {
+            return *slot.borrow();
+        });
+        if let Some(answer) = stated {
+            return answer;
+        }
+    }
     return JUDGEMENT.get_or_init(|| {
         return judge_this_pass(
             crate::lean_progress::state_directory().as_deref(),
@@ -567,8 +604,8 @@ fn judge_this_pass(
     // was counting.
     // Why: taking it for a first pass drops that step on the strength of one unreadable file and removes on the wall clock, where the
     // mount record's rule for a file it cannot read is to keep everything that file would have qualified (High 4 of the second-pass
-    // read of `0.1.5-alpha.29`). Nothing is removed on any age, and the record is left as it was so a step it holds survives to the
-    // pass that can read it.
+    // read of `0.1.5-alpha.29`). Nothing is removed on any age, and the record is left as it was, with the bytes that stopped this
+    // pass, so the line's person sees the state itself rather than a record a later pass wrote over it.
     if let ClockReading::Unreadable(why) = &reading {
         // What: `record_path` names the file that could not be read, which is this tool's record inside the state directory.
         // Why: a person who has to repair the file is told which one, and "the record" alone is a name they would have to guess.
@@ -581,7 +618,7 @@ fn judge_this_pass(
             skew: 0,
             keeps_everything: true,
             lines: vec![format!(
-                "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing: read that file, or remove it if it is not this tool's, and run the pass again where it can be read"
+                "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing; every pass after it keeps the same until the file is gone, because nothing repairs a record cut short: check the machine's date against a clock you trust, put the clock right if it is wrong, then remove that file; the pass after that finds no record, and a pass with no record trusts the clock the machine reports, so a step the file held is not recovered"
             )],
         };
     }
@@ -684,24 +721,53 @@ pub fn lines() -> Vec<String> {
     return judged().lines.clone();
 }
 
+// What: `INSTALLED` is the answer a control on this thread stated, and nothing when it stated none.
+// Why: the two clocks are read from this machine and no test may set them, so a control states what the two readings were and
+// reads the same rule every pass reads; the statement is the thread's, so two controls of one process cannot hand each other a
+// clock.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // node has no per-thread storage; a test process holds one answer.
+// ```
+#[cfg(test)]
+thread_local! {
+    static INSTALLED: std::cell::RefCell<Option<&'static Judgement>> = const { std::cell::RefCell::new(None) };
+}
+
 /// What:
-/// `pub fn install(answer: Judgement)` makes this process judge ages by `answer`,
-/// for a test that cannot step a clock.
+/// `pub fn install(answer: Option<Judgement>)` makes this thread judge ages by `answer`,
+/// and `None` gives the thread back the answer the process read from the two clocks.
 /// Why:
 /// The two clocks are read from this machine,
 /// and no test may set them,
-/// so a control states what the two readings were and reads the same rule every pass reads.
+/// so a control states what the two readings were and reads the same rule every pass reads;
+/// a control that shows both arms of its subject states the clock the machine reports and then the same clock with a step in it.
+/// What it does not do:
+/// it states the answer for the calling thread alone,
+/// so a pass this test runs on another thread (`lean_test_support::within`) reads the process's answer instead;
+/// and it leaves the process's answer as it was,
+/// so a control that wants a fresh real judgement after `None` cannot have one in a process that has already read the clocks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const install = (answer: Judgement): void => { if (!JUDGEMENT.set(answer)) throw new Error('the clock of this process is already judged'); };
+/// const install = (answer?: Judgement): void => { stated = answer === undefined ? undefined : { ...answer }; }; // this thread only, and the process's own answer stays
 /// ```
 #[cfg(test)]
-pub fn install(answer: Judgement) {
-    assert!(
-        JUDGEMENT.set(answer).is_ok(),
-        "the clock of this process is already judged, and a test cannot judge it again"
-    );
+pub fn install(answer: Option<Judgement>) {
+    // What: `Box::leak` gives the answer the lifetime `judged()` promises its callers, and `Box` is its one owner.
+    // Why: `judged()` answers a shared reference that outlives this call, so the answer cannot live on this stack.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stated = answer === undefined ? undefined : answer; // kept for the rest of the process
+    // ```
+    let kept: Option<&'static Judgement> = answer.map(|found| {
+        return &*Box::leak(Box::new(found));
+    });
+    INSTALLED.with(|slot| {
+        *slot.borrow_mut() = kept;
+    });
 }
 
 /// The tests of the rule.

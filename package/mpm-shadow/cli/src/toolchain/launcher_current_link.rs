@@ -57,6 +57,10 @@ use super::the_command_a_remedy_prints::{
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The version the lock pins for the tool,
 /// read from the lock's text.
 pub fn locked_version(
@@ -257,7 +261,7 @@ pub fn repair_command(
             format!(
                 "run `{}` in {} to make this tree's links again",
                 the_command_in_a_checkout("install", ""),
-                tree.display()
+                shown_in_a_sentence(&tree)
             )
         }
         ScopeKind::Global => {

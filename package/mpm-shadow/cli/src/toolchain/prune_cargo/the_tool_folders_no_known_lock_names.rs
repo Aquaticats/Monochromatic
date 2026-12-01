@@ -56,6 +56,10 @@ use super::the_version_directories_under_the_toolchain_root::{
 /// whose `copies` map holds the programs a tool's own copy has to carry.
 use super::what_the_known_locks_name::NamedByTheLocks;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// The folders under the toolchain root that hold a copy this command judges finished,
 /// that no known lock names at all,
@@ -277,6 +281,6 @@ pub(super) fn the_line(folder: &Path) -> String {
     return format!(
         "mpm-shadow: no lock this run reads names the tool folder {}, so a copy in it that only another \
          repository's lock names can be deleted; `--lock <the lock of that repository>` keeps it",
-        folder.display()
+        shown_in_a_sentence(folder)
     );
 }
