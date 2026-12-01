@@ -27,9 +27,12 @@
 //! ```
 
 use super::{
+    AChildHeldBeforeItsClaim,
+    THE_NOTHING_SAID_STEP,
     THE_OUTSIDE_DIRECTORY,
     TheHandedRequest,
     ThePlanToReread,
+    a_child_held_before_its_claim,
     detach,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
@@ -52,6 +55,7 @@ use crate::worktree_clone_forced_removal::caller_property::{
     OwnIdentityRefusal,
     the_requester_of_this_process,
 };
+use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
@@ -59,6 +63,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     parse_process_record,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
     MAXIMUM_SESSION_LINE_BYTES,
     THE_SESSION_LINE,
@@ -85,6 +90,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+use std::time::Instant;
 
 /// The prefix the claim a control hands its child is named under,
 /// which is the value the child reads the generations with.
@@ -97,6 +103,18 @@ const A_CONTROLS_HEARTBEAT: Duration = Duration::from_millis(20);
 /// How long a control waits for the child it owns,
 /// which is a bound on the control's own wait and not on the code's promise.
 const A_CONTROLS_DEADLINE: u64 = 30;
+
+/// How many of the crate's give-up windows a control's own wait covers.
+/// One whole window of it is slack over the bound the code gives the read of the child's first line,
+/// so that a host which wakes the control's thread late spends the control's window,
+/// and never the promise the code keeps.
+const A_CONTROLS_WINDOWS_OVER_THE_CODES: u32 = 2;
+
+/// How many of the crate's give-up windows a control holds the child for.
+/// It is over the control's own window by the same slack,
+/// so a command with no bound of its own is told apart from one that answers at its bound
+/// by a whole window rather than by the milliseconds a fork costs.
+const A_PLANTED_HOLD_OVER_THE_CODES: u32 = 3;
 
 /// One canonical dataset GUID a control files under.
 fn a_dataset() -> DatasetGuid {
@@ -1321,4 +1339,97 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
     close(read_end);
     assert_eq!(owned.done(), 0, "the act finished");
     assert!(waited.exists(), "the child made the act");
+}
+
+/// What:
+///  The command answers at the bound it gives the read of the child's first line,
+///  rather than waiting for a child whose claim's takeover is stuck.
+/// Why:
+///  The child takes the slot's claim over before it says which session it started,
+///  and that step reads a folder,
+///  allocates and flushes to disk,
+///  so a held allocator lock or a slow flush leaves the command holding the terminal and the claim.
+///  The bound is the crate's own give-up window,
+///  and the control's own wait is a multiple of it,
+///  so a host that wakes this control's own thread late spends the control's window,
+///  and never the promise the code keeps.
+#[test]
+fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
+    let request: AHandedRequest = AHandedRequest::over("detached-child-held-before-its-claim");
+    let number_file: PathBuf = request.folder.join("the-held-childs-number");
+    let window: TimeoutWindow =
+        TimeoutWindow::of_the_constants().expect("this build's three waits are set");
+    let bound: Duration = window.give_up();
+    let control_window: Duration = bound * A_CONTROLS_WINDOWS_OVER_THE_CODES;
+    // What: the pipe the held child waits on, whose writing end only this control holds.
+    // Why:  closing that end is what lets the child go on once the command has given up, so the control spends the
+    //  bound the code keeps and never the span it planted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [heldOn, release] = aPipe();
+    // ```
+    let (held_on, release): (RawFd, RawFd) = a_pipe();
+    let handed: TheHandedRequest<'_> = request.handed();
+    let started: Instant = Instant::now();
+    let held: AChildHeldBeforeItsClaim = a_child_held_before_its_claim(
+        bound * A_PLANTED_HOLD_OVER_THE_CODES,
+        number_file.as_path(),
+        held_on,
+        release,
+    );
+    let answer: Result<TheDetachedChild, ChildRefusal> = detach(
+        &handed,
+        |_plan: &ThePlanToReread<'_>| return Ok(()),
+        |_held| return (a_done_answer(), Vec::new()),
+    );
+    let waited: Duration = started.elapsed();
+    drop(held);
+    close(release);
+    close(held_on);
+    // What: the child the command gave up on, named by the file that child wrote its own number into.
+    // Why:  the command answers a refusal rather than a handle, so this file is the one record of which process
+    //  the control must end before it asserts anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = Number(readText(numberFile));
+    // ```
+    let written: String = std::fs::read_to_string(number_file.as_path()).unwrap_or_default();
+    let number: i32 = written.trim().parse().unwrap_or(0);
+    assert!(
+        number > 0,
+        "the held child wrote its own process number at {} before it waited: {written:?}",
+        number_file.display()
+    );
+    let owned: OwnedDetachedChild = OwnedDetachedChild {
+        number,
+        finished: std::cell::Cell::new(false),
+    };
+    assert_eq!(
+        owned.done(),
+        0,
+        "the child the command gave up on went on and made the act, so the bound took nothing from it",
+    );
+    assert!(
+        waited < control_window,
+        "the command answers within the bound it gives the read of the child's first line, and never after the control's own {control_window:?}: it waited {waited:?}",
+    );
+    let refusal: ChildRefusal = match answer {
+        Ok(child) => panic!(
+            "a child that said nothing within {bound:?} is a refusal and not a session, and this one answered session {} in {}",
+            child.session,
+            child.directory.display()
+        ),
+        Err(refusal) => refusal,
+    };
+    assert_eq!(
+        refusal.calling, THE_NOTHING_SAID_STEP,
+        "the refusal names the step the child was at when it said nothing: {refusal:?}",
+    );
+    assert!(
+        refusal.said.contains("did not say"),
+        "the refusal says what a person meets: {}",
+        refusal.said
+    );
 }

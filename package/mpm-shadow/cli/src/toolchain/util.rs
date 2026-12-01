@@ -31,6 +31,10 @@ use super::error::ToolchainError;
 /// Imports the locked tool type.
 use super::model::LockedTool;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// Whether every character of `text` is an ASCII digit (true for the empty text).
 pub fn all_ascii_digits(text: &str) -> bool {
     for character in text.chars() {
@@ -403,7 +407,7 @@ pub(in crate::toolchain) fn write_atomically_at(
         Err(error) => {
             return Err(ToolchainError::failure(format!(
                 "cannot write {}: {error}",
-                temporary.display()
+                shown_in_a_sentence(&temporary)
             )));
         }
     };
@@ -412,14 +416,14 @@ pub(in crate::toolchain) fn write_atomically_at(
         let _ = fs::remove_file(&temporary);
         return Err(ToolchainError::failure(format!(
             "cannot give {} its mode: {error}",
-            temporary.display()
+            shown_in_a_sentence(&temporary)
         )));
     }
     if let Err(error) = file.write_all(bytes) {
         let _ = fs::remove_file(&temporary);
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
-            temporary.display()
+            shown_in_a_sentence(&temporary)
         )));
     }
     // The descriptor is closed before the rename, so a failure to flush the last bytes is this write's failure and
@@ -433,7 +437,7 @@ pub(in crate::toolchain) fn write_atomically_at(
         let _ = fs::remove_file(&temporary);
         return Err(ToolchainError::failure(format!(
             "cannot replace {}: {error}",
-            target.display()
+            shown_in_a_sentence(target)
         )));
     }
     return Ok(());

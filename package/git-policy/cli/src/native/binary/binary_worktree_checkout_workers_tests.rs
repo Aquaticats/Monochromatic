@@ -16,8 +16,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // expect(recordedLine('worktree add')).toContain('-c checkout.workers=0 worktree add');
-//! // with the key set anywhere: expect(recordedLine('worktree add')).not.toContain('checkout.workers=0');
+//! // const step = theCheckoutStep(lines);
+//! // expect(step.carriesTheOption()).toBe(true);
+//! // with the key set anywhere: expect(lineOfTheAdd).not.toContain('checkout.workers=0');
 //! ```
 
 /// Import the shared fixtures and the bounded process helpers.
@@ -48,16 +49,43 @@ use std::path::{
 ///  person's leading global options and before the subcommand.
 const ADDED: &str = "-c checkout.workers=0 ";
 
-/// A repository and a stand-in Git ahead of real Git that appends every command line it receives to a log,
+/// A repository,
+/// and a stand-in Git ahead of real Git that appends every command line it receives to a log,
 /// then runs real Git.
-///  The repository holds an untracked file and is no subvolume,
-/// so neither the clone rung nor the snapshot rung serves an add
-///  from it:
-/// Git's own checkout does,
-/// which is the run these controls watch.
+/// One of the repository's tracked files carries an uncommitted change,
+/// so Git's own checkout writes the new worktree on every filesystem the fixture root may be on:
+/// the ladder asks the clone rung's changed-path cut before it copies anything,
+/// that cut is a quarter of the tracked paths,
+/// and one changed path is more than the quarter of a one-path tree rounds to,
+/// so the rung declines there as it does on ZFS by the whole-tree limit;
+/// the snapshot rung needs a source that is a btrfs subvolume root,
+/// which a fixture folder is on no filesystem,
+/// so Git's own checkout is the run these controls watch.
 fn recorded_repository(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    std::fs::write(repo.join("untracked.txt"), b"untracked\n").expect("untracked file");
+    // What: the one tracked file, committed, whose edit below is the source's change.
+    // Why: a tracked path is what the cut counts; an untracked file is no change to it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(repo, 'tracked.txt'), "the person's first\n"); commitIt();
+    // ```
+    std::fs::write(repo.join("tracked.txt"), b"the person's first\n").expect("tracked file");
+    git(fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    // What: the edit itself: a tracked file whose bytes and size differ from its index entry.
+    // Why: `git status` counts it as one changed tracked path, so the cut of a one-path tree (zero) declines the
+    //  clone rung.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(repo, 'tracked.txt'), "the person's edit\n");
+    // ```
+    std::fs::write(repo.join("tracked.txt"), b"the person's edit\n").expect("the edit");
     std::fs::create_dir(fixture.root.join("shim")).expect("shim directory");
     executable(fixture.root.join("shim/git").as_path(), b"#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CLI_GIT_TEST_SPAWN_LOG\"\nexec /usr/bin/git \"$@\"\n");
     let log: PathBuf = fixture.root.join("spawn.log");
@@ -120,9 +148,139 @@ fn add_line(
     return found[0].clone();
 }
 
+/// What:
+///  Which step of an add checked the new worktree's files out,
+///  with the command line the stand-in recorded for it.
+/// Why:
+///  The option belongs to the checkout that makes the new worktree,
+/// and two steps can be that checkout:
+/// the person's own `git worktree add`,
+/// and the wrapper's own `git reset --hard`,
+/// which completes a worktree Git added `--no-checkout`
+/// (`worktree_ladder_finish_git_checkout.rs`'s `checkout_like_git_with`).
+/// A control that named the person's line alone would state a route a root can take only where no subvolume can be
+/// made at the destination
+/// (`worktree_subvolume.rs`'s `prepare_subvolume_destination`),
+/// so the control reads which step was the checkout from the recorded lines instead of assuming one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CheckoutStep = { kind: 'the-persons-add' | 'the-wrappers-reset'; line: string };
+/// ```
+enum CheckoutStep {
+    /// The person's own `git worktree add`,
+    /// which checked the tree out itself.
+    ThePersonsAdd(String),
+
+    /// The wrapper's own `git reset --hard`,
+    /// which completes a worktree Git added `--no-checkout`.
+    TheWrappersReset(String),
+}
+
+impl CheckoutStep {
+    /// What:
+    ///  The command line the stand-in recorded for this step.
+    /// Why:
+    ///  A failing assertion prints the line it judged,
+    /// so a reader of the log sees the command rather than a name for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const line = step.line();
+    /// ```
+    fn line(&self) -> &str {
+        return match self {
+            Self::ThePersonsAdd(line) | Self::TheWrappersReset(line) => line.as_str(),
+        };
+    }
+
+    /// What:
+    ///  The step's own name,
+    /// as one of the two recorded shapes.
+    /// Why:
+    ///  The control prints it on every run,
+    /// so a reader of a passing run learns which of the two checkouts this fixture root gave,
+    /// and a reader of a failing one sees the shape beside the line it judged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const kind = step.kind();
+    /// ```
+    fn kind(&self) -> &'static str {
+        return match self {
+            Self::ThePersonsAdd(_) => "the person's worktree add",
+            Self::TheWrappersReset(_) => "the wrapper's reset --hard",
+        };
+    }
+
+    /// What:
+    ///  Whether the recorded line puts `-c checkout.workers=0` immediately before the step's subcommand.
+    /// Why:
+    ///  Git takes `-c` only as a global option,
+    /// and the wrapper's own step already carries `-C <destination>`,
+    /// so the option may open the person's line or stand after that `-C`,
+    /// and this is what a person's next `git` command reads either way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const carries = step.kind === 'the-persons-add'
+    ///   ? line.startsWith('-c checkout.workers=0 ')
+    ///   : line.includes('-c checkout.workers=0 reset --hard');
+    /// ```
+    fn carries_the_option(&self) -> bool {
+        return match self {
+            Self::ThePersonsAdd(line) => line.starts_with(ADDED) && line.contains(" worktree add "),
+            Self::TheWrappersReset(line) => line.contains(format!("{ADDED}reset --hard").as_str()),
+        };
+    }
+}
+
+/// What:
+///  The step that checked the new worktree out,
+///  read from the lines the stand-in recorded.
+/// Why:
+///  The wrapper adds `--no-checkout` to the person's add when its own checkout completes the worktree,
+/// so the recorded add line itself says which step was the checkout;
+/// a run that recorded neither is a route this control does not know,
+/// and it fails naming the lines rather than judging one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCheckoutStep(lines: string[], observed: Observed): CheckoutStep;
+/// ```
+fn the_checkout_step(
+    lines: &[String],
+    observed: &Observed,
+) -> CheckoutStep {
+    let add: String = add_line(lines, observed);
+    if !add.contains("--no-checkout") {
+        return CheckoutStep::ThePersonsAdd(add);
+    }
+    let resets: Vec<&String> = lines
+        .iter()
+        .filter(|line: &&String| {
+            return line.contains(" reset --hard");
+        })
+        .collect();
+    assert_eq!(
+        resets.len(),
+        1,
+        "one reset --hard reached Git under the wrapper's --no-checkout add: {lines:?} {}",
+        stderr_of(observed)
+    );
+    return CheckoutStep::TheWrappersReset(resets[0].clone());
+}
+
 /// With nothing set,
-/// the add that Git's checkout serves gets `-c checkout.workers=0` before the subcommand,
-/// and succeeds.
+/// the checkout that makes the new worktree gets `-c checkout.workers=0` before its subcommand,
+/// and succeeds:
+/// the person's own add where the wrapper leaves that add to check the tree out,
+/// and the wrapper's own `reset --hard` where it added `--no-checkout`.
+/// Every fixture root this round ran reached the person's add,
+/// because a source with one changed tracked path is declined by the clone rung's changed-file cut on every
+/// filesystem;
+/// the wrapper's own `reset --hard` is the shape a rung that ends after its `--no-checkout` add leaves,
+/// and no arm of this round reached one.
 #[test]
 fn an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand() {
     let fixture: Fixture = fixture("workers-unset");
@@ -135,10 +293,18 @@ fn an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand() {
         &[],
     );
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
-    let line: String = add_line(&lines, &observed);
+    let step: CheckoutStep = the_checkout_step(&lines, &observed);
+    // Which of the two checkouts this fixture root gave is a fact of the run, so it is said aloud rather than read
+    // only when the assertion fails.
+    eprintln!(
+        "CHECKOUT OF THE WORKTREE: {} ({})",
+        step.kind(),
+        step.line()
+    );
     assert!(
-        line.starts_with(ADDED) && line.contains(" worktree add "),
-        "{line}\n{}",
+        step.carries_the_option(),
+        "{}\n{}",
+        step.line(),
         stderr_of(&observed)
     );
     assert!(

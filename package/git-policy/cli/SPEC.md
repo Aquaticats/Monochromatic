@@ -1417,6 +1417,12 @@ or an
 untracked file.
 Callers and the sentence for the person decide by the kind,
 never by the words of the reason.
+The proof of a worktree's own files reads the repository's own object store,
+as `main`'s reader did,
+so a store,
+an alternate object directory or a replacement base a command's environment names turns that proof into no refusal:
+the question is about this worktree's own files,
+and a store the environment moves is read by Git's own answers and not by this reader.
 
 The two halves of that check are waits of the process's runtime:
 the listing of untracked files is a Git run awaited there,

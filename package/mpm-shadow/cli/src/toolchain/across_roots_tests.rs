@@ -1301,10 +1301,14 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
 /// ```
 #[test]
 fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
-    // Each pair is an id and the single shell word that reads back as it:
-    // a space, a semicolon and a single quote (closed, escaped and reopened),
-    // then a dollar sign, a backtick and a line break, which single quotes keep literal.
-    let cases: [(&str, &str); 2] = [("odd id;'x", "'odd id;'\\''x'"), ("a$b`c\nd", "'a$b`c\nd'")];
+    // What: each pair is an id and the one word a shell reads back as it.
+    // Why: a space, a semicolon and a single quote take the single-quoted form with the quote closed, escaped and
+    //  reopened; a dollar sign and a backtick stay literal inside single quotes; and a line break takes the `$'...'`
+    //  form, because no single-quoted spelling of it stays on the line the sentence is printed on.
+    let cases: [(&str, &str); 2] = [
+        ("odd id;'x", "'odd id;'\\''x'"),
+        ("a$b`c\nd", "$'a$b`c\\nd'"),
+    ];
     for (odd, quoted) in cases {
         let repository: String = older_lock_message_for(
             ScopeKind::Repo,

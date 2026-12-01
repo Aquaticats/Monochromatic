@@ -46,6 +46,10 @@ use super::scope::{
 /// Imports `listed_worktrees` from `super::worktrees`.
 use super::worktrees::listed_worktrees;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// The suffix of the link directories a checkout keeps under `.cache`
 /// (`monochromatic-git-policy-cli-bin`,
 /// `mpm-shadow-bin`,
@@ -143,7 +147,7 @@ fn add_checkout_directories(
         Err(error) => {
             places
                 .incomplete
-                .push(format!("{} cannot be listed: {error}", cache.display()));
+                .push(format!("{} cannot be listed: {error}", shown_in_a_sentence(&cache)));
             return;
         }
     };
@@ -197,7 +201,7 @@ fn visible_checkouts(
                 } else if !worktree.prunable {
                     places.incomplete.push(format!(
                         "the worktree {} is listed by git but its directory is missing and not marked prunable, so its links are unseen",
-                        worktree.directory.display()
+                        shown_in_a_sentence(&worktree.directory)
                     ));
                 } else {
                     // What: a worktree git marks prunable whose directory is not there, which is a state the lock reader
@@ -215,7 +219,7 @@ fn visible_checkouts(
                         "the worktree {} is listed by git and marked prunable while its directory is missing, so \
                          its links are unseen; mount that disk if the worktree is on one, or run `git worktree \
                          prune` if it is gone",
-                        worktree.directory.display()
+                        shown_in_a_sentence(&worktree.directory)
                     ));
                 }
             }
