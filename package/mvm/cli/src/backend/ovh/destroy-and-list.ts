@@ -231,7 +231,8 @@ async function deleteAndWait({
   /**
    The listing that let the machines go.
    */
-  const listing = await waitUntilDeleted({ instances: deleted, },);  rl.info((machineCount
+  const listing = await waitUntilDeleted({ instances: deleted, },);
+  rl.info((machineCount
     === 1)
     ? `VM ${target.name} destroyed: the project's listing has let it go and its own record answers no machine`
     : `every VM named ${target.name} destroyed: the project's listing has let them go and their own records answer no machine`,);

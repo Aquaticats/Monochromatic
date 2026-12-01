@@ -162,7 +162,7 @@ await describe({
               'DELETE /v1/cloud/project/mvm-stand-in-project/instance/i-dev',
             ],);
             expect(destroyed.stdout,).toContain('destroying dev (id i-dev)',);
-            expect(destroyed.stdout,).toContain('VM dev destroyed and gone from the project\'s listing',);
+            expect(destroyed.stdout,).toContain('VM dev destroyed: the project\'s listing has let it go and its own record answers no machine',);
             expect(await entriesUnder({ path: folder, },),).toStrictEqual([],);
           },
         },),
@@ -200,7 +200,7 @@ await describe({
             ],);
             expect(destroyed.stdout,).toContain('destroying dev (id i-dev-one)',);
             expect(destroyed.stdout,).toContain('destroying dev (id i-dev-two)',);
-            expect(destroyed.stdout,).toContain('every VM named dev destroyed and gone from the project\'s listing',);
+            expect(destroyed.stdout,).toContain('every VM named dev destroyed: the project\'s listing has let them go and their own records answer no machine',);
             expect(await entriesUnder({ path: folder, },),).toStrictEqual([],);
           },
         },),

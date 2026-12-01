@@ -77,19 +77,27 @@ const l = tagged({ tag: 'mvm', },);
  How long to wait for an accepted delete to take a machine out of the project's
  listing and out of the provider's own record.
 
- Measured on 2026-11-30 against the one project, on a `b3-8-flex` machine: a
- delete OVHcloud accepted at `20XX-THE-MEASUREMENT` was listed as `DELETING` at
- the reads that followed, and both sources called the machine gone at
- `20XX-THE-MEASUREMENT`, `THE-MEASURED-MILLISECONDS` ms after the delete was
- accepted. The readings, each with the provider's own status word and this host's
- clock, are in `package/mvm/cli/doc/what-an-ovhcloud-destroy-waits-for.md`.
+ Measured on 2026-11-30 and 2026-12-01 against the one project, on one `b3-8-flex`
+ machine of this round (`package/mvm/cli/doc/what-an-ovhcloud-destroy-waits-for.md`
+ holds each reading with its clock): the delete OVHcloud accepted at
+ `2026-12-01T00:30:24.620Z` was listed as `DELETING` 9.4s later, was listed as
+ `ACTIVE` *again* 66.1s after that, and was gone from the listing and from its own
+ record at `2026-12-01T00:31:50.367Z`, 85.7s after the delete. The same machine's
+ earlier delete, accepted at `2026-12-01T00:23:16.958Z`, was still listed as
+ `DELETING` 301.3s later, when the first destroy gave up at five minutes, and the
+ machine was gone only at `2026-12-01T00:31:50.367Z`, 513.4s after that first
+ delete: a machine that comes back to `ACTIVE` after a delete makes the whole
+ delete run again. A second machine of the round, whose create did reach `ACTIVE`,
+ was listed as `DELETING` 6.1s after its delete was accepted and was gone 23.0s
+ after it.
 
- Ten times the longest measured wait, so a delete the provider is slow about is
- not called a machine still standing, and a caller is not held for an hour when
- one really stands. The three earlier readings of 2026-11-28 put the same figure
+ Fifteen minutes is 1.8 times the longest of those waits and 39 times the shortest,
+ so a delete the provider is slow about is not called a machine still standing,
+ while a caller is held for a quarter of an hour at most before the answer that
+ says the machine stands. The three readings of 2026-11-28 put the shortest waits
  between 11.7s and 19.8s.
  */
-const DELETE_TIMEOUT_MS = 300_000;
+const DELETE_TIMEOUT_MS = 900_000;
 
 /**
  HTTP status at which the provider says it holds no resource of the identifier a
@@ -151,22 +159,21 @@ export type StandingMachine = {
 };
 
 /**
- One read of one machine, as the wait got it.
+ One read of one machine, as the wait got it: gone, still held under the status
+ this read named, or answered nothing this read can use, whose words it carries.
  */
-type MachineRead = {
-  /**
-   Which of the three answers this read gave.
-   */
-  readonly kind: 'gone' | 'standing' | 'unread';
-  /**
-   Status the read named, when it named one.
-   */
-  readonly status?: string;
-  /**
-   What the read said instead of a status, when it gave none.
-   */
-  readonly detail?: string;
-};
+type MachineRead =
+  | {
+    readonly kind: 'gone';
+  }
+    | {
+      readonly kind: 'standing';
+      readonly status: string;
+    }
+    | {
+      readonly detail: string;
+      readonly kind: 'unread';
+    };
 
 //endregion Shapes
 
@@ -213,12 +220,17 @@ async function readOwnRecord({
         kind: 'unread',
       };
     }
-    return (read.value.status === INSTANCE_DELETED_STATUS)
-      ? { kind: 'gone', }
-      : {
-        kind: 'standing',
-        status: read.value.status,
-      };
+    /**
+     The status this read named, which the standing answer carries.
+     */
+    const { status, } = read.value;
+    if (status === INSTANCE_DELETED_STATUS) {
+      return { kind: 'gone', };
+    }
+    return {
+      kind: 'standing',
+      status,
+    };
   }
   catch (error: unknown) {
     if ((error instanceof OvhApiError) && (error.status === STATUS_NOT_FOUND)) {
@@ -254,7 +266,7 @@ async function readOwnRecord({
 function isListedAsStanding({
   row,
 }: {
-  readonly row: OvhInstance | undefined;
+  readonly row?: OvhInstance;
 },): boolean {
   if (row === undefined) {
     return false;
@@ -424,7 +436,10 @@ export async function waitUntilDeleted({
   /**
    Says one machine's status once, whatever read named it.
    */
-  function sayStatusOnce({ instance, status }: {
+  function sayStatusOnce({
+    instance,
+    status,
+  }: {
     readonly instance: DeletedInstance;
     readonly status: string;
   },): void {
@@ -470,15 +485,19 @@ export async function waitUntilDeleted({
     /**
      The listing's rows by instance identifier, which is what a delete names.
      */
-    const byId = new Map(listing.value.map(function keyById(instance,) {
-      return [instance.id, instance,] as const;
-    },),);
+    const byId = new Map(listing.value
+      .map(function keyById(instance,) {
+        return [
+          instance.id,
+          instance,
+        ] as const;
+      },),);
     for (const instance of instances) {
       /**
        This machine's row in the listing, absent once the project dropped it.
        */
       const row = byId.get(instance.id,);
-      if (isListedAsStanding({ row, },) && (row !== undefined)) {
+      if ((row !== undefined) && isListedAsStanding({ row, },)) {
         sayStatusOnce({
           instance,
           status: row.status,
@@ -501,9 +520,9 @@ export async function waitUntilDeleted({
       // oxlint-disable-next-line no-await-in-loop -- one machine's record, read after the listing it is checked against
       const own = await readOwnRecord({ instance, },);
       if (own.kind === 'unread') {
-        readFailures.push(own.detail ?? '',);
+        readFailures.push(own.detail,);
         logger.warn(
-          `the record of ${instance.name} gave no read: ${own.detail ?? ''}; reading it again in ${String(pollIntervalMs,)}ms`,
+          `the record of ${instance.name} gave no read: ${own.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
         );
         goneReads.delete(instance.id,);
         standing.set(
@@ -519,14 +538,14 @@ export async function waitUntilDeleted({
       if (own.kind === 'standing') {
         sayStatusOnce({
           instance,
-          status: own.status ?? '',
+          status: own.status,
         },);
         goneReads.delete(instance.id,);
         standing.set(
           instance.id,
           {
             name: instance.name,
-            status: own.status ?? '',
+            status: own.status,
             goneReads: 0,
           },
         );
