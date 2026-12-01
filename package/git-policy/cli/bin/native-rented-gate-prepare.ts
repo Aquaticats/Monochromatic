@@ -238,11 +238,11 @@ function miseLinesOf(): readonly string[] {
 }
 
 /**
- The lines that make the workspace's pnpm reachable by name, out of the release the shared preparation already unpacked.
+ The lines that put the workspace's own pnpm on the search path, from the release the lockfile names.
 
- The shared preparation installs that release for one repair control and links it at `/usr/local/bin/pnpm`; a gate needs
- the same program to install the tree's own `node_modules`, and this says the link is there rather than installing a
- second copy.
+ A gate runs `pnpm install --frozen-lockfile` before its checks, so the pnpm is the release `toolchain.lock.json` pins and
+ not one a distribution ships. The shared preparation installs the same release at the same path for one repair control,
+ so a machine prepared for the four everyday actions finds it there and this call only asks whether it is.
 
  @param pins - the releases this repository pins, of which pnpm is named in the report
 
@@ -259,9 +259,22 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
    */
   const pnpmPins = pins.pnpm;
   return [
+    `if test ! -x ${RENTED_PNPM_PREFIX}/pnpm; then`,
+    `  echo "RENTED-MACHINE: installing pnpm ${pnpmPins.release}"`,
+    `  mkdir --parents ${RENTED_PNPM_PREFIX}`,
+    ...indentedDownloadLinesOf({
+      release: {
+        url: pnpmPins.tarballUrl,
+        sha256: pnpmPins.tarballSha256,
+        path: '/root/pnpm.tar.gz',
+      },
+    },),
+    `  tar --extract --gzip --file /root/pnpm.tar.gz --directory ${RENTED_PNPM_PREFIX}`,
+    '  rm --force /root/pnpm.tar.gz',
+    'fi',
     `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
     `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
-    `pnpm --version --silent`,
+    'pnpm --version --silent',
     `echo "RENTED-MACHINE: the gate's pnpm is ${pnpmPins.release}"`,
   ];
 }

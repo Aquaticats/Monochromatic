@@ -116,6 +116,13 @@ export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts;
 /**
  Run one whole gate in the machine and answer the status it ended with.
 
+ This is the one step of a rented gate that stays root, and the reason is the engine the gate's own steps start. The four
+ everyday actions are handed to the account because the crate's controls are written for one; a gate's containers are not,
+ they are started by `podman`, and rootless podman needs subuid and subgid ranges the image's account has none of and a
+ delegated cgroup tree for the `--memory`, `--cpus` and `--pids-limit` bounds the gate's own record sizes. A machine rented
+ for a gate is its own, so nothing but this call reads what it writes, and the containers' own tests run as the image's
+ `1000:1000` exactly as they do here.
+
  @param chosen - the machine the call drives and its host-side log folder
 
  @param checksDeadlineSeconds - the deadline every TypeScript check is given
