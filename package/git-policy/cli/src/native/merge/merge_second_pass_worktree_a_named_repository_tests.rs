@@ -13,7 +13,8 @@
 //! so the pass was off for these command lines without a word,
 //!  and a start at the top of the work tree finds no Git directory beside that tree unless the repository is named.
 //!  Each control runs the person's own command line through real Git and then the wrapper's own two steps,
-//!  `watch_before` and `resolve_after`, in a disposable repository of the fixture's own.
+//!  `watch_before` and `resolve_after`,
+//!  in a disposable repository of the fixture's own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,8 +63,9 @@ const MERGE_WORDS: &[&str] = &["merge", "--no-edit", "--no-comm", "topic"];
 ///  What the line of one merged part opens with,
 ///  which the sentence for a command with an index of its own does not.
 /// Why:
-///   The part line is the pass's own report and the sentence is the wrapper's, and both say "word-level merge", so a
-///  control of one must not match the other.
+///   The part line is the pass's own report and the sentence is the wrapper's,
+///  and both say "word-level merge",
+///  so a control of one must not match the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,7 +228,8 @@ fn merge_forward(
 ///  Run the person's own command line through real Git and then the pass the wrapper runs after it,
 ///  answering the merge's exit status and the pass's words.
 /// Why:
-///   The two steps under test are the wrapper's own: the watch before the command and the pass after it,
+///   The two steps under test are the wrapper's own:
+///  the watch before the command and the pass after it,
 /// so the control makes exactly the run the wrapper makes,
 ///  and nothing here asserts about the watch itself:
 /// a command line the pass does not watch is red at what the person sees.

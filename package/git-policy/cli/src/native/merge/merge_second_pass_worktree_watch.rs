@@ -24,6 +24,8 @@ use crate::merge_second_pass::{
     Conflict,
     Stage,
 };
+/// The sentence a command with an index of its own is told.
+use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
 use crate::private_storage::read_regular_file;
 use crate::repo_read_index::{
     IndexEntry,
@@ -31,11 +33,12 @@ use crate::repo_read_index::{
 };
 use crate::repo_read_layout::{
     RepoLayout,
-    layout_from_identity,
     read_layout_after_success_for,
 };
 /// The start directory of a command line whose global options may name the repository.
 use crate::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
+/// The layout of a repository whose places Git already answered.
+use crate::repo_read_layout_from_identity::layout_from_identity;
 use crate::repo_read_object::to_hex;
 use std::collections::BTreeSet;
 /// Owned operating-system text (sibling `&OsStr` borrows it).
@@ -79,9 +82,32 @@ pub(super) fn layout_of(forward: &CoordinatedForward) -> Option<RepoLayout> {
 }
 
 /// What:
+///  The words a person is owed when the pass is off for an index of the command's own,
+///  and that index holds conflict stages,
+///  or nothing when there is nothing to say.
+/// Why:
+///   The pass reads the conflicts from the worktree's own index,
+///  so `GIT_INDEX_FILE` leaves it off,
+///  and a person who saw only Git's markers would look for lines that cannot come.
+///  A command that failed for any other reason leaves a person Git's own words alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyNoSecondPass(forward): string | undefined;
+/// ```
+pub(super) fn why_no_second_pass(forward: &CoordinatedForward) -> Option<String> {
+    if !the_named_index_holds_conflicts(forward) {
+        return None;
+    }
+    let operation: String = String::from_utf8_lossy(forward.command.word()).into_owned();
+    return Some(an_index_of_its_own_words(operation.as_str()));
+}
+
+/// What:
 ///  Whether the index `GIT_INDEX_FILE` names holds a path with conflict stages.
 /// Why:
-///   The pass is off for such a command line, because it reads the conflicts from the worktree's own index,
+///   The pass is off for such a command line,
+///  because it reads the conflicts from the worktree's own index,
 ///  and that is the one condition under which a person is owed the words for it;
 /// a command that failed for any other reason leaves a person Git's own words alone.
 ///

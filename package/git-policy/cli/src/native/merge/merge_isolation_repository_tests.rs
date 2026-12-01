@@ -17,7 +17,8 @@ use crate::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
-/// The history that stops a merge on one word-resolvable conflict, and the file it is written to.
+/// The history that stops a merge on one word-resolvable conflict,
+/// and the file it is written to.
 use crate::merge_second_pass::tests::{
     ADJACENT,
     a_word_conflict_between_main_and_topic,

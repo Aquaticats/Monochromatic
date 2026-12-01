@@ -82,7 +82,6 @@ use crate::merge_second_pass_worktree_unchanged::{
     held_paths,
 };
 use crate::merge_second_pass_worktree_words::{
-    an_index_of_its_own_words,
     closing_words,
     moved_words,
     unreadable_words,
@@ -117,7 +116,7 @@ pub use crate::merge_second_pass_worktree_watch::{
 use crate::merge_second_pass_worktree_watch::{
     index_entries,
     layout_of,
-    the_named_index_holds_conflicts,
+    why_no_second_pass,
 };
 
 /// Import the tag this module's diagnostics carry.
@@ -149,25 +148,15 @@ pub(crate) fn resolve_after(
         return Resolution::Nothing;
     }
     let Some(watch) = watched else {
-        // What: a command the pass serves that stopped with an index of its own is told the pass did not run, when that
-        //       index holds conflicts.
-        // Why:  the pass reads the conflicts a command leaves from the worktree's own index, so `GIT_INDEX_FILE` leaves it
-        //       off; a person who sees only Git's markers would look for lines that cannot come.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (theNamedIndexHoldsConflicts(forward)) stderr.write(anIndexOfItsOwnWords(word));
-        // ```
-        if the_named_index_holds_conflicts(forward) {
-            let operation: String = String::from_utf8_lossy(forward.command.word()).into_owned();
-            let words: String = an_index_of_its_own_words(operation.as_str());
-            if let Err(error) = stderr.write_all(words.as_bytes()) {
-                debug(
-                    TAG,
-                    format!("standard error did not take the words about the pass: {error}")
-                        .as_str(),
-                );
-            }
+        // What: the pass is off, and a command that stopped with an index of its own is told so when it holds conflicts.
+        // Why:  the words name the variable to unset, and a person who sees only Git's markers has none to look for.
+        if let Some(words) = why_no_second_pass(forward)
+            && let Err(error) = stderr.write_all(words.as_bytes())
+        {
+            debug(
+                TAG,
+                format!("standard error did not take the words about the pass: {error}").as_str(),
+            );
         }
         return Resolution::Nothing;
     };

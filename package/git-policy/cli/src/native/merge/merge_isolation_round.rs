@@ -95,7 +95,8 @@ use crate::transaction_git::{
 };
 /// The repository shape.
 use crate::worktree_identity::WorktreeIdentity;
-/// Owned operating-system text (sibling `&OsStr` borrows it), which a Git start's arguments are.
+/// Owned operating-system text (sibling `&OsStr` borrows it),
+/// which a Git start's arguments are.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

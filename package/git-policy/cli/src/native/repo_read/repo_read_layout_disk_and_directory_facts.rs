@@ -68,8 +68,7 @@ pub(crate) fn start_directory(global_prefix: &[OsString]) -> Option<PathBuf> {
 ///   A caller that already holds the directory names Git answered (`layout_from_identity`) needs only the
 ///  start directory below the worktree top,
 /// and a command line that names its repository with `--git-dir`,
-/// `--work-tree` or `-c` is one
-///  `start_directory` declines.
+/// `--work-tree` or `-c` is one `start_directory` declines.
 ///  Only `-C` moves the directory (`git.c`,
 ///  `handle_options`);
 /// every other option either takes no value or takes one this reading steps over.

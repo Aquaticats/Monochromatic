@@ -17,7 +17,7 @@
 use crate::merge_second_pass::REPORT_MARK;
 use std::path::Path;
 
-/// The line prefix of every line this module writes.
+/// The line prefix of every line the word-level second pass writes.
 pub(super) const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 
 /// What:
