@@ -20,6 +20,9 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  rm,
+  stat,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -31,13 +34,14 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
+import { environmentAFixtureChildMayInherit, fixtureGitEnvironment, } from './fixture-git-environment-for-tests.ts';
 import { guestCommandLine, } from './mvm-guest-command-line.ts';
 import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
 import {
   actionScriptOf,
   actionWordsLineOf,
   cargoWordsOf,
+  CHANGED_SOURCES_LINE_START,
   PAGE_END_MARKER,
   peakMemoryOfSamples,
   RENTED_ACTION_WORDS,
@@ -48,6 +52,7 @@ import {
   type RentedAction,
   samplesReadWordsOf,
   tailWordsOf,
+  treeStepsLinesOf,
 } from './native-rented-machine-command.ts';
 import {
   RENTED_ACCOUNT_HOME,
@@ -380,6 +385,297 @@ function cargoArgumentsOf({
 }
 
 //endregion Fixtures
+
+//region The times a call's unpack gives the files
+
+/**
+ How long one run of a call's tree steps may take here, in milliseconds.
+
+ Every case runs `tar`, `find`, `sha256sum`, `awk` and `touch` over a tree of three files, which answers in
+ milliseconds, so this is a deadline and not a measurement (`AGENTS.md`'s rule that nothing waits forever).
+ */
+const TREE_STEPS_TIMEOUT_MS = 60_000;
+
+/**
+ How far before this run a case sets the time of a source the round changed while an earlier build was running.
+
+ An hour is far older than the build a case plants before the call, and no case waits for a clock to move, so nothing
+ about the times under test depends on how fast this machine is.
+ */
+const CHANGED_LONG_BEFORE_THE_BUILD_MS = 3_600_000;
+
+/**
+ One fixture machine root, the worktree an archive is made from, and the archive a call would unpack.
+
+ The machine root is an argument of `treeStepsLinesOf`, so the flow's own lines run against a folder this file may write
+ instead of the machine's own `/home/ubuntu`.
+ */
+type TreeStepsFixture = {
+  /**
+   The folder the machine keeps the tree, the manifests and the changed list in.
+   */
+  readonly machineRoot: string;
+  /**
+   The folder the archive is made from, which is the round's worktree on a real call.
+   */
+  readonly worktree: string;
+  /**
+   The archive a call unpacks, which a case makes again after it changes the worktree.
+   */
+  readonly archivePath: string;
+  /**
+   Remove the fixture's whole folder, which a case does as it ends.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ The program name the fixture's `tar` and `sh` are started by, which is the standing one and never a wrapper.
+ */
+function fixtureEnvironment(): NodeJS.ProcessEnv {
+  return fixtureGitEnvironment();
+}
+
+/**
+ One fixture of a machine root and a worktree holding two sources.
+
+ @returns the fixture, whose folder is removed as the case ends
+
+ @example
+ ```ts
+ await using fixture = await treeStepsFixture();
+ ```
+ */
+async function treeStepsFixture(): Promise<TreeStepsFixture> {
+  await mkdir(
+    scratchParent,
+    {
+      recursive: true,
+      mode: OWNER_ONLY_MODE,
+    },
+  );
+  /**
+   This case's own folder, removed by the disposal below whatever the case ends with.
+   */
+  const tree = await mkdtempDisposable(join(
+    scratchParent,
+    'git-policy-rented-machine-tree-steps-',
+  ),);
+  /**
+   The folder the machine's own paths are joined under.
+   */
+  const machineRoot = join(
+    tree.path,
+    'machine',
+  );
+  /**
+   The folder the archive is made from.
+   */
+  const worktree = join(
+    tree.path,
+    'worktree',
+  );
+  await mkdir(
+    machineRoot,
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      worktree,
+      'src',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      worktree,
+      'src',
+      'a.rs',
+    ),
+    'one\n',
+  );
+  await writeFile(
+    join(
+      worktree,
+      'src',
+      'b.rs',
+    ),
+    'two\n',
+  );
+  return {
+    machineRoot,
+    worktree,
+    archivePath: join(
+      tree.path,
+      'subject.tar.gz',
+    ),
+    async [Symbol.asyncDispose](): Promise<void> {
+      await tree[Symbol.asyncDispose]();
+    },
+  };
+}
+
+/**
+ Run one shell program in the fixture's environment, bounded.
+
+ @param program - the shell program to run
+
+ @returns the exit status and every line it printed, on both streams
+
+ @throws Error when the program could not be started at all
+
+ @example
+ ```ts
+ theShellProgramRun({ program: 'printf one' });
+ ```
+ */
+function theShellProgramRun({ program, }: { readonly program: string; },): { readonly status: number | null; readonly output: string } {
+  /**
+   The run, which the bound above ends however the program ends.
+   */
+  const run = spawnSync(
+    'sh',
+    [
+      '-c',
+      program,
+    ],
+    {
+      encoding: 'utf8',
+      env: fixtureEnvironment(),
+      timeout: TREE_STEPS_TIMEOUT_MS,
+    },
+  );
+  if (run.error !== undefined)
+    throw run.error;
+  return {
+    status: run.status,
+    output: `${run.stdout}${run.stderr}`,
+  };
+}
+
+/**
+ Make the archive a call would unpack out of the fixture's worktree, as the call's own push does.
+
+ The names are given to `tar` rather than a folder being handed whole, so the archive holds the entries the real one
+ holds: each file below the folder, with its own time.
+
+ @param fixture - the fixture whose worktree the archive is made from
+ */
+function archiveTheWorktree(fixture: TreeStepsFixture,): void {
+  /**
+   The archive's own run, which must end zero or every case after it means nothing.
+   */
+  const run = spawnSync(
+    'tar',
+    [
+      '--create',
+      '--gzip',
+      '--file',
+      fixture.archivePath,
+      '--directory',
+      fixture.worktree,
+      'src',
+    ],
+    {
+      encoding: 'utf8',
+      env: fixtureEnvironment(),
+      timeout: TREE_STEPS_TIMEOUT_MS,
+    },
+  );
+  if (run.status !== 0)
+    throw new Error(`the fixture's tar exited ${String(run.status,)}: ${run.stdout}${run.stderr}`);
+}
+
+/**
+ Run the flow's own tree steps, as the machine's shell reads them.
+
+ @param fixture - the fixture whose machine root and archive the lines are given
+
+ @returns the exit status and every line the steps printed
+
+ @example
+ ```ts
+ runTheTreeSteps(fixture);
+ ```
+ */
+function runTheTreeSteps(fixture: TreeStepsFixture,): { readonly status: number | null; readonly output: string } {
+  return theShellProgramRun({
+    program: [
+      'set -eu',
+      ...treeStepsLinesOf({
+        machineRoot: fixture.machineRoot,
+        archivePath: fixture.archivePath,
+      },),
+    ].join('\n',),
+  },);
+}
+
+/**
+ The line a call prints about the sources whose content changed, or that none did.
+
+ @param output - every line the tree steps printed
+
+ @returns the line, or nothing when the steps printed none of them
+
+ @example
+ ```ts
+ changedSourcesLineOf({ output: 'RENTED-MACHINE: sources changed since the last unpack: none' });
+ ```
+ */
+function changedSourcesLineOf({ output, }: { readonly output: string; },): string | undefined {
+  return output.split('\n',)
+    .find(function startsTheLine(line: string,): boolean {
+      return line.startsWith(CHANGED_SOURCES_LINE_START,);
+    },);
+}
+
+/**
+ The time of a file in milliseconds since the epoch.
+
+ @param path - the file to read
+
+ @returns its modification time
+
+ @example
+ ```ts
+ await modifiedMillisecondsOf('/a/b.rs');
+ ```
+ */
+async function modifiedMillisecondsOf(path: string,): Promise<number> {
+  return (await stat(path,)).mtimeMs;
+}
+
+/**
+ Set a file's time to a whole number of seconds ago, which is the precision an archive keeps.
+
+ @param path - the file to set
+
+ @param millisecondsAgo - how long before this moment the file was last changed
+
+ @example
+ ```ts
+ await setTheTimeOf({ path: '/a/b.rs', millisecondsAgo: 3_600_000 });
+ ```
+ */
+async function setTheTimeOf({
+  path,
+  millisecondsAgo,
+}: {
+  readonly path: string;
+  readonly millisecondsAgo: number;
+},): Promise<void> {
+  /**
+   The moment the file is declared to have changed at, in whole seconds.
+   */
+  const changedAt = new Date(Math.floor((Date.now() - millisecondsAgo) / 1000,) * 1000,);
+  await utimes(
+    path,
+    changedAt,
+    changedAt,
+  );
+}
+
+//endregion The times a call's unpack gives the files
 
 //region The cases
 
@@ -758,5 +1054,263 @@ await describe({
     },),
 
     //endregion The memory the machine reported
+
+    //region The times the unpack gives the files
+
+    describe({
+      name: treeStepsLinesOf.name,
+      children: [
+        it({
+          name: 'gives a source changed while an earlier build ran a time newer than that build\'s output',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The stand-in for the file Cargo writes as it compiles a crate: the dep-info file whose own time every
+             source's time is compared with, as `find_stale_file` compares them
+             (`src/compiler/fingerprint/mod.rs` at the toolchain this repository pins).
+             */
+            const buildOutput = join(
+              fixture.machineRoot,
+              'dep-info-of-the-build',
+            );
+            await writeFile(
+              buildOutput,
+              '',
+            );
+            /**
+             The source the round changed while that build was running, with a time the build already passed.
+             */
+            const changedSource = join(
+              fixture.worktree,
+              'src',
+              'a.rs',
+            );
+            await writeFile(
+              changedSource,
+              'one, changed while the build ran\n',
+            );
+            await setTheTimeOf({
+              path: changedSource,
+              millisecondsAgo: CHANGED_LONG_BEFORE_THE_BUILD_MS,
+            },);
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            expect(await modifiedMillisecondsOf(join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'a.rs',
+            ),),).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'names the changed source in one line, and says nothing changed when it did not',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The source this case changes.
+             */
+            const changedSource = join(
+              fixture.worktree,
+              'src',
+              'a.rs',
+            );
+            await writeFile(
+              changedSource,
+              'one, changed\n',
+            );
+            archiveTheWorktree(fixture,);
+            /**
+             What the call that unpacks the changed tree printed.
+             */
+            const changedCall = runTheTreeSteps(fixture,);
+            expect(changedCall.status,).toBe(0,);
+            /**
+             The line that call printed about the sources it gave a time to.
+             */
+            const changedLine = changedSourcesLineOf({ output: changedCall.output, },);
+            expect(changedLine,).toBeDefined();
+            expect(changedLine ?? '',).toContain('src/a.rs',);
+            expect(changedLine ?? '',).not.toContain('src/b.rs',);
+            /**
+             What a call that unpacks the tree the one before it unpacked printed, which changed nothing.
+             */
+            const unchangedCall = runTheTreeSteps(fixture,);
+            expect(unchangedCall.status,).toBe(0,);
+            /**
+             The line that call printed.
+             */
+            const unchangedLine = changedSourcesLineOf({ output: unchangedCall.output, },);
+            expect(unchangedLine,).toBeDefined();
+            expect(unchangedLine ?? '',).toContain('none',);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'keeps a file no round changed at the time the last unpack gave it',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The stand-in for the build's own output, planted after the first unpack and before the second.
+             */
+            const buildOutput = join(
+              fixture.machineRoot,
+              'dep-info-of-the-build',
+            );
+            await writeFile(
+              buildOutput,
+              '',
+            );
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The tree's copy of the source nobody touched.
+             */
+            const untouched = join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'b.rs',
+            );
+            expect(await modifiedMillisecondsOf(untouched,),).toBeLessThan(await modifiedMillisecondsOf(buildOutput,),);
+            expect(Math.floor((await modifiedMillisecondsOf(untouched,)) / 1000,),).toBe(Math.floor((await modifiedMillisecondsOf(join(
+              fixture.worktree,
+              'src',
+              'b.rs',
+            ),)) / 1000,),);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'gives a file the round added the time of this unpack',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The stand-in for the build's own output, planted after the first unpack and before the second.
+             */
+            const buildOutput = join(
+              fixture.machineRoot,
+              'dep-info-of-the-build',
+            );
+            await writeFile(
+              buildOutput,
+              '',
+            );
+            /**
+             The file the round added, with a time older than the build it arrived after.
+             */
+            const addedSource = join(
+              fixture.worktree,
+              'src',
+              'added.rs',
+            );
+            await writeFile(
+              addedSource,
+              'three\n',
+            );
+            await setTheTimeOf({
+              path: addedSource,
+              millisecondsAgo: CHANGED_LONG_BEFORE_THE_BUILD_MS,
+            },);
+            archiveTheWorktree(fixture,);
+            /**
+             What the call that unpacks the added file printed.
+             */
+            const call = runTheTreeSteps(fixture,);
+            expect(call.status,).toBe(0,);
+            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('src/added.rs',);
+            expect(await modifiedMillisecondsOf(join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'added.rs',
+            ),),).toBeGreaterThan(await modifiedMillisecondsOf(buildOutput,),);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'ends zero when the round deleted a file, and names no source as changed',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            expect(runTheTreeSteps(fixture,).status,).toBe(0,);
+            /**
+             The archive of the tree the round deleted a file from.
+             */
+            await rm(join(
+              fixture.worktree,
+              'src',
+              'a.rs',
+            ),);
+            archiveTheWorktree(fixture,);
+            /**
+             What the call that unpacks the tree without that file printed.
+             */
+            const call = runTheTreeSteps(fixture,);
+            expect(call.status,).toBe(0,);
+            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('none',);
+            expect(await modifiedMillisecondsOf(join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'b.rs',
+            ),),).toBeLessThan(Date.now(),);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+        it({
+          name: 'says every file is new on the call that first unpacks a tree here',
+          fn: async () => {
+            /**
+             One machine root, one worktree and the archive the first call unpacks.
+             */
+            await using fixture = await treeStepsFixture();
+            archiveTheWorktree(fixture,);
+            /**
+             The moment the first call started, which every file it unpacked is given a time after.
+             */
+            const startedAt = Date.now();
+            /**
+             What the first call on this machine printed.
+             */
+            const call = runTheTreeSteps(fixture,);
+            expect(call.status,).toBe(0,);
+            expect(changedSourcesLineOf({ output: call.output, },) ?? '',).toContain('every file',);
+            expect(await modifiedMillisecondsOf(join(
+              fixture.machineRoot,
+              'repository',
+              'src',
+              'a.rs',
+            ),),).toBeGreaterThanOrEqual(startedAt,);
+          },
+          timeout: TREE_STEPS_TIMEOUT_MS,
+        },),
+      ],
+    },),
+
+    //endregion The times the unpack gives the files
   ],
 },);

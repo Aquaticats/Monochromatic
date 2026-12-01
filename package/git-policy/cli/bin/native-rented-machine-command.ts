@@ -85,6 +85,15 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
 };
 
 /**
+ The words every line a call prints about the sources whose content changed starts with.
+
+ A reader of a kept log reads this line to tell a build of the tree just pushed from a build Cargo answered as fresh
+ without compiling, and the line names the sources the unpack gave a new time. It is written once here so the control
+ that reads the line and the guest script that prints it cannot drift apart (`AGENTS.md` rule `MGN`).
+ */
+export const CHANGED_SOURCES_LINE_START = 'RENTED-MACHINE: sources changed since the last unpack';
+
+/**
  The folder inside a rented machine the worktree's snapshot is unpacked into, which every call replaces whole.
 
  It is replaced rather than updated in place so a file the round deleted leaves nothing behind, and the compile output
