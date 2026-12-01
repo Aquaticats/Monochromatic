@@ -18,6 +18,11 @@
 //! what is mounted at the folder above the lock now,
 //! whether this tool has read a lock at that path before,
 //! and whether that folder holds anything at all.
+//! A file system mounted at a folder answers for a lock below it only when it is the lock's own folder that is the
+//! mount point:
+//! a file system mounted above that folder can hide the folder the lock was read in (L-6 of the second-pass read of
+//! `0.2.7-alpha.30`),
+//! so the record of read locks is asked first when the mounted folder is above the lock's own.
 //! It is asked of a lock that is not there,
 //! and it answers one of two things:
 //! a lock this run could not read,
@@ -251,10 +256,16 @@ fn holds_nothing(folder: &Path) -> bool {
 ///   if (above.kind === 'cannot-be-listed') return refusal(`is behind the folder ${above.folder}, which this run cannot list (${above.why}), so whether a lock is there cannot be told`);
 ///   if (above.kind === 'not-a-folder') return refusal(`is in a path whose folder ${above.path} is a file and not a folder, so no lock can be read there`);
 ///   const folder = above.folder;
-///   if (mounts.kind === 'could-not-be-read') return refusal(`is not there, and what is mounted at ${folder} cannot be told (${mounts.why})`);
-///   if (mounts.points.has(folder)) return undefined;   // a file system is there and holds no lock
+///   const inside = isInTheToolsOwnConfigArea(file, folder);
+///   let mountedAbove = false;
+///   if (mounts.kind === 'could-not-be-read') { if (inside) return refusal(`is not there, and whether a file system is mounted at ${folder} cannot be told (${mounts.why})`); }
+///   else if (mounts.points.has(folder)) {
+///     if (folder === dirname(file)) return undefined;   // a file system is there and holds no lock
+///     mountedAbove = true;                              // a mount above the lock's own folder can hide it
+///   }
 ///   if (readLocks.kind === 'could-not-be-read') return refusal(`is not there, and ... (${readLocks.why}) ...`);
 ///   if ([...readLocks.locks].some((lock) => lock === folder || lock.startsWith(folder + '/'))) return refusal(`is not there, and this tool has read a lock below ${folder} before ...`);
+///   if (mountedAbove) return undefined;                  // a file system is mounted above it and no lock was read there
 ///   if (holdsNothing(folder) && isInTheToolsOwnConfigArea(file, folder)) return refusal(`is not there, and ${folder}, the folder that holds it, is empty ...`);
 ///   return undefined;
 /// }
@@ -318,13 +329,34 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
     // const inside = isInsideTheToolsOwnConfigArea(file, folder);
     // ```
     let inside: bool = is_inside_the_tools_own_config_area(file, &folder);
+    // What: whether the mount table names a folder above the lock's own folder, which is a file system this run reads
+    //  now and whose answer does not decide the lock's absence on its own.
+    // Why: a file system mounted ABOVE the lock's own folder holds a tree of its own, so the folder that held the lock
+    //  can be missing from it although a lock was read there; only a mount point AT the lock's own folder holds every
+    //  file of the lock's own folder, which is why the record below is asked before this answer is given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let mountedAbove = false;
+    // ```
+    let mut mounted_above_the_locks_own_folder: bool = false;
     // What: what is mounted at that folder now, or the reason this run cannot ask.
     // Why: a file system that is mounted there says the lock's absence is the lock's own, which ends the question the
-    //  other way; a table this run could not read says nothing about a folder the tool's own tree could be mounted at.
+    //  other way, unless the mount is above the lock's own folder: a file system mounted above it can hide the folder
+    //  the lock was read in, so the record below is asked before that answer is given.
+    //  A table this run could not read says nothing about a folder the tool's own tree could be mounted at.
     match mounts {
         TheMountsThisProcessSees::Names(points) => {
             if points.contains(&folder) {
-                return None;
+                // What: whether the folder the table names is the lock's own folder, which is the one folder a mount
+                //  point has to be at to hold the lock's own file.
+                // Why: a lock missing from the folder a file system is mounted at is a lock that is not on that file
+                //  system, and the record's line for it names a lock a person removed or a disk that went away, which
+                //  this answer has to stand against.
+                if file.parent() == Some(folder.as_path()) {
+                    return None;
+                }
+                mounted_above_the_locks_own_folder = true;
             }
         }
         TheMountsThisProcessSees::CouldNotBeRead(why) => {
@@ -341,6 +373,37 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
             }
         }
     }
+    // What: the clause that says what this run reads in place of the folder that held the lock.
+    // Why: a mount point above the lock's own folder is a file system that is there now, and a keep line that called it
+    //  a disk that is not mounted would tell a person to mount what is already mounted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whatHoldsItNow = mountedAbove
+    //   ? 'a file system is mounted at that folder now that holds no lock, which hides the folder the lock was read in, or a person removed that folder'
+    //   : 'the folder above this one is a mount point whose file system is not mounted, or it was removed';
+    // ```
+    let what_holds_it_now: &str = if mounted_above_the_locks_own_folder {
+        "a file system is mounted at that folder now that holds no lock, which hides the folder the lock was read in, \
+         or a person removed that folder"
+    } else {
+        "the folder above this one is a mount point whose file system is not mounted, or it was removed"
+    };
+    // What: the first clause of the way out of that keep, which depends on the same question.
+    // Why: a file system that is mounted at that folder needs no mounting, so the command that writes the lock there
+    //  again is the way out a person in that state has, and the record's own line is the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theWayOut = mountedAbove
+    //   ? 'run `mpm-shadow install --global` to write the machine-wide lock there again'
+    //   : 'mount the file system that holds it and run the command again';
+    // ```
+    let the_way_out: &str = if mounted_above_the_locks_own_folder {
+        "run `mpm-shadow install --global` to write the machine-wide lock there again"
+    } else {
+        "mount the file system that holds it and run the command again"
+    };
     // What: whether this tool has read a lock behind that folder before, or the reason it cannot say.
     // Why: a lock it read there is a lock that existed, so the absence now is a folder it cannot reach.
     match read_locks {
@@ -374,23 +437,31 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                     file: file.to_path_buf(),
                     state: format!(
                         "is not there, and this tool has read a lock below {} before, which its record of the locks it \
-                         has read names, so the folder above this one is a mount point whose file system is not \
-                         mounted, or it was removed",
+                         has read names, so {what_holds_it_now}",
                         folder.display()
                     ),
                     remedy: match record_file {
                         Some(record) => format!(
-                            "mount the file system that holds it and run the command again, or delete its line from \
-                             {} if no machine-wide lock will be at that path again",
+                            "{the_way_out}, or delete its line from {} if no machine-wide lock will be at that path \
+                             again",
                             record.display()
                         ),
-                        None => String::from(
-                            "mount the file system that holds it and run the command again",
-                        ),
+                        None => String::from(the_way_out),
                     },
                 });
             }
         }
+    }
+    // What: whether the mount table named a folder above the lock's own folder that the record above kept nothing for.
+    // Why: a file system is mounted there now and the record names no lock below it, so nothing says that folder ever
+    //  held the lock, which is the answer the state before anyone ran `--global` gives too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mountedAbove) return undefined;
+    // ```
+    if mounted_above_the_locks_own_folder {
+        return None;
     }
     // What: whether the folder is empty, which is what a mount point whose file system is away leaves.
     // Why: an empty folder cannot be told from that mount point, but only inside this tool's own config area:

@@ -311,6 +311,68 @@ and the alternative the record rejects (a register of mounts) stays a choice for
 Read,
 not run.
 
+What the round that answered this found and did
+(2026-11-30T18:52:51-05:00,
+the committer time of `59e3aced01`,
+the commit that carries this paragraph;
+unapproved and non-final):
+
+**Held**,
+both halves,
+and the source is the two files this finding names:
+the README at the commit this round's branch was made from holds exactly the two sentences quoted above,
+and the F1 section of `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` says what this finding
+quotes of it.
+The line numbers this finding names have moved down since,
+by this round's note,
+which sits above them.
+The control is one command per marker,
+on that README and on this branch's,
+run before the passage was written into the branch:
+
+- `grep --count --fixed-strings 'register of mounts'`:
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 2 on this branch's.
+- `grep --count --fixed-strings 'state this rule cannot close'`:
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 1 on this branch's.
+- `grep --count --fixed-strings 'wrote into while it was away'`:
+  0 on the commit this branch was made from,
+  0 on `origin/main`,
+  and 1 on this branch's.
+
+A count of 0 is this finding red and a count above 0 is it green.
+The log is `readme-open-state-control.log` in the folder this round kept,
+which expires a day after its last change;
+it names the two commits it read (`54e9af49f8` and `92a989421f`),
+and their READMEs are the same file in that respect.
+
+The mend is the README's known-locks bullet,
+which now says,
+after the sentence this finding quotes,
+which state reads as that harmless one and is not,
+which account meets it,
+what a person in it loses,
+in the README's own words,
+"A checkout's `install` and its two `prune` verbs then remove the installs only that lock asks for,
+with nothing in the output to tell the two states apart",
+and that the answer which would close it is a register of mounts,
+with the reason this tool keeps none:
+what it keeps is the record of the locks it has read,
+which names a lock only where a run read one.
+It says the choice is the owner's and that no release keeps such a register,
+so the register stays described and unbuilt here,
+as the brief for this round asked.
+No code changed for this finding.
+
+The record's sentence is corrected in place at its own lines,
+which now say that the section claimed the README named that state and that the README did not,
+and name the round that mended it;
+the record's own list of the states is left as the alpha.29 round wrote it,
+and the sentence that describes the state this rule cannot close keeps its own words.
+
 ### Low
 
 #### L-1: a tool whose id is rewritten into its folder name is never judged, and the "nothing to delete" line then says every version is named
@@ -467,6 +529,73 @@ which the line already tells them how to do.
 
 Read,
 not run.
+
+What the round that answered this found and did
+(2026-11-30T18:52:51-05:00,
+the committer time of `59e3aced01`,
+the commit that carries this paragraph;
+unapproved and non-final):
+
+**Held**,
+and mended the way the mend above names.
+The source:
+in `worktrees/the_machine_wide_lock_that_is_not_there.rs` at the commit this round's branch was made from,
+the mount table's answer is given before the record is read,
+so a folder the table names ends the question,
+and the lock is read as naming nothing.
+The folder that answer is about is the deepest ancestor of the lock path that exists,
+not the lock's own folder.
+The control that pins the table's answer where it stands,
+`a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away`,
+plants the table naming the lock's own folder only,
+so no control covered a table that names a folder above it.
+
+The control added for this finding is in the same test file
+(`a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_names`),
+and it plants this state:
+the fixture writes the machine-wide lock,
+records the read,
+removes the tool's own config area,
+and hands the rule a mount table that names `XDG_CONFIG_HOME`,
+which is then the deepest folder above the lock that is there.
+Red on this branch before the change:
+the test ended at the keep it expects,
+with the message
+```text
+a mount point above the lock's own folder does not hide a lock the record names
+```
+from the `.expect` that asks for it,
+and `test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1113 filtered out`.
+Green after it:
+`Summary [   0.063s] 13 tests run: 13 passed, 1220 skipped`.
+The guard is shown failing with the guard taken out:
+with the mount table's answer put back before the record,
+and every other line of the change left in place,
+the same test fails at the same `.expect`
+(`the_machine_wide_lock_that_is_not_there_tests.rs:281`),
+and the run is `Summary [   0.032s] 6/13 tests run: 5 passed, 1 failed, 1220 skipped`.
+The three logs are in the folder this round kept,
+named `red-l6-control-before-the-code-change.log`,
+`green-l6-control-after-the-code-change.log` and `red-l6-guard-taken-out.log`.
+
+The mend:
+the rule asks the record of read locks before the mount table's answer for a folder above the lock's own folder,
+and keeps the table's answer standing for the lock's own folder,
+which is what the alpha.29 control pins.
+The line a person reads changes with the state:
+a mount point above the lock's own folder is a file system that is there now,
+so the keep line says so and names `mpm-shadow install --global`,
+which writes the lock there again,
+and the record's own line as the ways out,
+instead of asking for a mount that is already made.
+Two more states are pinned in the same test:
+the same mount point over a record that names no lock below it still names nothing,
+so an account whose config folder is a file system of its own does not keep every install,
+and the same mount point over a record this run cannot read keeps,
+because such a record says nothing about whether a lock was read below the folder.
+
+The README states the order as the rule now asks it,
+and the record of the alpha.29 round carries a note saying which round changed the order and how.
 
 #### L-7: the busy-start budget is a sum of requested pauses, and the message reports that sum as the wait
 
