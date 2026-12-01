@@ -2556,8 +2556,8 @@ the build needs:
   roots,
   thread working directories and bound sockets of this account's processes in this command's own namespace,
   which no release code makes today;
-- the weighing of those holders against the set the command may not end,
-  which `the_weighing_the_act_makes.rs:448-462` already states;
+- the weighing of those holders against the two sets the question states,
+  which `the_weighing_the_act_makes.rs:448-462` and `the_never_end_set.rs:285-362` already state;
 - the endings in place,
   which the act already makes for another namespace's tasks;
 - a pre-plan process made by starting the wrapper again,
