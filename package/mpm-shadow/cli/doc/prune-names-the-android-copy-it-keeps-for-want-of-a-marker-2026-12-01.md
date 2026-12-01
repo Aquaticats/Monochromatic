@@ -317,7 +317,7 @@ in a throwaway account each:
   `android-sdk/23.0` and printed no kept line.
   The plant that makes the new control red is one that names a marked copy instead of leaving it to the deletion.
 
-  The two end-to-end controls are in `tests/toolchain.rs`:
+The two end-to-end controls are in `tests/toolchain.rs`:
   `the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_nothing` and
   `the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept`,
   with the silence of a named copy in `the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names`.
