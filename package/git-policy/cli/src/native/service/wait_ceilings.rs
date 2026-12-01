@@ -616,9 +616,11 @@ pub const REQUEST_WRITE_CEILING: Duration = Duration::from_secs(10);
 /// which includes the connected time.
 pub const CONNECTED_PUSH_QUIET_WINDOW: Duration = Duration::from_secs(150);
 
-/// The longest a test marker compiled into the release executable waits for its release file;
-/// the marker is armed only by an
-///  environment variable.
+/// The longest a test marker's wait for its release file lasts:
+///  the call that waits stands in the release executable
+///  and the read of the variable does not
+///  (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
+///  so no release build ever waits here.
 /// Five minutes is the longest any test may run (`.config/nextest.toml`:
 /// a test is stopped after
 ///  `slow-timeout` 60 s times `terminate-after` 5),
