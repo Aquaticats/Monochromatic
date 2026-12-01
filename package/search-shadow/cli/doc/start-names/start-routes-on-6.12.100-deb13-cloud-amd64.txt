@@ -1,0 +1,51 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec zz-shadow-start-names -- 'cd /tmp; for route in fd-path execveat-empty own-path symlink-named symlink-to-fd; do echo "===== $route"; ./zz-probe "$route" ./zz-target rg-tool ./run/zz-link-named; done; echo; echo "===== which file runs (zz-swap)"; for route in fd-path execveat-empty own-path symlink-to-fd; do ./zz-swap "$route" ./zz-target ./run2/rg 2>/dev/null; done'
+===== fd-path
+route: fd-path
+comm: [4]
+cmdline: [rg-tool]
+exe: [/tmp/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== execveat-empty
+route: execveat-empty
+comm: [zz-target]
+cmdline: [rg-tool]
+exe: [/tmp/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== own-path
+route: own-path
+comm: [zz-target]
+cmdline: [rg-tool]
+exe: [/tmp/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== symlink-named
+route: symlink-named
+comm: [zz-link-named]
+cmdline: [rg-tool]
+exe: [/tmp/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+===== symlink-to-fd
+route: symlink-to-fd
+comm: [zz-link-named]
+cmdline: [rg-tool]
+exe: [/tmp/zz-target]
+pgrep --exact rg-tool: 0
+pgrep --full --exact: 0
+state: still running when read (waited 1 polls)
+
+===== which file runs (zz-swap)
+route: fd-path -> the checked file
+comm: [3]
+route: execveat-empty -> the checked file
+comm: [prog]
+route: own-path -> IMPOSTOR (a swap reached the start)
+comm: [prog]
+route: symlink-to-fd -> the checked file
+comm: [rg]

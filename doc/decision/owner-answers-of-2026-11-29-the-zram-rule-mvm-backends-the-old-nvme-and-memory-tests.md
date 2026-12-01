@@ -4431,6 +4431,7 @@ and why:
   and a template bake always takes the user-mode device,
   so building with a network and running without is what the code already does.
   The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  It was corrected there by the round merged as `debcd4875f` at 2026-11-30T20:25:18-05:00.
   What is unknown is a measurement,
   and the owner's "Ignore Win and mac until I say so."
   holds it.

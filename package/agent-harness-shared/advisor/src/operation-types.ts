@@ -10,8 +10,8 @@ import type { ReadonlyDeep, } from 'type-fest';
  One provider request's own facts, recorded before the provider is invoked.
 
  A model asked again with shorter evidence after refusing a request for its
- size reports each request separately, so an attempt's record holds the sizes
- of the request it last carried.
+ size reports each request separately, so one logical attempt holds a record
+ for every request it sent.
  */
 export type AdvisorDispatchMetadata = {
   /**
@@ -32,6 +32,27 @@ export type AdvisorDispatchMetadata = {
   readonly truncated?: boolean;
 };
 
+/**
+ What one provider request reported at its own settlement.
+
+ Reporting is optional on the provider boundary, so a host or stand-in that
+ does not report leaves its request open until the operation closes it.
+ */
+export type AdvisorRequestOutcome = {
+  /**
+   Provider terminal state; absent when the request threw before one arrived.
+   */
+  readonly stopReason?: string;
+  /**
+   Provider error text for a terminal state, or the thrown failure's text.
+   */
+  readonly diagnostic?: string;
+  /**
+   Usage the terminal response reported, never a streaming partial.
+   */
+  readonly usage?: ReadonlyDeep<Usage>;
+};
+
 //endregion Dispatch metadata
 
 //region Records
@@ -45,6 +66,84 @@ export type AdvisorAttemptState = 'preparing' | 'running' | 'succeeded' | 'empty
  Why an operation stopped scheduling or collecting provider responses.
  */
 export type AdvisorOperationEnd = 'complete' | 'exhausted' | 'deadline' | 'collection' | 'caller';
+
+/**
+ Where one provider request stands.
+
+ `answered` means a terminal provider message arrived, whether it carried a
+ review or a provider error; its `stopReason` names which.
+ */
+export type AdvisorRequestState = 'running' | 'answered' | 'failed' | 'cancelled';
+
+/**
+ One provider request's immutable ledger entry, finalized at its own boundary.
+
+ A logical attempt holds one of these per provider request: a model asked again
+ with shorter evidence after refusing a request for its size sent two requests,
+ and each keeps its own sizes, times, terminal state, diagnostic, and usage.
+ */
+export type AdvisorRequestRecord = {
+  /**
+   Ordinal of this request within its attempt, counting from one.
+   */
+  readonly request: number;
+  /**
+   Operation-local identity of the attempt that sent it.
+   */
+  readonly attemptId: number;
+  /**
+   Attempt number on this endpoint, as its attempt records it.
+   */
+  readonly attempt: number;
+  /**
+   Exact endpoint this request addressed.
+   */
+  readonly model: string;
+  /**
+   Local time the request was dispatched, before the provider was invoked.
+   */
+  readonly dispatchedAtMs: number;
+  /**
+   Requested reasoning level, absent for non-reasoning models.
+   */
+  readonly reasoning?: string;
+  /**
+   Serialized evidence characters this request carried.
+   */
+  readonly contextChars: number;
+  /**
+   Host estimator's count for this request.
+   */
+  readonly estimatedInputTokens: number;
+  /**
+   Whether this request's evidence was cut to fit its budget.
+   */
+  readonly truncated: boolean;
+  /**
+   Where this request stands; never changes once it is final.
+   */
+  readonly state: AdvisorRequestState;
+  /**
+   Local finalization time, not proof of remote settlement.
+   */
+  readonly endedAtMs?: number;
+  /**
+   Provider terminal state, when one actually arrived.
+   */
+  readonly stopReason?: string;
+  /**
+   Provider error text or the thrown failure's text.
+   */
+  readonly diagnostic?: string;
+  /**
+   Latest available usage for this request; never a sum of streaming snapshots.
+   */
+  readonly usage?: ReadonlyDeep<Usage>;
+  /**
+   Whether usage may omit work after the last observed snapshot.
+   */
+  readonly usageIncomplete: boolean;
+};
 
 /**
  Snapshot of one attempt; later updates replace records rather than mutate published snapshots.
@@ -67,6 +166,10 @@ export type AdvisorAttemptRecord = {
    */
   readonly attempt: number;
   /**
+   Every provider request this attempt sent, finalized one by one.
+   */
+  readonly requests: readonly AdvisorRequestRecord[];
+  /**
    Current locally observed state.
    */
   readonly state: AdvisorAttemptState;
@@ -83,19 +186,19 @@ export type AdvisorAttemptRecord = {
    */
   readonly endedAtMs?: number;
   /**
-   Requested reasoning level, absent for non-reasoning models.
+   Requested reasoning level of this attempt's latest request.
    */
   readonly reasoning?: string;
   /**
-   Serialized evidence size for this endpoint.
+   Serialized evidence size of this attempt's latest request.
    */
   readonly contextChars: number;
   /**
-   Input estimate for this endpoint's request.
+   Input estimate of this attempt's latest request.
    */
   readonly estimatedInputTokens: number;
   /**
-   Whether this endpoint received truncated evidence.
+   Whether this attempt's latest request received truncated evidence.
    */
   readonly truncated: boolean;
   /**
@@ -107,7 +210,7 @@ export type AdvisorAttemptRecord = {
    */
   readonly diagnostic?: string;
   /**
-   Latest available usage snapshot; never sum streaming snapshots.
+   Sum of this attempt's requests' latest available usage, each counted once.
    */
   readonly usage?: ReadonlyDeep<Usage>;
   /**
@@ -159,6 +262,10 @@ export type AdvisorOperationSnapshot = {
    */
   readonly attempts: readonly AdvisorAttemptRecord[];
   /**
+   Every provider request across those attempts, in dispatch order.
+   */
+  readonly requests: readonly AdvisorRequestRecord[];
+  /**
    Completed usable reviews in dispatch order.
    */
   readonly reviews: readonly AdvisorCollectedReview[];
@@ -167,7 +274,7 @@ export type AdvisorOperationSnapshot = {
    */
   readonly blockedProviders: readonly string[];
   /**
-   Aggregate of latest available usage per attempt.
+   Aggregate of latest available usage per provider request.
    */
   readonly usage: ReadonlyDeep<Usage>;
   /**

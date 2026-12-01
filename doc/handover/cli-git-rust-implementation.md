@@ -7807,35 +7807,79 @@ and a copy that ended always leaves its record.
   `gate-read-of-the-unmount-designs-fourth-revision-2026-11-30`,
   and `gate-read-of-two-mvm-network-questions-2026-11-30`.
   An ASK verdict goes to the owner through the question tool the turn it returns.
-- **The public reproduction repository exists** since 2026-11-30T19:43:36-05:00:
+- **The public OpenSnitch reproduction** is
   `https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`,
-  public,
-  standalone,
-  one commit pushed at 19:43:52 whose tree is this repository's folder
-  `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/` at `5a531df0b6`.
-  Its staging copy is scratch
-  (`~/temp/agent/opensnitch-forked-child-judged-as-its-parent-reproduction-public-repository-2026-11-30/repo`),
-  and it has a remote,
+  public since 2026-11-30T19:43:36-05:00,
+  in the poster's account,
+  standalone.
+  Its tree is this repository's folder
+  `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`,
+  and its staging copy is scratch
+  (`~/temp/agent/opensnitch-forked-child-judged-as-its-parent-reproduction-public-repository-2026-11-30/repo`).
+  The copy has a remote,
   so a commit there is a publish:
   a change lands in this repository's folder first,
   and the whole read,
   the scans and the tree comparison are made again before the commit there.
+  Ten runs had ended by 20:18:38.
+  The first three count nothing:
+  a setup check that looked for the wrong thing,
+  a table that was not full,
+  and a stop as a failed setup.
+  The other seven ran identical scripts with a full table and one try each:
+  the `stock` job showed the fault in three of them and the `patched` job in none.
+  The fault is a race on that runner,
+  so since the copy's seventh commit,
+  pushed at about 20:22:19,
+  the asserting step makes its full-table try ten times in each job.
+  The run of that commit ended at 20:26:
+  the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
+  and the `patched` job judged it as itself on all ten.
   Owed:
-  read both workflow runs by their jobs' steps,
-  record the link and the runs in the OpenSnitch record,
-  replace the README's placeholder sentence with the run links,
-  then put the filing decision to the owner.
-- **cargo-shadow `0.1.5-alpha.28`** is being released by the user unit
-  `release-cargo-shadow-0-1-5-alpha-28-2026-11-30` since 19:45:01
-  (ten merges since `alpha.27`;
-  dry run first,
-  then the release and its wait;
-  every step is written to
-  `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`,
+  the link and every run into the OpenSnitch record,
+  the staging repository's commit service stopped when nothing is ahead,
+  then the filing decision put to the owner through the question tool.
+- **Releases of the evening**:
+  cargo-shadow `0.1.5-alpha.28` was published at 19:50:20,
+  and mpm-shadow `0.2.7-alpha.31` at 20:16:26,
+  each by the chain script in `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
+  (scratch),
+  whose `keep/release.txt` holds every step.
+  A Sonnet second pass of each is running,
+  with its review to come under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.28-2026-11-30/keep/`
+  and `~/temp/agent/second-pass-of-mpm-shadow-0.2.7-alpha.31-2026-11-30/keep/`;
+  the cleanup timer's bar is read on the cargo-shadow one.
+- **The wrapper's `0.6.1-alpha.59`**:
+  all five rounds before it are on `main`,
+  the last merged as `8ec08ec81a` at 20:05:57,
+  and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
+  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
   scratch).
-  Owed after it:
-  a Sonnet second pass,
-  and the cleanup timer's bar read on this release.
+  Two tests of the forced act were red in it by 20:24:
+  in the gate's container a holder in the removal's own group or unit was ended in the command's own process,
+  where the tests say it is handed to the child.
+  A round is on it,
+  with the machine prefix `xe-`;
+  the release waits for its merge and a green gate.
+- **Rounds started after 20:15**:
+  the unmount page takes its second gate read's draft question,
+  checked against the source by a model of another vendor than the reader;
+  the wrapper's hand-over sentence names the status the command ends with
+  (machine prefix `xd-`);
+  issue 6766's stop line names the stopped program's path;
+  mpm-shadow's runner file is split under the linter's bound;
+  and mpm-shadow records the machine-wide lock when `install --global` writes it,
+  on the owner's answer of that evening
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in its section on how `mpm-shadow` closes the state of a mounted config folder that is away).
+  A gate reader is on the shadow tools' later questions,
+  with its review to come under `~/temp/agent/gate-read-of-ten-later-shadow-tool-questions-2026-11-30/keep/`.
+- **The nightly scratch clean removes nothing**:
+  the user unit's run of 05:24:19 on 2026-11-30 ended in the same second with 15 ms of processor time,
+  while a dry run by hand at about 20:00 would remove 2,659,044 files under `~/temp/agent`.
+  The rule file is from 2026-11-26.
+  The cause is not known,
+  and nobody runs the real clean by hand while rounds run.
 - **Small and open**:
   issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`

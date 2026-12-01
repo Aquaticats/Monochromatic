@@ -48,6 +48,7 @@ const SCENARIOS = [
   'explicit-credit',
   'collect',
   'straggler',
+  'size-retry',
   'slash',
   'slash-error',
 ] as const;
@@ -67,6 +68,14 @@ const FIXTURE_PROMPT = 'Run the scripted Advisor fixture.';
  Reject accidental expansion of the verification prompt.
  */
 const MAX_FIXTURE_PROMPT_CHARS = 200;
+/**
+ Retained conversation characters the size-refusal scenario seeds.
+
+ Stand-in figure, not a producer's: the seeded evidence only has to exceed the
+ token limit the scripted refusal states, so the retry has shorter evidence to
+ send and the ledger has two requests to account for.
+ */
+const SIZE_RETRY_EVIDENCE_CHARS = 20_000;
 
 //endregion Fixture constants
 
@@ -178,6 +187,19 @@ async function verifyScenario(mode: typeof SCENARIOS[number],): Promise<void> {
         api: 'fixture-main-api',
       },
     },
+    ...(mode === 'size-retry'
+      ? [{
+        type: 'message',
+        id: '00000002',
+        parentId: '00000001',
+        timestamp,
+        message: {
+          role: 'user',
+          content: `synthetic retained evidence ${'e'.repeat(SIZE_RETRY_EVIDENCE_CHARS,)}`,
+          timestamp: 0,
+        },
+      },]
+      : []),
   ].map(function jsonLine(value): string { return JSON.stringify(value,); },)
       .join('\n',)  }\n`,
     { flag: 'wx', },
