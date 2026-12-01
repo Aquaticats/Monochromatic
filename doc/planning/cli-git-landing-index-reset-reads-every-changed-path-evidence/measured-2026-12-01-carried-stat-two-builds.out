@@ -1,0 +1,437 @@
+Running as unit: run-p3049175-i36359874.scope; invocation ID: 5fd5ed05defa4b4e8f9b50cce430e06c
+MEASURE: 2026-12-01T16:45:14+00:00 starts
+measure shape=a arm=carried build=/home/ubuntu/bins/carried service=/home/ubuntu/git-policy-cli-rented/measure/a/service-carried.log
+measure shape=a arm=proved build=/home/ubuntu/bins/base-11cdf582ad service=/home/ubuntu/git-policy-cli-rented/measure/a/service-proved.log
+measure shape=a arm=carried pass=0 side=direct ms=568.3
+measure shape=a arm=carried pass=0 side=wrapped ms=1886.8
+measure shape=a arm=carried pass=0 landing index_update_ms=111 lock_hold_ms=120 landing_ms=270
+
+measure shape=a arm=proved pass=0 side=direct ms=539.0
+measure shape=a arm=proved pass=0 side=wrapped ms=1710.1
+measure shape=a arm=proved pass=0 landing index_update_ms=124 lock_hold_ms=132 landing_ms=288
+
+measure shape=a arm=proved pass=1 side=wrapped ms=1833.7
+measure shape=a arm=proved pass=1 side=direct ms=572.9
+measure shape=a arm=proved pass=1 landing index_update_ms=156 lock_hold_ms=165 landing_ms=329
+
+measure shape=a arm=carried pass=1 side=wrapped ms=1778.9
+measure shape=a arm=carried pass=1 side=direct ms=516.7
+measure shape=a arm=carried pass=1 landing index_update_ms=102 lock_hold_ms=126 landing_ms=302
+
+measure shape=a arm=carried pass=2 side=direct ms=564.0
+measure shape=a arm=carried pass=2 side=wrapped ms=1727.0
+measure shape=a arm=carried pass=2 landing index_update_ms=87 lock_hold_ms=98 landing_ms=237
+
+measure shape=a arm=proved pass=2 side=direct ms=562.9
+measure shape=a arm=proved pass=2 side=wrapped ms=1939.3
+measure shape=a arm=proved pass=2 landing index_update_ms=153 lock_hold_ms=170 landing_ms=348
+
+measure shape=a arm=proved pass=3 side=wrapped ms=1793.7
+measure shape=a arm=proved pass=3 side=direct ms=521.9
+measure shape=a arm=proved pass=3 landing index_update_ms=154 lock_hold_ms=164 landing_ms=326
+
+measure shape=a arm=carried pass=3 side=wrapped ms=1752.9
+measure shape=a arm=carried pass=3 side=direct ms=521.2
+measure shape=a arm=carried pass=3 landing index_update_ms=97 lock_hold_ms=116 landing_ms=277
+
+{
+  "shape": "a",
+  "arm": "carried",
+  "passes": 4,
+  "direct_ms": [
+    568.3,
+    516.7,
+    564.0,
+    521.2
+  ],
+  "wrapped_ms": [
+    1886.8,
+    1778.9,
+    1727.0,
+    1752.9
+  ],
+  "deltas_ms": [
+    1318.6,
+    1262.2,
+    1163.0,
+    1231.7
+  ],
+  "median_delta_ms": 1262.2,
+  "delta_range_ms": [
+    1163.0,
+    1318.6
+  ],
+  "ratio_range": [
+    3.062,
+    3.443
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "lock_hold_ms": [
+    "120",
+    "126",
+    "98",
+    "116"
+  ],
+  "median_lock_hold_ms": 120.0,
+  "lock_hold_range_ms": [
+    98.0,
+    126.0
+  ],
+  "landing": [
+    {
+      "index_update_ms": "111",
+      "lock_hold_ms": "120",
+      "lock_wait_ms": "0",
+      "landing_ms": "270",
+      "reads_content_ms": "23"
+    },
+    {
+      "index_update_ms": "102",
+      "lock_hold_ms": "126",
+      "lock_wait_ms": "0",
+      "landing_ms": "302",
+      "reads_content_ms": "28"
+    },
+    {
+      "index_update_ms": "87",
+      "lock_hold_ms": "98",
+      "lock_wait_ms": "6",
+      "landing_ms": "237",
+      "reads_content_ms": "10"
+    },
+    {
+      "index_update_ms": "97",
+      "lock_hold_ms": "116",
+      "lock_wait_ms": "0",
+      "landing_ms": "277",
+      "reads_content_ms": "10"
+    }
+  ]
+}
+{
+  "shape": "a",
+  "arm": "proved",
+  "passes": 4,
+  "direct_ms": [
+    539.0,
+    572.9,
+    562.9,
+    521.9
+  ],
+  "wrapped_ms": [
+    1710.1,
+    1833.7,
+    1939.3,
+    1793.7
+  ],
+  "deltas_ms": [
+    1171.1,
+    1260.8,
+    1376.4,
+    1271.8
+  ],
+  "median_delta_ms": 1271.8,
+  "delta_range_ms": [
+    1171.1,
+    1376.4
+  ],
+  "ratio_range": [
+    3.173,
+    3.445
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "lock_hold_ms": [
+    "132",
+    "165",
+    "170",
+    "164"
+  ],
+  "median_lock_hold_ms": 165.0,
+  "lock_hold_range_ms": [
+    132.0,
+    170.0
+  ],
+  "landing": [
+    {
+      "index_update_ms": "124",
+      "lock_hold_ms": "132",
+      "lock_wait_ms": "0",
+      "landing_ms": "288",
+      "reads_content_ms": "11"
+    },
+    {
+      "index_update_ms": "156",
+      "lock_hold_ms": "165",
+      "lock_wait_ms": "0",
+      "landing_ms": "329",
+      "reads_content_ms": "10"
+    },
+    {
+      "index_update_ms": "153",
+      "lock_hold_ms": "170",
+      "lock_wait_ms": "0",
+      "landing_ms": "348",
+      "reads_content_ms": "23"
+    },
+    {
+      "index_update_ms": "154",
+      "lock_hold_ms": "164",
+      "lock_wait_ms": "0",
+      "landing_ms": "326",
+      "reads_content_ms": "10"
+    }
+  ]
+}
+{
+  "shape": "a",
+  "numerator": "carried",
+  "denominator": "proved",
+  "lock_hold_ratio_range": [
+    0.5765,
+    0.9091
+  ],
+  "lock_hold_ratios": [
+    0.9091,
+    0.7636,
+    0.5765,
+    0.7073
+  ],
+  "wrapped_ratio_range": [
+    0.8905,
+    1.1033
+  ],
+  "wrapped_ratios": [
+    1.1033,
+    0.9701,
+    0.8905,
+    0.9773
+  ]
+}
+measure shape=b arm=carried build=/home/ubuntu/bins/carried service=/home/ubuntu/git-policy-cli-rented/measure/b/service-carried.log
+measure shape=b arm=proved build=/home/ubuntu/bins/base-11cdf582ad service=/home/ubuntu/git-policy-cli-rented/measure/b/service-proved.log
+measure shape=b arm=carried pass=0 side=direct ms=78.3
+measure shape=b arm=carried pass=0 side=wrapped ms=1170.0
+measure shape=b arm=carried pass=0 landing index_update_ms=75 lock_hold_ms=86 landing_ms=123
+
+measure shape=b arm=proved pass=0 side=direct ms=40.9
+measure shape=b arm=proved pass=0 side=wrapped ms=1101.3
+measure shape=b arm=proved pass=0 landing index_update_ms=76 lock_hold_ms=115 landing_ms=155
+
+measure shape=b arm=proved pass=1 side=wrapped ms=1063.4
+measure shape=b arm=proved pass=1 side=direct ms=41.3
+measure shape=b arm=proved pass=1 landing index_update_ms=76 lock_hold_ms=83 landing_ms=116
+
+measure shape=b arm=carried pass=1 side=wrapped ms=1113.2
+measure shape=b arm=carried pass=1 side=direct ms=18.6
+measure shape=b arm=carried pass=1 landing index_update_ms=71 lock_hold_ms=92 landing_ms=122
+
+measure shape=b arm=carried pass=2 side=direct ms=41.4
+measure shape=b arm=carried pass=2 side=wrapped ms=1110.6
+measure shape=b arm=carried pass=2 landing index_update_ms=77 lock_hold_ms=90 landing_ms=124
+
+measure shape=b arm=proved pass=2 side=direct ms=41.5
+measure shape=b arm=proved pass=2 side=wrapped ms=1084.5
+measure shape=b arm=proved pass=2 landing index_update_ms=75 lock_hold_ms=84 landing_ms=117
+
+measure shape=b arm=proved pass=3 side=wrapped ms=1166.5
+measure shape=b arm=proved pass=3 side=direct ms=19.2
+measure shape=b arm=proved pass=3 landing index_update_ms=68 lock_hold_ms=70 landing_ms=88
+
+measure shape=b arm=carried pass=3 side=wrapped ms=1168.8
+measure shape=b arm=carried pass=3 side=direct ms=75.8
+measure shape=b arm=carried pass=3 landing index_update_ms=82 lock_hold_ms=117 landing_ms=154
+
+{
+  "shape": "b",
+  "arm": "carried",
+  "passes": 4,
+  "direct_ms": [
+    78.3,
+    18.6,
+    41.4,
+    75.8
+  ],
+  "wrapped_ms": [
+    1170.0,
+    1113.2,
+    1110.6,
+    1168.8
+  ],
+  "deltas_ms": [
+    1091.7,
+    1094.7,
+    1069.2,
+    1093.1
+  ],
+  "median_delta_ms": 1093.1,
+  "delta_range_ms": [
+    1069.2,
+    1094.7
+  ],
+  "ratio_range": [
+    14.948,
+    59.99
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "lock_hold_ms": [
+    "86",
+    "92",
+    "90",
+    "117"
+  ],
+  "median_lock_hold_ms": 92.0,
+  "lock_hold_range_ms": [
+    86.0,
+    117.0
+  ],
+  "landing": [
+    {
+      "index_update_ms": "75",
+      "lock_hold_ms": "86",
+      "lock_wait_ms": "3",
+      "landing_ms": "123",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "71",
+      "lock_hold_ms": "92",
+      "lock_wait_ms": "3",
+      "landing_ms": "122",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "77",
+      "lock_hold_ms": "90",
+      "lock_wait_ms": "0",
+      "landing_ms": "124",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "82",
+      "lock_hold_ms": "117",
+      "lock_wait_ms": "4",
+      "landing_ms": "154",
+      "reads_content_ms": "0"
+    }
+  ]
+}
+{
+  "shape": "b",
+  "arm": "proved",
+  "passes": 4,
+  "direct_ms": [
+    40.9,
+    41.3,
+    41.5,
+    19.2
+  ],
+  "wrapped_ms": [
+    1101.3,
+    1063.4,
+    1084.5,
+    1166.5
+  ],
+  "deltas_ms": [
+    1060.4,
+    1022.1,
+    1043.0,
+    1147.3
+  ],
+  "median_delta_ms": 1060.4,
+  "delta_range_ms": [
+    1022.1,
+    1147.3
+  ],
+  "ratio_range": [
+    25.759,
+    60.774
+  ],
+  "within_the_bound": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "lock_hold_ms": [
+    "115",
+    "83",
+    "84",
+    "70"
+  ],
+  "median_lock_hold_ms": 84.0,
+  "lock_hold_range_ms": [
+    70.0,
+    115.0
+  ],
+  "landing": [
+    {
+      "index_update_ms": "76",
+      "lock_hold_ms": "115",
+      "lock_wait_ms": "3",
+      "landing_ms": "155",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "76",
+      "lock_hold_ms": "83",
+      "lock_wait_ms": "0",
+      "landing_ms": "116",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "75",
+      "lock_hold_ms": "84",
+      "lock_wait_ms": "0",
+      "landing_ms": "117",
+      "reads_content_ms": "0"
+    },
+    {
+      "index_update_ms": "68",
+      "lock_hold_ms": "70",
+      "lock_wait_ms": "3",
+      "landing_ms": "88",
+      "reads_content_ms": "0"
+    }
+  ]
+}
+{
+  "shape": "b",
+  "numerator": "carried",
+  "denominator": "proved",
+  "lock_hold_ratio_range": [
+    0.7478,
+    1.6714
+  ],
+  "lock_hold_ratios": [
+    0.7478,
+    1.1084,
+    1.0714,
+    1.6714
+  ],
+  "wrapped_ratio_range": [
+    1.002,
+    1.0624
+  ],
+  "wrapped_ratios": [
+    1.0624,
+    1.0468,
+    1.0241,
+    1.002
+  ]
+}
+MEASURE: 2026-12-01T16:46:09+00:00 ends

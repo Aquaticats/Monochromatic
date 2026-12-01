@@ -91,6 +91,10 @@ pub mod install_argument;
 /// trailing commas and order kept.
 pub mod plan_insert;
 
+/// Setting one plan entry's request to another request,
+/// with every other byte of the file kept.
+pub mod plan_request_rewrite;
+
 /// Where `cargo-binstall` tools live,
 /// and which version of a repository-published one runs.
 pub mod cargo_installs;

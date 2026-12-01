@@ -69,12 +69,19 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Loaded = { plan: Plan; lock?: ParsedLock; lockText?: string; revisions: Revisions };
+/// type Loaded = { plan: Plan; planText: string; lock?: ParsedLock; lockText?: string; revisions: Revisions };
 /// ```
 #[derive(Clone, Debug)]
 pub struct Loaded {
     /// The decoded plan.
     pub plan: Plan,
+    /// What:
+    /// The plan file's text as read.
+    /// Why:
+    /// `update <tool id>@<version>` writes one entry's request and keeps every other byte,
+    /// so it splices that text rather than rendering the plan again,
+    /// and the publish that follows compares against the bytes this field holds.
+    pub plan_text: String,
     /// The decoded lock,
     /// or `None` when the file does not exist.
     pub lock: Option<ParsedLock>,
@@ -146,6 +153,7 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
     };
     return Ok(Loaded {
         plan,
+        plan_text,
         lock,
         lock_text,
         revisions,

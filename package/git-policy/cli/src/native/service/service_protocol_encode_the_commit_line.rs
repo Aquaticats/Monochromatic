@@ -47,6 +47,9 @@ pub fn commit_line(request: &CommitRequest) -> String {
     path_bytes::write_field(&mut fields, "gitDir", request.git_dir.as_path());
     path_bytes::write_field(&mut fields, "index", request.index.as_path());
     path_bytes::write_field(&mut fields, "scratch", request.scratch.as_path());
+    if let Some(staging) = request.staging.as_deref() {
+        path_bytes::write_field(&mut fields, "staging", staging);
+    }
     if let Some(shadow) = request.shadow.as_deref() {
         path_bytes::write_field(&mut fields, "shadow", shadow);
     }

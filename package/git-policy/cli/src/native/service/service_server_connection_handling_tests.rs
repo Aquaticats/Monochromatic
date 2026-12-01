@@ -253,6 +253,7 @@ fn a_request_at(
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

@@ -1,0 +1,158 @@
+=== 03-the-public-reproduction, arm mended, 2026-12-01T17:36:18+00:00
+--- the file under test, before the arm's patch
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /root/threadtable/work/public-mended/ebpf_prog/opensnitch-procs.c
+--- arm kind patched, patch /root/threadtable/current/patches/on-v1.8.0.patch
+21c79b65a1a58af383f5b21871eab8d2aae36ec88a7c9da97f8df43d5c65106e  /root/threadtable/current/patches/on-v1.8.0.patch
+protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative
+1.8.0
+the kernel holds the table: lru_hash max_entries=1024
+[2026-12-01 17:36:27]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 17:36:28]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25814, uid: 0, /usr/bin/grep -> [grep --text module loaded:]
+parent: forked child pid 25818
+connect ok
+parent: child exited 0
+--- the daemon on the control try, from line 92 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:28]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25817, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:28]  DBG  [eBPF exec event] type: 1, ppid: 25817, pid: 25818, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:28]  DBG  ✔ /tmp/probe/child -> 51036:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+[2026-12-01 17:36:28]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25819, uid: 0, /usr/lib/cargo/bin/coreutils/cat -> [cat /tmp/probe/try-control-with-an-empty-table.out]
+[2026-12-01 17:36:28]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25820, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 17:36:29]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25822, uid: 0, /usr/lib/cargo/bin/coreutils/tail -> [tail -n +92]
+[2026-12-01 17:36:29]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25821, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/probe/osprobe-daemon.log]
+[2026-12-01 17:36:29]  DBG  [eBPF exec event] type: 1, ppid: 25406, pid: 25823, uid: 0, /usr/bin/grep -> [grep --extended-regexp eBPF exec event|\(10-reject-parent\)|\(20-allow-child\)]
+=== one listener on 127.0.0.1:18080 and one daemon, both running, and the control try was allowed
+=== build.sh status 0
+723c6db969945facb420773955ec4eccf8d08095fca9c565421c122965e1203c  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+87cbda7566cc36c1ab0159eb926ae8412e9bd1ac91118d1cf52013b4625e1216  /root/threadtable/work/public-mended/ebpf_prog/opensnitch-procs.c
+
+=== the table after 1100 sleeping programs were started: 848 entries (lru_hash max_entries=1024); 1100 of them are running; the daemon logged an exec event for 1048
+
+=== try: full-table-1
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27268
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4505 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:46]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27267, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:46]  DBG  [eBPF exec event] type: 1, ppid: 27267, pid: 27268, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:46]  DBG  ✔ /tmp/probe/child -> 41796:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-2
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27286
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4576 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:49]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27285, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:49]  DBG  [eBPF exec event] type: 1, ppid: 27285, pid: 27286, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:49]  DBG  ✔ /tmp/probe/child -> 41804:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-3
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27304
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4643 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:52]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27303, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:52]  DBG  [eBPF exec event] type: 1, ppid: 27303, pid: 27304, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:52]  DBG  ✔ /tmp/probe/child -> 41818:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-4
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27322
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4708 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:54]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27321, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:54]  DBG  [eBPF exec event] type: 1, ppid: 27321, pid: 27322, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:54]  DBG  ✔ /tmp/probe/child -> 53914:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-5
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27340
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4773 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:56]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27339, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:56]  DBG  [eBPF exec event] type: 1, ppid: 27339, pid: 27340, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:56]  DBG  ✔ /tmp/probe/child -> 53920:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-6
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27358
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4850 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:59]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27357, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:59]  DBG  [eBPF exec event] type: 1, ppid: 27357, pid: 27358, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:59]  DBG  ✔ /tmp/probe/child -> 53932:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-7
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27378
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4918 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:37:02]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27377, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:37:02]  DBG  [eBPF exec event] type: 1, ppid: 27377, pid: 27378, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:37:02]  DBG  ✔ /tmp/probe/child -> 53940:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-8
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27396
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 4983 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:37:04]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27395, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:37:04]  DBG  [eBPF exec event] type: 1, ppid: 27395, pid: 27396, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:37:04]  DBG  ✔ /tmp/probe/child -> 44086:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-9
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27414
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 5049 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:37:06]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27413, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:37:06]  DBG  [eBPF exec event] type: 1, ppid: 27413, pid: 27414, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:37:06]  DBG  ✔ /tmp/probe/child -> 44094:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== try: full-table-10
+the table holds 848 entries (lru_hash max_entries=1024)
+parent: forked child pid 27432
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 5117 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:37:09]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27431, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:37:09]  DBG  [eBPF exec event] type: 1, ppid: 27431, pid: 27432, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:37:09]  DBG  ✔ /tmp/probe/child -> 44096:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== with the table full, 0 of 10 tries judged the child as something else
+
+=== the table after those programs ended: 2 entries (lru_hash max_entries=1024)
+
+=== try: empty-table-again
+the table holds 2 entries (lru_hash max_entries=1024)
+parent: forked child pid 27457
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 6056 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:37:14]  DBG  [eBPF exec event] type: 1, ppid: 25826, pid: 27456, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:37:14]  DBG  [eBPF exec event] type: 1, ppid: 27456, pid: 27457, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:37:14]  DBG  ✔ /tmp/probe/child -> 58990:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== result
+no fault: the child was judged as itself on all 10 tries with the table full, and with it empty
+=== assert.sh status 0
+=== arm mended: build.sh 0, assert.sh 0

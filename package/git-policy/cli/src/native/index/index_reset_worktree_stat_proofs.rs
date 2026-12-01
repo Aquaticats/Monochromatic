@@ -48,6 +48,63 @@ use std::cell::Cell;
 /// The change and modification times,
 /// and the file-type bits an entry's mode is read with.
 use std::os::unix::fs::MetadataExt;
+
+#[cfg(test)]
+thread_local! {
+    /// What:
+    ///  The files whose content the proof of this thread has read,
+    ///  counted by the controls and never by the release executable.
+    /// Why:
+    ///   A control that counts the reads of file content inside a landing's index lock asserts this pair before
+    ///  and after one landing,
+    ///  which is how "a carried path is not read" is shown rather than argued;
+    ///  it is per thread,
+    ///  so another control's landing cannot move the figure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let contentRead = [0, 0]; // [files read, bytes read] of this thread's proofs
+    /// ```
+    static CONTENT_READ: std::cell::Cell<(u64, u64)> = const { std::cell::Cell::new((0, 0)) };
+}
+
+/// What:
+///  What the proofs of this thread have read of a worktree so far:
+///  the files whose content they read,
+///  and the bytes they took.
+/// Why:
+///   A control reads the pair before and after one landing and asserts both,
+///  so a change that spares the reading is measured by the reading,
+///  and a release build carries none of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contentRead = (): [number, number] => contentRead; // [files, bytes]
+/// ```
+#[cfg(test)]
+pub(crate) fn content_read() -> (u64, u64) {
+    return CONTENT_READ.with(|count| {
+        return count.get();
+    });
+}
+
+/// What:
+///  Counts the `taken` bytes one file's proof has just read.
+/// Why:
+///  `read_by_chunks` charges every chunk it holds,
+///  so the figure is the reading itself and not an estimate from a file's size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteContentRead(taken: number): void { contentRead = [contentRead[0] + 1, contentRead[1] + taken]; }
+/// ```
+#[cfg(test)]
+fn note_content_read(taken: u64) {
+    CONTENT_READ.with(|count| {
+        let (files, bytes): (u64, u64) = count.get();
+        count.set((files + 1, bytes + taken));
+    });
+}
 /// What:
 ///  The object name of `data` read as a blob.
 /// Why:
@@ -205,6 +262,15 @@ pub(super) fn read_by_chunks(
             Err(_) => return None,
         }
     }
+    // What: the one count a control reads of what this read took.
+    // Why: a landing that carries a path's record reads no file, so the count of reads is what says which paths were read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteContentRead(data.length);
+    // ```
+    #[cfg(test)]
+    note_content_read(data.len() as u64);
     return Some(data);
 }
 

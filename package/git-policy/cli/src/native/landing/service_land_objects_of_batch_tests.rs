@@ -112,6 +112,7 @@ fn a_repository_with_a_built_commit(name: &str) -> (PathBuf, String, String, Com
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
     return (root, base, built, request);
 }
