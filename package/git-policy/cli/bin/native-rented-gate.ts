@@ -114,10 +114,21 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
    */
   const options = rentedGateOptionsOf({ argv, },);
   /**
+   The words after the step, which is where a flag stands on every guest driver's own line.
+   */
+  const afterStep = argv[0] === options.step ? argv.slice(1,) : argv;
+  /**
    The backend this call drives, read before anything reaches a provider.
+
+   The word is read from a line that begins with the step, because that is the shape every guest driver's own flag reader
+   takes: a call that wrote `--backend ovh destroy <machine>` is read here as the same call, and the size beside it is this
+   script's own flag, which its own reader takes wherever it stands.
    */
   const backend = resolveGuestBackend({
-    raw: guestBackendWordOf({ argv, },),
+    raw: guestBackendWordOf({ argv: [
+      options.step,
+      ...afterStep,
+    ], },),
     env: process.env,
   },);
   /**
