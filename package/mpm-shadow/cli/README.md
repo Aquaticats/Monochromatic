@@ -1260,8 +1260,8 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 `mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock,
 the way `pnpm add <package>` writes a package into a project and the install that follows brings in
 every package the manifest and lockfile name.
-That is what pnpm says its own install does,
-"is used to install all dependencies for a project",
+That is what pnpm says of its own install,
+"pnpm install is used to install all dependencies for a project",
 at <https://pnpm.io/cli/install>,
 read 2026-12-01.
 There is no separate `add` verb,
