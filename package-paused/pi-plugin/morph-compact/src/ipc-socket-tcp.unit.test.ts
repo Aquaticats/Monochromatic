@@ -234,19 +234,21 @@ function isDecimalDigitRun(value: unknown,): boolean {
  */
 function assertLoopbackHostPort(address: string,): void {
   /**
-   Where the address stops naming the host and starts naming the port; -1 when it
-   holds no separator at all.
+   Where the address stops naming the host and starts naming the port; a negative
+   index when the address holds no separator at all.
    */
   const separatorIndex = address
     .lastIndexOf(ADDRESS_PORT_SEPARATOR,);
   /**
    Host half the address names, the whole address when it holds no separator.
    */
-  const host = separatorIndex === -1 ? address : address.slice(0, separatorIndex,);
+  const host = separatorIndex === (-1)
+    ? address
+    : address.slice(0, separatorIndex,);
   /**
    Port text after the separator, empty when the address holds none.
    */
-  const portText = separatorIndex === -1
+  const portText = separatorIndex === (-1)
     ? ''
     : address.slice(separatorIndex + ADDRESS_PORT_SEPARATOR.length,);
   expect(host,).toBe(LOOPBACK_HOST,);
