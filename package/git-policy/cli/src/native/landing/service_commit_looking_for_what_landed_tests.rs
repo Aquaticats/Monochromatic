@@ -64,6 +64,7 @@ fn a_record(
         index: PathBuf::from("/nowhere/repo/.git/index"),
         git_dir: PathBuf::from("/nowhere/repo/.git"),
         transports: Vec::new(),
+        staging_index: None,
     };
 }
 
@@ -311,6 +312,7 @@ fn a_request_of(repo: &Path) -> CommitRequest {
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

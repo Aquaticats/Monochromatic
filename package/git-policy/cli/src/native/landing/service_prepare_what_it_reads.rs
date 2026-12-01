@@ -201,7 +201,7 @@ pub(crate) fn read_the_setup(
     };
     let indexes: CaptureIndexes = CaptureIndexes {
         captured_index: scratch.0.join("captured.index"),
-        commit_index: scratch.0.join("commit.index"),
+        commit_index: scratch.0.join(crate::commit_index::COMMIT_INDEX_NAME),
         object_directory: capture.layout.object_directory.clone(),
     };
     let pathspec_file: Option<PathBuf> = the_pathspec_file(

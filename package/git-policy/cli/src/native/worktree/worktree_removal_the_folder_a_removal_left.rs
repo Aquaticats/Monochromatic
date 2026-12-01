@@ -138,6 +138,36 @@ use std::path::{
 ///   up,
 ///  and a look that finds a folder no record of this program accounts for ends them at once,
 ///  because the writer it would wait for is then not one of ours.
+///  A look is one `statx` through the held parent
+///  (`subvolume/fs_beneath_identity.rs`,
+///  `identity_at`),
+///  and a look that finds a folder a record of this program names pays the one walk of that folder
+///  (`worktree_trash_remove.rs`,
+///  `remove_tree_beneath`).
+///  What the looks cost is measured,
+///  on one `c3-16-flex` machine on 2026-12-01,
+///  by `measure_what_a_look_costs_where_nothing_stands_and_where_a_folder_no_record_names_does`
+///  over its `LOOK_COST_SAMPLES` samples:
+///  a look at a name nothing holds took 1.843 us at the median and 125.053 us at the slowest,
+///  and a look that finds a folder no record of this program names took 43.996 us at the median
+///  and 469.063 us at the slowest,
+///  so three looks cost under a millisecond at the median in either of those states,
+///  and the slowest of those four hundred looks was 469.063 us,
+///  which is under half a millisecond.
+///  The third state,
+///  a folder a record of this program names,
+///  pays the walk of that folder and is not timed by those samples.
+///  The count itself is a choice and not a measurement,
+///  because the frequency it covers has no recorded measurement:
+///  a control cannot time a real writer against a real destroy,
+///  and the one count of a writer putting the folder back is two of eight runs,
+///  whose own runs are not recorded
+///  (`worktree_removal_the_folder_a_removal_left_tests.rs`).
+///  Whether three is the count to ship,
+///  and whether the look should keep taking the name until it stays free or a deadline passes,
+///  is the owner's to decide,
+///  and issue 6808 holds the question;
+///  no record of this repository decides it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
