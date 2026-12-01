@@ -42,10 +42,23 @@ content-type: text/html; charset=utf-8
 server: downloads
 ```
 
-Other hosts answered 200 over the same machine's network in the same minute
-(`https://www.google.com/`,
-`static.rust-lang.org` through the image's package manager),
+Another host answered 200 over the same machine's network in the same minute,
+in the same loop that read the 404s,
+which is this loop's own output:
+
+```text
+$ for u in https://dl.google.com/android/repository/ https://dl.google.com/android/repository/repository2-1.xml https://dl.google.com/go/go1.25.0.linux-amd64.tar.gz https://www.google.com/ https://redirector.gvt1.com/edgedl/android/repository/repository2-3.xml; do printf '%s -> ' "$u"; curl -sS -I -o /dev/null -w '%{http_code}\n' "$u" || echo failed; done
+https://dl.google.com/android/repository/ -> 404
+https://dl.google.com/android/repository/repository2-1.xml -> 404
+https://dl.google.com/go/go1.25.0.linux-amd64.tar.gz -> 404
+https://www.google.com/ -> 200
+https://redirector.gvt1.com/edgedl/android/repository/repository2-3.xml -> 302
+```
+
 so the machine was on the network and only this host's repository paths failed.
+The `go` path answering 404 is not read as evidence either way:
+that release may not exist at that name,
+and it was in the loop as a second path on the same host.
 
 ## Root cause
 

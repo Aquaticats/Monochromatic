@@ -87,9 +87,9 @@ That is what "a disposable account" comes to here:
 a fresh directory,
 never a real root.
 
-The plan and the lock the machine installed from were copied out of the committed pair at `1e3fed9866`
-(sha256 `3102ebd9...` for the plan and `4c24ef39...` for the lock),
-and hold the Android row alone.
+The plan and the lock the machine installed from were copied out of the committed pair at `1e3fed9866`,
+whose own sha256 are `3102ebd9...` for the plan and `4c24ef39...` for the lock,
+and the copy holds the Android row alone.
 Three arrangements were needed to measure one row,
 and each is named here because it is part of what was measured:
 
@@ -114,7 +114,9 @@ and each is named here because it is part of what was measured:
   and proved the script against the committed lock first:
   it reproduces `sha256:cdd9fa7c...` exactly.
   The tool then accepted the trimmed lock:
-  `install --lockfile-only --frozen-lockfile` answered `toolchain lock is current: 1 tools, digest verified`.
+  `install --lockfile-only --frozen-lockfile` answered
+  `toolchain lock is current: 1 tools, digest verified (/srv/xw/scope/toolchain.lock.json)`,
+  and the digest it verified is `sha256:f8972d5a266069eaee3dcbd56f5628f7635f485cc59f8667aa6c794da0de0124`.
 - **The machine's IPv6 route could not reach the SDK's downloads.**
   `dl.google.com` answered 404 to every path under `/android/repository/` over that route
   and 206 to the same path over IPv4,
@@ -391,8 +393,10 @@ no source and no test was changed.
   and failed on rows beside the Android one;
   the round then trimmed the plan and the lock to measure one route.
   The README's section "Adding a tool with install" says the same as the help,
-  and its "with no tool the command keeps its meaning" is the only place the whole-lock reach is implied,
-  so the reach is what the words do not say.
+  and the one sentence there that says what the reach is,
+  "An id the plan holds is installed as it is and the plan is not written at all",
+  says nothing about the other rows of the lock,
+  so a reader can take a named install for a narrow one.
   Whether that is wrong is not this round's to decide:
   a named install that converged only the named rows would leave a machine half built,
   and `pnpm i -g <package>` writes the whole global plan the same way.
@@ -412,6 +416,24 @@ no source and no test was changed.
   It is a property of that provider's route,
   not of this repository,
   and it is written here so that a later round does not read a 404 as a missing archive.
+
+## Where the citations stand after `main` moved
+
+The measurements were taken from the tree of `1e3fed9866`,
+and this record was written against it.
+Before the branch was handed over,
+216 commits of `main` were merged into it,
+and the paths this record cites were diffed across that merge.
+The Rust sources are unchanged,
+so every line number here still names the same code:
+`install_rust_android.rs:227-233` and `:274`,
+`the_install_entry_points.rs:121`,
+`verb_grammar.rs` (the `TOOL` argument's help),
+`toolchain.lock.json:1605-1650` and `toolchain.plan.jsonc`.
+The crate's `README.md` did change,
+by 66 lines,
+none of them in "Adding a tool with install" or on the Android route;
+the sentence this record quotes from it was re-read there after the merge.
 
 ## What is open
 
