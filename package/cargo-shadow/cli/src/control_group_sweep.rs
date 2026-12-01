@@ -142,7 +142,8 @@ use std::fs;
 /// What:
 /// `use std::io;` imports the standard library's input/output module so this file can name it unqualified.
 /// Why:
-/// The kernel's two reads answer an `io::Result`, and the last look a sweep makes is one of them.
+/// The kernel's two reads answer an `io::Result`,
+/// and the last look a sweep makes is one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,7 +210,8 @@ use std::time::Duration;
 /// from the launcher's spawn to the group holding its process,
 /// was 4.3 ms to 163 ms,
 /// with a median of 20.56 ms
-/// (the 300 readings' median, `statistics.median` of `fromSpawnToPopulatedMicros`,
+/// (the 300 readings' median,
+/// `statistics.median` of `fromSpawnToPopulatedMicros`,
 /// where the table gives 4,328 to 163,177 microseconds).
 /// The table is `doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`.
 /// Ten seconds is 660 times the slowest empty period measured,
@@ -293,7 +295,8 @@ pub(crate) struct SweepSettings {
     /// so a control can put a file of its own here and show what a reading no unit can be placed on does.
     pub(crate) uptime_file: PathBuf,
     /// What:
-    ///     The read made just before a unit is stopped, taken as `LastLook`.
+    ///     The read made just before a unit is stopped,
+    ///     taken as `LastLook`.
     ///     Its siblings are a boxed closure,
     ///     which the settings would then have to own and free,
     ///     and a generic parameter,
@@ -808,7 +811,8 @@ fn settings_for(route: &Route) -> Option<SweepSettings> {
 /// so the sweep looks where the run is about to write;
 /// and this is the one place those five values meet,
 /// so a control reads them here instead of inferring them from what a sweep did
-/// (L-4 of the alpha.28 read: the production arm had no control at all).
+/// (L-4 of the alpha.28 read:
+/// the production arm had no control at all).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

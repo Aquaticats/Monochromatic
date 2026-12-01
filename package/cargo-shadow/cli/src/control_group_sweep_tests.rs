@@ -10,8 +10,8 @@
 //! Every name below is a stand-in and no claim about a real manager rests on one.
 //! No arm of this suite runs a sweep over this account's manager:
 //! the state a sweep clears is made by killing a run in one window,
-//! and the one arm that was measured against a real manager was a by-hand probe of the round that released the
-//! sweep, whose record is the README's own section on it.
+//! and the one arm that was measured against a real manager was a by-hand probe of the round that released the sweep,
+//! whose record is the README's own section on it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -668,7 +668,8 @@ fn a_run_sweeps_before_it_asks_for_its_own_scope() {
 /// Why the read has no other answer:
 /// the file is a non-root group's and exists only where the group's parent enables the pids controller,
 /// so an older kernel and a parent without it leave a group the sweep cannot judge;
-/// and the end-of-run step asks the manager in that state while this one says nothing (README, the sweep bullet).
+/// and the end-of-run step asks the manager in that state while this one says nothing (README,
+/// the sweep bullet).
 #[test]
 fn a_unit_whose_group_has_no_peak_is_left_and_nothing_is_said() {
     let root: tempfile::TempDir = scratch();
@@ -870,7 +871,8 @@ fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants
 /// the line for a group that held a process says what the kernel showed and not whose run left the unit,
 /// because a run that has just ended is stopped by the same arm as one that ended long ago.
 /// Why a control of its own:
-/// the sentence is the whole of what a person reads, and the sweep cannot tell the two runs apart,
+/// the sentence is the whole of what a person reads,
+/// and the sweep cannot tell the two runs apart,
 /// so a wording that claimed the older one is a false line about a neighbour's run.
 #[test]
 fn the_line_for_a_group_that_held_a_process_does_not_claim_whose_run_left_it() {
@@ -903,7 +905,8 @@ fn the_line_for_a_group_that_held_a_process_does_not_claim_whose_run_left_it() {
 /// Why:
 /// the parser's own sentence says which of the two it does not care about,
 /// and a property printed before the first name belongs to no unit and is dropped:
-/// that is the one order the parser does need, and it is the manager's.
+/// that is the one order the parser does need,
+/// and it is the manager's.
 #[test]
 fn the_answer_is_read_property_by_property_and_a_record_is_opened_by_its_own_id() {
     let micros_now: u64 = u64::try_from(NOW.as_micros()).expect("the stamp fits");
@@ -978,7 +981,8 @@ fn a_unit_of_this_shape_is_stopped_whatever_made_it() {
 /// a unit of this shape in another slice is listed and left,
 /// because the kernel's two files are read beside the slice this run is about to write in and nowhere else.
 /// Why a control of its own:
-/// the glob does not carry a slice, so only the missing directory keeps another slice's unit out of this step,
+/// the glob does not carry a slice,
+/// so only the missing directory keeps another slice's unit out of this step,
 /// and the README now says that it does.
 #[test]
 fn a_unit_of_this_shape_in_another_slice_is_listed_and_left() {

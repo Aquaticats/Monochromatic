@@ -22,19 +22,24 @@
 //! The marker grows by appending named fields after the ones a release already writes,
 //! as this release appended `hop=` and `tool=` after the starting shadow's identity text.
 //! Whose releases it covers.
-//! Two readers of this marker are installed, and the rule below covers one of them:
-//! a reader that finds each field by its name, and one that cuts the tail at its last ` tool=` and then at its
-//! last ` hop=`.
+//! Two readers of this marker are installed,
+//! and the rule below covers one of them:
+//! a reader that finds each field by its name,
+//! and one that cuts the tail at its last ` tool=`,
+//! and then at its last ` hop=`.
 //! Only the first kind is covered.
 //! The by-name reader is this release (`cargo-shadow` `0.1.5-alpha.28`) and `mpm-shadow` `0.2.7-alpha.31`.
 //! The tail-cutting reader is what the other three installed tools answer with:
-//! `mpm-shadow` `0.2.7-alpha.30`, `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
+//! `mpm-shadow` `0.2.7-alpha.30`,
+//! `pnpm-shadow` `0.1.3-alpha.3` and `search-shadow` `0.2.3-alpha.3`,
 //! each of which cuts ` tool=` and ` hop=` from the end of the marker.
-//! For those three, a field written after `tool=` becomes part of the tool's name
+//! For those three,
+//! a field written after `tool=` becomes part of the tool's name
 //! (so the same-tool stop never fires there and only the hop cap of eight ends a chain),
 //! and a field written between the two makes the count unreadable
 //! (so a start under them stops as one an older release made).
-//! Nothing writes a third field today, which is why nothing misreads now.
+//! Nothing writes a third field today,
+//! which is why nothing misreads now.
 //! When `pnpm-shadow` and `search-shadow` release a by-name reader,
 //! this passage names their first such release too,
 //! and the three tail-cutting releases age out of the installed set.
@@ -78,7 +83,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// so a count of starts is what ends it;
 /// it is `u32` because it is written into the marker as decimal text and parsed back,
 /// and a narrower width would need a conversion at each side while a wider one buys nothing.
-/// Where eight comes from, and what it does not rest on:
+/// Where eight comes from,
+/// and what it does not rest on:
 /// the longest honest chain this tool's own name mapping makes was measured on 2026-11-30,
 /// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow
 /// and the system's `/usr/bin/egrep`,
@@ -89,7 +95,8 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// Eight is four times that,
 /// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
 /// It is not a measurement of a longer chain nobody has written:
-/// no record of one was found in `package/search-shadow`, this package's `doc/` or its README,
+/// no record of one was found in `package/search-shadow`,
+/// this package's `doc/` or its README,
 /// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
 /// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
@@ -106,9 +113,11 @@ pub const MAX_ARRIVAL_HOPS: u32 = 8;
 /// Why:
 /// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
 /// and the figure is a measurement rather than a reading of the code:
-/// the run that took it, and what it printed, are in
-/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
+/// the run that took it,
+/// and what it printed,
+/// are in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// A control holds the shipped bound above four times this,
+/// so a bound that shrank toward a real
 /// chain would fail the suite rather than only the sentence beside it.
 /// In TS you'd write (pseudocode):
 /// ```ts

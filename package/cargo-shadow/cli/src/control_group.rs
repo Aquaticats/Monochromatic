@@ -26,7 +26,8 @@
 //! `--`,
 //! and the program,
 //! and the manager moves it into the scope before it runs
-//! (`ControlGroup::launcher`, which is the one place those words are written).
+//! (`ControlGroup::launcher`,
+//! which is the one place those words are written).
 //! Round 7's self-move (the wrapper entering the group around a `spawn`) captured other threads' children and could kill the wrapper
 //! itself (7a F1,
 //! F2,
