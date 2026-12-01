@@ -33,6 +33,10 @@ use super::a_control_refuses_the_link_move::refused_link_move;
 /// so a later rebuild can tell a link it may remove from one an install still holds.
 use super::the_temporary_link_of;
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// Creates (or replaces) the symlink `link_path` pointing at `target`:
 /// the link is made under a temporary
@@ -54,7 +58,7 @@ pub fn atomic_symlink(
     {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            parent.display()
+            shown_in_a_sentence(parent)
         )));
     }
     // What: the dotted name beside the link that this install holds it under until the rename.
@@ -74,8 +78,8 @@ pub fn atomic_symlink(
     if let Err(error) = linked {
         return Err(ToolchainError::failure(format!(
             "cannot link {} to {}: {error}",
-            temporary.display(),
-            target.display()
+            shown_in_a_sentence(&temporary),
+            shown_in_a_sentence(target)
         )));
     }
     if let Some(error) = refused_link_move() {
@@ -107,6 +111,6 @@ fn cannot_place_the_link(
 ) -> ToolchainError {
     return ToolchainError::failure(format!(
         "cannot place the link {}: {error}",
-        link_path.display()
+        shown_in_a_sentence(link_path)
     ));
 }
