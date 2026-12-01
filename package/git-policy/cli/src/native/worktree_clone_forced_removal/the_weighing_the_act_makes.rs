@@ -2,7 +2,8 @@
 //!  The act's weighing of the holders one fresh scan named:
 //!  every task of each holder namespace,
 //!  which of them something shows to hold the clone,
-//!  which of those the removal never ends,
+//!  or every task of a namespace the kernel locked,
+//!  which half of the never-end set holds it,
 //!  and the value the act ends the rest by.
 //! Why:
 //!  The scan names a holder by its mount namespace and keeps one thread as
@@ -18,8 +19,11 @@
 //!  a task of the same account in a session of its own is ended,
 //!  a task of another account takes the same mechanism,
 //!  a locked namespace's tasks are what frees its copy,
-//!  and a holder the never-end set names refuses the removal in both arms
-//!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+//!  and a holder the never-end set's own half names refuses the removal in both arms,
+//!  where the other half is what the child the act detaches ends
+//!  (`the_never_end_set.rs`,
+//!  `SparedBy`,
+//!  and `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 //!  "Holder classes against no force,
 //!  one force and two").
 //!  Every holder is read by number and start time and checked against the
@@ -106,7 +110,7 @@ pub(super) struct AHolderTheActWeighed {
     /// which the line a person reads names beside its number.
     pub(super) command: String,
     /// The session the process belongs to,
-    /// which the journal line carries.
+    /// which the `blocker-ended` line carries.
     pub(super) session: i32,
     /// The read that showed this process holds the clone.
     pub(super) how: HowItHolds,
@@ -179,7 +183,9 @@ pub(crate) struct TheActTheArmMakes<'a> {
 ///  a locked holder that is a unit of the account's own manager,
 ///  and a kind the table does not end by ending its blockers each refuse
 ///  the whole act before any signal,
-///  because the act ends a process only where a read shows it holds the clone.
+///  because the act ends a process only where a read shows it holds the clone,
+///  and a locked namespace is the one kind a read need not show,
+///  because its tasks are what free its copy.
 ///
 /// # Errors
 /// A holder namespace whose tasks could not be listed,

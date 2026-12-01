@@ -6,7 +6,9 @@
 //!  the holders a fresh scan named and which of them the command may not end,
 //!  the request that ends the rest,
 //!  and the child of its own session the command detaches when one holder is its own
-//!  session leader or an ancestor.
+//!  session leader,
+//!  an ancestor,
+//!  or one the never-end set hands to that child.
 //! Why:
 //!  Round 4 built the request that ends a holder through a pin,
 //!  round 3 built the read that names the requester,
@@ -95,6 +97,13 @@ pub(crate) fn make_the_act(
 ///  and the child records itself in its own session,
 ///  so one value is both the reader of the chain and the requester of record,
 ///  and a record that cannot be read stops the act before any signal.
+///  The child is asked for in two states:
+///  a holder the command's own session leader or an ancestor names,
+///  which the command cannot end in place,
+///  and a holder the never-end set spares by its unit or its own control group,
+///  which the child can end where the command cannot.
+///  A holder of the set's other half is refused here and in the child,
+///  because no force count ends it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

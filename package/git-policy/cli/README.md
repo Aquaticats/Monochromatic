@@ -2918,7 +2918,10 @@ a destroy that has still met a holder when the bound passes stops the removal wi
 `holder-still-holds` and the pool's own words.
 With `--force`,
 a removal ends the holders other than the process it runs in,
-and other than the groups the never-end set names,
+and other than the processes no force count ends,
+which are the command itself,
+the machine's first process,
+and the account's own user manager with every control group above the command's own unit,
 through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks it once,
 after the entry unmounted the clone and wrote the plan,
@@ -2926,33 +2929,44 @@ and before this removal's first destroy,
 and it reads every holder the fresh scan named,
 refuses the whole act when a scan's read fell short,
 when a record cannot be read,
+when a namespace's tasks cannot be listed,
+when no task of a namespace that is not locked is shown to hold it,
+when a read of what a task holds is refused,
+when a locked holder is a service unit of this account's own user manager,
 or when a kind's ending is not the blockers' end,
 and otherwise sends `SIGTERM` through each holder's own pin,
 waits `T_wait`,
 and sends `SIGKILL` to a survivor.
-What it ends is never a process a read does not show to hold the clone:
+What it ends is never a process a read does not show to hold the clone,
+except in a namespace the kernel locked,
+whose copy no unmount reaches and whose tasks are what free it:
 the act weighs each task of each holder namespace,
 and a task counts only where the namespace it is in now is the namespace the scan named,
 one read of that task shows the clone in its working directory,
 its root,
 an open file,
-a mapping,
-or a locked namespace whose copy its tasks free,
+or a mapping,
+and a task of a locked namespace counts with no such read at all,
 and its own control-group line is read.
-Every ending prints two lines:
+Every ending leaves two lines:
 the sentence a person reads,
 naming the process,
 the mount namespace it stood in,
 where that namespace kept the clone,
 and what became of it,
-and the journal's own `blocker-ended` line.
+and the act's own `forced-removal blocker-ended` line.
+Both stand in the lines of the removal's report where the act stays in the command,
+and in the lines file the detached child files beside its receipt where the act goes to the child,
+and this build writes no journal for either
+(`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
+`TheActsJournal::a_blocker_ended`).
 The unmount comes first:
 a holder that refuses it stops the removal before the act is asked,
 and every holder the act meets is one that did not refuse the unmount.
 The requester's own pin is the authority read before every signal,
 so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors,
-or one the never-end set spares by the control group the removal itself runs in,
+or one the never-end set spares by the unit that command's own line names or by the control group the removal itself runs in,
 is ended by a child of the command's own session
 (`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
 over `the_detached_child.rs`):
@@ -2973,34 +2987,37 @@ which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
 and never to add one:
 the executable builds the arm and threads it down the removal's own command path.
-What it never ends is the never-end set:
+What no force count ends in the command and in the child alike is one half of the never-end set:
 the command itself,
-the tasks the kernel lists in the unit that command's own control-group line names,
-and every process above that unit,
+every process above the unit that command's own control-group line names,
 which is the account's own user manager,
 an enclosing unit,
-or a control group the unit's own sits inside;
-the machine's first process is in the set by its number.
-A holder there refuses the removal where the command reads the set,
+or a control group the unit's own sits inside,
+and the machine's first process,
+which is in the set by its number.
+A holder of that half refuses the removal where the command reads the set,
 with a sentence that names the process,
 the half of the set that spared it,
 and the group that half read.
-One half of the set is a route and not a refusal:
-a task of the control group the removal itself runs in is ended by the child of the act's own session,
+The other half of the set is a route and not a refusal:
+a task the kernel lists in that unit,
+a task of the control group the removal itself runs in,
+and a task of a control group below the unit's own,
+are ended by the child of the act's own session,
 which is beneath neither the session the command prints into,
 nor the ancestry it walked,
-and every other half,
-the command itself,
-the manager,
-the first process and every group above the unit,
-refuses both reads.
+and the half above refuses both reads,
+because the manager,
+the first process and every group above the unit are ended by no count.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
-and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
+and the tasks the kernel lists in that unit's control group are the processes the removal spares in place there,
+which the command hands to its child rather than ending itself,
+and every process above that unit is one no force count ends.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
 a command no manager started,
@@ -3016,6 +3033,7 @@ and the rounds beside this one build the two stages.
 
 The child the act runs in is reached by a command whose holder is the command's own session leader,
 one of its ancestors,
+a task the kernel lists in the unit that command's own control-group line names,
 or a task of the control group the removal itself runs in
 (`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
 after the destruction plan is written,
@@ -3166,9 +3184,18 @@ so this fallback is reached by no line of this release.
 A typed `git worktree remove --force --force` does reach the signal stage,
 through the act's own caller (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`),
 so a holder the table ends by ending its blockers is ended by a command of this release.
-A locked holder is met by no refusal there:
-the act weighs each holder the scan named by the account its task runs as and reads no lock,
-so a locked namespace's copy goes when the act ends the task the scan named there.
+A locked holder is met by one refusal there,
+and the act reads the lock to know it:
+the act asks the kernel which user namespace owns each holder namespace's mounts,
+counts every task of a locked namespace as one that namespace's locked copy is freed by,
+whether or not a read shows it holding the clone,
+and refuses the whole act where one of those tasks is a service unit of this account's own user manager,
+because the stop through that manager is not made in this build
+(`src/native/worktree_clone_forced_removal/the_weighing_the_act_makes.rs`,
+`names_the_accounts_own_unit`,
+over `namespace_owner.rs`).
+No other lock refuses the act,
+so a locked namespace's copy goes when the act ends the tasks of its namespace.
 
 
 Before a `git worktree prune` the wrapper compares each managed clone's pointer with the bytes the add recorded,

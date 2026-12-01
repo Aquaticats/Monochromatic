@@ -4,7 +4,7 @@
 //! Why:
 //!  The project's answer puts a forced removal's limits on the requester itself:
 //!  a removal the service manager started is accepted when its control group names its unit,
-//!  the never-end set is the tasks in that unit's control group,
+//!  the never-end set is that unit and the tasks in its control group,
 //!  and a line whose last component names no unit refuses
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "What the question stated as taken from \"Two force does everything.\"",
@@ -16,14 +16,27 @@
 //!  and the shell that launched that scope is outside the set and is ended like any other task if it holds the clone,
 //!  which is the correction "A scope,
 //!  and the shell that launched it" makes to the earlier revision.
+//!  This module names the two halves a holder can fall in,
+//!  and what a removal does with each differs:
+//!  three reads answer `SparedBy::RequesterUnit`,
+//!  a task of the requester's own unit,
+//!  a task of a control group below that unit's,
+//!  and a task of the control group the command's own line prints.
+//!  which the command does not end in place and hands to the child it detaches,
+//!  and that child ends where a read shows the task holds the clone
+//!  (`the_acts_shapes_and_endings.rs`,
+//!  `end_here`,
+//!  which ends that half only where the read is the child's own).
 //!  The ancestors are still walked,
 //!  for the set the request records of the processes the detached child may end
 //!  (`caller_chain_walk.rs`,
 //!  `the_recorded_set_a_forced_act_may_end.rs`),
 //!  and that set is the act's and not this one's.
 //!  One rule holds whatever else changes:
-//!  the manager,
-//!  the first process and anything above the requester's own unit are never ended by any count.
+//!  neither the command itself,
+//!  nor the machine's first process,
+//!  nor anything above the requester's own unit is ended by any count,
+//!  and that half refuses in the child as well as in the command.
 //!  The design states it
 //!  ("The two rules the gate read found contradicting each other"),
 //!  the answers record keeps the machine's first process in the never-end set
@@ -32,7 +45,7 @@
 //!  and once the ancestors leave the set these halves are the code that keeps it:
 //!  `runs_above_the_unit` reads the two unified control-group paths,
 //!  and `FIRST_PROCESS_NUMBER` names the process the kernel never reaps.
-//!  A holder in the set refuses the removal in both arms,
+//!  A holder of that half refuses the removal in both arms,
 //!  and the report names which half of the set held it,
 //!  because "leave the folder" answers a working directory and does not release a mount namespace's copy
 //!  (the design's two refusal texts).
@@ -124,7 +137,8 @@ const ACCOUNT_MANAGER_START: &str = "user@";
 const THE_MANAGERS_OWN_GROUP: &str = "init.scope";
 
 /// What:
-///  Which half of the processes a forced removal never ends holds a holder.
+///  Which half of the never-end set holds a holder,
+///  and so what a removal does with it.
 /// Why:
 ///  The two refusal sentences differ:
 ///  a holder of the requester's own unit is told to leave the folder,
@@ -153,7 +167,7 @@ pub enum SparedBy {
 }
 
 /// What:
-///  The processes a forced removal never ends,
+///  The processes one forced removal's set holds,
 ///  under the sixth decision:
 ///  the command itself,
 ///  the first process,
@@ -165,6 +179,13 @@ pub enum SparedBy {
 ///  control group and refuses a line that names no unit
 ///  (`the_requesters_unit.rs`),
 ///  so the unit and its tasks are one value here and no caller can spare a name without the set.
+///  What a removal does with a holder of this set differs by the half,
+///  which is `why_spared`'s answer:
+///  a task of the unit,
+///  a task of a group below it,
+///  and a task of the command's own group are handed to the child the act detaches,
+///  and the command itself,
+///  the first process and everything above the unit are ended by no count.
 ///  The half the sixth decision replaced is the caller's session and the ancestors of the command:
 ///  a removal started in a scope spares that scope's own tasks and not the shell
 ///  that launched it,
@@ -242,7 +263,7 @@ impl TheNeverEndSet {
     }
 
     /// What:
-    ///  Which half of the set spares this holder,
+    ///  Which half of the set holds this holder,
     ///  or nothing when no half does.
     /// Why:
     ///  `where_it_runs` is the path the holder's own unified control-group line printed,
@@ -255,8 +276,9 @@ impl TheNeverEndSet {
     ///  because the kernel's own list is the answer to which processes are its tasks,
     ///  and by the control-group path the holder's own line printed,
     ///  because a task that moved into a group of its own under the unit is still one the unit holds.
-    ///  A number that left the unit and came back is spared here,
-    ///  which is a refusal and never an ending,
+    ///  A number that left the unit and came back is named here,
+    ///  which refuses the act in place and hands the holder to the child the act detaches,
+    ///  and never an ending by the command,
     ///  because every holder the act ends is proved again by number and start
     ///  time before its signal (`blocker_end.rs`).
     ///
@@ -296,7 +318,8 @@ impl TheNeverEndSet {
             return Some(SparedBy::TheFirstProcess);
         }
         // What: a task the kernel lists in the requester's own unit.
-        // Why:  that list is the set the sixth decision gives, so a holder in it is never ended.
+        // Why:  that list is the set the sixth decision gives, so a holder in it is never ended in place, and the
+        //  child the act detaches is what ends it where a read shows it holds the clone.
         //
         // In TS you'd write (pseudocode):
         // ```ts
