@@ -786,8 +786,16 @@ fn the_follow_up_starts_no_git_reset_and_no_git_diff_tree() {
         // The service builds the index while it holds the live index lock.
         let held =
             crate::service_index_lock::try_acquire(index.as_path(), 1).expect("the lock is free");
-        let built =
-            build_index(&context, repo.as_path(), second.as_str(), paths, &held, 1).expect("built");
+        let built = build_index(
+            &context,
+            repo.as_path(),
+            second.as_str(),
+            paths,
+            &held,
+            1,
+            None,
+        )
+        .expect("built");
         let words: Vec<String> = recorded_starts(log.as_path())
             .iter()
             .map(|start| {
@@ -859,6 +867,7 @@ fn what_was_staged_before_the_lock_survives_and_a_stage_after_it_is_refused() {
         IndexPaths::Named(&files),
         &held,
         3,
+        None,
     )
     .expect("built");
     assert!(
@@ -916,6 +925,7 @@ fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
         IndexPaths::Named(&files),
         &held,
         4,
+        None,
     )
     .expect("built");
     std::fs::remove_file(lock_path_of(index.as_path())).expect("removed");
@@ -941,6 +951,7 @@ fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
         IndexPaths::Named(&files),
         &second_hold,
         5,
+        None,
     )
     .expect("built");
     std::fs::remove_file(&index).expect("index removed");
@@ -990,6 +1001,7 @@ fn a_racily_clean_entry_sends_the_follow_up_to_git_with_the_same_result() {
         IndexPaths::Named(&files),
         &held,
         6,
+        None,
     )
     .expect("built");
     let starts: Vec<String> = recorded_starts(log.as_path());
@@ -1031,6 +1043,7 @@ fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_recor
         IndexPaths::Named(&files),
         &held,
         8,
+        None,
     )
     .expect("built");
     let built_bytes: Vec<u8> = std::fs::read(&built).expect("built bytes");
@@ -1057,6 +1070,7 @@ fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_recor
         IndexPaths::Named(&files),
         &second_hold,
         9,
+        None,
     )
     .expect("built");
     let broken = || -> std::io::Result<()> {
@@ -1103,6 +1117,7 @@ fn a_live_index_named_like_a_private_copy_is_not_taken_for_one() {
         IndexPaths::Named(&files),
         &held,
         7,
+        None,
     )
     .expect("built");
     assert_ne!(built.path(), live, "the private copy is not the live index");
@@ -1144,6 +1159,7 @@ fn another_clients_file_with_the_private_name_is_left_alone() {
         IndexPaths::Named(&files),
         &held,
         7,
+        None,
     )
     .expect("built");
     assert_ne!(built.path(), other);
@@ -1333,6 +1349,7 @@ fn a_foreign_lock_at_the_old_copy_name_does_not_stop_a_landing_without_an_index(
         IndexPaths::Named(&files),
         &held,
         7,
+        None,
     );
     assert!(
         built.is_ok(),
@@ -1373,6 +1390,7 @@ fn the_private_copy_is_owner_only_and_a_no_change_keeps_the_live_mode() {
                 IndexPaths::Named(&none),
                 &held,
                 1,
+                None,
             )
             .expect("built");
             let path: PathBuf = AsRef::<Path>::as_ref(&built).to_path_buf();

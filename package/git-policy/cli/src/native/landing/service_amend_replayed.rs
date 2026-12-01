@@ -91,6 +91,9 @@ pub(crate) fn request_for_git_built(
         //  can be settled by a later command when this one is gone (`held_push_holder_and_verdict.rs`).
         holder: crate::held_push_holder_and_verdict::this_command(),
         programs: None,
+        // The private index the shadow's `git commit` staged this commit through, which the landing carries its stat data from
+        //  (`index_reset_worktree_stat_carried.rs`).
+        staging: Some(native_inputs.commit_index.clone()),
     };
 }
 
