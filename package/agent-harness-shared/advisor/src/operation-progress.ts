@@ -3,36 +3,50 @@
  */
 import type {
   AdvisorAttemptRecord,
-  AdvisorAttemptStartReason,
   AdvisorOperationSnapshot,
 } from './operation-types.ts';
 
 /**
- What the scheduler's decision to start an attempt reads as in a progress row.
- 
+ What the scheduler's decision to start an attempt reads as in a rendered row.
+
  The first dispatch of an operation is its selection and says nothing a reader
- cannot see in the model name, so it carries no label.
+ cannot see in the model name, so it carries no label. A decision this version
+ does not know reads as no label rather than as a guess, which is what a row
+ persisted before the ledger recorded start decisions holds.
  */
-const START_REASON_LABELS: Readonly<Record<AdvisorAttemptStartReason, string>> = {
-  initial: '',
-  'no-text-retry': 'retry after no visible text',
-  fallback: 'fallback to this model',
-  hedge: 'overlapping reviewer after the launch delay',
-};
+const START_REASON_LABELS: ReadonlyMap<string, string> = new Map([
+  [
+    'initial',
+    '',
+  ],
+  [
+    'no-text-retry',
+    'retry after no visible text',
+  ],
+  [
+    'fallback',
+    'fallback to this model',
+  ],
+  [
+    'hedge',
+    'overlapping reviewer after the launch delay',
+  ],
+],);
 
 /**
- Label for why one attempt started, or an empty string when its start needs no explanation.
+ Read the label for one start decision.
  
- @param attempt - ledger record whose start the scheduler decided
+ @param startReason - decision as the ledger recorded it, absent when the record predates it
  
- @returns the reader-facing reason, empty when there is none to show
+ @returns reader-facing reason, empty when there is none to show
+ 
+ @example
+ ```ts
+ advisorStartReasonText('fallback'); // 'fallback to this model'
+ ```
  */
-function startReasonLabel(attempt: AdvisorAttemptRecord,): string {
-  /**
-   Record written before the ledger carried a start decision.
-   */
-  const { startReason, } = attempt;
-  return startReason === undefined ? '' : START_REASON_LABELS[startReason];
+export function advisorStartReasonText(startReason?: string,): string {
+  return startReason === undefined ? '' : START_REASON_LABELS.get(startReason,) ?? '';
 }
 
 /**
@@ -68,7 +82,7 @@ export function formatAdvisorProgress({
     /**
      Why the scheduler started this attempt, blank when its start explains itself.
      */
-      const reason = startReasonLabel(attempt,);
+      const reason = advisorStartReasonText(attempt.startReason,);
       return `${attempt.model} attempt ${String(attempt.attempt,)}: ${attempt.state}; ${String(attempt.contextChars,)} chars; reasoning=${attempt.reasoning ?? 'off'}${reason === '' ? '' : `; ${reason}`}`;
     },)
     .join('\n',);
