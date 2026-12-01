@@ -30,9 +30,8 @@
 //! and a record a build of that shape wrote is read here:
 //! a line `mount <ten digits> <path>` is taken as the folder after its second,
 //! and the pass writes the whole file again with one line a folder,
-//! so a file of that shape is the plain shape after one pass.
-//! A record a build of that shape wrote carries no mark of being whole,
-//! so the mark line below is added to it by a person before that pass reads its lines.
+//! so a file of that shape is the plain shape after one pass,
+//! and that pass writes the mark of a whole record into it as well.
 //! A whole record ends with a line that says so,
 //! and a text that does not end with that line is not read as a record of the folders it names:
 //! a write a power loss stopped inside its last line loses the line feed,

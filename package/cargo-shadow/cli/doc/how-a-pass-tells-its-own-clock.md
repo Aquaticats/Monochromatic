@@ -140,10 +140,16 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
   Every pass keeps every age unweighed until a person removes that record,
   and the line says so on every pass.
   No later pass reads a record cut short,
+  because a text a power cut stopped inside its last line ends without a line feed,
+  and this version reads no such text as the record,
   so the line's remedy is to check the machine's date and then remove the file:
   the pass after that finds no record,
   which is the first-pass state,
   and trusts the clock the machine reports.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so the state above is the one a write a power cut stopped leaves,
+  and not one an older release's record falls into.
 - Not the clock's:
   an access time in the future,
   which is a state of the mount rule and not of this file.

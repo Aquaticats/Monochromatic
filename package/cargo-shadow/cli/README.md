@@ -3086,8 +3086,13 @@ What a person needs from this section:
   prints one line naming the file,
   and leaves the record as it was,
   because no later pass reads a record cut short:
-  every pass keeps every age unweighed until a person removes that file,
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass keeps every age unweighed until a person removes that file,
   which is the High 4 of the second-pass read of `0.1.5-alpha.29`.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so the step a write that finished left is weighed as it was written.
   A record that is not there at all is the ordinary first pass,
   which trusts the clock and says nothing.
   A first pass cannot tell whether the clock was stepped before it,
@@ -3211,6 +3216,16 @@ and each of the two long passes continues where it stopped:
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  The last line of the file is a line of its own,
+  `# end of the record: every line above it was written by one pass`,
+  so a text a write a power cut stopped inside its last line ends without a line feed,
+  and a text a write stopped exactly between two lines cannot be told from a record an older release wrote:
+  both are read,
+  and the pass writes the mark into the file,
+  so the file says it is whole from that pass on and a write that stops in it afterwards ends without the mark.
+  What that leaves open is the line a write stopped at before this version ran:
+  it is gone from the file,
+  and the mark the pass writes says the rest of it was written whole.
   A record a build that bounded the record wrote is read as well:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the whole file again as one line a folder,
@@ -3237,9 +3252,17 @@ and each of the two long passes continues where it stopped:
   so no mechanism of it removes or retires anything,
   one line names the file and tells a person to check the machine's date and then remove it,
   and the record is left as it was,
-  because no later pass reads a record cut short.
-  What makes a record unreadable is one of two things,
-  the same two the read of `0.1.5-alpha.29` counts as the High 4:
+  because no later pass reads a record cut short:
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass after a cut file keeps every age unweighed.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so a record a write that finished left is read as it wrote it,
+  and no release's record is refused for this.
+  What makes a record unreadable is one of three things,
+  the same two the read of `0.1.5-alpha.29` counts as the High 4,
+  and the one this version adds to them:
   the file is at the name and could not be read at all,
   because it is a folder,
   a link,
@@ -3248,7 +3271,10 @@ and each of the two long passes continues where it stopped:
   or it was read whole,
   and is not this record,
   because its first line is another tool's or another version's,
-  or because one of the three lines the rule reads is missing or is not a number.
+  or because one of the three lines the rule reads is missing or is not a number;
+  or its text does not end with a line feed,
+  which is what a write a power cut stopped inside its last line leaves,
+  and no release before this one looked for.
   A line whose tag this version does not know is not a fault:
   it is skipped,
   and the pass weighs the clock as the record says.
