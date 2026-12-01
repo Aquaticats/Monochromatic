@@ -362,13 +362,17 @@ fn install_recorded(
                 crate::worktree_copy_unfilled_record::forget_unfilled(state.pending.path.as_path())?
             }
             Err(failure) => {
-                crate::worktree_copy_unfilled_record::remember_unfilled_with(
+                crate::worktree_copy_unfilled_record::remember_unfilled_with_answer(
                     state.pending.path.as_path(),
                     destination.as_path(),
                     identity,
                     state.pending.journal.source_root.as_path(),
                     state.pending.owner_token().as_deref(),
                     failure.0.as_str(),
+                    // What: the answer an installation that failed records.
+                    // Why: the stage was whole before this step ran, so a second attempt would pay for the whole stage
+                    // again and stop at the same reason; only a failure while staging is one a later command may retry.
+                    crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
                 )?;
             }
         }

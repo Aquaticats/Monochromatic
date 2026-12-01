@@ -29,7 +29,6 @@ use crate::worktree_copy_journal::journal_root;
 use crate::worktree_copy_owed_copy_notices::{
     finished_notice,
     finishing_notice,
-    not_finished_notice,
     still_owed_notice,
 };
 use crate::worktree_copy_owed_copy_proofs::{
@@ -41,6 +40,8 @@ use crate::worktree_copy_owed_copy_records::{
     OwedAdd,
     selection_of,
 };
+use crate::worktree_copy_owed_copy_settling::settle_unfilled;
+use crate::worktree_copy_owed_copy_settling::the_answer_the_copy_left;
 use crate::worktree_copy_owed_copy_source::{
     source_could_be_a_worktree,
     source_is_no_worktree_reason,
@@ -56,7 +57,6 @@ use crate::worktree_copy_registry::{
 use crate::worktree_copy_source_still_being_filled::source_is_still_being_filled;
 use crate::worktree_copy_stage_claim::StageClaim;
 use crate::worktree_copy_synchronize::synchronize_created_worktree_noting;
-use crate::worktree_copy_unfilled_record::remember_unfilled_with;
 use std::io::Write;
 use std::path::{
     Path,
@@ -93,12 +93,15 @@ pub(super) fn finish_one_owed_copy(
         );
         return Ok(None);
     }
-    // A copy into this worktree already ended, and it ends the same way again: the record it left names the worktree, what
-    // ended that copy and the two commands that settle it, so nothing is staged for it a second time. The claim goes with
-    // it, because the copy it named is over; the record stays and every command names the worktree until it is removed or
-    // replaced.
-    if crate::worktree_copy_unfilled_record::ended_copy_of(common_dir, add.destination.as_path())?
-        .is_some()
+    // A copy into this worktree already ended for a cause no second attempt escapes: the record it left names the
+    // worktree, what ended that copy and the way that loses nothing, so nothing is staged for it a second time. The claim
+    // goes with it, because the copy it named is over; the record stays and every command names the worktree until it is
+    // removed or replaced.
+    if crate::worktree_copy_unfilled_record_second_attempts::ended_copy_of(
+        common_dir,
+        add.destination.as_path(),
+    )?
+    .is_some()
     {
         crate::diagnostic_log::debug(
             "worktreeCopyOwed",
@@ -207,6 +210,7 @@ pub(super) fn finish_one_owed_copy(
                 return settle_unfilled(
                     add,
                     source_is_no_worktree_reason(add.owed.source.as_path()).as_str(),
+                    crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
                 );
             }
             return Ok(None);
@@ -220,6 +224,7 @@ pub(super) fn finish_one_owed_copy(
         return settle_unfilled(
             add,
             source_is_no_worktree_reason(add.owed.source.as_path()).as_str(),
+            crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never,
         );
     }
     // A source that is itself being filled holds part of its ignored state; the record stays and a later command asks again.
@@ -307,59 +312,12 @@ pub(super) fn finish_one_owed_copy(
             add.owed.source.as_path(),
             copied,
         ))),
-        Err(failure) => settle_unfilled(add, failure.0.as_str()),
-    };
-}
-
-/// What:
-///  Turns an add whose copy cannot be made into the durable record of an unfilled worktree,
-/// and settles its claim.
-/// Why:
-///   Every later command names a worktree whose record says files are missing,
-/// and none of them stages the source again trying what just failed;
-/// the person settles it by removing the worktree or replacing it.
-/// The record's own line is written by this same pass,
-/// so the failure is said once there;
-/// it is written before the claim is settled,
-/// so a command killed in between still leaves both the record and the claim that names it;
-/// only a destination whose identity cannot be read,
-/// and which therefore gets no record,
-/// is named by this function's own line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const notice = await settleUnfilled(add, reason); // undefined when the record says it
-/// ```
-pub(super) fn settle_unfilled(
-    add: &OwedAdd,
-    reason: &str,
-) -> Result<Option<String>, WorktreeCopyError> {
-    let identity: Option<crate::fs_beneath::ObjectId> = path_identity(add.destination.as_path());
-    // The record comes before the claim is settled, so a command killed between the two leaves the record
-    // and the claim that names it: every later command still names this worktree and the reason it is
-    // unfilled. The other order left a kill between the two with nothing at all on disk, and no later
-    // command could tell that worktree from a whole one.
-    if let Some(found) = identity {
-        remember_unfilled_with(
-            add.claim.as_path(),
-            add.destination.as_path(),
-            found,
-            add.owed.source.as_path(),
-            None,
-            reason,
-        )?;
-    }
-    if let Some(settle) = StageClaim::adopted(
-        add.claim.as_path(),
-        add.container.as_path(),
-        Some(add.record.as_path()),
-    ) {
-        settle.settle()?;
-    }
-    // A destination whose identity cannot be read gets no record, so this pass's own line is the only one
-    // that names it.
-    return match identity {
-        Some(_identified) => Ok(None),
-        None => Ok(Some(not_finished_notice(add.destination.as_path(), reason))),
+        // What: the record of the failure, with the answer the copy's own failure already wrote.
+        // Why: this pass must not promise a second attempt the copy refused, nor refuse one it left open.
+        Err(failure) => settle_unfilled(
+            add,
+            failure.0.as_str(),
+            the_answer_the_copy_left(common_dir, add.destination.as_path())?,
+        ),
     };
 }

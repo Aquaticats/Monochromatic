@@ -17,6 +17,26 @@
 //!   /* the same name, or a chain too long */
 //! }
 //! ```
+//!
+//! The rule a release that adds a field has to keep.
+//! The marker grows by appending named fields after the ones a release already writes,
+//! as this release appended `hop=` and `tool=` after the starting shadow's identity text.
+//! A later field keeps every release already installed working when it holds to four things.
+//! It is written as one word of the shape ` name=value`,
+//! after every field that release already wrote,
+//! with no space in its name.
+//! Its value holds no ` hop=` and no ` tool=`,
+//! because a release that predates the field reads those two names anywhere after the identity text,
+//! and it holds no word that looks like `name=value` unless that word is meant as another field.
+//! Its value may hold spaces,
+//! because a field's value ends where the next word of that shape begins,
+//! so a plain word after a named field continues that field's value.
+//! The order of the fields is the one thing a later field may change:
+//! a release reads the fields by name,
+//! so ` hop=1 epoch=2 tool=pnpm` and ` hop=1 tool=pnpm epoch=2` name the same tool and the same count.
+//! A release that writes a field must not put a bare word where a value is expected,
+//! and must not change the meaning of a field already written,
+//! because a release that predates the change will still read it by that name.
 /// Imports the file-system module that reads `/proc/<pid>/stat`.
 use std::fs;
 /// Imports the command type whose environment gets the marker.
@@ -41,12 +61,43 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// so a count of starts is what ends it;
 /// it is `u32` because it is written into the marker as decimal text and parsed back,
 /// and a narrower width would need a conversion at each side while a wider one buys nothing.
+/// Where eight comes from, and what it does not rest on:
+/// the longest honest chain this tool's own name mapping makes was measured on 2026-11-30,
+/// by running the installed `search-shadow` under its `egrep` name with `PATH` holding its own `grep` shadow
+/// and the system's `/usr/bin/egrep`,
+/// a script whose work ends in `exec grep`:
+/// the marker the real tool was started with named `hop=2 tool=grep`,
+/// so an ordinary chain of this family makes two shadow starts
+/// (`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
+/// Eight is four times that,
+/// which leaves room for two more hand-overs of the same shape before a stop that would have been a loop.
+/// It is not a measurement of a longer chain nobody has written:
+/// no record of one was found in `package/search-shadow`, this package's `doc/` or its README,
+/// and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure,
+/// written there as a delegated pick under the owner's rule that nothing waits without end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAX_ARRIVAL_HOPS = 8;
+/// const MAX_ARRIVAL_HOPS = 8; // four times the two starts an honest chain of the family makes
 /// ```
 pub const MAX_ARRIVAL_HOPS: u32 = 8;
+
+/// What:
+/// The longest honest chain of shadow starts this tool's own name mapping was measured to make:
+/// two,
+/// under the name `egrep` and then under the name `grep` that the system's own script handed it.
+/// Why:
+/// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
+/// and the figure is a measurement rather than a reading of the code:
+/// the run that took it, and what it printed, are in
+/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
+/// chain would fail the suite rather than only the sentence beside it.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LONGEST_HONEST_CHAIN_MEASURED = 2;
+/// ```
+pub const THE_LONGEST_HONEST_CHAIN_MEASURED: u32 = 2;
 
 /// How a shadow starts the program it chose.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -168,8 +219,9 @@ pub fn process_birth(pid: u32) -> String {
 /// if it is a shadow,
 /// finds that a shadow started it,
 /// and whether the name it runs as is the one this start looked up;
-/// the two last fields sit at the end,
-/// where a release that predates them reads them as part of the starter's identity and still stops.
+/// the two named fields sit at the end,
+/// where a release that predates them reads them as part of the starter's identity and still stops,
+/// and the module doc above says what a release that adds a field after them has to keep true.
 pub fn arrival_value(
     mode: StartMode,
     tool: &str,
@@ -188,63 +240,210 @@ pub fn arrival_value(
 }
 
 /// What:
-/// `fn new_fields(text: &str) -> Option<(String, u32, String)>` reads the two fields this release appends to the
-/// marker (the number of starts and the tool name),
-/// or answers nothing when the text does not carry them.
+/// `fn keyed_field(token: &str) -> Option<(&str, &str)>` says whether one space-separated word of the marker is a
+/// named field,
+/// and answers its name and its text when it is,
+/// or nothing when it is a plain word.
 /// Why:
-/// Both fields are read off the end,
-/// where an identity text cannot look like them,
-/// and any text that does not carry both is read as the whole tail.
+/// The appended fields are told apart from the identity text of the starting shadow,
+/// which is plain words,
+/// by their shape alone:
+/// a name,
+/// one equals sign,
+/// and a text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function newFields(text: string): [string, number, string] | undefined { /* off the end, or undefined */ }
+/// function keyedField(token: string): [string, string] | undefined { /* the part before the first '=', or undefined */ }
+/// ```
+fn keyed_field(token: &str) -> Option<(&str, &str)> {
+    // What:     `token.split_once('=')` cuts the word at its FIRST equals sign and answers `Some([before, after])`,
+    // or `None` when the word holds no equals sign; the `?` returns `None` from this function in that case.
+    // Why:      A plain word of the identity text is answered as "not a field" instead of being read as one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = firstSplit(token, '=');
+    // if (cut === undefined) return undefined;
+    // ```
+    let (key, value): (&str, &str) = token.split_once('=')?;
+    // What:     `key.is_empty()` asks the name part whether it holds no character at all.
+    // Why:      A word that starts with an equals sign names nothing, so it is not a field.
+    if key.is_empty() {
+        return None;
+    }
+    // What:     `Some((key, value))` is the present case of `Option`, wrapping the two borrowed halves of the word.
+    // Why:      The caller needs the name to look its field up and the text to keep.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [key, value];
+    // ```
+    return Some((key, value));
+}
+
+/// What:
+/// `fn new_fields(text: &str) -> Option<(String, u32, String)>` reads the fields this release and any later one appends
+/// to the marker (the number of starts,
+/// the tool name,
+/// and any field a later release adds),
+/// or answers nothing when the text does not carry both of the two this release knows.
+/// Why:
+/// The appended fields are found by their name wherever they sit after the identity text,
+/// and one field ends where the next named field begins,
+/// whatever that field is named:
+/// a release that adds one at the end,
+/// or between two of these,
+/// still leaves the tool name this release needs readable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newFields(text: string): [string, number, string] | undefined { /* named fields anywhere, or undefined */ }
 /// ```
 fn new_fields(text: &str) -> Option<(String, u32, String)> {
-    // What:     `text.rsplit_once(" tool=")?` cuts the text at its LAST " tool=" (rsplit_once searches from the end)
-    // and answers `Some([before, after])`, or `None` when there is no such cut; the `?` operator on an `Option`
-    // returns `None` from this function right away in that case.
-    // Why:      The older shape of the marker has no such cut, and this function then answers "not here" instead of
-    // guessing.
+    // What:     `Vec::new()` makes an empty growable list; here it holds the plain words of the starting shadow's
+    // identity text, borrowed from `text`.
+    // Why:      Where the identity text ends and the first named field begins is only known as the words are read,
+    // so the words are collected and joined again at the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const toolCut = lastSplit(text, ' tool=');
-    // if (toolCut === undefined) return undefined;
+    // const starterParts: string[] = [];
     // ```
-    let (before_tool, tool) = text.rsplit_once(" tool=")?;
-    let (before_hop, hop) = before_tool.rsplit_once(" hop=")?;
-    // What:     `hop.parse::<u32>()` reads the text as a `u32` and answers a `Result`; `.ok()` turns `Ok(n)` into
-    // `Some(n)` and `Err(...)` into `None`, and the `?` returns `None` from this function on the absent case.
-    // Why:      A field that is not a number was written by nothing here, and the whole tail is then read as the
-    // starter's identity.
+    let mut starter_parts: Vec<&str> = Vec::new();
+    // What:     The same list type holds each field as its name and its text, both owned `String`s.
+    // Why:      A field's text may run over more than one word (the tool name may hold a space), so it is grown after
+    // the first word is read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hops = Number.parseInt(hop, 10);
-    // if (!Number.isInteger(hops) || hops < 0) return undefined;
+    // const fields: [string, string][] = [];
     // ```
-    let hops: u32 = hop.parse().ok()?;
+    let mut fields: Vec<(String, String)> = Vec::new();
+    // What:     This flag says whether the first named field has been met yet.
+    // Why:      Every plain word before it belongs to the identity text and every plain word after it continues the
+    // text of the field before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let inFields = false;
+    // ```
+    let mut in_fields: bool = false;
+    // What:     `text.split(' ')` walks the words of the tail one at a time, without the spaces between them.
+    // Why:      A named field is a whole word, and the identity text is the words before the first of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const token of text.split(' ')) { /* ... */ }
+    // ```
+    for token in text.split(' ') {
+        // What:     `if let Some((key, value)) = keyed_field(token)` runs the block only when this word is a named
+        // field, and takes its name and text apart on the way.
+        // Why:      A named field starts a new field; every other word continues one or belongs to the identity text.
+        if let Some((key, value)) = keyed_field(token) {
+            in_fields = true;
+            // What:     `.to_string()` on each borrowed half allocates an owned `String` copy of it, and the tuple is
+            // pushed onto the end of the field list.
+            // Why:      The text of a field outlives the loop's borrow of `text`, because words after it are appended.
+            fields.push((key.to_string(), value.to_string()));
+        } else if in_fields {
+            // What:     `fields.last_mut()` borrows the last field for writing, which is the one a plain word here
+            // continues; the two `push` calls append a space and then the word to that field's text.
+            // Why:      The tool name may hold a space, and a space is what the next word returns to the field.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const last = fields[fields.length - 1];
+            // if (last !== undefined) last[1] += ' ' + token;
+            // ```
+            if let Some(last) = fields.last_mut() {
+                last.1.push(' ');
+                last.1.push_str(token);
+            }
+        } else {
+            // What:     `starter_parts.push(token)` appends the borrowed word to the identity text's words.
+            // Why:      These words are what an older release wrote as the whole tail, and the line this release
+            // prints names the starting shadow with them.
+            starter_parts.push(token);
+        }
+    }
+    // What:     This is the number of starts, absent until a field named `hop` is met.
+    // Why:      A marker from a release before that field carries no count, and this release then behaves as it did
+    // before the field existed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hopField: number | undefined = undefined;
+    // ```
+    let mut hop_field: Option<u32> = None;
+    // What:     This is the tool name, absent until a field named `tool` is met.
+    // Why:      The name is what the reader decides a loop on, and `None` means the marker cannot say it.
+    let mut tool_field: Option<String> = None;
+    // What:     `for (key, value) in fields` takes each field by value, name and text apart.
+    // Why:      Only two names mean anything to this release; every other field is one a later release added and is
+    // ignored here instead of being read as part of a value.
+    for (key, value) in fields {
+        // What:     `match key.as_str()` chooses on the field's name, which `.as_str()` lends as the borrowed text form
+        // `match` compares against the literals below.
+        // Why:      One arm per name this release knows, and one arm for every name a later release adds.
+        match key.as_str() {
+            "hop" => {
+                // What:     A second field named `hop` makes the marker one nothing here wrote, and `return None`
+                // answers "the fields are not readable" instead of picking one of the two.
+                // Why:      Picking either would be a guess about a marker written by something unknown, and the
+                // caller then stops the start, which is the safe direction.
+                if hop_field.is_some() {
+                    return None;
+                }
+                // What:     `value.parse().ok()?` reads the text as a `u32`; `.ok()` turns `Ok(n)` into `Some(n)` and
+                // `Err(...)` into `None`, and the `?` answers the absent case with `None` from this function.
+                // Why:      A field that is not a number was written by nothing here, and the whole tail is then read
+                // as the identity text, which stops the start.
+                hop_field = Some(value.parse().ok()?);
+            }
+            "tool" => {
+                // The same duplicate rule as `hop` above, for the same reason.
+                if tool_field.is_some() {
+                    return None;
+                }
+                // What:     `Some(value)` is the present case of `Option`, wrapping the owned name text.
+                // Why:      The caller compares it with the name this shadow runs as.
+                tool_field = Some(value);
+            }
+            // What:     `_ => {}` is the arm for every other name, and it does nothing.
+            // Why:      A field a later release appended is not this release's to interpret, and reading it as part
+            // of the tool name is the defect this arm exists to end.
+            _ => {}
+        }
+    }
+    // What:     `hop_field?` takes the number out of its `Option` and answers `None` from this function when it is
+    // absent.
+    // Why:      Both fields are what this release's reader needs together; one alone is read as the older shape.
+    let hops: u32 = hop_field?;
+    // The same take for the tool name.
+    let tool: String = tool_field?;
     if tool.is_empty() {
         return None;
     }
-    // What:     This tuple is the return value: the tool name as a new owned `String`, the count, and the part that is
-    // left as a borrowed `&str` (it points into `text`, which the caller still holds).
+    // What:     `starter_parts.join(" ")` puts the borrowed identity words back into one owned `String`, one space
+    // between them, and the tuple of that text, the count and the name is the return value.
     // Why:      The caller needs the identity text unchanged and the two fields apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [String(tool), hops, beforeHop];
+    // return [tool, hops, starterParts.join(' ')];
     // ```
-    return Some((tool.to_string(), hops, before_hop.to_string()));
+    return Some((tool, hops, starter_parts.join(" ")));
 }
 
 /// What:
 /// `fn split_tail(text: &str) -> (Option<String>, Option<u32>, String)` splits the part of the marker that follows the
-/// birth identity into the two new fields and the identity text of the starting shadow.
+/// birth identity into the named fields it can read and the identity text of the starting shadow.
 /// Why:
 /// A marker from a release before those fields carries only the identity text,
-/// and that whole text is what the older release wrote there.
+/// and that whole text is what the older release wrote there;
+/// a marker from a later release may carry fields this release has never heard of,
+/// which stay out of both parts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

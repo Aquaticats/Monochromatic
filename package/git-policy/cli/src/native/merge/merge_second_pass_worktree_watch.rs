@@ -24,6 +24,8 @@ use crate::merge_second_pass::{
     Conflict,
     Stage,
 };
+/// The sentence a command with an index of its own is told.
+use crate::merge_second_pass_worktree_words::an_index_of_its_own_words;
 use crate::private_storage::read_regular_file;
 use crate::repo_read_index::{
     IndexEntry,
@@ -33,8 +35,16 @@ use crate::repo_read_layout::{
     RepoLayout,
     read_layout_after_success_for,
 };
+/// The start directory of a command line whose global options may name the repository.
+use crate::repo_read_layout_disk_and_directory_facts::start_directory_after_every_option;
+/// The layout of a repository whose places Git already answered.
+use crate::repo_read_layout_from_identity::layout_from_identity;
 use crate::repo_read_object::to_hex;
 use std::collections::BTreeSet;
+/// Owned operating-system text (sibling `&OsStr` borrows it).
+use std::ffi::OsString;
+/// `PathBuf` is an owned filesystem path (sibling `&Path` borrows one).
+use std::path::PathBuf;
 
 /// The largest index file this reads.
 const INDEX_LIMIT_BYTES: u64 = 1 << 30;
@@ -52,14 +62,82 @@ pub struct Watch {
 
 /// The layout of the repository the command runs in,
 /// when the in-process readers can describe it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function layoutOf(forward): RepoLayout | undefined;
+/// ```
 pub(super) fn layout_of(forward: &CoordinatedForward) -> Option<RepoLayout> {
     if environment_value(forward.environment.as_slice(), "GIT_INDEX_FILE").is_some() {
         return None;
     }
-    return read_layout_after_success_for(
-        &forward.command.arguments[..forward.command.subcommand_index],
-        forward.overlay.as_slice(),
-    );
+    let prefix: &[OsString] = &forward.command.arguments[..forward.command.subcommand_index];
+    // What: the layout the walk-up reader answers, or the one the location Git gave describes.
+    // Why:  the pass runs for a command line that names its repository too (`--git-dir`, `--work-tree`, `-c`,
+    //       `GIT_DIR`, `GIT_WORK_TREE`), and the walk-up reader declines every one of those; the identity the
+    //       invocation already located was resolved by Git from this very command line, so it names the same repository.
+    return read_layout_after_success_for(prefix, forward.overlay.as_slice()).or_else(|| {
+        return layout_from_identity(&forward.identity, prefix, forward.overlay.as_slice());
+    });
+}
+
+/// What:
+///  The words a person is owed when the pass is off for an index of the command's own,
+///  and that index holds conflict stages,
+///  or nothing when there is nothing to say.
+/// Why:
+///   The pass reads the conflicts from the worktree's own index,
+///  so `GIT_INDEX_FILE` leaves it off,
+///  and a person who saw only Git's markers would look for lines that cannot come.
+///  A command that failed for any other reason leaves a person Git's own words alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyNoSecondPass(forward): string | undefined;
+/// ```
+pub(super) fn why_no_second_pass(forward: &CoordinatedForward) -> Option<String> {
+    if !the_named_index_holds_conflicts(forward) {
+        return None;
+    }
+    let operation: String = String::from_utf8_lossy(forward.command.word()).into_owned();
+    return Some(an_index_of_its_own_words(operation.as_str()));
+}
+
+/// What:
+///  Whether the index `GIT_INDEX_FILE` names holds a path with conflict stages.
+/// Why:
+///   The pass is off for such a command line,
+///  because it reads the conflicts from the worktree's own index,
+///  and that is the one condition under which a person is owed the words for it;
+/// a command that failed for any other reason leaves a person Git's own words alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamedIndexHoldsConflicts(forward): boolean;
+/// ```
+pub(super) fn the_named_index_holds_conflicts(forward: &CoordinatedForward) -> bool {
+    let Some(named) = environment_value(forward.environment.as_slice(), "GIT_INDEX_FILE") else {
+        return false;
+    };
+    let prefix: &[OsString] = &forward.command.arguments[..forward.command.subcommand_index];
+    let Some(layout) = layout_from_identity(&forward.identity, prefix, forward.overlay.as_slice())
+    else {
+        return false;
+    };
+    // Git reads this variable as a path, relative to the directory its command starts in.
+    let mut index: PathBuf = PathBuf::from(named);
+    if index.is_relative()
+        && let Some(start) = start_directory_after_every_option(prefix)
+    {
+        index = start.join(index);
+    }
+    let Ok(bytes) = read_regular_file(index.as_path(), INDEX_LIMIT_BYTES) else {
+        return false;
+    };
+    let Some(entries) = parse_index(bytes.as_slice(), layout.object_format) else {
+        return false;
+    };
+    return !conflicted_paths(entries.as_slice()).is_empty();
 }
 
 /// The index entries of the layout's worktree,

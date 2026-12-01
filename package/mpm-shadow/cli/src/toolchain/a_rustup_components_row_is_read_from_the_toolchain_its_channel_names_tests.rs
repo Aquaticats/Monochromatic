@@ -67,8 +67,12 @@ use super::plan::parse_plan;
 /// which the stand-in `rustup` control starts.
 use super::runner::ProcessRunner;
 /// Imports the environment map,
-/// so the stand-in control can put its own folder on `PATH`.
-use super::scope::EnvMap;
+/// so the stand-in control can put its own folder on `PATH`,
+/// and the scope every fixture's plan and lock are read as.
+use super::scope::{
+    EnvMap,
+    ScopeKind,
+};
 /// Imports `run_status` from `super::status_cmd`,
 /// which is what `list` runs.
 use super::status_cmd::run_status;
@@ -172,7 +176,8 @@ fn a_scope_with_one_components_row(rig: &mut Rig) -> LockedTool {
     // ```ts
     // const parsed = parsePlan(plan); if (!parsed.ok) throw new Error(parsed.error);
     // ```
-    let parsed = parse_plan(&plan, "<the plan this control wrote>").expect("the plan is a plan");
+    let parsed = parse_plan(ScopeKind::Repo, &plan, "<the plan this control wrote>")
+        .expect("the plan is a plan");
     // What: the row,
     // which is that declaration with the channel as its version and no artifacts.
     // Why: a components row resolves nothing to download,

@@ -15,6 +15,15 @@ use crate::test_support::{
 };
 use crate::worktree_copy_owner::current_copy_owner;
 use crate::worktree_copy_recovery::recover_pending_worktree_copies;
+use crate::worktree_copy_unfilled_record_second_attempts::{
+    SecondAttempt,
+    records_of,
+    second_attempt_of,
+};
+use crate::worktree_copy_unfilled_record_words::{
+    Ended,
+    encode_unfilled,
+};
 use std::os::unix::fs::PermissionsExt;
 
 /// The journal root of a fixture repository whose common directory is `common`,
@@ -51,12 +60,11 @@ fn worktree(root: &Path) -> (PathBuf, crate::fs_beneath::ObjectId) {
 }
 
 /// What:
-///  The record of an unfilled worktree is published whole and flushes nothing.
+/// The record of an unfilled worktree is published whole and flushes nothing.
 /// Why:
-///   What it guards is a notice a killed copy owes a later command,
+/// What it guards is a notice a killed copy owes a later command,
 /// whose absence costs the notice and never a byte of a person's,
-/// and native Git flushes nothing for the worktree add it serves
-/// (`SPEC.md`,
+/// and native Git flushes nothing for the worktree add it serves (`SPEC.md`,
 /// "The records an add writes for itself").
 /// The control that the recorders see a flush is a durable private file.
 ///
@@ -166,7 +174,7 @@ fn a_finished_installation_forgets_the_record() {
 }
 
 /// A worktree that still stands and was not replaced is named again from every pass,
-/// with the commands that settle it.
+/// with the way that loses nothing and who tries the copy again.
 #[test]
 fn a_standing_worktree_is_named_on_every_pass() {
     let root: PathBuf = fixture("unfilled-record-standing");
@@ -195,8 +203,13 @@ fn a_standing_worktree_is_named_on_every_pass() {
     );
     assert!(first[0].contains("holds less than"), "{}", first[0]);
     assert!(
-        first[0].contains("git worktree remove --force"),
-        "{}",
+        first[0].contains("tries that copy again"),
+        "a copy a kill cut off is not one a removal settles: {}",
+        first[0]
+    );
+    assert!(
+        !first[0].contains("git worktree remove --force"),
+        "and the line names no removal while the next command may finish it: {}",
         first[0]
     );
     assert!(first[0].contains("/source/tree"), "{}", first[0]);
@@ -509,5 +522,238 @@ fn the_pending_check_names_the_worktree() {
         "{text}"
     );
     assert!(text.contains("holds less than"), "{text}");
+    remove(root.as_path());
+}
+
+/// What:
+/// The three answers a record can give about a second attempt,
+/// and the words each of them makes.
+/// Why:
+/// What a person is told and what a command does both turn on this one field:
+/// a record the ceiling stopped names another way and no later attempt,
+/// one this release wrote for any other cause promises the next command tries it;
+/// a record an earlier release wrote promised a finish nothing here makes,
+/// and this control holds the reading that keeps that promise out of the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(decode('ended=1\nreason=..').ended).toBe('nothing-tries-it-again'); expect(decode('ended=0\nreason=..').ended).toBe('the-next-command-tries-it'); expect(decode('reason=..').ended).toBe('an-earlier-release-wrote-it');
+/// ```
+#[test]
+fn the_records_ended_line_answers_three_ways() {
+    let base: &str =
+        "destination=2f776f726b74726565\ndestinationIdentity=59:1:2:3\nsource=2f736f75726365\n";
+    let reason_line: &str = "reason=726561736f6e\n";
+    // What: the three texts a writer can publish, each with the answer it means.
+    // Why: `1` and `0` are this release's two, and a record without the line is an earlier release's.
+    let cases: [(&str, Ended); 3] = [
+        ("ended=1\n", Ended::NothingTriesItAgain),
+        ("ended=0\n", Ended::TheNextCommandTriesIt),
+        ("", Ended::AnEarlierReleaseWroteIt),
+    ];
+    for (line, expected) in cases {
+        let text: String = format!("{base}{line}{reason_line}");
+        let copy: UnfilledCopy = decode_unfilled(text.as_str()).expect("decoded");
+        assert_eq!(copy.ended, expected, "the record says {line:?}: {text}");
+    }
+    // A value that is neither is damage, and a reader that guessed one would act on a record no writer wrote.
+    let wrong: String = format!("{base}ended=2\n{reason_line}");
+    assert!(
+        decode_unfilled(wrong.as_str()).is_err(),
+        "a value that is neither 0 nor 1 is refused"
+    );
+}
+
+/// What:
+/// The answer a record holds survives a write and a read back,
+/// and the line that holds it comes before the reason.
+/// Why:
+/// A write a crash cut short loses its tail,
+/// so a line after the reason would be the first one lost,
+/// and a record that lost it would read as an earlier release's and never be tried again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = encodeUnfilled(copy); expect(text.indexOf('ended=')).toBeLessThan(text.indexOf('reason=')); expect(decodeUnfilled(text)).toEqual(copy);
+/// ```
+#[test]
+fn the_ended_line_is_published_before_the_reason_a_torn_tail_would_lose() {
+    let copy: UnfilledCopy = UnfilledCopy {
+        destination: PathBuf::from("/worktree"),
+        destination_identity: crate::fs_beneath::ObjectId {
+            device: 59,
+            inode: 1,
+            birth: Some((2, 3)),
+        },
+        source: PathBuf::from("/source"),
+        reason: String::from("the copy stopped"),
+        owner: None,
+        ended: Ended::TheNextCommandTriesIt,
+    };
+    let text: String = encode_unfilled(&copy);
+    let ended_at: usize = text.find("ended=").expect("an ended line");
+    let reason_at: usize = text.find("reason=").expect("a reason line");
+    assert!(
+        ended_at < reason_at,
+        "the answer comes before the reason it may be cut with: {text}"
+    );
+    assert_eq!(decode_unfilled(text.as_str()).expect("decoded"), copy);
+}
+
+/// What:
+/// One worktree a copy ended in is named by one line,
+/// whatever count of records that copy left for it,
+/// and a record that says the next command tries it again holds no copy back.
+/// Why:
+/// The installation writes a record named after its journal and the pass that ends a copy another command left writes one named after its claim;
+/// the person owes one line about the worktree,
+/// not one per file,
+/// and only the answer that refuses every second attempt may stop the pass that finishes an owed copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rememberUnfilledWith({journal: claimNamed, answer: 'never'}); rememberUnfilledWith({journal: journalNamed, answer: 'never'}); expect(reportUnfilledRecords(common).filter(line => line.includes('holds less than')).length).toBe(1);
+/// ```
+#[test]
+fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
+    let root: PathBuf = fixture("unfilled-record-one-line");
+    let common: PathBuf = root.join("common");
+    let (destination, identity) = worktree(root.as_path());
+    let root_of_records: PathBuf = record_root(common.as_path());
+    let claim_named: PathBuf = root_of_records.join("1111111111111111.json");
+    let journal_named: PathBuf = root_of_records.join("2222222222222222.json");
+    for journal in [claim_named.as_path(), journal_named.as_path()] {
+        remember_unfilled_with_answer(
+            journal,
+            destination.as_path(),
+            identity,
+            Path::new("/source/tree"),
+            None,
+            "the ignored-state copy ended",
+            AnotherAttempt::Never,
+        )
+        .expect("remembered");
+    }
+    assert_eq!(
+        records_of(common.as_path(), destination.as_path())
+            .expect("records")
+            .len(),
+        2,
+        "the fixture left two records for the one worktree"
+    );
+    let notices: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
+    let naming: Vec<&String> = notices
+        .iter()
+        .filter(|line| {
+            return line.contains("holds less than");
+        })
+        .collect();
+    assert_eq!(naming.len(), 1, "one line names the worktree: {notices:?}");
+    // The pass that finishes an owed copy asks whether it may stage again, and this answer refuses.
+    assert_eq!(
+        second_attempt_of(common.as_path(), destination.as_path())
+            .expect("answer")
+            .map(|(answer, _)| return answer),
+        Some(SecondAttempt::Never),
+        "a record that says nothing tries the copy again is what holds a staging back"
+    );
+    // A record this release wrote for a cause that may have gone says the opposite, and its line names no removal.
+    remember_unfilled_with_answer(
+        claim_named.as_path(),
+        destination.as_path(),
+        identity,
+        Path::new("/source/tree"),
+        None,
+        "the ignored-state copy could not read one entry",
+        AnotherAttempt::ByTheNextCommand,
+    )
+    .expect("remembered");
+    let line: String = report_unfilled_records(common.as_path())
+        .expect("reported")
+        .into_iter()
+        .find(|notice| {
+            return notice.contains("holds less than");
+        })
+        .expect("a line");
+    assert!(
+        !line.contains("git worktree remove --force"),
+        "a copy the next command tries again names no removal: {line}"
+    );
+    assert!(
+        line.contains("tries that copy again"),
+        "and it says who tries it: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+/// A record an earlier release wrote says what it always promised and what this release does not.
+/// Why:
+/// The seven records standing in this account's real repository are alpha.57's,
+/// and every command that names them repeated a promise nothing of this release keeps;
+/// the line must not offer the next command's attempt where none comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(line).toContain('written by an earlier release'); expect(line).toContain('minus `-b`');
+/// ```
+#[test]
+fn an_earlier_releases_record_says_no_command_finishes_the_copy_it_names() {
+    let root: PathBuf = fixture("unfilled-record-earlier-release");
+    let common: PathBuf = root.join("common");
+    let (destination, identity) = worktree(root.as_path());
+    let journal: PathBuf = record_root(common.as_path()).join("3333333333333333.json");
+    // What: the record an earlier release wrote, built by its own encode then cut back to its shape.
+    // Why: the shape is the one that matters here, and a hand-written text would prove nothing about the reader.
+    remember_unfilled_with_answer(
+        journal.as_path(),
+        destination.as_path(),
+        identity,
+        Path::new("/source/tree"),
+        None,
+        "the source's ignored state was already gone",
+        AnotherAttempt::ByTheNextCommand,
+    )
+    .expect("remembered");
+    let record: PathBuf = unfilled_path_of(journal.as_path());
+    let text: String = std::fs::read_to_string(record.as_path()).expect("record");
+    let without: String = text
+        .lines()
+        .filter(|line| {
+            return !line.starts_with("ended=");
+        })
+        .map(|line| {
+            return format!("{line}\n");
+        })
+        .collect();
+    std::fs::write(record.as_path(), without.as_bytes()).expect("an earlier release's record");
+    std::fs::set_permissions(record.as_path(), std::fs::Permissions::from_mode(0o600))
+        .expect("private record");
+    let line: String = report_unfilled_records(common.as_path())
+        .expect("reported")
+        .into_iter()
+        .find(|notice| {
+            return notice.contains("holds less than");
+        })
+        .expect("a line");
+    assert!(
+        line.contains("written by an earlier release"),
+        "the line says why nothing here finishes it: {line}"
+    );
+    assert!(
+        !line.contains("tries that copy again"),
+        "and it promises no attempt this release makes: {line}"
+    );
+    assert!(
+        line.contains("minus `-b`"),
+        "and its add line is one that runs after a removal: {line}"
+    );
+    assert_eq!(
+        second_attempt_of(common.as_path(), destination.as_path())
+            .expect("answer")
+            .map(|(answer, _)| return answer),
+        Some(SecondAttempt::NothingOfThisReleaseFinishesIt),
+        "and no command stages the source under it"
+    );
     remove(root.as_path());
 }

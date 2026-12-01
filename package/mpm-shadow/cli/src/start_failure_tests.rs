@@ -227,6 +227,8 @@ fn a_refusal_for_lack_of_processes_says_so_in_plain_words_with_the_retries_and_b
         process_limit: RetryTally {
             refusals: 7,
             paused: Duration::from_millis(4980),
+            // The whole wait this control says the tries took, which is longer than their pauses.
+            waited: Duration::from_millis(5010),
         },
         file_busy: RetryTally::default(),
     };
@@ -235,7 +237,7 @@ fn a_refusal_for_lack_of_processes_says_so_in_plain_words_with_the_retries_and_b
     assert_has_the_common_parts(&text);
     assert!(text.contains("refused to create another process"), "{text}");
     assert!(
-        text.contains("7 times") && text.contains("4980 ms"),
+        text.contains("7 times") && text.contains("5010 ms") && text.contains("4980 ms"),
         "{text}"
     );
     for remedy in ["ulimit -u", "TasksMax", "wait", "run the command again"] {
@@ -307,11 +309,14 @@ fn a_refusal_because_a_file_is_being_written_says_what_was_tried_before_giving_u
         file_busy: RetryTally {
             refusals,
             paused: BUSY_FILE_RETRY_BUDGET,
+            // The whole wait this control says the tries took, which is longer than their pauses.
+            waited: BUSY_FILE_RETRY_BUDGET + Duration::from_millis(2),
         },
     };
     let text = message_for(&tried_program, error, retry, 0);
     let tried: String = format!(
-        "The start was refused {refusals} times over {} ms of waiting",
+        "The start was refused {refusals} times over {} ms after the first refusal, of which {} ms were the pauses it asked for",
+        (BUSY_FILE_RETRY_BUDGET + Duration::from_millis(2)).as_millis(),
         BUSY_FILE_RETRY_BUDGET.as_millis()
     );
     for expected in [

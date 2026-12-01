@@ -325,31 +325,31 @@ async function all({ chosen, }: { readonly chosen: GuestDriverOptions; },): Prom
 const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>> = new Map([
   [
     'create',
-    async function createStep(chosen: GuestDriverOptions,) {
+    async function createStep(chosen: GuestDriverOptions,): Promise<void> {
       await create({ chosen, },);
     },
   ],
   [
     'prepare',
-    async function prepareStep(chosen: GuestDriverOptions,) {
+    async function prepareStep(chosen: GuestDriverOptions,): Promise<void> {
       await prepare({ chosen, },);
     },
   ],
   [
     'run',
-    async function runStep(chosen: GuestDriverOptions,) {
+    async function runStep(chosen: GuestDriverOptions,): Promise<void> {
       await run({ chosen, },);
     },
   ],
   [
     'destroy',
-    async function destroyStep(chosen: GuestDriverOptions,) {
+    async function destroyStep(chosen: GuestDriverOptions,): Promise<void> {
       await destroy({ chosen, },);
     },
   ],
   [
     'all',
-    async function allStep(chosen: GuestDriverOptions,) {
+    async function allStep(chosen: GuestDriverOptions,): Promise<void> {
       await all({ chosen, },);
     },
   ],

@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fixtures::{
     SAMPLE_PLAN,
@@ -148,9 +149,9 @@ fn lock_drops_a_tool_removed_from_the_plan() {
     fs::write(&scope.plan_file, edited).expect("edit the plan");
     run_lock(&scope, LockMode::Write).expect("a removal projects offline");
     let parsed =
-        parse_lock(&fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
+        parse_lock(ScopeKind::Repo, &fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
     assert!(parsed.lock.tool("pipx:slopo").is_none());
-    let planned: super::plan::Plan = parse_plan(
+    let planned: super::plan::Plan = parse_plan(ScopeKind::Repo, 
         &fs::read_to_string(&scope.plan_file).expect("read the plan"),
         "lock",
     )

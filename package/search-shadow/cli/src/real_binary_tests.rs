@@ -32,6 +32,30 @@ use std::os::unix::fs::{
     PermissionsExt,
 };
 
+/// What:
+/// `use std::ffi::OsString;` imports the owned operating-system text:
+/// a value whose bytes need not be valid UTF-8
+/// (`String`,
+/// its text-only cousin,
+/// refuses such bytes and `OsStr` is the borrowed form).
+/// `use std::os::unix::ffi::OsStringExt;` imports the trait that adds `OsString::from_vec`,
+/// which builds one from raw bytes,
+/// and `OsStrExt` adds `as_bytes`,
+/// which reads them back.
+/// Why:
+/// The test of issue 6775 spells a PATH entry whose last byte is `0xFF`,
+/// which no text type can hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathVariable: Buffer = Buffer.concat([Buffer.from('/missing-'), Buffer.from([0xff]), Buffer.from(':'), Buffer.from(realDirectory)]);
+/// ```
+use std::ffi::OsString;
+use std::os::unix::ffi::{
+    OsStrExt,
+    OsStringExt,
+};
+
 /// Imports the borrowed path type.
 use std::path::Path;
 
@@ -69,7 +93,8 @@ fn write_tool(
 ///     so the three fixtures below,
 ///     which deny a caller the owner's bits deny,
 ///     describe no caller at all when the tests run as root.
-///     They say so and stop rather than assert something root would rightly contradict.
+///     They fail with a sentence naming the repair rather than assert something root would rightly contradict,
+///     because a suite that passes without the check reports a rule nothing tested.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,8 +165,14 @@ fn finds_the_first_executable_on_path() {
 #[test]
 fn skips_a_candidate_the_caller_may_not_execute() {
     if the_caller_is_root() {
-        eprintln!("skipped: root may execute a file with any execute bit, so mode 011 does not deny root");
-        return;
+        // What:     `panic!` is the failure this test reports when its fixture cannot deny anything.
+        // Why:      A suite run as root has to say that the rule went untested, not pass as if it held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as a user that is not root');
+        // ```
+        panic!("root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root");
     }
     let owned_by_others = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();
@@ -175,8 +206,14 @@ fn skips_a_candidate_the_caller_may_not_execute() {
 #[test]
 fn skips_a_candidate_whose_owner_may_not_execute_it() {
     if the_caller_is_root() {
-        eprintln!("skipped: root may execute a file with any execute bit, so mode 411 does not deny root");
-        return;
+        // What:     `panic!` is the failure this test reports when its fixture cannot deny anything.
+        // Why:      A suite run as root has to say that the rule went untested, not pass as if it held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as a user that is not root');
+        // ```
+        panic!("root may execute a file with any execute bit, so the mode-411 fixture this test needs denies root nothing: run the suite as a user that is not root");
     }
     let set_user_identifier = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();
@@ -265,16 +302,20 @@ fn skips_a_link_that_resolves_to_the_shadow() {
     assert_eq!(found, Some(real_directory.path().join("rg")));
 }
 
-/// Empty entries,
-/// missing directories and directories named like the tool must not stop the search.
+/// Missing directories and a directory named like the tool must not stop the search.
+///
+/// An empty entry is no longer skipped-and-therefore-ignored here:
+/// it is the folder a search stands in (see
+/// `tests/shim.rs`,
+/// which can stand in a fixture folder without moving this test process's own).
 #[test]
-fn ignores_empty_entries_missing_directories_and_directories_named_like_the_tool() {
+fn ignores_missing_directories_and_directories_named_like_the_tool() {
     let trap = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();
     fs::create_dir(trap.path().join("rg")).expect("make a directory named like the tool");
     write_tool(real.path(), "rg", 0o755);
     let path_variable = format!(
-        "::/does/not/exist:{}:{}",
+        "/does/not/exist:{}:{}:/also/not/here",
         trap.path().display(),
         real.path().display()
     );
@@ -294,4 +335,56 @@ fn answers_none_when_no_directory_holds_the_tool() {
     let found = find_in_path("rg", &path_variable, Path::new(""));
 
     assert_eq!(found, None);
+}
+
+/// What:
+///     `fn finds_the_tool_behind_an_entry_that_is_not_valid_text()` is the control for issue 6775:
+///     the first PATH entry's last byte is `0xFF`,
+///     which no text type holds,
+///     and the real tool stands in the entry behind it.
+/// Why:
+///     The lookup reads the list as operating-system text and splits it at the platform's separator,
+///     so one entry that is not text costs none of the rest;
+///     the shadow used to read the whole value as text,
+///     fail,
+///     and answer that no tool was on PATH.
+///     The entry names no folder,
+///     which is the shape a shell also skips:
+///     nothing on disk can be reached through it,
+///     and the tool behind it still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('finds the tool behind an entry that is not valid text', () => { ... });
+/// ```
+#[test]
+fn finds_the_tool_behind_an_entry_that_is_not_valid_text() {
+    let real = crate::test_scratch::scratch();
+    write_tool(real.path(), "rg", 0o755);
+
+    // What:     `real.path().as_os_str().as_bytes().to_vec()` copies the fixture's own path as bytes, and
+    // `Vec::new()` starts the buffer that will hold the whole value;
+    // `extend_from_slice` appends raw bytes to it.
+    // Why:      The buffer is how a value that is not valid UTF-8 is spelled, which `String` cannot do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathBytes: Buffer = Buffer.concat([realBytes, Buffer.from('/missing-'), Buffer.from([0xff]), Buffer.from(':'), realBytes]);
+    // ```
+    let mut path_bytes: Vec<u8> = Vec::new();
+    path_bytes.extend_from_slice(real.path().as_os_str().as_bytes());
+    path_bytes.extend_from_slice(b"/missing-byte-");
+    // `b'\xff'` is one raw byte, spelled as a byte literal rather than as text.
+    path_bytes.push(b'\xff');
+    // `b':'` is the separator this platform's path list uses.
+    path_bytes.push(b':');
+    path_bytes.extend_from_slice(real.path().as_os_str().as_bytes());
+
+    // `OsString::from_vec(path_bytes)` takes ownership of the bytes and answers the operating-system text.
+    let path_variable: OsString = OsString::from_vec(path_bytes);
+
+    // `&path_variable` lends the value, and the lookup takes any type that lends itself as operating-system text.
+    let found = find_in_path("rg", &path_variable, Path::new(""));
+
+    assert_eq!(found, Some(real.path().join("rg")));
 }

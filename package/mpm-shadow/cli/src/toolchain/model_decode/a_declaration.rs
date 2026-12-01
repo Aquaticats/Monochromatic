@@ -11,8 +11,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function decodePlanEntry(id: string, value: unknown, path: string): Declaration;
-//! function decodeDeclarationFields(id: string, map: Map<string, unknown>, path: string): Declaration;
+//! export function decodePlanEntry(scope: 'repo' | 'global', id: string, value: unknown, path: string): Declaration;
+//! function decodeDeclarationFields(scope: 'repo' | 'global', id: string, map: Map<string, unknown>, path: string): Declaration;
 //! ```
 
 /// Imports the JSON value and object a declaration is read from.
@@ -44,9 +44,12 @@ use super::super::observe::declared_package_name;
 /// Imports the checks that a name is one plain directory name.
 use super::super::segment::{
     check_bin_name,
-    check_directory_name,
     check_tool_id,
+    package_name_refusal,
 };
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan the refusal names the repair for.
+use super::super::scope::ScopeKind;
 
 /// Imports the request text the declaration names.
 use super::a_request_and_its_postinstall::decode_request;
@@ -54,13 +57,18 @@ use super::a_request_and_its_postinstall::decode_request;
 use super::the_options_a_route_takes::decode_options;
 /// The declaration fields of the tool `id` in `map`;
 /// `extra` lists the field names the lock adds on top.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodeDeclarationFields(scope: 'repo' | 'global', id: string, map: Map<string, unknown>, path: string): Declaration;
+/// ```
 pub(super) fn decode_declaration_fields(
+    scope: ScopeKind,
     id: &str,
     map: &Map<String, Value>,
     path: &str,
 ) -> DecodeResult<Declaration> {
     // The id becomes a directory name under the toolchain root, and a name such as `..` would leave it.
-    if let Err(message) = check_tool_id(id) {
+    if let Err(message) = check_tool_id(scope, id) {
         return Err(format!("{path}: {message}"));
     }
     let Some(request_value) = map.get("request") else {
@@ -94,7 +102,7 @@ pub(super) fn decode_declaration_fields(
         None => Vec::new(),
     };
     for (index, name) in bins.iter().enumerate() {
-        if let Err(message) = check_bin_name(name) {
+        if let Err(message) = check_bin_name(scope, name) {
             return Err(format!("{path}.bins[{index}]: {message}"));
         }
     }
@@ -122,7 +130,7 @@ pub(super) fn decode_declaration_fields(
         }
     }
     let options: Options = match map.get("options") {
-        Some(value) => decode_options(value, &format!("{path}.options"))?,
+        Some(value) => decode_options(scope, value, &format!("{path}.options"))?,
         None => Options::default(),
     };
     let declaration: Declaration = Declaration {
@@ -145,8 +153,7 @@ pub(super) fn decode_declaration_fields(
     }
     // The `cargo-binstall` route installs under `<toolchain root>/cargo/<package name>`.
     if declaration.route == Route::CargoBinstall
-        && let Err(message) =
-            check_directory_name("the package name", &declared_package_name(&declaration))
+        && let Some(message) = package_name_refusal(&declared_package_name(&declaration))
     {
         return Err(format!("{path}: {message}"));
     }
@@ -163,9 +170,10 @@ pub(super) fn decode_declaration_fields(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function decodePlanEntry(id: string, value: unknown, path: string): Declaration
+/// export function decodePlanEntry(scope: 'repo' | 'global', id: string, value: unknown, path: string): Declaration
 /// ```
 pub fn decode_plan_entry(
+    scope: ScopeKind,
     id: &str,
     value: &Value,
     path: &str,
@@ -185,5 +193,5 @@ pub fn decode_plan_entry(
         ],
         path,
     )?;
-    return decode_declaration_fields(id, map, path);
+    return decode_declaration_fields(scope, id, map, path);
 }
