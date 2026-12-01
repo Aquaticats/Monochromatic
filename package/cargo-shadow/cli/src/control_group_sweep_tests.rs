@@ -106,7 +106,7 @@ use std::path::{
 use std::time::Duration;
 
 /// What:
-/// `use super::{SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SweepReport, SweepSettings, sweep, sweep_once};`
+/// `use super::{SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SWEEP_TOTAL_BOUND, SweepReport, SweepSettings, sweep, sweep_once};`
 /// imports the step under test and the constants it decides with.
 /// Why:
 /// Every control drives the very `sweep` the run calls,
@@ -114,12 +114,13 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, sweep, sweepOnce } from './control-group-sweep'
+/// import { SCOPE_GLOB, SWEEP_BOUND, SWEEP_GRACE, SWEEP_TOTAL_BOUND, sweep, sweepOnce } from './control-group-sweep'
 /// ```
 use super::{
     SCOPE_GLOB,
     SWEEP_BOUND,
     SWEEP_GRACE,
+    SWEEP_TOTAL_BOUND,
     SweepReport,
     SweepSettings,
     sweep,
@@ -151,6 +152,9 @@ pub(crate) struct StandInManager {
     /// A file whose presence makes its stop answer exit status 5,
     /// which is a unit it does not load.
     pub(crate) not_loaded: PathBuf,
+    /// A file whose presence makes its stop never answer,
+    /// which is a manager held up by whatever a stop waits on.
+    pub(crate) stalled: PathBuf,
 }
 
 /// What:
@@ -177,6 +181,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
     let stops: PathBuf = directory.join("the-units-it-was-asked-to-stop");
     let unreachable: PathBuf = directory.join("a-manager-that-cannot-be-reached");
     let not_loaded: PathBuf = directory.join("a-manager-that-loads-none-of-them");
+    let stalled: PathBuf = directory.join("a-manager-whose-stops-never-answer");
     let text: String = format!(
         "#!/bin/sh\n\
          printf '%s\\n' \"$*\" >> '{questions}'\n\
@@ -203,12 +208,14 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
          fi\n\
          if [ \"$verb\" = stop ]; then printf '%s\\n' \"$target\" >> '{stops}'; fi\n\
          if [ \"$verb\" = stop ] && [ -f '{not_loaded}' ]; then exit 5; fi\n\
+         if [ \"$verb\" = stop ] && [ -f '{stalled}' ]; then exec sleep 600; fi\n\
          exit 0\n",
         questions = questions.display(),
         unreachable = unreachable.display(),
         table = table.display(),
         stops = stops.display(),
         not_loaded = not_loaded.display(),
+        stalled = stalled.display(),
     );
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
@@ -221,6 +228,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
         stops,
         unreachable,
         not_loaded,
+        stalled,
     };
 }
 
@@ -315,7 +323,31 @@ pub(crate) fn settings_at(
         monotonic,
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
+        total: SWEEP_TOTAL_BOUND,
     };
+}
+
+/// What:
+/// `pub(crate) fn settings_within(manager: &StandInManager, slice: &Path, monotonic: Duration, total: Duration)`
+/// is one sweep's whole input with its own budget for the whole step.
+/// Why:
+/// The budget is spent by wall time,
+/// so a control of it hands in a span it can wait out instead of the ten seconds the binary ships,
+/// and every other field is the one the binary uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settingsWithin(manager: StandInManager, slice: string, monotonicMs: number, totalMs: number): SweepSettings
+/// ```
+pub(crate) fn settings_within(
+    manager: &StandInManager,
+    slice: &Path,
+    monotonic: Duration,
+    total: Duration,
+) -> SweepSettings {
+    let mut settings: SweepSettings = settings_at(manager, slice, monotonic);
+    settings.total = total;
+    return settings;
 }
 
 /// What:
@@ -1025,3 +1057,69 @@ fn the_clock_a_unit_s_age_is_read_on_does_not_count_a_suspend() {
     );
 }
 //endregion
+
+/// What:
+/// `fn the_sweep_stops_asking_when_its_whole_budget_is_gone()` is the control:
+/// a manager that answers the listing and then never answers a stop holds a sweep for its whole budget and no longer,
+/// and the units it left unjudged are named in one line.
+/// Why:
+/// L-3 of the second pass:
+/// each stop had a bound of its own and nothing bounded how many of them the number of leftover units could make,
+/// so one run's first scoped call could be held for a stop's bound once per unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep stops asking when its whole budget is gone', () => { ... })
+/// ```
+#[test]
+fn the_sweep_stops_asking_when_its_whole_budget_is_gone() {
+    let root: tempfile::TempDir = scratch();
+    let manager: StandInManager = stand_in(root.path());
+    let slice: PathBuf = root.path().join("a-slice");
+    // Three leftovers, each of them the arm that needs no clock: a group that once held a process and holds none now.
+    let leftovers: [&str; 3] = [
+        "cargo-shadow-left-by-a-killed-run.scope",
+        "cargo-shadow-left-by-another-killed-run.scope",
+        "cargo-shadow-left-by-a-third-killed-run.scope",
+    ];
+    for unit in leftovers {
+        a_unit(&manager, unit, "inactive", 0);
+        a_group(&slice, unit, 0, 1);
+    }
+    fs::write(&manager.stalled, "").expect("make the manager's stops never answer");
+    // A budget this control can wait out, and far shorter than the stop bound a sweep would otherwise spend per unit.
+    let total: Duration = Duration::from_millis(300);
+    let started: std::time::Instant = std::time::Instant::now();
+
+    let report: SweepReport = sweep(&settings_within(
+        &manager,
+        &slice,
+        NOW,
+        total,
+    ));
+    let took: Duration = started.elapsed();
+
+    assert!(
+        took < total + Duration::from_secs(1),
+        "a sweep with a budget of {total:?} held the run for {took:?}"
+    );
+    assert_eq!(
+        stopped(&manager).lines().count(),
+        1,
+        "the sweep asked for {} stops after its budget was gone: {:?}",
+        stopped(&manager).lines().count(),
+        report.lines
+    );
+    assert_eq!(
+        report.lines.len(),
+        2,
+        "the sweep said {:?}, and one of those lines has to be its own stop and the other its giving up",
+        report.lines
+    );
+    assert!(
+        report.lines[1].contains("stopped looking")
+            && report.lines[1].contains("2 of 3"),
+        "the line about the budget does not say how many scopes were left: {:?}",
+        report.lines[1]
+    );
+}

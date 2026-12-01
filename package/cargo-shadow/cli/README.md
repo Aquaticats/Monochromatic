@@ -1081,7 +1081,12 @@ and an HTTP 429 is retried after its `Retry-After`.
   or when what it shows cannot be told.
   A stop that does not answer holds the recovery for its bound while the workspace lock is held,
   once for each scope the journal names,
-  so a manager that stops answering can hold a recovery for five seconds a journal.
+  so a manager that stops answering can hold a recovery for five seconds a scope,
+  and the whole step for one journal is bounded at `ABANDONED_SCOPE_TOTAL_BOUND`,
+  ten seconds:
+  once that is gone the recovery stops asking,
+  leaves the journal open and prints one line naming the scopes it did not ask about,
+  which a later run asks about again.
   What the recovery reaches is what an open journal names:
   a run that finished settled its journal,
   and a journal marked done is only finished and removed,
@@ -1646,6 +1651,22 @@ and an HTTP 429 is retried after its `Retry-After`.
   naming the exact command that ran;
   and nothing at all otherwise,
   which is the ordinary run.
+  The whole step is bounded too,
+  at `SWEEP_TOTAL_BOUND`,
+  ten seconds:
+  one bound per question leaves the number of leftover units deciding how long a run is held,
+  and a manager that answers the listing and then stalls on every stop held one for five seconds a unit.
+  The measurement beside the ten seconds is the one question's 4.4 ms to 18.8 ms (median 5.8 ms,
+  forty calls,
+  2026-11-30) and the 0.7 ms to 307 ms a removal of an empty group's unit took on the same host,
+  so the budget is 32 times the slowest removal measured,
+  and it leaves the smallest bound in the tool,
+  a Git call's 60 s,
+  fifty seconds of its own.
+  A sweep still meeting unanswered stops when the ten seconds are gone stops asking and prints one line saying
+  how many scopes it left unjudged;
+  those are cleared by a later run,
+  by their own deadline or by a manager reload.
   A manager that cannot be reached never stops a run:
   the control group is used where available and its absence may not stop a cargo command.
   What the exception still risks:

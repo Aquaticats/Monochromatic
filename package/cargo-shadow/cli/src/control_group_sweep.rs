@@ -146,16 +146,28 @@ use std::sync::atomic::{
     Ordering,
 };
 /// What:
-/// `use std::time::Duration;` imports a span of time (its sibling `Instant` is a point on the clock).
+/// `use std::time::Duration;` imports a span of time (its sibling `Instant` is a reading of the monotonic clock).
 /// Why:
 /// The grace,
-/// the bound and the reading of the clock are spans.
+/// the bound,
+/// the whole sweep's budget and the reading of the clock are spans.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // a number of milliseconds
 /// ```
 use std::time::Duration;
+/// What:
+/// `use std::time::Instant;` imports one reading of the monotonic clock, and the difference between two of them.
+/// Why:
+/// The whole sweep's budget is spent by wall time, so it is counted from a reading taken when the step begins
+/// rather than from a number of units judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now()
+/// ```
+use std::time::Instant;
 
 /// How old an empty scope must be before a sweep stops it,
 /// in seconds.
@@ -199,6 +211,25 @@ pub(crate) const SWEEP_GRACE: Duration = Duration::from_secs(10);
 /// so five seconds only ends a manager that does not answer.
 pub(crate) const SWEEP_BOUND: Duration = Duration::from_secs(5);
 
+/// The whole time a sweep may take,
+/// the one question to the manager and every stop it asks included.
+/// Why it is a bound of its own:
+/// one bound per question stops a manager that does not answer,
+/// and nothing bounded how many questions the number of leftover units could make it ask:
+/// a manager that answers the listing and then stalls on every stop held a run for a stop's bound once per unit.
+/// The measurement beside it:
+/// the one question to this host's manager measured 4.4 ms to 18.8 ms with a median of 5.8 ms over forty calls on
+/// 2026-11-30 at load average 21 on 6 CPUs,
+/// and removing an empty group's unit took 0.7 ms to 307 ms on the same host on 2026-11-30,
+/// so ten seconds is 32 times the slowest removal measured and 1,700 times the median question.
+/// What it leaves a call:
+/// the smallest bound in this tool is a Git call's 60 s (`GIT_CALL_SECONDS`),
+/// and the sweep runs inside it, so ten seconds leaves that call fifty.
+/// What it gives up:
+/// a sweep that is still meeting unanswered stops when the ten seconds are gone stops asking and says so,
+/// and the units it left are cleared by a later run, by their own deadline or by a manager reload.
+pub(crate) const SWEEP_TOTAL_BOUND: Duration = Duration::from_secs(10);
+
 /// The units a sweep looks at:
 /// this package's own scope prefix and the `.scope` suffix,
 /// read by the manager itself,
@@ -237,6 +268,9 @@ pub(crate) struct SweepSettings {
     pub(crate) grace: Duration,
     /// How long the one question to the manager may take.
     pub(crate) bound: Duration,
+    /// How long the whole sweep may take,
+    /// the question and every stop it asks included.
+    pub(crate) total: Duration,
 }
 
 /// What one sweep did,
@@ -278,9 +312,13 @@ struct Listed {
 /// export function sweep(settings: SweepSettings): SweepReport
 /// ```
 pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
-    // What: `units_the_manager_loads(settings)` asks the manager which units of this kind exist.
+    // What: `began` is the moment this sweep's whole budget is counted from.
+    // Why: the budget covers the one question and every stop, so it is one clock for the whole step.
+    let began: Instant = Instant::now();
+    // What: `units_the_manager_loads(settings, settings.bound.min(settings.total))` asks the manager which units of this
+    // kind exist, within the smaller of that question's own bound and what is left of the whole sweep's.
     // Why: a manager that cannot be asked leaves the line below and nothing else; no unit is guessed at.
-    let listed: Vec<Listed> = match units_the_manager_loads(settings) {
+    let listed: Vec<Listed> = match units_the_manager_loads(settings, settings.bound.min(settings.total)) {
         Ok(found) => found,
         Err(reason) => {
             return SweepReport {
@@ -293,7 +331,24 @@ pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
     // What: `lines` collects one sentence per unit this sweep judged abandoned.
     // Why: the caller prints them as they are, so the words a person reads are built where the facts are.
     let mut lines: Vec<String> = Vec::new();
-    for listed_unit in &listed {
+    for (judged, listed_unit) in listed.iter().enumerate() {
+        // What: `left` is how much of the whole sweep's budget is still unspent, and zero means the sweep is over.
+        // Why: the number of leftovers a manager stalls on must not decide how long a run is held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const left = Math.max(0, total - (performance.now() - began))
+        // ```
+        let left: Duration = settings.total.saturating_sub(began.elapsed());
+        if left.is_zero() {
+            lines.push(format!(
+                "cargo-shadow: warning: the sweep stopped looking after its {} s budget, with {} of {} scope(s) not judged, because a stop it asked was not answered in time",
+                settings.total.as_secs(),
+                listed.len() - judged,
+                listed.len()
+            ));
+            break;
+        }
         // What: `directory` is the unit's own directory in the cgroup file system.
         // Why: the kernel's two files are read from it and nowhere else.
         let directory: PathBuf = settings.slice_dir.join(&listed_unit.unit);
@@ -330,10 +385,12 @@ pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
             Ok(false) => {}
             _anything_else => continue,
         }
-        // What: `stop_and_report(settings, &listed_unit.unit, &reason)` asks for the stop and answers the line a person
-        // reads, or nothing when the manager says the unit was already gone.
-        // Why: a line that claimed a stop this sweep did not make would be false, and a collected unit needs no line.
-        if let Some(line) = stop_and_report(settings, &listed_unit.unit, &reason) {
+        // What: `stop_and_report(settings, &listed_unit.unit, &reason, RETIRE_BOUND.min(left))` asks for the stop under the
+        // smaller of that stop's bound and what is left, and answers the line a person reads, or nothing when the manager
+        // says the unit was already gone.
+        // Why: a line that claimed a stop this sweep did not make would be false, a collected unit needs no line, and a
+        // stop must not outlast the whole step's budget.
+        if let Some(line) = stop_and_report(settings, &listed_unit.unit, &reason, RETIRE_BOUND.min(left)) {
             lines.push(line);
         }
     }
@@ -343,18 +400,23 @@ pub(crate) fn sweep(settings: &SweepSettings) -> SweepReport {
 }
 
 /// What:
-/// `fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, String>` asks the manager for every
-/// `cargo-shadow-*.scope` unit it loads,
-/// with the state and the age each one has.
+/// `fn units_the_manager_loads(settings: &SweepSettings, bound: Duration) -> Result<Vec<Listed>, String>` asks the
+/// manager for every `cargo-shadow-*.scope` unit it loads,
+/// with the state and the age each one has,
+/// and gives the question `bound` to answer in.
 /// Why:
 /// One question per sweep is the whole price a run pays for it,
-/// and the manager's own pattern matching is what keeps a unit of another name out of the answer.
+/// the manager's own pattern matching is what keeps a unit of another name out of the answer,
+/// and the bound handed in is the smaller of the question's own and what is left of the whole sweep's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unitsTheManagerLoads(settings: SweepSettings): Listed[]  // throws the reason
+/// function unitsTheManagerLoads(settings: SweepSettings, boundMs: number): Listed[]  // throws the reason
 /// ```
-fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, String> {
+fn units_the_manager_loads(
+    settings: &SweepSettings,
+    bound: Duration,
+) -> Result<Vec<Listed>, String> {
     // What: the arguments are the whole command, and each flag is the one this machine's rules require of a
     // `systemctl` call: `--user` keeps it on this account's manager, and `--no-ask-password` never opens a password
     // dialog on a desktop.
@@ -368,7 +430,7 @@ fn units_the_manager_loads(settings: &SweepSettings) -> Result<Vec<Listed>, Stri
         "--property=ActiveState",
         "--property=ActiveEnterTimestampMonotonic",
     ];
-    return match run_asking(&settings.systemctl, &arguments, &[], settings.bound) {
+    return match run_asking(&settings.systemctl, &arguments, &[], bound) {
         Ok(answered) if answered.status.success() => {
             // What: `String::from_utf8_lossy` reads the manager's answer as text, and `parse_listing` turns it into
             // one record per unit.
@@ -517,24 +579,26 @@ fn past_the_grace(
 }
 
 /// What:
-/// `fn stop_and_report(settings, unit, why) -> Option<String>` asks the manager to stop one unit once and answers the line a
-/// person reads,
+/// `fn stop_and_report(settings, unit, why, bound) -> Option<String>` asks the manager to stop one unit once and answers the
+/// line a person reads,
 /// or `None` when the unit was already gone.
 /// Why:
 /// The stop is the same one question the end of a run asks,
 /// so its refusals and its "already collected" answer are read the same way here,
 /// and the line says a stop only when the manager carried one out.
+/// The bound handed in is the smaller of `RETIRE_BOUND` and what is left of the whole sweep's budget.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stopAndReport(settings: SweepSettings, unit: string, why: string): string | undefined
+/// function stopAndReport(settings: SweepSettings, unit: string, why: string, boundMs: number): string | undefined
 /// ```
 fn stop_and_report(
     settings: &SweepSettings,
     unit: &str,
     why: &str,
+    bound: Duration,
 ) -> Option<String> {
-    return match retire_unit(&settings.systemctl, unit, RETIRE_BOUND) {
+    return match retire_unit(&settings.systemctl, unit, bound) {
         // What: `Ok(StopAnswer::Stopped)` is the manager saying this request ended the unit.
         // Why: that is the one answer a line may claim a stop for.
         Ok(StopAnswer::Stopped) => {
@@ -676,6 +740,7 @@ fn settings_for(route: &Route) -> Option<SweepSettings> {
         monotonic: monotonic_now(),
         grace: SWEEP_GRACE,
         bound: SWEEP_BOUND,
+        total: SWEEP_TOTAL_BOUND,
     });
 }
 
