@@ -271,7 +271,8 @@ What was not run:
 - no run of this workflow on GitHub.
   The steps were run by hand,
   as the workflow words them,
-  on rented machines of the same distribution and the same kernel release as the `ubuntu-26.04` runner image,
+  on rented machines of the distribution the `ubuntu-26.04` runner label names,
+  with a `7.0.0` kernel where that runner's is `7.0.0-1020-azure`,
   and no GitHub runner has executed them.
 - no run on any release other than `v1.8.0`.
 
