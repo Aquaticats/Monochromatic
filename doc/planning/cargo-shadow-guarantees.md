@@ -344,6 +344,10 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   A healthy run is never ended by it:
   the deadline lies after the call's bound by the waits that end of the call already takes,
   so a program that ends inside its bound is ended and collected by the manager's own notification first.
+  It is not a bound on the stop itself:
+  a stop whose members all wait on the disk goes on past those two waits to `STALL_CEILING` (300 s),
+  so the manager's deadline can pass in the middle of that wait,
+  which signals members the run has already killed and changes nothing a person reads.
   A scope that is still active at the deadline is ended by the manager,
   and the `--collect` every run passes unloads the failed unit,
   so a unit whose empty notification was lost,

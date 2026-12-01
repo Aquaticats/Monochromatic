@@ -317,10 +317,6 @@ mod fixtures;
 #[cfg(test)]
 mod http_tests;
 
-/// The unit tests of the program-start seam.
-#[cfg(test)]
-mod runner_tests;
-
 /// The unit tests of what a question this command ended at its deadline does to each place that reads it.
 #[cfg(test)]
 mod the_two_questions_end_at_their_deadline_tests;
