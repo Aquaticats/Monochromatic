@@ -83,6 +83,167 @@ function usingTcpServer(
   };
 }
 
+//region Reported address format
+
+/**
+ Loopback host every one-shot server binds, which is the whole host half of the
+ address it reports.
+ */
+const LOOPBACK_HOST = '127.0.0.1';
+
+/**
+ The character between the host and the port of a reported address.
+ */
+const ADDRESS_PORT_SEPARATOR = ':';
+
+/**
+ Port texts the address assertion must accept and refuse, each with the verdict
+ the pattern this file carried gave it.
+
+ The accepted rows include a leading zero, a port above the TCP range and a
+ single digit, because that pattern took a digit run of any length; narrowing
+ them would change what the test means. The refused rows are the shapes it
+ rejected, among them the ones a numeric conversion accepts by accident.
+ */
+const PORT_TEXT_VERDICTS: readonly {
+  readonly text: string;
+  readonly isPort: boolean;
+}[] = [
+  {
+    text: '0',
+    isPort: true,
+  },
+  {
+    text: '1',
+    isPort: true,
+  },
+  {
+    text: '80',
+    isPort: true,
+  },
+  {
+    text: '43210',
+    isPort: true,
+  },
+  {
+    text: '65535',
+    isPort: true,
+  },
+  {
+    text: '65536',
+    isPort: true,
+  },
+  {
+    text: '065535',
+    isPort: true,
+  },
+  {
+    text: '',
+    isPort: false,
+  },
+  {
+    text: '12a',
+    isPort: false,
+  },
+  {
+    text: ' 12',
+    isPort: false,
+  },
+  {
+    text: '12 ',
+    isPort: false,
+  },
+  {
+    text: '1.5',
+    isPort: false,
+  },
+  {
+    text: '8.0',
+    isPort: false,
+  },
+  {
+    text: '1e3',
+    isPort: false,
+  },
+  {
+    text: '0x10',
+    isPort: false,
+  },
+  {
+    text: '-1',
+    isPort: false,
+  },
+  {
+    text: '+1',
+    isPort: false,
+  },
+  {
+    text: '12\n',
+    isPort: false,
+  },
+  {
+    text: '８０',
+    isPort: false,
+  },
+  {
+    text: '٨٠',
+    isPort: false,
+  },
+];
+
+/**
+ Tells whether a value is a port text: a string naming a whole number.
+
+ `value` is `unknown` because the address assertion hands this straight to a
+ matcher whose predicate takes an unknown value, and the narrow happens here.
+
+ @param value - candidate port text, the part of an address after the separator
+
+ @returns whether value is a string holding one or more ASCII digits
+
+ @example
+ ```ts
+ isDecimalDigitRun('43210',); // true
+ isDecimalDigitRun('',); // false
+ ```
+ */
+function isDecimalDigitRun(value: unknown,): boolean {
+  return ((typeof value) === 'string')
+    && Number.isInteger(Number(value,),);
+}
+
+/**
+ Assert that an address a server reported names the loopback host and a port of
+ one or more ASCII digits.
+
+ The halves are asserted apart so a failure names the half that does not match,
+ rather than reporting that a whole pattern found no match.
+
+ @param address - host:port string a server reported
+ */
+function assertLoopbackHostPort(address: string,): void {
+  /**
+   Where the address stops naming the host and starts naming the port; -1 when it
+   holds no separator at all.
+   */
+  const separatorIndex = address
+    .lastIndexOf(ADDRESS_PORT_SEPARATOR,);
+  /**
+   Host half the address names, the whole address when it holds no separator.
+   */
+  const host = separatorIndex === -1 ? address : address.slice(0, separatorIndex,);
+  /**
+   Port text after the separator, empty when the address holds none.
+   */
+  const portText = separatorIndex === -1
+    ? ''
+    : address.slice(separatorIndex + ADDRESS_PORT_SEPARATOR.length,);
+  expect(host,).toBe(LOOPBACK_HOST,);
+  expect(portText,).toSatisfy(isDecimalDigitRun,);
+}
+
+//endregion
+
 await describe({
   name: '',
   children: [
@@ -127,8 +288,7 @@ await describe({
           fn: async () => {
             using server = usingTcpServer(await createOneShotTcpServer('test',),);
 
-            // oxlint-disable-next-line no-restricted-syntax/no-regex -- format check on `host:port`; the test asserts exact loopback IP shape with a numeric port suffix. Input length is bounded by IP+port format, no nested quantifiers.
-            expect(server.address,).toMatch(/^127\.0\.0\.1:\d+$/u,);
+            assertLoopbackHostPort(server.address,);
           },
         },),
         it({
@@ -201,6 +361,25 @@ const text = await moduleUnderTest.readFromTcpSocket(address);
 console.log(text);
 `,);
             expect(childOutput,).toBe(PROBE_TEXT,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: isDecimalDigitRun.name,
+      children: [
+        ...PORT_TEXT_VERDICTS.map(function mapPortText(verdict,) {
+          return it({
+            name: `${verdict.isPort ? 'accepts' : 'refuses'} ${JSON.stringify(verdict.text,)}`,
+            fn: async () => {
+              expect(isDecimalDigitRun(verdict.text,),).toBe(verdict.isPort,);
+            },
+          },);
+        },),
+        it({
+          name: 'refuses a value that is no string',
+          fn: async () => {
+            expect(isDecimalDigitRun(43_210,),).toBe(false,);
           },
         },),
       ],
