@@ -465,8 +465,8 @@ fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number(
                 return before;
             });
         })
-        .filter_map(|before| before.split_whitespace().last())
-        .filter_map(|number| number.parse::<i32>().ok())
+        .filter_map(|before| return before.split_whitespace().last())
+        .filter_map(|number| return number.parse::<i32>().ok())
         .collect();
     assert!(
         !numbers.is_empty(),
