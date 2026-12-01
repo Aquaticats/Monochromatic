@@ -137,6 +137,22 @@ async function mainCheckoutAround({ folder, }: { readonly folder: string },): Pr
 }
 
 /**
+ The folder this module's own file lies in, which is the folder the main checkout is found from when none was named: a module that
+ `mise` starts as `node src/install-the-pi-plugins-rebuild-unit.ts` lies in this package's `src` folder, and one the built entry
+ runs lies in this package's `dist` folder.
+
+ @returns the folder this module's own file lies in
+
+ @example
+ ```ts
+ codeFolder(); // '/repo/package/pi-shared/subagent-driver/src'
+ ```
+ */
+function codeFolder(): string {
+  return import.meta.dirname;
+}
+
+/**
  Runs the three steps from a command line.
 
  @param argv - the words after the program's name
@@ -165,9 +181,7 @@ export async function main({
   run = runCommandWithChildProcess,
   report = writeToStandardError,
   homeOf = homedir,
-  codeFolderOf = function theFolderOfThisCode() {
-    return import.meta.dirname;
-  },
+  codeFolderOf = codeFolder,
 }: {
   readonly argv: readonly string[];
   readonly run?: RunCommand;

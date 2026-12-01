@@ -21,9 +21,9 @@
  */
 
 import { execFile, } from 'node:child_process';
-import { access, mkdtemp, realpath, rm, } from 'node:fs/promises';
+import { existsSync, } from 'node:fs';
+import { mkdtemp, realpath, rm, } from 'node:fs/promises';
 import { dirname, join, resolve, } from 'node:path';
-import { fileURLToPath, } from 'node:url';
 import { promisify, } from 'node:util';
 
 import {
@@ -38,7 +38,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 /**
  The folder this file lies in, which is the package's own `src` folder and holds the command's file.
  */
-const SOURCE_FOLDER = dirname(fileURLToPath(import.meta.url,),);
+const SOURCE_FOLDER = import.meta.dirname;
 
 /**
  The package's own folder, which holds the `mise.toml` whose task the README names.
@@ -220,9 +220,15 @@ function reportLinesOf(started: Started,): readonly string[] {
       return line.trim();
     },)
     .filter(function isTheCommandsOwn(line,) {
-      return (line.length > 0) && !line.startsWith('[',);
+      return (line.length > 0) && (!line.startsWith('[',));
     },);
 }
+
+/**
+ The code a start printed that says nothing refused a Git question, which is not the empty string: no refusal's code is empty, so the
+ empty string would read as one.
+ */
+const NO_REFUSAL: unique symbol = Symbol('no Git question was refused',);
 
 /**
  The finding that says Git was asked below the root of a checkout, in either the wrapper's own words or the sentence the command
@@ -230,14 +236,14 @@ function reportLinesOf(started: Started,): readonly string[] {
 
  @param text - what a start printed
 
- @returns the finding's code when the text holds one, or nothing
+ @returns the finding's code when the text holds one, or {@link NO_REFUSAL}
 
  @example
  ```ts
  const refused = refusalIn({ text: started.stderr });
  ```
  */
-function refusalIn({ text, }: { readonly text: string },): string | undefined {
+function refusalIn({ text, }: { readonly text: string },): string | typeof NO_REFUSAL {
   return [
     'require-root/not-at-root',
     'is not a Git checkout',
@@ -245,7 +251,7 @@ function refusalIn({ text, }: { readonly text: string },): string | undefined {
     'CheckoutNotFoundError',
   ].find(function namedInTheText(code,) {
     return text.includes(code,);
-  },);
+  },) ?? NO_REFUSAL;
 }
 
 //endregion Starting the command and reading what it said
@@ -296,7 +302,7 @@ async function gitIn({
 }
 
 /**
- Says whether a path is there.
+ Says whether a path is there, by the operating system's own answer about the name alone.
 
  @param path - the path to look for
 
@@ -304,17 +310,11 @@ async function gitIn({
 
  @example
  ```ts
- const there = await isThere('/repo/.git');
+ const there = isThere({ path: '/repo/.git', });
  ```
  */
-async function isThere({ path, }: { readonly path: string },): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch {
-    return false;
-  }
+function isThere({ path, }: { readonly path: string },): boolean {
+  return existsSync(path,);
 }
 
 /**
@@ -331,15 +331,31 @@ async function isThere({ path, }: { readonly path: string },): Promise<boolean> 
  ```
  */
 async function checkoutTopAroundThePackage(): Promise<string> {
-  for (let folder = PACKAGE_FOLDER;; folder = dirname(folder,)) {
-    // The walk is bounded by the filesystem root, where a folder is its own parent.
-    if (await isThere({ path: join(folder, CHECKOUT_MARKER,), },)) {
-      return folder;
-    }
-    if (dirname(folder,) === folder) {
-      throw new Error(`no folder from ${PACKAGE_FOLDER} up to the filesystem root holds a ${CHECKOUT_MARKER}`,);
-    }
+  /**
+   Every folder from the package up to the filesystem root, which is one entry per segment of the package's path.
+   */
+  const above: string[] = [];
+  for (let folder = PACKAGE_FOLDER; ; folder = dirname(folder,)) {
+    above.push(folder,);
+    // The walk ends at the filesystem root, which is its own parent.
+    if (dirname(folder,) === folder) break;
   }
+  /**
+   Whether each of those folders holds a checkout's marker, asked side by side.
+   */
+  const marked = above.map(function holdsOne(folder,) {
+    return isThere({ path: join(folder, CHECKOUT_MARKER,), },);
+  },);
+  /**
+   The nearest folder that holds one, which is the first in the order the walk read them.
+   */
+  const found = above.find(function isMarked(_folder, index,) {
+    return marked[index] === true;
+  },);
+  if (found === undefined) {
+    throw new Error(`no folder from ${PACKAGE_FOLDER} up to the filesystem root holds a ${CHECKOUT_MARKER}`,);
+  }
+  return found;
 }
 
 /**
@@ -490,7 +506,7 @@ function expectAReachedCheck({
 },): void {
   // Nothing refused a Git question: not the wrapper (`require-root`), not the command's own reading of the checkout, and not its
   // refusal of a linked worktree.
-  expect(refusalIn({ text: started.stderr, },)).toBeUndefined();
+  expect(refusalIn({ text: started.stderr, },),).toBe(NO_REFUSAL,);
   // One status, because a home of the case's own holds no unit file: the check names what is missing rather than standing.
   expect(started.status,).toBe(1,);
   /**
@@ -616,14 +632,14 @@ await describe({
         const mainCheckout = await mainCheckoutOf({ checkoutTop, },);
         // A run works in a worktree, whose own top is not the folder any unit may name, and the checkout it was made from holds the
         // reflog the path unit watches.
-        expect(await isThere({
+        expect(isThere({
           path: join(
             mainCheckout,
             CHECKOUT_MARKER,
             ...REFLOG_FILE_PARTS,
           ),
         },),).toBe(true,);
-        expect(await isThere({
+        expect(isThere({
           path: join(
             mainCheckout,
             'package',
