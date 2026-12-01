@@ -244,8 +244,9 @@ fn without_its_quotes(text: &str) -> String {
 /// "no real pnpm found on PATH":
 /// one opening line with the count,
 /// one line per entry,
-/// and one closing line that says which two states the list leaves out;
-/// every line ends in a newline, and the answer is empty when there is nothing to say.
+/// and one closing line that says which state the list leaves out;
+/// every line ends in a newline,
+/// and the answer is empty when there is nothing to say.
 /// `&[PassedOver]` is a borrowed view of a list of entries (the owned sibling is `Vec<PassedOver>`).
 /// Why:
 /// The lookup answered nothing at all before,
