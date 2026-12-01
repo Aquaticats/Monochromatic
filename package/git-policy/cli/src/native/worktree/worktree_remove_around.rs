@@ -191,7 +191,7 @@ pub(crate) fn refusal_beside_a_volume(
     let report: String =
         crate::worktree_removal_goes_around_a_foreign_volume::refused_beside_a_volume_report(
             target,
-            request.plan.operand.to_string_lossy().as_ref(),
+            Path::new(request.plan.operand.as_os_str()),
             foreign,
             crate::worktree_removal_goes_around_a_foreign_volume::BesideAVolume {
                 reason,
