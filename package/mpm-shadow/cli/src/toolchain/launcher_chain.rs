@@ -13,10 +13,14 @@
 //! or runs past `MAX_LAUNCHER_CHAIN`,
 //! is refused,
 //! before anything is started.
+//! The refusal names the command that repairs the scope the launcher belongs to,
+//! which the caller hands in,
+//! because a machine-global launcher's record is repaired by the machine-global install and no checkout owns it
+//! (M-2 of the second-pass read of `0.2.7-alpha.31`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function chainProblem(own: string, program: string): string | undefined
+//! export function chainProblem(own: string, program: string, repair: string): string | undefined
 //! ```
 
 /// Imports the file-system module that canonicalizes paths and reads launcher records.
@@ -41,7 +45,7 @@ use super::launcher::{
 pub const MAX_LAUNCHER_CHAIN: usize = 8;
 
 /// What:
-/// `pub fn chain_problem(own: &Path, program: &Path) -> Option<String>` is the reason a launcher must not start `program`,
+/// `pub fn chain_problem(own: &Path, program: &Path, repair: &str) -> Option<String>` is the reason a launcher must not start `program`,
 /// when there is one.
 /// Why:
 /// It follows the records from `program` (a launcher is a program with a `.launch` record beside its resolved path) and compares every
@@ -50,9 +54,14 @@ pub const MAX_LAUNCHER_CHAIN: usize = 8;
 /// or a record that cannot be read,
 /// ends the walk with no problem:
 /// the start itself reports a missing program.
+/// `repair` is the one command that writes the records of this launcher's own scope again,
+/// already worded for that scope,
+/// so the refusal never sends a person to an install their shell cannot run
+/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 pub fn chain_problem(
     own: &Path,
     program: &Path,
+    repair: &str,
 ) -> Option<String> {
     let own_resolved: PathBuf = match fs::canonicalize(own) {
         Ok(resolved) => resolved,
@@ -67,7 +76,7 @@ pub fn chain_problem(
         if resolved == own_resolved {
             return Some(format!(
                 "the launcher {} leads back to itself: the program its record names, directly or through other launchers, is this launcher. \
-                 Nothing was started. Repair the record {} (running `mpm install` in the tree writes it again)",
+                 Nothing was started. Repair the record {} ({repair})",
                 own_resolved.display(),
                 record_path(&own_resolved).display()
             ));
@@ -75,7 +84,7 @@ pub fn chain_problem(
         if followed.contains(&resolved) {
             return Some(format!(
                 "the launchers {} and {} lead in a circle: their records name each other, directly or through other launchers, and no program ever starts. \
-                 Nothing was started. Repair the records (running `mpm install` in the tree writes them again)",
+                 Nothing was started. Repair the records ({repair})",
                 own_resolved.display(),
                 resolved.display()
             ));
@@ -89,7 +98,7 @@ pub fn chain_problem(
     }
     return Some(format!(
         "the launcher {} leads through more than {MAX_LAUNCHER_CHAIN} launchers in a row without reaching a program. Nothing was started. \
-         Repair the records (running `mpm install` in the tree writes them again)",
+         Repair the records ({repair})",
         own_resolved.display()
     ));
 }

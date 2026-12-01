@@ -71,6 +71,10 @@ mod every_sentence_names_the_scope_of_the_run_that_prints_it;
 #[path = "printed_remedy/the_global_sentences_run_as_printed_where_they_are_pasted.rs"]
 mod the_global_sentences_run_as_printed_where_they_are_pasted;
 
+/// The control that every command the source prints is a site listed with the reason its scope is right.
+#[path = "printed_remedy/every_command_the_source_prints_is_a_listed_site.rs"]
+mod every_command_the_source_prints_is_a_listed_site;
+
 /// The writer of the program files these tests start,
 /// shared with the crate's other test binaries.
 #[path = "written_programs/through_a_child_process.rs"]

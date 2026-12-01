@@ -588,19 +588,26 @@ pub(super) fn the_unreadable_lock_sentence(
 /// and it is printed before any removal line,
 /// because every rustup entry the question would have decided about stays
 /// (F2 of the second-pass read of `0.2.7-alpha.29`).
+/// The command it names is the scope's own,
+/// because `mpm-shadow install` pasted outside a checkout exits 2 instead of removing anything
+/// (M-2 of the second-pass read of `0.2.7-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theHostTupleCouldNotBeReadSentence(why: string): string {
-///   return `kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain uninstall` resolves a channel with could not be read: ${why}; a toolchain another lock names under another spelling is not removed on a comparison by channel text alone`;
+/// function theHostTupleCouldNotBeReadSentence(scope: 'repo' | 'global', why: string): string {
+///   return `kept every rustup toolchain this run would have removed, ... and ${theCommand(scope, 'install', '')} removes them once `rustup show` answers`;
 /// }
 /// ```
-pub(super) fn the_host_tuple_could_not_be_read_sentence(why: &str) -> String {
+pub(super) fn the_host_tuple_could_not_be_read_sentence(
+    scope: ScopeKind,
+    why: &str,
+) -> String {
     return format!(
         "kept every rustup toolchain this run would have removed, because the host tuple `rustup toolchain \
          uninstall` resolves a channel with could not be read: {why}; a toolchain another lock names under another \
-         spelling is not removed on a comparison by channel text alone, and `mpm-shadow install` removes them once \
-         `rustup show` answers"
+         spelling is not removed on a comparison by channel text alone, and `{}` removes them once \
+         `rustup show` answers",
+        the_command(scope, "install", "")
     );
 }
 
