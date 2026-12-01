@@ -64,6 +64,12 @@ pub mod policy;
 /// ```
 pub mod rg_flags;
 
+/// The ripgrep configuration file a `RIPGREP_CONFIG_PATH` value names:
+/// whether ripgrep reads one,
+/// the words it prepends when the shadow can read it too,
+/// and the case the shadow cannot read.
+pub mod rg_config;
+
 /// The refusal rule for a recursive `grep` from a repository root,
 /// the home directory or `/`.
 pub mod policy_grep;

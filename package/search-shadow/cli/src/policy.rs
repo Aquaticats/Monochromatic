@@ -14,6 +14,9 @@
 //! a flag that includes hidden or ignored files (`--hidden` / `--no-ignore*` / `-u` / `-.`)
 //! with no search path,
 //! run from a repository root.
+//! A later flag that turns the widening off again (`--no-hidden`, `--ignore`, `--ignore-vcs` and so on) is read the
+//! way ripgrep reads it: the last flag for a part of the walk decides.
+//! `--files` lists files and reads no standard input, so readable input beside it bounds nothing.
 //! Why:
 //! `rg -rl pattern` does not list files:
 //! it replaces every match with the text `l` in the output,
@@ -50,6 +53,21 @@ use crate::constants::ALLOW_WIDE_VARIABLE;
 /// Imports the refusal rule for `find` and `bfs`.
 use crate::policy_find::find_refusal;
 
+/// What:
+/// The next `use` imports the record of ripgrep's configuration file and the module that reads it:
+/// the words such a file prepends to a command line,
+/// or the answer that the file could not be read.
+/// Why:
+/// Those words are read before the command line's, so both refusals count them as ripgrep does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RipgrepConfig } from './rg-config.ts';
+/// import * as ripgrepConfig from './rg-config.ts';
+/// ```
+use crate::rg_config;
+use crate::rg_config::RipgrepConfig;
+
 /// Imports the refusal rule for the `grep` family.
 use crate::policy_grep::grep_refusal;
 
@@ -73,13 +91,17 @@ use crate::stdin_kind::StdinKind;
 /// import { isKnownLongFlag, longFlagTakesValue, longFlagWidensWalk, longFlagOnlyPrints, longFlagReadsStdin } from './rg-flags.ts';
 /// ```
 use crate::rg_flags::{
+    IgnoreChange,
+    IgnoreSource,
     is_known_long_flag,
     is_known_short_letter,
+    is_unrestricted_long_flag,
+    long_flag_hidden_change,
+    long_flag_ignore_change,
     long_flag_lists_paths,
     long_flag_only_prints,
     long_flag_reads_stdin,
     long_flag_takes_value,
-    long_flag_widens_walk,
     short_letter_reads_stdin,
     short_letter_takes_value,
     short_letter_widens_walk,
@@ -105,7 +127,9 @@ use crate::rg_flags::{
 /// ```
 #[derive(Debug, PartialEq)]
 pub struct WalkDescription {
-    /// Whether a flag asked for hidden or ignored files.
+    /// Whether a flag asked for hidden or ignored files, as the last of the flags that widen and clear that
+    /// leave it:
+    /// `rg --hidden --no-hidden needle` reads no hidden file, so this answer is false there.
     pub widened: bool,
     /// Whether the invocation only prints information (help / version / lists).
     pub informational: bool,
@@ -208,24 +232,168 @@ fn inline_value(token: &str) -> Option<&str> {
 /// `fn cluster_value_is_stdin_marker(letters: &[char], position: usize) -> bool` declares a private function that
 /// answers whether a one-letter flag's value,
 /// spelled inside the same word,
-/// is exactly `-`.
+/// is exactly `-`,
+/// written either as `-f-` or as `-f=-`.
 /// `&[char]` is a borrowed read-only list of characters and `usize` the unsigned index type.
 /// Why:
 /// `-f-` reads the patterns from the pipe,
 /// exactly as `-f -` does,
-/// and the value there is the rest of the word.
+/// and so does `-f=-`, because ripgrep treats a `=` after a one-letter flag as the start of its value
+/// (`rg -f=- a.txt` searched `a.txt` for the pipe's patterns).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function clusterValueIsStdinMarker(letters: string[], position: number): boolean {
-///   return letters.length === position + 2 && letters[position + 1] === '-';
+///   if (letters.length === position + 2) return letters[position + 1] === '-';
+///   return letters.length === position + 3 && letters[position + 1] === '=' && letters[position + 2] === '-';
 /// }
 /// ```
 fn cluster_value_is_stdin_marker(
     letters: &[char],
     position: usize,
 ) -> bool {
-    return letters.len() == position + 2 && letters[position + 1] == '-';
+    // The plain form: the letter is followed by the marker and the word ends there.
+    if letters.len() == position + 2 {
+        return letters[position + 1] == '-';
+    }
+    // The `=` form: ripgrep strips one `=` after a one-letter flag, so the value is the marker again.
+    if letters.len() == position + 3 {
+        return letters[position + 1] == '=' && letters[position + 2] == '-';
+    }
+    return false;
+}
+
+/// What:
+/// `fn ignore_slot(source: IgnoreSource) -> usize` answers which switch of the walk reader's six holds this ignore
+/// source.
+/// `usize` is the unsigned integer wide enough to index an array on this machine (the siblings are `u32` / `u64` /
+/// `i32`).
+/// Why:
+/// The switches are one array so the last flag for a source can be written at the flag's position;
+/// this function is the one place the order of that array is written down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ignoreSlot = (source: IgnoreSource): number => ({ dot: 0, exclude: 1, files: 2, global: 3, parent: 4, vcs: 5 })[source];
+/// ```
+fn ignore_slot(source: IgnoreSource) -> usize {
+    // `match source` splits the six cases of the enum, which is exhaustive: every case is named.
+    return match source {
+        IgnoreSource::Dot => 0,
+        IgnoreSource::Exclude => 1,
+        IgnoreSource::Files => 2,
+        IgnoreSource::Global => 3,
+        IgnoreSource::Parent => 4,
+        IgnoreSource::Vcs => 5,
+    };
+}
+
+/// What:
+/// `fn apply_ignore_change(respects_ignore: &mut [bool; 6], change: IgnoreChange)` writes one flag's effect on the
+/// ignore switches.
+/// `&mut [bool; 6]` is a borrowed, writable view of the six-element array of switches (the sibling `[bool; 6]` owns it).
+/// Why:
+/// `--no-ignore` and `--ignore` turn five sources at once while keeping `--ignore-file`'s own switch,
+/// and this is the one place that difference is applied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyIgnoreChange(respectsIgnore: boolean[], change: IgnoreChange): void {
+///   if (change.kind === 'one') { respectsIgnore[ignoreSlot(change.source)] = change.respected; return; }
+///   for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = change.respected;
+/// }
+/// ```
+fn apply_ignore_change(
+    respects_ignore: &mut [bool; 6],
+    change: IgnoreChange,
+) {
+    // `change` is one of the two shapes `IgnoreChange` declares; `match` names both.
+    match change {
+        IgnoreChange::One(source, respected) => {
+            respects_ignore[ignore_slot(source)] = respected;
+        }
+        IgnoreChange::EverySourceButFiles(respected) => {
+            // What:     `[IgnoreSource::Dot, ...]` is a fixed list of the five sources `--no-ignore` covers.
+            // Why:      `--no-ignore-files` is not one of them, because `--ignore-file` names its files explicitly.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = respected;
+            // ```
+            for source in [
+                IgnoreSource::Dot,
+                IgnoreSource::Exclude,
+                IgnoreSource::Global,
+                IgnoreSource::Parent,
+                IgnoreSource::Vcs,
+            ] {
+                respects_ignore[ignore_slot(source)] = respected;
+            }
+        }
+    }
+}
+
+/// What:
+/// `fn apply_unrestricted_step(hidden: &mut bool, respects_ignore: &mut [bool; 6], count: &mut usize)` records the next
+/// `-u` / `--unrestricted` use.
+/// `&mut bool` and `&mut usize` are borrowed, writable views of one switch and one count.
+/// Why:
+/// ripgrep's manual makes the first use `--no-ignore` and says later uses have further effects:
+/// the second one also searches hidden files (measured: `rg -u --ignore -u needle` printed hidden and ignored files,
+/// while `rg -u --ignore needle` printed neither).
+/// A third use adds `--binary`, which does not widen the walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyUnrestrictedStep(hidden: boolean[], respectsIgnore: boolean[], count: number[]): void {
+///   count[0] += 1;
+///   if (count[0] === 1) for (const source of ['dot', 'exclude', 'global', 'parent', 'vcs']) respectsIgnore[ignoreSlot(source)] = false;
+///   if (count[0] === 2) hidden[0] = true;
+/// }
+/// ```
+fn apply_unrestricted_step(
+    hidden: &mut bool,
+    respects_ignore: &mut [bool; 6],
+    count: &mut usize,
+) {
+    // `*count += 1` writes through the borrowed number, because the caller keeps the count.
+    *count += 1;
+    if *count == 1 {
+        for source in [
+            IgnoreSource::Dot,
+            IgnoreSource::Exclude,
+            IgnoreSource::Global,
+            IgnoreSource::Parent,
+            IgnoreSource::Vcs,
+        ] {
+            respects_ignore[ignore_slot(source)] = false;
+        }
+    }
+    if *count == 2 {
+        // `*hidden = true` writes through the borrowed switch.
+        *hidden = true;
+    }
+}
+
+/// What:
+/// `fn some_ignore_source_is_respected_no_longer(respects_ignore: &[bool; 6]) -> bool` answers whether any of the six
+/// ignore sources has its switch off, which makes a walk wide.
+/// `&[bool; 6]` is a borrowed read-only view of the six switches.
+/// Why:
+/// One source ignored rather than six is enough for a walk to read files `git` would have kept out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const someIgnoreSourceIsRespectedNoLonger = (respectsIgnore: boolean[]): boolean => respectsIgnore.some((respects) => !respects);
+/// ```
+fn some_ignore_source_is_respected_no_longer(respects_ignore: &[bool; 6]) -> bool {
+    for respects in respects_ignore {
+        // `*respects` reads the borrowed `bool`, because the loop lends each element.
+        if !*respects {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -246,15 +414,20 @@ fn cluster_value_is_stdin_marker(
 /// export function describeWalk(args: readonly string[]): WalkDescription { ... }
 /// ```
 pub fn describe_walk(arguments: &[String]) -> WalkDescription {
-    // What:     `let mut widened = false;` creates a variable that CAN be reassigned (`mut`); plain `let` is like
+    // What:     `let mut hidden = false;` creates a variable that CAN be reassigned (`mut`); plain `let` is like
     // `const`. The same applies to the variables that follow.
-    // Why:      The loop below records what it saw.
+    // Why:      The loop below records one switch per part of the walk, so the last flag for a part wins.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let widened = false;
+    // let hidden = false;
+    // const respectsIgnore = [true, true, true, true, true, true];
+    // let unrestrictedCount = 0;
     // ```
-    let mut widened: bool = false;
+    let mut hidden: bool = false;
+    // One switch per `IgnoreSource`: dot, exclude, files, global, parent, vcs, in that order; true means respected.
+    let mut respects_ignore: [bool; 6] = [true; 6];
+    let mut unrestricted_count: usize = 0;
     let mut informational: bool = false;
     let mut pattern_from_flag: bool = false;
     let mut files_mode: bool = false;
@@ -299,16 +472,28 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
             let name: &str = long_flag_name(token);
             let has_inline_value: bool = token.contains('=');
 
-            // What:     `long_flag_widens_walk(name)` asks the flag lists whether this flag includes hidden or
-            // ignored files.
-            // Why:      Record that this flag widens the walk.
+            // What:     `long_flag_hidden_change(name)` and `long_flag_ignore_change(name)` say which switch this flag turns
+            // and which way; `is_unrestricted_long_flag(name)` counts `--unrestricted`.
+            // Why:      Record each switch at the flag's position, so a later flag for the same part narrows it again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (longFlagWidensWalk(name)) widened = true;
+            // const hiddenChange = longFlagHiddenChange(name);
+            // if (hiddenChange !== undefined) hidden = hiddenChange;
+            // const ignoreChange = longFlagIgnoreChange(name);
+            // if (ignoreChange) applyIgnoreChange(ignoreChange);
+            // if (isUnrestrictedLongFlag(name)) applyUnrestrictedStep();
             // ```
-            if long_flag_widens_walk(name) {
-                widened = true;
+            let hidden_change: Option<bool> = long_flag_hidden_change(name);
+            if let Some(changes_to) = hidden_change {
+                hidden = changes_to;
+            }
+            let ignore_change: Option<IgnoreChange> = long_flag_ignore_change(name);
+            if let Some(change) = ignore_change {
+                apply_ignore_change(&mut respects_ignore, change);
+            }
+            if is_unrestricted_long_flag(name) {
+                apply_unrestricted_step(&mut hidden, &mut respects_ignore, &mut unrestricted_count);
             }
             if long_flag_only_prints(name) {
                 informational = true;
@@ -363,7 +548,14 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
             while position < letters.len() {
                 let letter: char = letters[position];
                 if short_letter_widens_walk(letter) {
-                    widened = true;
+                    // The dot letter searches hidden files; `u` widens the ignore switches and reaches hidden on the
+                    // second use, so the letters are read in the order they stand.
+                    if letter == '.' {
+                        hidden = true;
+                    }
+                    if letter == 'u' {
+                        apply_unrestricted_step(&mut hidden, &mut respects_ignore, &mut unrestricted_count);
+                    }
                 }
                 if letter == 'h' || letter == 'V' {
                     informational = true;
@@ -433,7 +625,8 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
     // return { widened, informational, pathCount: pathCount, ... };
     // ```
     return WalkDescription {
-        widened,
+        // `widened` is the hidden switch or any ignore switch that is off: either makes a walk wide.
+        widened: hidden || some_ignore_source_is_respected_no_longer(&respects_ignore),
         informational,
         path_count,
         short_replace,
@@ -446,19 +639,56 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
 
 /// What:
 /// `pub fn rg_refusal(...) -> Option<String>` declares a public function returning `Some(message)` when the
-/// invocation must be refused and `None` when it may run.
+/// invocation must be refused and `None` when it may run,
+/// for a run whose words are the command line alone.
 /// `String` is the owned text type (the sibling `&str` is the borrowed view).
 /// Why:
-/// `refusal_for` calls it for `rg`.
+/// Most callers and every case that names no configuration file ask the question this way;
+/// `refusal_for` and the cases about a configuration file call
+/// `rg_refusal_with_ripgrep_config`, which this function hands the words to.
 /// The message is `String` and not `&str` because it is built here and outlives this function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function rgRefusal(name, args, allowWide, inRepositoryRoot, stdinKind, workingDirectory): string | undefined
+/// export function rgRefusal(name, args, allowWide, inRepositoryRoot, stdinKind, workingDirectory): string | undefined {
+///   return rgRefusalWithRipgrepConfig(name, args, { kind: 'not-read' }, allowWide, inRepositoryRoot, stdinKind, workingDirectory);
+/// }
 /// ```
 pub fn rg_refusal(
     name: &str,
     arguments: &[String],
+    allow_wide: bool,
+    in_repository_root: bool,
+    stdin: StdinKind,
+    working_directory: &str,
+) -> Option<String> {
+    return rg_refusal_with_ripgrep_config(
+        name,
+        arguments,
+        &RipgrepConfig::NotRead,
+        allow_wide,
+        in_repository_root,
+        stdin,
+        working_directory,
+    );
+}
+
+/// What:
+/// `pub fn rg_refusal_with_ripgrep_config(...) -> Option<String>` answers the same question with the words a
+/// configuration file prepends taken into account.
+/// Why:
+/// ripgrep reads those words before the command line,
+/// so `--hidden` on a line of the file widens a walk exactly as `--hidden` on the command line does,
+/// and a refusal that read only the command line would let that walk through (issue 6780).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function rgRefusalWithRipgrepConfig(name, args, configuration, allowWide, inRepositoryRoot, stdinKind, workingDirectory): string | undefined
+/// ```
+pub fn rg_refusal_with_ripgrep_config(
+    name: &str,
+    arguments: &[String],
+    configuration: &RipgrepConfig,
     allow_wide: bool,
     in_repository_root: bool,
     stdin: StdinKind,
@@ -469,13 +699,49 @@ pub fn rg_refusal(
         return None;
     }
 
-    let walk: WalkDescription = describe_walk(arguments);
+    // What:     `match configuration` splits the three cases of the configuration record: no file, the words, or a file the
+    // shadow could not read.
+    // Why:      The walk is described over the words ripgrep reads, which are the file's words followed by the command line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let walk: WalkDescription;
+    // switch (configuration.kind) {
+    //   case 'not-read': walk = describeWalk(args); break;
+    //   case 'unknown': return undefined; // one of its words may widen the walk or name a path
+    //   case 'words': walk = describeWalk([...configuration.words, ...args]); break;
+    // }
+    // ```
+    let walk: WalkDescription = match configuration {
+        RipgrepConfig::NotRead => describe_walk(arguments),
+        // A file the shadow could not read may hold a widening flag or a search path, and the shadow must not guess:
+        // both refusals decline and ripgrep decides, as it does for a flag word the shadow cannot place.
+        RipgrepConfig::Unknown { .. } => return None,
+        // The file's words stand in front of the command line, in the order ripgrep prepends them.
+        RipgrepConfig::Words { words, .. } => {
+            let mut decision_words: Vec<String> = Vec::with_capacity(words.len() + arguments.len());
+            decision_words.extend_from_slice(words);
+            decision_words.extend_from_slice(arguments);
+            describe_walk(&decision_words)
+        }
+    };
+    // The words a person typed, which the message names; a configuration file's words are named beside them.
+    let typed: String = arguments.join(" ");
+    // The sentence that says where a widening or path-naming word came from, empty for a run with no readable file.
+    let from_the_file: String = match configuration {
+        RipgrepConfig::Words { path, words } if !words.is_empty() => format!(
+            " The file `{}` named by {} prepends `{}` to that command line.",
+            rg_config::path_text(path),
+            rg_config::CONFIG_PATH_VARIABLE,
+            words.join(" "),
+        ),
+        _ => String::new(),
+    };
 
     // The `-r` ban applies everywhere and has no escape hatch: the long `--replace` stays available for real replacement.
     if walk.short_replace {
         let replace_message: String = format!(
-            "search-shadow: refused `rg {}`. In ripgrep `-r` is `--replace`, not grep's \"recursive\" flag: it rewrites each match in the output (`rg -rl PATTERN` prints the text `l` in place of every match, and lists no files). ripgrep already searches directories recursively, so drop `-r`; use `-l` to list file names, or write `--replace TEXT` if you really mean replacement.",
-            arguments.join(" "),
+            "search-shadow: refused `rg {typed}`. In ripgrep `-r` is `--replace`, not grep's \"recursive\" flag: it rewrites each match in the output (`rg -rl PATTERN` prints the text `l` in place of every match, and lists no files). ripgrep already searches directories recursively, so drop `-r`; use `-l` to list file names, or write `--replace TEXT` if you really mean replacement.{from_the_file}",
         );
         return Some(replace_message);
     }
@@ -493,8 +759,7 @@ pub fn rg_refusal(
         && (walk.path_count > 0 || walk.paths_from_a_flag);
     if pipe_would_be_ignored {
         let pipe_message: String = format!(
-            "search-shadow: refused `rg {}`. Its standard input is a pipe, and with these arguments ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input. To keep the pipe and still name paths, hand ripgrep a file that is the pipe: `-f -` or `--file=-` reads the patterns from it, and `--in -` or `--in0 -` reads the list of search paths from it.",
-            arguments.join(" "),
+            "search-shadow: refused `rg {typed}`. Its standard input is a pipe, and with these arguments ripgrep reads the named search paths and never the pipe, so the piped lines would be dropped. To filter those lines, drop the search path: with no path ripgrep reads its standard input. To search the path, run the same command without a pipe. To read both, name `-` beside the path: ripgrep treats `-` as its standard input. To keep the pipe and still name paths, hand ripgrep a file that is the pipe: `-f -` or `--file=-` reads the patterns from it, and `--in -` or `--in0 -` reads the list of search paths from it.{from_the_file}",
         );
         return Some(pipe_message);
     }
@@ -507,8 +772,10 @@ pub fn rg_refusal(
     if !in_repository_root {
         return None;
     }
-    // With input to read and no path, ripgrep reads the input and walks nothing.
-    if stdin.reads_input() {
+    // With input to read and no path, ripgrep reads the input and walks nothing; `--files` is the exception, because
+    // it lists files and never reads standard input (measured with ripgrep 16.0.0: `printf 'x\n' | rg --hidden --files`
+    // lists the hidden files of the whole directory).
+    if stdin.reads_input() && !walk.files_mode {
         return None;
     }
 
@@ -527,10 +794,7 @@ pub fn rg_refusal(
     // const message = `search-shadow: refused ...${workingDirectory}...`;
     // ```
     let message: String = format!(
-        "search-shadow: refused `rg {}`. With hidden or ignored files included and no search path, it would walk all of {} (.git, .cache, .claude/worktrees, node_modules and target hold hundreds of thousands of files), which stalls this machine's disk for every session. Name a narrower path, for example `rg --hidden PATTERN .github`, or set {}=1 for one deliberate full walk.",
-        arguments.join(" "),
-        working_directory,
-        ALLOW_WIDE_VARIABLE,
+        "search-shadow: refused `rg {typed}`. With hidden or ignored files included and no search path, it would walk all of {working_directory} (.git, .cache, .claude/worktrees, node_modules and target hold hundreds of thousands of files), which stalls this machine's disk for every session. Name a narrower path, for example `rg --hidden PATTERN .github`, or set {ALLOW_WIDE_VARIABLE}=1 for one deliberate full walk.{from_the_file}",
     );
 
     // What:     `Some(message)` wraps the text in the "present" case of `Option`.
@@ -574,6 +838,12 @@ pub struct Invocation {
     pub working_directory: PathBuf,
     /// The user's home directory.
     pub home: PathBuf,
+    /// The ripgrep configuration file ripgrep will read for this run,
+    /// and the words it prepends:
+    /// none,
+    /// the words the shadow could read,
+    /// or a file the shadow could not read.
+    pub ripgrep_config: RipgrepConfig,
 }
 
 /// What:
@@ -596,9 +866,10 @@ pub fn refusal_for(invocation: &Invocation) -> Option<String> {
     if name == "rg" {
         let in_repository_root: bool = invocation.working_directory.join(".git").exists();
         let directory_text: String = invocation.working_directory.to_string_lossy().to_string();
-        return rg_refusal(
+        return rg_refusal_with_ripgrep_config(
             name,
             &invocation.arguments,
+            &invocation.ripgrep_config,
             invocation.allow_wide,
             in_repository_root,
             invocation.stdin,

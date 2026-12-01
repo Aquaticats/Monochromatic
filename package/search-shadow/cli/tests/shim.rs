@@ -31,6 +31,18 @@ mod through_a_child_process;
 use std::fs;
 
 /// What:
+/// `use std::fs::File;` imports the type that opens a file, so a test can hand one to a child as its standard input.
+/// Why:
+/// The wide-walk refusal now turns on whether the input is readable and whether `--files` reads it,
+/// and only a real redirected file shows the second case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::File;
+
+/// What:
 /// `use std::ffi::OsString;` imports the owned operating-system text,
 /// and `use std::os::unix::ffi::OsStringExt;` imports a trait that adds `OsString::from_vec`
 /// (which builds one from raw bytes).
@@ -143,14 +155,15 @@ fn make_world() -> (tempfile::TempDir, String) {
     let real_directory = root.path().join("real");
     fs::create_dir(&shadow_directory).expect("make the shadow directory");
     fs::create_dir(&real_directory).expect("make the real directory");
-    // Shadow links and fake real tools for the three tools the tests drive; grep and find print which tool answered.
-    for name in ["rg", "grep", "find"] {
+    // Shadow links and fake real tools for the tools the tests drive; grep, find and bfs print which tool answered.
+    for name in ["rg", "grep", "find", "bfs"] {
         std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name))
             .expect("make the shadow link");
     }
     write_script(&real_directory, "rg", REAL_RG_BODY);
     write_script(&real_directory, "grep", "printf 'REAL grep %s\\n' \"$*\"");
     write_script(&real_directory, "find", "printf 'REAL find %s\\n' \"$*\"");
+    write_script(&real_directory, "bfs", "printf 'REAL bfs %s\\n' \"$*\"");
     let path_variable = format!(
         "{}:{}:/usr/bin:/bin",
         shadow_directory.display(),
@@ -1179,4 +1192,255 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
         "the search after the repair did not run the shadow: {stdout}"
     );
     drop(fixture.root);
+}
+
+/// What:
+/// `fn run_rg_with_file_stdin(...) -> Output` declares a helper that runs the `rg` shadow link with standard input
+/// attached to a real file.
+/// Why:
+/// The wide-walk refusal must not treat a redirected file as the input a `--files` listing reads,
+/// and only a real file shows that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runRgWithFileStdin = (root, args, cwd, pathVariable, input): SpawnSyncReturns<Buffer> => { ... };
+/// ```
+fn run_rg_with_file_stdin(
+    root: &Path,
+    arguments: &[OsString],
+    working_directory: &Path,
+    path_variable: &str,
+    input: &Path,
+) -> Output {
+    // `File::open(input)` opens the fixture file for reading; its descriptor becomes the child's standard input.
+    let file: File = File::open(input).expect("open the fixture standard input");
+    let mut command = Command::new(root.join("shadow").join("rg"));
+    command.args(arguments);
+    command.current_dir(working_directory);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    // `Stdio::from(file)` hands the open file to the child as standard input.
+    command.stdin(Stdio::from(file));
+    return command.output().expect("run the shadow");
+}
+
+/// A `--files` listing reads no standard input,
+/// so a pipe or a redirected file does not bound the wide walk it would make.
+/// ripgrep 16.0.0 does list the whole directory for both shapes;
+/// this test only proves the shadow now refuses them,
+/// and the fake real `rg` is the marker that it did not run.
+#[test]
+fn refuses_a_wide_files_listing_beside_readable_standard_input() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+    let input = root.path().join("input.txt");
+    fs::write(&input, "x\n").expect("write the fixture standard input");
+
+    let piped = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files"]),
+        &repository,
+        &path_variable,
+    );
+    assert_eq!(piped.status.code(), Some(2), "a pipe must not bound the listing");
+    assert!(String::from_utf8_lossy(&piped.stderr).contains("refused"));
+    assert!(piped.stdout.is_empty(), "the real tool must not have run");
+
+    let redirected = run_rg_with_file_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files"]),
+        &repository,
+        &path_variable,
+        &input,
+    );
+    assert_eq!(
+        redirected.status.code(),
+        Some(2),
+        "a redirected file must not bound the listing"
+    );
+    assert!(String::from_utf8_lossy(&redirected.stderr).contains("refused"));
+    assert!(
+        redirected.stdout.is_empty(),
+        "the real tool must not have run"
+    );
+
+    // A named path bounds the listing, so the same shape runs.
+    let bounded = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files", "."]),
+        &repository,
+        &path_variable,
+    );
+    assert_eq!(bounded.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --files ."),
+        "the bounded listing did not reach the real tool"
+    );
+}
+
+/// ripgrep reads a one-letter flag's value from the rest of the same word and strips one `=` after the letter,
+/// so `-f=-` hands it the pipe exactly as `-f-` does.
+#[test]
+fn runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign() {
+    let (root, path_variable) = make_world();
+
+    for arguments in [&["-f=-", "a.txt"][..], &["-uf=-", "a.txt"]] {
+        let output =
+            run_rg_with_piped_stdin(root.path(), &texts(arguments), root.path(), &path_variable);
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{arguments:?} was refused although ripgrep reads the pipe: {stderr}"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("REAL "),
+            "{arguments:?} did not reach the real tool"
+        );
+    }
+}
+
+/// `bfs` reads the value after a leading option as that option's value,
+/// so `bfs -S dfs / -name x` starts its walk at `/` and is refused,
+/// and the message names `/`, not the implicit `.`.
+/// The fake real `bfs` is a stand-in for this crate's decision and says nothing about bfs itself.
+#[test]
+fn refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point() {
+    let (root, path_variable) = make_world();
+    let plain = root.path().join("plain");
+    fs::create_dir(&plain).expect("make a folder that is not a repository");
+
+    for arguments in [
+        &["-S", "dfs", "/", "-name", "x"][..],
+        &["-Sdfs", "/", "-name", "x"],
+        &["-j", "2", "/", "-name", "x"],
+        &["-j2", "/", "-name", "x"],
+        &["-f", "/", "-name", "x"],
+    ] {
+        let output = run_tool(
+            root.path(),
+            "bfs",
+            &texts(arguments),
+            &plain,
+            &path_variable,
+            &[],
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}: {stderr}");
+        assert!(
+            stderr.contains("from `/`"),
+            "{arguments:?} must name the start bfs reads: {stderr}"
+        );
+        assert!(output.stdout.is_empty(), "the real tool must not have run");
+    }
+
+    // A bounded depth still runs.
+    let bounded = run_tool(
+        root.path(),
+        "bfs",
+        &texts(&["-maxdepth", "2", "/", "-name", "x"]),
+        &plain,
+        &path_variable,
+        &[],
+    );
+    assert_eq!(bounded.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL bfs -maxdepth 2 / -name x"),
+        "the bounded walk did not reach the real tool"
+    );
+}
+
+/// The words a ripgrep configuration file names are read before the command line,
+/// so a widening flag on one of its lines is refused,
+/// `--no-config` and a command line that turns the widening off again still run,
+/// and a file the shadow cannot read makes it decline.
+/// ripgrep 16.0.0 itself reads such a file; the fake real `rg` here stands in for the run that would follow.
+#[test]
+fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    let widening = root.path().join("ripgreprc");
+    fs::write(&widening, "--hidden\n--no-ignore\n").expect("write the configuration file");
+    let widening_text = widening.display().to_string();
+    let widening_env = [("RIPGREP_CONFIG_PATH", widening_text.as_str())];
+
+    let refused = run_rg(
+        root.path(),
+        &texts(&["needle"]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    let refusal_text = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(refused.status.code(), Some(2), "{refusal_text}");
+    assert!(
+        refusal_text.contains("refused `rg needle`"),
+        "the message names the command line: {refusal_text}"
+    );
+    assert!(
+        refusal_text.contains("RIPGREP_CONFIG_PATH"),
+        "the message names the variable: {refusal_text}"
+    );
+    assert!(refused.stdout.is_empty(), "the real tool must not have run");
+
+    // `--no-config` makes ripgrep read no file, so the same command runs.
+    let without_config = run_rg(
+        root.path(),
+        &texts(&["--no-config", "needle"]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    assert_eq!(
+        without_config.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&without_config.stderr)
+    );
+    assert!(String::from_utf8_lossy(&without_config.stdout).contains("REAL --no-config needle"));
+
+    // A file that only turns hidden files on, and a command line that turns them off again: ripgrep reads the last
+    // flag, so the shadow must not refuse the bounded walk.
+    let hidden_only = root.path().join("hidden-only-ripgreprc");
+    fs::write(&hidden_only, "--hidden\n").expect("write the second configuration file");
+    let hidden_text = hidden_only.display().to_string();
+    let hidden_env = [("RIPGREP_CONFIG_PATH", hidden_text.as_str())];
+    let narrowed = run_rg(
+        root.path(),
+        &texts(&["--no-hidden", "needle"]),
+        &repository,
+        &path_variable,
+        &hidden_env,
+    );
+    assert_eq!(
+        narrowed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&narrowed.stderr)
+    );
+    assert!(String::from_utf8_lossy(&narrowed.stdout).contains("REAL --no-hidden needle"));
+
+    // A path the shadow cannot read as a regular file is not ground for refusing: ripgrep warns and searches without
+    // it (measured), and the shadow lets ripgrep decide.
+    let unreadable = root.path().join("config-directory");
+    fs::create_dir(&unreadable).expect("make a directory in place of the file");
+    let unreadable_text = unreadable.display().to_string();
+    let unreadable_env = [("RIPGREP_CONFIG_PATH", unreadable_text.as_str())];
+    let unknown = run_rg(
+        root.path(),
+        &texts(&["needle"]),
+        &repository,
+        &path_variable,
+        &unreadable_env,
+    );
+    assert_eq!(
+        unknown.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&unknown.stderr)
+    );
+    assert!(String::from_utf8_lossy(&unknown.stdout).contains("REAL needle"));
 }
