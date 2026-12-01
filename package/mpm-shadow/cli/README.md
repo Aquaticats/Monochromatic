@@ -4110,6 +4110,14 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   every start writes the next start of the chain it inherited,
   whoever the marker was written for,
   so no chain of starts reaches a ninth shadow.
+  A stop at the cap says the count the marker holds,
+  the cap,
+  and the variable the count rides in,
+  `MONOCHROMATIC_SHADOW_STARTED_BY`,
+  and the two ways past it for a chain a person meant to run;
+  the tool it names is the one the marker was written for,
+  not only the one this shadow runs as
+  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
   is a script of the family that handed this shadow another name,
   as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
