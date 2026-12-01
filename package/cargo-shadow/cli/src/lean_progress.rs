@@ -17,7 +17,9 @@
 //! never a failed run.
 //! The state directory is `$XDG_STATE_HOME/cargo-shadow` or `$HOME/.local/state/cargo-shadow`,
 //! and the file is written by an atomic rename of a name the run made for itself,
-//! so a run that is killed leaves the position it last recorded and a staging file this version never opens.
+//! whose bytes are forced to the disk before that rename,
+//! so a run that is killed or a machine that loses power leaves the record it had or the record it wrote
+//! and a staging file this version never opens.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -353,7 +355,9 @@ pub enum LongPass {
 /// so the one careful write is written once:
 /// a record is staged in a name this run made for itself and created,
 /// so no link and no other name of a file is written through,
-/// and a run killed while writing leaves either the old record or the new one and never half of either.
+/// its bytes are on the disk before the rename that publishes it,
+/// and a run killed while writing leaves either the old record or the new one and never half of either,
+/// even when the machine loses power between the two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -414,20 +418,24 @@ fn staging_name(
 }
 
 /// What:
-/// `fn write_staging(staging: &Path, text: &str) -> std::io::Result<()>` creates the staging file with the record and leaves it
-/// there for the rename.
+/// `fn write_staging(staging: &Path, text: &str) -> std::io::Result<()>` creates the staging file with the record,
+/// forces its bytes to the disk,
+/// and leaves it there for the rename.
 /// Why:
 /// The open creates the file and cannot open one that is already there,
 /// so nothing this run writes can reach the bytes of a file another name holds:
 /// the name is new,
 /// and a failure to create it is reported rather than written through.
+/// The bytes are on the disk before the rename gives them the record's name,
+/// because a crash between the two would otherwise leave a line cut short at the name the next pass reads,
+/// which withholds that pass until a person sees it.
 /// A name that cannot be created is reported and the run carries on without a position:
 /// a lost position costs one pass from the front,
 /// never the run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const writeStaging = (staging: string, text: string): void => writeFileSync(staging, text, { flag: 'wx', mode: 0o600 });
+/// const writeStaging = (staging: string, text: string): void => { writeFileSync(staging, text, { flag: 'wx', mode: 0o600 }); fsyncSync(openSync(staging, 'r')); };
 /// ```
 fn write_staging(
     staging: &Path,
@@ -438,6 +446,19 @@ fn write_staging(
         open(staging, flags, Mode::from_raw_mode(RECORD_MODE)).map_err(io::Error::from)?;
     let mut file: fs::File = fs::File::from(opened);
     file.write_all(text.as_bytes())?;
+    // What: `file.sync_all()` asks the kernel to put this file's bytes and its own metadata on the disk, and answers when they are
+    // there; `?` hands its failure to the caller as the write's failure.
+    // Why: the rename that follows is what gives the record its name, and without this call the name could stand over bytes the disk
+    // never received; a record cut short at that name is the state in which every pass withholds everything until a person removes
+    // the file (see `lean_clock`).
+    // Gotcha: this is `fsync(2)`, not a flush of the program's own buffers, and it makes the file durable without making the rename
+    // itself durable; a later `fsync` of the directory is a separate call that nothing here makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fsyncSync(fileFd); // returns only when the kernel says the bytes are on the disk
+    // ```
+    file.sync_all()?;
     return Ok(());
 }
 

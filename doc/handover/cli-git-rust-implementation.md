@@ -7798,14 +7798,19 @@ and a copy that ended always leaves its record.
   which no record decides:
   a real tool that is executable and not readable would then never be started,
   where today it runs.
-  A Sonnet reader judges what the lookup does with such a candidate
+  A Sonnet reader judged what the lookup does with such a candidate
   (`~/temp/agent/gate-read-of-what-the-shadow-tools-lookup-does-with-a-candidate-it-cannot-read-2026-12-01/keep/review.md`,
-  scratch).
-  When it has returned and been read whole,
-  write the brief again from its verdict with the script
-  `one-round-the-shadow-tools-lookup-can-say-it-could-not-read-a-candidates-identity.py`,
-  and start the unit again with the script of its name,
-  since the round still waits for issue 6754's merge.
+  scratch),
+  and the session read its review whole:
+  no lookup changes what it chooses,
+  and the stop line says so when the stopped copy cannot read its own file.
+  That is in the decision record under its heading on a lookup candidate whose identity cannot be read,
+  with the one other way open to a veto in `doc/handover/questions-for-the-owner.md`.
+  The withdrawn brief was never started.
+  A new one,
+  `one-round-the-shadow-tools-stop-line-says-when-the-stopped-copy-cannot-read-its-own-file.py`,
+  was handed to the starter at 2026-12-01T09:57:49-05:00,
+  after issue 6754's round had merged as `2b4d61d0c1`.
   A fourth unit,
   `start-the-round-on-issue-6831-once-the-landings-stat-data-round-has-merged-2026-12-01`
   (started 2026-12-01T09:34:00-05:00,
@@ -8332,6 +8337,46 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **Every member of the writer was held at once twice so far today**.
+  Two rounds ended at 09:55 and 09:56 with "There is no eligible writer-pool member",
+  and the resume loop started both again.
+  Two of the writer's four members are held for longer than a round lasts,
+  so the rounds share the other two,
+  whose holds last about a minute.
+  About 44 rounds ran then.
+  Measured from 09:50,
+  with 43 to 46 rounds running:
+  4 such endings in 15 minutes,
+  each started again 135 to 291 seconds later,
+  which is about one part in fifty of the rounds' running time;
+  from 09:00 to 09:50,
+  with 28 to 34 rounds,
+  there was none.
+  So no round is held back for it.
+  The session's pick,
+  open to the owner's veto in `doc/handover/questions-for-the-owner.md`:
+  add no provider and let the loop start again what ends.
+  Measure again after each large batch,
+  and hand out fewer only when a round ends this way again within minutes of its own restart,
+  which would show it makes no progress.
+  A second count at 10:07:44:
+  six such endings in eighteen minutes with 44 to 46 rounds running,
+  every one started again by the loop,
+  about one part in forty of the running time.
+  One round was cut twice,
+  the second time after seventeen turns and about five minutes after its restart,
+  which is the sign named here.
+  So the next batch goes out a few rounds at a time,
+  after a fresh count of such endings in the fifteen minutes before it;
+  the rounds that run stay,
+  and the rounds that units start at a merge still start.
+  No round changes the plugin for it now.
+  Its README states the design,
+  "One request waits once",
+  with a wait whose length is Pi's own cap and no number of the package;
+  a second wait would be a change of that design,
+  and at one part in fifty of the running time the loop covers what it would buy.
+  Brief it only if the measured share grows.
 - **Three more merges of the hour and what each left**.
   The shared fake Pi host merged as `c02c86ca6f` with a lock change;
   the session ran `mise run prepare:pnpm:install` after it,
