@@ -183,12 +183,13 @@ pub fn receipt_of(
 ///  which is the wrapper's own record folder and not the handler's `/run` one.
 /// Why:
 ///  The handler's folder is root's and mode `0755`,
-///  so a child of the account that typed the command could not file there and its answer was
-///  dropped;
+///  so a child of the account that typed the command could not file there,
+///  and its answer was dropped;
 ///  the account's own record home is where every record of a removal already stands,
 ///  and the next command reads the answer from the file this answer names.
 ///  The answer is built by the receipt's own grammar before a byte is written,
-///  and it is published whole: the text is staged beside the name and renamed over it,
+///  and it is published whole:
+///  the text is staged beside the name and renamed over it,
 ///  so a reader meets the answer that stood there or this one and never a file the write stopped in.
 ///
 /// # Errors
@@ -226,8 +227,8 @@ pub(crate) fn file_the_receipt(
 ///  one to a line,
 ///  published whole over the file the removal named.
 /// Why:
-///  The answer names one bounded word and the lines say which holders were ended and which step
-///  stopped the rest,
+///  The answer names one bounded word,
+///  and the lines say which holders were ended and which step stopped the rest,
 ///  so the two files are what a person reads once the terminal is gone,
 ///  and lines a write stopped in would report fewer holders than the act ended.
 ///

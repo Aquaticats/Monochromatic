@@ -79,9 +79,8 @@ fn a_traces(name: &str) -> ForcedActTraces {
 ///  under a common Git directory the caller names,
 ///  made as a fixture's own record home is.
 /// Why:
-///  A control that hands its folder to a child of this test binary names the common directory both sides file
-///  under,
-///  and one that proves what the filing makes starts with no folder there at all.
+///  A child of this test binary files under the common directory its parent names,
+///  and a control that proves what the filing makes starts with no folder there at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +113,8 @@ fn a_refused_answer() -> TheActsAnswer {
     );
 }
 
-/// The lines a control files first, which a filing its write stops must leave standing.
+/// The lines a control files first,
+/// which a filing its write stops must leave standing.
 fn the_lines_of_an_act() -> Vec<String> {
     return vec![
         String::from("the first holder was ended in its namespace"),
@@ -122,7 +122,8 @@ fn the_lines_of_an_act() -> Vec<String> {
     ];
 }
 
-/// The permission bits of a path, without its file type.
+/// The permission bits of a path,
+/// without its file type.
 #[cfg(unix)]
 fn mode_of(path: &std::path::Path) -> u32 {
     use std::os::unix::fs::PermissionsExt;
@@ -267,7 +268,8 @@ fn a_filing_its_write_stops_leaves_the_earlier_answer_and_lines_whole() {
     let traces: ForcedActTraces = traces_under(common.as_path());
     let trace: TheForcedActsTrace<'_> = a_trace(&traces);
     file_the_receipt(trace, &a_refused_answer()).expect("the answer is filed first");
-    write_the_lines(trace.lines, the_lines_of_an_act().as_slice()).expect("the lines are filed first");
+    write_the_lines(trace.lines, the_lines_of_an_act().as_slice())
+        .expect("the lines are filed first");
     let answer_bytes: u64 = std::fs::metadata(trace.receipt)
         .expect("the answer's own file")
         .len();
@@ -289,7 +291,11 @@ fn a_filing_its_write_stops_leaves_the_earlier_answer_and_lines_whole() {
         .read_receipt(a_dataset())
         .expect("the earlier answer's own file answers")
         .expect("the earlier answer still stands");
-    assert_eq!(read.outcome, ReceiptOutcome::Refused, "the earlier answer is the one that stands");
+    assert_eq!(
+        read.outcome,
+        ReceiptOutcome::Refused,
+        "the earlier answer is the one that stands"
+    );
     assert_eq!(read.failed_step.as_deref(), Some("holder-locked"));
     assert_eq!(read.nonce, a_nonce());
     assert_eq!(
@@ -300,10 +306,11 @@ fn a_filing_its_write_stops_leaves_the_earlier_answer_and_lines_whole() {
 }
 
 /// Child of the control above:
-///  file the answer and the lines that already stand, in a process whose file-size limit its own bytes exceed.
+///  file the answer and the lines that already stand,
+///  in a process whose file-size limit its own bytes exceed.
 /// Why:
-///  The write is what stops, so this child is ended at the point a kill between the truncate and the bytes would
-///  end it,
+///  The write is what stops,
+///  so this child is ended where a kill between the truncate and the bytes would end it,
 ///  and the file the parent reads afterwards is the one that stood before.
 #[cfg(unix)]
 #[test]
@@ -327,7 +334,8 @@ fn child_files_what_stands_past_the_size_limit() {
 }
 
 /// What:
-///  The folder the act files in is the account's own, mode `0700`,
+///  The folder the act files in is the account's own,
+///  mode `0700`,
 ///  as every folder of the wrapper's record home is.
 /// Why:
 ///  A record of a removal is the account's and no other's,
