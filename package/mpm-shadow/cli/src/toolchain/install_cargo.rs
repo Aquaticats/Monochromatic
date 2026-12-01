@@ -71,6 +71,10 @@ use super::runner::{
     RunRequest,
 };
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
 /// What:
 /// Installs one crate with `cargo binstall --root <version directory>` into the crate's own version-keyed cargo
 /// root,
@@ -109,7 +113,7 @@ pub fn install_cargo_binstall(
     if let Err(error) = fs::create_dir_all(&root) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            root.display()
+            shown_in_a_sentence(&root)
         )));
     }
     let mut args: Vec<String> = vec![
@@ -249,7 +253,7 @@ pub fn install_cargo_git(
     if let Err(error) = fs::create_dir_all(&staging) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            staging.display()
+            shown_in_a_sentence(&staging)
         )));
     }
     let staging_text: String = staging.to_string_lossy().to_string();

@@ -69,6 +69,11 @@ use crate::constants::{
     MAX_OUTPUT_BYTES,
 };
 
+/// Imports the question the cap turns on for one name,
+/// so the help section says what the shipped decision does,
+/// instead of repeating it in words of its own.
+use crate::output_cap::cap_never_applies_to;
+
 /// What:
 /// `pub enum Announcement { Version, Help }` declares a type whose value is exactly one of the two listed
 /// variants (a TS union of string literals).
@@ -277,7 +282,10 @@ pub fn version_line(
 /// a `tree` user is not told about `rg -r`.
 /// The refusal groups mirror `refusal_for` in `policy.rs`,
 /// and the cap line closes every section,
-/// since the cap belongs to the shadow and not to one tool.
+/// since the cap belongs to the shadow and not to one tool;
+/// for `ncdu`,
+/// which the cap never stops,
+/// the line says that instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,19 +322,30 @@ fn behaviour_lines(name: &str) -> String {
         ),
         _ => String::from("- never refuses a run; it only lowers the disk priority\n"),
     };
-    // What:     `cap` is the bullet every section ends with: the cap in bytes, the fact that only an output which is not
-    // a terminal is capped, and the status a stopped run ends with;
+    // What:     `cap` is the bullet every section ends with: for a tool the cap can stop, the cap in bytes, the fact that
+    // only an output which is not a terminal is capped, and the status a stopped run ends with;
+    // for the one tool the cap never stops (`cap_never_applies_to`), the bullet says so and names what bounds its answer
+    // instead and what the other tools are given;
     // the figures come from the shipped constants, so the text cannot drift from the code.
     // Why:      A person reading `rg --help` learns that a run nothing is watching is cut, at what size, and with which
-    // status, before they meet it in a script.
+    // status, before they meet it in a script; a person reading `ncdu --help` must not be told that, because that run is
+    // left whole.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const cap = `- caps its standard output at ${MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status ${CAPPED_EXIT_CODE}\n`;
+    // const cap = capNeverAppliesTo(name)
+    //   ? `- is never capped, whatever its standard output is: ...`
+    //   : `- caps its standard output at ${MAX_OUTPUT_BYTES} bytes when that output is not a terminal: ...`;
     // ```
-    let cap: String = format!(
-        "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
-    );
+    let cap: String = if cap_never_applies_to(name) {
+        format!(
+            "- is never capped, whatever its standard output is: what it prints is one export, and an export cut at a byte count is not a valid one, so the number of entries it scans bounds an export instead of the {MAX_OUTPUT_BYTES} bytes every other tool's output is given\n"
+        )
+    } else {
+        format!(
+            "- caps its standard output at {MAX_OUTPUT_BYTES} bytes when that output is not a terminal: past the cap the real tool is stopped and the run ends with status {CAPPED_EXIT_CODE}\n"
+        )
+    };
     // What:     This tail joins the two halves: what this shadow refuses of the tool, then the cap every tool shares.
     // Why:      The section is one list, and the cap applies to all of it.
     //
