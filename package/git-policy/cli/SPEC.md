@@ -7183,8 +7183,7 @@ a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
 A read the holder scan could not finish is not one of them:
-by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force
-removal,
+by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
 at either placement,
 and the report prints how many reads were unfinished
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -7257,9 +7256,8 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   `the_holders_the_scan_named`
   (`src/native/worktree_clone_removal_proof_and_plan/the_scan_as_the_arm_asks_about_it.rs`)
   hands the act the holders alone,
-  and `holder_reads_unfinished`
-  (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`)
-  is the count the report's line carries.
+  and `holder_reads_unfinished` is the count the report's line carries
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`).
   The read before the unmount refuses nothing for them either,
   and names no sentence that says nothing has changed yet for one.
   Every other refusal of this act stands as it is written.
