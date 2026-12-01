@@ -132,6 +132,12 @@ and the asserting step makes two:
 - `full-table`,
   after 1100 `/usr/bin/sleep 3600` programs were started,
   and once the table has filled.
+  Before this try the step counts how many of the 1100 are running and how many entries the table holds.
+  A run in which fewer programs are running than the table has room for,
+  or in which the release's own table holds fewer entries than its room,
+  stops with status 2 and counts nothing:
+  a try made with room left in the table shows nothing either way.
+  It then prints what the machine did with the 1100 programs.
 - `empty-table-again`,
   the same try after those programs have ended.
 
@@ -266,20 +272,29 @@ and on what:
   The `stock` arm failed on the asserting step and the `patched` arm passed,
   and both arms' whole output is kept in the record's repository.
 
-What was not run:
+What was run on GitHub,
+and what was not:
 
-- no run of this workflow on GitHub.
-  The steps were run by hand,
-  as the workflow words them,
-  on rented machines of the distribution the `ubuntu-26.04` runner label names,
-  with a `7.0.0` kernel where that runner's is `7.0.0-1020-azure`,
-  and no GitHub runner has executed them.
+- two runs of this workflow on the `ubuntu-26.04` runner,
+  whose kernel printed `7.0.0-1020-azure`,
+  and neither is a reproduction.
+  [The first][run-1] went red in both jobs on the setup step:
+  its check looked for a line of the daemon's log and did not find it,
+  and that check has since been replaced by a question to the kernel.
+  [The second][run-2] passed every step in both jobs,
+  and shows nothing either way:
+  when its `stock` job made the try that needs a full table,
+  the table held 275 of its 1024 entries,
+  and the asserting step of that commit did not check for that.
+  It does now.
 - no run on any release other than `v1.8.0`.
 
-This sentence stands where the two runs of this workflow on GitHub will be linked:
-one of the `stock` job,
-and one of the `patched` job.
+This sentence stands where two runs of this workflow that reproduce the fault will be linked:
+one of the `stock` job failing on the asserting step,
+and one of the `patched` job passing.
 
+[run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
+[run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure
