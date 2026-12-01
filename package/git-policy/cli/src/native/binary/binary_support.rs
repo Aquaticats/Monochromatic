@@ -49,6 +49,7 @@ pub use crate::support_reflink_controls::*;
 pub use crate::support_resource_limits::*;
 pub use crate::support_running_a_command_and_reading_the_answer::*;
 pub use crate::support_scratch_left_behind::*;
+pub use crate::support_whole_tree_limit_controls::*;
 pub use crate::support_zfs_controls::*;
 
 /// Apply the hermetic environment every wrapped and direct run shares.
