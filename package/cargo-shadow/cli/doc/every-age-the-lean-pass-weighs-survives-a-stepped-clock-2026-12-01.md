@@ -6,8 +6,10 @@ Recorded 2026-12-01T07:24:50-05:00.
 This is one round's work on `package/cargo-shadow/cli`.
 It is on branch `fix/cargo-shadow-cli-every-age-the-lean-pass-weighs-survives-a-stepped-clock-and-a-clock-record-it-cannot-read`.
 The branch was made from `main` at `aef91246e6`.
-The work rests on `main` at `245e8d789e`.
-The merges of `main` are `1b9bfcb035` and `c3498b38d0` and `932b00e62a`.
+The work rests on `main` at `11cdf582ad`.
+The merges of `main` are `1b9bfcb035` and `c3498b38d0` and `932b00e62a` and `1f6fee971b` and `78c80eaa8f`.
+The last of them moved no file of this package,
+so the suite run named below is the run of this tree's crate sources.
 The finding it answers is the second-pass read of `0.1.5-alpha.29`
 (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.29-of-2026-12-01.md`).
 The three findings are its High 1 and High 3 and High 4.
@@ -32,9 +34,9 @@ The crate's lint denies a closure that does not.
 `2fc14e7309` and `8835ce9e97` and `34790fadb3` keep this record's numbers true as the suite ran again.
 The last commit of the round widens the clock scan to `SystemTime::now`,
 which is what an advisor's review of the mend named as the one reader the first version missed.
-Three merges of `main` ran and they are `1b9bfcb035` and `c3498b38d0` and `932b00e62a`.
-The second is the tree every number of the suite here was taken on.
+Five merges of `main` ran and the last of them moved no file of this package.
 The third brings another round's H-2 answer into the crate and moved no line this round wrote.
+The fourth and the fifth touch no file of it either.
 
 ## The three reproductions, red on `main`
 
