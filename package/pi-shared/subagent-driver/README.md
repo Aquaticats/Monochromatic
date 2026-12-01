@@ -4034,6 +4034,18 @@ and the process is ended after it.
 A start that cannot read the runs going now prints what it could not read and starts anyway:
 naming another run is no part of the start it was asked for.
 
+What bounds the naming is one look of the driver's own watch:
+an open call is named at the look at which it passes the limit that look read,
+which is within `POLL_MILLISECONDS` (300 ms) of passing it,
+and never against a limit older than that look's own reading.
+A runs folder that gave no limit yet is read again once per `LOOK_INTERVAL_MILLISECONDS`,
+so a call that opens before any run has finished is named at the first reading that gives a limit.
+What that gives up:
+a run holds the limit of its last reading while every call it opens stays inside it,
+so a limit that shrank between two readings is noticed only at the next call past the limit held.
+No sample this machine has read has shrunk,
+because a finished call only ever adds to it.
+
 ### Checking in on one run
 
 When a line names a run,
