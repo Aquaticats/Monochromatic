@@ -315,14 +315,18 @@ fn an_empty_scope_that_held_a_process_is_stopped_at_once() {
 /// A second control:
 /// an empty scope that never held a process and is younger than the grace is left,
 /// and nothing is said about it.
+/// The measurement beside `SWEEP_GRACE` says what that shape is:
+/// a leftover the manager was handed a moment ago,
+/// because a run that is starting is not active yet,
+/// and never reaches this arm.
 #[test]
 fn an_empty_scope_that_never_held_a_process_and_is_younger_than_the_grace_is_left() {
     let root: tempfile::TempDir = scratch();
     let manager: StandInManager = stand_in(root.path());
     let slice: PathBuf = root.path().join("a-slice");
     let unit: &str = "cargo-shadow-a-run-that-is-starting.scope";
-    // The unit became active a quarter of the grace before the clock's reading: this is the shape a second run's
-    // sweep meets when a first run is filling its own group.
+    // The unit became active a quarter of the grace before the clock's reading: a unit this young and this empty
+    // cannot be told from a leftover the manager was handed a moment ago, so the grace leaves it.
     let became_active: u64 = u64::try_from(
         (NOW - SWEEP_GRACE / 4).as_micros(),
     )

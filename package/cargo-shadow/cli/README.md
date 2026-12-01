@@ -1596,26 +1596,53 @@ and an HTTP 429 is retried after its `Retry-After`.
   a scope whose control group once held a process and holds none now has run and ended,
   so its unit is stopped at once,
   with no clock in the decision;
-  and a scope whose group never held one cannot be told from a run filling its own group,
-  so only time separates them.
-  The manager settles most of that arm for free:
+  and a scope whose group never held one is told from a run filling its own group by the manager's own state,
+  not by time:
   `scope_enter_running` attaches the process and only then makes the unit active
   (`src/core/scope.c` at v262.2,
-  the version this host runs),
+  the version this host runs,
+  attaching at line 399 and setting the state at line 412),
   so a scope that is empty and whose unit the manager does not report `active` is a run filling its own group,
   and it is left whatever its age.
-  What is left is a unit that became active and whose group still holds nothing,
+  What is left is a unit the manager made active with a group that never held a process,
+  which is the state it leaves when it adopts a process that has already exited
+  (`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`),
   and only its age decides that:
   a sweep stops it once it has been active for `SWEEP_GRACE`,
   which is 10 s,
-  and the measurement beside that constant is 300 real scope starts on this host on 2026-11-30:
+  and two measurements stand beside that constant.
+  The first is 300 real scope starts on this host on 2026-11-30:
   the group was seen empty in 299 of them and became populated 0.47 ms to 15.1 ms after that first sight
   (median 1.03 ms,
   9 in 10 under 10.1 ms,
   a look every 15.2 µs),
   while a whole start took 4.3 ms to 163 ms,
-  so the grace is 660 times the slowest empty period measured
+  so the grace is 660 times the slowest empty period measured and 61 times the slowest whole start
   (`doc/the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv`).
+  The second is 200 real scope starts on the same host the same day,
+  150 of a half-second program and 50 of a program that ends at once,
+  with the manager's `ActiveState` asked 1370 times and every answer read beside the group's
+  `cgroup.events` and `pids.peak`:
+  not one of those pairs was `active` with a group that held nothing and had never held anything,
+  which is the pair the second arm stops on.
+  The manager's own `ActiveEnterTimestampMonotonic` lay after the group had been seen holding its process
+  in 124 of the 200 starts,
+  a median of 56.5 µs after it,
+  and at most 545 µs,
+  and its own broadcast of `ActiveState=active` arrived after that in 190;
+  in the other 76 and 10 the change fell in a span no reading of the group covered,
+  the machine having kept this process away for up to 23.5 ms,
+  so those readings say what they saw and not when,
+  and none of them said active-and-empty either.
+  Those reads do see that state where it exists:
+  a scope the manager adopts an already exiting process into answers `active`,
+  with `populated 0` and `pids.peak` 0 beside it,
+  six reads over a second and a half,
+  and it is stopped afterwards
+  (`doc/the-managers-state-beside-a-starting-scopes-group-measured-2026-11-30.tsv`,
+  `doc/the-managers-state-beside-a-starting-scopes-group-that-ends-at-once-measured-2026-11-30.tsv`,
+  `doc/the-readings-around-a-starting-scopes-first-process-measured-2026-11-30.tsv`,
+  `doc/a-scope-made-active-with-a-group-that-never-held-a-process-measured-2026-11-30.tsv`).
   The sweep asks the manager one thing,
   and it is a read:
   `systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState --property=ActiveEnterTimestampMonotonic`,
@@ -1640,16 +1667,22 @@ and an HTTP 429 is retried after its `Retry-After`.
   A manager that cannot be reached never stops a run:
   the control group is used where available and its absence may not stop a cargo command.
   What the exception still risks:
-  nothing in the kernel says an empty scope is abandoned,
-  so a unit that became active and then waited out the grace with nothing in its group is stopped,
-  and the case that makes that reachable is the one the decision named:
-  two shells that start in the same second under load,
-  where the second's sweep meets the first's scope while the manager has not attached its launcher ten seconds
-  after the unit became active,
-  and stopping it fails the first build.
-  The kernel's files cannot narrow that window further;
-  a marker in the unit's name could,
-  and nothing in the package writes one today.
+  a unit the manager made active with a group that never held a process is stopped once it is past the grace,
+  and that state is one only the manager can produce:
+  it attaches a process the kernel can no longer account for,
+  which is what a leftover of a run whose launcher exited before the manager handled the call looks like,
+  and a run that is starting is never in it.
+  The case the decision named,
+  two shells that start in the same second,
+  is closed by that order rather than by the grace:
+  the second's sweep leaves the first's scope while the manager has not made it active,
+  and once it is active its launcher is in its group.
+  What the grace covers is a manager that would make a unit active before attaching its process,
+  which the manager this host runs cannot do;
+  what it costs is that a leftover of that shape waits up to ten seconds.
+  The kernel's files cannot narrow that further,
+  and a marker in the unit's name would narrow nothing,
+  so nothing in the package writes one.
   Measured 2026-11-30 against a build of `main` without the sweep,
   the same shadow call making four scoped cargo calls in a fixture,
   twelve passes alternating the two arms:
