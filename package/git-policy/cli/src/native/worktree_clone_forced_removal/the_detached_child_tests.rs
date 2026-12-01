@@ -1377,6 +1377,7 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
         bound * A_PLANTED_HOLD_OVER_THE_CODES,
         number_file.as_path(),
         held_on,
+        release,
     );
     let answer: Result<TheDetachedChild, ChildRefusal> = detach(
         &handed,
