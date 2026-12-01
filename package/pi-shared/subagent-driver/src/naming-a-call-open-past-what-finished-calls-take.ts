@@ -413,9 +413,16 @@ export function startNamingOverdueCalls({
       const runName = basename(runFolder,);
       // The journal is told after the file holds the line, so a naming the folder could not keep is not one the journal claims, and
       // is told once per call, as the file is written once. Each line is independent of the others, so they are said together.
-      await Promise.all(lines.map(async function sayOne(line,) {
-        await sayNamed(`${runName}: ${line}`,);
-      },),);
+      try {
+        await Promise.all(lines.map(async function sayOne(line,) {
+          await sayNamed(`${runName}: ${line}`,);
+        },),);
+      }
+      catch (error) {
+        // A journal that will not take the line is no reason to end a run, which is what a throw here would do: the naming ends,
+        // signals and steers nothing. What the folder holds stands, and the run's own record says what the journal did not get.
+        noteProblem(`the call past the limit was named in ${file}, but the line about it did not reach this run's own journal: ${String(error,)}`,);
+      }
     },
   };
 }

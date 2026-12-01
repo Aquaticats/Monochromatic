@@ -474,5 +474,52 @@ await describe({
         expect(await linesOf(run.runFolder,),).toEqual([],);
       },
     },),
+    it({
+      name: 'keeps the line the run folder holds, and says why, when the journal will not take it',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: 0,
+        },),);
+        run.time.elapsedMilliseconds = 11 * MILLISECONDS_PER_MINUTE;
+        /**
+         A journal that refuses every line, which is the driver's own standard error gone wrong.
+         */
+        const refusal = 'the journal will not take a line';
+        /**
+         The naming of this run, whose own line writer fails.
+         */
+        const naming = startNamingOverdueCalls({
+          runsFolder: run.runs.path,
+          runFolder: run.runFolder,
+          openCalls: function openCalls() {
+            return run.calls;
+          },
+          elapsedMilliseconds: function elapsedMilliseconds() {
+            return run.time.elapsedMilliseconds;
+          },
+          now: function now() {
+            return run.time.now;
+          },
+          noteProblem: function noteProblem(problem,) {
+            run.problems.push(problem,);
+          },
+          sayNamed: async function sayNamed() {
+            throw new Error(refusal,);
+          },
+        },);
+        // A journal that fails is no reason for the look to fail: a naming ends, signals and steers nothing.
+        await naming.look();
+        expect(run.problems,).toHaveLength(1,);
+        expect(run.problems[0],).toContain(refusal,);
+        // The folder keeps the finding, because the folder is where the call was named, and a call named once is not named again.
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        run.time.elapsedMilliseconds = 12 * MILLISECONDS_PER_MINUTE;
+        await naming.look();
+        expect(run.problems,).toHaveLength(1,);
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+      },
+    },),
   ],
 },);
