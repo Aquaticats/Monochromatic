@@ -244,8 +244,9 @@ fn the_line_naming_a_child(
 /// What:
 ///  Why the act went on in a child of the command's own session,
 ///  as the weighing found it:
-///  holders of two kinds,
-///  either alone or both together.
+///  a holder the command may not end where it stands,
+///  a holder of the unit or control group the command itself runs in,
+///  or both together.
 /// Why:
 ///  The two are different next acts for a person,
 ///  so a line that named one for the other sends them to a process they cannot find.
@@ -255,15 +256,15 @@ fn the_line_naming_a_child(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheReasonTheChildIsAsked = 'runs-beneath-this-command' | { kind: 'in-this-commands-group'; group } | { kind: 'both'; group };
+/// type TheReasonTheChildIsAsked = 'a-process-this-command-may-not-end' | { kind: 'in-this-commands-group'; group } | { kind: 'both'; group };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum TheReasonTheChildIsAsked {
-    /// A holder is a process this command runs beneath:
+    /// A holder is a process this command may not end where it stands:
+    /// the command itself,
     /// the leader of its own session,
-    /// a program it was started from,
-    /// or the command itself.
-    ARunsBeneathThisCommand,
+    /// or a program it was started from.
+    AProcessThisCommandMayNotEnd,
     /// A holder stands in the unit or control group the command itself runs in,
     /// which is the group's own name as the never-end set reads it.
     AProcessOfItsOwnGroup {
@@ -289,28 +290,27 @@ impl TheReasonTheChildIsAsked {
     ///  The clause is the same words in the line and in the two refusals beside it,
     ///  so a person reads one reason rather than three spellings of it,
     ///  and neither reason is stated in a word this package invented.
-    ///  The group's name is another program's text,
-    ///  so it goes through the escape that keeps it from closing the backticks around it.
+    ///  The group's clause is `why_it_runs_in_group`'s, escaped there before it enters a line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// reasons.why();
     /// ```
     pub(super) fn why(&self) -> String {
-        let beneath: &str = "a process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from), and this command runs beneath it: a process that ends it does not go on to finish the removal";
+        let beneath: &str = "a process that holds the clone is one this command may not end from where it stands: this command itself, the leader of its own session, or a program it was started from, and a process that ends one of those does not go on to finish the removal";
         return match self {
-            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
+            TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 group,
             } => format!(
                 "a process that holds the clone {}",
-                self.why_it_runs_in(group.as_str())
+                why_it_runs_in_group(group.as_str())
             ),
             TheReasonTheChildIsAsked::Both {
                 group,
             } => format!(
                 "{beneath}, and another process that holds the clone {}",
-                self.why_it_runs_in(group.as_str())
+                why_it_runs_in_group(group.as_str())
             ),
         };
     }
@@ -330,10 +330,10 @@ impl TheReasonTheChildIsAsked {
     /// reasons.whatAPersonCanDo();
     /// ```
     pub(super) fn what_a_person_can_do(&self) -> String {
-        let beneath: &str = "Nothing keeps a process this command runs beneath: a program the child ends cannot be restored, and every command this removal was started from stops with it.";
+        let beneath: &str = "Nothing keeps such a process: a program the child ends cannot be restored, and every command this removal was started from stops with it.";
         let about_the_group: &str = "The child ends every process of that group that holds the clone, so a command you had running in it stops with them: end that job yourself before the removal runs again, or run the removal from a unit or scope of its own (`systemd-run --user --scope`).";
         return match self {
-            TheReasonTheChildIsAsked::ARunsBeneathThisCommand => String::from(beneath),
+            TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd => String::from(beneath),
             TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
                 ..
             } => String::from(about_the_group),
@@ -342,31 +342,28 @@ impl TheReasonTheChildIsAsked {
             } => format!("{beneath} {about_the_group}"),
         };
     }
+}
 
-    /// What:
-    ///  Why a holder of the command's own unit or control group is one no removal ends from there,
-    ///  said of whatever holds the clone there,
-    ///  with the group named.
-    /// Why:
-    ///  The two variants that name a group say the same thing about it,
-    ///  so the words are written once here,
-    ///  and the group's name is the set's own answer,
-    ///  escaped for the backticks the clause wraps it in,
-    ///  because a person who has not read `/proc/self/cgroup` does not know the word.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// `runs in this command's own unit or control group (\`${shown}\`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal`;
-    /// ```
-    fn why_it_runs_in(
-        &self,
-        group: &str,
-    ) -> String {
-        return format!(
-            "runs in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal",
-            shown_so_it_cannot_rewrite_the_line(group, TheWrappingAroundTheName::Backticks)
-        );
-    }
+/// What:
+///  Why a holder of the command's own unit or control group is one no removal ends from there,
+///  said of whatever holds the clone there,
+///  with the group named.
+/// Why:
+///  The two variants that name a group say the same thing about it,
+///  so the words are written once here,
+///  and the group's name is the set's own answer,
+///  escaped for the backticks the clause wraps it in,
+///  because a person who has not read `/proc/self/cgroup` does not know the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `runs in this command's own unit or control group (\`${shown}\`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal`;
+/// ```
+fn why_it_runs_in_group(group: &str) -> String {
+    return format!(
+        "runs in this command's own unit or control group (`{}`), the group a shell or a service gives every command it starts, and a command that ends a process of its own group ends the job that asked for this removal",
+        shown_so_it_cannot_rewrite_the_line(group, TheWrappingAroundTheName::Backticks)
+    );
 }
 
 /// What:
@@ -374,8 +371,8 @@ impl TheReasonTheChildIsAsked {
 ///  read from the weighing that decided it,
 ///  or nothing when no holder makes the act hand on.
 /// Why:
-///  The act's own decision is that a holder is one the command runs beneath or one the never-end set spares
-///  as the requester's own unit or group
+///  The act's own decision is that a holder is one the command may not end where it stands or one the
+///  never-end set spares as the requester's own unit or group
 ///  (`the_act_the_removal_asks_for.rs`),
 ///  so one reading answers both whether a child is asked for and which reason the line gives,
 ///  and the two can never describe two different weighings.
@@ -415,19 +412,21 @@ pub(super) fn the_reasons_the_weighing_gave(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (group === undefined) return beneath ? 'runs-beneath-this-command' : undefined;
+    // if (group === undefined) return beneath ? 'a-process-this-command-may-not-end' : undefined;
     // return beneath ? { kind: 'both', group } : { kind: 'in-this-commands-group', group };
     // ```
     let Some(named) = group else {
-        return beneath.then_some(TheReasonTheChildIsAsked::ARunsBeneathThisCommand);
+        return beneath.then_some(TheReasonTheChildIsAsked::AProcessThisCommandMayNotEnd);
     };
-    return Some(match beneath {
-        true => TheReasonTheChildIsAsked::Both {
-            group: String::from(named),
-        },
-        false => TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
-            group: String::from(named),
-        },
+    let group: String = String::from(named);
+    return Some(if beneath {
+        TheReasonTheChildIsAsked::Both {
+            group,
+        }
+    } else {
+        TheReasonTheChildIsAsked::AProcessOfItsOwnGroup {
+            group,
+        }
     });
 }
 

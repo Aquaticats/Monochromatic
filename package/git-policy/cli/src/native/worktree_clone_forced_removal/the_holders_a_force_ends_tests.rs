@@ -271,6 +271,19 @@ fn a_holder_in_the_removal_s_own_group_takes_the_detach() {
         said.contains("child of its own session"),
         "the line names the child: {said}"
     );
+    // What: the reason the line gives, which is the unit or group the holder stands in and not the session
+    //       the command was started in.
+    // Why:  the act hands a removal on for two reasons, and this holder is the second: until the round of
+    //  2026-12-01 the line gave the first for it, which sent a person to look for an ancestor that is not
+    //  there (the gate read's item 1). This is the whole act, so the line is the one a person reads.
+    assert!(
+        said.contains("unit or control group"),
+        "the line names the reason this holder gave the act: {said}"
+    );
+    assert!(
+        !said.contains("session leader"),
+        "the line does not name the session leader's reason, which is no reason of this holder: {said}"
+    );
     let owned: OwnedDetachedChild = OwnedDetachedChild::of(number);
     let status: i32 = owned.done();
     assert_eq!(status, 0, "the child ended as one that finished");
@@ -353,6 +366,17 @@ fn a_holder_in_the_commands_own_session_takes_the_detach() {
     assert!(
         said.contains("child of its own session"),
         "the line names the child: {said}"
+    );
+    // What: the reason the line gives, which is the process this command may not end, and no group.
+    // Why:  no holder of this removal stands in the command's own unit or group, so a line naming one
+    //  would name a reason the weighing did not find (the gate read of 2026-12-01, item 1).
+    assert!(
+        said.contains("may not end from where it stands"),
+        "the line names the process this command may not end: {said}"
+    );
+    assert!(
+        !said.contains("unit or control group"),
+        "the line names no group, because no holder of one made this act hand on: {said}"
     );
     let status: i32 = owned.done();
     assert_eq!(status, 0, "the child ended as one that finished");

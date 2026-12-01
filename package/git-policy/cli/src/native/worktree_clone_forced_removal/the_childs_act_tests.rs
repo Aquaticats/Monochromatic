@@ -19,7 +19,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const said = theLineNamingAChild(request, child, receipt);
+//! const said = theLineNamingAChild(request, reasons, child, receipt);
 //! expect(said).toContain('had already unmounted the clone');
 //! ```
 
@@ -321,7 +321,7 @@ fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
 
 /// What:
 ///  One holder the act weighed,
-///  a process of the command's own unit or control group or one the command runs beneath,
+///  a process of the command's own unit or control group or one the command may not end,
 ///  as that weighing states it.
 /// Why:
 ///  The line's reason comes from the weighing and from nothing else,
@@ -400,14 +400,25 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
         "the line names the group this command itself runs in: {said}"
     );
     assert!(
-        !said.contains("runs beneath"),
-        "the line does not give the reason of a holder this command runs beneath, which is not \
+        !said.contains("may not end from where it stands"),
+        "the line does not give the reason of a process this command may not end, which is not \
          the reason here: {said}"
+    );
+    // What: the one act a person can take about that holder, which the line owes for this reason.
+    // Why:  the child ends the holder whatever the person does, so the sentence names the two things
+    //  that keep the next one, and a line that named neither leaves them with nothing to do.
+    assert!(
+        said.contains("end that job yourself before the removal runs again"),
+        "the line says the person can end that job first: {said}"
+    );
+    assert!(
+        said.contains("`systemd-run --user --scope`"),
+        "the line names the command that gives the removal a unit of its own: {said}"
     );
 }
 
 /// What:
-///  A removal whose only reason to hand the act on is a holder the command runs beneath says that reason,
+///  A removal whose only reason to hand the act on is a process the command may not end says that reason,
 ///  and says nothing about a unit or control group,
 ///  because no holder stands in the command's own.
 /// Why:
@@ -420,11 +431,11 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
     let act: TheActTheArmMakes<'_> = the_act();
     let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(true, None, "")];
     let reasons: TheReasonTheChildIsAsked = the_reasons_the_weighing_gave(weighed.as_slice())
-        .expect("a holder this command runs beneath is a reason the act hands the removal on for");
+        .expect("a process this command may not end is a reason the act hands the removal on for");
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(
-        said.contains("runs beneath"),
-        "the line names the process this command runs beneath: {said}"
+        said.contains("may not end from where it stands"),
+        "the line names the process this command may not end: {said}"
     );
     assert!(
         said.contains("the leader of its own session, or a program it was started from"),
@@ -433,6 +444,13 @@ fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_session() {
     assert!(
         !said.contains("unit or control group"),
         "the line names no group, because no holder of it made the act hand on: {said}"
+    );
+    // What: what a person can do about a process the child ends whatever they do.
+    // Why:  the honest answer for this reason is that nothing keeps it, and a line that offered a
+    //  remedy here would promise something the child does not do.
+    assert!(
+        said.contains("Nothing keeps such a process"),
+        "the line says nothing keeps that process: {said}"
     );
 }
 
@@ -455,7 +473,7 @@ fn the_line_gives_both_reasons_where_two_holders_made_the_act_hand_on() {
         .expect("two holders that ask for a child are a reason the act hands the removal on for");
     let said: String = the_line_naming_a_child(&act, &reasons, &the_child(), receipt.as_path());
     assert!(
-        said.contains("a process that holds the clone is one this command runs beneath (the leader of its own session, or a program it was started from)"),
+        said.contains("a process that holds the clone is one this command may not end from where it stands (this command itself, the leader of its own session, or a program it was started from)"),
         "the line names the first reason: {said}"
     );
     assert!(
