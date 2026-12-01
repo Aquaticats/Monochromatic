@@ -1,0 +1,30 @@
+// What: every quotation the page marks with quote-block is compared with the file it names, line by line.
+// Why: a quotation a reader cannot check is a claim, and this page quotes the owner's answer twice.
+// Run: copy this file to a name ending .ts, then node <that copy> <the page path>.
+// What: every quotation a page marks with `<!-- quote-block: path:a-b -->` is compared with the file it names.
+// Why: a quotation a reader cannot check is a claim, and the pages beside this one use the same marker.
+// Run: node <this file> <page>
+import { readFileSync } from "node:fs";
+
+const pagePath: string = process.argv[2] as string;
+const page: string = readFileSync(pagePath, "utf8");
+const marker: RegExp = /<!-- quote-block: ([^:]+):(\d+)-(\d+) -->\n```[a-z]*\n([\s\S]*?)```/g;
+let checked: number = 0;
+let refused: number = 0;
+for (const found of page.matchAll(marker)) {
+  const [, path, from, to, quoted] = found as unknown as [string, string, string, string, string];
+  const file: string = readFileSync(path as string, "utf8");
+  const lines: string[] = file.split("\n").slice(Number(from) - 1, Number(to));
+  const written: string = (quoted as string).replace(/\n$/, "");
+  const same: boolean = lines.join("\n") === written;
+  checked += 1;
+  if (!same) {
+    refused += 1;
+    console.log(`MISMATCH ${String(path)}:${String(from)}-${String(to)}`);
+    console.log(`--- on the page ---\n${written}\n--- in the file ---\n${lines.join("\n")}`);
+  } else {
+    console.log(`ok ${String(path)}:${String(from)}-${String(to)}`);
+  }
+}
+console.log(`${String(checked)} quotations checked, ${String(refused)} mismatched`);
+process.exitCode = refused === 0 ? 0 : 1;

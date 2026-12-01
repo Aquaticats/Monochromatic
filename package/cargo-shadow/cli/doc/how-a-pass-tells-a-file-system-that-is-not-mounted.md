@@ -174,6 +174,26 @@ and a base whose own folder is not there at all is a third answer of the same ki
   The record closes it on any machine whose passes ran while the file system was mounted,
   and the service's own schedule is a pass a minute;
   the first pass after a mount point was created and unmounted within that window has no line to read.
+  The part of that state no pass can close is an accepted limit,
+  and the owner accepted it on 2026-12-01:
+  where the file system was away before any pass saw it mounted,
+  no pass holds a line to close the folder with,
+  and the absence under it stays gone with what stands on it.
+  Nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Four answers of the morning of 2026-12-01",
+  recorded at 2026-12-01T06:15:07-05:00;
+  the owner chose `B: keep the rule, accept the limit`.
+  What it can cost is a build tree a build makes again.
+  Every other wrong removal still counts against the bar for turning the cleanup service on,
+  and the states the second-pass read of `0.1.5-alpha.29` names are not accepted:
+  a dated nightly weighed against the raw wall clock (H-1 of that read),
+  a path reached through a link to a folder below a recorded mount point (H-2),
+  a clock put back by less than the step counted (H-3),
+  and a clock record that cannot be read (H-4).
+  A fix round answers each of them,
+  because that record's section "The cleanup timer's bar" sends each finding to a fix round and a new alpha.
 - A path reached under a bind mount of a path written another way is matched with no line of the record,
   because a pass cannot make one without mounting anything,
   so no fixture of that state exists here.
