@@ -1,7 +1,7 @@
 # The six issues the 0.2.3-alpha.3 release answers, each run against the built tool
 
 Unapproved and non-final.
-Written on 2026-11-30T19:14:55-05:00 (`date --iso-8601=seconds`) by a round
+Written on 2026-11-30T19:17:26-05:00 (`date --iso-8601=seconds`) by a round
 that ran each issue's own reproduction against a release build of this crate at `main`,
 in a scratch folder of its own with a `HOME` and a `PATH` of its own.
 Each entry says what was run,
@@ -216,19 +216,24 @@ which reads the shadow's status 126,
 its empty standard output and the stderr line naming the program it was refused on,
 and `ends_at_a_candidate_whose_interpreter_is_missing` holds the other cause beside it.
 
-Answered in part.
-The part left,
-in words that could be pasted on the issue:
-"The copies check enumerates the folder in both directions and fails on a tenth file (shown red and green),
-and the refused-start line now has an end-to-end test in the mode a search uses,
-for a missing loader and for a missing interpreter;
-what is left is the container check,
-which this round did not run:
-two of its names (`egrep --version`,
-`fgrep --version`) are no longer stopped on arrival,
-but its `pgrep --newest --exact` lines still match on a process name this release does not set,
-so `test:container` cannot finish,
-and its record is still the failing run of an earlier commit at a commit before the release."
+Answered whole,
+for the three defects this issue names.
+Its first two are held by the runs above:
+the copies check enumerates the folder in both directions,
+and a failed start in the mode a search runs in has its refused-start line held by a test.
+Its third defect had two parts,
+both mended before this round:
+`test:container` no longer fails on `egrep` and `fgrep`,
+and its last recorded result is newer than the arrival marker of 2026-11-07.
+That record is the body of `5f7953c339`,
+a run at `da86d88cee` on 2026-11-30T13:39:55-05:00.
+What is still not held is not this issue's:
+the check cannot finish on this release at all,
+because its two `pgrep --newest --exact` lines match on a process name no release from 0.2.3-alpha.1 sets,
+and the record it has is a failing run of a commit before the release.
+Both belong to the read of this release,
+as its medium finding M1 and its L7 finding,
+and neither carries an issue number yet.
 
 ## What this file does not say
 
