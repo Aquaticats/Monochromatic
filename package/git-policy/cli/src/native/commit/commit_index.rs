@@ -84,6 +84,20 @@ use std::path::{
 pub const PATHSPEC_INPUT_NAME: &str = "pathspec.input";
 
 /// What:
+///  The name the private commit index takes inside the commit's scratch tree.
+/// Why:
+///   That file is the index the commit was staged through,
+///  so the landing that carries its stat data
+///  (`index_reset_worktree_stat_carried.rs`)
+///  and the request that names it to the service read one name from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMIT_INDEX_NAME = 'commit.index';
+/// ```
+pub const COMMIT_INDEX_NAME: &str = "commit.index";
+
+/// What:
 ///  Reads the real index once,
 /// writes and builds the private commit index from those bytes,
 /// and snapshots the real index at invocation.
