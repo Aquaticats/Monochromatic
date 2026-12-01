@@ -111,7 +111,9 @@ pub(crate) fn another_attempt_of(
 /// so a caller must read them together rather than take the first the directory lists.
 /// The record a line is made from is the earliest of the records that give the answer the records give together,
 /// by the moment each record's own file holds,
-/// because a record's name begins with a random identifier and says nothing about which was written first.
+/// because a record's name begins with a random identifier and says nothing about which was written first;
+/// two records whose files hold the same moment are read in record-name order,
+/// so one worktree always has one answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,7 +144,8 @@ pub(crate) fn second_attempt_of(
 /// or the line would promise an attempt no command makes or deny one that comes;
 /// of the records that give it,
 /// the line is made from the earliest written,
-/// which is the one the command that first saw that end wrote.
+/// which is the one the command that first saw that end wrote,
+/// and of two that hold one moment the first in record-name order is taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +157,8 @@ pub(crate) fn answer_and_the_record_a_line_is_made_from(
     let answer: SecondAttempt = the_answer_the_records_give_together(records);
     // What: the earliest record whose own answer is that answer, by the moment its file holds.
     // Why: two records that answer alike still give two reasons, and the name of a record is a random identifier: the
-    // moment it was written is the one thing on disk that says which of them a command saw first.
+    // moment it was written is the one thing on disk that says which of them a command saw first. Two files of one
+    // moment keep record-name order, which `min_by_key` keeps as the first of the two.
     let chosen: &(PathBuf, UnfilledCopy) = records
         .iter()
         .filter(|candidate| return answer_of_one_record(&candidate.1) == answer)
