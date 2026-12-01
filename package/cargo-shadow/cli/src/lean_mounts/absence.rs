@@ -62,6 +62,17 @@ use super::declared_and_mounted::DeclaredMounts;
 /// ```ts
 /// import { sameFolder } from './one_folder_in_two_spellings.ts'
 /// ```
+/// Imports the question every folder at or above a path stands at,
+/// under the spelling the path was given and under the
+/// spelling its symbolic links lead to.
+/// Why:
+/// A mount point above the folder a link leads to stands in no folder the path spells,
+/// so a walk of the spelled folders alone never meets it and reads the absence below it as a deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ancestorsUnderEverySpelling } from './one_folder_in_two_spellings.ts'
+/// ```
 use super::one_folder_in_two_spellings::ancestors_under_every_spelling;
 /// Imports the question whether a folder's line and a path name one folder when they are spelled differently.
 /// Why:
@@ -305,7 +316,7 @@ pub(super) fn absence_of_the_path(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
+    // if (!missing(path)) { const found = notMountedAtOrAbove(mounted, declared, remembered, ancestorsUnderEverySpelling(path)); return found ? { kind: 'maybe-not-mounted', folder: found[0], why: found[1] } : { kind: 'present' }; }
     // ```
     if !missing(path) {
         return match not_mounted_at_or_above(

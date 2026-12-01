@@ -3873,8 +3873,10 @@ and the file system away.
 the read's own shape expected `MaybeNotMounted { folder: mount_point, why: APassSawItMounted }`.
 The same state end to end,
 with the record naming the mount point and a tree whose ledger names `link/ws`,
-had the real pass remove the tree:
-`cargo-shadow lean: removed tree ...: its workspace .../link/ws is gone; idle for 864000 s, longer than 604800 s`.
+had the real pass remove the tree,
+and its own line said the workspace under the link is gone
+and had been idle for 864000 s,
+longer than the 604800 s bar.
 
 ### The mend
 
