@@ -153,7 +153,8 @@ pub fn run_capped(
     // listenForStopSignals();
     // ```
     listen_for_stop_signals();
-    // What:     `vet(real)` opens the chosen program once and refuses it when it is a shadow or leads to one;
+    // What:     `vet(real, name)` opens the chosen program once and refuses it when it is a shadow or leads to one,
+    // and `name` is the name the tool is started under;
     // `vetted.command()` then builds the command that starts the very file that was checked.
     // Why:      A path can be made to name a shadow between the lookup and the start (`shadow_identity.rs`), and the
     // capped run must not open that window just because it needs a pipe.
@@ -161,9 +162,9 @@ pub fn run_capped(
     // In TS you'd write (pseudocode):
     // ```ts
     // let vetted: Vetted;
-    // try { vetted = vet(real); } catch (refusal) { console.error(line({ tool: name, program: real, fault: refusal })); return EXEC_FAILED_EXIT_CODE; }
+    // try { vetted = vet(real, name); } catch (refusal) { console.error(line({ tool: name, program: real, fault: refusal })); return EXEC_FAILED_EXIT_CODE; }
     // ```
-    let vetted: Vetted = match vet(real) {
+    let vetted: Vetted = match vet(real, std::ffi::OsStr::new(name)) {
         Ok(checked) => checked,
         Err(refusal) => {
             // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason

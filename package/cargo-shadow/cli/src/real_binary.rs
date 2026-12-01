@@ -242,13 +242,21 @@ pub struct Vetted {
     /// It keeps the inode that was checked alive until the start.
     file: fs::File,
     /// The path the program was chosen under,
+    /// which is the path a start by name uses.
+    spelled: PathBuf,
+    /// The name the tool was started under,
+    /// which is the name the caller used,
     /// kept as the program's own name (`argv[0]`),
     /// so a proxy such as rustup's still picks the
     /// tool by the name it was started under.
-    spelled: PathBuf,
+    named: PathBuf,
     /// Whether the file is a compiled (ELF) program,
     /// which can be started through the open file.
     compiled: bool,
+    /// The path this start is given,
+    /// whose last segment is the tool's name and which points at the same checked file,
+    /// or none when this machine gave the start no such path (`shadow_identity/start_name_directory.rs`).
+    start_name: Option<crate::shadow_identity::StartName>,
 }
 
 // A test swaps what the chosen path names between the check and the start, right where a swap would hurt.
@@ -275,7 +283,7 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 }
 
 /// What:
-/// `pub fn vet(program: &Path) -> Result<Vetted, String>` opens the chosen program and checks the open file:
+/// `pub fn vet(program: &Path, named: &std::ffi::OsStr) -> Result<Vetted, String>` opens the chosen program and checks the open file:
 /// it must not be the running
 /// image,
 /// nor a recorded launcher that leads to it.
@@ -293,7 +301,10 @@ pub fn after_check_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 /// ```ts
 /// export function vet(program: string): Vetted  // throws the reason
 /// ```
-pub fn vet(program: &Path) -> Result<Vetted, String> {
+pub fn vet(
+    program: &Path,
+    named: &std::ffi::OsStr,
+) -> Result<Vetted, String> {
     /// Reads the first bytes of the file to see whether it is a script or a compiled program.
     use std::io::Read;
     /// The raw descriptor number that names the opened file in `/proc/self/fd`.
@@ -359,10 +370,18 @@ pub fn vet(program: &Path) -> Result<Vetted, String> {
     let looks_compiled: bool =
         readable && (&file).read_exact(&mut magic).is_ok() && magic == *b"\x7fELF";
     let compiled: bool = looks_compiled && Path::new("/proc/self/fd").is_dir();
+    // What: the path this start is given is made here, beside the open file it points at, so the kernel names the
+    // process after the tool and the checked file is still the one that runs.
+    let start_name: Option<crate::shadow_identity::StartName> = match compiled {
+        true => crate::shadow_identity::StartName::make(named, &file),
+        false => None,
+    };
     return Ok(Vetted {
         file,
         spelled: program.to_path_buf(),
+        named: PathBuf::from(named),
         compiled,
+        start_name,
     });
 }
 
@@ -401,9 +420,14 @@ impl Vetted {
             hook();
         }
         if self.compiled {
-            let mut command: std::process::Command =
-                std::process::Command::new(format!("/proc/self/fd/{}", self.file.as_raw_fd()));
-            command.arg0(&self.spelled);
+            let path: PathBuf = match &self.start_name {
+                Some(start) => start.path().to_path_buf(),
+                None => PathBuf::from(format!("/proc/self/fd/{}", self.file.as_raw_fd())),
+            };
+            let mut command: std::process::Command = std::process::Command::new(path);
+            // What: the program's own name is the word the caller typed, so cargo's messages name `cargo` rather
+            // than the path the search found (issue 6779).
+            command.arg0(&self.named);
             return Ok(command);
         }
         return self.command_by_path();
@@ -427,8 +451,12 @@ impl Vetted {
     /// commandByPath(): Command  // throws the reason
     /// ```
     pub fn command_by_path(&self) -> Result<std::process::Command, String> {
+        /// The trait that adds `arg0` to a command.
+        use std::os::unix::process::CommandExt;
         refuse_if_ourselves(&self.spelled)?;
-        return Ok(std::process::Command::new(&self.spelled));
+        let mut command: std::process::Command = std::process::Command::new(&self.spelled);
+        command.arg0(&self.named);
+        return Ok(command);
     }
 }
 

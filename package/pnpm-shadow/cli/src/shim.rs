@@ -176,11 +176,12 @@ pub fn run_program(
     // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
     // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
     // this process and waits for it; `?` leaves the function with the `Err` when the start failed.
-    // The program is checked while open and started through that file, and the child carries the arrival marker (`shadow_identity.rs`).
+    // The program is checked while open and started through that file, under the name the caller used,
+    // and the child carries the arrival marker (`shadow_identity.rs`).
     // What:     The check answers one of two things (the system could not open the program, or the program is or leads to a
     //           shadow), and both become the error the caller reports.
     // Why:      The caller prints one line for both, and `into_error` keeps the system's kind on the way there.
-    let vetted: Vetted = match vet(program) {
+    let vetted: Vetted = match vet(program, std::ffi::OsStr::new(SHADOWED_NAME)) {
         // What:     `Ok(checked)` takes the program the check handed back.
         // Why:      Nothing was refused, so the start goes ahead.
         Ok(checked) => checked,
@@ -360,7 +361,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     // execvp(program, args);  // never returns on success; Node has no exec, this is the POSIX call
     // ```
     if request == TopLevelRequest::Other {
-        let vetted: Vetted = match vet(&program) {
+        let vetted: Vetted = match vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
             Ok(checked) => checked,
             // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
             // Why:      The shadow has not replaced itself yet, so it can still say what it found.
