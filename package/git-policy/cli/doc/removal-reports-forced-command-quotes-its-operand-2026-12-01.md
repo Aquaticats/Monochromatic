@@ -6,6 +6,9 @@ Only the owner declares work complete.
 Nothing in this document was reviewed by anyone but this round,
 and its own second pass would be the same vendor's.
 
+A sentence that names a file under `keep/` points at the fuller record in the round's own scratch folder,
+which expires a day after its last change,
+so every fact this record needs from one of those files is quoted here as well.
 What is open at the time of writing is named in "What is open" at the end.
 Every step below is filled in as it is done,
 so a run that ends early leaves this record true.
