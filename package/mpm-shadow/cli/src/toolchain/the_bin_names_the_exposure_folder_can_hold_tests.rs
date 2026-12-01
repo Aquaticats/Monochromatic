@@ -28,6 +28,7 @@ use rustix::fs::statvfs;
 
 /// Imports what a hidden name records about the process writing it,
 /// which is what the temporary name of a link carries.
+use super::scope::ScopeKind;
 use super::archive_staging::Owner;
 /// Imports the link write every installer shares,
 /// whose failure is the one the check comes before.
@@ -78,7 +79,7 @@ fn a_plan_and_a_scope(
     directory: &std::path::Path,
 ) -> (super::plan::Plan, super::scope::Scope) {
     let plan_text: String = a_plan_declaring_the_bin(bin);
-    let plan = parse_plan(&plan_text, "the plan a control wrote").expect("a plan the reader takes");
+    let plan = parse_plan(ScopeKind::Repo, &plan_text, "the plan a control wrote").expect("a plan the reader takes");
     let env = EnvMap::from_pairs(&[
         ("HOME", "/a/throwaway/home"),
         ("PATH", "/usr/bin:/bin"),

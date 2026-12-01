@@ -159,7 +159,7 @@ fn recover_transaction(
     common_dir: &Path,
     pending: PendingJournal,
     ceiling: &CopyCeiling,
-) -> Result<(bool, Option<String>), WorktreeCopyError> {
+) -> Result<(bool, Vec<String>), WorktreeCopyError> {
     let destination: String = quote(pending.journal.destination_root.to_string_lossy().as_ref());
     let registration: Registration =
         destination_registration(common_dir, pending.journal.destination_root.as_path());
@@ -168,22 +168,32 @@ fn recover_transaction(
         remove_pending_journal(&pending)?;
         return Ok((
             false,
-            Some(format!(
+            vec![format!(
                 "monochromatic-git-policy-cli: discarded an interrupted ignored-state copy for {destination}, which is no longer a registered worktree."
-            )),
+            )],
         ));
     }
     if pending.journal.phase == Phase::Complete {
+        // What: whether a record says this worktree is still missing part of its ignored state.
+        // Why: a journal in the complete phase whose stage removal a kill or a failed removal cut short holds the copy
+        // that installed, and one whose copy ended at its ceiling holds a worktree that got nothing; counting the second
+        // as a recovered copy would call an unfilled worktree recovered and say nothing about it.
+        let unfilled: bool =
+            crate::worktree_copy_unfilled_record_second_attempts::second_attempt_of(
+                common_dir,
+                pending.journal.destination_root.as_path(),
+            )?
+            .is_some();
         remove_pending_journal(&pending)?;
-        return Ok((true, None));
+        return Ok((!unfilled, Vec::new()));
     }
     if stage == StagePresence::Missing {
         remove_pending_journal(&pending)?;
         return Ok((
             false,
-            Some(format!(
+            vec![format!(
                 "monochromatic-git-policy-cli: discarded an interrupted ignored-state copy into {destination} because its private stage is missing; ignored files there may be incomplete."
-            )),
+            )],
         ));
     }
     // The repository still registers a worktree at that path, and its pointer does not name that registration:
@@ -191,9 +201,9 @@ fn recover_transaction(
     if registration == Registration::Unconfirmed {
         return Ok((
             false,
-            Some(format!(
+            vec![format!(
                 "monochromatic-git-policy-cli: kept an interrupted ignored-state copy for {destination}: this repository still registers that worktree, but its `.git` file does not name that registration, so nothing was changed. `git worktree list` shows what is registered there, and once a command has left that file naming the registration again the next command resumes the copy."
-            )),
+            )],
         ));
     }
     // A registration or a destination that could not be read is not an absence of one: the copy stays,
@@ -201,9 +211,9 @@ fn recover_transaction(
     if registration == Registration::Unproven {
         return Ok((
             false,
-            Some(format!(
+            vec![format!(
                 "monochromatic-git-policy-cli: kept an interrupted ignored-state copy for {destination} because this repository's registrations, or that destination, could not be examined: whether a registration names that worktree cannot be told, so nothing was changed. Its journal and private stage stay where they are; `git worktree list` shows what is registered there, and the next command resumes the copy once they can be read."
-            )),
+            )],
         ));
     }
     let journal_for_snapshot: PendingJournal = pending.clone();
@@ -215,12 +225,17 @@ fn recover_transaction(
         remove_pending_journal(&pending)?;
         return Ok((
             false,
-            Some(format!(
+            vec![format!(
                 "monochromatic-git-policy-cli: discarded an interrupted ignored-state copy into {destination}: {reason}. Nothing was written into that worktree; `git worktree list` shows what is registered there now, and a `git worktree add` into the same path copies the ignored state afresh."
-            )),
+            )],
         ));
     }
     let stage_container: PathBuf = journal_for_snapshot.journal.stage_container.clone();
+    // What: what the stage says this copy left out, read before the copy's end removes the stage that holds the record.
+    // Why: the command that staged is not the one that finishes the copy after a kill, and a copy that installed without
+    // a word about an entry it could not read or could not hold tells the person less than the interrupted one would.
+    let left: crate::worktree_copy_stage_left_out::StagedLeftOut =
+        crate::worktree_copy_stage_left_out::left_out_of(stage_container.as_path())?;
     // `match` on the outcome: a completed installation is recovered; a failed one becomes a notice.
     let outcome: Outcome = complete_journal(
         pending,
@@ -242,15 +257,25 @@ fn recover_transaction(
         }
     }
     match outcome {
-        Outcome::Installed(_) => return Ok((true, None)),
-        Outcome::Ended(failure) => {
+        Outcome::Installed(_) => {
             return Ok((
-                false,
-                Some(format!(
-                    "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named as one whose ignored files are missing, by every command in this repository, until it is removed or replaced.",
-                    failure.0
-                )),
+                true,
+                crate::worktree_copy_notices::left_out_notices(
+                    journal_for_snapshot.journal.source_root.as_path(),
+                    &left,
+                ),
             ));
+        }
+        Outcome::Ended(failure) => {
+            let mut notices: Vec<String> = vec![format!(
+                "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named as one whose ignored files are missing, by every command in this repository, until it is removed or replaced.",
+                failure.0
+            )];
+            notices.extend(crate::worktree_copy_notices::left_out_notices(
+                journal_for_snapshot.journal.source_root.as_path(),
+                &left,
+            ));
+            return Ok((false, notices));
         }
     }
 }
@@ -346,13 +371,11 @@ fn recover_judged_transactions(
         let Some(mine) = adopt_journal(&journal, &owner)? else {
             continue;
         };
-        let (completed, notice) = recover_transaction(common_dir, mine, ceiling)?;
+        let (completed, lines) = recover_transaction(common_dir, mine, ceiling)?;
         if completed {
             recovered += 1;
         }
-        if let Some(line) = notice {
-            notices.push(line);
-        }
+        notices.extend(lines);
     }
     notices.extend(reap_judged_stages(common_dir, verdicts, destinations)?);
     // A worktree a copy gave up on stays named until it is gone or replaced, so every command says what is missing

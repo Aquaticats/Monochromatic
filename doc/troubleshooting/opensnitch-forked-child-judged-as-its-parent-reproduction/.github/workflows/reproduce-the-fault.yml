@@ -1,0 +1,101 @@
+name: Reproduce the program-table fault
+
+# A reproduction of one fault in OpenSnitch's kernel program, and the check that
+# a patch mends it.  Two jobs run the same steps on two runners, each fresh from
+# its image, and differ in one argument:
+#
+#   stock    the kernel program as the release ships it.  This job is meant to
+#            fail, and to fail on the step that asserts the expected behaviour.
+#            A red run there means the daemon judged a forked child as the
+#            program that forked it.
+#   patched  the kernel program with patches/on-v1.8.0.patch.  This job is meant
+#            to pass every step.
+#
+# The steps before the asserting one are the setup: they install the tools,
+# build the daemon and the kernel programs, and start one daemon and one
+# listener.  They must pass in both jobs, so that a red run can be read as the
+# fault and not as a machine that could not build it.
+#
+# Neither job needs anything of the reporting repository: the two checkouts are
+# this repository and evilsocket/opensnitch at the tag under test.
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  stock:
+    name: the release's own kernel program, where the fault appears
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Check out OpenSnitch at the release under test
+        uses: actions/checkout@v4
+        with:
+          repository: evilsocket/opensnitch
+          ref: v1.8.0
+          path: upstream
+
+      - name: Check that the file under test is the one that was measured
+        run: |
+          echo "566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
+
+      - name: Install the tools the daemon and the probe need
+        run: |
+          uname -a
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang llvm golang-go protobuf-compiler \
+            libnetfilter-queue-dev pkg-config libelf-dev bc \
+            bpftool nftables jq python3 "linux-headers-$(uname -r)"
+          clang --version | head -1
+          go version
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build the daemon and the kernel programs, and start one of each
+        run: sudo --preserve-env=PATH bash scripts/build.sh "$PWD/upstream" stock
+
+      - name: Assert that the child is judged as itself
+        run: sudo bash scripts/assert.sh
+
+  patched:
+    name: the patched kernel program, where the fault should not appear
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Check out OpenSnitch at the release under test
+        uses: actions/checkout@v4
+        with:
+          repository: evilsocket/opensnitch
+          ref: v1.8.0
+          path: upstream
+
+      - name: Check that the file under test is the one that was measured
+        run: |
+          echo "566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  upstream/ebpf_prog/opensnitch-procs.c" | sha256sum --check --strict
+
+      - name: Install the tools the daemon and the probe need
+        run: |
+          uname -a
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang llvm golang-go protobuf-compiler \
+            libnetfilter-queue-dev pkg-config libelf-dev bc \
+            bpftool nftables jq python3 "linux-headers-$(uname -r)"
+          clang --version | head -1
+          go version
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.34.1
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build the daemon and the kernel programs, and start one of each
+        run: sudo --preserve-env=PATH bash scripts/build.sh "$PWD/upstream" patched "$PWD/patches/on-v1.8.0.patch"
+
+      - name: Assert that the child is judged as itself
+        run: sudo bash scripts/assert.sh

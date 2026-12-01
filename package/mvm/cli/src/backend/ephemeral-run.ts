@@ -25,6 +25,10 @@ import {
   sizeRequest,
   type SizeRequest,
 } from './size-request.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnAClone,
+} from '../network-mode.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -146,6 +150,11 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  @param memoryGiB - least memory the fresh VM must have, in gibibytes; a clone
  keeps the source's size, so a floor beside `from` is refused
  
+ @param network - whether the guest gets a network device: `user` for QEMU
+ user-mode networking, or `none` for a guest with no network device at all; a
+ clone's definition takes the user-mode interface every guest got before the
+ switch, so `none` beside `from` is refused
+ 
  @param ops - backend create/clone/destroy/exec used to provision and run
  
  @param vcpus - fewest virtual CPUs the fresh VM must have; a clone keeps the
@@ -154,8 +163,8 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  @returns captured stdout, stderr, and exit code from the command
  
  @throws Error when a floor is asked beside a source machine to clone, which
- boots its source's size, or when VM creation, command execution, or cleanup
- fails
+ boots its source's size, when no network device is asked beside one, or when VM
+ creation, command execution, or cleanup fails
  
  @example
  ```ts
@@ -167,12 +176,14 @@ export async function ephemeralRun(
     command,
     from,
     memoryGiB,
+    network,
     ops,
     vcpus,
   }: {
     readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
     readonly vcpus?: number;
   },
@@ -191,6 +202,15 @@ export async function ephemeralRun(
     throw new Error(
       `a machine cloned from ${from} keeps ${from}'s own size, so ${describeSizeRequest({ request, },)} cannot be honoured with a clone: drop the source machine, or drop the size and clone as the source is`,
     );
+  }
+  // A clone's definition is built from its source's disk and image and takes the
+  // user-mode network device every guest got before the switch existed, so the
+  // switch is refused beside `from` rather than dropped, as the floors are.
+  if (from !== undefined) {
+    refuseNetworkNoneOnAClone({
+      ...(network === undefined ? {} : { network, }),
+      source: from,
+    },);
   }
   /**
    Logger scoped to this run so VM lifecycle steps log under the right name.
@@ -303,6 +323,7 @@ export async function ephemeralRun(
     ? await ops.create({
       name,
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      ...(network === undefined ? {} : { network, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
     },)
     : await cloneKeepingSourceSize({

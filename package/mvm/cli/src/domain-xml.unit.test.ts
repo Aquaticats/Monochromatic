@@ -1,7 +1,9 @@
 /**
  Unit tests for the libvirt domain definition `mvm` writes: every guest family
  gets one virtio memory balloon that reports the pages the guest frees to the
- host, inside the domain's device list.
+ host, inside the domain's device list, and a guest gets a network device only
+ when the create asks for one, the user-mode device being what a create that
+ asks for nothing gets.
  No virtual machine is started.
  
  @module
@@ -26,6 +28,38 @@ import {
  `package/mvm/cli/src/domain-xml-builders.ts` renders it.
  */
 const REPORTING_BALLOON = '<memballoon model="virtio" freePageReporting="on" />';
+
+/**
+ The user-mode interface every guest carries unless the create asks for none, as
+ `package/mvm/cli/src/domain-xml-builders.ts` renders it: a capture of the
+ built `domainXml` on 2026-11-30, for a Linux and for a Windows guest.
+ */
+const USER_MODE_INTERFACE =
+  '<interface type="user"><model type="virtio" /></interface>';
+
+/**
+ Text that begins every network interface element, whatever its type and model.
+ */
+const INTERFACE_ELEMENT = '<interface';
+
+/**
+ Elements the guest's own devices are built from: the agent channel, the serial
+ console, the virtiofs share, and the balloon. None of them uses the guest's
+ network, so a guest with no network device keeps them.
+ */
+const DEVICES_THAT_DO_NOT_NEED_THE_GUEST_NETWORK = [
+  '<channel type="unix">',
+  '<serial type="pty">',
+  '<console type="pty">',
+  '<filesystem type="mount" accessmode="passthrough">',
+  REPORTING_BALLOON,
+] as const;
+
+/**
+ The shared memory backing a virtiofs share needs, which stands beside the device
+ list rather than inside it.
+ */
+const SHARED_MEMORY_BACKING = '<memoryBacking>';
 
 /**
  Guest families the libvirt backend creates, each with the arguments that
@@ -174,6 +208,130 @@ await describe({
         },);
       },),
     },),
+
+    //region The network device a create asks for
+
+    describe({
+      name: 'the network device',
+      children: [
+        ...GUEST_FAMILIES.map(function mapFamily(family,) {
+          return it({
+            name: `gives a ${family.osFamily} guest no network device when the create asks for none`,
+            fn: async () => {
+              /**
+               The definition under test, built the way a create with the switch builds one.
+               */
+              const xml = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                network: 'none',
+                ...family,
+              },);
+              /**
+               The domain's devices, where libvirt would read a network device from.
+               */
+              const devices = devicesOf(xml,);
+
+              expect(countOf(devices, INTERFACE_ELEMENT,),).toBe(0,);
+            },
+          },);
+        },),
+        ...GUEST_FAMILIES.map(function mapFamily(family,) {
+          return it({
+            name: `gives a ${family.osFamily} guest the user-mode interface when the create asks for nothing`,
+            fn: async () => {
+              /**
+               The definition under test, built with no network choice at all.
+               */
+              const xml = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                ...family,
+              },);
+              /**
+               The domain's devices, where libvirt reads the interface from.
+               */
+              const devices = devicesOf(xml,);
+
+              expect(countOf(devices, USER_MODE_INTERFACE,),).toBe(1,);
+              expect(countOf(devices, INTERFACE_ELEMENT,),).toBe(1,);
+            },
+          },);
+        },),
+        ...GUEST_FAMILIES.map(function mapFamily(family,) {
+          return it({
+            name: `builds a ${family.osFamily} guest the same definition when the create names the user mode as when it names nothing`,
+            fn: async () => {
+              /**
+               The definition a create that names nothing builds.
+               */
+              const nothing = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                ...family,
+              },);
+              /**
+               The definition a create that writes the default's own word builds.
+               */
+              const namedUser = domainXml({
+                diskPath: '/vms/dev/disk.qcow2',
+                name: 'dev',
+                network: 'user',
+                ...family,
+              },);
+
+              expect(nothing,).toBe(namedUser,);
+              expect(countOf(devicesOf(nothing,), USER_MODE_INTERFACE,),).toBe(1,);
+            },
+          },);
+        },),
+        it({
+          name: 'gives the guest the same interface when the create names the user mode itself',
+          fn: async () => {
+            /**
+             The definition under test, carrying the mode that is the default.
+             */
+            const xml = domainXml({
+              diskPath: '/vms/dev/disk.qcow2',
+              name: 'dev',
+              network: 'user',
+            },);
+            /**
+             The domain's devices, where libvirt reads the interface from.
+             */
+            const devices = devicesOf(xml,);
+
+            expect(countOf(devices, USER_MODE_INTERFACE,),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'keeps the agent channel, the serial console and the share when the create asks for no network device',
+          fn: async () => {
+            /**
+             The definition under test, carrying the switch and a shared directory.
+             */
+            const xml = domainXml({
+              diskPath: '/vms/dev/disk.qcow2',
+              name: 'dev',
+              network: 'none',
+              sharedDir: '/vms/dev/shared',
+            },);
+            /**
+             The domain's devices, where each of these elements stands.
+             */
+            const devices = devicesOf(xml,);
+
+            for (const element of DEVICES_THAT_DO_NOT_NEED_THE_GUEST_NETWORK) {
+              expect(devices,).toContain(element,);
+            }
+            expect(xml,).toContain(SHARED_MEMORY_BACKING,);
+            expect(countOf(devices, INTERFACE_ELEMENT,),).toBe(0,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The network device a create asks for
 
     //region The size a create asks for
 

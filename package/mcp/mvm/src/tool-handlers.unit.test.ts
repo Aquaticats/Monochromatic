@@ -664,6 +664,68 @@ await describe({
             },],);
           },
         },),
+        it({
+          name: 'forwards the network mode the caller asked for',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'quiet-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // The mode reaches the backend's create, which is where the libvirt backend
+            // hands it to the domain definition and a rented machine refuses it.
+            expect(create.callCount,).toBe(1,);
+            expect(create.firstCall.args,).toEqual([{
+              name: 'quiet-01',
+              network: 'none',
+              overrideFlag: '`server_type`',
+            },],);
+          },
+        },),
+        it({
+          name: 'omits the network mode when the caller named none',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'web-06',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            const [arguments_,] = create.firstCall.args;
+            // Absent, not an explicit `undefined`: the default network device is the
+            // backend's own to apply, and a backend that cannot take the mode must not
+            // be told a caller asked for one.
+            expect(Object.hasOwn(arguments_, 'network',),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses no network device beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+            const clone = ctx.sinon.spy(fakeBackend, 'clone',);
+
+            const response = await createTool.handler({
+              name: 'web-07',
+              from: 'web-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            // A clone's definition takes the user-mode interface every guest got before
+            // this argument existed, so the ask cannot be honoured. Refusing says so and
+            // names both ways on; dropping it would hand back a machine that reaches the
+            // network while the caller asked for one that cannot.
+            expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('web-01',);
+            expect(firstText(response,),).toContain('network device',);
+          },
+        },),
       ],
     },),
 
@@ -800,6 +862,42 @@ await describe({
               vcpus: 2,
               memoryGiB: 4,
             },],);
+          },
+        },),
+        it({
+          name: 'forwards the network mode the caller asked for',
+          fn: async ctx => {
+            const run = ctx.sinon.spy(fakeBackend, 'run',);
+
+            await runTool.handler({
+              command: 'getent hosts example.com',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(run.callCount,).toBe(1,);
+            expect(run.firstCall.args,).toEqual([{
+              command: 'getent hosts example.com',
+              network: 'none',
+            },],);
+          },
+        },),
+        it({
+          name: 'refuses no network device beside a source machine instead of dropping it',
+          fn: async ctx => {
+            const run = ctx.sinon.spy(fakeBackend, 'run',);
+
+            const response = await runTool.handler({
+              command: 'uname -a',
+              from: 'base-01',
+              network: 'none',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(run.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('base-01',);
+            expect(firstText(response,),).toContain('network device',);
           },
         },),
       ],

@@ -161,7 +161,7 @@ await describe({
         /**
          The three forms `systemd-run` reads as a grammar of its own.
          */
-        const forms = ['${NAME}', '$NAME', '$$',];
+        const forms = [`\${NAME}`, '$NAME', '$$',];
         const built = scopeArguments({
           name: testScopeName,
           caps: defaultCheckScopeCaps,

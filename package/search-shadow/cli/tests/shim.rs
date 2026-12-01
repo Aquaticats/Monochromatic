@@ -31,6 +31,18 @@ mod through_a_child_process;
 use std::fs;
 
 /// What:
+/// `use std::fs::File;` imports the type that opens a file, so a test can hand one to a child as its standard input.
+/// Why:
+/// The wide-walk refusal now turns on whether the input is readable and whether `--files` reads it,
+/// and only a real redirected file shows the second case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::File;
+
+/// What:
 /// `use std::ffi::OsString;` imports the owned operating-system text,
 /// and `use std::os::unix::ffi::OsStringExt;` imports a trait that adds `OsString::from_vec`
 /// (which builds one from raw bytes).
@@ -86,6 +98,8 @@ use std::process::{
 
 /// Imports the exit code for a missing real tool and the priority level the shim uses.
 use search_shadow::constants::NOT_FOUND_EXIT_CODE;
+/// Imports the exit code for a real tool that was found but could not be started.
+use search_shadow::constants::EXEC_FAILED_EXIT_CODE;
 /// What:
 /// `use search_shadow::constants::SHADOWED_NAMES;` imports the names the `link` subcommand shadows,
 /// the same declaration that subcommand iterates.
@@ -159,14 +173,15 @@ fn make_world() -> (tempfile::TempDir, String) {
     let real_directory = root.path().join("real");
     fs::create_dir(&shadow_directory).expect("make the shadow directory");
     fs::create_dir(&real_directory).expect("make the real directory");
-    // Shadow links and fake real tools for the three tools the tests drive; grep and find print which tool answered.
-    for name in ["rg", "grep", "find"] {
+    // Shadow links and fake real tools for the tools the tests drive; grep, find and bfs print which tool answered.
+    for name in ["rg", "grep", "find", "bfs"] {
         std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name))
             .expect("make the shadow link");
     }
     write_script(&real_directory, "rg", REAL_RG_BODY);
     write_script(&real_directory, "grep", "printf 'REAL grep %s\\n' \"$*\"");
     write_script(&real_directory, "find", "printf 'REAL find %s\\n' \"$*\"");
+    write_script(&real_directory, "bfs", "printf 'REAL bfs %s\\n' \"$*\"");
     let path_variable = format!(
         "{}:{}:/usr/bin:/bin",
         shadow_directory.display(),
@@ -208,9 +223,10 @@ fn run_rg(
 
 /// What:
 /// `fn run_tool(...) -> Output` declares the general helper:
-/// it runs the shadow link with the given tool name.
+/// it runs the shadow link with the given tool name and PATH as text.
 /// Why:
-/// The `grep` and `find` tests use the same arrangement as `rg` under a different name.
+/// The `grep` and `find` tests use the same arrangement as `rg` under a different name,
+/// and all but the two of issue 6775 spell PATH as text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,11 +240,60 @@ fn run_tool(
     path_variable: &str,
     extra_env: &[(&str, &str)],
 ) -> Output {
+    // `OsStr::new(path_variable)` lends the text in the operating-system form the helper below takes, without
+    // copying it.
+    return run_tool_with_path_variable(
+        root,
+        name,
+        arguments,
+        working_directory,
+        Some(OsStr::new(path_variable)),
+        extra_env,
+    );
+}
+
+/// What:
+/// `fn run_tool_with_path_variable(...) -> Output` is the helper every runner above is built on:
+/// it runs the shadow link `name` of `root` with the given arguments,
+/// working directory,
+/// PATH and extra environment,
+/// with standard input attached to nothing.
+/// `Option<&OsStr>` is a PATH that may be absent (`None`,
+/// the sibling of `Some`) or present as operating-system text,
+/// which carries any bytes at all.
+/// Why:
+/// Issue 6775 needs a PATH holding bytes that no text type can carry,
+/// and a process that holds no PATH at all,
+/// and `&str` names neither.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithPathVariable(root, name, args, cwd, pathVariable: Buffer | undefined, env): SpawnSyncReturns<Buffer> { ... }
+/// ```
+fn run_tool_with_path_variable(
+    root: &Path,
+    name: &str,
+    arguments: &[OsString],
+    working_directory: &Path,
+    path_variable: Option<&OsStr>,
+    extra_env: &[(&str, &str)],
+) -> Output {
     let mut command = Command::new(root.join("shadow").join(name));
     command.args(arguments);
     command.current_dir(working_directory);
+    // `env_clear()` starts the child with no variables at all, so a PATH this test does not set is truly absent.
     command.env_clear();
-    command.env("PATH", path_variable);
+    // What:     `if let Some(value) = path_variable` sets PATH only when the test gave one; `value` is the borrowed
+    // operating-system text and the process API copies it as it is.
+    // Why:      The test of the "no PATH at all" state has to start the shadow without that variable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pathVariable !== undefined) command.env('PATH', pathVariable);
+    // ```
+    if let Some(value) = path_variable {
+        command.env("PATH", value);
+    }
     for (key, value) in extra_env {
         command.env(key, value);
     }
@@ -252,6 +317,38 @@ fn texts(items: &[&str]) -> Vec<OsString> {
         owned.push(OsString::from(*item));
     }
     return owned;
+}
+
+/// What:
+/// `fn a_path_whose_first_entry_is_not_text(entry: &[u8], rest: &str) -> OsString` builds a PATH value whose first
+/// entry is the given raw bytes and whose remaining entries are the given text.
+/// Why:
+/// Issue 6775's shape is one entry that is not valid text standing before the entries that hold the tools,
+/// and no text type can spell that value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+/// ```
+fn a_path_whose_first_entry_is_not_text(
+    entry: &[u8],
+    rest: &str,
+) -> OsString {
+    // What:     `Vec::new()` starts an empty byte buffer; `extend_from_slice` appends bytes to it and `push` appends
+    // one byte.
+    // Why:      The value is built as bytes because one of its entries is not text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Buffer = Buffer.concat([Buffer.from(entry), Buffer.from(':'), Buffer.from(rest)]);
+    // ```
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(entry);
+    // `b':'` is the separator this platform's path list uses.
+    bytes.push(b':');
+    bytes.extend_from_slice(rest.as_bytes());
+    // `OsString::from_vec(bytes)` takes the buffer and answers operating-system text.
+    return OsString::from_vec(bytes);
 }
 
 /// What:
@@ -447,6 +544,174 @@ fn exits_127_when_the_real_tool_is_missing() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("no real `rg`"));
 }
 
+/// What:
+/// `fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text()` is issue 6775's first control,
+/// run through
+/// the built binary:
+/// PATH's first entry ends in byte `0xFF`,
+/// the shadow's links stand behind it,
+/// and the real tool
+/// behind those.
+/// Why:
+/// A PATH is bytes,
+/// and `bash` skips an entry it cannot use and runs the tool from the rest of the list (measured);
+/// the shadow used to read the whole value as text,
+/// fail,
+/// and answer that no real tool was on PATH with status 127.
+/// The tool behind the entry must run with its own standard output,
+/// standard error and status.
+#[test]
+fn runs_the_real_tool_after_a_path_entry_that_is_not_valid_text() {
+    let (root, path_variable) = make_world();
+    // A plain fixture: no priority line, so a direct run and the run through the shadow print the same bytes.
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        "printf 'REAL %s\\n' \"$*\"",
+    );
+
+    // What:     `root.path().join("nowhere").as_os_str().as_bytes()` reads the fixture folder's own bytes and
+    // `to_vec()` copies them into a growable buffer.
+    // Why:      The bad entry shares the fixture's absolute prefix, so it is one entry of this world and no other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const badEntry: Buffer = Buffer.concat([Buffer.from(root + '/nowhere'), Buffer.from([0xff])]);
+    // ```
+    let mut bad_entry: Vec<u8> = root.path().join("nowhere").as_os_str().as_bytes().to_vec();
+    bad_entry.push(b'\xff');
+    let value: OsString = a_path_whose_first_entry_is_not_text(&bad_entry, &path_variable);
+
+    let through_shadow = run_tool_with_path_variable(
+        root.path(),
+        "rg",
+        &texts(&["foo"]),
+        root.path(),
+        Some(OsStr::new(&value)),
+        &[],
+    );
+    let direct = Command::new(root.path().join("real").join("rg"))
+        .arg("foo")
+        .env_clear()
+        .output()
+        .expect("run the real tool directly");
+
+    assert_eq!(
+        through_shadow.status.code(),
+        direct.status.code(),
+        "the shadow's status differs from the real tool's: {}",
+        String::from_utf8_lossy(&through_shadow.stderr)
+    );
+    assert_eq!(through_shadow.stdout, direct.stdout);
+    assert_eq!(through_shadow.stderr, direct.stderr);
+}
+
+/// What:
+/// `fn an_unset_path_says_the_variable_is_missing()` is issue 6775's second control,
+/// run through the built binary:
+/// the shadow starts with no PATH variable at all,
+/// and the same search runs once PATH is set again.
+/// Why:
+/// The absent variable used to be read as the empty text,
+/// so the shadow answered that no real tool was on PATH and
+/// sent a person to fix a variable that is not there.
+/// The line has to name the state instead,
+/// and the status is the one a shell gives a command it cannot find
+/// (measured:
+/// `bash -c 'no-such-command'` exits 127,
+/// and so does `env --unset=PATH no-such-command`).
+/// The second half is the positive control:
+/// the same fixture and arguments,
+/// and only PATH put back.
+#[test]
+fn an_unset_path_says_the_variable_is_missing() {
+    let (root, path_variable) = make_world();
+
+    let without_path = run_tool_with_path_variable(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        root.path(),
+        None,
+        &[],
+    );
+    let stderr = String::from_utf8_lossy(&without_path.stderr).to_string();
+
+    assert_eq!(without_path.status.code(), Some(NOT_FOUND_EXIT_CODE));
+    assert!(
+        stderr.contains("PATH is not set"),
+        "the line does not name the missing variable: {stderr}"
+    );
+    assert!(
+        !stderr.contains("no real `grep` found on PATH"),
+        "the line sends the reader to fix a PATH that is not there: {stderr}"
+    );
+
+    let with_path = run_tool(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        root.path(),
+        &path_variable,
+        &[],
+    );
+
+    assert!(
+        with_path.status.success(),
+        "the same search does not run with a PATH: {}",
+        String::from_utf8_lossy(&with_path.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&with_path.stdout),
+        "REAL grep needle a.txt\n"
+    );
+}
+
+/// What:
+/// `fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs()` guards the byte reading:
+/// PATH starts with an empty entry,
+/// and the folder the search stands in holds its own `grep`.
+/// Why:
+/// A shell and `execvp` read an empty entry as the folder they stand in (measured:
+/// `PATH=":$other" grep` runs
+/// `./grep`),
+/// and the shadow skips it on purpose (`find_in_path` says why):
+/// the folder a search is pointed at would
+/// otherwise choose the program that runs the search,
+/// so a plain file named `grep` in the folder being searched
+/// would become the tool.
+/// So the real tool behind the entry runs,
+/// and the entry itself is read as nothing.
+/// The guard fails the moment the empty entry is read as the folder,
+/// which is the way not taken.
+#[test]
+fn an_empty_path_entry_is_skipped_and_the_tool_behind_it_runs() {
+    let (root, path_variable) = make_world();
+    let standing = root.path().join("standing");
+    fs::create_dir(&standing).expect("make the folder the search stands in");
+    write_script(&standing, "grep", "printf 'STANDING %s\\n' \"$*\"");
+    let value = format!(":{path_variable}");
+
+    let output = run_tool(
+        root.path(),
+        "grep",
+        &texts(&["needle", "a.txt"]),
+        &standing,
+        &value,
+        &[],
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+    assert!(
+        stdout.contains("REAL grep"),
+        "the tool behind the empty entry did not run: {stdout}"
+    );
+    assert!(
+        !stdout.contains("STANDING"),
+        "the program in the folder the search stands in ran, which the entry must not choose: {stdout}"
+    );
+}
+
 /// An argument that is not valid UTF-8 must reach the real tool byte for byte.
 #[test]
 fn passes_a_non_utf8_argument_through_unchanged() {
@@ -559,6 +824,23 @@ fn run_link(
     links_directory: &OsStr,
     path_variable: &str,
 ) -> Output {
+    // `OsStr::new(path_variable)` lends the text in the operating-system form the helper below takes.
+    return run_link_with_path_variable(root, links_directory, Some(OsStr::new(path_variable)));
+}
+
+/// What:
+/// `fn run_link_with_path_variable(root: &Path, links_directory: &OsStr, path_variable: Option<&OsStr>) -> Output`
+/// starts the built binary as `search-shadow link LINKS_DIRECTORY` with its own HOME and XDG_RUNTIME_DIR and either a
+/// PATH of any bytes or no PATH at all.
+/// Why:
+/// Issue 6775 covers a PATH holding bytes that no text type can carry,
+/// and a process that holds no PATH,
+/// and `link` reads that value too.
+fn run_link_with_path_variable(
+    root: &Path,
+    links_directory: &OsStr,
+    path_variable: Option<&OsStr>,
+) -> Output {
     let mut command = Command::new(SHADOW_EXECUTABLE);
     command.arg("link");
     command.arg(links_directory);
@@ -566,7 +848,16 @@ fn run_link(
     command.env_clear();
     command.env("HOME", root.join("home"));
     command.env("XDG_RUNTIME_DIR", root.join("run"));
-    command.env("PATH", path_variable);
+    // What:     `if let Some(value) = path_variable` sets PATH only when the test gave one.
+    // Why:      The "no PATH at all" state is started by leaving the variable out entirely.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pathVariable !== undefined) command.env('PATH', pathVariable);
+    // ```
+    if let Some(value) = path_variable {
+        command.env("PATH", value);
+    }
     return command.output().expect("run link");
 }
 
@@ -741,6 +1032,75 @@ fn the_link_subcommand_links_a_real_tool_into_an_ordinary_directory() {
     );
 }
 
+/// What:
+/// `fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text()` is issue 6775's control for `link`:
+/// PATH's first entry ends in byte `0xFF`,
+/// and the real tool stands in the entry behind it.
+/// Why:
+/// `link` reads the same value with the same reader as the search,
+/// so a value that is not text has to link the tools it names instead of answering that PATH holds none.
+#[test]
+fn the_link_subcommand_links_from_a_path_whose_first_entry_is_not_text() {
+    let (root, tools_text) = link_world();
+    let links_directory = root.path().join("bin");
+    // What:     `root.path().join("nowhere").as_os_str().as_bytes()` reads the fixture folder's own bytes and
+    // `to_vec()` copies them into a growable buffer the bad entry is built from.
+    // Why:      The entry stays inside this world, so no folder of the machine itself is named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const badEntry: Buffer = Buffer.concat([Buffer.from(root + '/nowhere'), Buffer.from([0xff])]);
+    // ```
+    let mut bad_entry: Vec<u8> = root.path().join("nowhere").as_os_str().as_bytes().to_vec();
+    bad_entry.push(b'\xff');
+    let value: OsString = a_path_whose_first_entry_is_not_text(&bad_entry, &tools_text);
+
+    let linked = run_link_with_path_variable(
+        root.path(),
+        links_directory.as_os_str(),
+        Some(OsStr::new(&value)),
+    );
+    let stdout = String::from_utf8_lossy(&linked.stdout).to_string();
+
+    assert!(linked.status.success(), "{stdout}");
+    assert_eq!(
+        fs::read_link(links_directory.join("rg")).expect("read the link the run made"),
+        built_binary_real_path(),
+        "the stand-in tool behind the entry that is not text was not linked: {stdout}"
+    );
+}
+
+/// What:
+/// `fn the_link_subcommand_says_path_is_not_set()` is issue 6775's control for the other state of `link`:
+/// the command starts with no PATH variable at all.
+/// Why:
+/// A report that says every shadowed tool is missing reads as "none of them is installed" unless it says the list
+/// itself is missing,
+/// so the run has to name the variable and the names it could not look for.
+#[test]
+fn the_link_subcommand_says_path_is_not_set() {
+    let (root, _tools_text) = link_world();
+    let links_directory = root.path().join("bin");
+
+    let linked = run_link_with_path_variable(root.path(), links_directory.as_os_str(), None);
+    let stdout = String::from_utf8_lossy(&linked.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&linked.stderr).to_string();
+
+    assert!(linked.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("PATH is not set"),
+        "the run did not say PATH is missing: {stderr}"
+    );
+    assert!(
+        stdout.contains("skipped, no real tool looked for"),
+        "the report does not name the names it could not look for: {stdout}"
+    );
+    assert!(
+        links_directory.join("rg").symlink_metadata().is_err(),
+        "a link was made although there was no PATH to look on"
+    );
+}
+
 /// A recursive grep from a repository root is refused through the real process,
 /// and a named subdirectory runs.
 #[test]
@@ -880,7 +1240,8 @@ fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
 /// the real tool decides,
 /// exactly as it would without a shadow.
 #[test]
-fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
+    let (root, path_variable) = make_world();
 
     let output = run_rg_with_piped_stdin(
         root.path(),
@@ -1012,6 +1373,181 @@ fn refuses_an_unbounded_find_from_a_repository_root_but_runs_a_bounded_one() {
 }
 
 /// What:
+/// `fn make_own_home(root: &Path) -> (PathBuf, PathBuf)` makes the two folders a fixture runs in:
+/// its own `HOME` and its own `XDG_RUNTIME_DIR`.
+/// Why:
+/// A start is probed in a world of its own,
+/// and a run must not read the person's own home or write their runtime directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeOwnHome(root: string): [string, string] {
+///   const home = path.join(root, 'home');
+///   const runtime = path.join(root, 'run');
+///   fs.mkdirSync(home); fs.mkdirSync(runtime, { mode: 0o700 });
+///   return [home, runtime];
+/// }
+/// ```
+fn make_own_home(root: &Path) -> (PathBuf, PathBuf) {
+    let home: PathBuf = root.join("home");
+    let runtime: PathBuf = root.join("run");
+    fs::create_dir(&home).expect("make the fixture's home");
+    fs::create_dir(&runtime).expect("make the fixture's runtime directory");
+    return (home, runtime);
+}
+
+/// What:
+/// `fn run_in_its_own_world(...) -> Output` runs the `rg` shadow link with the fixture's own `HOME`,
+/// `XDG_RUNTIME_DIR` and `PATH`,
+/// and with every other variable dropped.
+/// Why:
+/// `env_clear` is what keeps this machine's session bus address out of the run,
+/// and the two directories are what a start may read and write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runInItsOwnWorld(root, args, pathVariable, home, runtime): SpawnSyncReturns<Buffer> { ... }
+/// ```
+fn run_in_its_own_world(
+    root: &Path,
+    arguments: &[OsString],
+    path_variable: &str,
+    home: &Path,
+    runtime: &Path,
+) -> Output {
+    let mut command = Command::new(root.join("shadow").join("rg"));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", home);
+    command.env("XDG_RUNTIME_DIR", runtime);
+    command.stdin(Stdio::null());
+    return command.output().expect("run the shadow");
+}
+
+/// The incident of issue 6773:
+/// a file the kernel refuses (the ELF magic followed by bytes no ELF header defines) must end with the
+/// shadow's own line and status 126,
+/// and no shell may take the start over and report a program nobody typed.
+#[test]
+fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    // The first four bytes are the ELF magic; the rest is bytes no ELF header defines.
+    let mut corrupt: Vec<u8> = Vec::from(*b"\x7fELF");
+    corrupt.resize(512, 0x41);
+    crate::through_a_child_process::write_program(&root.path().join("real").join("rg"), &corrupt);
+
+    // The exec path: a search, so the shadow is replaced by the program.
+    let exec_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    assert!(
+        line.starts_with("search-shadow: could not start `rg` at "),
+        "the line must name the tool a person typed and the program the lookup chose: {line}"
+    );
+    assert!(
+        line.contains(&root.path().join("real").join("rg").display().to_string()),
+        "the line must name the program the lookup chose: {line}"
+    );
+    assert!(line.contains("Exec format error (os error 8)"), "{line}");
+    assert!(
+        line.contains("kernel"),
+        "the line must say the kernel refused the file: {line}"
+    );
+    assert!(
+        !line.contains("/bin/sh"),
+        "a shell took the start over: {line}"
+    );
+    assert!(
+        exec_mode.stdout.is_empty(),
+        "the program must not have run: {}",
+        String::from_utf8_lossy(&exec_mode.stdout)
+    );
+
+    // The spawn path of the same crate starts the same file, and must print the same line for the same fault.
+    let spawn_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["--version"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one line for one fault"
+    );
+}
+
+/// The incident of issue 6781:
+/// a script whose interpreter does not exist is still there,
+/// and the line must say so,
+/// because the system's own words blame the file a person can see.
+#[test]
+fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    crate::through_a_child_process::write_program(
+        &root.path().join("real").join("rg"),
+        b"#!/nonexistent/interpreter\nprintf 'unreachable\\n'\n",
+    );
+
+    let exec_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(exec_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{line}");
+    assert!(
+        line.starts_with("search-shadow: could not start `rg` at "),
+        "the line must name the tool a person typed and the program the lookup chose: {line}"
+    );
+    assert!(
+        line.contains("is there"),
+        "the program exists, so the line must not blame it: {line}"
+    );
+    assert!(
+        line.contains("/nonexistent/interpreter"),
+        "the line must name the interpreter that is missing: {line}"
+    );
+    assert!(
+        !line.contains("/bin/sh"),
+        "a shell took the start over: {line}"
+    );
+
+    let spawn_mode = run_in_its_own_world(
+        root.path(),
+        &texts(&["--version"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one line for one fault"
+    );
+}
+
 ///     `const TOOL_ID_DIRECTORY: &str = "cargo-monochromatic-search-shadow";` is the folder the installed toolchain
 ///     holds this crate under,
 ///     so the tool's own folder is `<toolchain root>/cargo-monochromatic-search-shadow`.
@@ -1420,4 +1956,255 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
         "the search after the repair did not run the shadow: {stdout}"
     );
     drop(fixture.root);
+}
+
+/// What:
+/// `fn run_rg_with_file_stdin(...) -> Output` declares a helper that runs the `rg` shadow link with standard input
+/// attached to a real file.
+/// Why:
+/// The wide-walk refusal must not treat a redirected file as the input a `--files` listing reads,
+/// and only a real file shows that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runRgWithFileStdin = (root, args, cwd, pathVariable, input): SpawnSyncReturns<Buffer> => { ... };
+/// ```
+fn run_rg_with_file_stdin(
+    root: &Path,
+    arguments: &[OsString],
+    working_directory: &Path,
+    path_variable: &str,
+    input: &Path,
+) -> Output {
+    // `File::open(input)` opens the fixture file for reading; its descriptor becomes the child's standard input.
+    let file: File = File::open(input).expect("open the fixture standard input");
+    let mut command = Command::new(root.join("shadow").join("rg"));
+    command.args(arguments);
+    command.current_dir(working_directory);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    // `Stdio::from(file)` hands the open file to the child as standard input.
+    command.stdin(Stdio::from(file));
+    return command.output().expect("run the shadow");
+}
+
+/// A `--files` listing reads no standard input,
+/// so a pipe or a redirected file does not bound the wide walk it would make.
+/// ripgrep 16.0.0 does list the whole directory for both shapes;
+/// this test only proves the shadow now refuses them,
+/// and the fake real `rg` is the marker that it did not run.
+#[test]
+fn refuses_a_wide_files_listing_beside_readable_standard_input() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+    let input = root.path().join("input.txt");
+    fs::write(&input, "x\n").expect("write the fixture standard input");
+
+    let piped = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files"]),
+        &repository,
+        &path_variable,
+    );
+    assert_eq!(piped.status.code(), Some(2), "a pipe must not bound the listing");
+    assert!(String::from_utf8_lossy(&piped.stderr).contains("refused"));
+    assert!(piped.stdout.is_empty(), "the real tool must not have run");
+
+    let redirected = run_rg_with_file_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files"]),
+        &repository,
+        &path_variable,
+        &input,
+    );
+    assert_eq!(
+        redirected.status.code(),
+        Some(2),
+        "a redirected file must not bound the listing"
+    );
+    assert!(String::from_utf8_lossy(&redirected.stderr).contains("refused"));
+    assert!(
+        redirected.stdout.is_empty(),
+        "the real tool must not have run"
+    );
+
+    // A named path bounds the listing, so the same shape runs.
+    let bounded = run_rg_with_piped_stdin(
+        root.path(),
+        &texts(&["--hidden", "--files", "."]),
+        &repository,
+        &path_variable,
+    );
+    assert_eq!(bounded.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --files ."),
+        "the bounded listing did not reach the real tool"
+    );
+}
+
+/// ripgrep reads a one-letter flag's value from the rest of the same word and strips one `=` after the letter,
+/// so `-f=-` hands it the pipe exactly as `-f-` does.
+#[test]
+fn runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign() {
+    let (root, path_variable) = make_world();
+
+    for arguments in [&["-f=-", "a.txt"][..], &["-uf=-", "a.txt"]] {
+        let output =
+            run_rg_with_piped_stdin(root.path(), &texts(arguments), root.path(), &path_variable);
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{arguments:?} was refused although ripgrep reads the pipe: {stderr}"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("REAL "),
+            "{arguments:?} did not reach the real tool"
+        );
+    }
+}
+
+/// `bfs` reads the value after a leading option as that option's value,
+/// so `bfs -S dfs / -name x` starts its walk at `/` and is refused,
+/// and the message names `/`, not the implicit `.`.
+/// The fake real `bfs` is a stand-in for this crate's decision and says nothing about bfs itself.
+#[test]
+fn refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point() {
+    let (root, path_variable) = make_world();
+    let plain = root.path().join("plain");
+    fs::create_dir(&plain).expect("make a folder that is not a repository");
+
+    for arguments in [
+        &["-S", "dfs", "/", "-name", "x"][..],
+        &["-Sdfs", "/", "-name", "x"],
+        &["-j", "2", "/", "-name", "x"],
+        &["-j2", "/", "-name", "x"],
+        &["-f", "/", "-name", "x"],
+    ] {
+        let output = run_tool(
+            root.path(),
+            "bfs",
+            &texts(arguments),
+            &plain,
+            &path_variable,
+            &[],
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}: {stderr}");
+        assert!(
+            stderr.contains("from `/`"),
+            "{arguments:?} must name the start bfs reads: {stderr}"
+        );
+        assert!(output.stdout.is_empty(), "the real tool must not have run");
+    }
+
+    // A bounded depth still runs.
+    let bounded = run_tool(
+        root.path(),
+        "bfs",
+        &texts(&["-maxdepth", "2", "/", "-name", "x"]),
+        &plain,
+        &path_variable,
+        &[],
+    );
+    assert_eq!(bounded.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout).contains("REAL bfs -maxdepth 2 / -name x"),
+        "the bounded walk did not reach the real tool"
+    );
+}
+
+/// The words a ripgrep configuration file names are read before the command line,
+/// so a widening flag on one of its lines is refused,
+/// `--no-config` and a command line that turns the widening off again still run,
+/// and a file the shadow cannot read makes it decline.
+/// ripgrep 16.0.0 itself reads such a file; the fake real `rg` here stands in for the run that would follow.
+#[test]
+fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
+    let (root, path_variable) = make_world();
+    let repository = root.path().join("repository");
+    fs::create_dir_all(repository.join(".git")).expect("make a repository root");
+
+    let widening = root.path().join("ripgreprc");
+    fs::write(&widening, "--hidden\n--no-ignore\n").expect("write the configuration file");
+    let widening_text = widening.display().to_string();
+    let widening_env = [("RIPGREP_CONFIG_PATH", widening_text.as_str())];
+
+    let refused = run_rg(
+        root.path(),
+        &texts(&["needle"]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    let refusal_text = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(refused.status.code(), Some(2), "{refusal_text}");
+    assert!(
+        refusal_text.contains("refused `rg needle`"),
+        "the message names the command line: {refusal_text}"
+    );
+    assert!(
+        refusal_text.contains("RIPGREP_CONFIG_PATH"),
+        "the message names the variable: {refusal_text}"
+    );
+    assert!(refused.stdout.is_empty(), "the real tool must not have run");
+
+    // `--no-config` makes ripgrep read no file, so the same command runs.
+    let without_config = run_rg(
+        root.path(),
+        &texts(&["--no-config", "needle"]),
+        &repository,
+        &path_variable,
+        &widening_env,
+    );
+    assert_eq!(
+        without_config.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&without_config.stderr)
+    );
+    assert!(String::from_utf8_lossy(&without_config.stdout).contains("REAL --no-config needle"));
+
+    // A file that only turns hidden files on, and a command line that turns them off again: ripgrep reads the last
+    // flag, so the shadow must not refuse the bounded walk.
+    let hidden_only = root.path().join("hidden-only-ripgreprc");
+    fs::write(&hidden_only, "--hidden\n").expect("write the second configuration file");
+    let hidden_text = hidden_only.display().to_string();
+    let hidden_env = [("RIPGREP_CONFIG_PATH", hidden_text.as_str())];
+    let narrowed = run_rg(
+        root.path(),
+        &texts(&["--no-hidden", "needle"]),
+        &repository,
+        &path_variable,
+        &hidden_env,
+    );
+    assert_eq!(
+        narrowed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&narrowed.stderr)
+    );
+    assert!(String::from_utf8_lossy(&narrowed.stdout).contains("REAL --no-hidden needle"));
+
+    // A path the shadow cannot read as a regular file is not ground for refusing: ripgrep warns and searches without
+    // it (measured), and the shadow lets ripgrep decide.
+    let unreadable = root.path().join("config-directory");
+    fs::create_dir(&unreadable).expect("make a directory in place of the file");
+    let unreadable_text = unreadable.display().to_string();
+    let unreadable_env = [("RIPGREP_CONFIG_PATH", unreadable_text.as_str())];
+    let unknown = run_rg(
+        root.path(),
+        &texts(&["needle"]),
+        &repository,
+        &path_variable,
+        &unreadable_env,
+    );
+    assert_eq!(
+        unknown.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&unknown.stderr)
+    );
+    assert!(String::from_utf8_lossy(&unknown.stdout).contains("REAL needle"));
 }

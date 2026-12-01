@@ -12,6 +12,8 @@ import {
   baseImageInstructions,
   baseImageNameProblem,
   containerfileBaseProblem,
+  holdsABareImageId,
+  NO_PROBLEM,
 } from './native-fuzz-base-image.ts';
 import { testBaseTag, browserslistDataLockPath, } from './native-test-base.ts';
 
@@ -91,18 +93,28 @@ const fuzzSidecarBinFolders = [
 
 /**
  Spellings of a pinned base image, and what each one is, as the fuzz sidecars must never hold one.
+
+ Each reading is a predicate rather than a pattern: `no-restricted-syntax/no-regex` refuses a regular expression outside a
+ scoped disable, and every spelling here is a substring test or the image ID scan the naming rules already read a reference
+ with, so a sidecar is held to the same reading the release code applies.
  */
-const pinnedBaseSpellings: readonly { readonly pattern: RegExp; readonly what: string; }[] = [
+const pinnedBaseSpellings: readonly { readonly holds: (line: string,) => boolean; readonly what: string; }[] = [
   {
-    pattern: /(?<![0-9a-z])[0-9a-f]{64}(?![0-9a-z])/u,
+    holds: function holdsABareId(line: string,): boolean {
+      return holdsABareImageId(line,);
+    },
     what: 'a bare image ID',
   },
   {
-    pattern: /@sha256:/u,
+    holds: function holdsADigest(line: string,): boolean {
+      return line.includes('@sha256:',);
+    },
     what: 'a digest',
   },
   {
-    pattern: /FROM /u,
+    holds: function holdsABaseInstruction(line: string,): boolean {
+      return line.includes('FROM ',);
+    },
     what: 'a base instruction of its own',
   },
 ];
@@ -312,7 +324,7 @@ await describe({
               return line.startsWith('FROM ') || line.startsWith('ARG CACHYOS_IMAGE');
             });
           expect(instructions[0]).toBe('ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest');
-          expect(instructions[1]?.startsWith(`FROM \${CACHYOS_IMAGE}`)).toBe(true);
+          expect(instructions[1]?.startsWith(`FROM \${CACHYOS_IMAGE}`,),).toBe(true,);
           expect(text.includes('@sha256:')).toBe(false);
         },
       });
@@ -328,9 +340,37 @@ await describe({
       fn: async () => {
         expect(baseImageInstructions()).toEqual([
           'ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest',
-          'FROM ${CACHYOS_IMAGE}',
+          `FROM \${CACHYOS_IMAGE}`,
         ]);
       },
+    }),
+    describe({
+      name: holdsABareImageId.name,
+      children: [
+        it({
+          name: 'finds the pinned ID wherever a Containerfile or a source writes it',
+          fn: async () => {
+            expect(holdsABareImageId(`COPY ${pinnedFuzzBaseImage} /fuzz/bin/base`,),).toBe(true,);
+            expect(holdsABareImageId(`RUN ["echo", "${pinnedFuzzBaseImage}"]`,),).toBe(true,);
+          },
+        }),
+        it({
+          name: 'refuses a run of another length, and a run touching a word of its own',
+          fn: async () => {
+            // One digit short and one digit long, so a run that is not an image ID names nothing either.
+            /**
+             The pinned ID with a digit taken off its end, which is one digit short of an image ID.
+             */
+            const oneDigitShort = pinnedFuzzBaseImage.slice(1,);
+            expect(holdsABareImageId(oneDigitShort,),).toBe(false,);
+            expect(holdsABareImageId(`${pinnedFuzzBaseImage}0`,),).toBe(false,);
+            // A run touching another word character is part of that word, which the ID it wrote is not.
+            expect(holdsABareImageId(`x${pinnedFuzzBaseImage}`,),).toBe(false,);
+            expect(holdsABareImageId(`${pinnedFuzzBaseImage}z`,),).toBe(false,);
+            expect(holdsABareImageId('COPY bin /fuzz/bin',),).toBe(false,);
+          },
+        }),
+      ],
     }),
     describe({
       name: baseImageNameProblem.name,
@@ -343,7 +383,7 @@ await describe({
               'docker.io/cachyos/cachyos-v3:latest',
               'docker.io/cachyos/cachyos:latest',
             ])
-              expect(baseImageNameProblem({ base, })).toBeUndefined();
+              expect(baseImageNameProblem({ base, })).toBe(NO_PROBLEM,);
           },
         }),
         it({
@@ -376,7 +416,7 @@ await describe({
             expect(containerfileBaseProblem({
               containerfile: 'Containerfile',
               text: containerfileWith(['COPY bin /fuzz/bin',]),
-            })).toBeUndefined();
+            })).toBe(NO_PROBLEM,);
           },
         }),
         it({
@@ -424,7 +464,13 @@ await describe({
     it({
       name: 'every block of a fuzz sidecar that writes a Containerfile takes the base from the shared module, and none pins one',
       fn: async () => {
-        for (const folder of fuzzSidecarBinFolders) {
+        /**
+         Every sidecar's scripts, read once so the claims below read text alone.
+         */
+        const sidecars = await Promise.all(fuzzSidecarBinFolders.map(async function readOneSidecar(folder,): Promise<{
+          readonly folder: string;
+          readonly scripts: readonly { readonly name: string; readonly text: string; }[];
+        }> {
           /**
            Directory of one sidecar's verification scripts.
            */
@@ -437,39 +483,49 @@ await describe({
            The sidecar's script file names, in the directory's own order.
            */
           const names = await readdir(directory,);
-          expect(names.length,).toBeGreaterThan(0,);
           /**
-           Text of every script that names the base module, and how many do, so a sidecar that lost the import fails.
+           Text of every script the sidecar holds, by its own name.
            */
-          let importingScripts = 0;
-          for (const name of names) {
-            if (!name.endsWith('.ts'))
-              continue;
-            /**
-             Text of one script.
-             */
-            const text = await readFile(
-              join(
-                directory,
+          const scripts = await Promise.all(names
+            .filter(function isScript(name,): boolean {
+              return name.endsWith('.ts',);
+            },)
+            .map(async function readOneScript(name,): Promise<{ readonly name: string; readonly text: string; }> {
+              return {
                 name,
-              ),
-              'utf8',
-            );
-            if (text.includes('native-fuzz-base-image.ts'))
-              importingScripts += 1;
-            for (const { pattern, what, } of pinnedBaseSpellings) {
-              for (const line of text.split('\n')) {
+                text: await readFile(
+                  join(
+                    directory,
+                    name,
+                  ),
+                  'utf8',
+                ),
+              };
+            },),);
+          return {
+            folder,
+            scripts,
+          };
+        },),);
+        for (const { folder, scripts, } of sidecars) {
+          expect(scripts.length,).toBeGreaterThan(0,);
+          // A sidecar that lost the import writes its own base, so a sidecar with no importer fails here.
+          expect(scripts.filter(function namesTheBaseModule(script,): boolean {
+            return script.text.includes('native-fuzz-base-image.ts',);
+          },).length,).toBeGreaterThan(0,);
+          for (const script of scripts) {
+            for (const { holds, what, } of pinnedBaseSpellings) {
+              for (const line of script.text.split('\n')) {
                 if (isComment(line,))
                   continue;
                 expect(
-                  pattern.test(line,)
-                    ? `${folder}/${name}: ${what}: ${line.trim()}`
+                  holds(line,)
+                    ? `${folder}/${script.name}: ${what}: ${line.trim()}`
                     : undefined,
                 ).toBeUndefined();
               }
             }
           }
-          expect(importingScripts,).toBeGreaterThan(0,);
         }
       },
     }),

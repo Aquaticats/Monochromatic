@@ -110,7 +110,8 @@ async function clearTheOldLog({
     program: 'mvm',
     argumentWords: [
       // The backend this run resolved, so the guest whose log is cleared is the one every other step of the run drives.
-      ...guestBackend().mvmArgumentWords,
+      ...guestBackend()
+        .mvmArgumentWords,
       'exec',
       chosen.name,
       '--',

@@ -34,6 +34,32 @@ use crate::test_support::{
     repository,
 };
 use crate::worktree_clean::check_clean;
+// What:     `use crate::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
+//           cleanliness refusal names the state by.
+// Why:      A control reads which state a proof refused by, so that a refusal for another
+//           reason is a failure of the control rather than a pass.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { CleanRefusalKind } from '../worktree_clean_stat_verdicts';
+// ```
+use crate::worktree_clean_stat_verdicts::CleanRefusalKind;
+// What:     `use crate::worktree_clean_a_removals_proof::{TheWorktreeToProve, check_clean_for_a_removal};`
+//           imports the cleanliness proof a removal itself makes, and the three places it
+//           reads.
+// Why:      Every stand-in here answers for a removal, so its proof is the one the
+//           removal makes: a stand-in that asked another face answered a state the
+//           release would not, which is how this file's submodule control failed in
+//           the whole library on 2026-11-30.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { checkCleanForARemoval, type TheWorktreeToProve } from '../worktree_clean_a_removals_proof';
+// ```
+use crate::worktree_clean_a_removals_proof::{
+    TheWorktreeToProve,
+    check_clean_for_a_removal,
+};
 use crate::worktree_command_facts::RemovePlan;
 use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
 use crate::worktree_removal_holds_the_worktree::lock_state;
@@ -142,16 +168,24 @@ impl RemoveOperations for Stand {
         admin: &Path,
         _common_dir: &Path,
     ) -> Result<(), String> {
+        // What: the proof the removal itself makes, which asks first whether the registration holds a `modules` folder.
+        // Why:  a stand-in that asked another face (the conversion's, which judges a file by its stat data alone) answered
+        //  a state the release never answers: with the submodule's index entry gone, that face refuses a fresh worktree by
+        //  its stale change time, and the same face passes it once the index wrote that time, so the route's answer turned
+        //  on which of the two happened (measured 2026-11-30: the whole library answered `left: Refused(...)` where this
+        //  control asserts `LeftToGit`).
         // The proof is made against the repository the worktree's own pointers name, so that a worktree of another
         // repository passes it, and only the scope of the registration can stop it.
         let own_common_dir: &Path = admin.parent().and_then(Path::parent).ok_or_else(|| {
             return String::from("no common directory");
         })?;
-        check_clean(
+        check_clean_for_a_removal(
             request.context,
-            request.plan.target.as_path(),
-            admin,
-            own_common_dir,
+            &TheWorktreeToProve {
+                root: request.plan.target.as_path(),
+                git_dir: admin,
+                common_dir: own_common_dir,
+            },
         )
         .map_err(|refusal| {
             return refusal.reason;
@@ -643,6 +677,16 @@ fn a_worktree_with_a_populated_submodule_is_left_to_git() {
 ///  One force is Git's own way past the refusal.
 ///  The folder then goes with the registration,
 ///  as Git's own forced removal leaves it.
+///  The route's own reason is read first,
+///  so the control says why the removal was left to Git and not only that it was:
+///  a stand-in whose proof answered another face refused this state by the stat data of a file the reset had
+///  rewritten,
+///  and the same face passed it once the index had written that time,
+///  which is how this control failed in the whole library of 2026-11-30,
+///  answering `Refused` with that folder named once its proof had passed.
+///  The stand-in now asks the proof the removal itself makes,
+///  whose first question is that folder,
+///  in `Stand::check_clean`.
 #[test]
 fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_one_force() {
     let root: PathBuf = fixture("remove-guard-submodule-repository");
@@ -650,6 +694,7 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
     let library: PathBuf = repository_with_file(root.as_path(), "library");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     git(
         worktree.as_path(),
         &[
@@ -713,7 +758,40 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
         "Git names the submodules it refuses: {}",
         String::from_utf8_lossy(stock.stderr.as_slice())
     );
+    let context: crate::transaction_git::GitContext = git_context();
+    let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
+    let request: RemoveRequest<'_> = RemoveRequest {
+        context: &context,
+        plan: &plan,
+        common_dir: common_dir.as_path(),
+        last_look: None,
+    };
+    // What: the answer the removal's own proof gives this state, and the answer a control's stand-in gives it.
+    // Why:  they are one answer in the release, and a stand-in that asked another face answered a state the release never
+    //  answers: the alternative face refuses a file by its stat data, so the route's ending turned on whether the index had
+    //  written a change time whose nanoseconds the kernel kept, and the same control answered `LeftToGit` in one run and
+    //  `Refused(...)` in the next.
+    let product = check_clean_for_a_removal(
+        &context,
+        &TheWorktreeToProve {
+            root: worktree.as_path(),
+            git_dir: admin.as_path(),
+            common_dir: common_dir.as_path(),
+        },
+    )
+    .expect_err("a registration holding a submodule's repository is never proven clean");
+    assert_eq!(
+        product.kind,
+        CleanRefusalKind::SubmoduleRepository,
+        "the proof the removal makes refuses this state by its own subject, the `modules` folder, and by no other: {}",
+        product.reason
+    );
     let stand: Stand = Stand::new(vec![worktree.clone()]);
+    assert_eq!(
+        stand.check_clean(&request, admin.as_path(), common_dir.as_path()),
+        Err(product.reason.clone()),
+        "the stand-in a control runs answers the removal's own proof, so no control's ending turns on the clock"
+    );
     assert_eq!(
         run(
             &stand,

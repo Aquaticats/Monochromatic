@@ -42,6 +42,36 @@ Verify with a reverse-dependency search before moving one in.
 3. `mise run prepare:pnpm:install` to relink it as a workspace member,
    then `mise run sync:files`.
 
+## How to verify a change without un-pausing
+
+A paused package is not linked into the workspace,
+and it is not a mise config root,
+so `mise run //package-paused/<category>/<name>:test:unit` answers
+`no task found`,
+its test files fall outside the root `test:unit` fan-out,
+and Oxlint's `ignorePatterns` skips the tree.
+No gate runs or lints this tree,
+so a change here is verified by a run the round starts itself:
+
+1.  Copy the package's `src`, `package.json` and `tsconfig.json` into a scratch
+    folder under `${HOME}/temp/agent`.
+2.  In that folder's `node_modules`, link each workspace package the file imports
+    from its own directory (`package/test-harness/core` answers
+    `@monochromatic-dev/test-harness-core`),
+    and each third-party package and `@types` entry from an active sibling's
+    `node_modules` (`package/pi-plugin/auto-mode/node_modules` links
+    `@earendil-works`, `typebox` and `type-fest`; the worktree root links
+    `@types/node`).
+3.  Run the test file the way the root `test:unit` task runs it, from that
+    folder: `node src/<name>.unit.test.ts`.
+4.  Type check the same folder:
+    `tsc --noEmit --project <scratch folder>/tsconfig.json`.
+
+A declared dependency that no active sibling links
+cannot be reached this way,
+because restoring it means an install this tree does not get.
+Name it in the report instead of installing it.
+
 ## Currently paused
 
 - `webapp-content/` (`messages-demo`)

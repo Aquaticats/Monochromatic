@@ -90,7 +90,8 @@ export async function runGuestRecipeStep({
       step,
       // The recipe refuses a run that names no backend, so the one this driver resolved is named here rather than
       // left to an inherited variable.
-      ...guestBackend().mvmArgumentWords,
+      ...guestBackend()
+        .mvmArgumentWords,
       '--name',
       name,
       '--log-dir',

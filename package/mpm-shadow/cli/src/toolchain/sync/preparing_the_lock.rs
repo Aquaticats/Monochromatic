@@ -54,6 +54,8 @@ use super::super::update::{
     OutcomeKind,
     update_loaded,
 };
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 
 /// Imports the lock policy this file obeys,
 /// and the refusal a frozen run prints.
@@ -103,7 +105,11 @@ fn resolve_before_installing(
                 message.push_str(&format!("  {}: {reason}\n", outcome.id));
             }
         }
-        message.push_str("fix the lookup and run `mpm-shadow install` again, or run `mpm-shadow update <id>` to see it on its own");
+        message.push_str(&format!(
+            "fix the lookup and run `{}` again, or run `{}` to see it on its own",
+            the_command(scope.kind, "install", ""),
+            the_command(scope.kind, "update", "<id>")
+        ));
         return Err(ToolchainError::failure(message));
     }
     let mut resolved: Vec<(String, String)> = Vec::new();
@@ -173,8 +179,10 @@ pub fn prepare_lock(
             LockPolicy::Frozen(FrozenReason::Flag) => {
                 return Err(ToolchainError::drift(format!(
                     "{} does not exist and `--frozen-lockfile` forbids install from creating it; \
-                     run `mpm-shadow install --no-frozen-lockfile`, or `mpm-shadow update`, to resolve the plan's tools and write it",
-                    scope.lock_file.display()
+                     run `{}`, or `{}`, to resolve the plan's tools and write it",
+                    scope.lock_file.display(),
+                    the_command(scope.kind, "install", "--no-frozen-lockfile"),
+                    the_command(scope.kind, "update", "")
                 )));
             }
             // pnpm: the CI default is frozen only "if a lockfile is present", so without one it resolves and writes.
@@ -199,7 +207,7 @@ pub fn prepare_lock(
                         let nothing_else_differs: bool = only_named.len() == needed.len()
                             && verdict.offline_fixable_lines().is_empty();
                         if only_named.is_empty() || !nothing_else_differs {
-                            return Err(frozen_refusal(&verdict, reason));
+                            return Err(frozen_refusal(scope.kind, &verdict, reason));
                         }
                         resolved = resolve_before_installing(
                             &loaded,

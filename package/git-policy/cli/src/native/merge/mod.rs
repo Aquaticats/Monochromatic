@@ -395,6 +395,8 @@
 //! - `merge_isolation.rs`:
 //!   a true merge completed in isolation while the index holds staged changes,
 //!   read as the entry every merge comes through and the rounds it makes again when the branch moved.
+//! - `merge_second_pass_worktree_words.rs`:
+//!   the sentences the word-level second pass ends a stopped operation with.
 //! - `merge_second_pass_worktree_watch.rs`:
 //!   the paths a stopped operation had already left unmerged before it ran,
 //!   and the conflicts the index holds for the paths it created.
@@ -404,8 +406,6 @@
 //! - `merge_second_pass_worktree_unchanged.rs`:
 //!   what the word-level second pass will not replace:
 //!   a path another command moved while it computed its merge.
-//! - `merge_second_pass_worktree_words.rs`:
-//!   the sentences the word-level second pass ends a stopped operation with.
 //! - `merge_second_pass_worktree_remerge.rs`:
 //!   the awaited re-merge of the conflicts a stopped operation created,
 //!   and the install of every file no other command moved.
