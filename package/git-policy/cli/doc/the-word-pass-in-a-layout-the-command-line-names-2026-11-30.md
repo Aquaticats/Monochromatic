@@ -259,7 +259,7 @@ for every command line that named its repository.
 Now the walk-up reader is asked first,
 so a plain layout behaves exactly as before,
 and when it declines the layout is built from the identity the invocation already located
-(`repo_read_layout::layout_from_identity`):
+(`repo_read_layout_from_identity::layout_from_identity`):
 the Git directory,
 the common directory and the worktree top Git printed,
 and the object format,
@@ -400,19 +400,22 @@ merge::merge_isolation_round::repository_tests::an_isolated_merge_in_a_linked_wo
 
 Every run is `mise run //package/git-policy/cli:native:rented:<action> -- zl-r1`,
 on the one `c3-16-flex` machine this round rented and destroyed.
+The three runs of this table were made on the branch after `origin/main` was merged into it.
 
 - `native:rented:check`,
   whose cargo line is `cargo check --locked --offline --all-targets`,
-  ended `Finished dev profile [unoptimized + partial debuginfo] target(s) in 2m 09s`,
-  after the machine's cold build.
+  ended `Finished dev profile [unoptimized + partial debuginfo] target(s) in 46.56s`
+  and `check exit 0`.
 - `native:rented:clippy`,
   whose cargo line is `cargo clippy --locked --offline --all-targets -- -D warnings`,
-  ended `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 12s`,
-  with no finding.
-- `native:rented:test` over the modules of the change ended `Summary [0.935s] 53 tests run: 53 passed, 11837 skipped`.
+  ended `Finished dev profile [unoptimized + partial debuginfo] target(s) in 56.53s` with no finding,
+  and `clippy exit 0`.
+- `native:rented:test` over the modules of the change ended `Summary [3.968s] 61 tests run: 61 passed, 11859 skipped`,
+  and `test exit 0`.
 - `native:rented:test` over the six controls with the fix out of the worktree ended
-  `Summary [0.205s] 6 tests run: 1 passed, 5 failed`,
+  `Summary [0.187s] 6 tests run: 1 passed, 5 failed`,
   and the one that passed is the linked-worktree control.
+  The five that failed are the four stopped-site controls and the isolated-merge control of the named repository.
 - `native:rented:test` over the `source_guard` controls that read the whole tree ended
   `Summary [2.799s] 25 tests run: 25 passed`.
 - `native:rented:test` over the whole `source_guard` module ended `63/247 tests run: 61 passed, 2 failed`,

@@ -23649,11 +23649,10 @@ the two steps that read the conflicts and re-merge them start Git at the top of 
 where the invocation's own `-C` and `--git-dir` do not reach,
 so the repository is named from the identity the invocation located
 (`repository_selection::of_identity`,
-and `repo_read_layout::layout_from_identity` for the layout)
-and not re-derived from the command line's tokens,
-which would apply a relative `--git-dir` or a `-C` a second time.
-A command line that gives the command an index of its own (`GIT_INDEX_FILE`)
-leaves the pass off,
+and `repo_read_layout_from_identity::layout_from_identity` for the layout):
+the places are the identity's own,
+so a relative `--git-dir` or a `-C` is never applied a second time.
+A command line that gives the command an index of its own (`GIT_INDEX_FILE`) leaves the pass off,
 because the conflicts the command writes are then not the ones the pass reads;
 the wrapper says so on standard error,
 naming the variable to unset
