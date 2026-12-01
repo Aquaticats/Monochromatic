@@ -28,8 +28,16 @@ What changed:
   what the session takes,
   with the owner's veto open"
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5069-5137`),
-  and by the one question that is the owner's,
-  which waits in `doc/handover/questions-for-the-owner.md`.
+  and by the one answer that is the owner's,
+  which the same record holds
+  (its section "Three answers of 2026-12-01T08:32:17-05:00:
+  `ncdu` and the output cap,
+  an acting `find` at the cap,
+  and a handed-on removal that finished",
+  the third part,
+  `:5139-5271`).
+  The question itself was put and answered,
+  and it left the owner's file when it was answered.
 - Two rounds have no subject and are retired:
   A2 and C8.
 - One measurement round is added,
@@ -42,9 +50,11 @@ What changed:
   C5,
   C6 and C7,
   and C7 moves to wave three.
-- Two rounds beside the plan,
-  E1 and E2,
-  carry the two places where the code and an owner's decision disagree.
+- Three rounds beside the plan,
+  E1,
+  E2 and E3,
+  carry the two places where the code and an owner's decision disagree,
+  and a third loss in the released code that a hand-over keeps.
 - Every quoted sentence is the one the source prints at this revision's base,
   or says where the words come from;
   the examples whose text no code prints are labelled as a round's proposal.
@@ -80,12 +90,15 @@ and what each means for it:
   the SPEC and the module docs say what two forces end,
   read and write as the code does (the release read's M7),
   so M7's round is merged and round D2 writes the new order's passages alone.
+- `0c32040da0` (2026-12-01T08:32:58-05:00) is round A1's own merge,
+  with its record and seven evidence files,
+  and `16fa16586f` (08:33) is the owner's three answers,
+  the third of which round C7 and round D1 build.
 - `d9d3599ea8`,
   `ba802d72d3`,
-  `2142dc21e3`,
-  `6aa71be9f2` and `11cdf582ad` (08:10 to 08:16) touch no file this page names,
-  except the records it cites:
-  `11cdf582ad` is the decision record's section this revision builds on.
+  `2142dc21e3` and `6aa71be9f2` (08:10 to 08:12) touch no file this page names.
+- `11cdf582ad` (08:16) is the decision record's section this revision builds on,
+  and `897d28290c` (08:35) touches another package alone.
 
 The read's citations are this revision's lines:
 between `6f84def310` and `11cdf582ad` the forced folder's only changes are comments
@@ -97,7 +110,7 @@ and the sentence the read quotes from `the_refusal_sentences.rs` is unchanged.
 What it does:
 it takes the seven pieces of the design page's section "What an answer unlocks",
 says for each what the merge `44ceb5511f` already built of it and what is left,
-and lays the rest out as seventeen rounds and two rounds beside the plan.
+and lays the rest out as seventeen build rounds and three rounds beside the plan.
 Each round names one thing it builds,
 the files it changes and the files it must not,
 the controls that show it red first,
@@ -115,7 +128,7 @@ Every statement about the build is read from the source at `11cdf582ad` and mark
 ## What a person needs to follow this page
 
 Five records decide what the build is,
-and two of them decide what this revision of the page says:
+and two of the five decide what this revision of the page says:
 
 - The answer,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
@@ -294,7 +307,8 @@ and two placements.
 The read before the unmount asks only the first half
 (`the_refusals_before_the_clone_leaves_its_slot.rs`,
 `the_refusals_of_one_read`),
-which refuses a holder of a kind no ending frees and leaves the halves the never-end set spares to the act after the plan;
+which refuses a holder of a kind no ending frees,
+and leaves the halves the never-end set spares to the act after the plan;
 and it sits after the lock answer
 (wrapper record `:4547-4558`),
 because it is called from `removal_entry.rs` (`enter_the_removal_over`,
@@ -1324,7 +1338,8 @@ What a reader of the old revision looked for in A2 is now here:
   its sentence cannot be reused for a pre-plan start,
   because it says "The destruction plan that still stands is what this line is read from" and offers
   `cancel-worktree-removal` "where the plan records nothing destroyed" (`the_failed_acts_receipt_sentence.rs:170`),
-  and its rule that the reader "stores nothing" (`the_failed_acts_receipt_line.rs:18-22`) holds only while a plan is the state;
+  and its rule that the reader "stores nothing" holds only while a plan is the state
+  (`the_failed_acts_receipt_line.rs:18-22`);
   the finish pass's place for the line does hold,
   because it runs before every forwarded command (`pass_over_the_plans.rs:7`).
 - Changes:
@@ -1530,7 +1545,8 @@ which are the lines the veto would name.
 ```
 
 - What the code does:
-  `the_tasks_the_act_weighs.rs`'s `names_the_accounts_own_unit` refuses the whole removal for a locked task of that unit,
+  `the_tasks_the_act_weighs.rs`'s `names_the_accounts_own_unit` refuses the whole removal for a locked task of that
+  unit,
   before the unmount and again after the plan,
   with the clause "... which a forced removal stops through that manager before it ends anything,
   and no stop is made here".
@@ -1589,8 +1605,15 @@ the journal alone (Recommended)":
 - What the code does:
   no journal line is written.
   The `blocker-ended` line `the_acts_journal_lines.rs` builds is a string the report prints,
-  or the child files in its lines file;
-  `rg journald package/git-policy/cli/src` answers nothing.
+  or the child files in its lines file,
+  and no removal folder names the journal client at all
+  (`rg -l "client_journal|record_entry"` over the four removal folders answers no file).
+  The client exists and other paths of the wrapper already call it
+  (`worktree/worktree_slow_route_words.rs`,
+  `worktree/inner_git_words.rs`,
+  `merge/merge_second_pass_report.rs`,
+  `shadow/shadow_create_init.rs`,
+  `worktree/worktree_dirty_restore_left_out.rs`).
   The design the answer came from assumed the act runs in the root handler;
   this build's act runs in the wrapper's own process.
 - What the round would build:
@@ -1600,7 +1623,7 @@ the journal alone (Recommended)":
   which sends one native-protocol datagram,
   unconnected and non-blocking,
   and never fails the command
-  (`client_journal.rs:1-12`:
+  (`service/client_journal.rs:5-13`:
   "The wrapper is no service ... recoverable afterwards only from the journal").
   The record would carry the same fields the `blocker-ended` line already has,
   so the two cannot disagree about who was ended.
