@@ -12182,12 +12182,16 @@ say so once (Recommended)",
 "an address that might come back (an unmounted drive,
 a host that is down) keeps its retries"
 (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
-Two facts are asked,
-and both come from the repository:
+Two facts come from the repository,
+and a third from the filesystem:
 the one address the push went to,
 which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
-and Git's own refusal naming that address,
-`'<address>' does not appear to be a git repository`.
+Git's own refusal naming that address,
+`'<address>' does not appear to be a git repository`,
+and what the filesystem proves about the place that address names
+(`the_filesystem_proves_no_try_can_reach_it` in the same file,
+which reads every part of the name below the worktree without following a link and then asks
+`unreachable_git_dir_proven_gone.rs`'s own proof about the nearest directory above it that exists).
 The address's own shape then says which shape a later try is aimed at:
 a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
 may be mounted,
