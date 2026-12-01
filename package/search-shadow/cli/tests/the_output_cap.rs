@@ -538,3 +538,186 @@ fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
     assert!(stderr.contains("refused"), "{stderr}");
     assert!(!stderr.contains("search-shadow: stopped"), "a refusal is not a cap: {stderr}");
 }
+
+/// What:
+/// `fn start_standing_tool(root: &Path, path_variable: &str) -> (Child, PathBuf)` starts the `rg` shadow link with a
+/// stand-in that writes its own process number and then sleeps, with standard output on a file so the cap is on.
+/// It answers the started shadow and the path of the file the stand-in writes its number into.
+/// Why:
+/// A signal can only be shown on a search that is still running, and the tool's own process number is what proves the
+/// tool ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startStandingTool(root: string, pathVariable: string): { child: ChildProcess; pidFile: string }
+/// ```
+fn start_standing_tool(
+    root: &Path,
+    path_variable: &str,
+) -> (Child, PathBuf) {
+    let pid_file: PathBuf = root.join("tool-pid");
+    let body: String = format!(
+        "printf '%s\\n' \"$$\" > '{}'\nprintf 'x\\n'\nexec sleep 30",
+        pid_file.display()
+    );
+    write_script(&root.join("real"), "rg", &body);
+    // What:     `fs::File::create(root.join("search-output"))` is a file as standard output, which is not a terminal,
+    // so the shadow takes the cap's path.
+    // Why:      A terminal would take the other path and the shadow would replace itself, which is not what a script's
+    // search does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const out = openSync(join(root, 'search-output'), 'w');
+    // ```
+    let out: fs::File = fs::File::create(root.join("search-output")).expect("make the output file");
+    let mut command: Command = Command::new(root.join("shadow").join("rg"));
+    command.args(texts(&["X", "."]));
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.join("home"));
+    command.stdin(Stdio::null());
+    command.stdout(Stdio::from(out));
+    command.stderr(Stdio::piped());
+    // What:     `command.spawn()` answers the started shadow, whose process number is the one a caller of a search has.
+    // Why:      That number is what the signal is sent to, and it is the number this process's own start returned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { child: command.spawn(), pidFile };
+    // ```
+    let child: Child = command.spawn().expect("start the shadow");
+    return (child, pid_file);
+}
+
+/// What:
+/// `fn wait_for_the_tool(pid_file: &Path) -> Option<i32>` waits up to five seconds for the stand-in to write its process
+/// number, and answers it.
+/// Why:
+/// The signal must arrive while the search is running, and the number is what the case checks afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForTheTool(pidFile: string): number | undefined
+/// ```
+fn wait_for_the_tool(pid_file: &Path) -> Option<i32> {
+    let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if let Ok(text) = fs::read_to_string(pid_file) {
+            if let Ok(number) = text.trim().parse::<i32>() {
+                return Some(number);
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    return None;
+}
+
+/// What:
+/// `fn still_running(process_number: i32) -> bool` answers whether that process is still in the process table.
+/// Why:
+/// A tool that outlives the shadow is the defect the carried signal prevents, and the process table is where that
+/// shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stillRunning = (pid: number): boolean => existsSync(`/proc/${pid}`);
+/// ```
+fn still_running(process_number: i32) -> bool {
+    return Path::new(&format!("/proc/{process_number}")).exists();
+}
+
+/// A signal sent to the search ends the tool with it,
+/// and the run reports the code a shell prints for that signal.
+#[test]
+fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
+    use search_shadow::child_exit::shell_exit_code;
+    use std::os::unix::process::ExitStatusExt;
+
+    for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP, libc::SIGQUIT] {
+        let (root, path_variable) = make_world();
+        let (mut child, pid_file) = start_standing_tool(root.path(), &path_variable);
+        let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+        // What:     The pause lets the stand-in reach `exec sleep 30`, so the number written is the one the signal must
+        // reach rather than a shell in between.
+        // Why:      `$$` is the shell's number and `exec` keeps it, but a race on the number before the exec would make
+        // the case flaky.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await sleep(100);
+        // ```
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        // The shadow's process number is the one this start returned.
+        let shadow_number: i32 = child.id() as i32;
+        // What:     `libc::kill(...)` sends the signal to the shadow, which is what `kill <pid>` and `timeout` do.
+        // Why:      The case is about the caller's stop, so it must be the caller's own call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.kill(shadowNumber, signal);
+        // ```
+        unsafe {
+            libc::kill(shadow_number, signal);
+        }
+        let status = child.wait().expect("wait for the shadow");
+        assert_eq!(
+            shell_exit_code(status),
+            128 + signal,
+            "the run must report the signal a shell would report, and not the tool's status"
+        );
+        assert!(
+            status.signal().is_none(),
+            "the shadow reports the stop as a code, so the tool's own status can be kept for a signal the tool got"
+        );
+        // What:     The check waits up to two seconds for the tool to leave the process table, which it does in
+        // milliseconds when the signal was carried.
+        // Why:      A tool left behind would keep reading the disk with nobody watching its output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(await goneWithin(toolNumber, 2000)).toBe(true);
+        // ```
+        let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < deadline && still_running(tool_number) {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(!still_running(tool_number), "the tool must not outlive the shadow (signal {signal})");
+    }
+}
+
+/// The control for a carried signal:
+/// the same stand-in run directly, stopped by the same signal, gives the same shell code.
+#[test]
+fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
+    use search_shadow::child_exit::shell_exit_code;
+
+    let (root, path_variable) = make_world();
+    let pid_file: PathBuf = root.path().join("tool-pid");
+    let body: String = format!(
+        "printf '%s\\n' \"$$\" > '{}'\nprintf 'x\\n'\nexec sleep 30",
+        pid_file.display()
+    );
+    write_script(&root.path().join("real"), "rg", &body);
+    let out: fs::File = fs::File::create(root.path().join("search-output")).expect("make the output file");
+    let mut command: Command = Command::new(root.path().join("real").join("rg"));
+    command.arg("X").arg(".");
+    command.current_dir(root.path());
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", root.path().join("home"));
+    command.stdin(Stdio::null());
+    command.stdout(Stdio::from(out));
+    command.stderr(Stdio::piped());
+    let mut child: Child = command.spawn().expect("start the stand-in alone");
+    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    let direct_number: i32 = tool_number;
+    unsafe {
+        libc::kill(direct_number, libc::SIGTERM);
+    }
+    let status = child.wait().expect("wait for the stand-in");
+    assert_eq!(shell_exit_code(status), 128 + libc::SIGTERM, "the control's own code");
+    assert_eq!(child.id() as i32, direct_number, "the stand-in kept its process number through `exec`");
+}

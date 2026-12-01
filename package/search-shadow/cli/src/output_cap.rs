@@ -97,9 +97,17 @@ use self::passing_the_output_on::{
     Forwarding,
     Passing,
 };
+/// The signals a caller sends to stop a search, carried to the tool.
+use self::carrying_a_stop_signal::{
+    carry_to_the_tool,
+    listen_for_stop_signals,
+    take_carried_signal,
+};
 /// The stop of a tool the cap caught.
 use self::stopping_the_tool::stop;
 
+/// The signals a caller sends to stop a search, carried to the tool.
+mod carrying_a_stop_signal;
 /// The copy that passes the tool's output on,
 /// stopping at a byte count.
 mod passing_the_output_on;
@@ -130,6 +138,16 @@ pub fn run_capped(
     real: &Path,
     arguments: &[OsString],
 ) -> i32 {
+    // What:     `listen_for_stop_signals()` makes this process record a stop signal rather than die of one, before
+    // anything below can be reached by a signal.
+    // Why:      A signal that kills the shadow leaves the tool running with nobody reading its output, and the recorded
+    // signal is what the copy loop below carries on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listenForStopSignals();
+    // ```
+    listen_for_stop_signals();
     // What:     `vet(real)` opens the chosen program once and refuses it when it is a shadow or leads to one;
     // `vetted.command()` then builds the command that starts the very file that was checked.
     // Why:      A path can be made to name a shadow between the lookup and the start (`shadow_identity.rs`), and the
@@ -226,7 +244,22 @@ pub fn run_capped(
     // ```
     let outcome: Forwarding = {
         let mut passing: Passing<'_> = Passing::new(&mut from_tool, &mut to_caller, MAX_OUTPUT_BYTES);
-        passing.pass_everything()
+        loop {
+            let found: Forwarding = passing.pass_everything();
+            if !matches!(found, Forwarding::Interrupted) {
+                break found;
+            }
+            // What:     `carry_to_the_tool(&mut child)` sends the tool the signal the handler recorded, and sends
+            // nothing when none is waiting.
+            // Why:      `kill <pid>` and `timeout` must end the search as they did before the cap, and the copy then
+            // asks for the rest of an output that is about to end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // carryToTheTool(child);
+            // ```
+            carry_to_the_tool(&mut child);
+        }
     };
     // What:     `drop(from_tool)` closes the reading end of the pipe at once, so the tool's next write fails with
     // `EPIPE` instead of filling a pipe nobody reads.
@@ -286,7 +319,22 @@ fn ending_code(
         // return shellExitCode(await wait(child));
         // ```
         Forwarding::Complete => match child.wait() {
-            Ok(status) => shell_exit_code(status),
+            Ok(status) => {
+                // What:     A signal recorded but not yet carried while the tool was ending is what the caller sent,
+                // so the run reports the code a shell prints for that signal.
+                // Why:      `kill <pid>` and `timeout` read that code, and the tool's own status would hide the stop.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const signal = takeCarriedSignal();
+                // if (signal !== undefined) return 128 + signal;
+                // return shellExitCode(status);
+                // ```
+                let Some(signal): Option<libc::c_int> = take_carried_signal() else {
+                    return shell_exit_code(status);
+                };
+                return 128 + signal;
+            }
             Err(error) => {
                 eprintln!("{}", could_not_pass_on(real, &error.to_string()));
                 OUTPUT_FAILED_EXIT_CODE
@@ -319,6 +367,15 @@ fn ending_code(
             Some(status) => shell_exit_code(status),
             None => OUTPUT_FAILED_EXIT_CODE,
         },
+        // What:     `Forwarding::Interrupted` cannot reach here, because the loop above carries every interruption and
+        // asks the copy for more output.
+        // Why:      A silent answer would hide a defect in that loop, and the code below is the shortest honest one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return OUTPUT_FAILED_EXIT_CODE;
+        // ```
+        Forwarding::Interrupted => OUTPUT_FAILED_EXIT_CODE,
         // What:     Every other `Forwarding::Failed` is an output that did not arrive (a full disk, an input/output
         // error);
         // `could_not_pass_on` names it, and the tool is stopped.

@@ -74,6 +74,10 @@ pub enum Forwarding {
         /// whose kind tells a reader that left apart from a disk that filled.
         io::Error,
     ),
+    /// A signal arrived before any byte did, so the copy stopped without an answer.
+    ///
+    /// The caller carries the signal to the tool and asks for more output.
+    Interrupted,
 }
 
 /// What:
@@ -362,7 +366,16 @@ impl<'a> Passing<'a> {
                     self.passed += taken as u64;
                 }
                 Taken::End => return Forwarding::Complete,
-                Taken::Interrupted => continue,
+                // What:     `Taken::Interrupted` is a read a signal cut short, and the copy answers it as such instead of
+                // asking again.
+                // Why:      The caller is the one holding the tool's process number, so only it can carry the signal on;
+                // asking again here would swallow the stop for as long as the tool stays quiet.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (taken.kind === 'interrupted') return { kind: 'interrupted' };
+                // ```
+                Taken::Interrupted => return Forwarding::Interrupted,
                 Taken::Failed(error) => return Forwarding::Failed(error),
             }
         }
@@ -381,16 +394,9 @@ impl<'a> Passing<'a> {
     /// ```ts
     /// function oneMoreByteDecides(passing: Passing): Forwarding {
     ///   const one = new Uint8Array(1);
-    ///   while (true) {
-    ///     try {
-    ///       const taken = read(passing.from, one);
-    ///       if (taken === 0) return { kind: 'complete' };
-    ///       return { kind: 'capped' };
-    ///     } catch (error) {
-    ///       if (error.code === 'EINTR') continue;
-    ///       return { kind: 'failed', error };
-    ///     }
-    ///   }
+    ///   const taken = read(passing.from, one);
+    ///   if (taken === 0) return { kind: 'complete' };
+    ///   return { kind: 'capped' };
     /// }
     /// ```
     fn one_more_byte_decides(&mut self) -> Forwarding {
@@ -404,14 +410,23 @@ impl<'a> Passing<'a> {
         // const one = new Uint8Array(1);
         // ```
         let mut one: [u8; 1] = [0; 1];
-        loop {
-            match self.from.read(&mut one) {
-                Ok(0) => return Forwarding::Complete,
-                Ok(_) => return Forwarding::Capped,
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                Err(error) => return Forwarding::Failed(error),
-            }
-        }
+        // What:     This tail is the answer for the byte that decides: `Ok(0)` is the end of the answer at the cap,
+        // `Ok(_)` is a byte past it,
+        // an interruption is carried by the caller and the read is then asked again, and any other error is a failed
+        // delivery.
+        // Why:      One read answers the question, so no loop is needed here; the caller's loop asks for the copy to
+        // go on after carrying a signal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return oneReadDecides(passing, one);
+        // ```
+        return match self.from.read(&mut one) {
+            Ok(0) => Forwarding::Complete,
+            Ok(_) => Forwarding::Capped,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => Forwarding::Interrupted,
+            Err(error) => Forwarding::Failed(error),
+        };
     }
 
     /// What:

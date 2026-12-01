@@ -15,10 +15,13 @@
 //! (the project's rule:
 //! "nothing may wait forever").
 //! So the grace is five seconds,
-//! the same grace this repository's Git wrapper gives a killed Git
+//! which is more than two thousand times the longest measured end
+//! and the same grace this repository's Git wrapper gives a killed Git
 //! (`package/git-policy/cli/src/native/invocation/forwarding.rs`,
-//! `STOP_GRACE`),
-//! which is more than a thousand times the longest measured end.
+//! `STOP_GRACE`).
+//!
+//! The signal a caller sends to the search reaches the shadow now,
+//! so carrying it to the tool is a separate part (`carrying_a_stop_signal.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,9 +57,10 @@ use std::time::{
 /// and the grace is
 /// that promise's bound.
 /// What it rests on:
-/// 45 of 45 measured closes ended their tool in under 2.30 ms (`keep/pipe-close-latency.txt`,
-/// 2026-11-30T18:57:27-05:00),
-/// and five seconds is the grace this repository already gives a killed `git push`.
+/// a measurement of this machine (2026-11-30T18:57:27-05:00) in which 45 of 45 closes
+/// ended their tool in under 2.30 ms,
+/// and the five seconds this repository's Git wrapper already gives a killed
+/// push.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +74,8 @@ pub const STOP_GRACE: Duration = Duration::from_secs(5);
 /// The stop must notice a tool that ended by itself quickly,
 /// and ten milliseconds is a hundredth of a second:
 /// a tool that ends in the measured 2.30 ms is seen on the first or second look,
-/// and the machine is asked about the tool a hundred times a second rather than in a spin.
+/// and the machine is asked about the
+/// tool a hundred times a second rather than in a spin.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
