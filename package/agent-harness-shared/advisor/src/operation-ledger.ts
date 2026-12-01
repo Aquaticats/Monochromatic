@@ -1,12 +1,19 @@
 /**
- Operation-owned attempt snapshots; progress and final accounting share this source. @module
+ Operation-owned attempt snapshots with one request entry per provider dispatch.
+
+ Progress and final accounting share this source.
+
+ @module
  */
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import type { Usage, } from '@earendil-works/pi-ai';
+import type { ReadonlyDeep, } from 'type-fest';
 import type {
   AdvisorAttemptRecord,
   AdvisorCollectedReview,
   AdvisorOperationEnd,
   AdvisorOperationSnapshot,
+  AdvisorRequestRecord,
 } from './operation-types.ts';
 import { aggregateAdvisorUsage, } from './operation-usage.ts';
 
@@ -14,6 +21,63 @@ import { aggregateAdvisorUsage, } from './operation-usage.ts';
  Ledger logger root.
  */
 const l = tagged({ tag: 'advisor/operation-ledger', },);
+
+/**
+ Attempt carrying its own requests as the ledger finalized them, and their usage.
+ 
+ @param attempt - attempt to rebuild
+ 
+ @param requests - every finalized request entry
+ 
+ @returns attempt carrying its requests' entries and the sum of their available
+ usage, or the attempt unchanged when none of its requests reported any
+ */
+function withRequestUsage(
+  {
+    attempt,
+    requests,
+  }: {
+    readonly attempt: AdvisorAttemptRecord;
+    readonly requests: readonly AdvisorRequestRecord[];
+  },
+): AdvisorAttemptRecord {
+  /**
+   Requests this attempt sent, in the state the ledger finalized them in.
+   */
+  const own = requests
+    .filter(function mine(entry: AdvisorRequestRecord,): boolean {
+      return entry.attemptId
+        === attempt.id;
+    },);
+  /**
+   Usage those requests reported, each counted once.
+   */
+  const usages = own
+    .flatMap(function available(entry: AdvisorRequestRecord,): readonly ReadonlyDeep<Usage>[] {
+      return entry.usage === undefined ? [] : [entry.usage,];
+    },);
+  return {
+    ...attempt,
+    requests: own,
+    ...(usages.length === 0 ? {} : { usage: aggregateAdvisorUsage(usages,), }),
+  };
+}
+
+/**
+ Stable key for one request entry: the attempt that sent it and its ordinal there.
+ 
+ @param entry - request entry to key
+ 
+ @returns key that changes never once that request is dispatched
+ 
+ @example
+ ```ts
+ const key = requestKey(entry);
+ ```
+ */
+function requestKey(entry: AdvisorRequestRecord,): string {
+  return `${String(entry.attemptId,)}:${String(entry.request,)}`;
+}
 
 //region Ledger
 
@@ -37,6 +101,10 @@ export function createAdvisorOperationLedger(timing: {
    Attempts indexed by local identity.
    */
   const attempts = new Map<number, AdvisorAttemptRecord>();
+  /**
+   Provider requests in dispatch order, keyed by the attempt that sent each one and its ordinal.
+   */
+  const requests = new Map<string, AdvisorRequestRecord>();
   /**
    Usable reviews indexed by their successful attempt.
    */
@@ -77,7 +145,7 @@ export function createAdvisorOperationLedger(timing: {
    
    @param id - operation-local attempt identity
    
-   @returns current immutable record
+   @returns current immutable record, carrying its requests and their usage
    
    @throws when no such attempt was started
    
@@ -93,7 +161,33 @@ export function createAdvisorOperationLedger(timing: {
     const value = attempts.get(id,);
     if (value === undefined)
       throw new Error(`advisor: unknown attempt ${String(id,)}`,);
-    return value;
+    return withRequestUsage({
+      attempt: value,
+      requests: [...requests.values(),],
+    },);
+  }
+
+  /**
+   Open or replace one provider request entry while the operation is open.
+   
+   A request's entry is written once before its provider is invoked and again
+   as it reports usage and settlement, so replacing it never rewrites another
+   request's history.
+   
+   @param value - detached request metadata
+   
+   @example
+   ```ts
+   ledger.recordRequest(entry);
+   ```
+   */
+  function recordRequest(value: AdvisorRequestRecord,): void {
+    if (state.end !== undefined)
+      return;
+    requests.set(
+      requestKey(value,),
+      value,
+    );
   }
 
   /**
@@ -149,7 +243,7 @@ export function createAdvisorOperationLedger(timing: {
   }
 
   /**
-   Seal records and locally finalize cancelled pending attempts.
+   Seal records, locally cancel pending attempts, and finalize their open requests.
    
    @param end - reason scheduling and collection ended
    
@@ -183,11 +277,25 @@ export function createAdvisorOperationLedger(timing: {
         );
       }
     }
+    for (const [key, entry,] of requests.entries()) {
+      if (entry.state !== 'running')
+        continue;
+      requests.set(
+        key,
+        {
+          ...entry,
+          state: 'cancelled',
+          endedAtMs: now,
+          diagnostic: `${end}: cancellation requested; remote settlement not confirmed`,
+          usageIncomplete: true,
+        },
+      );
+    }
     state.end = end;
   }
 
   /**
-   Publish detached containers counting each attempt's available usage once.
+   Publish detached containers counting each request's available usage once.
    
    @returns snapshot safe to retain across later callbacks
    
@@ -198,13 +306,24 @@ export function createAdvisorOperationLedger(timing: {
    */
   function snapshot(): AdvisorOperationSnapshot {
     /**
-     Stable attempt order inherited from insertion.
+     Every request this operation sent, in dispatch order.
      */
-    const records = [...attempts.values(),];
+    const entries = [...requests.values(),];
+    /**
+     Stable attempt order inherited from insertion, each carrying its own requests' usage.
+     */
+    const records = [...attempts.values(),]
+      .map(function withUsage(value: AdvisorAttemptRecord,): AdvisorAttemptRecord {
+        return withRequestUsage({
+          attempt: value,
+          requests: entries,
+        },);
+      },);
     return {
       ...timing,
       ...state,
       attempts: records,
+      requests: entries,
       reviews: [...reviews.values(),].toSorted(function byAttempt(
         left: AdvisorCollectedReview,
         right: AdvisorCollectedReview,
@@ -212,7 +331,7 @@ export function createAdvisorOperationLedger(timing: {
         return left.attemptId - right.attemptId;
       },),
       blockedProviders: [...blocked,],
-      usage: aggregateAdvisorUsage(records.flatMap(function available(value: AdvisorAttemptRecord,): readonly NonNullable<AdvisorAttemptRecord['usage']>[] {
+      usage: aggregateAdvisorUsage(entries.flatMap(function available(value: AdvisorRequestRecord,): readonly ReadonlyDeep<Usage>[] {
         return value.usage === undefined ? [] : [value.usage,];
       },),),
       usageIncomplete: records.some(function incomplete(value: AdvisorAttemptRecord,): boolean { return value.usageIncomplete; },),
@@ -222,6 +341,7 @@ export function createAdvisorOperationLedger(timing: {
   return Object.freeze({
     record,
     attempt,
+    recordRequest,
     collect,
     blockProvider,
     finish,
@@ -242,6 +362,10 @@ export type AdvisorOperationLedger = {
    */
   readonly attempt: (id: number) => AdvisorAttemptRecord;
   /**
+   Open or replace one provider request entry.
+   */
+  readonly recordRequest: (value: AdvisorRequestRecord) => void;
+  /**
    Retain one usable review and initialize collection timing.
    */
   readonly collect: (options: {
@@ -253,7 +377,7 @@ export type AdvisorOperationLedger = {
    */
   readonly blockProvider: (provider: string) => void;
   /**
-   Seal the operation and locally cancel pending attempts.
+   Seal the operation, locally cancel pending attempts, and finalize their open requests.
    */
   readonly finish: (options: {
     readonly end: AdvisorOperationEnd;

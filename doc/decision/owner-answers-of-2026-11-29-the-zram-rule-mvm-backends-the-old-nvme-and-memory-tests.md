@@ -4431,6 +4431,7 @@ and why:
   and a template bake always takes the user-mode device,
   so building with a network and running without is what the code already does.
   The same false sentence stands in `package/mvm/cli/doc/the-network-switch-and-what-it-leaves-the-guest.md` and is to be corrected.
+  It was corrected there by the round merged as `debcd4875f` at 2026-11-30T20:25:18-05:00.
   What is unknown is a measurement,
   and the owner's "Ignore Win and mac until I say so."
   holds it.
@@ -4559,3 +4560,106 @@ and each stays open to the owner's veto:
 This section builds nothing.
 The question goes to the owner once a reviewer of another vendor has checked the reader's draft against the source,
 with these points named in it as the session's.
+
+### How `mpm-shadow` closes the state of a mounted config folder that is away: the owner's answer
+
+Recorded at 2026-11-30T20:22:26-05:00,
+minutes after the owner answered through the question tool.
+The question came from the gate read of the saved shadow-tool questions
+(a second pass by a reader of the session's own vendor),
+which returned "ask with these changes" for this one and wrote it out.
+
+The state the question is about:
+the config folder,
+or a folder above it,
+is a mount point whose file system is away;
+something wrote into the bare mount point,
+so the folder holds entries;
+and no run ever recorded the machine-wide lock there.
+The rule then answers that the lock names nothing,
+and `install`,
+`prune --managers` and `prune --toolchain` in a checkout remove the installs only that lock asks for,
+with nothing in the output saying so.
+
+The owner chose the option labelled `A: record at install (Recommended)`.
+What that option's text said it does:
+when `install --global` writes the machine-wide lock,
+it also adds one line `lock <path>` to the existing `read-locks` file.
+With the file system away and the folder written into,
+the rule then finds a recorded lock below the folder and keeps every install that lock may name,
+printing the keep line the tool already has.
+What it stores for good:
+one line in an existing file,
+written at a moment that already writes the lock.
+What it gives up,
+as the option said:
+an account is covered only after an `install --global`,
+or a removal step that read the lock,
+has run following the change;
+a lock written earlier and never read stays uncovered until then;
+a lock put there by hand is never covered;
+and the keep line says the tool "has read" a lock,
+so for a lock it wrote those words need changing.
+
+Not chosen:
+a record of seen mounts in a file of its own,
+as `cargo-shadow` keeps for its build folder;
+and leaving the state open.
+The answer does not decide the words of the keep line for a lock the tool wrote and has not read:
+the round that builds this proposes them,
+and they stay open to the owner's veto.
+
+### The nightly scratch clean is mended, knowing what its next run removes: the owner's answer
+
+Recorded at 2026-11-30T20:39:12-05:00.
+The owner's rule `e %h/temp - - - 24h -` had removed nothing for about two weeks:
+the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
+and the tool skips a folder it cannot lock
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the batch of 2026-11-30T20:38:24-05:00).
+The owner was asked through the question tool whether to mend it that night,
+with the dry run's count of what the next run would then remove:
+2,659,044 files and 195,077 folders,
+a deletion that cannot be undone.
+The owner chose the option labelled `Mend it tonight (Recommended)`.
+Not chosen:
+listing first what the repository's files cite in old scratch and mending after;
+and leaving it as it is.
+The mend was made at 20:38 that evening.
+
+### The shadow tools' later questions: what the session takes, with the owner's veto open
+
+Recorded at 2026-11-30T20:54:38-05:00.
+A gate read of that evening,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged eleven questions the shadow tools' rounds had left.
+The session takes these from the records and the measurements the read names,
+and each stays open to the owner's veto:
+
+- `search-shadow` reads an absent `PATH` as empty and adds no default path,
+  as the other shadow tools do.
+- `search-shadow`'s two limits on what it can tell from ripgrep's configuration files stay as documented limits,
+  because the crate declines where it cannot tell.
+- `cargo-shadow` keeps its grace of 10 s before a run stops empty scopes of its own kind,
+  on the measurement beside the constant.
+- `search-shadow`'s output cap stays at 8 MiB,
+  on the measurement beside the constant;
+  the owner's answer of 2026-11-10 chose the cap and named no size.
+- The cap's grace of five seconds stays.
+- `mpm-shadow`'s Android route gets a completion marker that `prune` alone reads,
+  so that the route is cleaned as the others are;
+  copies installed before the marker stay kept.
+
+Four of the eleven are not decisions and go to rounds as corrections or measurements:
+the sweep's residual risk,
+a killed capped search,
+the stop line's words,
+and an issue that is already closed.
+
+One is the owner's and waits for a measurement:
+whether the output cap also stops a search whose standard error runs away.
+The read's own ranking rests on a fact nobody has measured,
+whether lines reach a file in another order when both streams are forwarded,
+so a round measures it first and the question follows with the result.
+Until then standard error stays unbounded,
+as it is.

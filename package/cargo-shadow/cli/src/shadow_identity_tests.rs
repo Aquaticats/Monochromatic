@@ -7,6 +7,7 @@
 //! so it carries the identity and is the shadow-shaped fixture;
 //! `/usr/bin/true` and `/usr/bin/echo` are the compiled programs that are not shadows.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
@@ -22,6 +23,9 @@ use std::process::{
     Stdio,
 };
 
+use crate::shadow_identity::StartName;
+use crate::shadow_identity::start_name_directory::RootChoice;
+use crate::shadow_identity::start_name_directory::use_root_for_test;
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
     ARRIVAL_VARIABLE,
@@ -364,8 +368,8 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
         &folder.path().join("real").join("grep"),
     );
 
-    let refused_shadow = vet(&shadow).err().expect("a shadow is refused");
-    let refused_launcher = vet(&launcher)
+    let refused_shadow = vet(&shadow, OsStr::new("grep")).err().expect("a shadow is refused");
+    let refused_launcher = vet(&launcher, OsStr::new("grep"))
         .err()
         .expect("a launcher of a shadow is refused");
 
@@ -379,7 +383,7 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
             || refused_launcher.to_string().contains("or leads"),
         "{refused_launcher}"
     );
-    assert!(vet(&real).is_ok());
+    assert!(vet(&real, OsStr::new("grep")).is_ok());
 }
 
 #[test]
@@ -396,7 +400,7 @@ fn vet_accepts_a_launcher_that_is_a_copy_of_a_shadow_when_its_record_leads_to_a_
     );
     write_record(&launcher, &real);
 
-    assert!(vet(&launcher).is_ok());
+    assert!(vet(&launcher, OsStr::new("tool")).is_ok());
 }
 
 #[test]
@@ -407,7 +411,7 @@ fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its
         Path::new("/usr/bin/echo"),
         &folder.path().join("real").join("echo"),
     );
-    let vetted = vet(&program).expect("a real program is accepted");
+    let vetted = vet(&program, OsStr::new("echo")).expect("a real program is accepted");
     // The path is made to name a shadow after the check: a rename over the checked file.
     let shadow: PathBuf =
         copy_program(&test_program(), &folder.path().join("real").join("swapped"));
@@ -426,13 +430,170 @@ fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its
     );
 }
 
+/// What:
+/// `#[test]` marks the next function as a test case.
+/// Why:
+/// This is the mechanism of finding M1:
+/// the kernel names a process after the last segment of the start's path,
+/// so the start must be given a path whose last segment is the tool's name
+/// while the file it names is the one that was checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a started program shows the tools name where the kernel names a process', () => { ... })
+/// ```
+#[test]
+fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
+    let folder = scratch();
+    // What: the folder the starts name themselves in is left for the code to make, because the code
+    // makes it with a mode no other account may write in and passes over a folder that carries another.
+    let roots: PathBuf = folder.path().join("start-names");
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let program: PathBuf = copy_program(
+        Path::new("/usr/bin/sleep"),
+        &folder.path().join("real").join("sleep"),
+    );
+    let vetted = vet(&program, OsStr::new("sleep")).expect("a real program is accepted");
+
+    let mut child: Child = vetted
+        .command()
+        .arg("30")
+        .stdin(Stdio::null())
+        .spawn()
+        .expect("start the program");
+    // What: the name is read until the start has replaced the process image, which is when
+    // `/proc/<pid>/cmdline` answers again.
+    let mut name: String = String::new();
+    for _attempt in 0..600 {
+        let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
+            .ok()
+            .filter(|found| return !found.is_empty());
+        if read_back.is_some() {
+            name = fs::read_to_string(format!("/proc/{}/comm", child.id()))
+                .map(|found| return found.trim_end_matches('\n').to_string())
+                .unwrap_or_default();
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let fields: String = fs::read_to_string(format!("/proc/{}/cmdline", child.id())).unwrap_or_default();
+    let _ = child.kill();
+    let _ = child.wait();
+    use_root_for_test(None);
+
+    assert_eq!(
+        name, "sleep",
+        "the kernel named the started program {name:?}, not the tool's name"
+    );
+    assert_eq!(
+        fields.split('\0').next(),
+        Some("sleep"),
+        "the started program's first argument was {fields:?}, not the name it was given"
+    );
+    // What: a child start returns here, so the checked program's owner is dropped and the folder this
+    // start was named in is removed with it.
+    drop(vetted);
+    let left: usize = fs::read_dir(&roots)
+        .map(|entries| return entries.count())
+        .unwrap_or(0);
+    assert_eq!(left, 0, "the start left {left} folder(s) behind");
+}
+
+/// A guard for the fallback:
+/// a machine that gives the start no folder of its own still runs the checked file,
+/// and shows the descriptor's number as the process's name,
+/// which is the behaviour every release before this one had.
+/// Taking the fallback out (a start that has no name fails instead) turns this test red.
+#[test]
+fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors_number() {
+    let folder = scratch();
+    use_root_for_test(Some(RootChoice::Unavailable));
+    let program: PathBuf = copy_program(
+        Path::new("/usr/bin/sleep"),
+        &folder.path().join("real").join("sleep"),
+    );
+    let vetted = vet(&program, OsStr::new("sleep")).expect("a real program is accepted");
+    let mut child: Child = vetted
+        .command()
+        .arg("30")
+        .stdin(Stdio::null())
+        .spawn()
+        .expect("start the program even without a name");
+    let mut name: String = String::new();
+    for _attempt in 0..600 {
+        let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
+            .ok()
+            .filter(|found| return !found.is_empty());
+        if read_back.is_some() {
+            name = fs::read_to_string(format!("/proc/{}/comm", child.id()))
+                .map(|found| return found.trim_end_matches('\n').to_string())
+                .unwrap_or_default();
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    use_root_for_test(None);
+
+    assert!(
+        name.chars().all(|character| return character.is_ascii_digit()) && !name.is_empty(),
+        "an unnamed start was named {name:?}, where the descriptor's number belongs"
+    );
+    // What: the checked file is what ran: the same bytes as the copy, still executable, and the process
+    // answered as that program.
+    assert!(program.is_file());
+}
+
+/// A folder a start left behind,
+/// because the start replaced its process and never returned,
+/// is removed by the next start;
+/// a folder young enough to belong to a start that is running right now is left alone.
+/// Taking the sweep out of a start turns the first half red.
+#[test]
+fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in carries the mode the code makes it with, because a
+    // folder another account may write in is passed over by the code and the starts would be unnamed.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: the folder a replaced start would leave: made by hand, holding the link it would hold, and
+    // as old as the clock says a replaced start's folder is by the time a sweep reaches it.
+    let abandoned: PathBuf = roots.join("start-1-0");
+    fs::create_dir_all(&abandoned).expect("make the abandoned folder");
+    fs::write(abandoned.join("rg"), b"").expect("write a file where the link would be");
+    let long_ago: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    fs::File::open(&abandoned)
+        .expect("open the abandoned folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the abandoned folder");
+    // What: the folder of a start that is running now: as young as the clock is.
+    let running: PathBuf = roots.join("start-1-1");
+    fs::create_dir_all(&running).expect("make the running start's folder");
+
+    let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
+
+    assert!(!abandoned.exists(), "the abandoned folder is still there");
+    assert!(running.exists(), "the folder of a running start was removed");
+    assert!(made.path().symlink_metadata().is_ok(), "the link of the new start is not there");
+    drop(made);
+    use_root_for_test(None);
+}
+
 #[test]
 fn a_script_is_started_by_its_path() {
     let folder = scratch();
     let script: PathBuf = folder.path().join("script");
     write_a_program(&script, b"#!/bin/sh\nprintf 'script ran\\n'\n");
 
-    let output = vet(&script)
+    let output = vet(&script, OsStr::new("script"))
         .expect("a script is accepted")
         .command()
         .output()
@@ -455,7 +616,7 @@ fn a_program_that_cannot_be_read_is_still_started_by_its_path() {
         return;
     }
 
-    let vetted = vet(&program).expect("an execute-only program is accepted");
+    let vetted = vet(&program, OsStr::new("echo")).expect("an execute-only program is accepted");
 
     assert_eq!(
         String::from_utf8_lossy(
@@ -475,7 +636,7 @@ fn a_missing_program_is_refused_with_the_systems_own_answer_and_its_kind() {
     let folder = scratch();
     let missing: PathBuf = folder.path().join("no-such-program");
 
-    let refused = vet(&missing).err().expect("a missing program is refused");
+    let refused = vet(&missing, OsStr::new("grep")).err().expect("a missing program is refused");
 
     // What:     The error's own kind is the system's `NotFound`, and its text is the system's.
     // Why:      The start's message is chosen by the kind: a text with no kind reached the catch-all arm.

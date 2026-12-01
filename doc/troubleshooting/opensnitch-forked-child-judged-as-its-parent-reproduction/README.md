@@ -121,7 +121,7 @@ before the asserting step.
 ## The tries the asserting step makes
 
 The setup step makes one try,
-and the asserting step makes two:
+and the asserting step makes the try with a full table ten times and one try after it:
 
 - `control-with-an-empty-table`,
   in the setup step,
@@ -129,8 +129,15 @@ and the asserting step makes two:
   This one says the machine can show an allowed connection at all.
   A run whose control was refused stops with status 2 and counts nothing,
   because a setup that cannot let a connection through cannot show a fault.
-- `full-table`,
+- `full-table-1` to `full-table-10`,
   after `/usr/bin/sleep 3600` programs were started in batches of 25 until the table was full.
+  The try is made ten times over the same full table because the fault is a race:
+  on the hosted runner three of seven single tries showed it,
+  and of six runs of ten tries four showed it,
+  on 14 of 60 tries.
+  A green `stock` job is therefore no refutation.
+  Both jobs make the same ten tries,
+  and the step prints how many of them were judged as something else.
   How many that takes is asked of the machine after every batch:
   a rented machine filled the table with 1100 started at once,
   and a hosted runner with four processors recorded 207 of 1100.
@@ -196,8 +203,8 @@ sudo bash scripts/reproduce-on-a-clean-machine.sh /path/to/opensnitch-v1.8.0 \
   patched "$PWD/patches/on-v1.8.0.patch"
 ```
 
-It exits 0 when the child was judged as itself,
-1 when the fault appeared,
+It exits 0 when the child was judged as itself on every try,
+1 when the fault appeared on any try,
 and 2 when the arm could not be built or started.
 It needs a shallow clone of OpenSnitch at `v1.8.0` in place of `/path/to/opensnitch-v1.8.0`:
 
@@ -282,9 +289,9 @@ and on what:
 What was run on GitHub,
 and what was not:
 
-- four runs of this workflow on the `ubuntu-26.04` runner,
-  which has four processors and whose kernel printed `7.0.0-1020-azure`,
-  and none is a reproduction.
+- sixteen runs of this workflow on the `ubuntu-26.04` runner,
+  which has four processors and whose kernel printed `7.0.0-1020-azure`.
+  The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
   its check looked for a line of the daemon's log and did not find it,
   and that check has since been replaced by a question to the kernel.
@@ -298,29 +305,83 @@ and what was not:
   all 1100 sleeping programs were running,
   the table held 235 entries,
   and the daemon had logged an exec event for 207 of them.
-  The step now starts the programs in batches until the table is full.
-  [The fourth][run-4] filled the table and still showed no fault:
-  its `stock` job started 4250 sleeping programs before the table held its 1024 entries,
-  made the try with the table full,
-  and the child was judged as itself and its connection allowed.
-  That one try does not show that the runner is free of the fault.
-  The fault needs the daemon to act on an exec event for the child
-  that reaches it before the child's new image is in place,
-  and the asserting step of that run printed no exec event of the daemon's for the probe's programs,
-  in either job,
-  where each job of the second and third runs that made a try printed at least one.
-  So nothing shows that the fourth run's tries passed through the place the fault is in,
-  and why the step printed none there is not known.
+  The step has since started the programs in batches until the table is full.
+- the next seven ran the same scripts,
+  with a full table and one try each,
+  and three of the seven are reproductions:
+  [the fifth][run-5],
+  [the sixth][run-6],
+  and [the seventh][run-7].
+  In each of the three the `stock` job failed first on the asserting step,
+  with every step before it green.
+  On the try with the table full the daemon logged an exec event that names the parent's image with the child's arguments,
+  judged the connection as the parent's,
+  and the reject rule ended it;
+  the same try after the sleeping programs had ended was judged as the child's.
+  The `patched` job of every one of the seven passed both tries.
+  In the other four,
+  [the fourth][run-4],
+  [the eighth][run-8],
+  [the ninth][run-9],
+  and [the tenth][run-10],
+  the `stock` job judged the child as itself with the table full,
+  and the asserting step printed no exec event of the daemon's with the parent's image and the child's arguments.
+  So on that runner the fault shows on some tries and not on others,
+  which is what a race does,
+  and the asserting step now makes the try with a full table ten times in each job.
+- [the eleventh][run-11] is the first with those ten tries.
+  Its `stock` job judged the child as something else on three of the ten,
+  each with an exec event that names the parent's image with the child's arguments,
+  and failed on the asserting step with every step before it green.
+  Its `patched` job judged the child as itself on all ten.
+- [the twelfth][run-12] made the same ten tries and showed no fault in either job.
+  So a run of ten tries can miss too,
+  and the tries of one run are not independent:
+  the eleventh run's three misjudged tries were the fifth,
+  the sixth and the seventh.
+- four more runs made the same ten tries after a wait of two minutes,
+  which the step held for one commit to see whether a daemon still busy with the sleeping programs explains the misses.
+  Their `stock` jobs misjudged none ([the thirteenth][run-13]),
+  six ([the fourteenth][run-14]),
+  four ([the fifteenth][run-15]),
+  and one ([the sixteenth][run-16]) of the ten tries,
+  and their `patched` jobs none of forty.
+  Against the two runs before them,
+  three and none of ten,
+  that is no clear change,
+  so the wait was taken out again.
+- counted over the six runs of ten tries,
+  the `stock` job showed the fault in four runs and on 14 of 60 tries,
+  and the `patched` job on none of 60.
 - no run on any release other than `v1.8.0`.
 
-This sentence stands where two runs of this workflow that reproduce the fault will be linked:
-one of the `stock` job failing on the asserting step,
-and one of the `patched` job passing.
+The runs of this workflow that reproduce the fault,
+each with the `stock` job failing on the asserting step and the `patched` job passing:
+[the fifth][run-5],
+[the sixth][run-6],
+[the seventh][run-7],
+[the eleventh][run-11],
+[the fourteenth][run-14],
+[the fifteenth][run-15],
+and [the sixteenth][run-16].
+The eleventh ran the steps as they now stand.
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
 [run-3]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548969395
 [run-4]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46549537232
+[run-5]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46550331418
+[run-6]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551447089
+[run-7]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551647335
+[run-8]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551655403
+[run-9]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551662808
+[run-10]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46551671025
+[run-11]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46552786754
+[run-12]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46553510759
+[run-13]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555460852
+[run-14]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555485841
+[run-15]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555493385
+[run-16]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555500640
 [record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
 
 ## Disclosure

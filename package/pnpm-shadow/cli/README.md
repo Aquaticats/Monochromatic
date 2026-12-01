@@ -137,6 +137,32 @@ and pnpm could not be started.
 There is no switch to turn the warning off:
 the way to silence it is to fix the manifests it names.
 
+## The name the started program shows
+
+The program this crate starts is started the way every shadow of this family starts one:
+through a symbolic link whose own name is the tool's name,
+in a folder made for that one start,
+pointing at the open descriptor of the file that was checked.
+The kernel names a process after the last segment of the path as written,
+so the process is called `pnpm` there (`/proc/<pid>/comm`),
+`pgrep pnpm`,
+`pkill pnpm` and `killall pnpm` find it,
+and a process list shows its name;
+the link still opens the checked file,
+so the program that runs is the one that was checked.
+`argv[0]` is the name the caller used,
+so the program's own messages name it the way a person typed it (issue 6779).
+
+A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
+which runs the same file and shows the descriptor's number as the name;
+the process is then found by its command line
+(`pgrep --full --exact "pnpm <the arguments>"`).
+The lanes,
+the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
+`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
+the code is `src/shadow_identity/start_name_directory.rs`,
+one of the nine files this crate carries byte for byte with the other three shadows.
+
 ## How it hands over
 
 For every command line except a lone version or help word,
