@@ -132,6 +132,12 @@ The second and the seventh are what the second-pass read of `0.1.5-alpha.27` add
 the mount point is the fact wherever it stands above the path,
 because a folder written into the bare mount point puts a folder nothing names between the two,
 and what a build recreates there can be several folders deep.
+The folders of both questions are asked about under two spellings:
+the spelling the path was given and the spelling its symbolic links lead to,
+so a link that stands beside a mount point and leads to a folder below it is answered by the mount point
+(`src/lean_mounts/one_folder_in_two_spellings.rs`,
+`ancestors_under_every_spelling`;
+H-2 of the second-pass read of `0.1.5-alpha.29`).
 A path whose entry is there is asked steps two and seven only,
 and answers `Present` when neither fires:
 a bare mount point is an ordinary folder that holds what was written into it while its file system was away,
@@ -184,7 +190,10 @@ and a base whose own folder is not there at all is a third answer of the same ki
   so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
   under a link to it
   (Low 3 of the second-pass read of `0.1.5-alpha.27`,
-  and the fourth fault state of the read of `0.1.5-alpha.28`).
+  and the fourth fault state of the read of `0.1.5-alpha.28`),
+  and the folders above the folder a link leads to are asked about as well,
+  so a link that leads to a folder below the mount point is answered by the mount point
+  (H-2 of the second-pass read of `0.1.5-alpha.29`).
 - A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
   the rule keeps the absence under it and names the link,
   and a person mounts what it names or removes the link
