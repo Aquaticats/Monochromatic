@@ -21,6 +21,11 @@
 //! because a doc comment describes a command and is not printed:
 //! every printed sentence in this crate writes its command inside backticks in a code string,
 //! which is what both readers of printed text in this folder already rely on.
+//! What it cannot see is part of its contract and is written here:
+//! a command assembled from pieces that are not one literal,
+//! a command whose two ends stand on different lines of a raw string,
+//! a doc comment a `clap` derive would print as help,
+//! and any text outside `src`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

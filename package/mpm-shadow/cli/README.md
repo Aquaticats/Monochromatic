@@ -983,9 +983,14 @@ and every backticked command it finds must be one of two things:
 one built from the scope of its run (`the_command` or `the_command_in_a_checkout`,
 in `src/toolchain/the_command_a_remedy_prints.rs`),
 or a site that file lists with the reason its own spelling is right.
-A sentence added anywhere fails it by file and line,
+A command a new sentence writes inside backticks is found and fails it by file and line,
 and an entry left behind fails it too,
 which is what a hand-made list of sites could not do.
+What it cannot see is written down where the scan is:
+a command assembled from pieces that are not one literal,
+a command whose two ends stand on different lines of a raw string,
+a doc comment a `clap` derive would print as help,
+and text outside `src`.
 Three more controls run a sentence's command where a person pastes it,
 in a fresh shell outside every checkout over a disposable home:
 the three machine-wide sentences earlier controls held,
