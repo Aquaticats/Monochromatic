@@ -402,6 +402,8 @@ fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_p
             clock: &ScriptedClock,
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
+            holders: None,
+            forced_arm: None,
         })
         .expect_err("a bookmark nothing explains refuses the removal below two forces");
         match &stop {
@@ -470,6 +472,8 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces pass a bookmark nothing explains");
     assert_eq!(
@@ -535,6 +539,8 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
             clock: &ScriptedClock,
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
+            holders: None,
+            forced_arm: None,
         })
         .expect_err("a plan that stands stops the entry before the bookmark rule, at every count")
         {
@@ -572,6 +578,8 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         clock: &ScriptedClock,
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &stop {
@@ -612,6 +620,8 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces pass a bookmark nothing explains with no plan standing");
     assert_eq!(
@@ -807,6 +817,8 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
             clock: &ScriptedClock,
             force: RemovalForce::of_count(count),
             forced_before: ForcedActs::nothing(),
+            holders: None,
+            forced_arm: None,
         })
         .expect_err("a person's lock refuses the removal until two forces are given");
         match &stop {
@@ -846,6 +858,8 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces delete the person's lock and enter the removal");
     assert!(!lock.exists(), "two forces deleted the person's lock");
@@ -898,6 +912,8 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         clock: &ScriptedClock,
         force: RemovalForce::of_count(1),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect_err("one force does not pass a clone the wrapper cannot prove");
     match &stop {
@@ -930,6 +946,8 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces destroy the dataset the record names");
     assert_eq!(
@@ -1009,6 +1027,8 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     }) {
         Ok(entered) => panic!(
             "two forces planned `{inherited}` for destruction rather than refusing the history the clone inherited: {:?}",
@@ -1091,6 +1111,8 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     }) {
         Ok(entered) => panic!(
             "two forces planned the removal around `{hit}`, which the origin-side inventory records: {:?}",
@@ -1162,6 +1184,8 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
         clock: &ScriptedClock,
         force: RemovalForce::of_count(2),
         forced_before: ForcedActs::nothing(),
+        holders: None,
+        forced_arm: None,
     })
     .expect("two forces destroy a clone that inherited nothing");
     assert_eq!(
