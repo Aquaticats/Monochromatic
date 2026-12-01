@@ -1,0 +1,95 @@
+# How long a start's link lives, and how long its folder lives
+
+Unapproved and non-final.
+A reading, not a plan.
+Taken 2026-12-01 on `7.3.6-3-cachyos`,
+with the `search-shadow` binary of the branch that added the account check to the start folder
+(`20f3721434` and the commits after it, built with `cargo build`, the debug profile).
+The script that takes it is `time-the-window.sh`, beside this file;
+it writes only inside the folder it is given and removes nothing else.
+
+## What was measured
+
+Two stretches, per round, from a trace of the calls a start makes
+(`strace --follow-forks --absolute-timestamps=time,us
+--trace=mkdir,rmdir,symlink,symlinkat,execve,execveat,unlink,unlinkat`):
+
+- **the link made to the kernel opening it**: from the `symlink` that names the tool in the start's folder
+  to the `execve` that opens that very path.
+  This is the stretch in which the name exists before the file it names has been started,
+  and therefore the stretch the sweep's threshold must not cut into:
+  remove the folder before this `execve` and the start fails.
+- **the folder made to the folder removed**: from that `symlink` to the `rmdir` of the start's folder.
+
+Three arms, ten rounds each, a new process every round:
+
+- **replaced**: standard output is a pseudo-terminal (`script`), so the output cap does not apply and the
+  shadow replaces its own process with the tool.
+- **child**: standard output is a file, so the cap applies and the shadow starts the tool as a child and
+  waits for it.
+- **child-slow**: the same as `child`, with a stand-in tool that sleeps half a second
+  (`/usr/bin/sleep` copied to the name `rg`), which is the control that this probe can tell a long folder
+  life from a short one.
+
+## The numbers
+
+Every figure is a microsecond count read from one round's trace.
+
+**Link made to the kernel opening it**:
+
+- replaced: 191 to 299
+- child: 324 to 491
+- child-slow: 313 to 870
+
+**Folder made to folder removed**:
+
+- replaced: no round removed it
+- child: 3,289 to 5,305
+- child-slow: 501,668 to 504,086
+
+Every round of the link-to-open stretch:
+
+- replaced: 260, 191, 218, 261, 232, 206, 201, 299, 223, 191
+- child: 358, 405, 329, 400, 414, 380, 333, 335, 324, 491
+- child-slow: 313, 369, 322, 367, 387, 362, 350, 870, 355, 333
+
+Every round of the folder's life, where the folder was removed:
+
+- child: 3,302, 3,845, 3,834, 4,467, 5,305, 4,268, 4,122, 3,977, 3,289, 3,977
+- child-slow: 501,668, 502,316, 502,740, 502,256, 501,976, 502,110, 502,568, 504,086, 502,346, 501,888
+
+## What these numbers say
+
+- **The control works.** The stand-in tool's folder lives about half a second, 501,668 to 504,086
+  microseconds, which is the sleep it was told to take; the folder of a search of one file lives 3,289 to
+  5,305 microseconds. A probe that could not tell those apart would be no evidence for any other figure.
+- **The stretch the sweep must not cut into is hundreds of microseconds, not 24.**
+  The replaced arm answers 191 to 299 microseconds and the child arm 324 to 491.
+  The tracer stops the traced process at every call it records, so each reading is longer than the same
+  stretch on a machine nobody is tracing;
+  the true stretch is shorter than every figure here.
+- **A child start's folder lives as long as the tool.** The folder of the 4-millisecond search lives
+  3,289 to 5,305 microseconds, and the half-second tool's folder lives as long as the sleep.
+  The `Drop` that removes it runs when the checked program's owner goes out of scope, which on the capped
+  path is after the child has been waited for (`output_cap.rs`, `ending_code`).
+  So the sweep can reach a folder whose start is still running, which is harmless:
+  the kernel opened the link at the start, and the removal that start makes afterwards is ignored when it
+  fails.
+- **A replaced start's folder is removed by no round here, and by the next start afterwards.**
+  All ten replaced rounds share one root folder, and the rounds took seconds, so no folder was a minute
+  old and none was removed during the reading.
+  The observation that follows the reading: the ten folders the rounds left were still there a minute
+  later, and one start then removed four of them, which is the per-start limit
+  (`ABANDONED_REMOVED_PER_START`).
+  Ten before that start, six after it.
+
+## What was not measured
+
+- A machine under load: this reading was taken with ten rounds an arm and no other work of this round
+  running, and `AGENTS.md` rule `NQB` asks for the run-to-run spread before comparing arms.
+  The spread is in the table above and no two arms are compared here.
+- The stretch on a machine nobody is tracing: no way to read it without a tracer was found, so every
+  figure here is an upper bound.
+- The folder's life on a machine whose file system is slow: the removal is two calls of the same process,
+  and nothing here touches a network or a virtual file system.
+- Any kernel but `7.3.6-3-cachyos`.

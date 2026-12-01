@@ -71,6 +71,27 @@ A machine that gives the start no folder this account may write in falls back to
 which runs the same file and shows the descriptor's number as the name;
 the process is then found by its command line
 (`pgrep --full --exact "cargo <the arguments>"`).
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
+A start that runs the tool as a child removes its folder when the real tool has finished;
+a start that replaces the shadow's own process cannot,
+and the next start removes a folder older than a minute.
+
+What the route gives up against the release before it:
+the link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`package/search-shadow/cli/doc/start-names/start-folder-life-arms.txt`).
+That release started the tool through `/proc/self/fd/<n>` itself,
+which no name can change.
+Against another account the route gives up nothing:
+a folder that is not this account's own is never used.
 The lanes,
 the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
 `doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;

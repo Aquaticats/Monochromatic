@@ -307,6 +307,28 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+Only a folder this account owns is used:
+a folder that another account owns,
+with mode `0700` or any other,
+is passed over as the next candidate is tried,
+because that folder's owner could replace the start folder and the link inside it.
+
+### What the name gives up
+
+The link is a name in a folder this account owns,
+so a process running as the same account could replace it in the instant between its creation and the start.
+That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
+324 to 491 microseconds for one that starts the tool as a child,
+ten rounds for each under a tracer,
+which stops the traced process at every call and so makes each reading longer than it is
+(`doc/start-names/start-folder-life-arms.txt`).
+The release before this one started the tool through `/proc/self/fd/<n>` itself,
+which no name can change,
+and that is what this route gives up.
+Against another account it gives up nothing:
+a folder that is not this account's own is never used,
+so where the first candidate folder belongs to another account the start falls back to that descriptor path and
+the older name.
 
 `argv[0]` is the name the tool was called by,
 so the tool's own messages name the program the way a person typed it:
@@ -722,7 +744,9 @@ search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>. <w
 The first name is the tool the person typed,
 which is the name the shadow was started under.
 The path is the program the PATH lookup chose,
-never the descriptor path the kernel is given.
+never the path the kernel was given:
+that one is the link in the start's own folder when this machine gave the start a folder of this account's own,
+and `/proc/self/fd/<n>` when it did not.
 One sentence follows the system's own words,
 chosen by a cause this crate can tell apart:
 

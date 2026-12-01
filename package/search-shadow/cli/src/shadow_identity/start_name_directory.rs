@@ -87,14 +87,14 @@ const START_FOLDER_ATTEMPTS: u32 = 100;
 /// The age at which a start's folder is taken for one whose process was replaced before it could /// remove it.
 /// What the threshold has to outlast is the few lines between the link being made and the kernel opening
 /// it, which is the only stretch in which the link is needed:
-/// measured at 178 to 241 microseconds for a start that replaces its process
-/// and 307 to 431 microseconds for one that starts a child,
+/// measured at 191 to 299 microseconds for a start that replaces its process
+/// and 324 to 491 microseconds for one that starts a child,
 /// ten rounds for each under a tracer that inflates every reading
 /// (`doc/start-names/start-folder-life-arms.txt`),
 /// so a minute is thousands of times longer than that stretch.
 /// The folder of a child start lives as long as the tool it started:
-/// measured at 3,253 to 4,924 microseconds for a search of one file
-/// and 501,644 to 503,068 microseconds for a stand-in tool that sleeps half a second.
+/// measured at 3,289 to 5,305 microseconds for a search of one file
+/// and 501,668 to 504,086 microseconds for a stand-in tool that sleeps half a second.
 /// The sweep can therefore reach a folder whose start is still running,
 /// which is harmless,
 /// because the kernel opened the link at the start

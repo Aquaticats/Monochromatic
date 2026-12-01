@@ -24,6 +24,15 @@ not a plan.
 - `start-cost-arms.txt`:
   one start with the name route and one with the route before it,
   twenty starts per arm and five rounds.
+- `start-folder-life-arms.txt`:
+  how long the link of a start lives before the kernel opens it,
+  and how long the folder lives,
+  ten rounds for each of three arms,
+  with the script that takes it (`time-the-window.sh`).
+- `a-start-folder-another-account-owns.txt`:
+  what a start folder another account owns makes the binary do,
+  before and after the account check,
+  with the script that takes it (`what-a-foreign-owned-start-folder-does.sh`).
 - `no-machine-of-this-round-stands.txt`:
   the listing that found no `zz-` machine after the rented one was destroyed.
 - `../container-check-runs/`:
