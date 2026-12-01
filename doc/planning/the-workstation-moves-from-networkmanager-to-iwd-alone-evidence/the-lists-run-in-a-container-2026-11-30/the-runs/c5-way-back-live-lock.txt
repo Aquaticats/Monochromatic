@@ -1,0 +1,65 @@
+cell c5-way-back-live-lock
+run at 2026-11-30T19:43:18-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged; the device and the
+carrier are the fixtures the other cells use, and the stand-in nmcli is the-fixtures/stand-in-nmcli
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+=== what this run is
+arm: live-lock
+the script that runs: /root/iwd-alone/way-back, copied from the-designs-files/way-back
+coreutils: mv (GNU coreutils) 9.12
+  wpa_supplicant
+  zeromq
+15M	total
+the copies hold 18 package files and set: gpm set: libdaemon set: libmm-glib set: libndp set: libnewt set: libnm set: libpgm set: libsodium set: libteam set: mobile-broadband-provider-info set: networkmanager set: nspr set: nss set: pcre set: pcsclite set: slang set: wpa_supplicant set: zeromq 
+(3/4) Arming ConditionNeedsUpdate...
+(4/4) Reloading system bus configuration...
+NetworkManager program after the removal: none
+
+=== the lock a running pacman holds: the same file, and a process named pacman
+2544 /root/pacman 120
+
+=== the way back with --packages-only, which is the reinstall and nothing else
+way-back: NetworkManager is not installed; installing it and the libraries it needs
+way-back: /var/lib/pacman/db.lck was there for 30 s, so no package step is tried
+way-back: the package database stayed locked, so nothing was changed and iwd keeps running
+the way back answered 3
+
+=== what the machine holds afterwards
+NetworkManager program: none
+  error: package 'networkmanager' was not found
+  error: package 'wpa_supplicant' was not found
+the copies folder holds 18 package files
+the lock file: present
+2544 /root/pacman 120
+
+the cell ended with status 0

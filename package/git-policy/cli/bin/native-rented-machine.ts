@@ -13,6 +13,7 @@
  mise run //package/git-policy/cli:native:rented:check -- zh-r1
  mise run //package/git-policy/cli:native:rented:clippy -- zh-r1
  mise run //package/git-policy/cli:native:rented:test -- zh-r1 <test name filter>
+ mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 <test name filter>
  mise run //package/git-policy/cli:native:rented:destroy -- zh-r1
  ```
 
@@ -84,7 +85,20 @@ export const RENTED_STEPS: readonly RentedStep[] = [
   'check',
   'clippy',
   'test',
+  'test-binary',
   'destroy',
+];
+
+/**
+ The steps that take test-name filters after the machine's name.
+
+ The crate has two test targets, and a round narrows either one the same way: the words after the machine's name reach
+ `nextest` as positional filters. Every other step takes nothing after the machine's name, so a stray word there is
+ refused rather than dropped.
+ */
+const FILTERED_STEPS: readonly RentedStep[] = [
+  'test',
+  'test-binary',
 ];
 
 /**
@@ -109,7 +123,7 @@ const PREPARE_LOG = 'rented-prepare.log';
  Milliseconds one action's own script may take inside the machine, which its own `timeout` is sized from.
 
  The same bound the adoption driver gives this crate's guest build (`e2e/adoption-guest-arms/adoption-fixture.ts`,
- `crateBuildTimeoutMilliseconds`, measured 2026-11-25 on a guest of this crate's own): the three actions compile the
+ `crateBuildTimeoutMilliseconds`, measured 2026-11-25 on a guest of this crate's own): the four actions compile the
  same crate, and a cold build of it is what the bound was measured for. The measured first calls of each action sit far
  below it; see `doc/how-to-write-this-packages-code-and-tests.md`, "One round's check, clippy and tests run on a rented
  machine".
@@ -172,7 +186,7 @@ export type RentedOptions = {
    */
   readonly name: string;
   /**
-   The test-name filters a `test` call runs, which nextest takes as positional filters.
+   The test-name filters a test action runs, which nextest takes as positional filters.
    */
   readonly filterWords: readonly string[];
 };
@@ -255,7 +269,7 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
   const afterStep = argv.slice(1,);
   if (!isRentedStep(step,)) {
     throw new RentedMachineError(
-      `'${step}' is no action: a rented machine runs check, clippy, test or destroy, and the machine's name follows it`,
+      `'${step}' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it`,
     );
   }
   /**
@@ -275,7 +289,7 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
       `no machine named: give the machine after the action, as 'native:rented:${step} -- <machine>' does`,
     );
   }
-  if ((step !== 'test') && (afterName.length > 0)) {
+  if (!FILTERED_STEPS.includes(step,) && (afterName.length > 0)) {
     throw new RentedMachineError(
       `${step} takes no words after the machine's name, and this call gave ${afterName.map(function quoted(word,) {
         return `'${word}'`;

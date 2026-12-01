@@ -26,8 +26,10 @@ ip -4 route show default dev "$device" | grep -q . ||
 
 # 2. Everything an offline reinstall needs, at the versions installed now, in
 #    /var/cache/iwd-alone-way-back, which is the only place the way back reads.  What the copy step writes
-#    beside the files is the record the refresh compares against.
-/root/iwd-alone/the-copies
+#    beside the files is the record the refresh compares against.  It is run with `sh` because a file written by
+#    the extraction command below is mode 0644 and a program's own mode is only consulted when it is run by its
+#    path with no interpreter in front of it (see "Every file, with its whole content").
+sh /root/iwd-alone/the-copies
 
 # 3. The applet, its framework and the two plugins nothing requires, which cannot give a link anyway.
 #    The list does not ask a question: what it removes is printed at step 2's copies and in the removal's
@@ -45,8 +47,16 @@ pacman --remove --noconfirm networkmanager wpa_supplicant
 #    file and provides both names, so nothing can fetch either library back, and it goes before the removal
 #    so that the names are never unsatisfied.  The removal has its dependency check off because `steam` and
 #    `proton-cachyos-slr` stay installed and name exactly these two.
-/root/iwd-alone/the-libnm-stand-in
-pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
+sh /root/iwd-alone/the-libnm-stand-in
+# A machine that never had the 32-bit library, a container of this image among them, has nothing to remove for it,
+# and `pacman --remove` stops at a name that is not installed; so the removal names it only where the package
+# itself is installed.  The test is the package's own name and not a query, which the stand-in's `provides`
+# answers for a package that was never there.
+if [ "$(pacman --query --quiet lib32-libnm 2>/dev/null)" = lib32-libnm ]; then
+	pacman --remove --noconfirm --nodeps --nodeps libnm lib32-libnm
+else
+	pacman --remove --noconfirm --nodeps --nodeps libnm
+fi
 
 # 6. The four files that keep the copies usable from here on, installed only now: a hook writes a marker
 #    after every transaction and cannot do more (pacman holds its database lock for the whole of a
@@ -97,8 +107,9 @@ while IFS= read -r name; do
 	[ -n "$found" ] || { echo "the copies no longer hold $name" >&2; exit 1; }
 done </var/cache/iwd-alone-way-back/the-set
 
-# The refresh, once, over the state this moment leaves: it prepares the way back's whole package transaction
-# with pacman's --print and writes the line a person reads in /var/lib/iwd-alone/copies-readiness.
+# The refresh, once, over the state this moment leaves: it prepares the way back's package transaction with
+# pacman's --print and writes the line a person is told in /var/lib/iwd-alone/copies-readiness.  A refusal it writes
+# is also printed at the end of every later pacman transaction, by the hook's own program.
 systemctl start iwd-alone-copies.service || {
 	echo "the way back's transaction would be refused; read /var/lib/iwd-alone/copies-readiness" >&2
 	exit 1
