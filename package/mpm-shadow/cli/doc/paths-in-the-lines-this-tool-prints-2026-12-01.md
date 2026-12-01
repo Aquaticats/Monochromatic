@@ -468,15 +468,22 @@ and the one reader was run once more over the logs before this line was written.
 
 ## The commits
 
-- `3bbedfa48d` the report file, written before the first measurement.
-- `cc3478154b` and `c30c55c700` the report's commit list and its closing section, written after the pause.
-- `3a426a796e` the three controls and the reader they share, red on the tree they were written against.
-- `540a3b792b` the two rules and the command sites.
-- `f62efa8596` the showing rule at every printed path of `src`.
-- `0458666a7c` the README sentence.
-- `0cbf1c1aca` the first merge of `origin/main`, with one conflict: the version-directory prune `origin/main`
-  restructured, taken as `origin/main` wrote it with the showing rule applied to the four paths it prints.
-- `f2c4e64345` the borrow clippy found in that merge's one line.
-- `69934c08ab` the linter's findings on this branch's own lines, mended.
-- `17d201eefa` this report.
-- `df0c5005dd` the second merge of `origin/main`, which reported no conflict.
+- `3bbedfa48d` is the report file,
+  which came before the first measurement.
+- `cc3478154b` and `c30c55c700` are the report's commit list and its closing section,
+  which came after the pause.
+- `3a426a796e` is the three controls and the reader they share,
+  red on the tree they were written against.
+- `540a3b792b` is the two rules and the command sites.
+- `f62efa8596` is the showing rule at every printed path of `src`.
+- `0458666a7c` is the README sentence.
+- `0cbf1c1aca` is the first merge of `origin/main`,
+  whose one conflict was the version-directory prune `origin/main` restructured:
+  it is taken as `origin/main` wrote it,
+  with the showing rule applied to the four paths it prints.
+- `f2c4e64345` is the borrow clippy found in that merge's one line.
+- `69934c08ab` is the linter's findings on this branch's own lines,
+  mended.
+- `17d201eefa` is this report.
+- `df0c5005dd` is the second merge of `origin/main`,
+  which reported no conflict.
