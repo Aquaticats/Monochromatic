@@ -3,11 +3,9 @@
 Status:
 **unapproved and non-final**.
 Written by the round that answered Medium 3 of the second-pass read of `0.1.5-alpha.28`,
-and brought up to the code by the round that answered the High 1 and the High 3 and the High 4 of the
-second-pass read of `0.1.5-alpha.29`;
+and brought up to the code by the round that answered the High 1 and the High 3 and the High 4 of the second-pass read of `0.1.5-alpha.29`;
 the owner declares completion.
-That round's record is
-[every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
+That round's record is [every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
 
 ## The question
 
@@ -106,8 +104,7 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
   where the step that is left stays counted (High 3 of the second-pass read of `0.1.5-alpha.29`).
 - Closed:
   a record of the two clocks that is there and cannot be read or parsed,
-  which now keeps everything the pass would have judged by age instead of being read as a first pass
-  (High 4 of the same read).
+  which now keeps everything the pass would have judged by age instead of being read as a first pass (High 4 of the same read).
 - Closed:
   a clock put back by the whole step,
   which forgets the step rather than keeping every age too young forever.
@@ -131,6 +128,9 @@ and the control `no_lean_source_weighs_an_age_against_the_raw_wall_clock` fails 
 - Not the clock's:
   an access time in the future,
   which is a state of the mount rule and not of this file.
+
+One clock a process without privilege does read in that state is the kernel's own flag for a wall clock that is not synchronized to a time server,
+and [what it reads in each of these states was measured on a rented machine](whether-the-kernels-synchronized-clock-flag-shows-a-clock-stepped-by-hand-2026-12-01.md).
 
 ## What an account without the state loses
 
