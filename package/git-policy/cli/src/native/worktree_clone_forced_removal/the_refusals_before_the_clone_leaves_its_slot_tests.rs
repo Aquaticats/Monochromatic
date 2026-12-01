@@ -74,7 +74,7 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
     .expect_err("a record the kernel refuses refuses the removal");
     for part in [
         "could not be read",
-        "the worktree stands mounted at `fix-flaky-test`",
+        "the worktree stands mounted at 'fix-flaky-test'",
         "no destruction plan was written",
     ] {
         assert!(
@@ -118,7 +118,7 @@ fn a_task_folder_that_names_no_number_refuses_with_the_folder_named() {
     assert!(
         refused
             .said
-            .contains("the worktree stands mounted at `fix-flaky-test`"),
+            .contains("the worktree stands mounted at 'fix-flaky-test'"),
         "the sentence keeps the state clause: {}",
         refused.said
     );

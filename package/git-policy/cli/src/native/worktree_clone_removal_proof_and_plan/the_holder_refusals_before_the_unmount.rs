@@ -25,13 +25,13 @@
 //! refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone, holders, forcedArm, force });   // throws RemovalStop
 //! ```
 
+use crate::clone_holder_scan::holder_scan::HolderScan;
+use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
 };
-use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
     FreshHolderScan,
     the_holder_lines,
@@ -202,10 +202,8 @@ pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     // ```ts
     // const scan = holders.holdersOf(clone.cloneDataset, clone.cloneGuid);   // throws RemovalStop
     // ```
-    let scan: HolderScan = holders.holders_of(
-        the.clone.clone_dataset.as_str(),
-        the.clone.clone_guid,
-    )?;
+    let scan: HolderScan =
+        holders.holders_of(the.clone.clone_dataset.as_str(), the.clone.clone_guid)?;
     // What: every place the scan saw this clone held, before anything weighs them.
     // Why:  the act is reached only when a scan named a holder, so a scan that named none asks the arm nothing here either.
     //

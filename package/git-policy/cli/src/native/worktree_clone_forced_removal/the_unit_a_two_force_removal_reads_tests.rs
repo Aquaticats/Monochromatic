@@ -148,9 +148,9 @@ fn the_same_refusal_after_the_plan_says_the_clone_left_its_slot() {
     .expect_err("a manager's own child is refused where its line names no unit");
     for part in [
         "the clone has left its slot",
-        "had already unmounted it from `fix-flaky-test`",
+        "had already unmounted it from 'fix-flaky-test'",
         "that plan stands",
-        "cancel-worktree-removal fix-flaky-test",
+        "cancel-worktree-removal 'fix-flaky-test'",
     ] {
         assert!(
             refused.said.contains(part),
