@@ -215,7 +215,12 @@ mpm-shadow: refusing to start <the fixture>/the-nesting-line-before/real/mpm for
 After,
 the same fixture and the same environment,
 the rebuilt shim,
-status 126:
+status 126.
+This capture is from the shim at the commits this page names,
+and a later round merged into `main` changed how a path inside a line is shown
+(`package/mpm-shadow/cli/doc/paths-in-the-lines-this-tool-prints-2026-12-01.md`);
+that round leaves every word below as it stands here,
+and a reader who rebuilds today sees a quote around a path where this capture has the bare path:
 
 ```text
 mpm-shadow: refusing to start <the fixture>/the-nesting-line-after/real/mpm for `mpm installed`: this mpm-shadow was started by another mpm-shadow (nesting level 4, limit 4).
@@ -319,7 +324,7 @@ the service at the end of each line below is the assertion that failed.
 
 - The cap control for the direct parent,
   with the shim's first arrival check deleted
-  (the whole `if let Some(arrival) = arrival_at_this_process() ...` arm):
+  (the `arrival_at_this_process` arm together with the `arrival_stop` it asks):
   the shadow ran the real program and exited 0 where the control holds 2.
 - The handed-on cap control and the ring,
   with the shim's second check deleted
