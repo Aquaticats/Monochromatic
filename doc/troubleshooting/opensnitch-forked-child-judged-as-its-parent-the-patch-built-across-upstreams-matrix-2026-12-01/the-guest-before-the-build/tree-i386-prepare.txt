@@ -1,0 +1,9 @@
+  SYNC    include/config/auto.conf
+  HOSTCC  scripts/sorttable
+[...]
+  CC      kernel/bounds.s
+  UPD     include/generated/bounds.h
+  CC      arch/x86/kernel/asm-offsets.s
+  UPD     include/generated/asm-offsets.h
+  CALL    scripts/checksyscalls.sh
+  CALL    scripts/atomic/check-atomics.sh
