@@ -162,7 +162,7 @@ in a folder of this page's evidence folder:
   and the helper unable to read a control group
   (`shapes-*.log.txt`,
   `helper-profile.log.txt`,
-  `one-check.log.txt`);
+  `ask.log.txt`);
 - the profile with its two lines and without them (`apparmor.log.txt`,
   `precheck.log.txt`);
 - the cost,
@@ -1101,7 +1101,11 @@ Why it looks like that:
   `Error spawning helper: Timed out after 10 seconds` and the twelve are refused,
   which takes ten seconds per spawn and sixty for a plain reboot,
   because the implied pass asks the rules again for each of the six actions that imply it
-  (`one-check.log.txt`).
+  (`ask.log.txt`,
+  the `unconfined-slow` arm).
+  `one-check.log.txt` holds the same check taken while a profile of this round's own made polkit's
+  answers not the rule's,
+  which is why the numbers above come from `ask.log.txt`.
   A rule that answered only a thrown error would refuse nothing,
   if polkit ever answered an empty string instead,
   and the text this round first wrote did exactly that.
@@ -1431,14 +1435,16 @@ Read from polkit's source at 128 (the same file at 127) and exercised in the con
   `man polkit` says a helper still running after ten seconds is killed,
   and the machine of 2026-12-01 measured what that costs:
   with a helper that waits twenty seconds,
-  one plain `reboot` from a run-shaped unit took 60.36 seconds to answer,
-  because the implied pass asks the rules again for each of the six actions that imply it and each
-  spawn waits out the bound (`one-check.log.txt`).
+  one plain `reboot` from a run-shaped unit took `60.36` seconds to answer,
+  and a `manage-units` check beside it `10.06` seconds,
+  because the implied pass asks the rules again for each of the six actions that imply it,
+  and each spawn waits out the bound (`ask.log.txt`).
   polkit killed the helper,
   `polkit.spawn` threw,
   and the twelve were refused,
-  which is the behaviour the owner chose;
-  what it costs is that every listed request waits ten seconds while the helper hangs.
+  which is the behaviour the owner chose,
+  and it is `ask.log.txt` that holds the two numbers;
+  what it costs is that every listed request waits out the bound while the helper hangs.
 
 ### What the owner can run, with no dialog possible
 
@@ -2476,13 +2482,16 @@ The console session is the control for the run's shapes and the run's shapes are
 
 ### The four ways the rule is left without a verdict
 
-Each of these answered the same for all four requester shapes,
-the console session's own included:
+Three of these answered the same for all four requester shapes,
+the console session's own included;
+the fourth could not be measured across four shapes on this machine,
+and the page says so and gives what it did measure.
 
 - the helper removed:
   48 answers of 1 from the twelve ids across the four shapes,
-  `manage-units` 2,
-  `inhibit-block-sleep` 0,
+  the other ten listed ids at 2,
+  which is what they answer with no rule,
+  `inhibit-block-sleep` and `set-self-linger` at 0,
   and the `/usr/sbin/reboot` above refused (`shapes-no-helper.log.txt`);
 - the helper denied by polkitd's profile,
   a profile written for the rehearsal and loaded with the two lines absent:
@@ -2491,19 +2500,29 @@ the console session's own included:
   `apparmor="DENIED" operation="exec" class="file" profile="polkitd" name="/usr/local/libexec/an-agent-run-asked-polkit" requested_mask="x" denied_mask="x" fsuid=983`
   (`shapes-enforce-no-grant.log.txt`);
 - the helper outliving polkit's own bound,
-  a helper that waits twenty seconds:
-  the same twelve refused for all four,
-  each request waiting out the ten-second bound,
-  and one plain `reboot` taking 60.36 seconds because six spawns each wait it
-  (`shapes-slow-helper.log.txt`,
-  `one-check.log.txt`);
-  a by-hand run of that helper under the daemon's own profile answered `unreadable`,
+  a helper that waits twenty seconds before it answers:
+  one plain `reboot` asked about a unit shaped like a Pi run's took `60.36` seconds and answered 1,
+  where the same check with the shipped helper answers in about thirty milliseconds,
+  and one `manage-units` check beside it took `10.06` seconds and answered 1 as well
+  (`ask.log.txt`,
+  the `unconfined-slow` arm).
+  `60.36` seconds over `10.06` is six spawns for one power check,
+  which is what the implied pass costs when every spawn waits out the bound:
+  `man polkit` says a helper still running after ten seconds is killed,
+  `polkit.spawn` throws for it,
+  and the twelve were refused by the same branch a helper that cannot run takes.
+  A by-hand run of that helper under the daemon's own profile answered `unreadable`,
   which is the helper's own answer for a control group it could not read,
-  so the bound is measured from the rule's side and the kill itself is the manual's.
+  so the kill itself is the manual's and the answer is the rule's.
+  The four-shape arm of this case is **not** used as evidence:
+  it was taken while a profile of this round's own denied the helper's `sleep`,
+  so the helper answered `leave` at once and the arm measured nothing
+  (`shapes-slow-helper.log.txt` keeps the rows as they ran,
+  and "What is still unshown" says what that says about a confined daemon).
 - the helper unable to read a control group,
   the shipped helper under a profile that denies only `/proc/*/cgroup`:
   the same twelve refused for all four,
-  `manage-units` 2 and `inhibit-block-sleep` 0
+  the other ten listed ids at 2 and `inhibit-block-sleep` at 0
   (`shapes-helper-read-denied.log.txt`);
   the helper run by hand under that profile printed `unreadable` and exit 0,
   which is the verdict the rule turns into those twelve refusals
@@ -2587,7 +2606,8 @@ which holds the whole series in round order.
   and each spawn waits `10.06` seconds,
   so that check drove six spawns,
   because polkit asks the rules again for each action that implies the one asked
-  (`one-check.log.txt`).
+  (`ask.log.txt`,
+  the `unconfined-slow` arm).
   The console session's own power-menu queries ask the same ids
   (`method_can_shutdown_or_sleep` in `src/login/logind-dbus.c` at v262,
   which calls `bus_test_polkit` for the action and,
@@ -4253,7 +4273,8 @@ a group of the shared group's shape,
 and the console session's own scope (`shapes-rule-shipped.log.txt`),
 the two routes as themselves (`routes.log.txt`),
 and the four ways the helper can fail (`shapes-*.log.txt`,
-`one-check.log.txt`).
+`ask.log.txt`,
+`helper-profile.log.txt`).
 The claim that the helper's name test decided the earlier answers is kept with its file's name,
 and the reader is told what this round's control is instead.
 The missing search is recorded under B4.
@@ -4510,10 +4531,14 @@ each measured on the machine of 2026-12-01:
   the same twelve refused for all four,
   the kernel log naming the denial at `execve` (`shapes-enforce-no-grant.log.txt`);
 - the helper outliving polkit's own bound:
-  the same twelve refused,
-  each request waiting out the ten-second bound,
-  and a plain `reboot` taking 60.36 seconds because six spawns each wait it
-  (`one-check.log.txt`);
+  one plain `reboot` taking `60.36` seconds,
+  and one `manage-units` check `10.06` seconds,
+  both refused with 1,
+  which is six spawns for the power check and the bound waited out once for the other
+  (`ask.log.txt`,
+  the `unconfined-slow` arm);
+  the four-shape arm of this case measured nothing and is not used,
+  as "The four ways the rule is left without a verdict" says;
 - the helper unable to read a control group:
   the same twelve refused,
   from the shipped helper with only its read denied (`shapes-helper-read-denied.log.txt`).
@@ -4704,7 +4729,11 @@ It is the project's own accounting rule and it costs the owner no command he typ
     `shapes-slow-helper.log.txt`,
     `shapes-helper-read-denied.log.txt`,
     `one-check.log.txt`,
+    which is the check taken while a profile of this round's own made polkit answer something other than the rule,
+    and is kept for that observation,
+    not for a number,
     `helper-profile.log.txt`,
+    which holds the helper's own verdicts under the read-denying profile,
     `precheck.log.txt`,
     `owner-check.log.txt`,
     `cost.log.txt`,
@@ -4727,7 +4756,7 @@ It is the project's own accounting rule and it costs the owner no command he typ
   which a branch may not hold while the machine stands,
   and the arms they measured are quoted in the page from the runs that hold the same facts
   (`shapes-enforce-no-grant.log.txt` for the denial,
-  `one-check.log.txt` for the bound).
+  `ask.log.txt` for the bound).
   The counting helper they used could not write its record either:
   polkitd's unit sets `ProtectSystem=strict`,
   so a helper has no writable folder to count itself in,
