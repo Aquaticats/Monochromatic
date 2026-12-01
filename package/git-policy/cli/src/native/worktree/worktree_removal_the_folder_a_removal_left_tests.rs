@@ -1,7 +1,8 @@
 //! Controls of the last look a removal takes at the name it removed:
 //! a writer of this program that puts the folder back after the destroy,
 //! the removal that takes it again,
-//! the folder that stays because this removal may not touch it,
+//! a folder no record of this program accounts for,
+//! which stands and is said to be kept,
 //! and the records the words name a writer by.
 
 use super::*;
@@ -195,6 +196,76 @@ fn a_writer_puts_the_folder_back(folder: &Path) {
 }
 
 /// What:
+///  The journal a copy of a worktree's ignored state writes before it touches the destination,
+///  naming the ignored roots it is copying there.
+/// Why:
+///  That journal is the one record of this program that says which names a copy writes at the top of
+///  the worktree,
+///  and a control that needs a folder shown to be a writer's own leftovers stands where the copy
+///  itself stands: the copy writes its journal before its first entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const journal = createJournalFor({ commonDir, destinationRoot, snapshot: { selectedRoots: ['node_modules'], ... }, owner });
+/// ```
+fn a_copy_leaves_its_journal(
+    common_dir: &Path,
+    destination_root: &Path,
+    selected_roots: &[&[u8]],
+) {
+    let container: PathBuf = destination_root
+        .parent()
+        .expect("the freed name stands in a folder")
+        .join(".cli-git-worktree-copy-0000000000a1");
+    let snapshot: crate::worktree_copy_stage_snapshot::StagedSnapshot =
+        crate::worktree_copy_stage_snapshot::StagedSnapshot {
+            entries: Vec::new(),
+            selected_roots: selected_roots
+                .iter()
+                .map(|root: &&[u8]| {
+                    return root.to_vec();
+                })
+                .collect(),
+            source_root: destination_root
+                .parent()
+                .expect("the freed name stands in a folder")
+                .to_path_buf(),
+            stage_container: container.clone(),
+            stage_root: container.join("payload"),
+            unreadable: Vec::new(),
+            uncopiable: Vec::new(),
+            unsettled: Vec::new(),
+            other_file_system: Vec::new(),
+            mount_table_unreadable: Vec::new(),
+        };
+    let owner: crate::worktree_copy_owner::CopyOwner =
+        crate::worktree_copy_owner::current_copy_owner().expect("this process names itself");
+    crate::worktree_copy_journal::create_journal_for(
+        common_dir,
+        destination_root,
+        &snapshot,
+        &owner,
+    )
+    .expect("the journal a running copy writes");
+}
+
+/// What:
+///  The records of a repository,
+///  read as the removal reads them.
+/// Why:
+///  A control asks the same seam the removal asks, so what it proves is what a removal meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const records = { kind: 'present', commonDir };
+/// ```
+fn the_records(common_dir: &Path) -> TheRecordsPresent<'_> {
+    return TheRecordsPresent {
+        common_dir,
+    };
+}
+
+/// What:
 ///  A removal whose destroy is followed by a writer that makes the folder again ends with the
 ///  folder gone,
 ///  and with nothing the writer left.
@@ -210,6 +281,10 @@ fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_
     let root: PathBuf = fixture("folder-left-writer");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    // The copy's journal names `node_modules` as a root it copies, which is what shows the folder the
+    //  writer puts back to be this program's own leftovers rather than somebody else's.
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    a_copy_leaves_its_journal(common_dir.as_path(), worktree.as_path(), &[b"node_modules"]);
     let written: PathBuf = worktree.clone();
     let stand: Stand = Stand {
         subvolumes: vec![worktree.clone()],
@@ -237,24 +312,23 @@ fn a_folder_a_writer_puts_back_after_the_destroy_is_taken_again_and_the_removal_
 }
 
 /// What:
-///  A folder that stands at the name after a removal and that this removal may not take makes the
-///  removal answer `Incomplete`,
+///  A link that stands at the name after a removal makes the removal answer `Incomplete`,
 ///  with the folder,
 ///  what stands there,
 ///  and the command that ends it.
 /// Why:
-///  A removal that cannot finish says so,
-///  and the one line names the folder and the command;
+///  A link is no folder of this program's own writer,
+///  so the look keeps it and says so;
 ///  a removal that reported success here would leave a person looking for a worktree that is gone
-///  beside a folder only the registration names,
-///  which no longer stands.
+///  beside something the registration no longer names.
 #[test]
-fn a_folder_that_stays_makes_the_removal_answer_with_the_line_that_names_it() {
+fn something_this_program_did_not_write_that_stays_makes_the_removal_answer_with_the_line_that_names_it()
+ {
     let root: PathBuf = fixture("folder-left-report");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    // A link at the name is what this walk refuses, so the folder stays and the words have to say
-    // what met the removal there.
+    // A link at the name is nobody's leftovers of this program, so it stays and the words have to say
+    // that it was kept.
     let target: PathBuf = worktree.clone();
     let stand: Stand = Stand {
         subvolumes: vec![worktree.clone()],
@@ -283,6 +357,10 @@ fn a_folder_that_stays_makes_the_removal_answer_with_the_line_that_names_it() {
     assert!(
         report.contains("git worktree remove` cannot take this folder"),
         "the line says the removal cannot take it again: {report}"
+    );
+    assert!(
+        report.contains("this command kept it and the name stays taken"),
+        "the line says the thing was kept: {report}"
     );
     let _removed = std::fs::remove_file(worktree.as_path());
     remove(root.as_path());
@@ -318,8 +396,11 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
             record: record.clone(),
             what: "the package state of this worktree, which is still to be relinked",
             ends: "that command ends on its own",
+            writes: None,
         }),
-        Some("worktrees/one is not a directory this removal may remove"),
+        &WhyItStayed::TheLookCouldNotTakeIt(String::from(
+            "worktrees/one is not a directory this removal may remove",
+        )),
     );
     assert!(
         report.contains(folder.to_str().expect("UTF-8")),
@@ -355,15 +436,42 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
         names.as_slice(),
         false,
         None,
-        None,
+        &WhyItStayed::NotShownToBeOurs,
     );
     assert!(
         unknown.contains("no record of this program names it any more"),
         "the line says what it does not know: {unknown}"
     );
     assert!(
+        unknown.contains(
+            "Nothing in it was deleted, so this command kept it and the name stays taken."
+        ),
+        "the line says the folder was kept: {unknown}"
+    );
+    assert!(
         !unknown.contains("and more"),
         "a folder of three entries says there is no more: {unknown}"
+    );
+    // A record that names its worktree and not the names it writes says so, and the folder is kept too.
+    let unnamed: String = crate::worktree_remove_reports::a_folder_that_came_back_report(
+        folder.as_path(),
+        names.as_slice(),
+        false,
+        Some(AWriterOfOurs {
+            record: record.clone(),
+            what: "the package state of this worktree, which is still to be relinked",
+            ends: "that command ends on its own",
+            writes: None,
+        }),
+        &WhyItStayed::NotShownToBeOurs,
+    );
+    assert!(
+        unnamed.contains("the record does not say what names that writer writes there"),
+        "the line says the record names no name: {unnamed}"
+    );
+    assert!(
+        unnamed.contains("this command kept it and the name stays taken"),
+        "the line says the folder was kept: {unnamed}"
     );
 }
 
@@ -418,6 +526,196 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
         records.writer_for(root.join("another").as_path()),
         None,
         "a worktree the queue does not hold has no writer named for it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder that stands at the name a removal Git performed freed,
+///  holding a file whose bytes no record of this program names,
+///  is kept,
+///  and the one line says what stands there and that it was kept.
+/// Why:
+///  This is the reproduction of the second-pass read's M1:
+///  after a removal that ended well the look took whatever stood at the name,
+///  and a folder another session or a person made in the window after Git's exit
+///  was deleted without a word.
+///  A command whose whole reason to exist is that it never discards a person's data
+///  may take only what its own records show that one of its own writers left.
+///  Nothing here is a writer of this program: the file's bytes are the person's,
+///  and no journal and no queue item names them.
+#[test]
+fn a_file_no_record_of_this_program_names_is_kept_and_the_line_says_so() {
+    let root: PathBuf = fixture("folder-left-a-persons-file");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    // What: the removal Git performs for this worktree, as the person's own command makes it.
+    // Why:  the look belongs to a removal Git performed, and the name is only free once that has run.
+    git(
+        repo.as_path(),
+        &["worktree", "remove", worktree.to_str().expect("UTF-8")],
+    );
+    assert!(!worktree.exists(), "Git removed the worktree");
+    // What: the folder a person or another session put at the name in the window after Git's exit.
+    // Why:  this is what the look finds, and no record of this program names anything in it.
+    let put_back: PathBuf = worktree.join("notes");
+    std::fs::create_dir_all(put_back.as_path()).expect("a folder at the freed name");
+    std::fs::write(put_back.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
+    let records: TheRecordsPresent<'_> = the_records(common_dir.as_path());
+    let report: Option<String> =
+        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+            worktree.as_path(),
+            &records,
+        );
+    let line: String = report.expect("the name is not free, and the removal has to say so");
+    assert!(
+        put_back.join("mine.txt").is_file(),
+        "the folder holds the person's bytes still: {line}"
+    );
+    assert!(
+        line.contains(
+            "nothing in it was deleted, so this command kept it and the name stays taken"
+        ) || line.contains(
+            "Nothing in it was deleted, so this command kept it and the name stays taken"
+        ),
+        "the line says the folder was kept: {line}"
+    );
+    assert!(
+        line.contains("no record of this program names it any more"),
+        "the line says no record of this program names it: {line}"
+    );
+    assert!(
+        line.contains("holding notes"),
+        "the line says what stands there: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder whose names a queued record does not name is kept,
+///  even though that record names a writer of this program for the worktree.
+/// Why:
+///  A record that names a program and not the names it writes says nothing about what stands
+///  at the freed name,
+///  and a command that deleted the folder on the record alone would still discard a person's file
+///  that happened to lie beside a writer's own.
+#[test]
+fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
+    let root: PathBuf = fixture("folder-left-a-record-naming-no-name");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let work: PathBuf = common_dir.join(crate::work_item::WORK_DIRECTORY);
+    let pending: PathBuf = work.join(crate::work_item::PENDING);
+    crate::private_storage::create_private_directory_all(pending.as_path()).expect("the queue");
+    // What: the relink record the add queues for this worktree, whose payload names tools and no path.
+    // Why:  the queue says a writer may run there, and nothing in it says which names that writer writes.
+    let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
+        kind: crate::work_item::WorkKind::Relink,
+        repository: worktree.clone(),
+        git_dir: common_dir.clone(),
+        branch_ref: String::from("refs/monochromatic/relink"),
+        oid: String::from("0123456789012345678901234567890123456789"),
+        parent: String::from("{}"),
+        created: String::from("2026-11-30T00:00:00-05:00"),
+        tries: 0,
+        transport: false,
+    };
+    crate::private_storage::write_private_file_unsynced(
+        pending.join(item.id()).as_path(),
+        item.encode().as_bytes(),
+    )
+    .expect("a queued relink");
+    git(
+        repo.as_path(),
+        &["worktree", "remove", worktree.to_str().expect("UTF-8")],
+    );
+    let put_back: PathBuf = worktree.join("node_modules");
+    std::fs::create_dir_all(put_back.as_path()).expect("a folder at the freed name");
+    std::fs::write(put_back.join("blob"), b"bytes the record does not name\n").expect("a file");
+    let records: TheRecordsPresent<'_> = the_records(common_dir.as_path());
+    let report: Option<String> =
+        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+            worktree.as_path(),
+            &records,
+        );
+    let line: String = report.expect("the name is not free, and the removal has to say so");
+    assert!(
+        put_back.join("blob").is_file(),
+        "the folder stands with its bytes: {line}"
+    );
+    assert!(
+        line.contains("the record does not say what names that writer writes there"),
+        "the line says the record names no name: {line}"
+    );
+    assert!(
+        line.contains(
+            "Nothing in it was deleted, so this command kept it and the name stays taken"
+        ),
+        "the line says the folder was kept: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder whose every name a writer's record names is taken again,
+///  and the folder a filling's record names is taken as well.
+/// Why:
+///  What the record shows goes, as it did before this change, and the two writers whose records
+///  name paths are the copy and the filling;
+///  a folder that held one name the record does not name is kept,
+///  which is what keeps a person's file beside a writer's own.
+#[test]
+fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
+    let root: PathBuf = fixture("folder-left-recorded-names");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    a_copy_leaves_its_journal(
+        common_dir.as_path(),
+        worktree.as_path(),
+        &[b"node_modules", b"packages/one/dist"],
+    );
+    git(
+        repo.as_path(),
+        &["worktree", "remove", worktree.to_str().expect("UTF-8")],
+    );
+    let recorded: PathBuf = worktree.join("node_modules/.pnpm-store/v11/files");
+    std::fs::create_dir_all(recorded.as_path()).expect("the names the record holds");
+    std::fs::write(recorded.join("blob"), b"bytes a copy was writing\n").expect("a file");
+    let records: TheRecordsPresent<'_> = the_records(common_dir.as_path());
+    // What: what the look answers for a folder holding only names the journal names.
+    // Why:  nothing stands there afterwards, so the removal's promise is kept.
+    let report: Option<String> =
+        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+            worktree.as_path(),
+            &records,
+        );
+    assert_eq!(
+        report, None,
+        "the folder the record names is taken again, so the name is free"
+    );
+    assert!(!worktree.exists(), "nothing the copy left stands there");
+    // What: the same record, with one name beside the writer's own that it does not name.
+    // Why:  that name may be a person's, and the folder is then kept whole rather than emptied of
+    //       everything but the writer's own paths.
+    std::fs::create_dir_all(recorded.as_path()).expect("the names the record holds");
+    std::fs::write(recorded.join("blob"), b"bytes a copy was writing\n").expect("a file");
+    std::fs::write(worktree.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
+    let kept: Option<String> =
+        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+            worktree.as_path(),
+            &records,
+        );
+    let line: String = kept.expect("one name the record does not hold keeps the folder");
+    assert!(
+        worktree.join("mine.txt").is_file(),
+        "nothing of the folder was deleted: {line}"
+    );
+    assert!(
+        line.contains("the record names what that writer writes there: node_modules, packages"),
+        "the line names what the record says the writer writes: {line}"
     );
     remove(root.as_path());
 }

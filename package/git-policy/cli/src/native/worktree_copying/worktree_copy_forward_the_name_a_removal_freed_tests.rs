@@ -199,3 +199,97 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A folder that stands at the name the person typed,
+///  which Git did not remove and no record of this program names,
+///  survives a removal that ended well,
+///  and the command reports Git's own success.
+/// Why:
+///  This is the second case of the second-pass read's M1:
+///  under `core.ignorecase` Git's suffix match picks a registered worktree whose path differs from
+///  the typed name only by case (`find_worktree_by_suffix` compares with `fspathcmp`, which folds
+///  ASCII case when `core.ignorecase` is set, Git `v2.56.1`'s `worktree.c`),
+///  while the wrapper compares the bytes.
+///  The wrapper therefore serves nothing for the typed name,
+///  and a folder of the operand's own spelling that happens to stand there is another person's:
+///  before this control's round the plan fell back to that folder, so the look after Git's removal
+///  deleted it.
+#[test]
+fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
+    let root: PathBuf = fixture("forward-removal-case-folding");
+    let (main, common): (PathBuf, PathBuf) = a_repository(root.as_path());
+    // What: the setting that makes Git's suffix match fold the case of the typed name.
+    // Why:  it is what a case-insensitive filesystem sets, and this control needs Git to pick a
+    //       worktree whose registered path differs from the typed name.
+    git(main.as_path(), &["config", "core.ignorecase", "true"]);
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../hotfix"],
+    );
+    let registered: PathBuf = std::fs::canonicalize(root.join("hotfix")).expect("the worktree");
+    // What: a folder of the typed name's own spelling, holding a person's file.
+    // Why:  no registration names it and Git removes another directory, so nothing of it is this
+    //       removal's to delete.
+    let unrelated: PathBuf = root.join("Hotfix");
+    std::fs::create_dir_all(unrelated.as_path()).expect("a folder beside the worktree");
+    std::fs::write(unrelated.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
+    let argv: Vec<OsString> = arguments(&[
+        "-C",
+        main.to_str().expect("utf8"),
+        "worktree",
+        "remove",
+        "Hotfix",
+    ]);
+    // What: the plan the entry reads for this command, which is the plan the look acts on.
+    // Why:  the look is owed only where the plan names the worktree Git removes, and this control has
+    //       to run the real planner rather than hand itself the answer.
+    let plan: Option<RemovePlan> = crate::worktree_remove_plan::parse_remove_plan(
+        argv.as_slice(),
+        2,
+        main.as_path(),
+        Some(common.as_path()),
+    );
+    let facts: CopyFacts = CopyFacts {
+        identity: main_identity(main.as_path(), common.as_path()),
+        common_dir: Some(common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: plan,
+        removal_target: crate::worktree_remove_plan::parse_removal_target(
+            argv.as_slice(),
+            2,
+            Some(main.as_path()),
+            Some(common.as_path()),
+        ),
+        removal_force: 0,
+        quiet: false,
+    };
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        argv.as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal:
+                &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(
+        finished,
+        ForwardedRun::Ran(0),
+        "Git removed the worktree its own suffix match picked, and the wrapper reported its success"
+    );
+    assert!(
+        !registered.exists(),
+        "the worktree Git's own reading picked is the one that went"
+    );
+    assert!(
+        unrelated.join("mine.txt").is_file(),
+        "the folder of the typed name's own spelling stands with the person's bytes in it"
+    );
+    remove(root.as_path());
+}

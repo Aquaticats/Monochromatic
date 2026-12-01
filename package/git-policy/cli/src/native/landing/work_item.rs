@@ -58,6 +58,7 @@ pub use crate::work_item_holding::{
     requeue_after_giving_up,
 };
 pub use crate::work_item_kinds_and_their_names::WorkKind;
+pub use crate::work_item_names_a_writer_writes::the_names_a_writer_writes;
 pub use crate::work_item_queued_ids::queued_ids;
 pub use crate::work_item_record::{
     Claimed,

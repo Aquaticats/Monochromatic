@@ -17,7 +17,12 @@
 //!  and both readings take their operands from `worktree_operands`.
 //! The name is read the way Git reads it:
 //!  first as the last components of the registered worktree paths,
-//! then as a path.
+//! then as a path,
+//! and a path is only the worktree's when the repository registers that directory:
+//!  a folder of another spelling that merely stands at the name the person typed is not a worktree,
+//!  so this route serves nothing for it and
+//!  the look at a freed name never acts on it
+//!  (`worktree_removal_the_folder_a_removal_left.rs`).
 //! The force is part of the plan because it decides whether the removal runs Git's
 //!  cleanliness proof at all (`remove_worktree` in Git's `builtin/worktree.c` calls
 //! `check_clean_worktree` only when
@@ -105,7 +110,20 @@ pub fn parse_remove_plan(
         });
     }
     let target: PathBuf = std::fs::canonicalize(start.join(operand)).ok()?;
-    return target.is_dir().then_some(RemovePlan {
+    if !target.is_dir() {
+        return None;
+    }
+    // A folder that stands at the name is no worktree of this repository unless the repository registers
+    //  it: under `core.ignorecase` Git's own suffix match picks a worktree whose path differs from the
+    //  typed name only by case, so a folder of the operand's own spelling can stand beside the worktree
+    //  the removal takes. Nothing of that folder is this program's to delete, and no removal of this
+    //  program names it, so the whole command is Git's.
+    if let Some(common) = common_dir
+        && !crate::worktree_remove_registry::a_registration_names(common, target.as_path())
+    {
+        return None;
+    }
+    return Some(RemovePlan {
         target,
         operand: operand.clone(),
         force,
