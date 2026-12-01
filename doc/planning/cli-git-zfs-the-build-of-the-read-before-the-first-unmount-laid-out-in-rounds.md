@@ -7,35 +7,115 @@ the owner declares completion.
 This page is a plan and builds nothing:
 it changes no source file and no test.
 It was written by a Pi run at 2026-12-01T06:40:13-05:00,
-read at `main`'s `e348b80d20` (2026-12-01T06:38:06-05:00),
-with that commit merged into this branch and nothing of the wrapper's removal changed between the merge
-`44ceb5511f` and it
-(checked by the `git diff --stat` under "What the last merge already built").
+read at `main`'s `e348b80d20` (2026-12-01T06:38:06-05:00).
+
+A reader of another vendor than this page's author,
+Claude Sonnet 5.5,
+then read this page at `main`'s `6f84def310` (2026-12-01T07:53:15-05:00).
+It ran nothing and built every output it showed from the format strings of the source
+(`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+984 lines,
+scratch).
+This revision is that read mended,
+finding by finding,
+and every finding with what became of it is under "Every finding of the gate read,
+and what became of it".
+What changed:
+
+- The four points are replaced by what the session took,
+  with the owner's veto open,
+  which is the decision record's section "The four points the unmount answer left open:
+  what the session takes,
+  with the owner's veto open"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5069-5137`),
+  and by the one question that is the owner's,
+  which waits in `doc/handover/questions-for-the-owner.md`.
+- Two rounds have no subject and are retired:
+  A2 and C8.
+- One measurement round is added,
+  C9,
+  because the size the fourth point asks about is the shipped read's and not a prototype's.
+- The rounds the read found unbuildable are corrected:
+  C2,
+  C3,
+  C4,
+  C5,
+  C6 and C7,
+  and C7 moves to wave three.
+- Two rounds beside the plan,
+  E1 and E2,
+  carry the two places where the code and an owner's decision disagree.
+- Every quoted sentence is the one the source prints at this revision's base,
+  or says where the words come from;
+  the examples whose text no code prints are labelled as a round's proposal.
+
+The rounds have not run from this revision.
+Wave one (A1,
+B1,
+B2,
+B3,
+B5,
+B6 and C1) was started on 2026-12-01 at 07:41:31 from the revision this one corrects,
+and nothing inside a first-wave round's section changed that alters what the round builds,
+which files it changes or which it must not:
+only a name that merged away,
+a wrong path,
+and a note that a running round has merged.
+
+What merged into `main` since the page was read
+(`git log --format='%h %cI %s' e348b80d20..HEAD --merges`),
+and what each means for it:
+
+- `b04c3fba2c` (2026-12-01T07:24:36-05:00),
+  the controls that pin what an empty own-group path spares,
+  wrote `the_never_end_set_tests.rs`,
+  which round B2 must not touch and which is no other round's now.
+- `19f9c00ee0` (2026-12-01T07:37:52-05:00),
+  the round that gives a handed-on removal's line the reason the weighing holds (the release read's M3),
+  replaced `asks_the_child` with `the_reasons_the_weighing_gave`
+  (`the_childs_act.rs:401`) and changed `the_act_the_removal_asks_for.rs` and `the_childs_act.rs`,
+  so the name round B1 cites is the new one and M3's round is merged.
+- `1e3fed9866` (2026-12-01T08:09:08-05:00),
+  the round that made the README,
+  the SPEC and the module docs say what two forces end,
+  read and write as the code does (the release read's M7),
+  so M7's round is merged and round D2 writes the new order's passages alone.
+- `d9d3599ea8`,
+  `ba802d72d3`,
+  `2142dc21e3`,
+  `6aa71be9f2` and `11cdf582ad` (08:10 to 08:16) touch no file this page names,
+  except the records it cites:
+  `11cdf582ad` is the decision record's section this revision builds on.
+
+The read's citations are this revision's lines:
+between `6f84def310` and `11cdf582ad` the forced folder's only changes are comments
+(`git diff 6f84def310 HEAD -U0 -- package/git-policy/cli/src/native/worktree_clone_forced_removal`,
+with comments and blank lines filtered out,
+prints no line),
+and the sentence the read quotes from `the_refusal_sentences.rs` is unchanged.
 
 What it does:
 it takes the seven pieces of the design page's section "What an answer unlocks",
 says for each what the merge `44ceb5511f` already built of it and what is left,
-and lays the rest out as 18 rounds.
+and lays the rest out as seventeen rounds and two rounds beside the plan.
 Each round names one thing it builds,
 the files it changes and the files it must not,
 the controls that show it red first,
 whether it needs a guest with a ZFS pool or only the crate's fixtures,
 and the merges it waits for.
-It places the six findings of the read of `0.6.1-alpha.59` among those rounds,
-and it writes out the four points the owner's answer of 2026-12-01 left open,
-each as a question with options,
-examples and a ranking.
+It places the six findings of the read of `0.6.1-alpha.59` among those rounds.
 
 What it does not do:
-it decides none of those four points,
+it decides nothing that is not already recorded or already the owner's,
 it builds no round,
 and it runs no build,
 no test and no guest.
-Every statement about the build is read from the source at `e348b80d20` and marked with the file it came from.
+Every statement about the build is read from the source at `11cdf582ad` and marked with the file it came from.
 
 ## What a person needs to follow this page
 
-Three records decide what the build is:
+Five records decide what the build is,
+and two of them decide what this revision of the page says:
 
 - The answer,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
@@ -50,10 +130,24 @@ Three records decide what the build is:
   `doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md`
   (the "design page" below),
   whose "What an answer unlocks" (`:2563-2605`) is the list this plan's rounds follow.
+- The same record's section "The four points the unmount answer left open:
+  what the session takes,
+  with the owner's veto open" (`:5069-5137`),
+  which is what the four points came to and which this page's rounds build.
+  Its three takes stay open to the owner's veto;
+  its question is the owner's.
+- `doc/handover/questions-for-the-owner.md`,
+  where the one question this build waits on is open:
+  "should a later command say that a handed-on removal finished?"
+  (recorded 2026-12-01T08:16:03-05:00).
 
 The reader whose findings this plan places is
 `package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-the-removal-and-what-ends-processes.md`
 (the "release read" below).
+
+The reader of another vendor whose findings this revision answers is the "gate read" below
+(`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+scratch).
 
 A removal of a slot that lives on a ZFS clone has two halves a person can meet:
 the refusals it makes from reads,
@@ -80,25 +174,43 @@ git diff --stat 44ceb5511f HEAD -- \
 # no output
 ```
 
-A merge after that commit changed one of those files,
-`the_never_end_set_tests.rs`,
-for the controls of a round that pins what an empty own-group path spares:
-`b04c3fba2c`,
-which is `main` at 2026-12-01T07:24:36-05:00:
+Three merges after that commit changed files this plan names,
+and each is measured from `e348b80d20` to this revision's base,
+`main`'s `11cdf582ad` (2026-12-01T08:16:23-05:00):
+
+- `b04c3fba2c` (2026-12-01T07:24:36-05:00),
+  the controls that pin what an empty own-group path spares,
+  wrote `the_never_end_set_tests.rs`.
+  No round here writes that file,
+  and round B2's "must not touch" now says so for a merged file rather than a running round.
+- `19f9c00ee0` (2026-12-01T07:37:52-05:00),
+  the round that gives a handed-on removal's line the reason the weighing holds (the release read's M3),
+  changed `the_act_the_removal_asks_for.rs`,
+  `the_childs_act.rs` and `the_childs_act_tests.rs`,
+  and replaced `asks_the_child` with `the_reasons_the_weighing_gave` (`the_childs_act.rs:401`).
+  Two rounds here quote those lines and each quotes the names this merge left:
+  B1 the function it changes,
+  and C4 the sentence the child prints.
+- `1e3fed9866` (2026-12-01T08:09:08-05:00),
+  the round that made `README.md`,
+  `SPEC.md` and the module docs say what two forces end,
+  read and write as the code does (the release read's M7),
+  leaves round D2 writing the new order's passages alone.
+
+The whole diff,
+for a reader who wants to check the three:
 
 ```sh
-# in the worktree, at that merge
+# in the worktree, at this revision's base
 git diff --stat e348b80d20 HEAD -- \
   package/git-policy/cli/src/native/worktree_clone_forced_removal \
-  package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan
-.../the_never_end_set_tests.rs | 250 +++++++++++++++++++++-
- 1 file changed, 246 insertions(+), 4 deletions(-)
+  package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan \
+  package/git-policy/cli/src/native/binary package/git-policy/cli/e2e \
+  package/git-policy/cli/README.md package/git-policy/cli/SPEC.md
 ```
 
-This page was read before that merge,
-no statement in it rests on that file,
-and no round here writes it,
-so the plan stands as read and its waves are unchanged.
+No statement of this page rests on a line any of those three changed,
+except where a round's own section names the statement it builds on.
 
 Each piece below is one bullet of the design page's "What an answer unlocks",
 quoted where it is short,
@@ -148,6 +260,19 @@ a bound socket,
 and any enumeration of this account's processes by the command's own namespace at all.
 The last is why a shell standing in the clone still stops the removal at the unmount:
 `worktree_clone_removal_proof_and_plan/removal_completion.rs` carries the sentence and the comment that say so.
+Left with it too:
+the words for what a new reading finds.
+`the_tasks_a_holder_namespace_has.rs`'s `HowItHolds` has working directory,
+root,
+open file,
+mapping and locked namespace (`:101-108`),
+and no word for a running program,
+a thread's own working directory or a bound socket,
+so a row round C1 reads would be reported as an existing word (an executable as "a mapping",
+for one) or not at all.
+Round C2 widens that vocabulary in the file that holds it,
+with one word for each new reading,
+which is why the sentence of an ending and the word it names are one round's.
 
 ### The weighing against the two sets
 
@@ -165,17 +290,20 @@ which is why it runs only where the plan is.
 
 Left:
 nothing of the weighing itself,
-and one placement.
+and two placements.
 The read before the unmount asks only the first half
 (`the_refusals_before_the_clone_leaves_its_slot.rs`,
 `the_refusals_of_one_read`),
-and it sits after the lock answer,
-the lineage proof and the bookmark rule,
-because it is called from `removal_entry.rs` (`enter_the_removal_over`) and `removal_resume.rs` (`adopt_the_removal`) after `prepare_the_removal_over_a_plan` returned.
-The session's adopted point puts the read before the deletion of a person's lock
-(wrapper record,
-"Points of the unmount question's draft taken by the session,
-with the owner's veto open").
+which refuses a holder of a kind no ending frees and leaves the halves the never-end set spares to the act after the plan;
+and it sits after the lock answer
+(wrapper record `:4547-4558`),
+because it is called from `removal_entry.rs` (`enter_the_removal_over`,
+`:358`) and `removal_resume.rs` (`adopt_the_removal`) after `prepare_the_removal_over_a_plan` returned,
+and that preparation answers the person's lock and may still refuse afterwards.
+The session's adopted point puts the read before the deletion of a person's lock,
+and its other adopted point puts every ending after the last refusal a read can make:
+two calls at two positions,
+which rounds C5 and C6 build.
 
 ### The endings in place
 
@@ -230,8 +358,15 @@ and the detached child files it among the lines of its act
 
 Left:
 the point in the order at which such a line is printed when the ending happened before the plan,
-and the words a person reads there,
-which the owner's answer left open.
+which is this page's rounds C2 and C4,
+through the list a pre-plan act of force already travels by
+(`removal_forced_acts.rs`,
+`ForcedActs.lines`,
+printed by `removal_report.rs` and carried ahead of a stop's own sentence in `a_stops_first_act.rs`).
+Its words are the act's own sentence and its `blocker-ended` line,
+which the session took with the owner's veto open
+(wrapper record `:5100-5103`),
+so no round of this page chooses them.
 
 ### A reader keyed on something other than the plan
 
@@ -249,6 +384,18 @@ Left:
 the whole piece,
 plus where a start before any plan records what it is,
 because the plan is the only state these readers have today.
+The session took the failure half of the piece,
+with the owner's veto open:
+the next command this repository forwards prints one line of a stopped start's answer,
+from a small record the command writes before it hands on,
+keyed by the slot's name
+(wrapper record `:5104-5111`).
+What ends that line is round C7's to settle,
+with a control.
+The finished half waits on the owner's question
+(`doc/handover/questions-for-the-owner.md`),
+and the build does the narrower thing until it is answered:
+nothing prints at a later command for a removal that finished.
 
 ### The read at both places the removal asks for an unmount, and its refusals
 
@@ -274,7 +421,15 @@ and the stop's own sentence,
 
 Left:
 the same at both places for the holders of this account's own namespace,
-and the placement before the lock answer.
+the placement before the lock answer,
+and the third state a refusal at the resumed entry needs:
+`the_refusal_before_the_unmount` appends `NothingYet` at every refusal it makes,
+and the resumed entry calls the same read (`removal_resume.rs:312`),
+where a destruction plan an earlier run left stands
+(`removal_resume.rs:210-215`,
+the path that adopts a standing plan).
+So today a refusal at the resumed entry tells a person "no destruction plan was written" while one stands,
+which is a defect of the release and round C6's to mend.
 
 ### What no round of this plan builds
 
@@ -293,7 +448,7 @@ The read of this account's processes is what this plan builds.
 ### How to read a round
 
 The rounds are named for their one thing,
-and each says six things:
+and each says seven things:
 
 - what it builds,
   in the design page's and the answer's own terms,
@@ -312,7 +467,16 @@ and each says six things:
   (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`);
 - the rounds it waits for,
   named by their labels,
-  because a merge is what a round can wait for.
+  because a merge is what a round can wait for;
+- and,
+  for a round that makes a refusal or an ending on the removal's path,
+  which side of the order it stands on:
+  every refusal a read can make comes before any process is ended,
+  and every ending and every hand-over comes after the last of those refusals and before the unmount
+  (wrapper record `:4547-4558`,
+  `:5122-5130`).
+  A control that a refusal made after the read leaves every process alive is the shape a building round's
+  control takes for its own position.
 
 Every round that changes Rust runs the four checks that package requires before it ends:
 `mise run //package/git-policy/cli:native:rented:check`,
@@ -328,6 +492,18 @@ with `native:clippy` and the feature variant of any line it touched behind a fea
 A round runs the modules it touched and no whole container gate.
 A round that writes a sentence a person reads shows the sentence's control red first,
 as the crate asks ("Show that a guard works").
+
+A new file that names a function of a folder its own folder does not link also adds that folder to its folder's
+`uses/` of links,
+and the package's lint fails a folder whose code and its links disagree
+(`AGENTS.md` rules `LYD` and `LYL`).
+No round below needs one:
+each new file calls only folders its own folder already links,
+and round C2's new file hands its lines back as `foundation`'s `TheEndingsItMade`,
+which the forced folder already links,
+rather than as the removal's own `ForcedActs`,
+which it does not.
+A round that finds it needs a new link names the link in its own file list.
 
 ### Round A1: the size of the read is measured
 
@@ -368,31 +544,42 @@ as the crate asks ("Show that a guard works").
 - Waits for:
   nothing.
 
-### Round A2: the four open points go to the owner whole
+This round was started on 2026-12-01 at 07:41:31 and merged as `0c32040da0`
+(2026-12-01T08:32:58-05:00),
+with the record named above and seven evidence files beside it.
+Two things a reader of a *running* A1 needs from this revision:
+its number is the measuring program's and not the shipped read's,
+which exists only after round C1,
+so the number the fourth point asks about is round C9's;
+and the alternating arm its ratios are taken against is the same program over the same input,
+with the step under test taken out,
+which is what its record says each denominator is.
 
-- Builds:
-  nothing the build calls;
-  a question,
-  `doc/planning/cli-git-zfs-the-four-open-points-of-a-two-force-removals-read.md`,
-  holding the four points of the wrapper record (`:4694-4699`) written out as this page's
-  "The four points the answer left open" has them,
-  with A1's measured size in the fourth.
-- Changes:
-  that one new page,
-  `doc/planning/cli-git-zfs-the-four-open-points-of-a-two-force-removals-read.md`.
-- Must not touch:
-  `doc/decision/`,
-  the design page,
-  any source file.
-- Controls:
-  the page is put to a reviewer of another vendor than its writer before the owner sees it,
-  as the records ask of a design before a question;
-  every quotation in it is checked against its file by a script,
-  and the script is kept beside the page's evidence.
-- Guest or fixtures:
-  neither.
-- Waits for:
-  A1.
+### Round A2: retired, and what became of its question
+
+A2 was the round that carried the four points to the owner as four questions.
+It has no subject:
+three of the four are taken by the session with the owner's veto open
+(wrapper record `:5087-5120`),
+and the fourth is the owner's own answer of 2026-12-01T08:32:17-05:00
+(wrapper record `:5139-5271`,
+the third part).
+No round replaces it.
+What a reader of the old revision looked for in A2 is now here:
+
+- the four points,
+  and what the session took of each:
+  the section "What the four points came to,
+  and the one answer that decides a round";
+- the measurement A2 would have carried:
+  A1's record,
+  taken,
+  and round C9,
+  which is the number the fourth point asks about;
+- the question A2 would have put:
+  put,
+  and answered,
+  so round C7 builds the finished branch and no round waits for words.
 
 ### Round B1: the command refuses before it forks (finding M4)
 
@@ -406,7 +593,10 @@ as the crate asks ("Show that a guard works").
   or a group above the requester's,
   is refused by the command itself,
   with the sentence that names it and the state the removal is still in,
-  at the point where `the_act_the_removal_asks_for.rs` today decides `asks_the_child`.
+  at the point where `the_act_the_removal_asks_for.rs` today decides whether the act goes on in a child,
+  which is `the_reasons_the_weighing_gave`'s answer (`:236`,
+  the function merged as `the_childs_act.rs:401`;
+  the name `asks_the_child` this round was written with no longer exists).
 - Changes:
   `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`
   (the refusal,
@@ -456,7 +646,8 @@ as the crate asks ("Show that a guard works").
   `the_childs_act_tests.rs`,
   which round B5 holds,
   and `the_never_end_set_tests.rs`,
-  which a round running now writes for the empty own-group path it pins.
+  which `b04c3fba2c` (2026-12-01T07:24:36-05:00) has written and merged
+  for the empty own-group path it pins.
 - Controls:
   each new control is shown red by loosening the guard it holds (`!detached`) or by removing the refusal it names,
   rebuilt,
@@ -509,6 +700,26 @@ as the crate asks ("Show that a guard works").
   and the way forward
   (`cancel-worktree-removal`),
   instead of "nothing else was changed".
+  And the defect the gate read found in the first of those sentences,
+  which is older than this page:
+  at the refusal of a half the set never ends,
+  the two parts of the sentence stand in each other's place
+  (`the_acts_shapes_and_endings.rs:104-116`).
+  The format string reads "...,
+  and {}:
+  nothing was ended,
+  and nothing else was changed.\n{}",
+  its sixth argument is `what_the_removal_has_changed` and its seventh `why_no_count_ends_it`,
+  so a person reads the state's clause in the reason's place,
+  then "nothing was ended,
+  and nothing else was changed.",
+  and then the reason on a line of its own.
+  A control written against the text as it stands today is red before this round's change:
+  it asserts that the state's clause and the reason each stand in the place the format string gives it,
+  and today the clause "Nothing was destroyed,
+  and the clone has left its slot:
+  ..." stands where "that process is a task of the unit {},
+  which runs the removal" belongs.
 - Changes:
   those three files,
   `the_refusal_sentences.rs` (a clause for this state,
@@ -522,13 +733,22 @@ as the crate asks ("Show that a guard works").
   `the_act_the_removal_asks_for.rs` before B1 merges,
   which is why this round waits for it;
   `the_failed_acts_receipt_sentence.rs`,
-  which round C7 holds.
+  which round C7 holds;
+  `the_path_holders_the_command_ends.rs` and the sentence builders C2 and C4 add,
+  which are later waves' files.
 - Controls:
   one control per site,
   each driving the refusal through the order and asserting the sentence names the unmounted clone,
   the standing plan and the command that puts it back.
-  Red first:
-  today all three say nothing was changed.
+  Red first,
+  site by site:
+  the weighing's site and the act's site say nothing else was changed;
+  the ending's site carries the right two clauses in the wrong places,
+  and its control asserts each clause by the words that clause alone has ("that process is a task of the unit" for the
+  reason,
+  "the clone has left its slot" for the state),
+  which today's text puts in the other's place.
+  The two defect controls are shown red by restoring the old format string and its argument order.
 - Guest or fixtures:
   the crate's fixtures,
   with a plan the crate's own writer plants.
@@ -620,7 +840,12 @@ as the crate asks ("Show that a guard works").
   `the_path_holders_in_the_commands_namespace_tests.rs` and `the_path_holders_the_commands_namespace_has_tests.rs`,
   `src/native/worktree_clone_forced_removal/mod.rs` (their lines,
   and the module doc's list),
-  and `src/native/testing/items_nameable_from_outside_release.txt` where a name is published to the binary's tests.
+  and `src/native/source_guard/items_nameable_from_outside_release.txt` where a name is published to the binary's tests
+  (the path this round was written with,
+  `src/native/testing/items_nameable_from_outside_release.txt`,
+  is no path of the package:
+  `rg --files package/git-policy/cli/src | rg items_nameable_from_outside_release`
+  answers the `source_guard` one alone).
 - Must not touch:
   `the_tasks_a_holder_namespace_has.rs`,
   `the_live_process_table.rs` and `the_tasks_the_act_weighs.rs`,
@@ -664,35 +889,82 @@ as the crate asks ("Show that a guard works").
   with the never-end set's two halves weighed,
   a holder it may not end refused with the sentence that says nothing was ended,
   and one line for each ending it makes.
-  The line reuses the act's own ending sentence,
-  because the owner's second open point is the words of a line for an ending before the plan,
-  and a sentence this build already prints is not a new decision
-  (round C8 rewrites it if the answer asks for other words).
+  The line is the act's own ending sentence and the act's own `blocker-ended` line,
+  which the session took with the owner's veto open
+  (wrapper record `:5100-5103`,
+  `:5122-5130`),
+  and not a copy of them:
+  the sentence's builders are `the_acts_shapes_and_endings.rs`'s private `the_line_of_one_ending` (`:278`) and
+  `the_points` (`:357`),
+  so this round publishes them `pub(super)` and calls them,
+  which is why it changes that file.
+  It also widens the vocabulary of what a holder holds,
+  `the_tasks_a_holder_namespace_has.rs`'s `HowItHolds` (`:101-108`),
+  with one word for each shape round C1 reads and the vocabulary has none for
+  (a running program,
+  a thread's own working directory,
+  a bound socket),
+  because the sentence names the read that showed the clone held,
+  and a row reported as an existing word would make the sentence false.
+  Round C1's own list keeps that vocabulary still:
+  round C1 must not touch `the_tasks_a_holder_namespace_has.rs`.
+  Its lines travel as `foundation`'s `TheEndingsItMade`,
+  which the forced folder already links,
+  so no `uses/` link is added.
+  The two lines are,
+  in the shape the source builds them at this revision's base
+  (`the_acts_shapes_and_endings.rs:276-316`,
+  `:311`,
+  `:355-361`,
+  `the_acts_journal_lines.rs:131-157`,
+  `blocker_end.rs:173-180`;
+  read from the format strings and not run,
+  with `<...>` for a value the run fills):
+
+```text
+  two forces were given, so this removal ended process <pid> (<command word>) in mount namespace <namespace>, which held the clone at <mount point> through <how> (<exited-after-the-ask|killed|gone>)
+  forced-removal blocker-ended <the request> namespace='<namespace>' mount=<mount number> pid=<pid> started=<start ticks> session=<session> found-by='<how>' signals='<TERM|TERM,KILL|none>' result=<the same word>
+```
+
 - Changes:
   `src/native/worktree_clone_forced_removal/the_path_holders_the_command_ends.rs`,
   `the_path_holders_the_command_ends_tests.rs`,
-  `the_lines_of_the_endings_before_the_plan.rs` (where a pre-plan ending's line is built),
+  `the_lines_of_the_endings_before_the_plan.rs` (where a pre-plan ending's line and `blocker-ended` line are built
+  from the act's own two builders),
   `the_lines_of_the_endings_before_the_plan_tests.rs`,
+  `the_acts_shapes_and_endings.rs` (the two builders' visibility,
+  and nothing of their words),
+  `the_tasks_a_holder_namespace_has.rs` (the words,
+  and nothing of what a read answers),
   `src/native/worktree_clone_forced_removal/mod.rs`,
-  and `src/native/testing/items_nameable_from_outside_release.txt`.
+  and `src/native/source_guard/items_nameable_from_outside_release.txt`.
 - Must not touch:
-  `the_acts_shapes_and_endings.rs` and `blocker_end.rs`,
+  `blocker_end.rs`,
   which it calls and does not change,
   and `the_act_the_removal_asks_for.rs`.
+  The text of the two sentences and of every existing word of `HowItHolds` is unchanged:
+  this round widens a vocabulary and publishes a builder,
+  and a control that asserts the existing sentence and each existing word is part of it.
 - Controls:
   an ending of a fixture holder through the pin,
-  with the line it printed;
+  with the two lines it printed;
   a refusal of a holder the set spares,
   with the sentence and the state;
   a holder that outlasts `SIGKILL`;
   a holder whose pin cannot be proved,
-  which is never signalled.
-  Each is shown red against the tree with its own change reverted.
+  which is never signalled;
+  and one per new word of `HowItHolds`,
+  each asserting the word the sentence carries for that reading.
+  Each is shown red against the tree with its own change reverted,
+  and the two existing sentences' controls are green before and after,
+  which is what makes this round a widening and not a rewrite.
 - Guest or fixtures:
   the crate's fixtures,
   with children the test starts and ends on every path.
 - Waits for:
-  C1.
+  C1 and B4
+  (the same file's two sentences,
+  which B4 changes first).
 
 ### Round C3: the removal is handed to a new program before the plan
 
@@ -712,10 +984,36 @@ as the crate asks ("Show that a guard works").
   The design page adopts the start-again shape over a `fork`
   ("What this page chose that the brief did not decide"),
   with the build's own note on why (`the_detached_child.rs`'s module doc).
+  It does not build the line the command prints when it hands the removal on.
+  That line is built in the forced folder,
+  where the reason,
+  the sentence a person can act on and the reader of the reasons are `pub(super)` today
+  (`the_childs_act.rs:314`,
+  `:347`,
+  `:401`),
+  and the removal's folder links five folders and the forced folder is none of them
+  (`worktree_clone_removal_proof_and_plan/uses/`),
+  so a line built here could not call any of the three.
+  Round C4 builds it,
+  in the folder that owns it,
+  through the same seam the post-plan hand-over uses
+  (`WhereTheActWasMade`,
+  `foundation/the_holders_a_forced_removal_hands_over.rs:416`).
+  What this round hands C4 is the seat:
+  the seam's method for the pre-plan question,
+  whose answer is either "the act goes on here" or the stop that carries the line,
+  and the stop a person's terminal already answers with status 1
+  (`RemovalStop::TheActWentToAChildOfItsOwnSession`,
+  `removal_command_path.rs`,
+  `the_answer_of_a_stop`).
 - Changes:
   `src/native/worktree_clone_removal_proof_and_plan/the_start_before_the_plan.rs`,
   `the_start_before_the_plan_tests.rs`,
   `src/native/worktree_clone_removal_proof_and_plan/mod.rs`,
+  `src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs` (the one wiring the word and the command
+  share,
+  so the rest of a removal is driven by one function and not two),
+  `removal_command_path_tests.rs`,
   `src/native/foundation/the_holders_a_forced_removal_hands_over.rs` (the seam the order asks it through),
   the wrapper's own word grammar
   (`src/native/invocation/management_arguments.rs` where a word is spelled,
@@ -723,16 +1021,22 @@ as the crate asks ("Show that a guard works").
   and `src/native/main.rs` where the word is dispatched.
 - Must not touch:
   `src/native/worktree_clone_forced_removal/`,
-  which rounds C1,
-  C2 and C4 hold in turn,
+  which rounds B1,
+  B2,
+  B4,
+  C1 and C2 hold in turn,
   and `the_failed_acts_receipt_line.rs`,
   which round C7 holds.
+  The word appears in no help text and no completion list:
+  a control asserts that the wrapper's help names it nowhere.
 - Controls:
   the word starts the child and it takes the claim over (the claim's file names it and its moment);
   a second start of the same slot is refused before any signal;
   the child outlives a parent that ends at once;
   the word with a slot it does not know is refused;
-  and a start whose claim was taken by another command stops before it acts.
+  a start whose claim was taken by another command stops before it acts;
+  and a control that the command's own path and the word's path drive the same wiring
+  (one function's answer for both).
   Each is red first,
   because no such word exists today.
 - Guest or fixtures:
@@ -757,23 +1061,81 @@ as the crate asks ("Show that a guard works").
   and the command's own refusals from round B1 where the child cannot help,
   all before the plan,
   with nothing ended before the last refusal this removal can make from a read.
+  It takes the owner's words literally,
+  as the record has them:
+  "it ends in place what it may,
+  or starts the wrapper again as a new program for the rest" (wrapper record `:4682-4683`).
+  So a removal with one holder it may end and one it may not ends the first in place and hands on the second,
+  and its state clause says so,
+  which is why the clause names the processes it ended and not only a count.
+  It also builds the line the command prints when it hands the removal on before any plan,
+  which round C3's section leaves to it:
+  the words are this round's to propose,
+  and they stay open to the owner's veto
+  (wrapper record `:5087-5099`,
+  `:4608-4610` for the same precedent).
+  The line has the parts the line after a plan already has
+  (`the_childs_act.rs`'s `the_line_naming_a_child`,
+  `:233-254`):
+  the reason from `TheReasonTheChildIsAsked::why`
+  and the sentence a person can act on from `what_a_person_can_do`,
+  both unchanged;
+  the child's number,
+  session and group;
+  the receipt's path;
+  the status from `REFUSED_EXIT_CODE`;
+  and one clause of this round's own,
+  which says what this command itself had done when it handed on and not what the machine holds:
+  that it had not yet asked for the clone to be unmounted,
+  whether a plan an earlier run left still stood and was not rewritten,
+  and whether it had ended any process and which ones.
+  So the clause has three shapes at the two entries this page has:
+  a fresh entry,
+  a resumed entry where a plan an earlier run left still stands,
+  and either of those after endings made in place.
+  The post-plan line says "This command had already unmounted the clone ..." and not "the worktree stands mounted",
+  because the child acts at once and a sentence about the world may be false when the person reads it;
+  this line keeps that form.
+  What the sentence `what_the_removal_has_changed(NothingYet)` says is a statement about the world
+  (`the_refusal_sentences.rs:336-339`),
+  so `NothingYet` is not the clause for this line.
 - Changes:
   `src/native/worktree_clone_forced_removal/the_holders_the_command_ends_before_the_plan.rs`,
   `the_holders_the_command_ends_before_the_plan_tests.rs`,
+  `src/native/worktree_clone_forced_removal/the_childs_act.rs` (the pre-plan line,
+  beside the post-plan one),
+  `the_childs_act_tests.rs`,
   `src/native/worktree_clone_forced_removal/mod.rs`,
   and `src/native/foundation/the_holders_a_forced_removal_hands_over.rs` (the arm's method for this question,
   beside `before_the_clone_leaves_its_slot`).
 - Must not touch:
   `the_act_the_removal_asks_for.rs` (it calls round B1's function and does not change it),
   `removal_entry.rs` and `removal_resume.rs`,
-  which rounds C5 and C6 hold.
+  which rounds C5 and C6 hold,
+  and the words of `the_reasons_the_weighing_gave`'s two sentences and of `the_line_naming_a_child`'s post-plan form,
+  which merged as `19f9c00ee0`.
 - Controls:
   a route holder ends in place and the removal goes on;
   a protected holder goes to a new program and the command exits 1 after that program's first line;
   a manager-group holder is refused by the command (round B1's control,
   re-asked through this arm);
   a blind read refuses with nothing ended;
-  and a removal that nothing holds starts no child and pays the read.
+  a removal that nothing holds starts no child and pays the read;
+  one control per shape of the state clause,
+  each quoting the clause the line printed and asserting the fact of its own
+  shape and no other (a fresh entry says no plan was written;
+  a resumed entry says the plan an earlier run left still stands and was not rewritten);
+  a control after an ending made in place,
+  whose line names that ending and says nothing about a clone that is gone;
+  and a control that no process is ended before the last refusal:
+  a removal whose read passes and whose lineage proof or bookmark rule then refuses.
+  That last one is the one this page's correction turns on:
+  it asserts the holder fixture is still alive,
+  that no signal was sent to it
+  (its own record and its state,
+  not a log),
+  that no child was started and that no part of the removal's own report names an ending,
+  and it is red first against this round's placement of the endings before the last refusal.
   Red first:
   the arm does not exist,
   and each control's subject is asserted against a tree where its call is taken out.
@@ -782,21 +1144,31 @@ as the crate asks ("Show that a guard works").
 - Waits for:
   C2 and C3.
 
-### Round C5: the entry asks the read before the lock answer and the unmount
+### Round C5: the fresh entry asks the read before the lock answer and ends only after the last refusal
 
 - Builds:
-  the two placements the session adopted
-  (wrapper record,
-  "Points of the unmount question's draft taken by the session,
-  with the owner's veto open"):
-  the read sits before the deletion of a person's lock,
-  and it sits before the one unmount request this entry makes,
-  at the fresh entry
-  (`removal_entry.rs`,
-  `prepare_the_removal_over_a_plan` and `enter_the_removal_over`).
-  The shared preparation takes the two seams it needs and asks the read after the add's binding record is read and
-  before `the_locks_answer`,
-  so a refusal at the read leaves the lock where a person put it.
+  the two placements the session adopted,
+  with the owner's veto open
+  (wrapper record `:4547-4558`,
+  `:5122-5130`),
+  at the fresh entry,
+  as two calls at two positions and not one call that does both:
+  - the read,
+    and every refusal it makes,
+    sits before the deletion of a person's lock,
+    so a refusal at it leaves that lock where it is;
+  - the endings and the hand-over of round C4
+    sit after the last refusal the removal can make from a read and before the unmount.
+    After `prepare_the_removal_over_a_plan` returns there are refusals still to come
+    in `the_preparation_after_the_locks_answer`:
+    `prove_the_adds_registration` (`removal_entry.rs:536`),
+    `read_the_origin_inventory` (`:537`),
+    the plan's own read and the refusal of a plan of another clone (`:546-566`),
+    the lineage proof and its forced replacement (`:579-593`),
+    and the bookmark rule (`:595-605`).
+    So an ending made where today's read stands (`enter_the_removal_over`,
+    `:358`) could come before a refusal,
+    which is the ordering this page's correction turns on.
 - Changes:
   `removal_entry.rs`,
   `removal_entry_tests.rs`,
@@ -808,39 +1180,90 @@ as the crate asks ("Show that a guard works").
   and `removal_entry_unmount_and_plan.rs`,
   whose order this round leaves exactly as it is.
 - Controls:
+  one control per position,
+  and one for the order between them:
   a removal with a person's lock on the registration and a read that refuses:
   the lock still stands
   (red first:
   today the lock is deleted before any read);
+  a removal with a holder the read passes,
+  whose lineage proof or bookmark rule then refuses:
+  the holder is still alive,
+  no signal was sent to it,
+  no child was started,
+  and the refusal's sentence names no ending;
   a removal that nothing holds pays the read and reaches the staging folder afterwards;
-  a refusal at the read leaves no staging folder and no plan.
+  a refusal at the read leaves no staging folder and no plan;
+  and a removal whose read passes and whose endings then run still reaches the unmount and writes the plan,
+  with the endings' two lines in its report.
+  The second control is the one a returning builder reads first:
+  it is red against the tree where the endings are asked at today's read's site.
+  It is written against the text as the tree stands today:
+  a fixture holder whose working directory lies in the clone's mount,
+  refused at the bookmark rule,
+  which is checked by the holder's own process record and its own state and not by a log.
 - Guest or fixtures:
   the crate's fixtures.
 - Waits for:
   C4.
 
-### Round C6: the resumed path asks the read before its own unmount
+### Round C6: the resumed path asks the read before its own unmount and says what stands
 
 - Builds:
-  the same at the resumed entry
+  the same two positions at the resumed entry
   (`removal_resume.rs`,
   `adopt_the_removal`),
   which asks the handler a second unmount over a plan that stands:
-  the read,
-  the endings and the hand-over run there too,
-  before that request,
-  and the plan is not rewritten while a holder the read refuses stands.
+  the read before anything is rewritten,
+  the endings and the hand-over after the last refusal and before that request,
+  and the plan not rewritten while a holder the read refuses stands.
+  The read at this place is the records' own
+  (wrapper record `:4556-4558`,
+  design page `:2105-2110`;
+  both read at the two places the removal asks for an unmount);
+  that the endings and the hand-over run there too is this page's extension of the owner's text,
+  which the design page states as "both end the holder before the destruction plan",
+  false of an entry where a plan already stands.
+  The extension is the same order everywhere:
+  the read and its refusals,
+  then the endings and the hand-over,
+  then the unmount.
+  And the third state a refusal needs there,
+  which is a defect of the release this round mends:
+  at the resumed entry a plan an earlier run left stands
+  (`removal_resume.rs:210-215`,
+  the path that adopts a standing plan),
+  the clone is still mounted at its slot,
+  and every refusal the read makes appends `NothingYet`
+  (`the_refusals_before_the_clone_leaves_its_slot.rs:238-250`,
+  `the_refusal_before_the_unmount`),
+  which says "no destruction plan was written" (`the_refusal_sentences.rs:336-339`).
+  `WhatTheRemovalHasChanged` has two variants (`the_refusal_sentences.rs:306-317`),
+  and this round adds the third,
+  whose clause says the clone stands mounted at its slot and the destruction plan an earlier run left stands.
+  Every refusal made at the resumed entry names it,
+  and the two existing variants' sentences are unchanged.
 - Changes:
-  `removal_resume.rs` (its body after the shared preparation) and `removal_resume_tests.rs`.
+  `removal_resume.rs` (its body after the shared preparation),
+  `removal_resume_tests.rs`,
+  `src/native/worktree_clone_forced_removal/the_refusal_sentences.rs` (the third variant and its clause),
+  and `the_refusal_sentences_tests.rs`.
 - Must not touch:
   `removal_resume_live_intent.rs`,
   whose refusals the read leaves as they are,
   and `removal_entry.rs`.
 - Controls:
-  a resumed removal whose holder refuses ends nothing and does not rewrite the plan;
-  a resumed removal whose route holder stands hands over and exits 1;
-  the plan's nonce after an adoption is still the request the receipt answers.
-  Red first by taking the call out.
+  a resumed removal whose holder refuses ends nothing,
+  does not rewrite the plan,
+  and whose sentence says the plan an earlier run left stands and that it was not rewritten
+  (red first:
+  today the sentence says no destruction plan was written,
+  with one standing);
+  a resumed removal whose route holder stands hands over,
+  and its line says that the plan stood and was not rewritten;
+  a resumed removal whose read passes and whose lineage proof then refuses ends nothing;
+  and the plan's nonce after an adoption is still the request the receipt answers.
+  Each is red first by taking its own change out.
 - Guest or fixtures:
   the crate's fixtures.
 - Waits for:
@@ -852,20 +1275,67 @@ as the crate asks ("Show that a guard works").
   the sixth piece (`:2588-2590`),
   "a reader that tells a person how a removal handed on before its plan came out,
   keyed on something other than the plan",
-  and the owner's third open point,
-  once answered.
-  The reader a command already uses
-  (`the_failed_acts_receipt_line.rs`) gains a path that starts from the slot's claim and the start's own record
-  instead of the plan,
+  as the session took it and the owner answered it.
+  - A start that stopped.
+    The session took this with the owner's veto open
+    (wrapper record `:5104-5111`):
+    the next command this repository forwards prints one line of the new program's answer,
+    from a small record the command writes before it hands on,
+    keyed by the slot's name and not by the clone's GUID,
+    because the reader begins at the binding record
+    (`the_failed_acts_receipt_line.rs:200`) and a finished removal removes that binding (`removal_report.rs:229-232`).
+  - A start that finished.
+    The owner answered on 2026-12-01T08:32:17-05:00
+    (wrapper record `:5139-5271`,
+    the third part):
+    one line,
+    only when the report names something a person still has to do,
+    at the commands that name that slot
+    (`git worktree add <slot>`,
+    `cancel-worktree-removal <slot>`
+    and the settling word),
+    with the add going on,
+    and a clean finish stays silent.
+    What the answer covers:
+    the record keyed by the slot's name,
+    the judgement of whether a report names something to act on,
+    the one line at the three commands,
+    and the record's end when that slot is added again.
+    What it does not cover,
+    and so what this round decides under it:
+    the line's words,
+    which this round proposes;
+    which of the report's lines count as something to act on,
+    which this round reads from `TheRemovalDone`'s own fields and lists in its record
+    (a registration,
+    an underlay or a lock not removed,
+    a blocked or unproved origin cleanup,
+    a snapshot "NOT destroyed",
+    a claim not released,
+    over `removal_report.rs:157-260`,
+    which has no such flag today);
+    and the journal entry of who a forced removal ended,
+    which is its own round beside this page (`E2`).
+  The reader a command already uses gains one path that starts from the slot's name instead of the plan,
   matches the receipt and the lines by the start's nonce,
-  prints the report of a start that finished,
-  and prints the lines and the sentence of a start that stopped,
-  at each command this repository forwards that reads a slot.
+  prints one line of a stopped start's answer and its sentence,
+  and prints the one line the answer above describes for a finished start whose report names something to do.
+  Two things the existing reader cannot be kept as and one it can:
+  its sentence cannot be reused for a pre-plan start,
+  because it says "The destruction plan that still stands is what this line is read from" and offers
+  `cancel-worktree-removal` "where the plan records nothing destroyed" (`the_failed_acts_receipt_sentence.rs:170`),
+  and its rule that the reader "stores nothing" (`the_failed_acts_receipt_line.rs:18-22`) holds only while a plan is the state;
+  the finish pass's place for the line does hold,
+  because it runs before every forwarded command (`pass_over_the_plans.rs:7`).
 - Changes:
   `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
   `the_failed_acts_receipt_line_tests.rs`,
   `src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs`,
   `the_failed_acts_receipt_sentence_tests.rs`,
+  `src/native/worktree_clone_removal_proof_and_plan/removal_report.rs` (the judgement of whether the report names
+  something to act on,
+  read from its own fields and changing no printed line),
+  `removal_report_tests.rs`,
   `src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`,
   `src/native/worktree_clone_add_route/add_plan_stop.rs`,
   `src/native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs`,
@@ -874,16 +1344,21 @@ as the crate asks ("Show that a guard works").
   `the_start_before_the_plan.rs`,
   whose record shape it reads and does not change,
   and `the_childs_act.rs`,
-  which round B5 holds.
+  which rounds B5 and C4 hold.
 - Controls:
-  a failed start's answer prints at `git worktree add`,
+  a stopped start's answer prints at `git worktree add`,
   at the finish pass,
   at the cancel word and at the settling word,
-  once per command and again on the next,
-  as the plan's reader does today;
-  a finished start prints its report;
-  a slot with no start's record prints nothing;
-  a start's record from another clone's GUID is not read as this slot's.
+  once per command and again on the next;
+  a finished start whose report names nothing to do prints nothing at those four commands;
+  a finished start whose report names a snapshot not destroyed,
+  a blocked origin cleanup or a claim not released prints one line naming the report's file,
+  and the add goes on;
+  a start's record whose clone GUID is another's is not read as this slot's;
+  a slot that is added again has its record removed;
+  and what ends a stopped start's line is a control of its own:
+  a later removal of that slot replaces the record when it takes the claim,
+  and the settling word and `cancel-worktree-removal` read it and end it.
   Red first:
   today every reader starts from the plan and this state has none.
 - Guest or fixtures:
@@ -892,27 +1367,69 @@ as the crate asks ("Show that a guard works").
 - Waits for:
   C3 and B5.
 
-### Round C8: the line for an ending before the plan says what the owner decided
+### Round C8: retired, and what became of its subject
+
+C8 was the round that would rewrite the line for an ending made before the plan if the owner chose other words
+for it.
+It has no subject:
+the session took the act's existing sentence and its `blocker-ended` line,
+with the owner's veto open
+(wrapper record `:5100-5103`),
+which says in as many words that "the plan's round for them has no subject".
+The line is built by round C2 and its place in the order by round C4;
+no round rewrites its words.
+If the owner vetoes that take,
+the change is C2's sentence and its controls,
+which are the lines the veto would name.
+
+### Round C9: the size of the read is measured against the build before it
 
 - Builds:
-  the second point the answer left open (`:4695`),
-  as the owner decides it:
-  the words of the line the removal prints for an ending it makes before its plan,
-  which today are the act's own sentence reused.
+  the fourth point's number as the point asks it (wrapper record `:5114-5120`):
+  what a two-force removal of a slot nothing holds pays for the read round C1 and round C4 put in its order,
+  against the same removal on the build before round C1,
+  measured in one round with the two builds alternating,
+  and what each part of the read costs,
+  part by part,
+  on the same input.
+  It answers a fact and asks nothing:
+  a measurable fact is measured (`QF1`,
+  `QJ1`),
+  and an accepted cost sets a bound and not a stop (`FBN`).
 - Changes:
-  `src/native/worktree_clone_forced_removal/the_lines_of_the_endings_before_the_plan.rs` and
-  `the_lines_of_the_endings_before_the_plan_tests.rs`.
+  a new record,
+  `package/git-policy/cli/doc/the-size-of-the-read-a-two-force-removal-pays-2026-12-01.md`,
+  an evidence folder beside it holding the two arms' runs and the script that reads them,
+  and,
+  if the number says the read needs a ceiling,
+  that question in the owner's file.
+  No source file and no test.
 - Must not touch:
-  `the_path_holders_the_command_ends.rs`,
-  which builds the ending and calls this file.
+  any source file,
+  any test,
+  and round A1's record,
+  which stays as its own measurement of its own program.
 - Controls:
-  one control per clause of the answered words,
-  with the sentence quoted from the answer in the control,
-  red first against the tree that still holds the act's sentence.
+  two arms,
+  alternating in the same round over the same fixture repository:
+  the build at this round's base and the build before round C1,
+  one removal of a slot nothing holds in each,
+  repeated so the run-to-run spread on unchanged input is measured before any difference is claimed
+  (`QNB`),
+  and the whole number reported as a ratio with its range against the control,
+  never as an absolute time alone (`TVC`).
+  A positive control for the shape itself:
+  an arm where the read must show,
+  seeded with one holder of the fixture's own,
+  so a zero reads as "nothing to see" only after something was seen.
 - Guest or fixtures:
-  the crate's fixtures.
+  neither a guest nor a pool is required:
+  the read is the wrapper's own read of this account's processes,
+  and the removal's cost is taken to the point before the unmount,
+  over the crate's fixtures and a fixture repository of a known number of processes.
+  A guest is used only if the number has to be taken where the unmount and the plan are real.
 - Waits for:
-  C2 and the owner's answer to round A2's second point.
+  C1 and C5.
 
 ### Round D1: the typed command meets a handed-on removal
 
@@ -926,6 +1443,18 @@ as the crate asks ("Show that a guard works").
   and whose new program ends the shell and finishes the removal,
   with the next command printing the outcome.
   It is the arm the design page's option A describes under "What the person sees".
+  The last of those is the owner's answer of 2026-12-01T08:32:17-05:00
+  (wrapper record `:5139-5271`,
+  the third part):
+  the next command prints the finished removal's line only where its report names something still to do,
+  and a clean finish is silent.
+  So the arm has two shapes at that last step:
+  a removal whose report names something to act on (a blocked origin cleanup,
+  for one),
+  whose next command prints the one line naming the report's file;
+  and a removal whose report names nothing,
+  whose next command prints nothing about it
+  and whose person learns the removal finished only from the slot being gone.
 - Changes:
   a new guest test file beside the existing arms
   (`src/native/binary/`),
@@ -937,8 +1466,11 @@ as the crate asks ("Show that a guard works").
 - Controls:
   the arm itself,
   red first against today's build (status 1 with the cancellation and the shell alive),
-  and the same arm at a slot nothing holds,
-  which must pay the read and finish in the command.
+  the same arm at a slot nothing holds,
+  which must pay the read and finish in the command,
+  and the two shapes of the last step:
+  a report that names something to act on prints one line at the next command,
+  and a clean finish prints nothing there.
 - Guest or fixtures:
   a guest with a file-backed ZFS pool.
 - Waits for:
@@ -955,7 +1487,10 @@ as the crate asks ("Show that a guard works").
   the read it makes and what it reads,
   the two ways it can hand a removal on,
   what a person reads at each,
-  and the statuses.
+  the statuses,
+  and the measured size of the read that round C9 hands it,
+  beside the read itself,
+  as `LQM` asks of a shipped limit and of a cost a removal pays.
   It changes no behaviour.
 - Changes:
   `README.md`,
@@ -969,14 +1504,175 @@ as the crate asks ("Show that a guard works").
   none of its own;
   each sentence it writes names the file and function that makes it true,
   and the package's Markdown lint and a rendered read are its check.
+  Every number it prints is round C9's,
+  quoted with the control arm it was taken against.
 - Guest or fixtures:
   neither.
 - Waits for:
   every round above.
 
+### Round E1: a locked holder of this account's own user manager is stopped, or the removal refuses
+
+- Builds:
+  nothing yet:
+  it is the round that would close a disagreement between the code and an owner's decision,
+  and the owner decides which way.
+- The decision,
+  quoted:
+  the answer of 2026-11-28,
+  "What the question stated as taken from \"Two force does everything.\""
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1108-1109`):
+
+<!-- quote-block: doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1108-1109 -->
+```text
+- a holder that is a service of the person's own user manager is stopped through that manager first,
+  and its processes are ended only where the stop fails or the service comes back;
+```
+
+- What the code does:
+  `the_tasks_the_act_weighs.rs`'s `names_the_accounts_own_unit` refuses the whole removal for a locked task of that unit,
+  before the unmount and again after the plan,
+  with the clause "... which a forced removal stops through that manager before it ends anything,
+  and no stop is made here".
+  Nothing is stopped and nothing is ended.
+- What the round would build,
+  once the owner decides:
+  either the stop through the manager,
+  before anything is ended,
+  with the sentence that says the service was stopped;
+  or the refusal kept,
+  with a sentence that says the stop is not made,
+  which the code already says and the docs now say too.
+  The second is a wording and a test;
+  the first reaches this machine's user manager from a removal,
+  which is a decision a run may not take by itself.
+- Changes:
+  whichever way,
+  `the_tasks_the_act_weighs.rs` and `the_tasks_the_act_weighs_tests.rs`
+  (and `the_refusal_sentences.rs` if the words move).
+- Must not touch:
+  `the_weighing_the_act_makes.rs`,
+  whose half of the set this is not,
+  and any file rounds B2 and C2 write.
+- Controls:
+  a locked task of a fixture unit,
+  asserting the outcome the owner chose:
+  the service stopped and the task ended after it,
+  or no signal and a refusal that names the stop this build does not make.
+  Red first against today's build for whichever arm the answer picks.
+- Guest or fixtures:
+  the crate's fixtures,
+  with a unit spelled in a fixture control-group line and no manager asked.
+- Waits for:
+  the owner's answer,
+  and C2 (the vocabulary the sentence uses).
+
+### Round E2: the record of who a forced removal ended
+
+- Builds:
+  nothing yet:
+  it is the round the records already place,
+  and the record of it does not exist in the code.
+- The decision,
+  quoted:
+  the records record,
+  "Whether a forced removal records who it ended,
+  beyond the journal" (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110`):
+
+<!-- quote-block: doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110 -->
+```text
+The project chose "A:
+the journal alone (Recommended)":
+"The handler's journal lines are the record."
+```
+
+- What the code does:
+  no journal line is written.
+  The `blocker-ended` line `the_acts_journal_lines.rs` builds is a string the report prints,
+  or the child files in its lines file;
+  `rg journald package/git-policy/cli/src` answers nothing.
+  The design the answer came from assumed the act runs in the root handler;
+  this build's act runs in the wrapper's own process.
+- What the round would build:
+  one entry per removal that ended a process,
+  through the wrapper's own journal client,
+  `service/client_journal.rs`'s `record_entry` (`:73`),
+  which sends one native-protocol datagram,
+  unconnected and non-blocking,
+  and never fails the command
+  (`client_journal.rs:1-12`:
+  "The wrapper is no service ... recoverable afterwards only from the journal").
+  The record would carry the same fields the `blocker-ended` line already has,
+  so the two cannot disagree about who was ended.
+- Changes:
+  `the_acts_shapes_and_endings.rs` (the entry,
+  beside the line it already builds),
+  `the_acts_shapes_and_endings_tests.rs`,
+  and the module docs that say the printed line is the only place the record exists.
+- Must not touch:
+  `the_acts_journal_lines.rs`,
+  whose line stays the printed record too.
+- Controls:
+  an ending of a fixture holder files exactly one entry whose fields equal the `blocker-ended` line's,
+  read back from a private journal socket the test starts,
+  and a removal that ended nothing files none.
+  Red first:
+  today nothing is written.
+- Guest or fixtures:
+  the crate's fixtures,
+  with a private journal socket of the test's own and no service manager on this machine.
+- Waits for:
+  C2 (the same sentence and its fields).
+
+### Round E3: a hand-over names what force had already done
+
+- Builds:
+  a loss the gate read found in the released code and in the plan's own hand-over:
+  a removal that deleted a person's lock before its plan and then hands the rest on
+  loses the line that says the lock went.
+  `the_locks_answer` runs inside `prepare_the_removal_over_a_plan` and pushes its line into `forced.lines`
+  (`removal_entry.rs:497-503`),
+  and the hand-over is returned from `removal_completion.rs` (`:195`) through `?` without
+  `the_stop_naming_what_force_did`,
+  which is applied only to the head-present path (`:208-210`).
+  And the wrapper that does carry those lines speaks of a stop,
+  "what force did before this removal stopped,
+  in the order it did it:
+  ... then this removal stopped:"
+  (`a_stops_first_act.rs:88`),
+  where a hand-over is not a stop of the removal.
+  So this round carries the acts of force into the hand-over's line as their own sentence,
+  for both ways of handing on,
+  since the pre-plan hand-over of round C4 has the same loss after endings made in place.
+- Changes:
+  `src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs` (the hand-over path's lines),
+  `removal_completion_tests.rs`,
+  `removal_completion_forced_arm_tests.rs`,
+  `src/native/worktree_clone_forced_removal/the_childs_act.rs` (the clause,
+  beside the state clause),
+  and `the_childs_act_tests.rs`.
+- Must not touch:
+  `a_stops_first_act.rs`,
+  whose stop's wrapper is right for a stop and stays as it is,
+  and `removal_entry.rs`,
+  where the lines are made and not lost.
+- Controls:
+  a two-force removal with a person's lock on the registration and a protected holder,
+  which hands on and whose line names the deleted lock;
+  the same with no act of force,
+  whose line gains no such clause;
+  and the pre-plan shape after an ending in place,
+  whose line names the ended process.
+  Red first:
+  today every one of those lines names no act of force.
+- Guest or fixtures:
+  the crate's fixtures.
+- Waits for:
+  C4 and B5.
+
 ## The order, and what may run beside what
 
-The rounds fall into seven waves.
+The rounds fall into nine waves.
 A wave may run whole at once,
 and no round of a wave is a prerequisite of another round of the same wave.
 
@@ -989,57 +1685,94 @@ and no round of a wave is a prerequisite of another round of the same wave.
   B6,
   C1.
 - Wave two:
-  A2,
   B4,
-  C2,
-  C3,
-  C7.
+  C3.
 - Wave three:
-  C4.
+  C2,
+  C7.
 - Wave four:
-  C5,
-  C8.
+  C4.
 - Wave five:
-  C6.
+  C5,
+  E3.
 - Wave six:
-  D1.
+  C6,
+  C9.
 - Wave seven:
+  D1.
+- Wave eight:
   D2.
+- Wave nine:
+  E1,
+  E2.
 
-The one place where a wave's members touch one file in turn is C5 and C6,
-which both change how the shared preparation is called:
+The rounds beside the plan are E1,
+E2 and E3.
+E1 and E2 decide nothing by themselves:
+each states a decision and the code that disagrees with it,
+and each waits for the owner.
+E3 is a loss in the released code that round C4's hand-over would otherwise keep,
+so it waits for C4 and B5 rather than for the owner.
+E3 is in wave five,
+beside C5,
+because its two files are C4's in wave four.
+
+Five waves changed from the revision the gate read,
+each for a reason it found:
+
+- A1 merged as `0c32040da0` inside wave one,
+  and A2 is retired.
+- C7 was wave two's beside C3,
+  which it waits for,
+  against the rule that a wave's rounds share no prerequisite.
+  It is wave three's now.
+- C2 was wave two's,
+  where B4 also changes `the_acts_shapes_and_endings.rs`.
+  It is wave three's now.
+- C4 was wave three's on its own.
+  It is wave four's now,
+  because it adds a file to the forced folder,
+  whose `mod.rs` C2 writes in wave three.
+- C8 was wave four's and has no subject.
+- C9 is new,
+  in wave six beside C6,
+  because the size of the shipped read is measured against the build before it.
+
+Two places where a wave's members would touch one file keep them in different waves:
+C2 and B4 both change `the_acts_shapes_and_endings.rs`,
+so C2 waits for B4's merge;
+and C2 and C4 both add a file to `worktree_clone_forced_removal/`,
+whose `mod.rs` each writes,
+so C4 waits for C2's merge.
+One more keeps C5 and C6 apart by subject and not only by file:
 C5 widens `ThePreparedInputs` and with it the one constructor inside `removal_resume.rs`,
 and C6 owns that file afterwards.
-They are in different waves for that reason and not for a reason of subject.
 
 A round whose wave has come may start as soon as every round it names under "Waits for" has merged,
-which is what lets C2 start while C7 builds,
+which is what lets C3 and B4 build beside each other,
 and lets D1 start only when the removal it types can hand itself on and say so afterwards.
 
 ## Where the six findings of the read of 0.6.1-alpha.59 go
 
 The release read lists eight findings.
-Two are being mended by rounds already running,
+Two were being mended by rounds already running when this page was written,
 and their rounds are not this page's:
 
 - M3,
   the hand-over line's reason,
   which is printed for a holder that is only in the command's own group:
-  a round is running,
-  as the brief for this page says,
-  and it rewrites `the_childs_act.rs`'s three sentences
+  merged as `19f9c00ee0` (2026-12-01T07:37:52-05:00),
+  which rewrote `the_childs_act.rs`'s three sentences
   (`the_line_naming_a_child`,
-  and the two refusals of `detach_the_act`).
-  Round C3 must not touch that file,
-  and round C7's texts quote it only after M3's merge.
+  and the two refusals of `detach_the_act`) and replaced `asks_the_child` with `the_reasons_the_weighing_gave`.
+  Round C4 builds its pre-plan line from the merged parts and changes none of their words.
 - M7,
   the package's words on two forces:
-  a round is running,
-  as the brief for this page says,
-  and it rewrites `README.md`,
-  `SPEC.md` and the module docs that contradict the code.
+  merged as `1e3fed9866` (2026-12-01T08:09:08-05:00),
+  which rewrote `README.md`,
+  `SPEC.md` and the module docs that contradicted the code.
   Round D2 writes the passages for the new order only,
-  after both have merged.
+  after every round above has merged.
 
 The other six are rounds of this plan:
 
@@ -1075,9 +1808,328 @@ The other six are rounds of this plan:
   which no build round here changes,
   and because a builder of round C3 would otherwise change that file while chasing the same hang.
 
-## The four points the answer left open
+## Every finding of the gate read, and what became of it
 
-The wrapper record's own list is:
+The read's sections are taken in its own order.
+A finding the source does not show at this revision's base says so,
+with the line that shows it.
+"Fixed" means the page changed;
+no source file and no test changed for any of them.
+
+### Its verdicts
+
+1. The words of the line for a removal handed on before any plan:
+   **TAKE**.
+   Written into C4 (the words,
+   the state clause with its three shapes,
+   the veto),
+   and the old option set is gone.
+   One correction to the read's own text:
+   it says `NothingYet` "is not the right clause" and leaves the shape open;
+   C4 says which form the clause takes ("This command had not yet asked ...") and why.
+2. The words of the line for an ending before the plan:
+   **TAKE** the act's existing sentence and its `blocker-ended` line.
+   Written into C2 (the two lines,
+   quoted in the shape the source builds them) and C4 (their place in the order).
+   The read's finding that the channel already exists is now in the page's "The endings in place".
+3. How a person learns how a handed-on removal came out:
+   the mechanism and the failure path taken,
+   and the finished path was the owner's question,
+   which the owner answered on 2026-12-01T08:32:17-05:00.
+   Written into C7 as two branches,
+   and into the page's third-point section with the record's own "what it covers and does not cover".
+   The read's build gap (what ends a stopped start's line) is now a control C7 names.
+4. The size of the read:
+   **NOT YET**.
+   Written into the fourth-point section and into a new round,
+   C9,
+   because the read is right that A1's number is a stand-in's and cannot include the baseline that matters:
+   the shipped read exists only after C1 and the order after C4.
+
+### The rounds of waves two to seven
+
+- **C2** (the read's three reasons it cannot be built as written):
+  fixed,
+  all three.
+  The sentence's builders are private to `the_acts_shapes_and_endings.rs`
+  (`the_line_of_one_ending` at `:278`,
+  `the_points` at `:357`,
+  neither `pub`),
+  so C2 now changes that file to publish them and calls them,
+  and its own list no longer forbids the file.
+  `end_here` is not reusable before a plan
+  (it takes `TheActTheArmMakes`,
+  whose refusals name a plan),
+  so C2 does not reuse it and C4 is the round that composes the pre-plan arm.
+  `HowItHolds` has no word for a running program,
+  a thread's working directory or a socket
+  (`the_tasks_a_holder_namespace_has.rs:101-108`),
+  so C2 widens it.
+  What C2 now changes is a superset of what it changed before,
+  and its waits and its wave follow from that.
+- **C3** (it was assigned the hand-over line in a folder it may not touch):
+  fixed.
+  C3 builds the start-again word,
+  the claim and the wiring,
+  and prints nothing;
+  C4 builds the line in the folder that owns the reason,
+  the can-do sentence and their reader
+  (`the_childs_act.rs:314`,
+  `:347`,
+  `:401`,
+  all `pub(super)`).
+  Its change list also names `removal_command_path.rs`,
+  which the read implied by "the same order the command runs" and the old list did not name.
+- **C4 and C5** (the read and the endings in one call before the lock's answer):
+  fixed,
+  and this is the page's largest correction.
+  The read,
+  with every refusal it makes,
+  sits before the lock answer (C5);
+  the endings and the hand-over sit after the last refusal the removal can make and before the unmount (C4,
+  C5),
+  and C5's section names the refusals that still come after the preparation returns
+  (`removal_entry.rs:536`,
+  `:537`,
+  `:546-566`,
+  `:579-593`,
+  `:595-605`).
+  C5's controls now include the one the read says was missing:
+  a refusal after the read leaves every process alive.
+  C6 carries the same two positions at the resumed entry.
+- **C6** (the resumed entry needs a third state):
+  fixed.
+  `the_refusal_before_the_unmount` appends `NothingYet` at every refusal
+  (`the_refusals_before_the_clone_leaves_its_slot.rs:238-250`),
+  the resumed entry calls the same read (`removal_resume.rs:312`),
+  and a plan stands there (`removal_resume.rs:210-215`),
+  so the sentence is false today.
+  C6 now adds the variant in `the_refusal_sentences.rs`,
+  which is in its list,
+  and the read's other point is answered in its section:
+  the endings at the resumed entry are this page's extension of the owner's text,
+  and the section says so.
+- **C7** (its wave,
+  its sentence,
+  its key,
+  and its end):
+  fixed.
+  It is wave three's,
+  after C3's merge.
+  Its key is the slot's name,
+  because the reader begins at the binding record
+  (`the_failed_acts_receipt_line.rs:200`) and a finished removal removes that binding
+  (`removal_report.rs:229-232`).
+  Its sentence is new for a pre-plan start,
+  because the existing one says the plan is what the line is read from
+  (`the_failed_acts_receipt_sentence.rs:170`).
+  What ends a stopped start's line is a control of its own in C7.
+  The finished branch is built to the owner's answer.
+- **C8** (no subject if the second point is taken):
+  fixed:
+  retired,
+  with a section that says what became of it and what a veto would change.
+- **A2** (all four questions behind A1's measurement,
+  which only the fourth uses):
+  fixed:
+  retired,
+  for a stronger reason than the read's:
+  three points were taken and the fourth was answered,
+  so no question it would have asked is open.
+- **Rounds that wait for one of the four points** (C7's finished branch,
+  D1,
+  D2):
+  the dependency claims are struck from the page.
+  C7 builds both branches;
+  D1's last step has the two shapes the answer gives;
+  D2 quotes the lines and C9's number.
+- **Rounds that rest on a choice the plan made that no owner answer covers**:
+  each is now recorded where it stands.
+  C2's sentence is the session's take,
+  open to the veto.
+  C1's socket narrowing stays,
+  and the read's note that it is out of the scope asked is right;
+  the page says why it is
+  a safe narrowing (a read of a holder no unmount refuses would end a process nothing needs ended).
+  C6's resumed-entry endings are named as this page's extension.
+  C4/C5's placement is the records' own,
+  cited.
+  C7's finished report is the owner's answer now.
+  D1's plan-free hand-over is the owner's text.
+  A1's measuring program has a home like any record's;
+  nothing about it rests on scratch.
+- **The C4/C5 section itself** (the two adopted points the plan's placement broke):
+  these are the two points now stated in "How to read a round",
+  in C5,
+  in C6,
+  and in the page's "What the last merge already built".
+
+### Errors of fact in the plan
+
+1. `asks_the_child` no longer exists.
+   Fixed in B1,
+   which names `the_reasons_the_weighing_gave` (`the_act_the_removal_asks_for.rs:236`,
+   `the_childs_act.rs:401`) and says the old name is gone.
+   M3's round is marked merged (`19f9c00ee0`) in the status and in "Where the six findings ... go",
+   and B2's "a round running now writes `the_never_end_set_tests.rs`" is now `b04c3fba2c`'s merged file.
+2. `src/native/testing/items_nameable_from_outside_release.txt` is not a path of the package.
+   Fixed in C1 and C2;
+   both name `src/native/source_guard/items_nameable_from_outside_release.txt`
+   (`rg --files package/git-policy/cli/src` answers that one alone).
+   The check section says why a wrong path passes a string comparison.
+3. Wave two contained C3 and C7 against C7's wait for C3.
+   Fixed:
+   C7 is wave three's.
+4. "every round but C8's subject" under point 1.
+   Fixed:
+   the point-1 section names C4,
+   and C8 is retired.
+5. Point 1's two examples and its ranking reason.
+   Removed with the option set.
+   The page keeps the read's own findings:
+   the example's "own shell" is not in either commit's sentence,
+   "the rest of" is dropped,
+   the "status 0" clause has no source (`the_childs_act.rs:252` reads `REFUSED_EXIT_CODE`),
+   `what_the_removal_has_changed(NothingYet)` reads differently (`the_refusal_sentences.rs:336-339`),
+   and the post-plan line hand-writes its state clause (`the_childs_act.rs:241`) rather than calling that function.
+6. Point 2's example and "An ending made before the plan has no report yet".
+   Removed and replaced by the two literal lines C2 quotes.
+   The channel the read found (`removal_entry.rs:497-503`,
+   `removal_report.rs:226-228`) is named where the page says what is built.
+7. Point 3's option 1 example was invented text.
+   Removed;
+   C7 and D1 describe the line's content and leave its words to the round,
+   as the answer does.
+   The report's real first line (`removal_report.rs:166-171`) is quoted in the "The endings in place" note where the
+   report is described.
+8. Point 3's journal and service-manager claims.
+   Removed with the option set.
+   The journal half is now a round of its own,
+   E2,
+   built through `service/client_journal.rs`'s `record_entry`,
+   which is the read's suggestion and the record's own owner of "a person learns afterwards what the wrapper decided".
+   The plan's old claim that a removal's program "may ask nothing of" a service manager is gone from the page.
+9. Point 4's options 1 and 3 offered as alternatives,
+   and option 2 described as new.
+   Fixed:
+   the fourth-point section has no options,
+   says the sequence the rules give
+   (ship,
+   then make cheaper if the ratio says so),
+   and names the refusals the code already makes past a count.
+10. B4's "today all three say nothing was changed".
+    Fixed:
+    B4 now says the first two sites say it and the third carries the right two clauses transposed,
+    with the format string,
+    the argument order,
+    and the words each clause alone has,
+    so a control can tell them apart.
+11. The file lists name no `uses/` link.
+    Fixed:
+    "How to read a round" now states the rule,
+    says no round here needs one and why
+    (C2's lines travel as `foundation`'s `TheEndingsItMade`),
+    and requires a round that finds one to name it.
+12. The check was not re-run by the read.
+    Re-run here,
+    at this base,
+    with the true paths and the new waves;
+    its whole output is in the page's check section
+    and in its evidence folder.
+13. The dependency claims and "a line whose words the owner has not chosen must not ship" rested on no record.
+    Struck.
+    The page says instead that the words are the building round's to propose,
+    open to the veto,
+    which is what the record says (`wrapper record :4608-4610`,
+    `:5087-5099`).
+
+### What follows for the plan
+
+- "A2's fourth point should not be an owner question yet":
+  done.
+  A2 is retired,
+  and the measurement is C9.
+- "D2 quotes the number after C5,
+  not after A1":
+  done.
+  D2 quotes C9's number,
+  and C9 waits for C1 and C5.
+- "A1 should name its denominator":
+  done.
+  A1's controls say which arm is each ratio's denominator,
+  and A1's note says its number is the stand-in's.
+
+### What I would tell the coordinating session
+
+- "Do not put the four questions to the owner as written":
+  they were not put,
+  and the page now builds the takes and the one answer.
+- "Mend the plan before wave two goes":
+  this revision.
+- "Open a defect for `the_acts_shapes_and_endings.rs:102-115` and for the resumed entry's
+  'no destruction plan was written";
+  both belong in B4 and C6:
+  done,
+  in those two rounds' sections.
+- "Consider one journal entry through `client_journal`":
+  it is round E2 beside the plan.
+
+### Findings in the read's point sections that the plan owed an answer
+
+- The three states,
+  not two (point 1's "gaps the plan does not name"):
+  C6 and the page's "The read at both places".
+- The stop wrapper's words,
+  and the post-plan hand-over losing a lock's line
+  (`a_stops_first_act.rs:88`,
+  `removal_completion.rs:195` against `:208-210`):
+  round E3 beside the plan.
+- Which holders the command ends first,
+  under the owner's words read literally:
+  C4's section says which reading it builds.
+- Point 1's last clause depends on point 3:
+  with the question answered,
+  C4's line names the report's file and C7 reads it,
+  and the two sections cite the same records.
+- C2's unbuildability,
+  `HowItHolds`,
+  and C7's build gap:
+  above.
+- "Not alternatives":
+  the new-word option and the desktop notification are not rounds here;
+  the journal half is E2.
+  The page says so once,
+  in E2's section.
+
+### Where the read's account did not hold at this base, or did not go far enough
+
+- Nothing the read says about the source was contradicted at this base.
+  Its citations hold:
+  `the_act_the_removal_asks_for.rs:236` is the detach's decision,
+  `the_childs_act.rs:401` is `the_reasons_the_weighing_gave`,
+  `the_refusal_sentences.rs:306-317` is the two-variant enum,
+  `removal_resume.rs:210-215` and `:312` are the adopting path and the read's call,
+  `removal_report.rs:166-171` and `:226-232` are the report's first line and the forced lines' place,
+  `the_failed_acts_receipt_line.rs:200` is the binding read.
+  The one place the read's own text is slightly off is its item 5,
+  which calls the transposed sentence "the sixth and seventh arguments" without saying which words each should carry;
+  B4 names both.
+- The read did not name the `uses/` consequence of publishing private builders,
+  which is why C2's list now includes `the_acts_shapes_and_endings.rs` and C2 waits for B4.
+
+## What the four points came to, and the one answer that decides a round
+
+The wrapper record lists four points the unmount answer left open
+(`:4694-4699`).
+A reader of another vendor read them against the records and the source,
+and the session took three of them and put the fourth to the owner,
+with the owner's veto open on each take
+(wrapper record `:5069-5137`),
+and the owner answered the fourth on 2026-12-01T08:32:17-05:00
+(wrapper record `:5139-5271`).
+
+The list,
+as the record holds it:
 
 <!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4694-4699 -->
 ```text
@@ -1089,526 +2141,168 @@ The wrapper record's own list is:
   which is not measured.
 ```
 
-Each is written out below as a question with its options,
-and each says first which rounds can be built without it.
+None of the four is a question any more.
+Each says below what was taken or answered,
+the record and lines that say it,
+which round builds it,
+and what is left to the round.
 
-### The first point: the words of the line for a removal handed on before any plan
+### The first point: the line a command prints when it hands a removal on before any plan
 
-The wrapper record (`:4694`) asks for it,
-and no other record decides it.
+What was taken,
+with the owner's veto open
+(wrapper record `:5087-5099`):
+the words are the building round's to propose,
+as the record has it for the keep line (`:4608-4610`).
+They are built from the parts the line after a plan already has,
+with one clause that says what this command itself had done when it handed on
+(that it had not yet asked for the clone to be unmounted,
+whether a plan an earlier run left still stood,
+and whether it had ended any process),
+and the clause speaks of the command's own acts and not of the machine,
+because the new program acts at once.
 
-- Rounds that can be built without it:
-  every round but C8's subject,
-  and C3's printing of this line.
-  C3,
-  C4,
-  C5 and C6 build the hand-over itself and can be built and shown green with the line's place held by a
-  sentence that is not shipped.
-- Rounds that cannot land without it:
-  C3,
-  C4,
-  C5,
-  C6,
-  C7,
-  D1 and D2,
-  because each prints or quotes this line,
-  and a line whose words the owner has not chosen must not ship.
-  So this answer is needed before wave two's C3 merges,
-  and round A2 asks it first.
-- Rounds that cannot even be built without it:
-  none.
+Not taken:
+the cancellation's own form,
+whose first sentence is false before any unmount
+(the plan's old option 3,
+whose text said "the clone's unmount was blocked by a holder in another session" while the
+clone was still mounted and nothing was asked about its unmount);
+and a line without the sentence that tells a person their shell may end.
 
-#### The context a person needs
+- The round that builds it:
+  C4.
+  C3 builds the seat the line is handed through and prints nothing.
+- What is left to the round:
+  the words,
+  which it proposes and a control quotes;
+  one clause per state,
+  at the two entries (a fresh one,
+  a resumed one where a plan stands) and after endings in place;
+  and no sentence about the world,
+  because the child acts at once.
+- What the veto would change if the owner takes it:
+  C4's line and its controls,
+  and no other round.
 
-A removal of a worktree on a ZFS clone ends the processes that hold the clone so that it can unmount.
-One class of holder cannot be ended by the command that a person typed:
-the command's own shell,
-its session leader and its ancestors,
-because ending them ends the program doing the work and the terminal it prints into.
-The project decided that such a holder is ended by a second program,
-the wrapper started again,
-and that the first command hands the removal to it and exits
-(design page,
-"Option A:
-before it asks for the first unmount",
-and the wrapper record's answer).
-What the first command prints at that moment is one of the four things the owner has not chosen.
-Today there is no such moment at all:
-a command that cannot finish a removal prints a cancellation and exits 1,
-and its child exists only after the plan
-(`the_childs_act.rs`,
-`the_line_naming_a_child`).
+### The second point: the line for an ending the removal makes before its plan
 
-#### Option 1: the act's hand-over sentence, corrected
+What was taken,
+with the owner's veto open
+(wrapper record `:5100-5103`):
+the act's existing sentence and its `blocker-ended` line,
+through the lines a removal's report and a stop already carry.
 
-How it works:
-the sentence the build prints for today's hand-over is the starting text,
-with the clauses that would be false removed (that the clone has already left its slot,
-that the plan stands,
-that the status is 0),
-and three things named:
-the process and its session that took the removal over,
-the fact that nothing has been changed yet,
-and where a person reads how it came out.
-Example,
-with the real sentence's marks filled by a real invocation:
-
-```text
-two forces were given, and a holder is this command's own shell, its session leader or one of its ancestors, so the
-removal of the slot `.claude/worktrees/one` (pool/checkout/.claude/worktrees/one) went on in a child of its own session
-(process 42118, session 42118, group 42118).
-Nothing has been changed yet: the clone is still mounted at its slot, no destruction plan stands, and no process has
-been ended. That child ends those holders and makes the rest of the removal, and files its answer where the next command
-at this slot reads it.
-This command ends here with status 1 and says nothing further.
-```
-
-What it changes for good:
-one sentence shape for both hand-overs,
-the one after the plan and the one before it,
-so a person who has read one reads the other.
-What it gives up:
-the two states are not told apart by the sentence's shape,
-only by its second line,
-so a reader skimming three lines can mistake "nothing has been changed" for "the clone is gone".
-The first line also has to carry a holder description that is true of three different causes.
-
-#### Option 2: two sentences, one for the process and one for the state
-
-How it works:
-the first line names the process,
-its session and the status,
-in the shortest form the build can print;
-the second line is the state paragraph,
-and is chosen from the two states the removal can be in,
-which is the shape `what_the_removal_has_changed` already has
-(`the_refusal_sentences.rs`,
-`NothingYet` and `TheCloneLeftItsSlotAndAPlanStands`).
-Example:
-
-```text
-two forces were given, so the removal of `.claude/worktrees/one` went on in a child of its own session: process 42118,
-session 42118, group 42118. This command ends here with status 1.
-Nothing has been changed yet: the clone is still mounted at its slot, no destruction plan stands, and no process has
-been ended. The next command at this slot says how the removal came out.
-```
-
-What it changes for good:
-the state is one function's sentence for both hand-overs,
-so the two cannot drift,
-and a person who has read either state reads the same words next time.
-What it gives up:
-the sentence no longer says in one breath what the child will do,
-which is the only place a person learns that their shell is the thing that has to go.
-
-#### Option 3: the cancellation's own form, with the child named
-
-How it works:
-the sentence a person meets today for a clone a holder blocks is kept
-(`the_cancelled_removal.rs`,
-the sentence the recorded run in a guest quotes),
-and one clause is added naming the process that went on.
-Example:
-
-```text
-removal of `one` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was
-destroyed and every snapshot survives. The clone is mounted at its slot.
-The rest of this removal went on in a child of its own session (process 42118), because the holder is this command's
-own shell or one of its ancestors.
-```
-
-What it changes for good:
-nothing:
-a person who has met the cancellation meets it again,
-and a script that matches on it keeps matching.
-What it gives up:
-the word "cancelled" is false of a removal that is still going on,
-and the sentence's first clause names a cause ("blocked by a holder in another session") that is no longer the reason
-the command stopped.
-
-#### Ranking
-
-Option 2,
-then 1,
-then 3.
-
-- Option 2 over 1:
-  the state paragraph is already one function's,
-  printed after the plan today,
-  so the pre-plan hand-over inherits a sentence that is true of the state it is in,
-  where option 1 asks for a new sentence shape that has to be kept true by hand beside the old one.
-- Option 1 over 3:
-  option 3 keeps the word "cancelled" for a removal that is not cancelled,
-  which is the defect the alpha.58 read found in the same sentence's neighbours,
-  and a person who reads "nothing was destroyed" and then finds their worktree gone has been told the wrong thing.
-
-### The second point: the words of the line for an ending before the plan
-
-- Rounds that can be built without it:
-  every round here,
-  including C2,
-  which ends the holders and prints the build's existing ending sentence,
-  and C4,
-  C5 and C6,
-  which call it.
-- Rounds that cannot land without it:
-  C8,
-  which is only its words,
-  and none of the others.
-  C2's line is the act's sentence,
-  which the build already prints for an ending after the plan,
-  so C2 ships a true sentence that the answer may replace.
-- Rounds that cannot even be built without it:
-  none.
-
-#### The context a person needs
-
-A removal ends processes,
-and each ending is a process's unsaved work.
-The build prints one line for each ending in its report,
-and files the same line among the lines of a detached act,
-so that a person can say which program went and why.
-The sentence names the process by number and command word,
-the mount namespace it stood in,
-the path the clone was held at,
-the read that showed it held the clone,
-and the result of the signal.
-An ending made before the plan has no report yet,
-because the report is printed at the end of the removal and this ending comes before the removal's own writing.
-The owner has not chosen whether such an ending gets this sentence,
-a sentence of its own,
-or none.
-
-#### Option 1: the act's own ending sentence
-
-How it works:
-the line is the one the act prints today for an ending after the plan,
-word for word,
-printed by the command that ends the holder,
-and filed among the lines when the child made the ending.
-Example:
-
-```text
-two forces were given, so this removal ended process 42119 (sleep 600) in mount namespace mnt:[4026532001], which
-held the clone at `/home/person/Monochromatic/.claude/worktrees/one` through its working directory (terminated)
-```
-
-What it changes for good:
-nothing in the words;
-one sentence serves both halves of the order,
-so a person who greps for "this removal ended process" finds every ending.
-What it gives up:
-the sentence says "in mount namespace",
-which for a holder of the command's own namespace is the namespace the command is in and tells a person nothing;
-and the sentence's first clause is about the count of forces rather than about the state.
-
-#### Option 2: a shorter sentence for a holder of the command's own namespace
-
-How it works:
-an ending before the plan gets its own form,
-which names the process,
-its command word,
-the slot it stood in,
-the read that showed it held the clone,
-and the result,
-and drops the namespace (a holder of the command's own namespace has none worth naming).
-Example:
-
-```text
-this removal ended process 42119 (sleep 600), which stood in `.claude/worktrees/one` through its working directory
-(terminated)
-```
-
-What it changes for good:
-a second sentence shape in the crate's vocabulary,
-which every reader of the act's lines has to learn.
-What it gives up:
-a script or a person who matches the act's sentence no longer finds these endings,
-and the two shapes have to be kept true together.
-
-#### Option 3: no line at the ending, one summary line later
-
-How it works:
-the command prints nothing for an ending it makes before the plan,
-and the record keeps the ending;
-the next command that reads the slot prints one line saying how many processes the removal ended and where the record
-is.
-Example,
-at the next command:
-
-```text
-the removal of `.claude/worktrees/one` ended 2 processes before it wrote its plan; their numbers, commands and the
-reads that showed them holding the clone are in the record at .../forced-acts/...lines
-```
-
-What it changes for good:
-one place for the record of endings,
-and no interleaving of endings with the removal's own report.
-What it gives up:
-a person who typed the command reads nothing about the processes it ended,
-and the count is no use to anyone who has to know which program went.
-
-#### Ranking
-
-Option 1,
-then 3,
-then 2.
-
-- Option 1 over 3:
-  the person who typed the command reads what it did in the terminal they are looking at,
-  and the report's own sentences already live there;
-  option 3 sends them to another command to learn that two programs of theirs were ended.
-- Option 3 over 2:
-  option 2 adds a sentence shape whose only difference from option 1 is what it leaves out,
-  and a vocabulary of two shapes for one act is the thing the crate's sentences exist to avoid;
-  option 3 at least changes no vocabulary,
-  it only moves where the record is read.
+- The channel is not open:
+  a pre-plan act of force already has a line and a place
+  (`ForcedActs.lines` is filled before the plan,
+  `removal_entry.rs:497-503`;
+  it is printed by a finished removal,
+  `removal_report.rs:226-228`;
+  and it is carried ahead of a stop's own sentence,
+  `a_stops_first_act.rs:88`).
+  So the plan's old question about "the point in the order at which such a line is printed" had a recorded answer.
+- The rounds that build it:
+  C2 builds the two lines,
+  and C4 places them in the order.
+- What is left to the rounds:
+  C2 publishes the act's two private builders (`the_line_of_one_ending`,
+  `the_points`) and calls them,
+  rather than copying a sentence into a second file;
+  and it widens `HowItHolds` with one word per shape round C1 reads.
+- The round that has no subject:
+  C8.
+  It existed to carry words the owner would choose,
+  and with this take there are none to choose.
+  Its section says so.
 
 ### The third point: how a person learns how a handed-on removal came out
 
-The wrapper record (`:4696-4697`) asks for it,
-and calls it separate work.
+Two halves,
+with different standing.
 
-- Rounds that can be built without it:
-  C1,
-  C2,
-  C3,
-  C4,
-  C5,
-  C6,
-  B1 to B6,
-  and D2's later pass.
-- Rounds that cannot land without it:
-  C7,
-  which is this point's build,
-  and D1,
-  whose arm records what a person sees after the hand-over.
-  C7 cannot be built without knowing which mechanism the owner wants,
-  because the three options below write different records and print at different commands.
-- Rounds that cannot even be built without it:
-  none besides C7's own shape.
+The half that stopped.
+What was taken,
+with the owner's veto open
+(wrapper record `:5104-5111`):
+the existing reader is extended,
+so the next command this repository forwards prints one line of the new program's answer;
+the command writes a small record before it hands on,
+keyed by the slot's name,
+because no plan stands to find the answer by;
+and what ends that line is the building round's to settle,
+with a control.
 
-#### The context a person needs
+The half that finished.
+The owner answered on 2026-12-01T08:32:17-05:00
+(wrapper record `:5139-5271`,
+the third part,
+whose option was "Only when work is left (Recommended)"):
+one line,
+only when the report names something a person still has to act on,
+at the commands that name that slot
+(`git worktree add <slot>`,
+`cancel-worktree-removal <slot>` and the settling word),
+with the add going on and a clean finish silent.
 
-When a two-force removal hands itself on before its plan,
-the command a person typed exits and its terminal's output ends there.
-The new program ends the holders and makes the rest of the removal,
-which may take a minute,
-and it may finish the removal or stop at any of the steps the order has.
-Nothing in a terminal is watching it.
-The wrapper keeps records under the account's own folder:
-the slot's claim,
-the clone's `unmount` request,
-the handler's receipt,
-the forced act's receipt and its lines
-(`worktree_clone_removal_proof_and_plan/forced_act_traces.rs`).
-Today the only reader that turns those records into a sentence for a person starts from the destruction plan
-(`the_failed_acts_receipt_line.rs`),
-which a removal handed on before its plan does not have.
-So today that person learns nothing,
-and the question is what they see instead.
+What the answer covers,
+as the record states it:
+the record keyed by the slot's name,
+the judgement of whether a report names something to act on,
+the one line at the three commands,
+and the record's end when that slot is added again.
+What it does not cover:
+the line's words,
+which the building round proposes;
+which of a report's lines count as something to act on,
+which that round reads from the report's own fields and lists in its record;
+and the journal entry of who a forced removal ended,
+decided on 2026-11-22 and placed as a round of its own beside this page (`E2`).
 
-#### Option 1: the next command at the slot prints one line
-
-How it works:
-the new program files its answer and its lines where the act already files them,
-keyed by the clone's GUID and the start's nonce,
-and writes the start's own record beside the slot's claim;
-every command the wrapper forwards that reads a slot
-(`git worktree add`,
-the finish pass,
-`cancel-worktree-removal`,
-the settling word) reads that record and prints one line of the answer,
-again on every command while the record stands,
-as the plan's reader does today.
-Example,
-at the next command:
-
-```text
-the removal of `.claude/worktrees/one`, handed on before its plan to process 42118, ended 2 processes and finished:
-the clone's snapshots `one-2026-11-30` and its head were destroyed, and 1 bookmark went with the head and cannot be
-restored. The record is at .../forced-acts/<guid>.lines.
-```
-
-What it changes for good:
-a reader keyed on the slot's claim rather than on the plan,
-and one more state every slot-reading command has to know.
-What it gives up:
-a person who never runs another command at that slot learns nothing,
-and the line prints on every command until the record ends,
-which a person who has read it once may find noisy.
-
-#### Option 2: one command word that reads the record
-
-How it works:
-the record is filed as in option 1,
-and one new word of the wrapper
-(`git monochromatic-git-policy-cli the-removal-that-went-on <slot>`,
-or a word of the existing cancel and settle grammar),
-and it prints the whole answer,
-its lines and its report.
-No other command prints anything about it.
-Example:
-
-```sh
-# in the checkout, after the command that handed the removal on had exited
-git monochromatic-git-policy-cli the-removal-that-went-on .claude/worktrees/one
-# the removal of `.claude/worktrees/one` finished: ...
-```
-
-What it changes for good:
-a word a person has to know,
-and a place where the whole answer is read rather than one line of it.
-What it gives up:
-the person has to know the word,
-and nothing tells them the removal went on,
-which is the state the question is about.
-
-#### Option 3: the new program leaves a line in the journal and a desktop notification
-
-How it works:
-the new program writes its answer to its own standard error,
-which under a unit is the journal,
-and sends one desktop notification when it finishes or stops,
-through the plugin that already sends notifications
-(`package/pi-plugin/agent-settled-notification` is the project's pattern,
-not a wrapper dependency).
-Example,
-on the desktop:
-
-```text
-the removal of `.claude/worktrees/one` finished: the clone and 2 snapshots were destroyed
-```
-
-What it changes for good:
-the wrapper gains a bus client for one message,
-and a dependency on a session bus being there when a removal ends.
-What it gives up:
-the notification is gone once it is dismissed and holds no record a person can read later;
-the journal line is written only where the removal was started under a unit,
-which a person's own terminal is not;
-and the wrapper's own reading of a service manager is that a removal's program may ask nothing of one
-(`src/native/service/systemd_dbus_session_address.rs` and the guard beside it).
-
-#### Ranking
-
-Option 1,
-then 2,
-then 3.
-
-- Option 1 over 2:
-  the state the question is about is a person who does not know the removal went on,
-  and option 1 tells them at the next command they type at that slot,
-  where option 2 requires them to know a word this build would be the first to have.
-- Option 2 over 3:
-  option 3's two channels are both gone from the machine's records once they pass,
-  and the journal is written only where nobody typed the command;
-  option 2 at least leaves the answer readable at any later time,
-  which is what a removal's records are for.
+- The round that builds it:
+  C7.
+- What is left to the round:
+  the wording of the finished line and the wording of the stopped line's replacement,
+  since the existing sentence says the plan is what the line is read from and this state has none;
+  what ends a stopped start's line,
+  with a control;
+  and the list of what counts as something to act on.
+- Rounds that wait for it:
+  D1 and D2 only.
+  No round of the build waits for words.
 
 ### The fourth point: the size of the read
 
-The wrapper record (`:4698-4699`) asks for it,
-and says why it is open:
-nobody measured it.
+No question was taken here,
+and none is open
+(wrapper record `:5114-5120`):
+the size is measured,
+and a question follows only if the read needs a ceiling.
 
-- Rounds that can be built without it:
-  every round here.
-  No control of theirs asserts a duration,
-  and every one of them runs over fixtures.
-- Rounds that cannot land without it:
-  none,
-  and D2 should quote the number.
-- Rounds that cannot even be built without it:
-  none.
-  The measurement is round A1,
-  and it answers the fact the point names ("the size of the read,
-  which is not measured") without asking anything.
-
-#### The context a person needs
-
-The answered order reads this account's processes on every two-force removal before it asks for the first unmount,
-including a removal that nothing holds (design page,
-"What it gives up",
-under Option A).
-The read walks the process table,
-reads each process's working directory,
-root,
-descriptors,
-`exe`,
-mappings and thread directories,
-and compares each path with the clone's mount points.
-The page records two figures as context and neither as this read's:
-313,
-360 and 398 ms for the repository's own walk of every process's open descriptors on 2026-11-07,
-and 0.045 s for one pass over one account with no control arm
-(design page,
-"What this page did not verify").
-Neither is this read's size.
-
-#### Option 1: ship it as measured
-
-How it works:
-the read runs on every two-force removal,
-in one pass,
-with the bounds the crate's reads already carry (a mappings limit,
-a namespace bound,
-a task bound);
-A1's number is recorded in the package's docs beside the read,
-as `LQM` asks of a shipped limit.
-What it changes for good:
-every two-force removal pays what A1 measures,
-and the number is a fact in the package's docs rather than a guess in a design page.
-What it gives up:
-a two-force removal of a slot nothing holds costs the read,
-which is the price the answered option already accepts.
-
-#### Option 2: ship it under a bound that refuses
-
-How it works:
-the read counts the processes and descriptors it would read,
-and past a number A1 measured it refuses the removal with a sentence naming the number and the way forward
-(run the removal with fewer processes of this account).
-What it changes for good:
-a bound in the release whose value A1's measurement sets,
-and a new refusal a person can meet on a busy machine.
-What it gives up:
-a removal that would have worked on a busy machine is refused,
-and the refusal is about the machine's load rather than about the clone.
-
-#### Option 3: make the read cheaper before shipping it
-
-How it works:
-one more round,
-after A1,
-measuring each part of the read as A1 does and dropping or folding what costs without proving a holder:
-read `cwd` and `fd` first and stop at the first hold,
-read `maps` only where the smaller reads showed nothing,
-read thread directories only where a process has more than one thread.
-What it changes for good:
-the read's shape,
-before any removal pays it.
-What it gives up:
-a round of waiting,
-and a read whose parts differ in what they prove,
-which is one more thing a control has to hold.
-
-#### Ranking
-
-Option 1,
-then 3,
-then 2.
-
-- Option 1 over 3:
-  the answered order is a read before the first unmount,
-  and a round spent making it cheaper delays the answer for a number nobody has yet needed;
-  if A1's number turns out to be large,
-  option 3 is still reachable,
-  and it costs the same round either way.
-- Option 3 over 2:
-  option 2 turns a measurement into a refusal,
-  which ends removals that would have worked,
-  where option 3 spends a round and refuses nothing.
+- The rule that decides it:
+  a measurable fact is measured and not asked
+  (`AGENTS.md` rules `QF1` and `QJ1`),
+  and an accepted cost sets a bound and never a stop,
+  so the work after the number is to keep it cheap (`FBN`,
+  `SLW`).
+- The first measurement:
+  round A1,
+  merged as `0c32040da0`,
+  taken over a program written for the measurement.
+  Its number is the stand-in's and not the shipped read's.
+- The measurement the point asks about:
+  round C9,
+  the shipped read of C1 and C4 in its order,
+  against the build before it,
+  as a ratio to a control arm interleaved in the same round
+  (`TVC`),
+  taken once the read is placed.
+- What C9 hands on:
+  a number the package's docs carry beside the read if it ships
+  (`LQM`),
+  and a question for the owner only if the read needs a ceiling,
+  at which point the choice between refusing as a blind read does and going on with a report as an
+  incomplete scan does is real and should be put with the measured number in it.
 
 ## That no two rounds which may run beside each other name one file
 
@@ -1632,137 +2326,201 @@ node ~/temp/agent/check-file-lists.ts doc/planning/cli-git-zfs-the-build-of-the-
 
 The run's whole output is beside this page
 (`check-file-lists-output.txt` in the same evidence folder),
-and its first result is:
+its last line of counts is:
 
 ```text
 no path is named by two rounds of one wave
 ```
 
 A path two rounds of *different* waves share is allowed only where the later round waits for the earlier one,
-and the same walk lists those ten so the two can be read side by side:
+and the run lists every such path with its rounds' waves so the two can be read side by side.
+Its whole output,
+as it stands at this revision:
 
-- `the_act_the_removal_asks_for_tests.rs`,
-  `the_acts_shapes_and_endings_tests.rs` and `the_weighing_the_act_makes_tests.rs`:
-  B1 and B2 in wave one,
-  B4 in wave two,
-  which waits for both.
-- `src/native/worktree_clone_forced_removal/mod.rs`:
-  C1 in wave one,
-  C2 in wave two and C4 in wave three,
-  each waiting for the one before.
-- `src/native/testing/items_nameable_from_outside_release.txt`:
-  C1 and C2,
-  and C2 waits for C1.
-- `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`:
-  B5 in wave one,
-  C3 in wave two,
-  and C4 in wave three,
-  each waiting for the one before.
-- `the_lines_of_the_endings_before_the_plan_tests.rs`:
-  C2 in wave two and C8 in wave four,
-  which waits for it.
-- `removal_resume.rs`:
-  C5 in wave four and C6 in wave five,
-  which waits for it.
-- `package/git-policy/cli/e2e/README.md` and `e2e/forced-act-guest.ts`:
-  B3 in wave one and D1 in wave six,
-  which waits for it.
+```text
+A1: 1 paths
+B1: 2 paths
+B2: 3 paths
+B3: 2 paths
+B5: 5 paths
+B6: 2 paths
+C1: 8 paths
+B4: 6 paths
+C3: 9 paths
+C2: 8 paths
+C7: 11 paths
+C4: 6 paths
+C5: 3 paths
+E3: 5 paths
+C6: 4 paths
+C9: 1 paths
+D1: 4 paths
+D2: 2 paths
+E1: 3 paths
+E2: 2 paths
+no path is named by two rounds of one wave
+--- shared across waves ---
+the_act_the_removal_asks_for_tests.rs: B1 (wave 1), B4 (wave 2)
+the_acts_shapes_and_endings_tests.rs: B2 (wave 1), B4 (wave 2), E2 (wave 9)
+the_weighing_the_act_makes_tests.rs: B2 (wave 1), B4 (wave 2)
+the_tasks_the_act_weighs_tests.rs: B2 (wave 1), E1 (wave 9)
+package/git-policy/cli/e2e/README.md: B3 (wave 1), D1 (wave 7)
+e2e/forced-act-guest.ts: B3 (wave 1), D1 (wave 7)
+the_refusal_sentences.rs: B4 (wave 2), E1 (wave 9)
+the_refusal_sentences_tests.rs: B4 (wave 2), C6 (wave 6)
+src/native/foundation/the_holders_a_forced_removal_hands_over.rs: B5 (wave 1), C3 (wave 2), C4 (wave 4)
+src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs: B5 (wave 1), E3 (wave 5)
+src/native/worktree_clone_forced_removal/the_childs_act.rs: B5 (wave 1), C4 (wave 4), E3 (wave 5)
+the_childs_act_tests.rs: B5 (wave 1), C4 (wave 4), E3 (wave 5)
+removal_completion_forced_arm_tests.rs: B5 (wave 1), E3 (wave 5)
+src/native/worktree_clone_forced_removal/mod.rs: C1 (wave 1), C2 (wave 3), C4 (wave 4)
+src/native/source_guard/items_nameable_from_outside_release.txt: C1 (wave 1), C2 (wave 3)
+the_acts_shapes_and_endings.rs: C2 (wave 3), E2 (wave 9)
+removal_resume.rs: C5 (wave 5), C6 (wave 6)
+```
 
-Two things the check cannot see and this page says instead:
+Read against the "Waits for" of each later round:
+
+- B4 waits for B1 and B2,
+  which is the first four lines and the fifth's two.
+- C2 waits for B4,
+  which is `the_acts_shapes_and_endings.rs`.
+- C4 waits for C2 and C3,
+  which is `mod.rs` and `the_holders_a_forced_removal_hands_over.rs`.
+- E3 waits for C4 and B5,
+  which is the three files it shares with them.
+- C6 waits for C5,
+  and for B4 through C5,
+  C4,
+  C2.
+- E1 and E2 wait for the owner and for C2,
+  which is every file they share.
+- D1 waits for C3,
+  C5,
+  C6,
+  C7 and B3,
+  which is the guest arm's two files.
+
+Three things the check cannot see and this page says instead:
 
 - A round that adds a release file holds its folder's `mod.rs`,
   and a list that named a new file without its `mod.rs` would hide a collision from the check.
   So every round here that adds a release file names its folder's `mod.rs` in its own list,
   and no two rounds of one wave name one `mod.rs`.
-  The check would catch a shared `mod.rs` on its own,
-  and the rule is what keeps the lists honest about it.
+  That is why C2 and C4 are in waves three and four:
+  both add a file to `worktree_clone_forced_removal/` and both write its `mod.rs`.
 - A "must not touch" list is not part of the check,
   because it is a promise rather than a write;
   it is what keeps two rounds of different waves from colliding on a file one of them changes in a later wave.
+- The check compares the paths the page writes as code spans.
+  The path round C1 and round C2 name for the source guard's list was wrong in the revision the gate read
+  (`src/native/testing/...`),
+  and a wrong path collides with nothing,
+  so the check would have passed while the file it meant was unsaid.
+  Both sections name the real path now,
+  and `rg --files package/git-policy/cli/src` is the command that shows it.
 
 ## What this page did not verify
 
 - No round was built.
-  Every statement about the build is a read of the source at `e348b80d20`,
+  Every statement about the build is a read of the source at `11cdf582ad`,
   and each one names the file and the function that carries it.
+  The two sentences round C2 quotes and the refusal round B4 names are expansions of format strings,
+  read and not run,
+  and both sections say so where they stand.
 - No read's size was measured here.
-  Round A1 is that measurement,
-  and the two figures this page repeats are the design page's context,
-  not this read's.
+  A1's number is its own program's,
+  taken in its own round and recorded there;
+  the number the fourth point asks about is C9's,
+  and C9 is not run.
 - The waves are reasoned from the file lists and not run:
   no pair of rounds was started in two worktrees to see the merges go in the order given.
 - The guest arms of rounds B3,
   D1 and C1's socket question were not run,
   and the ZFS fixtures they name are the package's (`e2e/forced-act-guest.ts`,
   `e2e/removal-force-guest.ts`).
-- The owner's four points are written as questions and ranked as this page reads them;
-  none is decided here,
-  and the page records no decision about any of them.
-- The two rounds already running (M3 and M7) were not read:
-  this page takes the brief's word that they are running,
-  and names only what they will rewrite.
+- Round C7's judgement of what counts as "something a person has to act on" is reasoned over `TheRemovalDone`'s fields;
+  the fields it would read are named,
+  and the list is the round's to settle and to record.
+- Round E1's and round E2's outcomes depend on the owner and on records this page only quotes.
+  Nothing in either round is built here,
+  and neither decides which way E1 goes.
+- The two rounds that merged (M3 as `19f9c00ee0` and M7 as `1e3fed9866`) are read in their merged form;
+  what they changed before the merge is not.
 
 ## What this page chose that the brief did not decide
 
-- The number of rounds and their split.
-  The design page's seven pieces could be built as seven rounds;
-  this page splits them where a piece has a half that can be shown without the other,
-  and merges the two places of the read at an unmount into two rounds only because the shared preparation makes them
-  one file's work in turn.
+Each choice below was made while mending this page against the gate read.
+The way not taken and what it costs are beside it.
+
+- C2 publishes the act's two private builders and calls them,
+  instead of copying the sentence into a second file.
   Way not taken:
-  seven rounds,
-  one per piece.
+  two copies of one sentence,
+  which is the drift the second point exists to avoid.
   Cost:
-  a round of the design page's largest piece (the read,
-  the endings and the child) would be four times the size of any other,
-  and a single agent would have to hold the read,
-  the endings,
-  the start shape and the seam at once.
-- Round B1 puts the pre-fork refusal in the act's own file as a `pub(super)` function.
+  `the_acts_shapes_and_endings.rs` is in C2's list,
+  so C2 waits for B4,
+  which changes that file in wave two.
+- C2 widens `HowItHolds` rather than reporting a new reading as an existing word.
   Way not taken:
-  a file of its own,
-  which reads better,
-  and which would put the round on `worktree_clone_forced_removal/mod.rs`,
-  where round C1 adds two files.
+  reporting an executable as "a mapping",
+  which would make the ending's sentence false of it.
   Cost:
-  one more function in a file that already holds the act's decision.
-- Round B5 carries the report through a defaulted method on `TheRestOfTheRemoval`.
+  C2 changes `the_tasks_a_holder_namespace_has.rs`,
+  whose reads it may call and not change.
+- C4 builds the pre-plan hand-over line,
+  and C3 builds only the seat for it.
   Way not taken:
-  a field on `TheRestOfTheAct::Done`,
-  which is the shape the data wants,
-  and which edits the six stand-in rests in other files,
-  four of which rounds B2 and C4 change in the same waves.
+  building the line in C3,
+  which the read shows cannot call the reason,
+  the can-do sentence or their reader.
   Cost:
-  the report is not part of the value the child is handed,
-  so a reader of that type cannot see that a report exists.
-- Round C2 prints the act's existing ending sentence for an ending before the plan.
+  C3 is smaller than its old section said and C4 is larger.
+- C4 is in a wave of its own,
+  after C2,
+  because both add a file to the forced folder.
   Way not taken:
-  printing nothing until the owner answers the second point,
-  which would end processes with no line anywhere.
+  leaving C4 in wave three beside C2,
+  which would put two rounds on one `mod.rs`.
   Cost:
-  a sentence whose first clause speaks of the force count where its subject is the state,
-  which round C8 replaces if the answer asks for other words.
-- Round C1 reads no sockets until a guest arm shows a bound socket refuses an unmount.
+  one more wave.
+- A new round,
+  C9,
+  measures the shipped read.
   Way not taken:
-  reading sockets because the design page's list names them.
+  letting A1's number stand for the read,
+  which the read shows is a stand-in's and has no baseline.
   Cost:
-  a shape of holder the read does not name if the guest shows one can refuse the unmount,
-  which the arm answers.
-- Round A1 is a round with no source change.
+  one more measurement round,
+  and D2 waits for it.
+- `NothingYet`'s clause is not reused for the hand-over line;
+  the line speaks of what the command itself did.
   Way not taken:
-  building a prototype inside the crate so the measurement's code could be reused by round C1.
+  reusing the state function,
+  which would print a statement about the world that the child invalidates at once.
   Cost:
-  the measurement's program is not the shipped read,
-  so the shipped read's own cost is measured again in C1's controls,
-  and the number A1 reports is the prototype's.
-- The waves are seven and not three or four.
+  one clause built by hand,
+  with one control per state,
+  where the option the read calls option 2 would have had one function for two hand-overs.
+- The three rounds beside the plan (E1,
+  E2,
+  E3) rather than folding them into build rounds.
   Way not taken:
-  one wave of every independent round,
-  which the `mod.rs` of two folders forbids,
-  and one wave per piece,
-  which would serialize rounds that share no file.
+  folding E1 and E2 into C2,
+  whose files they touch.
   Cost:
-  seven merges of coordination rather than three.
+  two rounds that can build nothing until the owner speaks,
+  and one that must wait for C4 and B5.
+- The check's script is the page's own text,
+  changed here to read A to E rounds and the new waves.
+  Way not taken:
+  a second script beside the page.
+  Cost:
+  a page's evidence now carries the wave list in two places,
+  the page and the script;
+  the script's list and the page's list must be changed together,
+  and the check is what proves they agree.
 
 ## What this page did not run, and that nothing of it is left
 
@@ -1776,10 +2534,10 @@ What it ran was `git` with reading and committing verbs,
 `rg`,
 `sed`,
 `awk`,
+`grep`,
 `wc`,
-`cut`,
 `date`,
-`node` on its own check of this page's file lists,
+`node` on the page's own check of its file lists and of its quotations,
 `pandoc` to render this page,
 and the repository's linter,
 each inside a transient `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
