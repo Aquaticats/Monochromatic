@@ -433,6 +433,28 @@ await describe({
       },
     },),
     it({
+      name: 'a run asking for no network device is refused before anything is read',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = runStandIn();
+        const caught = await errorFrom({
+          run: () => ovhRun({
+            command: GUEST_COMMAND,
+            network: 'none',
+          },),
+        },);
+        /**
+         What the refusal says: the backend whose machine always has an interface,
+         and the backend whose domain is written here.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('machine on the ovh backend is an instance the provider starts with a network interface',);
+        expect(message,).toContain('--backend libvirt',);
+        // Refused before a key was used, so nothing was created or billed.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a run that no size fits refuses with the one way a run can name a size',
       fn: async () => {
         await using _env = await installEnv();

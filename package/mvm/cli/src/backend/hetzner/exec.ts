@@ -11,6 +11,10 @@
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ExecResult, } from '../../exec.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
 import type { RunOutcome, } from '../types.ts';
 import { getMvmServerByName, } from './api-resources.ts';
 import { validateHetznerName, } from './config.ts';
@@ -183,9 +187,13 @@ export async function hetznerPull(
  @param vcpus - fewest virtual CPUs the fresh machine may have; a clone keeps
  the source's size, so a floor beside `from` is refused
  
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+ 
  @returns captured stdout, stderr, and exit code
  
- @throws Error when a floor is asked beside a source machine to clone
+ @throws Error when a floor is asked beside a source machine to clone, or when a
+ guest with no network device is asked for, which a Hetzner server cannot be
  
  @example
  ```ts
@@ -198,18 +206,27 @@ export function hetznerRun(
     command,
     from,
     memoryGiB,
+    network,
     vcpus,
   }: {
     readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly vcpus?: number;
   },
 ): Promise<RunOutcome> {
+  // Refused before an ephemeral machine is made, so a call that cannot be honoured
+  // starts nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
   return ephemeralRun({
     command,
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     ops: {
       clone: hetznerClone,
