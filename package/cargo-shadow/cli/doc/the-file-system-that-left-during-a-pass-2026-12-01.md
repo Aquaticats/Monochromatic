@@ -46,7 +46,7 @@ and `remembered` from this tool's own record `lean-mount-points`
 each prepared once into lookups (`src/lean_mounts/a_reading_prepared_for_the_match.rs`).
 
 It is read once per process into `static TABLE: OnceLock<MountTable>`
-(`src/lean_mounts.rs:464`) by `table()` (`src/lean_mounts.rs:476`,
+(`src/lean_mounts.rs:499`) by `table()` (`src/lean_mounts.rs:502`,
 `TABLE.get_or_init(MountTable::real)`),
 and the doc comment that says so is at `src/lean_mounts.rs:49`.
 
