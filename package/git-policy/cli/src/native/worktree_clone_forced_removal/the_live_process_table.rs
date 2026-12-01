@@ -38,6 +38,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     ROOT_LINK,
     TaskHolds,
     WORKING_DIRECTORY_LINK,
+    WhyTheTaskWasNotRead,
     is_under,
 };
 use std::path::{
@@ -158,26 +159,26 @@ impl AHolderNamespacesTasks for TheLiveProcessTable<'_> {
     fn the_namespace_of(
         &self,
         task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         let link: PathBuf = task.join(NAMESPACES_FOLDER).join(MOUNT_NAMESPACE_LINK);
         return std::fs::read_link(link.as_path())
             .map(|target| return target.to_string_lossy().into_owned())
-            .map_err(|error| return format!("{} ({error})", link.display()));
+            .map_err(|error| return why_the_task_was_not_read(link.as_path(), &error));
     }
 
     fn the_control_group_line_of(
         &self,
         task: &Path,
-    ) -> Result<String, String> {
+    ) -> Result<String, WhyTheTaskWasNotRead> {
         let file: PathBuf = task.join(CONTROL_GROUP_FILE);
         let text: String = read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
-            .map_err(|error| return format!("{} ({error})", file.display()))?;
+            .map_err(|error| return why_the_task_was_not_read(file.as_path(), &error))?;
         return match the_path_the_line_prints(text.as_str()) {
             Some(_path) => Ok(text),
-            None => Err(format!(
-                "{} printed no unified control-group line",
-                file.display()
-            )),
+            None => Err(WhyTheTaskWasNotRead::Refused {
+                at: file.display().to_string(),
+                answer: String::from("it printed no unified control-group line"),
+            }),
         };
     }
 
@@ -265,6 +266,35 @@ fn the_reason_a_mappings_table_could_not_be_read(
 /// ```
 fn is_a_task_that_ended(error: &std::io::Error) -> bool {
     return matches!(error.raw_os_error(), Some(libc::ENOENT) | Some(libc::ESRCH));
+}
+
+/// What:
+///  Why one refused read of one file of a task answered nothing,
+///  told by the kernel's own error.
+/// Why:
+///  `ENOENT` and `ESRCH` are the two answers a read of a task that ended gives,
+///  which the weighing skips without a word,
+///  and every other refusal is a read this process may not make,
+///  which the weighing skips too and the removal's report names
+///  (issue 6821).
+///  The file travels beside the answer because a sentence that said only what
+///  the kernel answered would not say which of the task's files was refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const why = isATaskThatEnded(error) ? 'the-task-ended' : { kind: 'refused', at: file, answer: error.message };
+/// ```
+fn why_the_task_was_not_read(
+    file: &Path,
+    error: &std::io::Error,
+) -> WhyTheTaskWasNotRead {
+    if is_a_task_that_ended(error) {
+        return WhyTheTaskWasNotRead::TheTaskEnded;
+    }
+    return WhyTheTaskWasNotRead::Refused {
+        at: file.display().to_string(),
+        answer: error.to_string(),
+    };
 }
 
 /// What:
