@@ -185,7 +185,7 @@ pub fn ways_to_read_less(name: &str) -> &'static str {
     // putting each name in `tool` and its sentence in `ways`.
     // `(tool, ways)` is a pattern that takes the pair apart, and the trailing `&` on everything is how the table is
     // reached: `WAYS_TO_READ_LESS` is already a slice of pairs, so no `&` is written here.
-    // Why:      Seventeen rows are cheaper to read than seventeen branches, and the first row that matches is the
+    // Why:      Sixteen rows are cheaper to read than sixteen branches, and the first row that matches is the
     // answer.
     //
     // In TS you'd write (pseudocode):
