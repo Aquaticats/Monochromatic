@@ -1,0 +1,343 @@
+# The bounds on a wait for a program, and the measurements they cite
+
+Written by the round that mended M-2, L-5, L-7 and L-8 of
+[the second pass of 0.2.7-alpha.30](second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md),
+on 2026-11-30.
+**Unapproved and non-final**: the owner declares completion.
+What is open is named in the last section.
+
+The repository's rule is that a shipped limit cites a workload measurement or an
+owner decision beside its value.
+This document holds the measurements the runner's three waits now cite,
+the kernel documentation the first of them rests on,
+and the two sentences this round rewrote.
+
+## What a stop does to a program the kernel is holding
+
+A `SIGKILL` is a request that the kernel acts on at a moment of its own choosing,
+and a program inside an uninterruptible call never reaches that moment.
+
+`signal(7)` from man-pages 6.20 (2026-02-08) says when a pending signal is acted on,
+under "Execution of signal handlers":
+
+```text
+     Whenever  there  is  a  transition from kernel-mode to user-mode execution
+     (e.g., on return from a system call or scheduling of  a  thread  onto  the
+     CPU),  the  kernel  checks whether there is a pending unblocked signal for
+     which the process has established a signal handler.
+```
+
+The same page says what a `SIGKILL` cannot do:
+
+```text
+     The signals SIGKILL and SIGSTOP cannot be caught, blocked, or ignored.
+```
+
+Not being blockable is not the same as being acted on:
+a program in an uninterruptible wait is inside a kernel path that has not returned,
+so it makes no transition to user mode and its pending `SIGKILL` waits with it.
+
+The kernel's own documentation distinguishes the two kinds of wait:
+`Documentation/scheduler/completion.rst` in the Linux source tree
+(read at `torvalds/linux`, 2026-11-30) says of a completion wait:
+
+```text
+The default behavior is to wait without a timeout and to mark the task as
+uninterruptible.
+```
+
+and, of the variant that a fatal signal does end:
+
+```text
+Further variants include _killable which uses TASK_KILLABLE as the
+designated tasks state and will return -ERESTARTSYS if it is interrupted,
+```
+
+That is the whole of the distinction: an uninterruptible wait does not return on a
+signal, and a killable one does.
+
+The state the kernel reports for the first kind is the letter the tools read,
+`D`, which `proc_pid_stat(5)` (man-pages 6.20) defines as:
+
+```text
+                   D      Waiting in uninterruptible disk sleep
+```
+
+and the kernel's own hung-task detector is built around it
+(`Documentation/admin-guide/sysctl/kernel.rst`, `hung_task_timeout_secs`):
+
+```text
+When a task in D state did not get scheduled
+for more than this value report a warning.
+```
+
+So the kernel expects a task in that state to stay unscheduled for minutes on end.
+
+What the runner did before this round:
+`end_the_program_at_its_deadline` sent `child.kill()` and then called
+`child.wait()`, which is `wait(2)` and takes no timeout.
+For a program that dies on the signal that wait returns at once,
+and the measurement below shows it does;
+for a program the kernel is holding, that wait lasted as long as the call the
+program was inside, with nothing printed,
+because the wait notice's own bound (2 s) is never reached on a request whose
+deadline is 0.5 s.
+
+## The measurements
+
+Each figure below comes from a harness written for this round and committed beside
+this document as `the-measurement-harness-of-the-bounds-on-a-wait.rs`.
+It starts real programs and reads one clock, and it was run in a scope of its own:
+
+```sh
+# the shape every run below had; the harness itself is a single Rust file
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
+  --property=RuntimeMaxSec=20min --property=MemoryMax=2G --property=CPUQuota=150% \
+  --property=TasksMax=256 --property=IOWeight=1 -- \
+  bash -c 'cd <folder holding the built harness> && ./the_measurements <verb> <rounds>'
+```
+
+The machine was the one this round ran on, on 2026-11-30:
+two CPUs, other sessions loading it, which is the state this repository's rules say
+to measure in rather than to wait out (`NQH`).
+No load was added: each run starts one program at a time and pauses between them.
+
+### The wait after a stop, 1,200 waits
+
+`./the_measurements end-of-a-killed-program 600` spawns a stand-in the way the
+runner does (standard input null, both pipes captured), waits 20 ms so the program
+is settled behind its own `exec`, sends `SIGKILL`, and times the blocking wait that
+follows it.
+Two arms are interleaved in each round:
+one stand-in that closes both pipes before it runs (`exec 1>&- 2>&-; exec sleep 30`)
+and one that does not (`exec sleep 30`).
+
+- The arm that had closed its pipes: 0.1830 ms at the median, 4.5965 ms at the slowest of 600.
+- The arm that had not: 0.1903 ms at the median, 5.8619 ms at the slowest of 600.
+
+So an ordinary stopped program is reported gone in a fifth of a millisecond,
+and the slowest of 1,200 was 5.8619 ms.
+This is what the 100 ms bound sits above.
+
+### How far a pause overshoots, 800 pauses
+
+`./the_measurements sleep-overshoot 200` asks `std::thread::sleep` for each of the
+busy-file cause's four pauses and times what it really took, 200 times each.
+The asked and the taken, medians and slowest samples:
+
+- 1 ms asked: 1.0558 ms at the median, 1.0645 ms at the slowest.
+- 2 ms asked: 2.0564 ms and 2.1810 ms.
+- 4 ms asked: 4.0569 ms and 4.0750 ms.
+- 8 ms asked: 8.0585 ms and 8.3649 ms.
+
+Every pause took longer than it asked for, by 5.6 to 9 percent,
+and the four medians add up to 15.2276 ms against the 15 ms asked.
+That is why a message that printed the asked pauses as the wait was understating it
+(L-7 below), and why the message now gives the two figures apart.
+
+### What one ask costs, 2,000 asks
+
+`./the_measurements cost-of-an-ask 2000` asks `Child::try_wait()` 2,000 times about
+a program that is still running, which is the call the grain bounds the frequency of:
+
+- 2,000 asks took 0.8090 ms, which is 0.4045 microseconds an ask.
+
+### The asking loop at two grains, ten rounds of three seconds
+
+`./the_measurements poll-grain 5` runs the asking loop for as long as a stand-in
+that closed both pipes keeps running (3 s), at the shipped grain of 1 ms and at a
+control grain of 10 ms, and reads this process's own CPU from `/proc/self/stat`:
+
+- At 1 ms: 2,734 to 2,777 asks in each 3 s round, 911 to 925 asks a second,
+  and 0 to 20 ms of CPU per 3 s round.
+- At 10 ms: 298 to 299 asks, 99 a second, and 0 to 10 ms of CPU per 3 s round.
+
+The CPU figure is resolved only to the 10 ms clock tick, so the derivation below
+uses the two figures above instead: asks a second times the cost of one ask.
+
+### The longest honest chain, two starts
+
+The arrival marker counts the shadow starts of a chain, and its bound is eight.
+What an honest chain of the family really makes was measured by running one, on
+2026-11-30.
+The family's honest hand-over on this machine is the system's own script:
+`/usr/bin/egrep` is 102 bytes and its last line is `exec grep -E "$@"`.
+The run below gave `egrep`, `grep` and a stand-in `grep` each in its place on `PATH`:
+
+```sh
+# <fixture>/links holds the installed search-shadow as `egrep` and as `grep`,
+# <fixture>/real holds a stand-in `grep` that prints the marker it was started with,
+# and /usr/bin holds the system's /usr/bin/egrep, which ends in `exec grep`
+env PATH=<fixture>/links:<fixture>/real:/usr/bin:/bin HOME=<fixture>/home \
+  <fixture>/links/egrep -n needle < /etc/hosts
+```
+
+It printed, and exited with status 2:
+
+```text
+egrep: warning: egrep is obsolescent; using grep -E
+monochromatic-search-shadow 0.2.3-alpha.2: stopped at once, before doing anything, because it was started by monochromatic-search-shadow 0.2.3-alpha.2 (process 3815256) as the real `grep`; a shadow never starts a shadow. Put the real `grep` before the shadows on PATH, or remove the program on PATH that leads back to a shadow. Exit status 2 means this stop.
+```
+
+Two things are measured there.
+The chain made two shadow starts, one under `egrep` and one under `grep` that the
+system's own script handed it, so the longest honest chain this family makes is two.
+And what stopped it was the same-name rule, not the count: the second start was
+looked up as `grep` and arrived under the name `grep`.
+A count is what a chain that changes its name at every hand-over needs,
+and no honest script of this family does that.
+Eight is four times the two starts an honest chain makes.
+
+## The bounds, each with the figure beside it
+
+### 100 ms between a stop and giving up on it
+
+`THE_BOUND_ON_ENDING_A_PROGRAM` in `src/toolchain/runner.rs`.
+100 ms is 17 times the slowest of the 1,200 waits measured above (5.8619 ms),
+which is the room an ordinary stop keeps on a machine slower than the one measured.
+It is below the 0.5 s a question waits before it is stopped at all,
+so a question that is ended and never answers costs under 0.6 s and then says so.
+What it gives up: a stop the kernel would have answered after 200 ms is reported as
+unanswered, and the sentence says the program may still be running.
+What no bound can do: end a program the kernel is holding.
+This is the point at which the runner stops asking, and the sentence is the report.
+
+### 1 ms between two asks
+
+`THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES` in `src/toolchain/runner.rs`.
+The loop it belongs to is reached only by a request that carries a deadline:
+a request with no deadline blocks in `wait(2)` after both pipes end, which is the
+old behaviour and costs no timer at all.
+A millisecond is a thousand asks a second,
+and each ask was measured at 0.4045 microseconds,
+so the asking costs 0.405 ms of this process's own CPU per second of waiting,
+which is four hundredths of one percent of a core.
+The whole 0.5 s a `rustup` question may spend in that loop is 458 asks and 0.203 ms
+of CPU.
+What it gives up: a program that ends just after an ask is reported up to one
+millisecond later.
+The way not taken is 10 ms, which the control arm above measured:
+it would delay that report ten times as far to save 0.365 ms of CPU per second.
+
+### 8 starts in one chain
+
+`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`, and the same figure in
+the other three shadow crates' copies of that file.
+Eight is four times the two starts the honest chain above made,
+which leaves room for two more hand-overs of the same shape before a stop that
+would have been a loop.
+It is not a measurement of a longer chain nobody has written:
+no record of one was found in `package/search-shadow`, this package's `doc/` or its
+README, and `MAX_LAUNCHER_HOPS` in `launcher_chain.rs` is the same figure, written
+there as a delegated pick under the owner's rule that nothing waits without end.
+
+### The two bounds this round moved nothing of
+
+The 0.5 s deadline of the two read-only `rustup` questions and the 2 s after which a
+wait is named keep the measurements their own record holds,
+[the deadline of the two read-only rustup questions and the measurement it rests on](the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md),
+and this round only changed the words of one sentence and the bound on the wait that
+follows the deadline.
+
+## The two sentences this round rewrote
+
+### L-5: where the measurement was taken
+
+The sentence said the bound was about 14 times the slowest of 1,200 ordinary answers
+"in a measurement on this machine", and a reader on any other machine read that as a
+fact about their own.
+It now says the measurement was taken for this release, on one machine, on
+2026-11-30, and that a machine whose ordinary answers are slower than that one's
+gets less room than the 14 times.
+The figures themselves are unchanged and are the ones the deadline's own record
+holds.
+A control, `toolchain::runner_tests::the_readme_quotes_the_sentence_the_deadline_really_prints`,
+reads `README.md` and holds it to the sentence this code builds, word for word.
+
+### L-7: the wait and the pauses inside it
+
+The retry's line said a start "started after N ms of waiting", where N was the sum
+of the pauses it asked for.
+`sleep` promises only at least the time it is given, and the measurement above shows
+every pause taking 5.6 to 9 percent longer, so the sentence understated the wait.
+`RetryTally` now carries both figures:
+`paused`, the sum the budget rules on, and `waited`, the time from the cause's first
+refusal to the answer, read from `Instant`.
+The line states them apart, as "it started 23 ms after the first refusal, of which
+15 ms were the pauses it asked for", and the failure notes do the same.
+The budget itself is unchanged: it holds the pauses, because that is the figure the
+stopping rule can spend without waiting.
+
+## What was not reproduced, and why
+
+The one thing this document does not carry is a run of the runner against a program
+the kernel is really holding in an uninterruptible wait.
+The reason is measured, and it is a property of this machine rather than of the code:
+
+- Both filesystems this round may write to are ZFS
+  (`findmnt` names `zpcachyos/ROOT/cos/home` for `~`, and `zpcachyos/ROOT/cos/root`
+  for `/`), and ZFS issues its own writes on a pool held by `nvme0n1p2`, so no
+  block-layer throttle of a scope or a container reaches a file there.
+- The machine's only block-device-backed filesystem is `/var/mnt/encrypted`
+  (btrfs on `/dev/mapper/crypt_sda`), which is outside the folders this run may
+  write to, and the raw device is `brw-rw---- root disk` and unreadable to this
+  account.
+- A FUSE mount is reachable (`/dev/fuse` is world writable), and a request a FUSE
+  server has not answered does put a task in `D`, but that wait is killable,
+  which `fs/fuse/dev.c` says in one line above the wait it parks in:
+
+```text
+		/* Only fatal signals may interrupt this */
+```
+
+  The call under that line is `wait_event_killable(req->waitq, ...)`,
+  so `SIGKILL` would end the stand-in instead of leaving it held.
+  The one FUSE wait that is genuinely uninterruptible is a page fault on a page under
+  writeback (`fuse_page_mkwrite` calls `folio_wait_writeback`, which waits with
+  `TASK_UNINTERRUPTIBLE`), and reaching it takes a FUSE server that stalls writeback
+  while a second thread of the victim writes the same page.
+  This round did not build that, and says so rather than implying it did.
+
+One record in this repository reached the same limit earlier:
+the repository's `doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`
+says no control on this host can produce a process in uninterruptible sleep.
+
+So the state M-2 names is established in two halves instead of one run:
+the kernel documentation above establishes what a kill does to such a program,
+and a control states the state the runner must handle through the clock it is given.
+The guard that was taken out for that control is in the round's own log;
+with the shipped `child.wait()` back in place the control fails with
+`StoppedAtTheDeadline(199.99991ms)`, which is the old wait returning a status for a
+program that was never reported gone.
+On a program the kernel really held, that same line would have blocked for the
+length of the hold, which is the failure M-2 describes.
+
+## Taking the figures again
+
+The harness is `the-measurement-harness-of-the-bounds-on-a-wait.rs`, one Rust file
+with no dependency outside the standard library:
+
+```sh
+mkdir --parents "${HOME}/temp/agent/the-bounds-on-a-wait"
+rustc -O -o "${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" \
+  package/mpm-shadow/cli/doc/the-measurement-harness-of-the-bounds-on-a-wait.rs
+"${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" end-of-a-killed-program 600
+"${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" sleep-overshoot 200
+"${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" cost-of-an-ask 2000
+"${HOME}/temp/agent/the-bounds-on-a-wait/the_measurements" poll-grain 5
+```
+
+Run each of them in a capped scope, and expect the figures to move with the machine:
+the ratios in the sections above are this round's, on a loaded host, and a slower
+host makes every figure larger.
+
+## What is open
+
+- The measurement behind the 100 ms bound is of ordinary stops only.
+  A run against a program the kernel really holds would be the control the bound
+  deserves, and it needs a block-backed filesystem this run may write to, or a FUSE
+  writeback stall built for the purpose.
+- The 10 ms control arm of the grain is one arm on one machine, and its CPU figure is
+  the 10 ms clock tick's resolution rather than a reading of its own.
+- The four copies of `arrival_marker.rs` carry the sentence about the honest chain
+  in all four crates, so the copies check is unchanged in what it decides.

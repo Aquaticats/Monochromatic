@@ -83,6 +83,7 @@ pub use self::arrival_marker::{
     ArrivalStop,
     MAX_ARRIVAL_HOPS,
     StartMode,
+    THE_LONGEST_HONEST_CHAIN_MEASURED,
     arrival_at_this_process,
     arrival_line,
     arrival_stop,

@@ -62,6 +62,23 @@ pub const ARRIVAL_EXIT_CODE: i32 = 2;
 /// ```
 pub const MAX_ARRIVAL_HOPS: u32 = 8;
 
+/// What:
+/// The longest honest chain of shadow starts this tool's own name mapping was measured to make:
+/// two,
+/// under the name `egrep` and then under the name `grep` that the system's own script handed it.
+/// Why:
+/// `MAX_ARRIVAL_HOPS` is a limit someone has to be able to judge against what real chains do,
+/// and the figure is a measurement rather than a reading of the code:
+/// the run that took it, and what it printed, are in
+/// `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
+/// A control holds the shipped bound above four times this, so a bound that shrank toward a real
+/// chain would fail the suite rather than only the sentence beside it.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LONGEST_HONEST_CHAIN_MEASURED = 2;
+/// ```
+pub const THE_LONGEST_HONEST_CHAIN_MEASURED: u32 = 2;
+
 /// How a shadow starts the program it chose.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StartMode {
