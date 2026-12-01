@@ -808,7 +808,8 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
 
 /// A copy that only reaches its finish after the listing is not judged,
 /// because a version an install finished inside that window is one this command promises never to touch:
-/// a Go install creates `<toolchain root>/<id>/<version>/bin` first, runs `go install` for however long it needs,
+/// a Go install creates `<toolchain root>/<id>/<version>/bin` first,
+/// runs `go install` for however long it needs,
 /// and writes the executables into that `bin` directory as `go` finishes each one.
 /// The effect below writes a Go copy's executable while the locks are read,
 /// which is the state a `go install` running through the listing leaves.
@@ -869,7 +870,8 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
 const ANOTHER_BOOT: &str = "00000000-0000-4000-8000-000000000000";
 
 /// What:
-/// The hidden name an ended run of `tool_directory`'s `version` left, for `purpose`:
+/// The hidden name an ended run of `tool_directory`'s `version` left,
+/// for `purpose`:
 /// `.<version>.<purpose>.<process id>.<start>.<namespace>.<boot>`.
 /// Why:
 /// The name is the whole record of who made the copy,
@@ -914,12 +916,15 @@ fn write_a_finished_copy_under_the_hidden_name(
     write_complete_marker(hidden, id, version, SAMPLE_SHA256).expect("mark the hidden copy");
 }
 
-/// A hidden, finished, vouched copy of a version a known lock names is kept,
+/// A hidden,
+/// finished,
+/// vouched copy of a version a known lock names is kept,
 /// and the lock spells that tool's id with a colon while the directory on disk spells it with a hyphen:
 /// the pass over hidden names looks the tool up by its directory name,
 /// so a lookup keyed by the id the lock writes finds no row and removes a copy the lock names.
 /// This repository's own lock holds eight such rows on the `archive` route today
-/// (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`, and seven more).
+/// (`cargo:monochromatic-lint` becomes `cargo-monochromatic-lint`,
+/// and seven more).
 #[test]
 fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently() {
     let rig = Rig::new();
@@ -983,7 +988,8 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
 
 /// A row whose `route` is there and is not text is no row this build reads,
 /// and a newer lock format that changes that field's shape must not make the copies it names look unnamed:
-/// the directory it would name is kept, exactly as a row of a route this build does not know is.
+/// the directory it would name is kept,
+/// exactly as a row of a route this build does not know is.
 #[test]
 fn a_row_whose_route_is_not_text_keeps_its_directory() {
     let rig = Rig::new();
@@ -1197,7 +1203,8 @@ fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_ju
 
 /// A copy a prune moved aside and did not remove is removed by the next run whatever the known locks say,
 /// because that copy was already decided against:
-/// a finished, vouched copy of a version a lock names would be kept under any other purpose,
+/// a finished,
+/// vouched copy of a version a lock names would be kept under any other purpose,
 /// and a half-removed one would be kept for ever.
 #[test]
 fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name() {

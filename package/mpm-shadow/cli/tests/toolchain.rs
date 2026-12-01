@@ -1109,7 +1109,8 @@ fn the_prune_says_a_finished_copy_at_a_name_it_cannot_judge_is_the_versions_only
 /// A copy a `prune --toolchain` moved aside to delete and a kill left behind is judged by the next run,
 /// and one whose remover cannot be judged is named in one line that says who removes it and what deleting it by hand
 /// costs.
-/// The name below is the shape an earlier release wrote, which carries no boot and no namespace,
+/// The name below is the shape an earlier release wrote,
+/// which carries no boot and no namespace,
 /// so no run can judge the process that made it.
 #[test]
 fn the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge() {

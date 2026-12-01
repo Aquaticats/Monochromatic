@@ -232,10 +232,12 @@ fn the_line_for_a_name_it_cannot_judge(
 /// The line `prune --toolchain` prints for a copy it moved aside to delete when the run that moved it cannot be judged.
 /// Why:
 /// The copy is the one thing a kill inside a removal can leave,
-/// and a name of another process namespace, or one an earlier shape wrote,
+/// and a name of another process namespace,
+/// or one an earlier shape wrote,
 /// is never judged,
 /// so a person has to be told which run removes it and what deleting it by hand loses.
-/// It is one line, because a person reads it beside the paths the run did delete.
+/// It is one line,
+/// because a person reads it beside the paths the run did delete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

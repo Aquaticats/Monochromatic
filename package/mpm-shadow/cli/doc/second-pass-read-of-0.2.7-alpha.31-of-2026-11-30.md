@@ -184,39 +184,67 @@ Read, not run; the Rust standard library behaviour for an absent top path is fro
 
 ##### This round on L-1, 2026-11-30T21:37:08-05:00: confirmed, mended at all three removal sites, one control
 
-Unapproved and non-final; the owner declares completion.
+Unapproved and non-final;
+the owner declares completion.
 **Confirmed by a control that fails on the code this round started from**:
 `a_version_another_prune_removed_before_this_one_reached_it_is_no_failure`
 (`src/toolchain/prune_cargo_tests.rs`) plants two versions no lock names and removes the first one at the worktree
-listing, which is after this run listed what is installed and before its deletions.
+listing,
+which is after this run listed what is installed and before its deletions.
 Before the change the run stopped on it and never reached the second version:
 
-```
+```text
 a path another run already took is no failure: ToolchainError { kind: Failure, message: "cannot remove …/toolchain/cargo/fastmod/0.2.0: No such file or directory (os error 2); part of it may be gone" }
 ```
 
-The log is `red-L-1-a-copy-another-run-removed.log` in this round's scratch folder, which expires.
-After the change the run ends 0, deletes the copy it still has, and reports that one only.
+The log is `red-L-1-a-copy-another-run-removed.log` in this round's scratch folder,
+which expires.
+After the change the run ends 0,
+deletes the copy it still has,
+and reports that one only.
 
-**The control needed L-3's mend first, and that is a fact about this finding and not about the fix**: the walk's copy
-had to pass its finish check at judging time to reach the removal at all, so a copy taken by the other run before the
-judging was skipped in silence and the failure the finding describes could not be built. With the listing-time read in
-place the copy is judged from what it showed when the run listed it, the removal then meets the gone path, and the
-state is deterministic instead of a race.
+**The control needed L-3's mend first,
+and that is a fact about this finding and not about the fix**:
+the walk's copy
+had to pass its finish check at judging time to reach the removal at all,
+so a copy taken by the other run before the
+judging was skipped in silence and the failure the finding describes could not be built.
+With the listing-time read in
+place the copy is judged from what it showed when the run listed it,
+the removal then meets the gone path,
+and the state is deterministic instead of a race.
 
-**The mend is one helper, `remove_a_version_directory`** in `what_a_failed_run_says_it_removed.rs`, used by the cargo
-versions, the release archives and the version directories of the other routes: a `NotFound` at the top path is the
-state the other run left, the run goes on, and the path is **not** counted as this run's deletion, because the report
-a person reads says what this run did. That is narrower than the finding's "record the path": a line reading
-`deleted <path>` about a copy another run deleted would be a false claim, and a run that took no copy prints the
+**The mend is one helper,
+`remove_a_version_directory`** in `what_a_failed_run_says_it_removed.rs`,
+used by the cargo
+versions,
+the release archives and the version directories of the other routes:
+a `NotFound` at the top path is the
+state the other run left,
+the run goes on,
+and the path is **not** counted as this run's deletion,
+because the report
+a person reads says what this run did.
+That is narrower than the finding's "record the path":
+a line reading
+`deleted <path>` about a copy another run deleted would be a false claim,
+and a run that took no copy prints the
 `nothing to delete under …` line instead.
-The line for a removal that fails for another reason is unchanged (`partly_removed`, which names the path and says part
+The line for a removal that fails for another reason is unchanged (`partly_removed`,
+which names the path and says part
 of it may be gone).
 
-**Sites without a control, and why**: the walk's and the archive pass's `NotFound` arm need the copy to vanish between
-their last read of it and the removal, which is one instant and not a state a fixture can pose without a seam; only the
-cargo pass reads what is installed before the locks, so only it has a state to build. The arm is the same three lines in
-all three places, held by that one control.
+**Sites without a control,
+and why**:
+the walk's and the archive pass's `NotFound` arm need the copy to vanish between
+their last read of it and the removal,
+which is one instant and not a state a fixture can pose without a seam;
+only the
+cargo pass reads what is installed before the locks,
+so only it has a state to build.
+The arm is the same three lines in
+all three places,
+held by that one control.
 
 #### L-2: a prune killed in the middle of a removal leaves a copy no later prune judges
 
@@ -235,48 +263,83 @@ Read, not run.
 
 ##### This round on L-2, 2026-11-30T21:58:50-05:00: confirmed, mended with the finding's own rename, two controls
 
-Unapproved and non-final; the owner declares completion.
+Unapproved and non-final;
+the owner declares completion.
 
-**The state as a fixture, and what happened before**: a Go copy no lock names, whose removal this run cannot finish
+**The state as a fixture,
+and what happened before**:
+a Go copy no lock names,
+whose removal this run cannot finish
 because a directory inside its `bin` is one this account may not write.
 Before the change the run unlinked part of the tree where it stood and the failure named the version directory:
 
-```
+```text
 the version's name holds no half-removed tree: cannot remove …/toolchain/goserve/1.0.0: Permission denied (os error 13); part of it may be gone
 ```
 
-That version directory, with no completion marker and not the `bin`-alone shape, is what no later run judges: the
-listing reads it, `the_copy_finished` answers false, and the pass over hidden names never sees a name that does not
-start with a dot. The log is `red-L-2-guard-out-rename-removed.log` in this round's scratch folder, which expires.
+That version directory,
+with no completion marker and not the `bin`-alone shape,
+is what no later run judges:
+the listing reads it,
+`the_copy_finished` answers false,
+and the pass over hidden names never sees a name that does not
+start with a dot.
+The log is `red-L-2-guard-out-rename-removed.log` in this round's scratch folder,
+which expires.
 
-**What happens after**: `prune --toolchain` renames the copy to
-`<tool id>/.<version>.removing.<process id>.<start>.<namespace>.<boot>` and only then unlinks anything inside it, so a
-run killed at any instruction leaves that name. The pass over hidden names removes a name whose run has ended,
-**whatever the known locks say**, because a copy under that purpose was already decided against; and it prints one line
+**What happens after**:
+`prune --toolchain` renames the copy to
+`<tool id>/.<version>.removing.<process id>.<start>.<namespace>.<boot>` and only then unlinks anything inside it,
+so a run killed at any instruction leaves that name.
+The pass over hidden names removes a name whose run has ended,
+**whatever the known locks say**,
+because a copy under that purpose was already decided against;
+and it prints one line
 for a name whose run cannot be judged:
 
-```
+```text
 mpm-shadow: left <path>: the run that moved it aside to remove it cannot be judged, so it is not removed; the next `prune --toolchain` in this process namespace, or after a reboot, removes it, and deleting it by hand loses whatever that name holds
 ```
 
 **Controls** (all in `src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs` and
 `tests/toolchain.rs`):
 
-- `a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges`: the failing removal above, after
-  which the version's name is gone, the `removing` name holds the remains, and the failure names it. Fails with the
+- `a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges`:
+  the failing removal above,
+  after
+  which the version's name is gone,
+  the `removing` name holds the remains,
+  and the failure names it.
+  Fails with the
   rename taken out (the red log above).
-- `a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name`: a finished, vouched copy of a version
-  a lock names under that purpose, and a half-removed one, both removed by the next run.
-- `the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge` (`tests/toolchain.rs`): the one line,
-  read from the real binary's standard error, for a name an earlier shape wrote, which no run can judge.
+- `a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name`:
+  a finished,
+  vouched copy of a version
+  a lock names under that purpose,
+  and a half-removed one,
+  both removed by the next run.
+- `the_prune_says_which_run_removes_a_copy_it_moved_aside_and_could_not_judge` (`tests/toolchain.rs`):
+  the one line,
+  read from the real binary's standard error,
+  for a name an earlier shape wrote,
+  which no run can judge.
 
-The purpose is a fourth value of `Holds` (`archive_staging`, `holds_of`), so every reader of a hidden name knows it,
-no install publishes such a copy (`may_be_published` answers false for it), and an install's own recovery removes a
+The purpose is a fourth value of `Holds` (`archive_staging`,
+`holds_of`),
+so every reader of a hidden name knows it,
+no install publishes such a copy (`may_be_published` answers false for it),
+and an install's own recovery removes a
 half-removed one when it installs that tool.
 
-**What is left open by this mend**: an install in another process namespace, or a name an earlier release wrote, is never
-judged by a later run either, and such a copy now waits under the `removing` name for a person, which its line says.
-A finished copy under that purpose is left where it is by an install that recovers another version's copies, and a later
+**What is left open by this mend**:
+an install in another process namespace,
+or a name an earlier release wrote,
+is never
+judged by a later run either,
+and such a copy now waits under the `removing` name for a person,
+which its line says.
+A finished copy under that purpose is left where it is by an install that recovers another version's copies,
+and a later
 `prune --toolchain` removes it.
 
 #### L-3: the listing snapshots names, not finish, and the Go route's finish proof is an executable that a running `go install` shows
@@ -301,41 +364,71 @@ Read, not run.
 
 ##### This round on L-3, 2026-11-30T21:37:08-05:00: confirmed in part, and the mend is the finding's first form
 
-Unapproved and non-final; the owner declares completion.
+Unapproved and non-final;
+the owner declares completion.
 **Confirmed by a control that fails with the mend taken out**:
 `a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan`
 (`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants what a `go install` has on disk
-while it runs (`<toolchain root>/goserve/1.0.0/bin` and no program), and writes the program at the worktree listing,
+while it runs (`<toolchain root>/goserve/1.0.0/bin` and no program),
+and writes the program at the worktree listing,
 which is after this run listed the versions and before it judges them.
 With the mend in place the plan is empty and the control passes.
 With the listing-time read taken out of the judgement
-(`green-L-3-snapshot-walk-tests.log`, then `red-L-3-guard-out-snapshot-removed.log` in this round's scratch folder,
+(`green-L-3-snapshot-walk-tests.log`,
+then `red-L-3-guard-out-snapshot-removed.log` in this round's scratch folder,
 which expires) the dry run lists the copy:
 
-```
+```text
 a copy whose finish arrived after the listing is not in the plan: ["…/toolchain/goserve/1.0.0"]
 ```
 
-**What is mended**: the listing now keeps, for each version directory, the three reads a route's finish is written by
-(the Android route's `cmdline-tools/<version>`, the completion marker, whether the copy is `bin` alone, and the names of
-the executable files in that `bin`), and a copy is judged only when its finish showed **both** at the listing and at the
-judging. The second read is the one the code already made, so no copy this run deletes can be one whose finish
-appeared only later, and a copy whose marker or `bin` is gone by judging time (an install replacing it) is still kept.
-Full suite after the change and after `origin/main` was merged: 1,280 tests run, 1,280 passed, 6 skipped
-(`green-L-3-and-L-1-full-suite-1280-tests.log`).
+**What is mended**:
+the listing now keeps,
+for each version directory,
+the three reads a route's finish is written by
+(the Android route's `cmdline-tools/<version>`,
+the completion marker,
+whether the copy is `bin` alone,
+and the names of
+the executable files in that `bin`),
+and a copy is judged only when its finish showed **both** at the listing and at the
+judging.
+The second read is the one the code already made,
+so no copy this run deletes can be one whose finish
+appeared only later,
+and a copy whose marker or `bin` is gone by judging time (an install replacing it) is still kept.
+Full suite after the change and after `origin/main` was merged:
+1,280 tests run,
+1,280 passed,
+6 skipped (`green-L-3-and-L-1-full-suite-1280-tests.log`).
 
-**What remains, and it is the half this mend cannot close**: a `go install` that is *still copying its program at the
-listing moment* shows the target with its final mode and the execute bit, because Go opens the target itself and
-writes into it (`cmd/go/internal/work/shell.go`, read at `go1.27.4` on this machine at `:162` and `:213`, not run).
-A listing-time read and a judging-time read of such a copy agree that an executable is there, so the copy is judged
-finished and removed. Nothing readable on disk tells that state from a finished copy, so this round did not pretend to
-close it: the README bullet that says a Go copy is finished by the programs `go` wrote now also says the shape is read
-twice, and the residual is what the finding's own sequence names ("or if `go` is mid-copy").
-A person who wants that half closed too needs a rule of a different kind, for example an install writing a record of its
-own process into the version directory, which is a change to the `go-install` route and not to this verb.
+**What remains,
+and it is the half this mend cannot close**:
+a `go install` that is *still copying its program at the
+listing moment* shows the target with its final mode and the execute bit,
+because Go opens the target itself and
+writes into it (`cmd/go/internal/work/shell.go`,
+read at `go1.27.4` on this machine at `:162` and `:213`,
+not run).
+A listing-time read and a judging-time read of such a copy agree that an executable is there,
+so the copy is judged
+finished and removed.
+Nothing readable on disk tells that state from a finished copy,
+so this round did not pretend to
+close it:
+the README bullet that says a Go copy is finished by the programs `go` wrote now also says the shape is read
+twice,
+and the residual is what the finding's own sequence names ("or if `go` is mid-copy").
+A person who wants that half closed too needs a rule of a different kind,
+for example an install writing a record of its
+own process into the version directory,
+which is a change to the `go-install` route and not to this verb.
 
-Not verified: no real `go install` was run, so the overserving claim rests on the installed Go source and not on a
-capture. L-4's README sentence (which passes list after the locks) is not this finding and is left as it stands.
+Not verified:
+no real `go install` was run,
+so the overserving claim rests on the installed Go source and not on a
+capture.
+L-4's README sentence (which passes list after the locks) is not this finding and is left as it stands.
 
 #### L-4: the README says every version directory the run judges is listed before the first lock is read; two passes list after
 
@@ -394,43 +487,70 @@ Read, not run.
 
 ##### This round on L-5, 2026-11-30T21:10:26-05:00: confirmed, mended, with two controls
 
-Unapproved and non-final; the owner declares completion.
+Unapproved and non-final;
+the owner declares completion.
 **Confirmed by a control that fails on the code this round started from**:
 `a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently`
-(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants a hidden, finished, vouched copy of
+(`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) plants a hidden,
+finished,
+vouched copy of
 `0.5.2-alpha.31` in `<toolchain root>/cargo-monochromatic-lint` for a lock row whose id is `cargo:monochromatic-lint`,
-under a name whose installer ended (a made-up boot id, so the pass acts on it), and asks the prune for nothing.
+under a name whose installer ended (a made-up boot id,
+so the pass acts on it),
+and asks the prune for nothing.
 Before the change its dry run listed that copy for deletion:
 
-```
+```text
 a dry run removes nothing: ["/home/user/.cargo/build/…/test-scratch/.tmpnDe4Ov/home/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/.0.5.2-alpha.31.staging.42.100.7.00000000-0000-4000-8000-000000000000"]
 ```
 
-The log of that run is `red-L-5-hidden-copy-of-a-named-version.log` in this round's scratch folder, which expires.
-After the change the same control passes, beside the eighteen controls of that file
-(`green-L-5-walk-and-hidden-tests.log`, same folder: 19 tests run, 19 passed).
+The log of that run is `red-L-5-hidden-copy-of-a-named-version.log` in this round's scratch folder,
+which expires.
+After the change the same control passes,
+beside the eighteen controls of that file
+(`green-L-5-walk-and-hidden-tests.log`,
+same folder:
+19 tests run,
+19 passed).
 
 The count the finding rests on is re-measured here and is right:
 of the eighteen `archive` rows of this repository's own lock (`toolchain.lock.json` at `de75b5b53c`),
 eight carry an id that `install_dir_name` rewrites
-(`cargo:monochromatic-lint`, `cargo:monochromatic-git-policy-cli`, `cargo:monochromatic-cargo-shadow`,
-`cargo:monochromatic-pnpm-shadow`, `cargo:monochromatic-search-shadow`, `cargo:monochromatic-file-enforcer-cli`,
-`cargo:monochromatic-nested-wayland-session`, and `conda:bubblewrap`).
+(`cargo:monochromatic-lint`,
+`cargo:monochromatic-git-policy-cli`,
+`cargo:monochromatic-cargo-shadow`,
+`cargo:monochromatic-pnpm-shadow`,
+`cargo:monochromatic-search-shadow`,
+`cargo:monochromatic-file-enforcer-cli`,
+`cargo:monochromatic-nested-wayland-session`,
+and `conda:bubblewrap`).
 The command was a `node --input-type=module` one-liner that read the lock and applied the same rewrite
-(`:`, `/`, `@` and every other non-name character to one `-`) to each id:
-it printed `rows 67`, `archive: 18` and `rewritten ids 35`, and each `archive` row with its directory name.
+(`:`,
+`/`,
+`@` and every other non-name character to one `-`) to each id:
+it printed `rows 67`,
+`archive: 18` and `rewritten ids 35`,
+and each `archive` row with its directory name.
 
-The mend is the finding's first form: `NamedByTheLocks.every_archive` is now keyed by the directory name
-(`named_by_all` re-keys each row with `install_dir_name`), because that is the name the pass over hidden names stands
-at. `NamedArchive` gained `ids`, the spellings a known lock writes for the copies under one directory name,
+The mend is the finding's first form:
+`NamedByTheLocks.every_archive` is now keyed by the directory name
+(`named_by_all` re-keys each row with `install_dir_name`),
+because that is the name the pass over hidden names stands
+at.
+`NamedArchive` gained `ids`,
+the spellings a known lock writes for the copies under one directory name,
 so a line about a directory prints the tool id a person can look up in a plan and not the directory's own name
 (the second half of the finding).
 A control for that line is in `tests/toolchain.rs`:
 `the_prune_names_the_tool_id_a_lock_spells_when_it_leaves_a_hidden_name`.
 
-The guard for this mend is the control itself: put `every_archive.entry(id)` back and it fails as above.
-Not verified: no real toolchain root was read or changed, so what a person's `cargo-monochromatic-lint` directory holds
-is not measured; the fixture builds the state the install leaves.
+The guard for this mend is the control itself:
+put `every_archive.entry(id)` back and it fails as above.
+Not verified:
+no real toolchain root was read or changed,
+so what a person's `cargo-monochromatic-lint` directory holds
+is not measured;
+the fixture builds the state the install leaves.
 
 #### L-6: a lock row whose `route` is present and not text is read as naming nothing
 
@@ -447,36 +567,54 @@ Read, not run.
 
 ##### This round on L-6, 2026-11-30T21:58:50-05:00: confirmed by reading and by two controls, mended as a keep
 
-Unapproved and non-final; the owner declares completion.
+Unapproved and non-final;
+the owner declares completion.
 
-The reading is right and the state is buildable without inventing a lock writer: a row whose `route` is an object is
-what a later format could write, and the two reads split the damage.
+The reading is right and the state is buildable without inventing a lock writer:
+a row whose `route` is an object is
+what a later format could write,
+and the two reads split the damage.
 
-**The state as a fixture, and what happened before**: the scope's own lock holds one row whose `route` is
-`{"kind": "a-route-of-a-later-release"}`. Before the change the walk judged the directory that row names as one no lock
-names and deleted the finished copy in it, and the cargo read skipped the row and planned every version of the crate it
+**The state as a fixture,
+and what happened before**:
+the scope's own lock holds one row whose `route` is
+`{"kind": "a-route-of-a-later-release"}`.
+Before the change the walk judged the directory that row names as one no lock
+names and deleted the finished copy in it,
+and the cargo read skipped the row and planned every version of the crate it
 names:
 
-```
+```text
 ["…/toolchain/newroute-tool/1.0.0"]
 ["…/toolchain/cargo/fd-find/1.1.0"]
 ```
 
-Both reds are in `red-L-6-guard-out-both-mends-removed.log` in this round's scratch folder, which expires.
+Both reds are in `red-L-6-guard-out-both-mends-removed.log` in this round's scratch folder,
+which expires.
 
-**What happens after**: a `route` that is present and not text is read as a route this build does not know.
-The walk keeps the directory it names (`unknown_route_directories`), and the cargo read keeps the version that row names
-under the crate it names, because a version kept costs a directory and a version removed costs an install.
+**What happens after**:
+a `route` that is present and not text is read as a route this build does not know.
+The walk keeps the directory it names (`unknown_route_directories`),
+and the cargo read keeps the version that row names
+under the crate it names,
+because a version kept costs a directory and a version removed costs an install.
 
-**Controls**: `a_row_whose_route_is_not_text_keeps_its_directory`
+**Controls**:
+`a_row_whose_route_is_not_text_keeps_its_directory`
 (`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) and
-`a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` (`src/toolchain/prune_cargo_tests.rs`), both green
-in `green-L-6-both-controls.log` and both red with the two mends taken out (the log above).
+`a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` (`src/toolchain/prune_cargo_tests.rs`),
+both green in `green-L-6-both-controls.log` and both red with the two mends taken out (the log above).
 
-**One residual, recorded and not mended**: `every_archive_named` still reads a non-text `route` as no archive row, so a
-hidden copy of a tool a later format would name as an archive is judged unnamed and removed, at the cost of one
-download. Closing that has no keep to write, because the pass over hidden names keeps a copy only for a version a lock
-names, and a row this build cannot place does not name a version to it.
+**One residual,
+recorded and not mended**:
+`every_archive_named` still reads a non-text `route` as no archive row,
+so a hidden copy of a tool a later format would name as an archive is judged unnamed and removed,
+at the cost of one
+download.
+Closing that has no keep to write,
+because the pass over hidden names keeps a copy only for a version a lock
+names,
+and a row this build cannot place does not name a version to it.
 
 #### L-7: the shared toolchain root means one repository's prune removes another repository's finished tools, and the new routes widen that
 
@@ -493,42 +631,75 @@ Read, not run.
 
 ##### This round on L-7, 2026-11-30T22:06:32-05:00: confirmed and measured, not decided
 
-Unapproved and non-final; the owner declares completion.
-L-7 is a documented choice and is not this round's to decide, so nothing here changes the behaviour.
-**Measured on a fixture**, with the release binary and a disposable home, in one account-wide toolchain root holding a
-checkout A's finished copies (named by A's lock) and a repository B's (named only by B's lock, which the run never
+Unapproved and non-final;
+the owner declares completion.
+L-7 is a documented choice and is not this round's to decide,
+so nothing here changes the behaviour.
+**Measured on a fixture**,
+with the release binary and a disposable home,
+in one account-wide toolchain root holding a
+checkout A's finished copies (named by A's lock) and a repository B's (named only by B's lock,
+which the run never
 reads):
 
-- A's `prune --toolchain` deleted four of B's copies, on four routes: `cargo-binstall` 3,000,072 bytes,
-  `archive` 2,000,082, `cargo-git` 4,000,028 and `go-install` 5,000,000.
+- A's `prune --toolchain` deleted four of B's copies,
+  on four routes:
+  `cargo-binstall` 3,000,072 bytes,
+  `archive` 2,000,082,
+  `cargo-git` 4,000,028 and `go-install` 5,000,000.
 - That is 14,000,182 bytes of a 23,000,265-byte root.
 - The routes alpha.30 added reach 11,000,110 of those bytes in three copies;
   the `cargo-binstall` copy is the reach the verb had before.
-- A's own copies stayed, and so did B's `android-sdk` copy, which no shape judges.
-- Before the run the dry run prints the same four paths, which is the only warning a person gets.
+- A's own copies stayed,
+  and so did B's `android-sdk` copy,
+  which no shape judges.
+- Before the run the dry run prints the same four paths,
+  which is the only warning a person gets.
 
-The whole measurement, with the commands and their output, is kept beside this round's report in its scratch folder
-(`what-a-prune-of-one-repository-removes-from-the-shared-toolchain-root-2026-11-30.txt`), which expires.
+The whole measurement,
+with the commands and their output,
+is kept beside this round's report in its scratch folder
+(`what-a-prune-of-one-repository-removes-from-the-shared-toolchain-root-2026-11-30.txt`),
+which expires.
 
-**The question it leaves, and what each answer would do** (the owner's, not this round's):
+**The question it leaves,
+and what each answer would do** (the owner's,
+not this round's):
 
-1.  Say it in the output and delete: a run whose toolchain root holds a tool directory no known lock names prints one
-    line before it deletes, naming the directory and the `--lock` flag.
-    A person then sees the state; a scheduled run still deletes B's copies unless B's lock is given.
+1.  Say it in the output and delete:
+    a run whose toolchain root holds a tool directory no known lock names prints one
+    line before it deletes,
+    naming the directory and the `--lock` flag.
+    A person then sees the state;
+    a scheduled run still deletes B's copies unless B's lock is given.
     This is the finding's own mend and costs one sentence and one line of output per such directory.
-2.  Refuse the run until `--lock` names something that does: `prune --toolchain` refuses when it would delete a
-    directory no known lock names, and the refusal says which directory and which flag.
+2.  Refuse the run until `--lock` names something that does:
+    `prune --toolchain` refuses when it would delete a
+    directory no known lock names,
+    and the refusal says which directory and which flag.
     That closes the wrong answer entirely and makes the verb refuse in the ordinary case of a tool directory whose rows
-    left every lock, which is the cleanup the verb exists for; a person then removes that directory by hand or passes
+    left every lock,
+    which is the cleanup the verb exists for;
+    a person then removes that directory by hand or passes
     `--lock`.
-3.  Keep the root private to one repository: a root per checkout (or per `MONOCHROMATIC_WORKTREE_ROOT`), so no run can
+3.  Keep the root private to one repository:
+    a root per checkout (or per `MONOCHROMATIC_WORKTREE_ROOT`),
+    so no run can
     reach another repository's copies.
-    That ends the class of wrong answers, and it changes the layout every installed tool lives at: every tool becomes
-    one copy per checkout, and a machine with several checkouts downloads and builds each tool once per checkout.
-4.  Keep the shared root and a register of every repository's lock: a run reads the locks of the trees this tool has
-    installed into, from a record it writes, and treats each as known.
-    That keeps one copy per account and makes a prune see the other repositories, and it needs a record that can go
-    stale (a tree that was deleted leaves its lock named for ever or not at all), which is the same class of problem as
+    That ends the class of wrong answers,
+    and it changes the layout every installed tool lives at:
+    every tool becomes
+    one copy per checkout,
+    and a machine with several checkouts downloads and builds each tool once per checkout.
+4.  Keep the shared root and a register of every repository's lock:
+    a run reads the locks of the trees this tool has
+    installed into,
+    from a record it writes,
+    and treats each as known.
+    That keeps one copy per account and makes a prune see the other repositories,
+    and it needs a record that can go
+    stale (a tree that was deleted leaves its lock named for ever or not at all),
+    which is the same class of problem as
     the mount record this tool already admits it cannot close (the section on the open state above).
 
 This round chose none of them and changed nothing for L-7.

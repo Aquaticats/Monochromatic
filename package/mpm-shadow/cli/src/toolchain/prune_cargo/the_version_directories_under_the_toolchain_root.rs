@@ -137,7 +137,8 @@ pub(super) struct ListedVersionDirectories {
 }
 
 /// What:
-/// One version directory the listing found, with what it showed about its own finish at that moment.
+/// One version directory the listing found,
+/// with what it showed about its own finish at that moment.
 /// Why:
 /// The two reads of a finish are taken at two moments,
 /// and a copy an install is writing reaches its finish between them.
@@ -147,7 +148,8 @@ pub(super) struct ListedVersionDirectories {
 /// type ListedVersion = { name: string; finish: WhatTheCopyShows };
 /// ```
 pub(super) struct ListedVersion {
-    /// The version directory's own name, which is the version the lock pins.
+    /// The version directory's own name,
+    /// which is the version the lock pins.
     pub(super) name: String,
     /// What the copy showed about its finish when this run listed it.
     pub(super) finish: WhatTheCopyShows,
@@ -286,7 +288,8 @@ fn holds_only_the_go_bin(directory: &Path) -> bool {
 /// a copy judged by a read taken later is a copy that arrived inside that window,
 /// which this command promises never to touch (L-3 of the second-pass read of `0.2.7-alpha.31`).
 /// The three reads are the ones every route's finish is written by,
-/// and each is read once, here.
+/// and each is read once,
+/// here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,7 +302,8 @@ fn holds_only_the_go_bin(directory: &Path) -> bool {
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(super) struct WhatTheCopyShows {
-    /// Whether the completion marker the archive, Git and Android routes write last was there.
+    /// Whether the completion marker the archive,
+    /// Git and Android routes write last was there.
     pub(super) has_completion_marker: bool,
     /// Whether the copy held nothing but the `bin` directory a Go install writes into.
     pub(super) holds_only_the_go_bin: bool,
@@ -308,7 +312,9 @@ pub(super) struct WhatTheCopyShows {
 }
 
 /// What:
-/// What the version directory at `directory`, named `version`, shows about its own finish,
+/// What the version directory at `directory`,
+/// named `version`,
+/// shows about its own finish,
 /// read once.
 /// Why:
 /// Every judgement of a copy's finish is made from this one read,
