@@ -1,0 +1,102 @@
+{
+  "what": "What each of the four whole-tree readers printed under the shadow's output cap, and what each option its row in the stop line names took off that answer.",
+  "measuredAt": "2026-12-01T09:41:24Z",
+  "cap": 8388608,
+  "placeholderNote": "<forest> is the fixture's folder (`/fixture/forest` inside the container, and the fixture's own folder on this workstation); <shadow-bin> is the folder `search-shadow link` made inside the container; <home> and <temporary folder> are the round's own; `podman exec --env=PATH=<shadow-bin>:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --env=HOME=/home/probe <container>` is the whole of the words before a program inside it, with <container> the container the round started from localhost/monochromatic/search-shadow-test:latest (image id bd3c4f01ed21d09d1fac795894a1ea1bb35abca9eba3b77270b8c8159fc4449e) with the round's `search-shadow` copied in.",
+  "placeholders": {
+    "<forest>": "<path of the fixture>",
+    "<shadow-bin>": "<path of the shadow's links>"
+  },
+  "home": "<home of the round>",
+  "path": "<shadow-bin>:/usr/bin:/bin",
+  "tmpdir": "<temporary folder of the round>",
+  "runs": [
+    {
+      "tool": "du",
+      "carrier": "host",
+      "measuredIn": "this workstation's /usr/bin/du, the one tool of the four it has",
+      "prefix": [],
+      "program": "/usr/bin/du",
+      "shadowProgram": "<shadow-bin>/du",
+      "arguments": ["<forest>"],
+      "options": [
+        {
+          "writtenInTheRow": "-d/--max-depth=N",
+          "arguments": ["--max-depth=2", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "-s/--summarize",
+          "arguments": ["--summarize", "<forest>"]
+        }
+      ]
+    },
+    {
+      "tool": "tree",
+      "carrier": "container",
+      "measuredIn": "the container (tree 2.3.2)",
+      "prefix": ["podman", "exec", "--env=PATH=<shadow-bin>:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "--env=HOME=/home/probe", "<container>"],
+      "program": "/usr/sbin/tree",
+      "shadowProgram": "<shadow-bin>/tree",
+      "arguments": ["<forest>"],
+      "options": [
+        {
+          "writtenInTheRow": "-L LEVEL",
+          "arguments": ["-L", "2", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "--filelimit N",
+          "arguments": ["--filelimit", "3", "<forest>"],
+          "theRowQualifiesIt": "stops at a folder holding more than N entries"
+        }
+      ]
+    },
+    {
+      "tool": "tokei",
+      "carrier": "container",
+      "measuredIn": "the container (tokei 15.0.0)",
+      "prefix": ["podman", "exec", "--env=PATH=<shadow-bin>:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "--env=HOME=/home/probe", "<container>"],
+      "program": "/usr/sbin/tokei",
+      "shadowProgram": "<shadow-bin>/tokei",
+      "arguments": ["--output", "json", "--files", "<forest>"],
+      "options": [
+        {
+          "writtenInTheRow": "-e/--exclude PATTERN",
+          "arguments": ["--output", "json", "--files", "--exclude", "vendor", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "-t/--types LANG",
+          "arguments": ["--output", "json", "--files", "--types", "Rust", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "-C/--compact",
+          "arguments": ["--output", "json", "--files", "--compact", "<forest>"],
+          "theRowQualifiesIt": "shortens only the table"
+        }
+      ]
+    },
+    {
+      "tool": "cloc",
+      "carrier": "container",
+      "measuredIn": "the container (cloc 2.10)",
+      "prefix": ["podman", "exec", "--env=PATH=<shadow-bin>:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "--env=HOME=/home/probe", "<container>"],
+      "program": "/usr/sbin/cloc",
+      "shadowProgram": "<shadow-bin>/cloc",
+      "arguments": ["--by-file", "<forest>"],
+      "options": [
+        {
+          "writtenInTheRow": "--exclude-dir=D1,D2",
+          "arguments": ["--by-file", "--exclude-dir=vendor", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "--exclude-ext=EXT",
+          "arguments": ["--by-file", "--exclude-ext=rs", "<forest>"]
+        },
+        {
+          "writtenInTheRow": "--quiet",
+          "arguments": ["--by-file", "--quiet", "<forest>"],
+          "theRowQualifiesIt": "only when the output is a terminal"
+        }
+      ]
+    }
+  ]
+}
