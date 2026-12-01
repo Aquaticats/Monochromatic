@@ -581,17 +581,19 @@ fn collected_or_unproven(
 }
 
 //region the words the retire step's warning carries
-// What the region covers: the sentences `retire` prints and the control that reads a run's standard error judges, so the two
-// read one constant each instead of a copy of the words.
+// What the region covers: the sentences `retire` prints and the control that reads a run's standard error judges,
+// so the two read one constant each instead of a copy of the words.
 
 /// What:
-/// `pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";` is a constant text value: the answer the step gives
-/// about a unit the manager refused to stop.
-/// `&str` is a borrowed string slice; its sibling `String` is the owned growable one, and a constant lives for the whole
-/// program, so a borrowed slice is enough.
+/// `pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";` is a constant text value:
+/// the answer the step gives about a unit the manager refused to stop.
+/// `&str` is a borrowed string slice;
+/// its sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
 /// Why:
-/// The control that reads a run's standard error has to know which of the step's answers it read, and one constant per
-/// answer keeps the sentence and the control from drifting apart.
+/// The control that reads a run's standard error has to know which of the step's answers it read,
+/// and one constant per answer keeps the sentence and the control from drifting apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -603,8 +605,8 @@ pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";
 /// `pub(crate) const WAS_LEFT_LOADED: &str = "was left loaded";` is the answer the step gives about a unit the kernel showed a
 /// member in.
 /// Why:
-/// It is the one answer that says the run knows a member was there, so it must never be read as one of the two answers that
-/// only say the unit may be loaded.
+/// It is the one answer that says the run knows a member was there,
+/// so it must never be read as one of the two answers that only say the unit may be loaded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -613,11 +615,12 @@ pub(crate) const MAY_STILL_BE_LOADED: &str = "may still be loaded";
 pub(crate) const WAS_LEFT_LOADED: &str = "was left loaded";
 
 /// What:
-/// `pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";` is the answer the step gives where it read nothing about
-/// the unit's members, or read `populated 0` and could not verify it.
+/// `pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";` is the answer the step gives where it read nothing
+/// about the unit's members,
+/// or read `populated 0` and could not verify it.
 /// Why:
-/// Both answers name a unit that may be loaded and neither claims a member was seen, so the control that tells the three
-/// answers apart needs this one word for the pair.
+/// Both answers name a unit that may be loaded and neither claims a member was seen,
+/// so the control that tells the three answers apart needs this one word for the pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -626,10 +629,11 @@ pub(crate) const WAS_LEFT_LOADED: &str = "was left loaded";
 pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";
 
 /// What:
-/// `pub(crate) const A_MEMBER_WAS_READ: &str = "the kernel's `populated 1` line was read for its control group, so this step
-/// asked for no stop";` is what the step says after `WAS_LEFT_LOADED`.
+/// `pub(crate) const A_MEMBER_WAS_READ: &str` is what the step says after `WAS_LEFT_LOADED`:
+/// `"the kernel's `populated 1` line was read for its control group, so this step asked for no stop"`.
 /// Why:
-/// The line has to name what was read and why no stop followed, and the control that judges the line reads the same words.
+/// The line has to name what was read and why no stop followed,
+/// and the control that judges the line reads the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -638,11 +642,13 @@ pub(crate) const MAY_BE_LEFT_LOADED: &str = "may be left loaded";
 pub(crate) const A_MEMBER_WAS_READ: &str = "the kernel's `populated 1` line was read for its control group, so this step asked for no stop";
 
 /// What:
-/// `pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str = "the kernel's `populated 0` line was read for it, and then";` is what the
-/// step says after `MAY_BE_LEFT_LOADED` where the peak read saw the group empty and the group's directory then went away.
+/// `pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str` is what the step says after `MAY_BE_LEFT_LOADED` where the peak read
+/// saw the group empty and the group's directory then went away:
+/// `"the kernel's `populated 0` line was read for it, and then"`.
 /// Why:
-/// The words say what was read before what happened, which is the order the look found them in, and the control that judges
-/// the line reads the same words.
+/// The words say what was read before what happened,
+/// which is the order the look found them in,
+/// and the control that judges the line reads the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -654,8 +660,9 @@ pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str = "the kernel's `populated 0`
 /// `pub(crate) const NO_MEMBER_IS_SHOWN_LEFT: &str = "so it is not shown that no member is left";` is the tail the step gives
 /// after `MAY_BE_LEFT_LOADED` where nothing was read about the members at all.
 /// Why:
-/// The tail says only what is not shown, and the control that judges the line reads the same words to refuse them where the
-/// look did read an empty line.
+/// The tail says only what is not shown,
+/// and the control that judges the line reads the same words,
+/// to refuse them where the look did read an empty line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -667,8 +674,10 @@ pub(crate) const NO_MEMBER_IS_SHOWN_LEFT: &str = "so it is not shown that no mem
 /// `pub(crate) fn warning_about_the_unit(unit: &str) -> String` is the beginning every warning `retire` answers shares:
 /// the words that name the unit and say whose it was.
 /// Why:
-/// The step's four answers differ only after these words, and a reader (a person, or the control that reads a run's standard
-/// error) has to know exactly which line the step printed, so one function builds that beginning for all four.
+/// The step's four answers differ only after these words,
+/// and a reader has to know exactly which line the step printed,
+/// whether that reader is a person or the control that reads a run's standard error,
+/// so one function builds that beginning for all four.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

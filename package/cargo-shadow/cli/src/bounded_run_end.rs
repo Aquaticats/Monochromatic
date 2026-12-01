@@ -113,13 +113,17 @@ use std::rc::Rc;
 /// What:
 /// `pub(crate) const WARNING_LEAD: &str = "cargo-shadow: warning: ";` is the text this program writes in front of a warning:
 /// the program's own name and the word that marks the line.
-/// `&str` is a borrowed string slice; the sibling `String` is the owned growable one, and a constant lives for the whole
-/// program, so a borrowed slice is enough.
+/// `&str` is a borrowed string slice;
+/// the sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
 /// Why:
-/// The retirement's warning is printed with these words, and the control that reads a run's standard error picks that warning
-/// out by them, so the printer and the control read one constant instead of two copies of the same text.
-/// Gotcha:   the crate's other warnings type the same words where they print them, so a change to this constant would move the
-///           retirement's warning alone; a later change that gave every warning this one source would settle that.
+/// The retirement's warning is printed with these words,
+/// and the control that reads a run's standard error picks that warning out by them,
+/// so the printer and the control read one constant instead of two copies of the same text.
+/// The crate's other warnings type the same words where they print them,
+/// so a change to this constant would move the retirement's warning alone,
+/// and a later change that gave every warning this one source would settle that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

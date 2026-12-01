@@ -127,8 +127,9 @@ use crate::bounded_run::{
 /// What:
 /// `use crate::bounded_run_end::WARNING_LEAD;` imports the words the end of a run prints in front of every warning it answers.
 /// Why:
-/// The warning control looks for the line a run printed, and a prefix typed here as well could drift from the one the printer
-/// writes, which would leave the control judging words nothing prints.
+/// The warning control looks for the line a run printed,
+/// and a prefix typed here as well could drift from the one the printer writes,
+/// which would leave the control judging words nothing prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,10 +164,18 @@ use crate::cgroup_test_support::{
 /// ```
 use crate::control_group::RouteSettings;
 /// What:
-/// `use crate::control_group::retire::{A_MEMBER_WAS_READ, AN_EMPTY_LINE_WAS_READ_THEN, MAY_BE_LEFT_LOADED, MAY_STILL_BE_LOADED,
-/// RETIRE_BOUND, WAS_LEFT_LOADED, NO_MEMBER_IS_SHOWN_LEFT, retire_unit, warning_about_the_unit};` imports the bound a question
-/// keeps, the one request that frees a unit,
-/// and the words the step prints and this control judges.
+/// `use crate::control_group::retire::{...};` imports the bound a question keeps,
+/// the one request that frees a unit,
+/// and the words the step prints and this control judges:
+/// `A_MEMBER_WAS_READ`,
+/// `AN_EMPTY_LINE_WAS_READ_THEN`,
+/// `MAY_BE_LEFT_LOADED`,
+/// `MAY_STILL_BE_LOADED`,
+/// `NO_MEMBER_IS_SHOWN_LEFT`,
+/// `RETIRE_BOUND`,
+/// `WAS_LEFT_LOADED`,
+/// `retire_unit`
+/// and `warning_about_the_unit`.
 /// Why:
 /// The helper's stand-in cannot free the unit it refused,
 /// a failed assertion in the parent must not leave it loaded,
@@ -756,12 +765,17 @@ const WARNING_DIRECTORY: &str = "CARGO_SHADOW_RETIRE_WARNING_DIRECTORY";
 
 /// What:
 /// `const WARNING_UNIT_MARKER: &str = "cargo-shadow-test-unit ";` is the text the warning helper writes in front of the unit's
-/// name, and the text the control looks for in what the helper wrote.
-/// `&str` is a borrowed string slice; the sibling `String` is the owned growable one, and a constant lives for the whole
-/// program, so a borrowed slice is enough.
+/// name,
+/// and the text the control looks for in what the helper wrote.
+/// `&str` is a borrowed string slice;
+/// the sibling `String` is the owned growable one,
+/// and a constant lives for the whole program,
+/// so a borrowed slice is enough.
 /// Why:
-/// One constant is both what the helper prints and what the control searches for, so the two cannot drift apart, and the
-/// marker is a phrase no other writer of that stream writes, so a line the runner also writes cannot be taken for it.
+/// One constant is both what the helper prints and what the control searches for,
+/// so the two cannot drift apart,
+/// and the marker is a phrase no other writer of that stream writes,
+/// so a line the runner also writes cannot be taken for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -872,9 +886,10 @@ fn retire_warning_fixture() {
     );
 }
 
-/// The words the warning helper's stand-in answers a stop request with, and the words this control expects the warning to
-/// carry as the reason it was not stopped.
-/// One constant is both, so the stand-in's message and the control's expectation cannot drift apart.
+/// The words the warning helper's stand-in answers a stop request with,
+/// and the words this control expects the warning to carry as the reason it was not stopped.
+/// One constant is both,
+/// so the stand-in's message and the control's expectation cannot drift apart.
 const THE_STAND_IN_REFUSES_THE_STOP: &str = "the stand-in refuses the stop";
 
 /// The control of the words a run prints:
