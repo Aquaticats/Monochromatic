@@ -250,7 +250,7 @@ function checksStartLinesOf({
        The shell's own reference to the process list, which this run appends each check's number to.
        */
       const processList = `\${${checksProcess}}`;
-      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
+      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
     },),
   ];
 }
