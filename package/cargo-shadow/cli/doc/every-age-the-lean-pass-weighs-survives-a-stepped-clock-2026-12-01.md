@@ -6,15 +6,30 @@ Recorded 2026-12-01T07:24:50-05:00.
 This is one round's work on `package/cargo-shadow/cli`.
 It is on branch `fix/cargo-shadow-cli-every-age-the-lean-pass-weighs-survives-a-stepped-clock-and-a-clock-record-it-cannot-read`.
 The branch was made from `main` at `aef91246e6`.
-The work rests on `main` at `05d74c24b9`.
-That is the commit the merge commit `1b9bfcb035` brings in.
+The work rests on `main` at `19f9c00ee0`.
+The first merge brought `05d74c24b9` in as `1b9bfcb035` and the second as `c3498b38d0`.
 The finding it answers is the second-pass read of `0.1.5-alpha.29`
 (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.29-of-2026-12-01.md`).
 The three findings are its High 1 and High 3 and High 4.
+Its High 2 is not this round's.
 That read is a second pass of the same vendor and never an independent review.
 It ran nothing.
 Where it says "reasoned" it means it.
 Everything below was reproduced or run on this machine.
+
+## The commits of this round
+
+`8b1c6581a8` wrote the controls and committed them before any mend.
+That is why the red they show is red on `main`.
+`a9f6d503a1` is the mend.
+`5f8c99d7f4` makes two closures of the put-back control return explicitly.
+The crate's lint denies a closure that does not.
+`76347c90e9` gives a mechanism its own word in one place and names the record once in the clock line.
+`6636318133` is the README and the clock document.
+`b5f8551abb` is this record.
+`511245823a` answers a passage another round merged into the README while this one ran.
+Two merges of `main` ran and they are `1b9bfcb035` and `c3498b38d0`.
+The second is the tree every number here was taken on.
 
 ## The three reproductions, red on `main`
 
@@ -317,9 +332,10 @@ The brief does not ask for it and that decision is the owner's.
 A machine with no state directory is the same state and was left as it was.
 Both are named in the record as states the pass cannot tell.
 
-`judge` keeps its signature and the record's three answers are a new function `judge_the_reading`.
+`judge` keeps its signature and `judge_this_pass` reads the record's three answers.
 The way not taken is to hand `ClockReading` to `judge` and change every control of the rule.
-The cost of the way taken is one function at the boundary of the rule and the record.
+The cost of the way taken is one branch at the boundary of the rule and the record,
+which the unit control of the two halves reads.
 
 ## What I did not run, and why
 
