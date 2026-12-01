@@ -14866,6 +14866,11 @@ and
   the file the link named before,
   the link itself and the installed wrapper,
   and it says that nothing is asked of the person.
+  Each of those four paths is written as a character of the name it is,
+  so a folder named with a letter outside ASCII reads as that letter,
+  and only a space, a backslash, a control character,
+  and a character that would move or split the line are written as the octal escapes
+  `clone_holder_scan/holder_scan_text.rs` reads back.
   The install is the file the toolchain's launcher record of the checkout the command runs in names
   (`service_provision_which_program_the_install_is.rs`,
   `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
@@ -14880,6 +14885,10 @@ and
   `the_installed_wrapper_moves_the_link_back_and_says_nothing`,
   `no_line_is_said_where_no_install_is_known`,
   `a_path_with_a_space_and_a_line_break_lands_whole_and_escaped`,
+  `a_path_with_a_backslash_lands_escaped`,
+  `a_control_character_outside_ascii_lands_escaped`,
+  `a_path_with_a_character_outside_ascii_lands_as_that_character`,
+  `a_path_with_a_character_that_moves_the_line_lands_escaped`,
   and `no_install_is_known_where_no_record_of_this_tool_names_one`.
   The link the releases before this one named in every unit text they wrote
   (`service_instance.rs`,
