@@ -17,7 +17,6 @@ use std::path::{
 
 use super::{
     WhetherALaterPassCanReadIt,
-    read_record,
     the_line_a_pass_prints,
     whether_a_later_pass_can_read_it,
 };
