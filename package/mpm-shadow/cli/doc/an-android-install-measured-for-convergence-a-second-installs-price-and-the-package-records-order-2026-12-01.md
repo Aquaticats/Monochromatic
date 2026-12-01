@@ -303,6 +303,14 @@ after the last package's files are placed.
 The lines that created them are four `openat(..., O_WRONLY|O_CREAT|O_TRUNC, 0666)` calls,
 one after the other.
 
+The script that reads the capture was given a control of its own first.
+Two planted captures of `platform-tools` were handed to it,
+one with the record created before the other two files and one with it created after them,
+and it answered `the record is created 10:00:00.100000` against `last other file placed 10:00:02.100000`
+for the first,
+and the same two the other way round for the second.
+So the reading above is one the reader can tell apart from its opposite.
+
 The four records are also the same four files the observer reads:
 `<root>/android-sdk/23.0/<package>/package.xml`,
 and each is the SDK's own `repository` document,
