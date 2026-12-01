@@ -24,7 +24,9 @@ import {
   readMachineFile,
 } from './native-rented-gate-run.ts';
 import {
+  CHECK_END_MARK,
   GATE_END_MARK,
+  RENTED_GATE_CHECKS_LOG,
   RENTED_GATE_LOG,
   RENTED_GATE_SAMPLES_FILE,
 } from './native-rented-gate-script.ts';
@@ -258,6 +260,64 @@ export function stageLinesOf({
 }
 
 /**
+ The place of the check's own name in the line its end wrote, and of the status beside it: the mark's own line is
+ `CHECKS-END: <name> <status>`, stamped at its front.
+ */
+const CHECK_NAME_WORD = 3;
+
+/**
+ The place of the status the check ended with.
+ */
+const CHECK_STATUS_WORD = 4;
+
+/**
+ One line per check the run answered for, read from the line each check's own end wrote.
+
+ A check the run never answered for is absent rather than printed as a pass: the three run beside the gate in their own
+ processes, and a machine that ended before one of them did leaves no line for it.
+
+ @param checksText - the checks' own log, as the machine wrote it
+
+ @returns one line per check, naming it and the status it ended with
+
+ @example
+ ```ts
+ const lines = checkLinesOf({ checksText });
+ ```
+ */
+export function checkLinesOf({ checksText, }: { readonly checksText: string; },): readonly string[] {
+  /**
+   Every line of the checks' log, each on the machine's clock.
+   */
+  const lines = timedLinesOf({ text: checksText, },);
+  return lines.map(function checkLine(line): string {
+    /**
+     The line's own text, which is what the mark is looked for in.
+     */
+    const { text, } = line;
+    return text;
+  },)
+    .filter(function endedACheck(text: string,): boolean {
+      return text.includes(CHECK_END_MARK,);
+    },)
+    .map(function answerOf(text: string,): string {
+      /**
+       The mark's words: the mark itself, the check's name and the status it ended with.
+       */
+      const words = text.split(' ',);
+      /**
+       The check's own name, which is the third word.
+       */
+      const name = words[CHECK_NAME_WORD] ?? '';
+      /**
+       The status the check ended with, which is the fourth word.
+       */
+      const status = words[CHECK_STATUS_WORD] ?? '';
+      return `check ${name}: exit ${status}`;
+    },);
+}
+
+/**
  The report of one gate, read back off the machine that ran it.
 
  @param chosen - the machine the call drives
@@ -284,8 +344,18 @@ export async function stageLinesOfTheGate({ chosen, }: { readonly chosen: GuestF
     chosen,
     path: RENTED_GATE_SAMPLES_FILE,
   },);
-  return stageLinesOf({
-    gateText,
-    samplesText,
+  /**
+   The checks' own log, which holds each check's answer.
+   */
+  const checksText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_CHECKS_LOG,
   },);
+  return [
+    ...stageLinesOf({
+      gateText,
+      samplesText,
+    },),
+    ...checkLinesOf({ checksText, },),
+  ];
 }

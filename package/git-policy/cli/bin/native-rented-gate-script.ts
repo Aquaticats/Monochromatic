@@ -58,11 +58,34 @@ export const GATE_PROGRAM_WORDS: readonly string[] = [
 ];
 
 /**
- The program the checks run, which is `native:ts-checks`'s own command word for word.
+ The line one check's own end is marked with in the checks' log, followed by the task's name and its status.
+
+ The reader takes each check's answer from this line, because the three run beside each other in one file and only the
+ task's own status says which of them passed.
  */
-export const CHECKS_PROGRAM_WORDS: readonly string[] = [
-  'node',
-  'bin/native-ts-checks.ts',
+export const CHECK_END_MARK = 'CHECKS-END:';
+
+/**
+ The words one check is run by, which are `mise run` over one of the package's three recorded check tasks.
+
+ `native:ts-checks` starts each of the three in a capped systemd scope of its own, and a rented machine reached over SSH
+ gives the account that runs a gate no user manager to put a scope in: measured on the first call, `systemd-run --user`
+ answers no bus from that session. So the three are started here as the tasks' own lines, and the caps the scopes carried
+ are what a machine rented for one gate has no other work to share.
+ */
+export const CHECK_PROGRAM_WORDS: readonly string[] = [
+  'mise',
+  'run',
+];
+
+/**
+ The three tasks a gate's checks run, which are the package's recorded check tasks
+ (`bin/native-check-answers.ts`, `recordedCheckTasks`): its unit tests, its types and its lint.
+ */
+export const RENTED_GATE_CHECK_TASKS: readonly string[] = [
+  '//package/git-policy/cli:test:unit',
+  '//package/git-policy/cli:lint:types',
+  '//package/git-policy/cli:lint:oxlint',
 ];
 
 //endregion The words a rented gate repeats
@@ -197,26 +220,38 @@ function wordsLineOf({ words, }: { readonly words: readonly string[]; },): strin
  ```
  */
 function checksStartLinesOf({
-  checksDeadlineSeconds,
   checksProcess,
+  checksDeadlineSeconds,
 }: {
-  readonly checksDeadlineSeconds: number;
   readonly checksProcess: string;
+  readonly checksDeadlineSeconds: number;
 },): readonly string[] {
   return [
     `: > ${RENTED_GATE_CHECKS_LOG}`,
-    `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${wordsLineOf({
-      words: [
-        ...CHECKS_PROGRAM_WORDS,
-        '--worktree',
-        RENTED_REPOSITORY_DIR,
-        '--deadline-seconds',
-        String(checksDeadlineSeconds,),
-      ],
-    },)} 2>&1 | ${STAMP_FILTER} >> ${RENTED_GATE_CHECKS_LOG}; checks_status=$?; ${markLineOf({
-      mark: 'checks-status',
-    },)}; printf '%s%s\\n' 'CHECKS-END=' "$checks_status" >> ${RENTED_GATE_CHECKS_LOG} ) &`,
-    `${checksProcess}=$!`,
+    `${checksProcess}=''`,
+    ...RENTED_GATE_CHECK_TASKS.map(function onePerTask(task: string,): string {
+      /**
+       The source name the mark carries, which is the task's own name with its package prefix taken off.
+       */
+      const sourceName = task.replace(
+        '//package/git-policy/cli:',
+        '',
+      );
+      /**
+       The check's own command line, which is `mise run` over its task under the deadline the call gave.
+       */
+      const command = wordsLineOf({
+        words: [
+          ...CHECK_PROGRAM_WORDS,
+          task,
+        ],
+      },);
+      /**
+       The shell's own reference to the process list, which this run appends each check's number to.
+       */
+      const processList = `\${${checksProcess}}`;
+      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} >> ${RENTED_GATE_CHECKS_LOG}; printf '%s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" >> ${RENTED_GATE_CHECKS_LOG} ) & ${checksProcess}="${processList} $!"`;
+    },),
   ];
 }
 
@@ -314,6 +349,8 @@ export function gateScriptOf({
 /**
  The script a rented machine runs when only the checks are asked for, which is what a round runs while it mends one.
 
+ The three are the same three tasks the gate's own script starts beside the gate, run the same way.
+
  @param checksDeadlineSeconds - the deadline every check is given
 
  @returns the script, one line per step
@@ -331,23 +368,29 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
     `export MISE_TRUSTED_CONFIG_PATHS=${RENTED_REPOSITORY_DIR}`,
     `export MISE_YES=1`,
     `: > ${RENTED_GATE_TIMELINE}`,
+    `: > ${RENTED_GATE_CHECKS_LOG}`,
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     'pnpm install --frozen-lockfile',
-    'set +e',
-    `set -o pipefail`,
-    `${wordsLineOf({
-      words: [
-        ...CHECKS_PROGRAM_WORDS,
-        '--worktree',
-        RENTED_REPOSITORY_DIR,
-        '--deadline-seconds',
-        String(checksDeadlineSeconds,),
-      ],
-    },)} 2>&1 | ${STAMP_FILTER} >> ${RENTED_GATE_LOG}`,
-    'checks_status=$?',
-    'set -e',
-    markLineOf({ mark: 'checks-status', },),
-    'exit "$checks_status"',
+    markLineOf({ mark: 'checks-start', },),
+    ...checksStartLinesOf({
+      checksDeadlineSeconds,
+      checksProcess: 'checks_process',
+    },),
+    // Every check's own end line is read back, and the step is red when any of the three is.
+    'wait $checks_process || true',
+    `checks_failed=0`,
+    ...RENTED_GATE_CHECK_TASKS.map(function readBack(task: string,): string {
+      /**
+       The source name the mark carries, which is the task's own name with its package prefix taken off.
+       */
+      const sourceName = task.replace(
+        '//package/git-policy/cli:',
+        '',
+      );
+      return `if ! grep --quiet ' ${CHECK_END_MARK} ${sourceName} 0$' ${RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi`;
+    },),
+    markLineOf({ mark: 'checks-end', },),
+    'exit "$checks_failed"',
     '',
   ].join('\n',);
 }

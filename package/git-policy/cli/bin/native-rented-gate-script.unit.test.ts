@@ -31,8 +31,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  CHECKS_PROGRAM_WORDS,
+  CHECK_END_MARK,
+  CHECK_PROGRAM_WORDS,
   checksScriptOf,
+  RENTED_GATE_CHECK_TASKS,
   GATE_END_MARK,
   GATE_PROGRAM_WORDS,
   gateScriptOf,
@@ -256,13 +258,24 @@ await describe({
           },
         },),
         it({
-          name: 'runs the checks task\'s own program, word for word',
+          name: 'runs the three check tasks the package\'s own checks runner starts, one process each',
           fn: async () => {
             /**
-             The `run` value of `native:ts-checks`, which is the command the workstation's checks unit runs.
+             The three tasks `native:ts-checks` starts by default, read from the module that records them.
              */
-            const taskWords = await taskRunWordsOf({ task: 'native:ts-checks', },);
-            expect(taskWords,).toEqual(CHECKS_PROGRAM_WORDS,);
+            const recorded = await readFile(
+              resolve(
+                packageDirectory,
+                'bin',
+                'native-check-answers.ts',
+              ),
+              'utf8',
+            );
+            for (const task of RENTED_GATE_CHECK_TASKS) {
+              expect(recorded,).toContain(task,);
+              expect(checksScript,).toContain(task,);
+            }
+            expect(checksScript,).toContain(`'${CHECK_PROGRAM_WORDS.join("' '",)}'`,);
           },
         },),
         it({
@@ -273,11 +286,11 @@ await describe({
           },
         },),
         it({
-          name: 'starts the checks in the repository\'s own folder, at the crate task\'s deadline',
+          name: 'starts every check in the repository\'s own folder, under the deadline it was given',
           fn: async () => {
             expect(checksScript,).toContain(`cd '${RENTED_REPOSITORY_DIR}'`,);
-            expect(checksScript,).toContain(`'node' 'bin/native-ts-checks.ts'`,);
-            expect(checksScript,).toContain(`'--deadline-seconds' '${String(deadlineSeconds,)}'`,);
+            expect(checksScript,).toContain(`timeout ${String(deadlineSeconds,)}`,);
+            expect(checksScript,).toContain(CHECK_END_MARK,);
           },
         },),
         it({
