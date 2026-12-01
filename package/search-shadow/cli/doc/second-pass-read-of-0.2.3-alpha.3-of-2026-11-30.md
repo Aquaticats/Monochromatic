@@ -507,7 +507,7 @@ the mend this finding names.
 A `--files` that a ripgrep configuration file turns on is read the same way:
 a file holding `--files` and `--hidden` with no command-line word is refused too.
 
-The controls are the new tests
+The controls are the new tests:
 `policy_tests::refuses_a_wide_files_listing_beside_readable_standard_input`
 and `shim::refuses_a_wide_files_listing_beside_readable_standard_input`.
 The unit case refuses the pipe,
@@ -567,7 +567,7 @@ The shadow built from this branch prints `alpha needle` and exits 0.
 `-uf=-` is read the same way,
 because the value letter need not be the first one.
 
-The controls are the new tests
+The controls are the new tests:
 `policy_tests::reads_the_patterns_from_a_pipe_named_with_an_equals_sign`
 and `shim::runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign`.
 The unit case lets `-f=-` and `-uf=-` through,
