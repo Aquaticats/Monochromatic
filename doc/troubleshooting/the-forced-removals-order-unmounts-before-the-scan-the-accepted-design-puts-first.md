@@ -235,7 +235,7 @@ The read that the accepted design calls the preflight is not on that path at all
 `plan_the_forced_removal` (`holder_preflight.rs:445`) has no caller outside its own folder's tests;
 the specification says so itself:
 
-<!-- quote-block: package/git-policy/cli/SPEC.md:7162-7171 -->
+<!-- quote-block: package/git-policy/cli/SPEC.md:7201-7210 -->
 ```text
 The command's own preflight read is not made by anything,
 and where it were made,
@@ -345,7 +345,7 @@ after the entry unmounted the clone and wrote the plan,
 The one record that speaks of the departure as a departure is the coordinating session's,
 and it defers the question rather than deciding it:
 
-<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3936-3937 -->
+<!-- quote-block: doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3959-3960 -->
 ```text
   Its reader also found that the accepted design scans before the first unmount while the build unmounts first;
   that is checked by a round of its own.
@@ -452,16 +452,61 @@ none was produced by a run.
 **An unmount that a holder refuses.**
 A process of the command's own mount namespace whose working directory or open file is inside the clone
 makes the unmount refuse.
-The person reads:
+What the person reads for that holder is the removal's own cancellation,
+and not a sentence about a refused step.
+The handler puts the clone back at its slot and files a `cancelled` receipt whose failed step is
+`bind-gone` or `bind-present`
+(`package/git-policy/cli/src/native/worktree_clone_mount_handler/sweep_unmount_answers.rs`,
+the `ReattachCause::Busy` arm);
+the wrapper carries those two words as the handler's rollback
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/the_self_cancelling_seam.rs`,
+`THE_ROLLBACK_STEPS` and `is_the_handlers_rollback`);
+and the one call that reads the removal's stop turns such a step into the cancellation
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs:154`,
+`at_the_unmount` in
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs`),
+which the release's command path always wires
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs:219`).
+A recorded run of the built wrapper in a guest,
+with a `sleep` whose working directory is the slot and two forces given,
+exited 1 and printed the three lines below.
+The run's own record is `package/git-policy/cli/e2e/README.md`,
+its section `The typed command against a held clone, three shapes`,
+arm `7a`.
+
+<!-- quote-block: package/git-policy/cli/e2e/README.md:3447-3449 -->
+```text
+  removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.
+  The staging folder, its record and its claim are kept and reported (claim-folder: the claim folder /root/removal-force-arm-13/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging could not be held (No such file or directory (os error 2))).
+  Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back.
+```
+
+Nothing was destroyed there either,
+the clone stands at its slot,
+and the removal's staging folder and claim are settled or kept and reported.
+The coordinating session quoted the sentence below to the project on 2026-11-30,
+in that day's second question,
+as what the build does for a shell standing in the clone.
+It is not what that holder meets,
+and the correction is recorded in the decision record
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A correction to what the second question said the build does today",
+committed `16d092fc5e`).
+This record keeps that sentence as the build's own text,
+below,
+and states which stop it belongs to:
+a failed step that is not one of those two rollback words,
+such as a reattach that refused or any other unmount refusal.
 
 <!-- quote-block: doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first-evidence/the-sentences-a-person-reads.txt:8-8 -->
 ```text
 the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount.
 ```
 
-Nothing was destroyed and no plan stands:
-the sentence is the honest one for this state,
-and the accepted design would have named the holder before the unmount was tried,
+Nothing was destroyed and no plan stands at that stop either,
+and the sentence is honest for it;
+its own paragraph about the commonest holder describes a holder that reaches another stop.
+The accepted design would have named the holder before the unmount was tried,
 by the second kind of holder its preflight walks for
 (the design's lines 1463 to 1474:
 a task whose working directory,

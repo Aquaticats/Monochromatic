@@ -7482,7 +7482,7 @@ or that is no issue:
   and the owner picks the moment of the migration and of any reboot.
   Old drives stay read-only and unwiped until the ZFS route is released.
 
-## The evening of 2026-11-30: rounds on the owner's answers, and what the session itself owes: state at 2026-11-30T17:58:33-05:00
+## The evening of 2026-11-30: rounds on the owner's answers, and what the session itself owes: state at 2026-11-30T17:58:33-05:00, with how the work is run brought up to 2026-11-30T19:26:01-05:00
 
 Unapproved and non-final;
 the owner declares completion.
@@ -7607,11 +7607,6 @@ and a copy that ended always leaves its record.
   each after a green dry run:
   `mpm-shadow` `0.2.7-alpha.30`,
   `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
-  A Sonnet second pass of each is being read into
-  `~/temp/agent/second-pass-of-<tool>-<version>-2026-11-30/keep/review.md`;
-  each finding worth fixing gets a round.
-  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
-  its alpha follows that round.
 - **The wrapper's `0.6.1-alpha.59`.**
   The gate on `main` at `16d3943026` ended red at 18:30:05:
   13,264 tests,
@@ -7640,15 +7635,32 @@ and a copy that ended always leaves its record.
   the mount-point round and the TypeScript round)
   and then one whole gate on `main`,
   green.
-- **`mpm-shadow` `0.2.7-alpha.31`.**
-  The second pass of alpha.30 found no high finding,
-  four medium and nine low,
-  each read and not run;
-  it stands at `package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md`.
-  Four rounds started at 18:34:14 mend all thirteen,
+- **The shadow tools' next alphas.**
+  The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
+  copied into the package's `doc` folder as `second-pass-read-of-<version>-of-2026-11-30.md`:
+  `mpm-shadow` `0.2.7-alpha.30` (no high,
+  four medium,
+  nine low),
+  `pnpm-shadow` `0.1.3-alpha.3` (four low),
+  and `search-shadow` `0.2.3-alpha.3` (one medium,
+  seven low).
+  Every finding was judged worth a mend,
+  and ten rounds started between 18:34 and 18:44 take them,
   grouped by code area,
-  each writing under its own findings' headings in that file.
-  When the four have merged the next alpha goes out.
+  each writing under its own findings' headings in the read's file.
+  Three of them change the folder of source all four shadows copy
+  (the bound on arrival hops,
+  the marker's reader,
+  and the start that shows a digit as a started program's process name),
+  so they merge one at a time with the copies check between.
+  One round closes,
+  by its commits,
+  the `search-shadow` issues whose own reproduction it ran and saw mended.
+  When a tool's rounds have merged,
+  its next alpha goes out and gets its own second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round,
+  and brings its copy of the shared folder level with the other three.
 - After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
   `mise run prepare:pnpm:install` is run in the main checkout,
   or no start rebuilds a plugin.
@@ -7689,6 +7701,84 @@ and a copy that ended always leaves its record.
   with a fifteen-minute watch for a failed start afterwards.
   A branch whose scan for machine identifiers exits non-zero is named to the session unmerged,
   whatever the merge owner reads the findings as.
+- **Two merge owners since 2026-11-30T19:15-05:00**,
+  so merges no longer wait in one line.
+  One takes every round whose run folder begins `mpm-shadow`,
+  `pnpm-shadow`,
+  `search-shadow`,
+  `cargo-shadow` or `shadow-identity`
+  (its digest and read list:
+  `~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/`,
+  scratch);
+  the other takes the rest.
+  Pi plugin branches merge as driver source does:
+  one at a time,
+  with a start watched clean between two.
+- **A loop resumes rounds without the session**,
+  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-11-30`
+  (twelve hours from 19:13:52;
+  its script and log are scratch,
+  `~/temp/agent/briefs-script-of-2026-11-29/resume-rounds-and-name-silent-ones-every-five-minutes.sh.txt`).
+  Every five minutes it resumes a round a provider error ended
+  (a member's server error,
+  every member held,
+  a full pool,
+  and the sentence "Completion request failed.
+  Please try again."),
+  and a round that ended idle with a branch that does not merge into `main`,
+  naming the conflicting paths in its note;
+  a round is resumed at most three times,
+  then the log says "left for a person".
+  It also writes one line,
+  to `silent-rounds.txt` in the watches' folder,
+  for a running round whose feed has been silent for 45 minutes.
+  Never run one of its two resume scripts by hand while it runs:
+  on 2026-11-30 at 19:14 a hand run and the loop each wrote the same three rounds' notes,
+  and the loop's copy overwrote a note the session had added to.
+  Stop the unit when rounds are no longer being handed out.
+- **Why the loop exists**,
+  measured at 19:07:44 after the owner asked whether the work could run more in parallel:
+  the machine was not the bound
+  (load 8 on 30 threads,
+  25 GiB of 62 available,
+  no retry or error event in any running round's feed).
+  What held work back:
+  two rounds had each sat about eleven hours inside one tool call with nothing naming them
+  (issue 6795;
+  the driver's overdue watch runs only while a session runs it,
+  and none was running);
+  six ended rounds stood unmerged,
+  two since early afternoon,
+  because one merge owner read them in one line and a conflict or a provider error waited for the session to write a resume by hand;
+  and of 678 open issues marked ready for an agent,
+  16 named one of the seven packages rounds work in,
+  none of them carrying a `blockedBy` label.
+  Rounds were started on 8 of those 16
+  (2 more wait on one of the 8,
+  3 were dropped as reaching past the seven packages,
+  1 had its round already,
+  1 is the session's own deletion of a branch,
+  and 1 asks for a decision) on the reading that an issue with no `blockedBy` label is not held;
+  the owner has not confirmed that reading.
+- **Batches that wait on a merge**,
+  each a file under `~/temp/agent/pi-runs/` (scratch):
+  `batch-of-2026-11-29-waits-for-the-binary-target-round-the-gate-on-a-rented-machine.json`
+  (the whole gate with one command on a rented machine,
+  measured on three sizes;
+  it widens the program the binary-target round is changing)
+  and `batch-of-2026-11-29-waits-for-issue-408-two-advisor-plugin-rounds.json`
+  (issues 411 and 412 read the ledger issue 408 builds).
+  The session's bounded wait
+  (`~/temp/agent/wait-for-the-evening-rounds-of-2026-11-30/wait-4.sh`)
+  ends on each of those merges and names the batch to start.
+- **The plugin rebuild units are installed** since 19:22:52,
+  with `--repository=<the main checkout>` named,
+  because the task's default takes the package folder and the wrapper refuses its Git question there
+  (issue 6796,
+  a round is on it);
+  `--check` passes.
+  Kept output:
+  `~/temp/agent/pi-plugins-rebuild-unit-installed-2026-11-30/keep/install.txt` (scratch).
 - **Small and open**:
   issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`

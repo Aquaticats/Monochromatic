@@ -1,0 +1,662 @@
+The gate read of the design page, of 2026-11-30
+
+A copy, kept because the folder it was written in expires a day after its last change.
+Its own text follows unaltered, from the file
+/home/user/temp/agent/gate-read-of-the-design-on-ending-what-stops-the-unmount-2026-11-30/keep/review.md,
+copied into this evidence folder on 2026-12-01, at the time this round's record gives.
+It is a document captured as its writer wrote it, so it is kept as plain text beside the
+probe's own outputs and is not a Markdown file of this repository.
+Its writer was a Pi run on the same vendor as the page's writer,
+and its own first line says it is a second pass and not an independent review.
+Every finding it lists is answered in the page it read, under
+"The gate read's findings, each opened at its source", by its number.
+The path above is where the copy came from; nothing else in this folder cites that folder,
+because it expires.
+
+---------------------------------------------------------------------------
+
+Second pass (same vendor), not an independent review
+
+# Gate read of the design page on ending what stops a two-force removal's own unmount
+
+## What was read, and when
+
+Read at commit `913e7d2303d8e5d89efc3ac3ebdb9c360cf174fd` (`git rev-parse HEAD`).
+The read began at 2026-11-30T18:19:51-05:00; `HEAD` and the clock were re-read again at the final write (see the last line of this file).
+Since the page's merge `6fbc5bf651` the only change on `main` was one file under `doc/handover/`;
+none of the files these findings rest on changed
+(`git diff --stat 6fbc5bf651 HEAD -- doc/decision package/git-policy/cli doc/planning` printed nothing at 18:29:48).
+The working tree has one unrelated modified file (`doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md`), not read.
+
+Marks:
+`[read path:lines]` is a file read at those lines;
+`[run]` is a command this read ran;
+`[reasoned]` is an inference from reading, not run.
+Nothing was compiled, no test ran, no wrapper command ran, no ZFS command ran, no guest was started.
+The one program run was the page's own quotation checker (`python3 -I`, cwd the repository root).
+
+The page names its writer as a Pi run on a second-vendor model (its "Status", lines 7 to 11).
+This review keeps the brief's label.
+
+## Answers in short
+
+- **Question 1** (how a two-force removal ends the process that stops the clone's own unmount): **DO NOT ASK as written.**
+  The owner's answer of 2026-11-30 leaves the way open, so a question is owed; but the page's account of what happens today is wrong against the source and against a recorded run,
+  its recommended option rests on a child that does not exist and leaves a request standing that the handler acts on again,
+  and the option set is not made of alternatives.
+  What must be corrected first is under "What must be corrected before Question 1 is put"; the pieces of the corrected question that are already true are under "Pasteable now".
+- **Question 2** (does the handler end the holders only it can read): **TAKE THE DEFAULT, option A.** Decided on 2026-11-22 and 2026-11-28.
+- **Question 3** (may the plan's first write move before the verified unmount): **TAKE THE DEFAULT, option A.**
+  Decided by the 2026-11-23 acceptance of the plan design and by the owner's 2026-11-30 "End it before the plan".
+
+Already answered: Questions 2 and 3, with the sentences under "Is any question already answered"; Question 1's options C and D (C is Question 2's matter, D is the case the 2026-11-30 answer was about).
+Neither answer of 2026-11-30 answers Question 2 by itself; the answers of 2026-11-22 and 2026-11-28 do, and the first answer of 2026-11-30 does not contradict them.
+
+The copy of the questions at `/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/two-force-removal-page-three-questions.txt`
+matches the page's own question section (page lines 1255 to 1538) except that the copy ends with one more blank line
+[run: `sed --quiet '1255,1538p'` of the page against the copy, `diff` printed only `284a285 > (blank)`].
+
+Findings: **5 block asking, 10 to fix before asking, 13 minor.**
+
+The page's own quotation checker printed, at `HEAD`:
+
+```text
+MISMATCH at doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md:198 -> doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:4177-4188
+  line 4177
+    quoted: '- Which half of the answer of 2026-11-28 gives way for a shell standing in the clone,'
+    source: 'the child starts its own session,'
+quotations checked: 11, mismatched: 1
+```
+
+with exit status 1 [run].
+The page has twelve quotation markers [run: `rg '<!-- quote'`];
+the checker counted eleven, because the marker at page line 70 cites one line (`...:305`) and the checker's pattern needs `START-END`,
+so that quotation is never compared.
+I compared it by hand: the quoted sentence is a substring of line 305 of `removal_stop_sentences.rs` and matches [read].
+
+For the caller's report: the earlier same-vendor gate read of the record (`/home/user/temp/agent/gate-read-of-the-forced-removals-order-record-2026-11-30/keep/review.md`)
+quotes the line-305 sentence as what a person sees for this holder (its Question 2, option B example).
+By finding 1 that was wrong for this holder too, and the page took it over.
+
+## Is any question already answered
+
+### Question 2: the handler ending the holders only it can read
+
+The question as put: "Does the handler end the holders only it can read?"
+Option A: "yes, as a later stage. The handler ends the path holders of the caller's namespace, including other accounts' processes, once its read exists."
+Option B: "no, the account's read only. The handler keeps making refusals and never a signal."
+
+Settled by three records [read]:
+
+- `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:27-37`, accepted 2026-11-22, "By what channel a holder of another account is ended":
+  "The project chose "B: root handler (Recommended)": the wrapper writes a request that the installed root handler reads, and root ends the holders, through the property and receipt protocol the route already installs. No second privileged channel is added."
+- `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1098-1106`, "What the question stated as taken from "Two force does everything."":
+  "The second question's text said these are built unless the owner vetoes, and the owner answered the question without a veto: a process of another account that holds the clone is ended through the installed root handler, with `SIGTERM`, a wait and `SIGKILL`;"
+  The same record, lines 1082 to 1087, has the owner choose "End it too" for a system unit's process: "the root handler ends the system unit's process the way it ends another account's (SIGTERM, 2 seconds, SIGKILL)."
+- The accepted design `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1613-1650`, "Who ends each kind of holder":
+  the channel is the installed root handler and "the chosen channel meets all of them in one removal"; kind (e) is "a path holder: a task of any account with a working directory, open file, running executable, mapped file or root inside the clone".
+  (Accepted 2026-11-23: `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`, "The design is accepted", "Accept it (Recommended)".)
+
+The first answer of 2026-11-30 does not stand against these.
+Its words, `doc/decision/owner-answers-of-2026-11-29-...md:4189-4199` (the page cites them at 4166 to 4176, now stale):
+"Before the removal asks for the unmount it makes the refusals it can make from reads, and stops with the worktree still mounted, no plan and no process ended.
+Now those are the refusals the act already makes after the plan; later, when a read by the root handler exists, the design's own.
+The endings stay after the plan, in the child."
+That sentence is about where refusals sit and says the root handler's read comes later.
+It says nothing about who ends a holder, so it neither answers nor reverses Question 2, and "later, when a read by the root handler exists" is exactly Question 2's option A ("as a later stage").
+So option B ("the handler keeps making refusals and never a signal") contradicts the three records above, and option A is what they decide.
+The page's claim that the question is "separable from Question 1" is also false: Question 1's option C is "the root handler ends the holder", which Question 2's option B forbids (finding 2).
+
+Action: adopt option A, record it in the page as decided with the three citations, and drop the question.
+
+### Question 3: the plan's first write before the verified unmount
+
+Settled by two records [read]:
+
+- `doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md:1361-1365`: "The first write sits at step 4, after the unmount and the proof, which is the proposal's order and also the honest one: a plan written earlier would name an unmount that never happened."
+  Accepted 2026-11-23: `doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md:30-31`, "The project chose "Accept the three (Recommended)": "All 37 choices stand as adopted, except whatever you pick in the next two questions."" (the plan design is one of the three, lines 7 to 10 of that record).
+- The owner's 2026-11-30 answer, `doc/decision/owner-answers-of-2026-11-29-...md:4200-4211`: "End it before the plan (Recommended). The removal ends a process that holds the clone through its working directory, an open file, its executable or a mapped file, so that the unmount can succeed. The yes decides only that the words "after writing the destruction plan" do not hold for this holder."
+
+Question 3's option B ("yes, with a state word") writes the plan first and ends the holder after it
+(shape 5, page lines 1010 to 1020: plan, fork, child ends, child asks the unmount).
+That is not the order the owner chose: the ending comes after the plan, and the 2026-11-28 words "hold exactly as written", which is what the page says option B buys (lines 1439 to 1443).
+A yes to option B would reverse the 2026-11-30 answer for this holder and amend an accepted design; the question does not say that it reverses anything and gives the owner no fact the answer lacked.
+In the record, "the plan waits for the unmount" is a stated premise of the 2026-11-30 question (record lines 4200 to 4203), not an option the owner is recorded as having seen or declined;
+the transcript of what the owner was shown is not in the repository (I listed `merge-owner-digest-2026-11-29/stretch-ten/questions/` uncapped and `rg`'d it and `zk-page.private.txt` for the question's words: only the decision record's own text matches),
+so I cannot say whether plan-first was among the options.
+The verdict rests on the plan design's acceptance and on the answer's label and stated scope: the order the answer names is "End it before the plan".
+Action: adopt option A, record it, drop the question.
+If the project wishes to revisit the order, that is a new request from the owner and not a fresh question the page can add.
+
+### Question 1
+
+Not answered.
+The 2026-11-30 yes decides that the holder is ended before the plan, and returns the way to the owner.
+Two of the options are decided or contradicted by the records: C (Question 2's matter) and D (refuses the case the answer was about).
+What remains is when the removal looks for holders and how the process that outlives the shell is made (finding 7).
+
+## Findings
+
+### Blocks asking
+
+#### 1. What a person meets today is not the sentence the page quotes; the busy answer ends in the removal's self-cancellation
+
+Where:
+page lines 62 to 80 ("The sentence a person meets today"),
+331 to 334 ("So today a wrapper cannot tell a busy roll-back from a refusal made before the bind"),
+790 to 794 (shape 2: "the receipt's `cancelled` cannot say that the clone came back to its slot"),
+799 to 806 ("the state today's `EBUSY` already leaves"),
+1169 ("today's sentence"),
+1264 to 1266 (the question's context: "today the removal stops there with the sentence quoted at the top of this page"),
+1303 to 1305 (option A: "the receipt gains a word for the busy roll-back, because its `cancelled` today cannot say that the clone came back to its slot"),
+1516 to 1518 ("the sentence at `removal_stop_sentences.rs:305` is replaced by the report's own lines").
+
+What is wrong:
+the receipt already carries the word, and the wrapper already reads it and does something other than print line 305.
+
+- The handler's busy arm files a `cancelled` receipt whose failed step is `bind-gone` or `bind-present`
+  [read `package/git-policy/cli/src/native/worktree_clone_mount_handler/sweep_unmount_answers.rs:150-175`].
+  The page cites this arm itself (line 64).
+- The wrapper has the producer's words copied: `THE_ROLLBACK_STEPS: &[&str] = &["bind-gone", "bind-present"]` and `is_the_handlers_rollback`
+  [read `src/native/worktree_clone_removal_proof_and_plan/the_self_cancelling_seam.rs:49-53`].
+- `removal_completion.rs:154` maps the unmount step's error through `at_the_unmount` [read].
+  `at_the_unmount` (`removal_self_cancelling_step.rs:115-163`) turns an `UnmountFailed` whose step is a rollback word into the removal's own cancellation, `RemovalStop::TheRemovalCancelledItself`, when a cancelling answer is wired,
+  and the release's command path always wires one (`removal_command_path.rs:162` and `:219`, `cancelling: Some(cancelling)`).
+  Its documentation: "its cancellation where the handler rolled a busy unmount back, and the step's own refusal everywhere else" (`removal_self_cancelling_step.rs:96-103`).
+  It does not look at the force count.
+- The cancellation writes a fresh `mount` request, settles the staging folder and the claim, and prints
+  "removal of `<slot>` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot. ... Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` ..."
+  with exit status 1 [read `src/native/worktree_clone_removal_cancel/the_cancelled_removal.rs:101-105`, `:214-276`, `:279-281`].
+- The repository holds a recorded run of exactly the case, a `sleep` with its working directory in the clone, two forces, the built wrapper typed in a guest
+  [read `package/git-policy/cli/e2e/README.md:3413-3449`, section "The typed command against a held clone, three shapes", arm `7a`, committed `a4eb38697d` at 2026-11-30T08:07:59-05:00]:
+  `exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none`, and its own words begin
+  "removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot."
+  Arm `7b` (an open file) is "the same three facts, in the same words" (lines 3470 to 3473).
+
+So line 305's `UnmountFailed` sentence is what a person reads when the failed step is not a rollback word
+(for example the reattach itself refusing, or any non-busy unmount refusal), not for the commonest holder.
+The sentence's own paragraph about "the commonest holder" is stale against the build, but that is the build's text, not this page's claim.
+
+On the attribution: the seam's documentation ties the 2026-11-22 answer ("A removal that meets a holder cancels itself") to a removal without `--force`
+(`the_self_cancelling_seam.rs:6-12`; the answer is the second item of `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`).
+`at_the_unmount` applies it to the busy rollback at any force count, and the recorded run is at two forces.
+So a change that makes two forces end the holder instead of cancelling changes a build default, not an owner decision, and the page can say so.
+
+What follows for the page:
+the question's context states a wrong "today";
+option A's "What it changes for good" lists a receipt change that is not needed (the wrapper already tells a busy rollback from a refusal made before the bind, by the two words);
+and shape 2's death-state analysis ("the staging folder stands, the intent stands ... the state today's `EBUSY` already leaves") describes a state today's build does not leave:
+today's build ends a busy answer in a cancellation that first replaces the standing `unmount` request with a `mount` request and then settles the staging folder
+(`the_cancelling_sequence.rs:5-8`: "the intent write comes first, because a standing `unmount` request must not be acted on again").
+Shape 2 has to run its second attempt inside the unmount step, before `at_the_unmount` sees the error.
+The page never mentions `at_the_unmount`, `TheRemovalCancelledItself` or the cancel design the build implements
+(`doc/planning/cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design.md`, the stop point for "the handler's rollback of a busy unmount", cited by `the_self_cancelling_seam.rs:60-69`).
+It reads the removal's order from `removal_entry_unmount_and_plan.rs` and `removal_resume.rs` and stops at the error.
+
+Not run by this read: I did not type the command; the run in `e2e/README.md` is of build `012c437ae4`, and `at_the_unmount` has been in the tree since `a07142defe` (2026-11-27) [read, `git log -S`].
+Mend:
+correct the lines above;
+describe the busy answer as the self-cancellation and quote the recorded run;
+give shape 2 (and every shape that asks a first unmount and then ends) a step for where the second attempt sits relative to `at_the_unmount` and what a failed second attempt leaves;
+and say whether the "today" output is read from the recorded run or shown by a run of the page's own.
+
+#### 2. Question 2 is already decided, and is not separable from Question 1's option C
+
+See "Is any question already answered".
+Where: page lines 1410 to 1433, 1488 to 1495, 1533 to 1535.
+Mend: adopt option A with the three citations; delete the question, its ranking and its unlock line;
+in Question 1 delete option C or say that who ends other accounts' holders is decided.
+
+#### 3. Question 3 is already decided, and its option B asks the owner to take back part of an answer given the same day
+
+See "Is any question already answered".
+Where: page lines 1435 to 1461, 1497 to 1505, 1536 to 1538.
+Mend: adopt option A; record it with the two citations; delete the question.
+Shape 5 can stay in the shapes section as a shape the answer excludes, with that stated.
+
+#### 4. The recommended option's fork is not "the child the removal already detaches", and the page's reason for setting shape 3 aside applies to it
+
+Where:
+page line 773 ("the wrapper forks the detached child it already has"),
+lines 835 to 838 ("the parent prints the act's line about a child of its own session and exits ... the plan is written by the child"),
+lines 1298 to 1301 (option A: "is ended by the child the removal already detaches; the parent exits and the child asks the second unmount and writes the plan"),
+lines 920 to 933 (shape 3's cost: "the child must do what the parent would have done, which is a large body of work after a raw `fork` ... A fork with `execve` would fix it, and that is shape 4"),
+lines 1471 to 1475 (the ranking: "both end the removal's own shell in a child, so B's extra detachment buys nothing A does not have").
+
+What is wrong:
+the existing child starts only after the plan is written.
+Its own documentation: "The child rereads the plan the order wrote before it ends anything"
+[read `src/native/worktree_clone_forced_removal/the_childs_act.rs:61-67`],
+it is "reached only from the act" (the page's own lines 309 to 310), and the parent's line says
+"This command had already unmounted the clone from its slot and written the destruction plan, and that plan stands"
+[read `the_childs_act.rs:174-177`], which would be false in option A.
+For the own-shell case, option A needs a child that runs, after a fork, the endings, the second request, the receipt wait, the verification, the registration proof, the plan's write and the rest of the removal.
+That is shape 3's child (page lines 922 to 933), with the cost the page names there:
+the build's own note says a forked child that runs without an `execve` "can safely call only async-signal-safe functions ... until such time as it calls execve(2)",
+and "A round that can make the child an `execve` of the wrapper owes that change" [read `the_detached_child.rs:53-62`].
+So the page sets shape 3 aside for a cost its recommended option carries in the own-shell case,
+and the ranking sentence "B's extra detachment buys nothing A does not have" misses what B buys: the exec the build's own source says is owed.
+
+Mend: say in shape 2 and in option A that the own-shell case needs a new pre-plan child with shape 3's cost;
+treat how that child is made (fork, or the wrapper run again) as its own decision, separate from when the read is made (finding 7).
+
+#### 5. Between the busy answer and the second request a first `unmount` request still stands, and the handler acts on a standing `unmount` request without looking at its receipt
+
+Where: shape 2, "Where it can die" (page lines 796 to 822) and option A (lines 1285 to 1327).
+What the sources say:
+
+- The accepted cancellation design treats a standing request as a hazard: "the standing `unmount` request must not be acted on again"
+  (`the_cancelling_sequence.rs:7`; cancel design lines 1276 and 1331),
+  and records "The trigger-driven repetition of a standing `unmount` request is read from the design's own states and from no run" as its limit L9 (cancel design line 860).
+- The handler's sweep takes each clone's durable intent and, for an `unmount` intent, calls `answer_unmount` (`sweep_one_clone.rs:213-214` [read]).
+  `answer_unmount` takes the slot's claim and runs the unmount turn; its documentation says it will "leave the durable intent as it is" (`sweep_unmount_under_the_claim.rs:61-80` [read]).
+  Neither that file nor `unmount_turn.rs` nor `unmount_checks.rs` reads the receipt filed for the request's nonce before acting
+  [run: `rg 'receipts\.'` over the first printed nothing; `rg -i 'receipt|already answered|nonce'` over the other two printed two comment lines in `unmount_checks.rs`]:
+  the only receipt comparison in the sweep is the one that keeps an unchanged `done` receipt for a clone whose mount already stands (`sweep_one_clone_answers.rs:61-75`, `:135-146`).
+- What starts a sweep was not read.
+
+So [read] the handler has no check that stops a later sweep from running the unmount turn again on the first request,
+and [reasoned] under option A the first request stands on the clone for as long as the endings take (a `SIGTERM` wait per holder, a value the page says is unset, line 1570):
+if a sweep runs in that window and the holder has gone, it unmounts the clone with no plan standing, which is the state the page says no reader recovers from (lines 912 to 913, 1252 to 1253).
+Today's build does not have the window long: the cancellation's first act is to replace the standing request with a `mount` request.
+
+Mend: shape 2's order must replace the first request before it ends anything (a `mount` request under a fresh nonce, the cancellation's first act, answered `done` without a second attach),
+then end, then write a new `unmount` request;
+that adds a handler round trip, which the page must cost and put in the option's text;
+and the page must read what starts a sweep, so that the window's risk is stated and not assumed.
+
+### To fix before asking
+
+#### 6. The recommended order reads after the first unmount; the accepted design and the owner's first answer of 2026-11-30 put reads before it, and the question does not say that option A departs from them
+
+Where: option A (page lines 1285 to 1327), the ranking (1471 to 1475), and the page's own lines 91 to 96 and 221 to 227.
+The page quotes the accepted rule: "No forced removal may end a process or change a mount before it knows it can finish with every holder namespace it will meet. The preflight is read-only and runs over every holder namespace before the first structural act, the first signal and the first unmount" (design lines 2132 to 2134).
+The owner's first answer of 2026-11-30 says "Before the removal asks for the unmount it makes the refusals it can make from reads, and stops with the worktree still mounted, no plan and no process ended" (record lines 4189 to 4193).
+The page says the refusals and the endings "both need a read, and the read is the same read" (lines 224 to 227), then recommends making the endings' read only after a first unmount has moved the clone out and back.
+That means two read points in one removal, or an ending read that the refuse-first build has already made earlier and discards.
+Nothing in the page says option A is a departure, and the ranking never weighs it against "read first".
+What "after" buys is that a removal nothing holds makes no read; what "before" buys is one handler turn, a clone that never moves while a holder stands, no standing first request (finding 5), and refusals (the own shell, a record that cannot be read) before anything has moved, as the owner's first answer describes.
+The cancel design's limit L9 says what a holder in the clone sees while the mount moves out and back is unmeasured; "after" makes it move out and back on every removal that has a holder.
+Mend: state in the option that A departs from the accepted order, and rank the two orders on what each delivers for a removal (my ranking, as the reader's own, is in "The question, shaped").
+
+#### 7. The options are not alternatives
+
+Where: page lines 1283 to 1408 (Question 1) and the ranking at 1465 to 1486.
+Rule: "Never bundle separable decisions into one option set or offer complements as alternatives" (`AGENTS.md`, QSP).
+The four options differ on three separate axes:
+when the read is made (after the busy answer: A; before any request: B, C, D);
+who ends (the account: A, B, D; the root handler: C);
+and what lets the ending survive the shell's death for the own-shell holder (a fork: A; a re-exec: B; nothing, a refusal: C, D).
+The ranking's pair reasons switch axes (A over B is about reading and detaching; B over C is about the own shell; C over D is about other accounts),
+so the owner cannot read "A over B" as a statement about one thing.
+The combination "read after the busy answer, and a re-executed program for the own-shell child" is not on offer, though on the page's own stated advantages it would beat both A and B
+(what would cross the exec: the claim, taken over by `take_claim_over`; the nonce; the caller's recorded identity, which the child already records by `the_requester_of_this_process`; the proof, which the cancellation code already repeats under the claim, `the_self_cancelling_answer.rs:19-21`) [reasoned].
+Option C is Question 2's matter and decided (finding 2).
+Option D (page lines 1384 to 1408) "gives up your 2026-11-30 answer for the case it was written about" in its own words (line 1398):
+offering it as an alternative asks the owner to take back an answer given the same day without saying that.
+The page itself says Question 3's option B "pairs with Question 1's B or C shape rather than with A" (line 1505), which shows the axes are not independent.
+Mend: one question on the axis the owner can see (when the removal looks for holders, finding 6);
+the way the own-shell child is made is a build-safety choice that buys more evidence and no visible difference, so under the repository's rule on options that differ only in cost
+("options differing only in price aren't user questions: pick the one buying more evidence or better output, record it, invite veto", QCS) it is adopted and the owner is told and may veto;
+drop C and D from the options and say why in one sentence each.
+
+#### 8. Option B is defined with a wider trigger than its need, so the stated cost difference to A is partly an artefact
+
+Where: shape 4 (page lines 944 to 957), option B (lines 1332 to 1345), ranking (lines 1471 to 1474: "B gives both up for every removal it serves").
+B re-executes "where one stands", meaning any path holder, including a shell in another terminal that A ends in place.
+A forks only for a holder the command may not end.
+Giving B the same trigger as A would leave B costing the own-shell removal only its early refusals (the proof is made in the child);
+and the page never argues for the wider trigger.
+Also, "ends holders on a read that can miss one" (line 1473) is no difference: A and B use the same read, and A's second attempt after a miss is a refusal (`holder-unseen`) exactly where B's first attempt is the built stop.
+Mend: say that B as designed re-executes for every holder it finds, and why, or narrow it and re-derive its death states; replace the sentence about the read.
+
+#### 9. Shapes 3 and 4 say the unmount-to-plan window "now contains the endings", against their own step order; shape 2 says the opposite of the same order
+
+Where: page lines 908 to 913 (shape 3), 986 to 989 (shape 4), against 814 to 817 (shape 2).
+Shape 3's steps (lines 879 to 891) put the endings before the unmount.
+The window between the unmount and the plan holds the verification, the registration proof and the plan's write, as it does today.
+Shape 2 says exactly that ("of the same length as today's, because the endings happened before the request and not between them").
+So the "worst state" claim for shapes 3 and 4 is not supported by the page's own orders, and the comparison of shape 2 to shape 3 rests on it [read: the page's own text].
+Mend: state one reading and apply it to the three shapes.
+
+#### 10. The measured sentences: three arms are confounded and several claims outrun their output
+
+Detail in "Each sentence that says something was measured".
+Short list:
+the two `mmap` arms keep the file open on a descriptor, so they do not show that a mapping alone holds the mount (page lines 442 to 447);
+the `root` arm sets the working directory to the mount's root after the chroot, so it does not show root alone (lines 452 to 454);
+"Every arm runs a control on the same mount before the action" (line 411) and "The control is the first line of each arm" (line 456) are false for the `stopped`, `lazy-bind`, `zfs-unmount-force` and three `sighup` arms
+(run-4 output has no unheld-control line for them [read]);
+"whose `/proc/<pid>/cwd` no longer printed a path" (line 488) is contradicted by the output `cwd=/` [read `the-arms-in-the-guest-run-4.txt`, arm `lazy-bind`, field `the_holder_reads_through_its_cwd_after_lazy`].
+Mend: either extend the probe and rerun in a guest (a mapping with the descriptor closed; a root with the working directory outside the mount) or state in the page that the arms show "open or mapped" and "root and working directory", and correct the other three sentences.
+
+#### 11. The quotation checker does not support the page's statement that its quotations match
+
+Where: page lines 15 to 17 ("the quotations were re-read at the merged tree and the checker reports them matched"); evidence README, last paragraph ("`quotations checked: 11, mismatched: 0` for the page at the commit that carries it").
+The quotation at page line 198 matched at the page's branch tip `dd623e2570` (2026-11-30T18:12:41-05:00; line 4177 of the record there is "- Which half of the answer of 2026-11-28 gives way ..." [run: `git show dd623e2570:<record> | sed --quiet '4177p'`]).
+It stopped matching on `main` with `dc1fd6d83a` (2026-11-30T18:08:41-05:00), which added lines above it; `main` at `399992f4aa` already had them, so the merge at `6fbc5bf651` (18:18:07) joined a tree where the page's line numbers were stale [run: the same `git show` at `694805e78d`, `dc1fd6d83a`, `399992f4aa`, `6fbc5bf651`].
+The answer now sits at lines 4200 to 4211, and the plain citation at page line 223 (`4166-4176`) now points at the section's heading and first paragraph (the first answer is at 4189 to 4199).
+The marker at line 70 is not checked at all, because it cites a single line.
+Mend: cite `4200-4211` and `4189-4199`; make the checker accept `path:LINE`; rerun and put the real count in the README; drop the sentence at lines 15 to 17 or state the date it was true.
+
+#### 12. Shape 1's ancestor case ends the wrapper, and the page does not say what the handler then does
+
+Where: page lines 722 to 726: "An ancestor ... is refused the same way unless it is outside the requester's unit, in which case this shape ends it and with it everything below it."
+Everything below the ancestor includes the removal.
+The accepted design says "the handler ends processes only while the very command that asked is still running, checked by its process identity before every signal and every unmount"
+(forced design lines 223 to 226 and 2929 to 2931),
+so the handler's turn stops (`caller-gone`) with the clone still at its slot or at staging, and the removal does not finish.
+The page's "What the person sees" for that case says nothing of this and "What it gives up" (lines 736 to 738) says the shape gives up the caller's own shell, which is only part of it.
+[reasoned from the design and from the page's own measurement that a session leader's death takes its foreground group with it.]
+Mend: add the case to shape 1's states, and to option C's text if C is kept for any reason.
+
+#### 13. Shape 7 and option D end other holders before they refuse for the own shell
+
+Where: page lines 1133 to 1139 (steps 3 then 4), 1161 to 1163 (the sentence says "Nothing was unmounted, nothing was destroyed and no destruction plan was written", and omits that holders were already ended).
+Steps 3 and 4 end every holder outside the spared set, in place, and then refuse for a holder inside it.
+The accepted design's rule is "No forced removal may end a process or change a mount before it knows it can finish with every holder namespace it will meet" (page's own quotation, lines 91 to 96).
+Shape 2 weighs first and then acts (page lines 761 to 782); shape 7 should too.
+Mend: weigh every holder before the first signal; the refusal sentence then truthfully says nothing was ended.
+
+#### 14. The examples do not show the central case, and two of them cannot be typed as written
+
+Where: option B's example (page lines 1346 to 1353), option D's second command (lines 1405 to 1408), option A's example (lines 1314 to 1327), option C's example (lines 1376 to 1382).
+- Option B: `cd .claude/worktrees/one/target && git worktree remove --force --force .claude/worktrees/one`.
+  After the `cd`, the relative path names `target/.claude/worktrees/one`, which does not exist,
+  and the wrapper's own rule refuses a command not at the repository root:
+  in this session a plain `git` from a subfolder printed `require-root/not-at-root ... Tip: cd to <root> or pass -C <root> before the subcommand.` [run].
+- Option D: `cd .claude/worktrees/one && git worktree remove --force --force .claude/worktrees/one`: same relative-path problem.
+  A command that does start from inside the clone is `git -C <the checkout's root> worktree remove --force --force .claude/worktrees/one`,
+  the form the wrapper's own refusal recommends [run, the message above];
+  what the wrapper's own working directory is under `-C`, and whether it then holds the clone itself, is not read here.
+- Option A's example shows the other terminal's shell, not the case option A's own text is built around (the command typed in the shell that stands in the clone).
+- Option C's example says "a root job of yours ... for instance a `sudo -u other` shell"; a `sudo -u other` shell is another account's process, not a root job, and the result is "the report names the holder by namespace and task", a line not written.
+- None of the examples quotes the output it promises (the rule "A question preview showing a draft quotes its real text", PVQ): A, B and D describe lines; only the shape 7 section prints one sentence.
+Mend: use the commands in "Pasteable now"; quote the recorded output for "today", and for the new lines say plainly that their wording is not yet written.
+
+#### 15. The question is not answerable from its own text
+
+Where: page lines 1255 to 1538 as a whole.
+Terms or references a person who has not read the page cannot resolve:
+"the sentence quoted at the top of this page" (1265), "listed above" (1281), "shape 5" (1450), "`unmountNonce`" (1459), "a state word" (1454), "the refuse-first build" (1431), "the design's matcher" (1368), "this account's own processes in its own mount namespace" (1295),
+"ends those no count spares" (1296: the owner's "count" is the number of `--force`s; the sentence reads as a headcount),
+and in the unlock list a source file and line (`removal_stop_sentences.rs:305`, line 1517).
+Questions 2 and 3 have no how-it-works, no change-for-good beyond one clause, no example, and Question 2's option A is not marked "(Recommended)" though the ranking puts it first
+(rules OHW, ODM, OPA, VHI).
+Questions 2 and 3 are dropped by the verdicts above; Question 1's corrected text carries its own context.
+
+### Minor
+
+16. Page lines 756 to 758: "a working directory or an open descriptor by the mount id the kernel records (the shape `process_use.rs` already walks, with a measured two-second ceiling over 1,000 processes and 54,500 descriptors)".
+    The walk matches "a directory by path ... a file by device and inode" (`src/native/process/process_use_targets_and_answers.rs:38-43`), not by mount id,
+    and the measurement was 313, 360 and 398 ms (same file, lines 23 to 31); two seconds is the ceiling chosen as "at least five times the longest walk", not a measurement.
+    The page says elsewhere that it claims no timing (lines 567 to 569, 1569 to 1571).
+17. Page lines 1079 to 1083 (shape 6): "The handler cannot even answer `done` ... a clone whose mount was detached under it leaves the bind on top and the answer is `Retained`."
+    `unmount_the_pair` retains only when the topmost mount after the clone's call is not the bind (`unmount_pair.rs:157-180`: `if after.1 != bind_id`),
+    so with the bind on top the check passes and the turn goes on to unmount the bind and answer done [reasoned].
+    Shape 6 stays disqualified by the measured pool refusal (`cannot destroy 'zkpool/clone': dataset is busy`, run 4) and by the accepted design's own words (page lines 1096 to 1099);
+    the claim that the handler cannot answer done should go.
+18. Page line 1018: shape 5's step 3 is "The fork of shape 3 or the re-exec of shape 4", but shape 4 re-executes before the proof and the plan, which shape 5 has already made; the re-exec is not shape 4's.
+19. Page lines 1030 to 1039 and 1450: the claim that shape 5 is "the one shape whose early death state a reader could accept" and "the one shape whose death states are all recoverable" rests on readers that do not exist; the page says so in the same passages.
+    The claim should read "would be recoverable if the readers were built".
+20. Page lines 604 to 609: the `NoLiveIntent` sentence sits as a code block inside a numbered paragraph with a leading space on the following line; it will render as a stray block (rule VB7: Markdown ships only after a rendered check).
+21. The probe script (`the-probe-script-that-ran-in-the-guest.py`, lines 5 to 6) names a page path that does not exist (`...ends-the-holder-of-the-clones-unmount-before-the-plan-design.md`); the file is "exactly as run", so the name stays, and the README should say the page was renamed (rule WR6).
+22. The evidence README names run 1 and run 4; runs 2 and 3 are not kept or mentioned.
+    Run 4 differs from run 1 in the session-leader arms, in the lazy-bind read (`cwd=/ rows=[...]` added), and in the re-mount and `zfs unmount -f` lines added to `zfs-lazy-destroy`
+    (`diff` of the two outputs [run]); the README names the first two and not the third.
+    The README should name all three and say what runs 2 and 3 changed, or keep them.
+23. Page lines 1259 to 1265 (the context): "a service or sandbox with its own mounted copy" is listed in the sentence about what can hold the clone, directly before the sentence about the clone's own unmount refusing.
+    A holder with its own copy in another mount namespace does not make the handler's unmount of the account's own mount refuse; the page says the act handles that holder after the unmount (page lines 77 to 80, 291 to 298).
+24. Page line 1278: "Every option below keeps the steps a removal takes today and moves one thing among them."
+    Option A adds a read, a second request and a fork; B adds a re-execution; C adds a read in root; none "moves one thing".
+25. Page lines 1503 to 1505: Question 3's ranking reason "every reader of the plan today assumes it" and "a state every reader must learn" is a build-cost reason (rule RBE: effort to build is a cost to state, never a reason to rank lower).
+26. Page lines 1569 to 1571: "The wait between `SIGTERM` and `SIGKILL` is a constant the design leaves unvalued"; the 2026-11-28 answer's text for system units says "2 seconds" (`owner-answers-of-2026-11-28-...md:1086`).
+    Whether that figure governs the account's own endings is a question for the build; the page should cite it.
+27. The accepted design's line 1621 ("and the account alone does not act") reads as if every ending went through the root handler; the shipped act and options A, B and D end same-account holders in the account's own process, and the 2026-11-28 text limits the handler to other accounts.
+    The page should say which governs.
+28. The guest's operating system ("Ubuntu 26.04", page line 416) is not in either output file; the kernel and ZFS versions are.
+
+## Each sentence that says something was measured
+
+All arms are in `the-probe-script-that-ran-in-the-guest.py` and `the-arms-in-the-guest-run-4.txt`;
+Git tracks both, the first-pass output, the checker and the README
+[run: `git ls-files` printed all six files of the evidence folder with the page].
+What each arm really exercises [read the script whole]:
+
+- Arms `cwd`, `open`, `open-unlinked`, `mmap-shared`, `mmap-private`, `root-chroot`, `exe`, `stopped`, `zombie`, `lazy-bind`:
+  a real `umount2(path, 0)` (through `ctypes`) of a **bind mount of a plain directory of the guest's own file system**, `mount --bind` plus `--make-private`, with a real process of the probe standing in it.
+  Not a ZFS clone, not the handler's staging bind, no `mount --move`, no wrapper.
+  The page says so at its lines 560 and 1611 to 1616.
+- Arms `zfs-control-destroy`, `zfs-plain`, `zfs-lazy-destroy`, `zfs-unmount-force`:
+  a real OpenZFS dataset (`zkpool/clone`, file-backed pool, mounted at `/slot`) with a real process whose working directory is the slot;
+  real `zfs unmount`, `umount`, `umount2(MNT_DETACH)` and `zfs destroy`.
+  Only a working-directory holder; no snapshot lineage, no `zfs clone` origin.
+- Arms `sighup-*`: a real session leader through `script -q -e -c`, killed by `SIGKILL`; no mount.
+- No arm uses a stand-in for the kernel call; the stand-ins are the mounts.
+
+Sentence by sentence:
+
+- "A working directory inside the mount: errno 16, then 0" (page 431 to 433): holds (`arm=cwd`: control 0, held 16, after end 0).
+- "An open file read through the mount: 16, then 0" (434 to 436): holds.
+- "A file opened and then unlinked through the mount: 16, then 0" (437 to 441): holds.
+- "A `MAP_SHARED` mapping ... 16, then 0" and "`MAP_PRIVATE` ... 16, then 0" (442 to 447): the arms show a process with the file open **and** mapped;
+  `holder_mmap` keeps `handle` open for the process's life (script lines 167 to 176).
+  Not an isolated mapping.
+- "A running executable ... (`/proc/<pid>/exe` reads the mount's path)" (448 to 451): holds (`holder_exe=/measure/bind-exe/sleep`).
+- "A process whose root is the mount: 16, then 0" (452 to 454): the process calls `chroot(mount)` then `chdir('/')`, so its working directory is also the mount's root (script lines 311 to 326).
+  Not an isolated root.
+- "The control is the first line of each arm" (456 to 461): true of `cwd`, `open`, `open-unlinked`, both `mmap`, `root-chroot`, `exe`, `zombie` and `zfs-plain`;
+  not of `stopped`, `lazy-bind`, `zfs-lazy-destroy` (its "control_plain_unmount" line is the held call), `zfs-unmount-force` and the `sighup` arms.
+  The page's real control for the destroy is the separate `zfs-control-destroy` arm.
+- "A holder stopped with `SIGSTOP` still refuses (16)" (465 to 466): holds; no unheld-control line in that arm.
+- "A holder killed with `SIGKILL` and never reaped ... `Z` ... the unmount answered 0 while the zombie stood" (467 to 472): holds (`holder_state_after_SIGKILL=Z`, `holder_still_in_proc=True`, errno 0).
+  The arm's control line (`control_unmount_errno_before=0`) is present.
+  The inference "the reference a holder keeps goes at exit rather than at reaping" is sound for a working-directory holder; not shown for an open file or a mapping.
+- Lazy detach over a bind (479 to 489): all but the last clause hold; the last is contradicted: the output is `cwd=/ rows=['payload', 'sleep']`, so `/proc/<pid>/cwd` printed `/`, which names a different place than where the holder stands.
+- Lazy detach over the dataset (490 to 514): holds, including the quoted `cannot destroy 'zkpool/clone': dataset is busy`, the control destroy answering 0, and the re-mount (`zfs mount` 0, a new row 289).
+  "So the refusal was the detached copy's claim and not a delay" (508 to 509): the held destroy was asked once, so a delay is not excluded by repetition; the control destroy and the first-attempt success after the end make it unlikely.
+- `zfs unmount` and `umount` under a holder (516 to 524): holds (1 with `cannot unmount '/slot': pool or dataset is busy`, 16, then 0 after the end; control 0).
+- `zfs unmount -f` (526 to 532): holds as measured (1, same message, `mounted=yes`, destroy 1); the arm has no positive control that `-f` can succeed on an unheld dataset.
+- Session leader (534 to 553): holds in run 4 (default: no write; ignore: wrote; own-session: wrote).
+  `script` also hangs up when its pty master closes, so the arm shows the hang-up, not which of the two causes delivered it.
+  Run 1 shows the arm's earlier red; the README's explanation (wrong argument) fits the script.
+- Page 413: "an arm that ends a holder also shows the same mount unmounting after it": holds for the arms that end one.
+- Page 421 to 422: "Nothing here touched a pool of any host, and no ZFS command ran on this workstation": not verifiable from the outputs; the outputs carry no host identifier.
+
+## Claims about the build, against `HEAD`
+
+All paths under `package/git-policy/cli/src/native/`.
+
+Verified [read]:
+- Order: staging folder at `removal_entry_unmount_and_plan.rs:149`, request at `:153`, verification at `:154`, plan publication at `:184`; the resume path at `removal_resume.rs:310`, `:314`, `:315`, `:341`.
+- The act's scan at `removal_act_the_order_asks_for.rs:79`.
+- `plan_the_forced_removal`: no non-test caller (`rg` over the package: `mod.rs:473` re-export, `holder_preflight.rs:445` definition, the source guard's list, a findings document, and `SPEC.md:6756`).
+- `make_the_way_ready` and `take_the_copy_out`: `#[cfg(test)] pub use` block at `the_copy_taken_out_of_a_namespace.rs:43-53`.
+- `the_command_may_not_end` (`the_acts_shapes_and_endings.rs:386-417`) spares the command, its session leader and every ancestor; the act forks only when a weighed holder is protected (`the_act_the_removal_asks_for.rs:151-157`).
+- `the_never_end_set.rs:14-18` quotation.
+- `forced_removal_words.rs:32` and `:44`: the two property names.
+- `clone_holder_scan/holder_scan.rs:107-115` (1,182) and `:215-217` (`own_mounts` and `holders` kept apart).
+- The detached child changes to `/` (`the_detached_child.rs:127`, `:370`).
+
+Not as the page says [read]: the busy answer's destination and the receipt's missing word (finding 1), the existing child (finding 4), shape 6's `Retained` (minor 17), the measured two-second ceiling (minor 16).
+
+Claims the page marks as from reading and not from a run: the whole shapes section is marked by the page's "What it does not establish" and "What this page did not verify";
+no shape's step carries its own mark, so a reader cannot tell which sentences are source reads and which are inferences.
+Mend: mark each "Where it can die" list [read] or [reasoned].
+
+## The seven shapes
+
+One paragraph each: does the order work, what stands at each death, what a second run finds, what the person sees, what cannot be undone.
+All are [reasoned from the page and the source]; none ran.
+
+Shape 1, the handler ends the holder inside its unmount turn.
+Order works as a design; the handler would need the force, caller and the holder read before the bind, and the waits inside its turn.
+Death states stated well, except the ancestor-outside-the-unit case (finding 12).
+Second run: fresh removal; the unmount succeeds if the holder is gone.
+The person's own shell is refused (unit set); an ancestor outside the unit ends the wrapper.
+Cannot undo: ended jobs, endings by root of other accounts' processes (decided: 2026-11-22 and 2026-11-28).
+Page sets it aside as option C: the reason (it refuses the own shell, and is the largest) holds as a ranking among A to D, but the shape is not an alternative to A; it is the later stage of the decided channel.
+
+Shape 2, end what the refused unmount proved holds it, and ask again (the page's recommended option).
+Order works only if the second attempt runs before `at_the_unmount` and the first request is replaced before the endings (findings 1 and 5).
+The own-shell case needs a new pre-plan child (finding 4).
+After the first refusal the state today is the cancellation's, not "the staging folder stands, the intent stands".
+Second run after a death between the refusal and the second request: the first `unmount` request still stands and a sweep can act on it (finding 5).
+The person: for another terminal's shell, ended in place, command finishes with its status (a good property, and the one real advantage over B as defined); for the own shell, a detached child, terminal gone.
+Cannot undo: ended jobs; the exit status and terminal output in the fork case.
+An unmeasured assumption the page flags (a second request after a refused turn): the existing self-cancellation already files a `mount` request under a fresh nonce after a busy `unmount` turn (`the_cancelling_sequence.rs`, `the_self_cancelling_answer.rs`), which supports the mechanism for `mount`; for a second `unmount` it stays unshown.
+
+Shape 3, fork before the unmount.
+Order works; its "worst state" claim is inconsistent with its own steps (finding 9).
+Set aside (not offered): the page gives no reason beyond cost, and the cost it names (a large body of work after a raw fork) is shape 2's own-shell cost too.
+It is the "read first" half of the question that the page does not offer (finding 6).
+
+Shape 4, re-execute the whole removal detached.
+Order works; its death states are the cleanest of the early ones (the page says so, and a stale claim is a state the route already handles).
+Cost stated (a recursion guard, the early refusals lost) is right for the shape as designed; its trigger is wider than needed (finding 8).
+Cannot undo: ended jobs, terminal, status.
+
+Shape 5, plan before the unmount.
+Order works only with readers that do not exist (the page says so); excluded by the owner's answer (Question 3).
+Step 3's pointer to shape 4 is inconsistent (minor 18).
+
+Shape 6, detach and end nothing.
+Disqualified on measurement: the dataset stays busy, `zfs destroy` refuses, and the pool allows a second mount of the same dataset while the detached copy is held (all in run 4).
+The page's reason that the handler cannot answer done is wrong (minor 17); the disqualification stands without it.
+Set aside correctly.
+
+Shape 7, end the other terminals' holders in place and refuse the own session's.
+Order as written ends others before it refuses (finding 13).
+Refuses the case the owner's answer was about; it is not an alternative (finding 7).
+Its sentence for a holder the read cannot see ("today's sentence") is wrong for the same reason as finding 1.
+
+Which shapes the page sets aside and whether the reason holds:
+- Shape 3: not given as a reason in the question, and the implied reason applies to A (finding 4).
+- Shape 5: excluded by the owner's answer, not by the page's reason; correct outcome, wrong stated basis.
+- Shape 6: set aside correctly.
+- Shape 1 (option C) and shape 7 (option D): the page offers them as options and ranks them last; the decision records remove them (findings 2, 7).
+
+## The rules for questions, applied
+
+Read whole: `AGENTS.md`, sections "Measure-vs-ask" and "Present options with pros, cons, and a personal ranking".
+
+- QNF (a reworded question adds no fact its source lacks): broken by option A's receipt change and the context's "today" (finding 1); by "the line naming the shell it ended" (option A's example), a line the page's own source does not have for a process holder;
+  and by "(Recommended)" resting on a child that does not exist (finding 4).
+- QSP (no bundling, no complements as alternatives): broken (finding 7).
+- QGR and "a decision the records already settle is adopted and not asked": broken for Questions 2 and 3 (findings 2, 3).
+- YSC (a yes covers only what the option's text stated): the 2026-11-30 yes covers the ending before the plan; option D and Question 3's B ask to take part of it back (findings 3, 7).
+- OHW and ODM (how it works; stores or changes for good; gives up; example with a real command and the visible result): met in form for Question 1, with wrong content (finding 1) and untypable commands (finding 14); absent from Questions 2 and 3.
+- OPT and RBE (a reason for every adjacent pair, by what each delivers for a removal): Question 1's pairs have reasons, on mixed axes and with one false reason (findings 7, 8); Question 3's reason is partly build effort (minor 25).
+- OPA ("(Recommended)" on the best option): Question 2's A is not marked.
+- PVQ (a draft is quoted, not summarized): examples summarize their output lines (finding 14).
+- QAB and QPC (reading is inference; run it): the page says it did not run the wrapper; a run of the typed command, or the recorded run in `e2e/README.md`, would have shown finding 1.
+- RRG (before asking the owner to confirm shared understanding, a cross-vendor reviewer re-reads the current design): this read is a same-vendor second pass and cannot satisfy it for the corrected design; it should be re-read once the page is corrected.
+- UQT and QRX (put in the question tool, batch with each item's context): the question text relies on the page ("this page", "listed above") and cannot be pasted whole (finding 15).
+
+## What must be corrected before Question 1 is put
+
+In order:
+
+1. Findings 1 and 4 and 5: correct "today" (quote the recorded run); redesign shape 2 around `at_the_unmount`, a pre-plan child, and a first request that is replaced before the endings; cost the extra handler round trip.
+2. Findings 2 and 3: adopt Questions 2 and 3's options A and record them (text under "Pasteable now").
+3. Finding 6 and 7: decide the axes. Reader's suggestion: one question on when the removal looks for holders, and the child's making adopted and put to the owner as a veto-open choice.
+4. Finding 8, 9, 12, 13: make the shapes' states and triggers consistent.
+5. Findings 10, 11 and the minors: correct the evidence claims, the checker and the citations.
+6. Then re-read by a reviewer, since the question's shape will be new (rule RRG).
+
+## Pasteable now
+
+These two passages are true as written; they come from records and source cited above.
+The first replaces page lines 1257 to 1281 (the question's context); the second replaces Questions 2 and 3 in the page's question section.
+
+```markdown
+### The context a person needs
+
+`git worktree remove --force --force <slot>` removes a worktree whose files live on their own ZFS clone.
+A process whose working directory, open file, running program or mapped file is inside the clone makes the unmount of that clone refuse:
+for example a shell standing in it, or a build job that changed into it.
+
+Today the removal ends nothing in that case.
+It cancels itself and puts the clone back at its slot.
+A recorded run of the built command in a guest, with a `sleep` standing in the clone and two forces, exited 1 and printed
+"removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot."
+and then "Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back."
+(`package/git-policy/cli/e2e/README.md`, "The typed command against a held clone, three shapes", arm `7a`).
+
+You answered on 2026-11-30 that two forces end such a process before the destruction plan is written, so that the unmount can succeed,
+and that how the removal gets there comes back to you.
+Two things are already decided and are not asked here:
+a process of another account that holds the clone is ended through the installed root handler (your answers of 2026-11-22 and 2026-11-28),
+and the plan is written only after the clone has been unmounted and proved gone (accepted 2026-11-23).
+Two facts bound the way:
+the ending must come first, because no plan can be written until the clone has left its slot;
+and a process that ends the shell it was started from dies with that shell unless it has left that shell's session
+(measured in a guest: when a session leader was killed, a child that ignored the hang-up, and a child that started its own session, survived; a child that did neither did not).
+So when the holder is the shell the command was typed in, or an ancestor of the command, a process that has left that session must do the ending and the rest of the removal.
+```
+
+```markdown
+### Two questions this page does not ask
+
+- Who ends a holder only the root handler can read.
+  Decided: "The project chose "B: root handler (Recommended)": the wrapper writes a request that the installed root handler reads, and root ends the holders, through the property and receipt protocol the route already installs"
+  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:27-37`, 2026-11-22),
+  and, unvetoed on 2026-11-28, "a process of another account that holds the clone is ended through the installed root handler, with `SIGTERM`, a wait and `SIGKILL`"
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1103-1105`).
+  The root handler's read comes later, as the answer of 2026-11-30 says ("later, when a read by the root handler exists").
+- Whether the plan's first write may move before the verified unmount.
+  Decided: "The first write sits at step 4, after the unmount and the proof ... a plan written earlier would name an unmount that never happened"
+  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md:1361-1365`, accepted 2026-11-23 in
+  `doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md:30-31`),
+  and the answer of 2026-11-30, "End it before the plan", ends the holder before the plan, not after it.
+  Shape 5 is therefore not a way offered.
+```
+
+## The question, shaped (the reader's own design, not ready to paste)
+
+This is a suggestion for the page's author, labeled as the reader's own:
+neither the shape, nor the ranking below, nor the adoption of the child's making is in any record, and the page's author recommended the opposite order on the timing.
+It becomes pasteable only after the corrections above, because its options' mechanics (what the new program proves again, what it prints, the first request's replacement) are the page's to design and show.
+
+Question 1. When does a two-force removal look for the processes that stop the clone's own unmount?
+
+- Option A, before it asks for any unmount (reader's ranking: first).
+  The removal reads the account's processes in its own mount namespace, ends those it may end in place, and for the shell the command was typed in or an ancestor it runs the wrapper again as a new program in a session of its own;
+  one handler turn; nothing moves while a holder stands.
+  Gives up: a read on every two-force removal (the repository's measurement of a walk of descriptors over 1,000 processes and 54,500 descriptors is 313 to 398 ms, 2026-11-07, `process_use_targets_and_answers.rs:23-31`, a different read from this one);
+  a holder that appears between the read and the unmount shows as a refused unmount, which today's cancellation answers.
+- Option B, only after the handler has refused the unmount (the page's A, with finding 5's replace-first step).
+  Gives up: the clone moves out and back before the endings, a first request to replace and a second to write (two more handler turns, not measured), and the read happens at a second place beside the refuse-first read.
+  Keeps: no read for a removal nothing holds.
+- Reasons for A over B, on what each delivers for a removal and not on build effort:
+  the accepted order and the owner's first answer put reads before the first unmount;
+  A moves the clone once;
+  A leaves no first request standing on a clone while holders are ended;
+  A can refuse for the own shell, a holder it cannot read, or a record it cannot read, with the worktree still mounted, no plan and nothing ended, which is what the owner's first answer describes.
+  B's one advantage is that a removal nothing holds pays no read.
+
+The child's making (a fork, or the wrapper run again as a new program) is adopted and told to the owner with a veto, not asked:
+the build's own source says the new program is owed (`the_detached_child.rs:53-62`), it differs from a fork in safety and not in what the person sees, and so it falls under the rule on options that differ only in cost.
+
+## What I did not verify, and why
+
+- I did not run the wrapper, the removal, the handler, a guest or any ZFS command: the brief forbids it and it would need a guest.
+  Every statement about what the build does at an error, a death or a second run is [read] or [reasoned].
+  The recorded run in `e2e/README.md` is a run of an earlier build (`012c437ae4`); I read that `at_the_unmount` is in the tree at `HEAD` and has been since `a07142defe`.
+- What starts a handler sweep (finding 5): not read. The handler's lack of a receipt check is read; the repetition is reasoned.
+- I did not read the whole of the accepted forced design (5,136 lines [run: `wc --lines`]) or the two-forces design (5,008 lines): I read the passages the page cites and the ones on the channel, the time between the scan and the ending, and the cancellation sequence.
+- I did not read the question the owner was shown on 2026-11-30; it is not in the repository or in the saved-questions folder, so I cannot say whether plan-first was among its options.
+  The Question 3 verdict rests on the plan design's acceptance and on the answer's label and stated scope.
+- I did not re-run the probe, so I do not know whether a mapping with its descriptor closed, or a root with its working directory outside the mount, would still refuse the unmount.
+  Kernel behaviour suggests it would; the page's claim is not shown by its arms.
+- I did not run the repository's linter or render the page.
+- I did not check whether `git worktree remove` can be typed from inside the worktree it removes, or what the wrapper's working directory is under `-C`.
+- I did not re-open the five findings of the earlier gate read that the page re-derives (page lines 347 to 376), beyond the ones whose sources I read above.
+- The page's claim that the guest was destroyed and the listing read "no VM begins this round's prefix" is not checkable from the repository.
+
+## Final re-read of `HEAD` and the clock
+
+At the final write `git rev-parse HEAD` printed `64fc173ae64d8b4e1246b573d1a993b7d21d35da` at 2026-11-30T18:45:31-05:00 (`date --iso-8601=seconds`).
+`HEAD` moved from `913e7d2303` while this was read (26 files changed, none under `package/git-policy/cli`, `doc/decision` or the `doc/planning/cli-git-zfs-*` records;
+`git diff --stat 913e7d2303 HEAD` over the page, its evidence folder, the decision records and the designs cited printed nothing [run]).
+So none of the files these findings rest on changed: the verdicts stand at the new `HEAD`.

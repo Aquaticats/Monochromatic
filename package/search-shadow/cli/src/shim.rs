@@ -23,6 +23,8 @@
 /// Why:
 /// We read PATH,
 /// the escape-hatch variable and the working directory.
+/// `env::var_os` is the reader that answers the variable as operating-system text,
+/// so a value that is not valid UTF-8 is still a value (issue 6775).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,7 +32,8 @@
 /// ```
 use std::env;
 
-/// Imports the owned operating-system text type (see `launch.rs`).
+/// Imports the owned operating-system text type (see `launch.rs`),
+/// which holds a value such as `PATH` whatever bytes it carries.
 use std::ffi::OsString;
 
 /// Imports the file-system module for the symlink resolution and the stdin check.
@@ -80,8 +83,9 @@ use crate::shadow_identity::{
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
 
-/// Imports the line a refused start prints.
-use crate::refused_start::describe_refused_start;
+/// Imports the line a refused start prints,
+/// and the reason it describes.
+use crate::refused_start::RefusedStart;
 
 /// Imports the PATH lookup that finds the real tool.
 use crate::real_binary::find_in_path;
@@ -193,15 +197,19 @@ pub fn run_shim(
         return ARRIVAL_EXIT_CODE;
     }
 
-    // What:     `env::var("PATH").unwrap_or_default()` reads the PATH variable. `env::var` returns a `Result`;
-    // `.unwrap_or_default()` takes the success value or, on error, the empty text (the default for `String`).
-    // Why:      A missing PATH simply means nothing will be found.
+    // What:     `env::var_os("PATH")` reads the PATH variable as operating-system text (an `OsString`, whose
+    // borrowed sibling is `OsStr` and whose text-only cousin is `String`) and answers `Option`: `Some(value)` when
+    // the variable is there, whatever its bytes, and `None` when it is not there at all.
+    // Why:      `env::var` refuses a value that is not valid UTF-8 and answers the same error a missing variable
+    // gives, so it cannot tell the two apart and reads a list that is not text as an empty list (issue 6775).
+    // Gotcha:   `Some("")` and `None` are different states: an empty value is one empty entry, while `None` is no
+    // list at all, and the lookup's line below says which one it is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pathVariable = process.env.PATH ?? '';
+    // const pathVariable: Buffer | undefined = process.env.PATH === undefined ? undefined : Buffer.from(process.env.PATH);
     // ```
-    let path_variable: String = env::var("PATH").unwrap_or_default();
+    let path_variable: Option<OsString> = env::var_os("PATH");
     let own_path: PathBuf = own_real_path();
 
     // The policy sees lossy text copies of the arguments; the launch below uses the original bytes.
@@ -244,24 +252,55 @@ pub fn run_shim(
         return REFUSED_EXIT_CODE;
     }
 
-    // What:     `find_in_path(...)` returns `Option<PathBuf>`; `&own_path` lends the shadow's own path to skip.
-    // `.is_none()` asks whether it is the absent case; `.unwrap_or_default()` then takes the path out, and
-    // substitutes an empty path only in the absent case, which the check above already returned from.
-    // Why:      Report a missing real tool once, clearly, before going on.
+    // What:     `let mut found: Option<PathBuf> = None;` starts the answer as the absent case (`None`, the sibling of
+    // `Some`); the `if let Some(value) = &path_variable` block below replaces it when the variable is there, and
+    // `value.as_os_str()` lends the owned value in the borrowed form the lookup reads.
+    // Why:      With no PATH there is no list of folders to search, and the shadow keeps no default path of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = findInPath(name, pathVariable, ownPath);
-    // if (found === undefined) { console.error('...'); return 127; }
-    // const real = found;
+    // let found: string | undefined = undefined;
+    // if (pathVariable !== undefined) found = findInPath(name, pathVariable, ownPath);
     // ```
-    let found: Option<PathBuf> = find_in_path(name, &path_variable, &own_path);
+    let mut found: Option<PathBuf> = None;
+    if let Some(value) = &path_variable {
+        found = find_in_path(name, value, &own_path);
+    }
+
+    // What:     `if found.is_none()` runs for a lookup that answered the absent case; the `if path_variable.is_none()`
+    // inside chooses between the two states that produce it.
+    // Why:      A person whose search found nothing has to be told which state they are in: no `PATH` at all, or a
+    // `PATH` that was read and holds no real tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === undefined) {
+    //   if (pathVariable === undefined) console.error('PATH is not set ...');
+    //   else console.error('no real tool found on PATH ...');
+    //   return 127;
+    // }
+    // ```
     if found.is_none() {
-        eprintln!(
-            "search-shadow: no real `{name}` found on PATH (the shadow links themselves are skipped). Install `{name}` or fix PATH."
-        );
+        if path_variable.is_none() {
+            eprintln!(
+                "search-shadow: PATH is not set, so there is no list of folders to look for the real `{name}` on (the shadow links themselves are skipped). The shadow keeps no default path of its own; set PATH and run the search again."
+            );
+        } else {
+            eprintln!(
+                "search-shadow: no real `{name}` found on PATH (the shadow links themselves are skipped). Install `{name}` or fix PATH."
+            );
+        }
         return NOT_FOUND_EXIT_CODE;
     }
+
+    // What:     `.unwrap_or_default()` takes the path out of `Some`, and substitutes an empty path only in the absent
+    // case, which the block above already returned from.
+    // Why:      `real` holds the program this run replaces itself with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real: string = found ?? '';
+    // ```
     let real: PathBuf = found.unwrap_or_default();
 
     // What:     `lower_disk_priority();` lowers this process's disk priority and ignores whether the kernel accepted it.
@@ -294,7 +333,15 @@ pub fn run_shim(
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
     // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
     // names.
-    let error = replace_process(&real, &arguments, name);
-    eprintln!("{}", describe_refused_start(&real, &error.to_string()));
+    let fault = replace_process(&real, &arguments, name);
+    // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
+    // together, and `.line()` is the one text this crate prints for a start that did not happen.
+    // Why:      The exec path and the spawn path must read the same for the same fault.
+    let refused: RefusedStart = RefusedStart {
+        tool: name.to_string(),
+        program: real,
+        fault,
+    };
+    eprintln!("{}", refused.line());
     return EXEC_FAILED_EXIT_CODE;
 }
