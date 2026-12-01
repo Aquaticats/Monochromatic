@@ -130,8 +130,9 @@ pub fn render(failure: &ClientFailure) -> String {
         ),
         // What: A session that names a place and a program, where nothing answered and no manager did either, is not
         //       shown to be an account without user services, and the sentence says so instead.
-        // Why:  A program that cannot load under the limit on open files it is given leaves exactly this state (measured
-        //       2026-11-30), and the platform's own sentence sent that person after a manager they had.
+        // Why:  The sentence leads with the account's own way to a manager, because a manager this command could not ask is
+        //       what the state lacks; the limit on open files follows it as what a manager's own start of the program can
+        //       still meet (issue 6815).
         ClientFailure::NoServiceAndNoManager {
             program,
         } => crate::service_messages_of_no_service_and_no_manager::no_service_and_no_manager(
