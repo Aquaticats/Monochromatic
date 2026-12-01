@@ -2480,6 +2480,11 @@ for a round that wants to mend one TypeScript check.
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
 
+`doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
+a `checks` call as the first call on a fresh machine,
+its timeline's four marks,
+and the prefix a `gate` call gave its machine.
+
 The gate's two containers are started by `bin/native-rented-gate-program.ts`.
 Their bounds are the gate's own measured ones
 plus one option the machine's engine needs:
