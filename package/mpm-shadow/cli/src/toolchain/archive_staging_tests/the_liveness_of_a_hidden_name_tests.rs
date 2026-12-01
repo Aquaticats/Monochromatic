@@ -34,6 +34,7 @@ use super::super::archive_staging::{
     Liveness,
     Owner,
     STAGING_PURPOSE,
+    WhyItCannotBeJudged,
     hidden_sibling,
     hidden_siblings,
     recover_leftovers,
@@ -132,7 +133,7 @@ fn a_record_a_proc_hides_is_never_read_as_an_installer_that_ended() {
     let _hidden = read_as_a_proc_that_hides_records();
     assert_eq!(
         live.liveness(),
-        Liveness::Unknown,
+        Liveness::Unknown(WhyItCannotBeJudged::TheRecordCannotBeRead),
         "a hidden record is not a dead process: the kernel holds the number, so nothing may be removed"
     );
 }
@@ -208,7 +209,7 @@ fn a_run_that_cannot_read_its_boot_writes_a_name_no_later_run_reclaims() {
         .expect("the name is still read as one of this tool's");
     assert_eq!(
         leftover.liveness(),
-        Liveness::Unknown,
+        Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace),
         "the shorter name carries no boot, so the reader cannot place the installer in any boot"
     );
 
@@ -381,4 +382,73 @@ fn a_name_of_another_boot_and_another_namespace_is_ended() {
         "nothing of that name stays: {:?}",
         names_of(&tool_dir)
     );
+}
+
+/// What:
+/// A full name of this boot read by a run that cannot read its own boot or its own process namespace.
+/// Why:
+/// Such a run judges no name at all,
+/// whatever the name carries,
+/// and the reason it gives is not the one a name that carries no place gives:
+/// the sentence about who removes that copy names a reader that can read both facts,
+/// while the sentence about a name that carries no place says no run removes it.
+/// A judge that answered the second for the first told a person to delete to a copy by hand that a later run would
+/// have removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a run that cannot place itself judges no name, whatever the name carries', () => {
+///   const full = { pid: process.pid, started: startTimeOfAProcess(process.pid), boot: thisBoot(), namespace: thisNamespace() };
+///   using blind = readAs({ boot: undefined, namespace: thisNamespace() });
+///   expect(full.liveness()).toEqual({ unknown: 'this-run-cannot-place-itself' });
+///   using deaf = readAs({ boot: thisBoot(), namespace: undefined });
+///   expect(full.liveness()).toEqual({ unknown: 'this-run-cannot-place-itself' });
+/// });
+/// ```
+#[test]
+fn a_run_that_cannot_place_itself_judges_no_name_whatever_the_name_carries() {
+    let here: Owner = Owner::here();
+    assert_eq!(
+        here.liveness(),
+        Liveness::Running,
+        "this process's own name is one this reader judges while it can read both facts"
+    );
+    {
+        // What: a reader with no boot identifier, as a sandbox that hides `/proc/sys/kernel/random/boot_id` leaves.
+        // Why: the name carries the full four facts, so the missing fact is the reader's own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // using blind = readAs({ boot: undefined, namespace: here.namespace });
+        // ```
+        let _blind = read_as(ReaderView {
+            boot: Some(None),
+            namespace: Some(here.namespace),
+            ..ReaderView::default()
+        });
+        assert_eq!(
+            here.liveness(),
+            Liveness::Unknown(WhyItCannotBeJudged::ThisRunCannotPlaceItself),
+            "a reader that cannot read its own boot judges no name, whatever the name carries"
+        );
+    }
+    {
+        // What: a reader with no process namespace, as a kernel that answers no entry of `/proc/self/ns` leaves.
+        // Why: the namespace is the other fact this reader needs, so the answer is the same reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // using deaf = readAs({ boot: here.boot, namespace: undefined });
+        // ```
+        let _deaf = read_as(ReaderView {
+            boot: Some(here.boot.clone()),
+            namespace: Some(None),
+            ..ReaderView::default()
+        });
+        assert_eq!(
+            here.liveness(),
+            Liveness::Unknown(WhyItCannotBeJudged::ThisRunCannotPlaceItself),
+            "a reader that cannot read its own namespace judges no name either"
+        );
+    }
 }

@@ -40,16 +40,16 @@
 //!  lies outside the act's namespaces,
 //!  way 7 otherwise,
 //!  and a refusal where neither fits.
-//!  One refusal of this list is a route instead under two forces:
-//!  a holder that is the command's own session or one of its ancestors is refused by the read the
-//!  command itself makes,
-//!  because a command cannot end the session it prints into,
+//!  One half of this list is a route instead under two forces:
+//!  a holder the set spares by the requester's own unit,
+//!  or by the control group the command's own line printed,
+//!  is refused by the read the command itself makes,
+//!  because a command cannot end the job it prints into,
 //!  and it is handed to the act by the read the detached child makes
 //!  (`the_detached_child.rs`),
-//!  because that child is in neither the recorded session nor the recorded ancestry and its own walk
-//!  is what the project's fifth answer of 2026-11-28 gives the act.
+//!  because that child is in neither the recorded session nor the recorded ancestry.
 //!  Every other refusal here stays a refusal in both reads:
-//!  the detach is the way past the protected set and no other state.
+//!  the child is the way past that half and no other state.
 //!  The protected set is this file's own,
 //!  and the sixth decision replaced the session and the ancestors with the tasks of the requester's own unit
 //!  (`the_never_end_set.rs`,
@@ -330,8 +330,8 @@ pub struct PreflightReads<'a> {
     /// Why:
     ///  The child is the process the project's fifth answer makes the requester,
     ///  and it is beneath none of the processes the command's own protected set names,
-    ///  so the set those reads spare is the one set this read may end.
-    ///  A command's own read refuses it.
+    ///  so the half those reads spare by the requester's own unit is the one half this read may end.
+    ///  A command's own read refuses that half.
     pub detached: bool,
     /// Every read the preflight could not make,
     /// and every namespace the scan could not read,

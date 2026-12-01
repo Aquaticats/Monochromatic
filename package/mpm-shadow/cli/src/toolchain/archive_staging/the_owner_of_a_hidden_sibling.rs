@@ -57,11 +57,17 @@
 //! never its command line,
 //! its environment or a descriptor.
 //!
+//! The third answer carries the reason it was given,
+//! because the line that tells a person which run removes the copy cannot say the same thing about a name no run
+//! ever removes and a name a run in another process namespace removes:
+//! one sentence covering both promises a removal no run makes
+//! (M1 of the second-pass read of `0.2.7-alpha.32`).
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-owner-of-a-hidden-sibling.ts
 //! type Owner = { pid: number; started: number; boot: string | undefined; namespace: number | undefined };
-//! type Liveness = 'running' | 'gone' | 'unknown';
+//! type Liveness = 'running' | 'gone' | { unknown: WhyItCannotBeJudged };
 //! function here(): Owner;
 //! function liveness(owner: Owner): Liveness;
 //! ```
@@ -90,7 +96,50 @@ pub(crate) enum Liveness {
     Gone,
     /// The system did not answer,
     /// so nothing may be concluded and nothing may be removed.
-    Unknown,
+    Unknown(WhyItCannotBeJudged),
+}
+
+/// What:
+/// Why this reader concluded nothing about the process that made a hidden sibling.
+/// Why:
+/// The answers differ in which run removes what the name holds:
+/// no run ever does for a name that carries no place of its own,
+/// a run in another process namespace does for that namespace's name,
+/// and a run after a reboot does for a name this boot cannot place.
+/// A person told the same sentence for all of them is promised a removal no run makes,
+/// and the sentence they need names the run that does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhyItCannotBeJudged =
+///   | 'this-run-cannot-place-itself'
+///   | 'the-name-carries-no-boot-or-namespace'
+///   | 'the-name-carries-no-start-time'
+///   | 'the-name-is-of-another-process-namespace'
+///   | 'the-record-cannot-be-read';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum WhyItCannotBeJudged {
+    /// This reader cannot read its own boot or its own process namespace,
+    /// so it places no name at all,
+    /// and a reader that can read both places one.
+    ThisRunCannotPlaceItself,
+    /// The name carries no boot and no process namespace,
+    /// which is the shape a run writes when it cannot read its own,
+    /// so no run places the run that wrote it,
+    /// not even after a reboot.
+    TheNameCarriesNoBootOrNamespace,
+    /// The name carries this boot and this process namespace but no start time,
+    /// so nothing says which startup of the number wrote it,
+    /// and a run after a reboot judges it by the boot alone.
+    TheNameCarriesNoStartTime,
+    /// The name carries this boot and another process namespace,
+    /// so a run in that namespace judges it and this one cannot.
+    TheNameIsOfAnotherProcessNamespace,
+    /// The process's record could not be read,
+    /// so this reader cannot tell an installer that ended from one the system hides,
+    /// and a reader whose read answers judges it.
+    TheRecordCannotBeRead,
 }
 
 /// What:
@@ -711,29 +760,32 @@ impl Owner {
     /// A name from another namespace,
     /// or one an earlier build wrote without these facts,
     /// is never judged.
+    /// The answer carries which of those it was,
+    /// because the line about a copy no run removes and the line about one another namespace removes cannot be the
+    /// same sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function liveness(owner: Owner): Liveness {
     ///   const reader = thisReader();
-    ///   if (reader.boot === undefined || reader.namespace === undefined) return 'unknown';
-    ///   if (owner.boot === undefined || owner.namespace === undefined) return 'unknown';
+    ///   if (owner.boot === undefined || owner.namespace === undefined) return { unknown: 'the-name-carries-no-boot-or-namespace' };
+    ///   if (reader.boot === undefined || reader.namespace === undefined) return { unknown: 'this-run-cannot-place-itself' };
     ///   if (owner.boot !== reader.boot) return 'gone';
-    ///   if (owner.started === 0) return 'unknown';
-    ///   if (owner.namespace !== reader.namespace) return 'unknown';
+    ///   if (owner.started === 0) return { unknown: 'the-name-carries-no-start-time' };
+    ///   if (owner.namespace !== reader.namespace) return { unknown: 'the-name-is-of-another-process-namespace' };
     ///   const seen = startTimeOf(owner.pid);
     ///   if (seen === 'gone') return 'gone';
-    ///   if (seen === 'unreadable') return 'unknown';
+    ///   if (seen === 'unreadable') return { unknown: 'the-record-cannot-be-read' };
     ///   return seen === owner.started ? 'running' : 'gone';
     /// }
     /// ```
     pub(crate) fn liveness(&self) -> Liveness {
+        let (Some(named_boot), Some(named_namespace)) = (&self.boot, self.namespace) else {
+            return Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace);
+        };
         let reader: Reader = this_reader();
         let (Some(this_boot), Some(this_namespace)) = (reader.boot, reader.namespace) else {
-            return Liveness::Unknown;
-        };
-        let (Some(named_boot), Some(named_namespace)) = (&self.boot, self.namespace) else {
-            return Liveness::Unknown;
+            return Liveness::Unknown(WhyItCannotBeJudged::ThisRunCannotPlaceItself);
         };
         // What: the boot this name belongs to, which decides before anything the name says about its own process.
         // Why: no process survives a reboot, so a name of another boot is an installer that certainly ended, whatever
@@ -745,10 +797,10 @@ impl Owner {
         // Why: the record this reader gets is no evidence about which startup wrote the name, so nothing may be
         //  concluded; a record it can read would be compared with a moment no run ever reported.
         if self.started == 0 {
-            return Liveness::Unknown;
+            return Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoStartTime);
         }
         if named_namespace != this_namespace {
-            return Liveness::Unknown;
+            return Liveness::Unknown(WhyItCannotBeJudged::TheNameIsOfAnotherProcessNamespace);
         }
         return match start_time_of(self.pid) {
             StartTime::At {
@@ -758,7 +810,7 @@ impl Owner {
                 moment: _,
             } => Liveness::Gone,
             StartTime::Gone => Liveness::Gone,
-            StartTime::Unreadable => Liveness::Unknown,
+            StartTime::Unreadable => Liveness::Unknown(WhyItCannotBeJudged::TheRecordCannotBeRead),
         };
     }
 

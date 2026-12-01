@@ -20,12 +20,23 @@ and mended a third time on 2026-11-30 by the run of
 which measured the premise the first option rests on,
 on both routes it would carry stat data from,
 and answered the Question 5 section of the gate read of the six saved questions,
-kept beside this page as `gate-read-of-2026-11-30-question-5-of-the-six-wrapper-questions.md`.
-No code of the wrapper was changed by any of the four runs;
+kept beside this page as `gate-read-of-2026-11-30-question-5-of-the-six-wrapper-questions.md`;
+and mended a fourth time on 2026-12-01 by the run of
+`fix/git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`,
+which mended the walk the first three runs measured,
+gave it a control that counts what it reads,
+and measured it beside the build it mends in one round on a rented machine.
+That run changed code and left the questions below alone:
+what a landing **writes** for a path is still the proof's business and the owner's question,
+and only what the landing **works out** before it writes changed.
+No code of the wrapper was changed by the first four runs;
 two defects were filed instead,
 [issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744) for the walk and
 [issue 6788](https://github.com/Aquaticats/Monochromatic/issues/6788) for a fixer's rewrite that leaves a path
 without stat data.
+The walk is mended now,
+in the fourth run's branch,
+and issue 6744 stays open until the owner declares it done.
 
 The third mending run measured the installed wrapper,
 `0.6.1-alpha.57`,
@@ -803,9 +814,10 @@ against a walk of 2,517 ms on the same landing.
 
 ### The walk, and the control that proves it is the walk
 
+**What the walk did until 2026-12-01.**
 `tree_entries_at`
-(`src/native/index/index_reset_tree.rs`) calls `entries_at` once for each name of the change list,
-and each call starts at the root tree and reads and parses every tree on the way down
+(`src/native/index/index_reset_tree.rs`) called `entries_at` once for each name of the change list,
+and each call started at the root tree and read and parsed every tree on the way down
 (`entries_at`,
 `entries_of`).
 `ObjectDatabase::read` holds no cache
@@ -814,10 +826,121 @@ and each call starts at the root tree and reads and parses every tree on the way
 and `parse_tree` builds a fresh `Vec<TreeEntry>` with two `Vec`s per entry
 (`src/native/repo_read/repo_read_tree.rs`,
 `parse_tree`).
-A name under one directory of N entries therefore costs one read and one parse of that directory's whole tree,
-and a change list of N such names costs N parses of N entries:
+A name under one directory of N entries therefore cost one read and one parse of that directory's whole tree,
+and a change list of N such names cost N parses of N entries:
 4,096 x 4,099 = 16.8 million entries parsed for the `-a` shape,
 which is what the counters read.
+
+**Why it was written that way.**
+The function was made in `577a2be1ac` (2026-11-03T09:07:51-05:00) for the command a person types,
+`git reset <commit> -- <paths>`,
+whose own doc line states the assumption it was written under:
+"walking down the named paths reads a few small trees instead of listing a whole checkout".
+For a handful of pathspecs that is true,
+and descending per name is the direct translation of what `git ls-tree <commit> -- <path>` answers.
+The landing then hands the same function a change list,
+one name per changed path
+(`names_of`,
+`IndexPaths::Derived` and `IndexPaths::Listed`),
+which is the shape the function was not written for.
+
+**What it does now.**
+`tree_entries_at` sorts the names and drops the repeats,
+then descends the commit's tree once.
+`entries_below` answers every name that continues with one component from one read and one parse of that
+component's tree:
+`partition_point` finds the stretch of names that begins with the entry's name and a slash,
+`binary_search` answers whether a name is exactly the entry's own path,
+one `flatten_tree` answers a name that is a directory,
+and the entry itself answers a name that is a file.
+The answer is still sorted by path and de-duplicated,
+so `reset_paths` and the attribute-directory read see what they saw before.
+The walk holds one tree's parsed entries at a time on its descent,
+beside the sorted name list and the answer,
+so nothing grows with the count of trees or with the count of names beyond the list itself.
+The mend is in the branch
+`fix/git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`,
+whose commits are `d226fd9250`,
+`cca01cf8a5` and `f7f3c325ea`.
+
+**The counters,
+before and after,
+in one round.**
+Measured on 2026-12-01 on one rented `c3-16-flex` machine,
+4 passes a shape,
+the two builds alternating in the same round,
+each landing's own counters on the service's standard error
+(`SCRATCH-MEASURE`,
+added to both builds for the measurement and never committed):
+
+- `git commit -a`,
+  4,096 names:
+  before,
+  `tree_reads=8192`,
+  `tree_parsed_entries=16,789,504`,
+  a walk of 6,064 to 6,185 ms,
+  `index_update_ms` 6,198 to 6,328;
+  after,
+  `tree_reads=2`,
+  `tree_parsed_entries=4,099`,
+  a walk of 3 to 4 ms,
+  `index_update_ms` 140 to 153.
+- the staged shape,
+  4,097 names:
+  before,
+  `tree_reads=8194`,
+  `tree_parsed_entries=16,793,603`,
+  a walk of 6,185 to 6,359 ms,
+  `index_update_ms` 6,246 to 6,439;
+  after,
+  `tree_reads=2`,
+  `tree_parsed_entries=4,099`,
+  a walk of 3 ms,
+  `index_update_ms` 63 to 67.
+- the record's shape,
+  4,200 names:
+  before,
+  `tree_reads=8397`,
+  `tree_parsed_entries=17,631,617`,
+  a walk of 6,427 to 6,584 ms,
+  `index_update_ms` 6,491 to 6,648;
+  after,
+  `tree_reads=2`,
+  `tree_parsed_entries=4,202`,
+  a walk of 3 ms,
+  `index_update_ms` 64 to 65.
+
+The three before figures are the page's own,
+8,192 and 8,194 and 8,397 reads and 16.8 million parsed entries,
+reproduced on another machine,
+whose walk is 6.1 to 6.6 seconds a landing against the 2,517 to 3,417 ms the host of 2026-11-30 measured.
+The second read after the mend is the root tree and one tree below it,
+which is the change list's own two directories,
+and 4,099 or 4,202 entries parsed is those two trees once each.
+As a ratio of one landing to the other in the same round,
+the mended landing holds `.git/index.lock` 41.4 to 44.8 times less long on the `-a` shape,
+95.2 to 100.0 times less long on the staged shape and 99.9 to 103.9 times less long on the record's shape,
+and its walk is 1,546 to 2,054 times shorter on the `-a` shape and 2,062 to 2,195 times shorter on the other two.
+The whole wrapped command falls from 7,936 to 8,123 ms to 1,901 to 2,006 ms on the `-a` shape,
+so the paired difference against native Git falls inside the package's rule
+(`package/git-policy/cli/README.md`,
+"Latency requirements") in 4 of 4 passes on every shape,
+where before the mend it was outside it in 12 of 12.
+
+**The control.**
+`one_landing_of_a_directorys_paths_reads_that_directorys_tree_once`
+(`src/native/index/index_reset_file_tests.rs`) runs a landing whose change list names 34 paths in two directories,
+compares it with `git reset` on a copy of the same repository,
+and asserts the walk's own counts from a counter the code carries in a test build only
+(`walk_work` in `index_reset_tree.rs`):
+3 trees read and 42 entries parsed.
+A walk that descends from the root for every name reads 68 trees there,
+and the control was seen red against exactly that tree before it was seen green:
+`the walk read 68 trees for 34 names`,
+left 68,
+right 3,
+with the walk's body from before the mend and nothing else different,
+while the same control passed on the branch's tree in the same run.
 
 Its second cost is beside it:
 `reset_paths`
@@ -827,8 +950,10 @@ which walks the change list and returns at the first name that matches
 so `selected_calls=8,398,848` is about half of the 4,098 entries times the 4,096 names of the `-a` shape,
 and the page counts it as one scan of the index against the change list rather than as every entry against every name.
 
+**The 2026-11-30 round's control,
+kept as it was measured.**
 As the control that the walk is what the time is made of,
-the same release was built once with one change to the walk:
+the release of that day was built once with one change to the walk:
 each directory's tree is parsed once per walk and kept in a `HashMap` keyed by its object name.
 Every count of work stayed the same
 (`puts`,
@@ -873,12 +998,17 @@ and by 3,551 ms on the record's shape,
 when the parsing goes away.
 What is left after the walk is the per-name clone and scan,
 the rest of the commit and the proof,
-and the defect filed as issue 6744 is what stands between this landing and the rule's floor.
+and that was where the defect filed as issue 6744 stood between this landing and the rule's floor.
 The counter's walk is one landing per shape,
 so its 2,517,
 2,478 and 3,417 ms have no spread of their own,
 and the rule's verdicts below come from the 6 and 8 passes,
 not from those single landings.
+With the walk mended,
+all three shapes are inside the rule in 4 of 4 passes each,
+which the section "The counters,
+before and after,
+in one round" measures.
 
 ### What a plain `git status` reads after a landing
 
@@ -1267,13 +1397,21 @@ What these counts do not settle:
   There the object-name condition refuses the path before the `lstat` test is ever asked,
   which is the option's own design and not a count.
 
-## The defect this round filed
+## The defect the first round filed, and the mend of the walk
 
 [Issue 6744](https://github.com/Aquaticats/Monochromatic/issues/6744) holds the walk and the scan,
 with the counts above.
 It is a defect in code the project controls,
 not a decision for the owner,
 so it is filed and not asked.
+The walk is mended in the branch of 2026-12-01,
+and the scan is not:
+`reset_paths` still calls `selected` for every entry of the index,
+and the page keeps its count as the defect's second half,
+which a later round takes.
+The issue stays open until the owner declares it done,
+whose conditions are the walk's counts and the scan's,
+and this page records the walk's half as met and says nothing about the other.
 
 The questions below stand apart from it.
 The option they weigh changes what a landing **writes** for a path it has not read,
