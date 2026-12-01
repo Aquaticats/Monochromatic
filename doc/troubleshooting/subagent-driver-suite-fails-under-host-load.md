@@ -2199,3 +2199,53 @@ so every control is red there and green after it.
   its own here,
   so it is not changed;
   the tests only stop depending on it.
+
+## The `--help` calls of `a task of this package` failing in the whole suite, seen again on 2026-11-30
+
+Three whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on this 2-processor machine,
+each inside its own `systemd-run --user --scope` with `--slice=agent-work.slice` and `CPUQuota=200%`,
+while the round for issue 6795 was checking its own change.
+All three exited 1 with 319 `[PASS]` lines and one failing file,
+`src/tasks-hand-every-word-to-their-command.unit.test.ts`,
+and the cases that failed were not the same two arms:
+
+- 2026-12-01T01:21:25Z to 2026-12-01T01:29:00Z, `Finished in 478.03s`:
+  four cases reached `TASK_SECONDS` (120,000 ms),
+  `start-pi-run-when-a-pool-has-room`,
+  `retry-pi-run-start-until-a-pool-has-room`,
+  `save-the-final-message-of-a-review-that-wrote-no-review-file`
+  and `start-a-batch-in-its-own-unit`;
+- 2026-12-01T01:33:49Z to 2026-12-01T01:39:38Z, `Finished in 373.92s`:
+  two cases reached it,
+  `save-the-final-message-of-a-review-that-wrote-no-review-file`
+  and `remove-finished-worktrees`;
+- 2026-12-01T01:42:15Z to 2026-12-01T01:47:46Z, `Finished in 356.65s`,
+  the arm after `origin/main` was merged into the branch:
+  nine cases reached it,
+  `start-pi-run-when-a-pool-has-room`,
+  `retry-pi-run-start-until-a-pool-has-room`,
+  `start-pi-runs-from-a-batch-list`,
+  `list-processes-whose-command-line-holds-text`,
+  `list-running-units-whose-worktree-is-gone`,
+  `list-launchers-whose-unit-has-ended`,
+  `start-a-batch-in-its-own-unit`,
+  `start-reviews-of-finished-branches`
+  and `write-a-fix-brief-for-each-review`.
+
+The same file alone, in a scope of its own at `CPUQuota=200%`,
+started 2026-12-01T01:29:54Z and ended with `Finished in 75.76s`,
+every case green.
+
+So the failing set is whichever `mise` children lose the race to the bound,
+not a task or a change of a task:
+the file starts fourteen `mise run <task> -- --help` calls at once
+(`TASKS_RUNNING_A_COMMAND`),
+the package's 115 unit test files run through the suite's runner sixteen at a time
+(`start (concurrency: 16)` in each suite's own log line),
+on this machine's two processors,
+and each child loads mise's own configuration and environment before the command it starts answers.
+The section above records the same cases at load averages of 144.50 and 160.
+Neither arm of this round sampled the host's load average while it ran,
+so this record cannot say what the load was then;
+the three arms and the run alone are what it measured,
+and the count of passing suites was the same in every arm.
