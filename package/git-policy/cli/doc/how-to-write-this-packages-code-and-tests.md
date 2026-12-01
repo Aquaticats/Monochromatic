@@ -1958,12 +1958,15 @@ and the machine's work is kept.
 
 A machine rented for these four actions has no ZFS pool,
 and a kernel that answers no namespace listing,
-so two controls of the library's target cannot do their work there and fail rather than skip:
+so two controls of the library's target cannot do their work there:
 
 - `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
   which asks for a ZFS fixture root;
 - `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
   whose kernel answers `errno: 25` where a namespace listing is asked for.
+
+Neither skips,
+and the whole-library run recorded below failed both.
 
 A round runs exactly those here,
 on this workstation,
@@ -2145,22 +2148,27 @@ Each of those is its own module's question and was left as it stands.
 `native:rented:test:binary` with no filter at all is a whole run of that target,
 and a round types that when it changed something every control there touches.
 Measured on 2026-11-30 on one `c3-16-flex` machine this round made for it,
-the call took 622 seconds,
-of which the test build took 1m 55s and the run 313.0 seconds,
-and its highest memory in use was 4,628 MiB.
-It started 1,434 controls:
-1,407 passed,
+with `origin/main` at `4835c2d650` merged into the branch,
+the call took 652 seconds,
+of which the test build took 1m 55s and the run 320.0 seconds,
+and its highest memory in use was 4,660 MiB.
+It started 1,447 controls:
+1,430 passed,
 6 were skipped,
-and 27 failed,
-the twelve above that cannot do their work on that machine and fifteen that fail for the code's own reason.
-The same call on the first machine this round made,
-prepared before those three programs were in the preparation,
-failed 33 of the same 1,434,
-so those programs removed six controls there
-(three on `git-lfs`,
+and 17 failed,
+the twelve above that cannot do their work on that machine
+and five that fail for the code's own reason.
+
+Two runs earlier the same day say what the preparation's three programs are worth.
+On a machine made before them,
+a whole run of the target failed 33 controls;
+on one made after them,
+27 failed,
+which is six fewer:
+three on `git-lfs`,
 one on the path `/usr/bin/git` answers with,
 one on the absence of `pnpm`,
-and one that alternates under a suite this size).
+and one that alternates under a suite this size.
 
 Beware of one thing nextest does not tell you in a summary alone:
 without `--no-fail-fast` the run ends at the first failures,
@@ -2171,31 +2179,27 @@ so a whole run that must show every refusal takes that word after the machine's 
 mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
 ```
 
-Fifteen of those twenty-seven are faults of the code under test,
-and two facts of the fixture root decide which of them a run reaches:
+The five of those seventeen that are faults of the code under test take the filesystem's own route
+where a root that cannot snapshot or reflink never does:
+three in `worktree_add_source_proof`,
+`a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
+`a_worktree_add_proves_its_source_under_the_object_store_a_command_names`
+and `a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`;
+`worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`;
+and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
+Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
+so a machine whose fixture root can make subvolumes reaches a route this workstation's ZFS root cannot.
 
-- ten in `worktree_removal_around_a_volume`.
-  Each makes a volume or a mount point inside a worktree and expects the removal to end with status 0
-  after printing the report that names what it left;
-  the removal prints that report,
-  then exits 2 and names the path again as one it cannot take.
-  Two of the ten are the pair about a mount point,
-  `a_mount_point_inside_a_worktree_is_left_and_what_is_mounted_there_is_untouched` and
-  `a_read_only_mount_point_is_left_standingly_untouched`,
-  and the other eight make subvolumes,
-  which they can only do on a root that makes them.
-- five where the add takes the filesystem's own route instead of Git's checkout:
-  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_alternate_directories_a_command_names`,
-  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_object_store_a_command_names`,
-  `worktree_add_source_proof::a_worktree_add_proves_its_source_under_the_replacement_base_a_command_names`,
-  `worktree_checkout_workers::an_unset_checkout_workers_gets_parallel_checkout_before_the_subcommand`,
-  and `worktree_clone::a_dirty_ordinary_source_below_the_whole_tree_limit_is_not_cloned`.
-  Each compares the route an add takes with a variable held against the route the same add takes with nothing held,
-  so a root that can reflink a file or snapshot a subvolume reaches a route a root that cannot never takes.
+The ten controls of `worktree_removal_around_a_volume` failed in those two earlier runs
+and passed in this one,
+because the round that mends them landed between:
+each makes a volume or a mount point inside a worktree,
+expects the removal to end with status 0 after printing the report that names what it left,
+and the removal then exited 2 and named the path again as one it cannot take.
 
-One control beside those alternates under a suite this size,
+One control alternates under a suite this size,
 as the library's two do:
-`fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in the whole run above,
+`fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in one whole run,
 passed alone in a run of its own,
 and passed in the whole run after it,
 where the machine's own load is what a kill at one of two ioctls races.
