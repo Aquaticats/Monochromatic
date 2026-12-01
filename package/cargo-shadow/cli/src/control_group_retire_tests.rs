@@ -147,7 +147,10 @@ use crate::cgroup_test_support::{
 /// import { RETIRE_BOUND, retire, retireUnit } from 'crate/control_group/retire';
 /// ```
 use crate::control_group::retire::{
+    AN_EMPTY_LINE_WAS_READ_THEN,
     Emptiness,
+    MAY_BE_LEFT_LOADED,
+    NO_MEMBER_IS_SHOWN_LEFT,
     RETIRE_BOUND,
     retire,
     retire_unit,
@@ -206,11 +209,15 @@ use crate::control_group_route_child_runs::KILL_REAP_GRACE;
 /// import { armPeakReadSeesTheGoneGroup, firesPeakReadSeesTheGoneGroup } from 'crate/failpoints/retire-reads';
 /// ```
 use crate::failpoints::retire_reads::{
+    arm_absence_in_the_look_unverifiable,
     arm_directory_check_sees_the_gone_group,
     arm_peak_read_sees_the_gone_group,
+    arm_populated_read_sees_an_empty_group,
     arm_populated_read_sees_the_gone_group,
+    fires_absence_in_the_look_unverifiable,
     fires_directory_check_sees_the_gone_group,
     fires_peak_read_sees_the_gone_group,
+    fires_populated_read_sees_an_empty_group,
     fires_populated_read_sees_the_gone_group,
 };
 /// What:
@@ -661,6 +668,74 @@ fn a_scope_that_holds_a_member_keeps_its_unit_and_the_run_says_so() {
     );
 }
 
+/// The control of the two steps that decide one absence (issue 6804):
+/// the stop of a run's containment answers the check of this process's view through a switch of its own,
+/// and the run's last look through another,
+/// so neither step can spend the other's and a control that stages an unreadable view gets the same answer whichever step
+/// reads it first.
+/// Why this is a control of its own:
+/// the two steps ask one check,
+/// and before this control's fix the switch the look's warning was planted with was spent by the stop of the containment that
+/// ran before it: the run was then refused by its own stop, its warning was never written, and the control that judges that
+/// warning read whichever of the two states the machine's own schedule had left (the two failures of issue 6804).
+/// What each step answers here:
+/// the stop refuses, because a scope it cannot show gone may still hold a writer,
+/// and the look warns that the unit may be left loaded.
+#[test]
+fn the_stop_of_a_run_and_the_look_after_it_answer_the_view_through_switches_of_their_own() {
+    let route: Route = delegated_route();
+    let directory = crate::test_scratch::scratch();
+    let (systemctl, log) = recording_systemctl(directory.path());
+    let group: ControlGroup = an_absent_group(&route, "cargo-shadow-test-two-switches");
+    arm(Point::AbsenceUnverifiable);
+    arm_absence_in_the_look_unverifiable();
+
+    // What:     `group.stop(QUIESCE_BOUND)` is the stop of a run's containment: it kills what the scope holds and waits for the
+    //           kernel's own proof that nothing is left.
+    // Why:      This is the step whose answer the look's warning must not depend on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopped = group.stop(QUIESCE_BOUND)
+    // assert(!stopped.ok, 'a scope the process cannot show gone was shown gone')
+    // ```
+    let stopped = group.stop(crate::bounded_run::QUIESCE_BOUND);
+    assert!(
+        stopped.is_err(),
+        "the stop answered a scope it could not show gone, where the check of this process's view failed: {}",
+        stopped.map_or_else(
+            |reason| {
+                return format!("it answered {reason}");
+            },
+            |_report| {
+                return "it answered an empty report".to_string();
+            }
+        )
+    );
+    assert!(
+        !crate::failpoints::fires(Point::AbsenceUnverifiable),
+        "the stop never asked the check of this process's view, so this control shows nothing about it"
+    );
+
+    let word: Option<String> = retire(&group, &systemctl, RETIRE_BOUND);
+
+    assert!(
+        !fires_absence_in_the_look_unverifiable(),
+        "the look never asked the check of this process's view, so the stop had answered the look's own switch"
+    );
+    let said: String = word.expect("a unit the look could not show empty is reported");
+    assert!(
+        said.contains(MAY_BE_LEFT_LOADED),
+        "the warning about {} does not say the unit may be left loaded: {said}",
+        group.unit()
+    );
+    assert_eq!(
+        calls(&log),
+        "",
+        "the step asked the manager to stop a unit whose emptiness it had not shown"
+    );
+}
+
 /// A fourth control:
 /// an absence that cannot be verified is not read as emptiness,
 /// so the unit is kept and the run says so.
@@ -672,13 +747,13 @@ fn an_absence_that_cannot_be_verified_keeps_the_unit_and_the_run_says_so() {
     let (systemctl, log) = recording_systemctl(directory.path());
     let absent: String = format!("cargo-shadow-test-{}-absent.scope", std::process::id());
     let group: ControlGroup = group_of(&route, &absent);
-    arm(Point::AbsenceUnverifiable);
+    arm_absence_in_the_look_unverifiable();
 
     let word: Option<String> = retire(&group, &systemctl, RETIRE_BOUND);
 
     assert!(
-        !crate::failpoints::fires(Point::AbsenceUnverifiable),
-        "the check of the scope's absence was never reached"
+        !fires_absence_in_the_look_unverifiable(),
+        "the look never asked the check of the scope's absence"
     );
     let said: String = word.expect("a unit kept because its absence was not shown is reported");
     assert!(said.contains(&absent), "{said}");
@@ -1079,8 +1154,8 @@ fn a_group_whose_directory_is_gone_is_not_asked_about() {
 /// which needs the question,
 /// a directory that went away is a collected group,
 /// which needs none,
-/// and so is a group the kernel is removing,
-/// whether its directory still reads there or not.
+/// and a group the kernel is removing is the kernel's own statement that the group is being taken apart,
+/// which the sweep reads as a group that needs nothing either.
 /// The race the third case comes from cannot be staged from outside,
 /// so the decision is driven the way the refusal's decision is.
 #[test]
@@ -1115,21 +1190,16 @@ fn a_peak_read_failure_tells_a_missing_file_from_a_group_that_went_away() {
         refused_answer.is_none(),
         "a read failure that is not an absence was read as a collected group: {refused_answer:?}"
     );
-    // What:     `no_device` is the error a file the kernel has deactivated answers, with the directory still there.
-    // Why:      The directory has not gone away yet when the kernel answers this, so a check of it would ask the manager about
-    //           a unit the manager is freeing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const removing = groupGoneAtThePeak(there, noDevice)
-    // assert(removing === 'collected')
-    // ```
+    // What:     `theKernelIsRemovingTheGroup(there, noDevice)` is the row where the group's own file answers the error a
+    //           kernel taking a group apart answers, with the directory still there.
+    // Why:      The kernel answered about the group and not about a name, so the answer is `Drain`: the unit is the manager's
+    //           to free and the look says nothing (issue 6804).
     let no_device: io::Error =
         io::Error::from_raw_os_error(rustix::io::Errno::NODEV.raw_os_error());
     let removing_answer: Option<Emptiness> = group_gone_at_the_peak(&there, &no_device);
     assert!(
-        matches!(removing_answer, Some(Emptiness::Collected)),
-        "a group the kernel is removing was asked about: {removing_answer:?}"
+        matches!(removing_answer, Some(Emptiness::Drain)),
+        "a group the kernel is removing was not read as the kernel removing it: {removing_answer:?}"
     );
 }
 
@@ -1223,14 +1293,14 @@ fn a_unit_kept_after_an_emptiness_was_read_says_what_the_look_read() {
     );
     arm_peak_read_sees_the_gone_group();
     arm_directory_check_sees_the_gone_group();
-    arm(Point::AbsenceUnverifiable);
+    arm_absence_in_the_look_unverifiable();
 
     let word: Option<String> = retire(&group, &systemctl, RETIRE_BOUND);
 
     assert!(
         !fires_peak_read_sees_the_gone_group()
             && !fires_directory_check_sees_the_gone_group()
-            && !crate::failpoints::fires(Point::AbsenceUnverifiable),
+            && !fires_absence_in_the_look_unverifiable(),
         "the look did not walk the peak arm and its absence check, so this control shows nothing"
     );
     let said: String = word.expect("a unit kept because its absence was not shown is reported");
@@ -1339,18 +1409,88 @@ fn a_group_the_kernel_is_removing_is_read_as_collected() {
     );
 }
 
-/// The control of the `ENODEV` row and an absence that cannot be verified together:
-/// the `populated` read answers the error a group the kernel is removing answers,
-/// and this process cannot verify the absence that follows,
-/// so the unit is kept and the run says what the read saw.
-/// Why this control exists:
-/// `a_group_the_kernel_is_removing_is_read_as_collected` builds a group whose absence verifies,
-/// so an edit that answered `Collected` for `ENODEV` without going through `collected_or_unproven` would leave it green,
-/// and the other two controls that arm an unverifiable absence walk the `ENOENT` and peak arms.
-/// This is the only row where the two meet.
-/// The absence is planted (a failpoint) because no run can make this process see another cgroup view.
+/// The control of the planted empty line (issue 6804):
+/// the look's first read answers the kernel's `populated 0` line without reading the group,
+/// and the peak read then loses the group,
+/// so the warning says an empty line was read before the group's directory went away,
+/// even though the manager had already removed the group when the look began.
+/// Why the plant exists:
+/// the manager removes the control group of a scope whose program has ended within a few milliseconds of that end
+/// (measured on this host on 2026-12-01: 1 of 20 groups had gone 4 ms after the program's exit, 6 of 20 at 8 ms and 19 of 20
+/// at 10 ms),
+/// so a fixture that read the real group would judge the manager's timing and not the look's warning;
+/// the plant answers the line the look would have read in the state the warning is about,
+/// which is a group that was there and empty a moment before the peak read.
 #[test]
-fn an_absence_that_cannot_be_verified_keeps_the_unit_where_the_kernel_is_removing_the_group() {
+fn a_planted_empty_line_is_the_emptiness_a_warning_about_a_group_that_went_away_reports() {
+    let route: Route = delegated_route();
+    let directory = crate::test_scratch::scratch();
+    let (systemctl, log) = recording_systemctl(directory.path());
+    // A scope whose directory is not there at all: the look's own `populated` read would answer the absence.
+    let group: ControlGroup = an_absent_group(&route, "cargo-shadow-test-planted-empty-line");
+    arm_populated_read_sees_an_empty_group();
+    arm_peak_read_sees_the_gone_group();
+    arm_directory_check_sees_the_gone_group();
+    arm_absence_in_the_look_unverifiable();
+
+    let word: Option<String> = retire(&group, &systemctl, RETIRE_BOUND);
+
+    assert!(
+        !fires_populated_read_sees_an_empty_group(),
+        "the look's `populated` read never answered the armed empty line, so this control shows nothing"
+    );
+    assert!(
+        claimed(&word, AN_EMPTY_LINE_WAS_READ_THEN),
+        "the warning does not say that an empty line was read before the group's directory went away: {word:?}"
+    );
+    assert!(
+        !claimed(&word, NO_MEMBER_IS_SHOWN_LEFT),
+        "the warning denies the emptiness the planted read gave: {word:?}"
+    );
+    assert_eq!(
+        calls(&log),
+        "",
+        "the step asked the manager to stop a unit whose emptiness it had not shown"
+    );
+}
+
+/// What:
+/// `fn claimed(word: &Option<String>, sentence: &str) -> bool` says whether the warning the look answered holds one of the
+/// sentences a control judges.
+/// Why:
+/// `Option::is_some_and` takes the sentence by path instead of the closure each assertion would otherwise write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function claimed(word: string | undefined, sentence: string): boolean
+/// ```
+fn claimed(
+    word: &Option<String>,
+    sentence: &str,
+) -> bool {
+    return word.as_deref().is_some_and(|said| {
+        return said.contains(sentence);
+    });
+}
+
+/// The control of the `ENODEV` row where this process cannot verify an absence at all (issue 6804):
+/// the `populated` read answers the error a group the kernel is removing answers,
+/// and the check that the slice is seen as it was planned would fail,
+/// and the look still says nothing and asks nothing.
+/// Why the view cannot decide this row:
+/// `ENODEV` is the kernel taking a group's own files away,
+/// which it does only for a group that holds no task,
+/// so the fact is about the group and not about the path this process sees;
+/// the empty line was read before it, and the unit is the manager's to free either way.
+/// What this control held before:
+/// the run kept the unit and warned that it "may be left loaded" with the group's directory possibly still there,
+/// which told a person to look for a leftover of a unit the manager was freeing (issue 6804).
+/// Why it exists:
+/// `a_group_the_kernel_is_removing_is_read_as_collected` builds a group whose absence verifies,
+/// so an edit that asked the view first would leave that one green and this one red.
+/// The unreadable view is planted (a failpoint) because no run can make this process see another cgroup view.
+#[test]
+fn a_group_the_kernel_is_removing_is_read_without_the_view_where_the_view_cannot_be_confirmed() {
     let route: Route = delegated_route();
     let directory = crate::test_scratch::scratch();
     let (systemctl, log) = answering_systemctl(directory.path());
@@ -1362,7 +1502,7 @@ fn an_absence_that_cannot_be_verified_keeps_the_unit_where_the_kernel_is_removin
         Some("0"),
     );
     arm_populated_read_sees_the_gone_group();
-    arm(Point::AbsenceUnverifiable);
+    arm_absence_in_the_look_unverifiable();
 
     let word: Option<String> = retire(&group, &systemctl, RETIRE_BOUND);
 
@@ -1370,33 +1510,22 @@ fn an_absence_that_cannot_be_verified_keeps_the_unit_where_the_kernel_is_removin
         !fires_populated_read_sees_the_gone_group(),
         "the `populated` read never answered the armed failure, so this control shows nothing"
     );
+    // What:     `fires_absence_in_the_look_unverifiable()` answers whether the check of this process's view of the slice was
+    //           reached at all; it disarms the plant as it asks.
+    // Why:      The row this control stands for is that the kernel's own statement about the group is enough, so a look that
+    //           asked the view would answer with a warning and would take the wrong answer here.
     assert!(
-        !crate::failpoints::fires(Point::AbsenceUnverifiable),
-        "the check of the scope's absence was never reached, so a read that says the kernel is removing the group was taken for a collection without it"
+        fires_absence_in_the_look_unverifiable(),
+        "the look asked this process's view of the slice about a group the kernel had already taken apart, and a read that says the kernel is removing the group was taken for a collection the view had to confirm"
     );
-    let said: String = word.expect("a unit kept because its absence was not shown is reported");
-    assert!(said.contains(&group.unit()), "{said}");
-    assert!(said.contains("may be left loaded"), "{said}");
-    // What:     `the directory may still be there` is the half of the sentence the read measured: 20 of the 24 removals that
-    //           answered `ENODEV` still had the directory when it was checked right after.
-    // Why:      A sentence saying the directory is gone would describe a state the read did not see.
-    assert!(
-        said.contains("the kernel has taken the group's own files away")
-            && said.contains("may still be there"),
-        "the warning does not say what the read saw: {said}"
-    );
-    assert!(
-        !said.contains("is gone"),
-        "the warning says the directory is gone, where the read that answered `ENODEV` found it there in 20 of 24 removals: {said}"
-    );
-    assert!(
-        said.contains("so it is not shown that no member is left"),
-        "the warning does not say that nothing was read about the members: {said}"
+    assert_eq!(
+        word, None,
+        "a group the kernel is removing is a group whose last task left it, so the unit is the manager's to free and the run says nothing about it: {word:?}"
     );
     assert_eq!(
         calls(&log),
         "",
-        "the step asked the manager to stop a unit whose emptiness it had not shown"
+        "the step asked the manager to stop a unit the kernel had already emptied"
     );
 }
 

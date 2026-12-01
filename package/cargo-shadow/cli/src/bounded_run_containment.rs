@@ -508,7 +508,7 @@ pub(crate) fn stop_containment(
                 Ok(found) => found,
                 Err(error) => {
                     eprintln!(
-                        "{WARNING_LEAD}the scope {} could not be shown empty ({error})",
+                        "{WARNING_LEAD}{STOP_NOT_SHOWN_EMPTY_LEAD}{}{STOP_NOT_SHOWN_EMPTY_TAIL}{error})",
                         group.directory().display()
                     );
                     return Err(format!(
@@ -710,3 +710,34 @@ pub(crate) fn lose(
 pub(crate) fn open_pidfd(pid: Pid) -> Option<OwnedFd> {
     return pidfd_open(pid, PidfdFlags::empty()).ok();
 }
+
+//region the words the warning carries
+// What the region covers: the sentences the printer writes verbatim, so a control can quote the code that writes them
+// instead of retyping them.
+
+/// What:
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope "` is the beginning of the warning `stop_containment`
+/// prints when the stop of a scope could not be shown empty.
+/// Why:
+/// The control of a run whose scope the manager had already removed has to say that no such line was printed, and a retyped
+/// prefix would drift from the printer (issue 6804).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const STOP_NOT_SHOWN_EMPTY_LEAD = 'the scope '
+/// ```
+pub(crate) const STOP_NOT_SHOWN_EMPTY_LEAD: &str = "the scope ";
+
+/// What:
+/// `pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty ("` is the middle of that warning:
+/// the group's own directory stands between this and the reason the read failed.
+/// Why:
+/// A control that judged the line by its first words alone would match another warning about a scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const STOP_NOT_SHOWN_EMPTY_TAIL = ' could not be shown empty ('
+/// ```
+pub(crate) const STOP_NOT_SHOWN_EMPTY_TAIL: &str = " could not be shown empty (";
+
+//endregion the words the statics above
