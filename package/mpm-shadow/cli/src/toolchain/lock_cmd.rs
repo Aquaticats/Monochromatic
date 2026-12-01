@@ -43,6 +43,8 @@ use super::lock::{
 };
 /// Imports `publish_lock` from `super::publish`.
 use super::publish::publish_lock;
+/// Imports the sentence about a machine-wide lock this run left current and could not record.
+use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
 
@@ -105,6 +107,18 @@ pub fn run_lock(
     let projected: Lock = project(scope.kind, &loaded.plan, &parsed.lock)?;
     let text: String = render_lock(&projected);
     if loaded.lock_text.as_deref() == Some(text.as_str()) {
+        // What: the record of a machine-wide lock this run found already current, and the failure it would be not to
+        //  have it.
+        // Why: the lock is current after this step whether this run rewrote it or not, and a record that only a write
+        //  refreshes would leave the account uncovered when the write was cut short before its record line, or when
+        //  the record could not be written and the person ran the command again as its sentence said to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const trouble = theErrorForAMachineWideLockItWroteAndCouldNotRecord('the command found the lock current', scope);
+        // if (trouble) return Err(trouble);
+        // ```
+        record_the_machine_wide_lock_a_writing_run_left(scope)?;
         return Ok(format!(
             "toolchain lock already current: {}",
             scope.lock_file.display()

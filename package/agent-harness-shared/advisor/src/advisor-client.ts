@@ -14,7 +14,6 @@ import type {
   SimpleStreamOptions,
   Usage,
 } from '@earendil-works/pi-ai';
-import { getSupportedThinkingLevels, } from '@earendil-works/pi-ai/models';
 import { normalizeContext, } from '@earendil-works/pi-ai/utils/transcript';
 import type { ReadonlyDeep, } from 'type-fest';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -25,12 +24,19 @@ import type {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
 import { askAdvisorWithShrinkingEvidence, } from './evidence-size-retry.ts';
+import { advisorReasoningPlan, } from './advisor-reasoning-level.ts';
+import { advisorProviderRetryBounds, } from './provider-transient-retry.ts';
 import type {
   AdvisorDispatchMetadata,
   AdvisorRequestOutcome,
+  AdvisorRequestRecovery,
 } from './operation-types.ts';
 
-import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
+import {
+  ADVISOR_INITIAL_RECOVERY,
+  ADVISOR_SIZE_REFUSAL_RECOVERY,
+  ADVISOR_SYSTEM_PROMPT,
+} from './constants.ts';
 import { buildAdvisorUserMessageText, } from './advisor-request.ts';
 import type {
   AdvisorModelResolution,
@@ -42,27 +48,6 @@ import type {
   AdvisorContext,
   AdvisorReadonlyModel,
 } from './types.ts';
-
-//region Constants
-
-/**
- Reasoning levels Advisor may request, all strictly lower than `max`.
- 
- @example
- ```typescript
- ADVISOR_REASONING_LEVELS_BELOW_MAX.has('xhigh'); // true
- ```
- */
-const ADVISOR_REASONING_LEVELS_BELOW_MAX: ReadonlySet<ModelThinkingLevel> = new Set([
-  'off',
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-],);
-
-//endregion Constants
 
 //region Types
 
@@ -210,6 +195,14 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    */
   readonly operationStartedAtMs?: number;
   /**
+   Why this dispatch is sent, which decides the reasoning level it asks at.
+
+   Absent is the first request of an attempt. `no-text-lower-reasoning` asks the
+   same question one supported level lower, and is refused here when the model
+   advertises no such level, because the request would then repeat the first.
+   */
+  readonly recovery?: AdvisorRequestRecovery;
+  /**
    Override model completion implementation for focused tests.
    */
   readonly completeModel?: CompleteAdvisorModel;
@@ -312,9 +305,9 @@ export async function requestAdvisor(
   }
 
   /**
-   Model-supported reasoning levels ordered from least to most reasoning.
+   Both levels this model may be asked at, from least to most reasoning.
    */
-  const supportedReasoningLevels = getSupportedThinkingLevels(mutableModel,);
+  const reasoningPlan = advisorReasoningPlan(options.model,);
   /**
    Built-in and project instructions handed to the review model.
    */
@@ -322,28 +315,19 @@ export async function requestAdvisor(
     config: options.config,
     projectContext: options.projectContext ?? '',
   },);
+  if ((options.recovery === 'no-text-lower-reasoning') && (reasoningPlan.lower === undefined))
+    throw new AdvisorCompletionError(
+      `advisor: ${modelSlug} advertises no reasoning level below ${reasoningPlan.highest ?? 'none'} and its answer carried no visible text, so a second request would repeat the first`,
+    );
   /**
-   Supported levels strictly below `max`, including any provider default levels.
+   Level every request of this dispatch asks at.
+
+   One level for the whole dispatch: a size refusal changes the evidence, never
+   the policy, so its re-request asks at the level this dispatch chose.
    */
-  const allowedReasoningLevels = supportedReasoningLevels.filter(
-    function isAllowedAdvisorReasoningLevel(
-      level: ModelThinkingLevel,
-    ): boolean {
-      return ADVISOR_REASONING_LEVELS_BELOW_MAX.has(level,);
-    },
-  );
-  /**
-   Highest allowed reasoning level advertised by selected model.
-   */
-  const highestAllowedReasoningLevel = allowedReasoningLevels
-    .at(-1,);
-  /**
-   Highest allowed reasoning effort supplied to simple provider API, or no effort for non-reasoning model.
-   */
-  const advisorReasoningLevel = highestAllowedReasoningLevel
-    === 'off'
-    ? undefined
-    : highestAllowedReasoningLevel;
+  const dispatchReasoningLevel = options.recovery === 'no-text-lower-reasoning'
+    ? reasoningPlan.lower
+    : reasoningPlan.highest;
 
   /**
    Secondary user message containing the evidence this request carries.
@@ -395,32 +379,59 @@ export async function requestAdvisor(
     };
   }
   /**
-   Provider options independent of attempt deadline state.
+   Provider options every request of this dispatch carries, apart from the facts
+   each request settles for itself.
    */
-  const providerOptions: Omit<SimpleStreamOptions, 'signal' | 'timeoutMs'> = {
+  const providerOptions: Omit<SimpleStreamOptions, 'signal' | 'timeoutMs' | 'reasoning' | 'maxRetries' | 'maxRetryDelayMs'> = {
     maxTokens: requestMaxTokens,
-    ...(advisorReasoningLevel
-      === undefined ? {} : { reasoning: advisorReasoningLevel, }),
     ...(providerApiKey
       === undefined ? {} : { apiKey: providerApiKey, }),
     ...(providerHeaders
       === undefined ? {} : { headers: providerHeaders, }),
   };
   /**
-   Highest allowed reasoning effort, shared by the first request and any retry.
+   Reasoning option every request of this dispatch carries.
+
+   A level of `off`, or no level at all, sends no reasoning option, which is
+   what a non-reasoning model receives.
    */
-  const dispatchReasoning = advisorReasoningLevel === undefined ? {} : { reasoning: advisorReasoningLevel, };
+  const dispatchReasoning = (dispatchReasoningLevel === undefined) || (dispatchReasoningLevel === 'off')
+    ? {}
+    : { reasoning: dispatchReasoningLevel, };
+
+  /**
+   Cell holding the requests this dispatch has sent.
+
+   A cell rather than a binding, because only the request boundary below reads
+   and advances it.
+   */
+  const requestsSent = { count: 0, };
+
+  /**
+   Time the operation has left for the request about to be built.
+
+   Read at each request rather than once, because a request built after a size
+   refusal has less of the same deadline to spend than the first one had.
+
+   @returns remaining milliseconds under the shared operation deadline
+
+   @throws {@link AdvisorCompletionError} once the deadline has elapsed
+   */
+  function remainingOperationMs(): number {
+    /**
+     Remainder includes local authentication and prompt preparation.
+     */
+    const remaining = options.config
+      .timeoutMs
+      - (Date.now() - (options.operationStartedAtMs ?? Date.now()));
+    if (remaining <= 0)
+      throw new AdvisorCompletionError(`advisor: operation deadline elapsed before dispatch to ${modelSlug}`,);
+    return remaining;
+  }
 
   options.signal
     ?.throwIfAborted();
-  /**
-   Remaining time includes local authentication and prompt preparation.
-   */
-  const remainingMs = options.config
-    .timeoutMs
-    - (Date.now() - (options.operationStartedAtMs ?? Date.now()));
-  if (remainingMs <= 0)
-    throw new AdvisorCompletionError(`advisor: operation deadline elapsed before dispatch to ${modelSlug}`,);
+  remainingOperationMs();
   /**
    One request to this model carrying one evidence budget.
 
@@ -435,6 +446,11 @@ export async function requestAdvisor(
    */
   async function askOnce(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
     /**
+     Time this request has, read before it is announced so a request that cannot
+     be sent is never recorded as one that was.
+     */
+    const remainingMs = remainingOperationMs();
+    /**
      Evidence size facts this request reports before it is sent.
      */
     const {
@@ -442,8 +458,17 @@ export async function requestAdvisor(
       estimatedInputTokens,
       truncated,
     } = advisorContext;
+    /**
+     Why this request is sent: the reason this dispatch was asked for, or the
+     size refusal that shortened the evidence this re-request carries.
+     */
+    const recovery: AdvisorRequestRecovery = requestsSent.count === 0
+      ? (options.recovery ?? ADVISOR_INITIAL_RECOVERY)
+      : ADVISOR_SIZE_REFUSAL_RECOVERY;
+    requestsSent.count += 1;
     options.onDispatch?.({
       ...dispatchReasoning,
+      recovery,
       contextChars: text.length,
       estimatedInputTokens,
       truncated,
@@ -451,7 +476,10 @@ export async function requestAdvisor(
     /**
      Terminal message this request received.
      */
-    const response = await askRegisteredProvider(advisorContext,);
+    const response = await askRegisteredProvider({
+      advisorContext,
+      remainingMs,
+    },);
     options.onRequestSettled?.({
       stopReason: response.stopReason,
       ...(response.errorMessage === undefined ? {} : { diagnostic: response.errorMessage, }),
@@ -468,11 +496,19 @@ export async function requestAdvisor(
    
    @param advisorContext - evidence and budget this request carries
    
+   @param remainingMs - time this request has under the shared deadline
+   
    @returns terminal provider response
    
    @throws the provider's own failure, unchanged
    */
-  async function askRegisteredProvider(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
+  async function askRegisteredProvider({
+    advisorContext,
+    remainingMs,
+  }: {
+    readonly advisorContext: AdvisorContext;
+    readonly remainingMs: number;
+  },): Promise<AssistantMessage> {
     try {
       return await completeModel({
         ctx: options.ctx,
@@ -480,7 +516,8 @@ export async function requestAdvisor(
         context: providerContextFor(advisorContext,),
         providerOptions: {
           ...providerOptions,
-          maxRetries: 0,
+          ...dispatchReasoning,
+          ...advisorProviderRetryBounds({ remainingMs, },),
           timeoutMs: remainingMs,
           ...(options.signal === undefined ? {} : { signal: options.signal, }),
         },

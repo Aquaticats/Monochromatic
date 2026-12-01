@@ -41,6 +41,9 @@ mod the_state_of_a_lock_that_cannot_be_read;
 /// What a missing machine-wide lock means,
 /// and the line a person reads when the run may not rest on it.
 mod the_machine_wide_lock_that_is_not_there;
+/// The record of the machine-wide lock a run wrote or read,
+/// and the sentence a run says when that record does not name it.
+mod the_records_a_machine_wide_run_leaves;
 /// What this process's mount table says is mounted now.
 mod the_mounts_this_process_sees;
 
@@ -51,8 +54,14 @@ use self::the_machine_wide_lock_that_is_not_there::the_word_for_the_scope;
 /// which the two readers of a lock file and every caller of the worktree list ask for.
 pub use self::the_state_of_a_lock_that_cannot_be_read::the_state_of_a_lock_that_is_there_and_cannot_be_read_through;
 /// Re-exports that this run read the machine-wide lock,
-/// which the two verbs that remove write down for a later run.
-pub use self::the_machine_wide_lock_that_is_not_there::record_that_this_run_read_the_machine_wide_lock;
+/// which the verbs whose removal step runs write down for a later run.
+pub use self::the_records_a_machine_wide_run_leaves::record_that_this_run_read_the_machine_wide_lock;
+/// Re-exports that this run wrote the machine-wide lock,
+/// and the failure a writing run reports when the record does not name the lock it left.
+pub use self::the_records_a_machine_wide_run_leaves::{
+    record_the_machine_wide_lock_a_writing_run_left,
+    record_that_this_run_wrote_the_machine_wide_lock,
+};
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;

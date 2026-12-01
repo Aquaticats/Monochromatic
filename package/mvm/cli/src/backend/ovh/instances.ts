@@ -613,6 +613,12 @@ export function snapshotTimeoutMessage({
  @param rl - logger for the status lines and the reads that failed, a module one by default
  
  @param timeoutMs - how long to read before giving up, {@link RUNNING_TIMEOUT_MS} by default
+
+ @param now - clock the bound is measured against, `Date.now` by default, so a
+ caller can run the bound on a clock of its own
+
+ @param waitFor - the pause between two reads, {@link wait} by default, so that
+ same caller can take the pause without waiting for it
  
  @returns the instance as it stands once running
  
@@ -629,15 +635,19 @@ export function snapshotTimeoutMessage({
 export async function waitUntilRunning({
   instanceId,
   name,
+  now = Date.now,
   pollIntervalMs = POLL_INTERVAL_MS,
   rl,
   timeoutMs = RUNNING_TIMEOUT_MS,
+  waitFor = wait,
 }: {
   readonly instanceId: string;
   readonly name: string;
+  readonly now?: () => number;
   readonly pollIntervalMs?: number;
   readonly rl?: Logger;
   readonly timeoutMs?: number;
+  readonly waitFor?: (milliseconds: number,) => Promise<void>;
 },): Promise<OvhInstance> {
   /**
    Logger scoped to this wait so its lines are namespaced.
@@ -647,9 +657,9 @@ export async function waitUntilRunning({
     l,
   },);
   /**
-   Deadline after which polling gives up.
+   Deadline after which polling gives up, measured on the clock the caller gave.
    */
-  const deadline = Date.now() + timeoutMs;
+  const deadline = now() + timeoutMs;
   /**
    Statuses the polling reads, each kept once when it changes, so a status is said
    once and the give-up can name where the instance stood at the last answering
@@ -660,7 +670,7 @@ export async function waitUntilRunning({
    Every read that gave no answer, in the words it gave, oldest first.
    */
   const readFailures: string[] = [];
-  while (Date.now() < deadline) {
+  while (now() < deadline) {
     /**
      The instance as it stands now, or what the provider said instead.
      */
@@ -676,7 +686,7 @@ export async function waitUntilRunning({
         `instance ${name} gave no read: ${read.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
       );
       // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one instance
-      await wait(pollIntervalMs,);
+      await waitFor(pollIntervalMs,);
       continue;
     }
     /**
@@ -696,7 +706,7 @@ export async function waitUntilRunning({
       seen.push(instance.status,);
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one instance
-    await wait(pollIntervalMs,);
+    await waitFor(pollIntervalMs,);
   }
   throw new Error(
     runningTimeoutMessage({
@@ -725,6 +735,12 @@ export async function waitUntilRunning({
  @param rl - logger for the reads that failed and the line said at the bound, a module one by default
  
  @param timeoutMs - how long to read before booting it anyway, {@link SNAPSHOT_TIMEOUT_MS} by default
+
+ @param now - clock the bound is measured against, `Date.now` by default, so a
+ caller can run the bound on a clock of its own
+
+ @param waitFor - the pause between two reads, {@link wait} by default, so that
+ same caller can take the pause without waiting for it
  
  @throws {@link OvhApiError} when a read is refused as a wrong request, which
  repeating cannot mend
@@ -736,14 +752,18 @@ export async function waitUntilRunning({
  */
 export async function waitForSnapshotReady({
   imageId,
+  now = Date.now,
   pollIntervalMs = POLL_INTERVAL_MS,
   rl,
   timeoutMs = SNAPSHOT_TIMEOUT_MS,
+  waitFor = wait,
 }: {
   readonly imageId: string;
+  readonly now?: () => number;
   readonly pollIntervalMs?: number;
   readonly rl?: Logger;
   readonly timeoutMs?: number;
+  readonly waitFor?: (milliseconds: number,) => Promise<void>;
 },): Promise<void> {
   /**
    Logger scoped to this wait so its lines are namespaced.
@@ -753,9 +773,10 @@ export async function waitForSnapshotReady({
     l,
   },);
   /**
-   Deadline after which the create is attempted regardless.
+   Deadline after which the create is attempted regardless, measured on the clock
+   the caller gave.
    */
-  const deadline = Date.now() + timeoutMs;
+  const deadline = now() + timeoutMs;
   /**
    Statuses the answering reads gave, each kept when it changes, so the bound can
    name the one the last answering read gave.
@@ -765,7 +786,7 @@ export async function waitForSnapshotReady({
    Every read that gave no answer, in the words it gave, oldest first.
    */
   const readFailures: string[] = [];
-  while (Date.now() < deadline) {
+  while (now() < deadline) {
     /**
      The image as it stands now, or what the provider said instead.
      */
@@ -781,7 +802,7 @@ export async function waitForSnapshotReady({
         `snapshot ${imageId} gave no read: ${read.detail}; reading it again in ${String(pollIntervalMs,)}ms`,
       );
       // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one image
-      await wait(pollIntervalMs,);
+      await waitFor(pollIntervalMs,);
       continue;
     }
     /**
@@ -795,7 +816,7 @@ export async function waitForSnapshotReady({
       seen.push(image.status,);
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one image
-    await wait(pollIntervalMs,);
+    await waitFor(pollIntervalMs,);
   }
   logger.warn(
     snapshotTimeoutMessage({
