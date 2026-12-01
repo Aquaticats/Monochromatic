@@ -762,7 +762,13 @@ and a program between its shadows handed the marker on."
 The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
-reaches no ninth shadow.
+reaches no ninth shadow,
+because every start writes the next number into the marker the next start reads
+(`mark_start` in `src/shadow_identity/arrival_marker.rs`,
+which counts the marker it inherited and writes that count plus one).
+A program between the shadows that clears the environment hands on no marker,
+and the shadow it starts begins a count of its own,
+so a chain that loses the marker that way is bounded again from that start.
 The quote is what `0.1.5-alpha.28` printed;
 the line has changed since,
 and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
@@ -2646,8 +2652,10 @@ Six mechanisms
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   because no pass drops a line and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
-  and a pass whose record,
-  register or table cannot be read keeps everything and says which file it was.
+  and a pass whose record or table cannot be read keeps everything and says which file it was,
+  where a register it cannot read keeps nothing:
+  one line names the register,
+  and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
   The same state reaches the toolchains pass through the pin files:
@@ -3181,13 +3189,20 @@ What a person needs from this section:
   so the pass after it compares the same already-moved clock and trusts it,
   and the removal would only come one pass later.
   Three of those states are stated limits of the bar for turning the cleanup service on:
-  a first pass,
-  the first pass after a reboot,
+  a first pass on an account,
+  or the pass after the file `lean-clock` was removed by hand;
+  the first pass after a reboot;
   and a machine with no state directory to keep the record in,
   because in each of them no earlier reading of the clock exists to compare with.
   The owner accepted them on 2026-12-01,
   as they accepted the mount-point state,
   and nothing about the rule changes.
+  What they can cost,
+  in the owner's own words:
+  "a clock set forward by days before the tool's first pass,
+  before a reboot,
+  or on a machine with no state folder can make a pass delete things that look old only because of the step,
+  and no line says so."
   An unreadable record is not among them:
   it still withholds a pass.
   The decision is in
@@ -3311,10 +3326,15 @@ and each of the two long passes continues where it stopped:
   and the staging file's bytes are forced to the disk before the rename gives them the record's name,
   so a power cut between the two cannot leave a record cut short there,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
-  A pass whose record is not there,
-  or is older than a boot,
-  trusts the clock the machine reports and says nothing:
+  A pass whose record is not there trusts the clock the machine reports and says nothing:
   that is the ordinary pass.
+  A record older than a boot is that pass with one thing forgotten:
+  two clocks cannot be compared across a boot,
+  so the pass trusts the clock the machine booted with and drops the step the last pass was counting,
+  and it prints one line saying so whenever there was a step to drop
+  (`src/lean_clock.rs`,
+  the arm that reads a boot clock smaller than the record's,
+  which is silent only when the record counted no step).
   A record that is there and cannot be read,
   or was read and is not one this version writes,
   may hold a step this tool is counting:

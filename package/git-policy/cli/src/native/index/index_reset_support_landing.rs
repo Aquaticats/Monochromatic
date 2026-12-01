@@ -59,7 +59,19 @@ pub(crate) fn landing_reset(
     new: &str,
     paths: crate::service_land_follow::IndexPaths<'_>,
 ) -> bool {
-    return landing_reset_copy(context, repo, new, paths, false);
+    return landing_reset_copy(context, repo, new, paths, false, None);
+}
+
+/// `landing_reset` with the index the commit was staged through when `staging` names one,
+/// which a control for the carried stat data uses.
+pub(crate) fn landing_reset_carrying(
+    context: &crate::transaction_git::GitContext,
+    repo: &Path,
+    new: &str,
+    paths: crate::service_land_follow::IndexPaths<'_>,
+    staging: Option<&Path>,
+) -> bool {
+    return landing_reset_copy(context, repo, new, paths, false, staging);
 }
 
 /// `landing_reset`,
@@ -73,6 +85,7 @@ pub(crate) fn landing_reset_copy(
     new: &str,
     paths: crate::service_land_follow::IndexPaths<'_>,
     old_copy: bool,
+    staging: Option<&Path>,
 ) -> bool {
     let live: PathBuf = repo.join(".git").join("index");
     let seq: u64 = NEXT_BATCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -85,7 +98,7 @@ pub(crate) fn landing_reset_copy(
         age(built.as_path());
     }
     let done: bool =
-        crate::index_reset_file::reset_index_file(context, repo, new, paths, &held, &copy)
+        crate::index_reset_file::reset_index_file(context, repo, new, paths, &held, &copy, staging)
             .is_some();
     if done {
         held.release_with(built.as_path()).expect("installed");

@@ -98,6 +98,7 @@ pub fn follow_up(
         intent_paths(intent),
         &lock,
         intent.seq,
+        intent.staging_index.as_deref(),
     ) else {
         return false;
     };

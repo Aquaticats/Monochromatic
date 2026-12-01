@@ -174,6 +174,26 @@ from one control's two plants.
 
 ## A third reading: the second control again, in another round's run
 
+**This reading was replaced,
+and it stays as its round wrote it.**
+Issue 6804's next round read the same capture from its own source line,
+and from four runs of the control's standard error.
+The page that holds its answer is
+[the-capture-that-names-the-run-beside-the-one-that-failed-2026-12-01.md](the-capture-that-names-the-run-beside-the-one-that-failed-2026-12-01.md),
+merged as `d3ac9cf219`:
+the panic line is the arm without a fault of the second iteration,
+the two lines above it are the first iteration's fault arm,
+and that arm's read met the manager taking the scope's control group apart;
+a read in that window answers `ENODEV`,
+or `ENOENT` with the directory still there,
+rather than a live member;
+that page's sections "Which line of the loop the panic is" and "Why the arm without a fault failed" say how,
+and its section "Whether it can still happen on `main`" says what answers the two states on `main`.
+So the words below that read the capture as a live member,
+and that point at the control's own loop,
+are the shape read before that round,
+and the state this page's table measures is the one the capture met.
+
 On 2026-12-01 another round's whole run of this suite met the second control again,
 on a tree that holds this round's merge and that round's own merge of `main`:
 

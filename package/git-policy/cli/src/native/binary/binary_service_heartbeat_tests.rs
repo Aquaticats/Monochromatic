@@ -174,6 +174,7 @@ fn request() -> CommitRequest {
         captured: 0,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

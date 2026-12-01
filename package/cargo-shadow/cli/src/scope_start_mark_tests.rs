@@ -412,3 +412,80 @@ fn the_command_does_not_hold_the_mark_channel() {
         "the command holds a pipe that is not one of its streams: {text}"
     );
 }
+
+/// What:
+/// `fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number()` is the measurement beside
+/// `THE_MARKERS_FIRST_DESCRIPTOR_NUMBER`:
+/// it lists the descriptors a command holds in the moment the marker has closed its own and become that command,
+/// prints the listing,
+/// and fails when any of the numbers sits at or above the number the mark is given.
+/// Why:
+/// That number is a pick,
+/// and the reason written beside it is that the mark is moved above every number a program reaches on its own.
+/// A reason nothing checks is a sentence beside a constant,
+/// so this control makes it a fact of the suite:
+/// if the number were ever lowered under a number a command holds,
+/// the marker's own line would write on a descriptor the command already had,
+/// and the byte that is the evidence of a start would go somewhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the numbers a command holds at its first moment are below the markers number', () => {
+///   const listing = runInAScope("ls -l /proc/self/fd > '" + path + "'")
+///   const numbers = listing.split('\n').filter((line) => line.includes(' -> ')).map((line) => Number(line.split(' -> ')[0].trim().split(/\s+/).pop()))
+///   assert(Math.max(...numbers) < THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
+/// })
+/// ```
+#[test]
+fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    let directory: tempfile::TempDir = scratch();
+    let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
+    let script: String = format!("ls -l /proc/self/fd > '{listing}'\n", listing = listing.display());
+    let ran = output_within(Command::new("sh").args(["-c", &script]), None, &a_bound())
+        .expect("the command of a scope start runs");
+    assert!(
+        ran.status.success(),
+        "the command of a scope start failed: {ran:?}"
+    );
+    let text: String = std::fs::read_to_string(&listing).expect("the descriptors of the command");
+    // What:     `numbers` is the number of every descriptor the command holds.
+    // Why:      `ls -l` writes a link's name before the arrow and what it names after it,
+    //           and `" -> "` is that separator in `ls`'s own output,
+    //           so the last word before it is the descriptor's number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const numbers = text.split('\n').flatMap((line) => { const [before] = line.split(' -> '); return before === undefined ? [] : [Number(before.trim().split(/\s+/).pop())].filter(Number.isFinite) })
+    // ```
+    let numbers: Vec<i32> = text
+        .lines()
+        .filter_map(|line| {
+            return line.split_once(" -> ").map(|(before, _names)| {
+                return before;
+            });
+        })
+        .filter_map(|before| return before.split_whitespace().last())
+        .filter_map(|number| return number.parse::<i32>().ok())
+        .collect();
+    assert!(
+        !numbers.is_empty(),
+        "the listing of the command's descriptors named no number: {text}"
+    );
+    // What:     `highest` is the largest number the command holds.
+    // Why:      one number at or above the mark's own is what the reason beside the constant denies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const highest = Math.max(...numbers)
+    // ```
+    let highest: i32 = numbers.iter().copied().max().expect("a listing with a number has a largest");
+    eprintln!(
+        "the descriptors a command holds at its first moment, as `ls -l /proc/self/fd` printed them:\n{text}"
+    );
+    assert!(
+        highest < super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER,
+        "a command holds descriptor {highest}, at or above the number the mark is given ({}), so the marker's line would write on a descriptor the command already had: {text}",
+        super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER
+    );
+}
