@@ -18,8 +18,7 @@ in merge commits `cf991352a6`,
 `d7796bd12a`
 and `922cbcbf76`.
 The package's own test task ran on the tree of the last of those,
-and it reported
-`1365 tests run: 1365 passed, 28 skipped`.
+and it reported `1365 tests run: 1365 passed, 28 skipped`.
 `main` kept moving while the round worked,
 so a later `main` is newer than every check the round ran.
 
@@ -80,8 +79,7 @@ The new line says what the withhold is for,
 what a person does about it,
 and what the next pass does once the file is gone.
 
-The control is
-`the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it` in `tests/lean.rs`.
+The control is `the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it` in `tests/lean.rs`.
 It runs the built binary on a fixture whose state directory holds a record cut short and whose verification directory holds one run record thirty days idle,
 holds the line's words (`check the machine's date`,
 `then remove that file`,
@@ -197,7 +195,7 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   two unchanged passes in one sample cost 1.995 times one,
   so the harness does resolve a difference the size of a whole pass.
 
-## The two sentences that hold whatever the owner answers
+## The two sentences that did not wait for the owner's answer, and the answer the owner gave
 
 - `doc/how-a-pass-tells-its-own-clock.md` said "Nothing a process without privilege reads says which of the two is right".
   That is too strong.
@@ -223,16 +221,9 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   and a machine with no state directory to keep the record in.
   The owner accepted them on 2026-12-01,
   and the README says so in the place and the form it uses for the mount-point state,
-  citing
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "One answer of 2026-12-01T09:
-  11:
-  48-05:
-  00",
-  recorded at 2026-12-01T09:
-  12:
-  32-05:
-  00.
+  citing `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "One answer of 2026-12-01T09:11:48-05:00",
+  recorded at 2026-12-01T09:12:32-05:00.
   The clock page says the same in its own words.
   An unreadable record is not among those states:
   it still withholds the pass.
@@ -259,7 +250,7 @@ The tables are `the-record-write-before-and-after-the-sync-timed-2026-12-01.tsv`
   the line's remedy,
   the three sentences,
   the owner's stated limits,
-  and the two sentences that hold whatever the owner answers.
+  and the two sentences that did not wait for the owner's answer.
 - `c1bc40b521`:
   this page and the two timing tables.
 - `4d6d3b41fb`:

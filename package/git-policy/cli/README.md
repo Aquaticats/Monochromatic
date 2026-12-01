@@ -5748,6 +5748,12 @@ A merge the pass did not touch keeps exactly the message it had,
 and a cherry-pick's,
 a revert's and a rebase's commit message keeps the picked commit's,
 without these lines.
+A `SQUASH_MSG` an earlier squash merge left is no merge of this checkout once a cherry-pick,
+a revert or a rebase is what stopped,
+so the pass adds nothing to such an operation's message.
+Git itself still reads that file at the commit the operation makes,
+so its text stands before the message the operation would otherwise carry,
+and the wrapper neither removes the file nor corrects what Git writes.
 
 The journal gets one entry per merged file (`journalctl --identifier=monochromatic-git-policy-cli`),
 with the fields
@@ -6132,9 +6138,12 @@ none is waited out or retried on the moved head yet:
   A session that names a runtime directory and a program,
   where nothing listened and no manager answered,
   is not told that:
-  the program a service manager would start can be one that cannot load under the limit on open files it is given,
-  and that refusal leaves an address nothing listens at and no answer about any unit.
-  That message names the program,
+  a user service manager this command could not reach can have started the service and seen it fail,
+  because the program a service manager would start can be one that cannot load under the limit on open files it is
+  given,
+  and such a refusal leaves an address nothing listens at and no answer about any unit.
+  That message names the account's own way to a manager first,
+  then the program,
   says that a program which cannot open the files it needs to load never starts,
   names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
   and keeps `loginctl enable-linger` among the ways forward.
@@ -8970,6 +8979,73 @@ mise run //package/git-policy/cli:native:gate:verdict -- <log path> <deadline se
   none with 0).
   A wait that ends without a verdict names its reason,
   `no verdict in <log> within <n> s` or `unit <name> stopped without a verdict in <log>`.
+
+### The gate on a rented machine
+
+One task runs the same four steps of the gate on a machine this round rents,
+with the package's three TypeScript checks beside them,
+and answers with the gate's own status:
+`native:rented:gate`
+(`bin/native-rented-gate.ts`).
+It is the four everyday rented actions' route made wider
+(`native:rented:check` and the three beside it):
+the same recipe makes and takes the machine away,
+the same detached script streams its own output,
+and the same account runs the work.
+
+```sh
+# Run from the repository top level. The machine's name begins with the round's own prefix.
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --flavor c3-16-flex xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh checks xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --backend ovh destroy xb-r1
+```
+
+- A call makes the machine when none of that name is listed,
+  prepares it,
+  pushes this worktree's tracked files,
+  runs the gate's own steps there,
+  starts the package's three TypeScript checks beside them,
+  streams the machine's output
+  and ends with the gate's status.
+  `--flavor <size>` names the size the provider's catalogue names
+  (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
+  `--checks-deadline-seconds <count>` bounds each check,
+  and a name outside the round's prefix is refused before anything reaches a provider.
+- The gate's steps are the modules `native:test:container` runs,
+  in its order:
+  `bin/native-test-base.ts` pulls the CachyOS image and builds the derived base,
+  `bin/native-test-containerfile.ts` is the test image whose last layers are the compile,
+  the suite's container is started with the gate's own fixture tmpfs and container bounds,
+  and Clippy runs from the repository's locked toolchain.
+  The container bounds are the gate's own measured ones,
+  four CPUs,
+  4 GiB for the suite,
+  8 GiB each for the build and Clippy,
+  and 1024 processes
+  (`bin/native-gate-container-limits.ts`);
+  what a rented run does not carry is this workstation's systemd unit caps,
+  which exist because that machine is shared.
+- `checks <machine>` runs only the three TypeScript checks on a machine that stands,
+  which is what a round runs while it mends one,
+  and `destroy <machine>` takes the machine away.
+  A machine bills by the second until then,
+  and every call that ends prints the line that deletes it.
+- The report each call prints is read from two files the machine wrote:
+  the gate's own log,
+  which stamps every line with the machine's epoch second,
+  and a sample a second of the machine's memory in use and the containers `podman ps` named.
+  Each stage the two files show is printed with its length
+  (`stage compile: 61.2 s`),
+  then the gate's wall time,
+  its status
+  and the machine's highest memory in use;
+  a stage a file cannot show is printed as not shown rather than as zero.
+- What cannot run there is what cannot run in the gate's own containers anywhere:
+  the suite acknowledges the absence of a btrfs and a ZFS fixture root in the image it runs in
+  (`bin/native-test-containerfile.ts`),
+  so the controls that need one print a line naming themselves and pass.
+  A rented machine runs no `native:release:host-controls` arm,
+  which is this workstation's btrfs filesystem and not a container's.
 
 ### The checks and the install
 

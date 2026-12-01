@@ -1318,11 +1318,18 @@ the way `pnpm install` after adding one dependency resolves only that dependency
 
 ### Adding a tool with install
 
-`mpm-shadow install <tool>...` (alias `i`) declares a tool and installs it in one command,
-the way `pnpm i -g <package>` adds a global package
+`mpm-shadow install <tool>...` (alias `i`) declares a tool and then converges every row of the lock
+that applies to this host,
+the way `pnpm add <package>` writes a package into a project and the install that follows brings in
+every package the manifest and lockfile name.
+That is what pnpm says of its own install,
+"pnpm install is used to install all dependencies for a project",
+at <https://pnpm.io/cli/install>,
+read 2026-12-01.
+There is no separate `add` verb,
+and an argument adds a tool the way pnpm's does
 (read with pnpm 12.18.0 on 2026-11-13 in a disposable home:
 `pnpm i -g is-odd` printed `+ is-odd 3.0.1` and `pnpm ls -g` then listed it).
-There is no separate `add` verb.
 With `--global` the command writes the machine's plan and lock;
 without it,
 this repository's.
@@ -1332,6 +1339,23 @@ which is what keeps a checkout from reading that lock's absence as a lock that n
 under the machine-wide lock's questions).
 With no tool the command keeps its meaning:
 it brings everything the plan holds to its lock.
+
+A tool on the command line does not narrow that reach:
+the command runs the same sync a bare `install` runs,
+so every locked tool that is not at its locked version is installed,
+the postinstall links and commands of every row run,
+the exposure folder is rebuilt,
+and the old copies of this repository's tools are retired.
+A row that fails is printed as one line,
+`toolchain install: <id> failed: <message>`,
+whether or not the command line named that row,
+and a failure on any row ends the command with exit code 1,
+the rows that did install left installed.
+The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
+never what is installed.
+No verb of this tool installs a tool on request and nothing else:
+`update <tool>` writes and locks only what it names but installs only to retry a failed lookup,
+and `--lockfile-only` installs nothing.
 
 - An argument is a tool id the plan already holds (`mpm i -g tokei`),
   or a request the command adds to the plan first (`mpm i -g cargo:fastmod`).
@@ -3350,8 +3374,9 @@ and removes a recorded link the lock no longer declares.
 - A repository scope no longer retires a link whose plan `linkDir` is an absolute path outside the checkout;
   the plan uses only relative ones,
   and such a link is left where it is.
-- A partial `install` (named tools,
-  or the `update` that installs a few) keeps the recorded links of the other tools.
+- A partial run (the `update` that installs a few) keeps the recorded links of the other tools;
+  a named `install` is not partial,
+  since it converges every row of the lock.
 - An unreadable record retires nothing and says so.
 - Each removal is one line of the install report (`retired the postinstall link ...`).
 - Where the link is a hard link instead of a symlink (a platform without symlinks),
@@ -4248,8 +4273,12 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   the cap,
   and the variable the count rides in,
   `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and the two ways past it for a chain a person meant to run;
-  the tool it names is the one the marker was written for,
+  and the two ways past it for a chain a person meant to run:
+  the inner command started with that variable unset,
+  written as `env --unset=MONOCHROMATIC_SHADOW_STARTED_BY <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  The tool it names is the one the marker was written for,
   not only the one this shadow runs as
   (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
   A marker that names another tool and counts fewer than eight starts
@@ -4286,6 +4315,21 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,
   and exits with status 126.
+  That line names the variable the count rides in,
+  `MPM_SHADOW_NESTING`,
+  with the count this process inherited,
+  and the limit;
+  it says a chain that deep is what this count stops,
+  and not proof of a loop;
+  and it gives the same two ways past it as the cap of starts:
+  the inner command started with that variable unset,
+  written as `env --unset=MPM_SHADOW_NESTING <the command>`,
+  and the real `mpm` run by its own path,
+  where no shadow stands in front of it.
+  Taking either way past the shared marker's count does not lift this one:
+  a chain whose every start leaves the marker unset still ends at this count,
+  at four starts,
+  with status 126.
   The shared marker's count is carried through the same hand-off,
   the four starts' markers reading `hop=1` to `hop=4`,
   so this crate's own count is the tighter of the two limits.
@@ -4465,6 +4509,87 @@ but an offline build of that project fails until then.
 The artifact is deliberately not named `mpm`,
 so a `target/*/mpm` or a tool `bin/mpm` never shadows mpm by accident.
 The toolchain plan links it as `mpm` into a gitignored directory that comes first on `PATH`.
+
+### A candidate whose identity cannot be read
+
+The identity check answers with a shadow's identity,
+or with nothing,
+and "nothing" covers two different files:
+one that carries no identity text,
+and one the check could not open.
+The second is no verdict on the file at all (issue 6767).
+`shadow_behind` opens the candidate to read the section that carries the identity
+(`src/shadow_identity/launcher_chain.rs`),
+a file of mode `0100` can be run and cannot be read,
+so that open fails and the check answers what it answers for a real tool.
+Its own TSDoc names that answer "cannot tell",
+and says the arrival marker is the backstop for what this check cannot see.
+
+The lookup skips a candidate only when the check names a shadow,
+so a candidate that came back "cannot tell" is not skipped:
+being the first of that name on `PATH`,
+it is chosen as the real `mpm` and started
+(`src/real_binary.rs`,
+`lookup_in_path`).
+The start reaches the same answer for the same reason:
+the file is opened `O_PATH`,
+a read of an `O_PATH` descriptor fails,
+and a program that cannot be read is started by the path it was found under
+(`src/shadow_identity/vetted_program.rs`).
+That program is an `mpm` again,
+and it inherits the start marker the instance above it wrote,
+so it stops itself before doing anything:
+one line on standard error,
+exit status `2`,
+and the real `mpm` behind it never runs.
+The line says,
+in a sentence of its own,
+that the program's own file cannot be read by the account that ran it,
+that a search meeting a file it cannot read cannot see what that file is,
+and that this is one way to reach the stop,
+and it never says a search chose the copy,
+because a wrapper script that narrows `PATH` and starts `mpm` by name reaches the same stop with no search having
+chosen anything (issue 6766).
+The stop is the backstop,
+never a verdict the lookup reached.
+
+Measured 2026-12-01T10:34:34-05:00 against the binary built from this branch,
+in a folder of the round's own with a `HOME` and a `PATH` of its own:
+`PATH` = a link named `mpm` to that binary,
+then a copy of it at mode `0100` named `mpm`,
+then a stand-in for the real `mpm`.
+`mpm --version` ended at status `2` with nothing on standard output,
+printed one line on standard error carrying the copy's own path and the sentence above,
+and the stand-in never ran.
+The same `PATH` with the copy at mode `0755` ran the stand-in and ended `0`.
+This crate has one route:
+it always starts the program it found as a child and waits for it.
+The sentence is held by `tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs`,
+on the route a lookup reaches and on the route a wrapper script reaches,
+with the copy readable and with it unreadable.
+
+A person has three ways out of that stop:
+
+- Remove that program,
+  or the `PATH` entry that holds it,
+  from whatever put it there.
+  The line names the file that stopped by the path the kernel started it from,
+  and lists every program called `mpm` on the `PATH` the stopped shadow was given,
+  so the entry to remove is on the line.
+- Make that file readable,
+  with `chmod u+r` and the path the line gives,
+  which makes the lookup see that it is a shadow and skip it.
+- Put the real `mpm` before that entry on `PATH`,
+  which is what the line says.
+
+The pick here is the coordinating session's,
+with the owner's veto open:
+the decision record of 2026-12-01 says what a lookup chooses does not change in any of the four shadow tools
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "A lookup candidate whose identity cannot be read"),
+and the one way the owner may still choose instead,
+passing such a candidate over only when a readable real tool stands later,
+is in `doc/handover/questions-for-the-owner.md`.
 
 ## When a stream refuses a write
 
