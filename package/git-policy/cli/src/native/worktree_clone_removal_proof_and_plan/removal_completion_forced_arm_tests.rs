@@ -458,14 +458,12 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let mut child: Child = held.child;
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
         "forced-act-spares-a-holder",
-        ScriptedHolders::in_order(vec![
-            a_scan_of_the_holder_that_holds_the_clone(&held),
-            a_scan_of_the_holder_that_holds_the_clone(&held),
-            a_clear_scan(),
-        ]),
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
