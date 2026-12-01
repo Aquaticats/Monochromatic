@@ -65,7 +65,11 @@ use std::path::{
 /// and the copy,
 /// a file the landing created exclusively,
 /// so it works on no other file.
-/// A `false` leaves the file as it was (the new file replaces it only by rename
+/// `staging` is the index the commit was staged through,
+/// where the request named one:
+/// its entries' stat data is carried for the paths it can vouch for,
+/// and every other path keeps the proof.
+///  A `false` leaves the file as it was (the new file replaces it only by rename
 ///  after it is complete),
 /// so the caller can run `git reset --no-refresh` on the same file.
 ///
@@ -80,6 +84,7 @@ pub fn reset_index_file(
     paths: IndexPaths<'_>,
     lock: &IndexLock,
     copy: &PrivateCopy,
+    staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
     // The copy is installed by a rename onto the live index, so it must be beside it.
     if copy.directory().parent() != lock.index().parent() {
@@ -94,6 +99,7 @@ pub fn reset_index_file(
             paths,
             built.as_path(),
             copy.live_times(),
+            staging,
         ),
         reset_file_guarded,
     );
@@ -138,3 +144,9 @@ mod fallback_tests;
 #[cfg(test)]
 #[path = "index_reset_recorded_stat_tests.rs"]
 mod recorded_stat_tests;
+
+/// Controls for the stat data a landing carries from the index the commit was staged through;
+/// never part of the release executable.
+#[cfg(test)]
+#[path = "index_reset_worktree_stat_carried_tests.rs"]
+mod carried_stat_tests;
