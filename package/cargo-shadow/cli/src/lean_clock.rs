@@ -570,9 +570,9 @@ fn judge_this_pass(
     // read of `0.1.5-alpha.29`). Nothing is removed on any age, and the record is left as it was so a step it holds survives to the
     // pass that can read it.
     if let ClockReading::Unreadable(why) = &reading {
-        // What: `where` names the file the pass could not read, which is inside the state directory or the state directory's name.
+        // What: `record_path` names the file that could not be read, which is this tool's record inside the state directory.
         // Why: a person who has to repair the file is told which one, and "the record" alone is a name they would have to guess.
-        let where_: String = match state {
+        let record_path: String = match state {
             Some(directory) => directory.join(CLOCK_RECORD_FILE_NAME).display().to_string(),
             None => String::from(CLOCK_RECORD_FILE_NAME),
         };
@@ -581,8 +581,7 @@ fn judge_this_pass(
             skew: 0,
             keeps_everything: true,
             lines: vec![format!(
-                "the clock: `{where_}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing: read the file, or remove it if it is not this tool's, and run the pass again where it can be read; `{}` is the record of the step",
-                CLOCK_RECORD_FILE_NAME
+                "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing: read that file, or remove it if it is not this tool's, and run the pass again where it can be read"
             )],
         };
     }

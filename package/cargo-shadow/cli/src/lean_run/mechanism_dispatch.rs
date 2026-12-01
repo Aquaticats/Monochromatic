@@ -11,8 +11,12 @@
 //! ```ts
 //! function runMechanism(mechanism: Mechanism, context: RunContext): MechanismReport
 //! ```
+/// Imports the mechanism this dispatch switches on,
+/// the word its own line opens with,
+/// and the long pass it continues.
 use super::mechanisms_and_options::{
     Mechanism,
+    label,
     long_pass,
 };
 /// Imports what a mechanism reports and what it is given.
@@ -70,16 +74,7 @@ use std::path::PathBuf;
 /// const keptEverything = (mechanism: Mechanism): string => `${nameOf(mechanism)}: ${keepEverythingNote()}`;
 /// ```
 fn kept_everything(mechanism: Mechanism) -> String {
-    // What: `name` is the word this mechanism's own summary line opens with, so a reader finds its line where it always stands.
-    // Why: the run's summary is read by mechanism, and a line without its own name would be a line about nothing.
-    let name: &str = match mechanism {
-        Mechanism::Trees => "idle trees",
-        Mechanism::Units => "units",
-        Mechanism::Records => "run records",
-        Mechanism::Toolchains => "toolchains",
-        Mechanism::Podman => "podman",
-    };
-    return format!("{name}: {}", crate::lean_clock::keep_everything_note());
+    return format!("{}: {}", label(mechanism), crate::lean_clock::keep_everything_note());
 }
 
 /// What:
