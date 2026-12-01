@@ -882,7 +882,8 @@ fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
 /// the real tool decides,
 /// exactly as it would without a shadow.
 #[test]
-fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();
+fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {
+    let (root, path_variable) = make_world();
 
     let output = run_rg_with_piped_stdin(
         root.path(),
