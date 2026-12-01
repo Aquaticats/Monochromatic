@@ -574,24 +574,23 @@ pub(crate) fn remove_the_staging_files_of_processes_that_are_gone(directory: &Pa
 /// const stagingFileProcess = (name: string): number | undefined => { if (!name.endsWith('.new')) return undefined; const stem = name.slice(0, -4); const dash = stem.lastIndexOf('-'); if (dash === -1) return undefined; const count = stem.slice(dash + 1); if (!/^[0-9]+$/.test(count)) return undefined; const dot = stem.lastIndexOf('.'); if (dot === -1) return undefined; if (!THE_RECORDS_A_PASS_STAGES.includes(stem.slice(0, dot))) return undefined; const number = Number(stem.slice(dot + 1, dash)); return Number.isInteger(number) ? number : undefined }
 /// ```
 fn staging_file_process(name: &str) -> Option<u32> {
-    // What: `without_suffix` is the name with `.new` taken off, and `?` answers nothing when it does not end with it.
-    // Why: every staging name ends with that suffix, and the retired `lean-progress.new` is left after the next step.
+    // What: `without_suffix` is the name with `.new` taken off. `?` is the propagation operator: when the value before it is the
+    // absent variant of `Option`, the function returns that absence at once, which is `None` here.
+    // Why: every staging name ends with that suffix, so a name that does not is another program's file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const withoutSuffix = name.slice(0, -STAGING_SUFFIX.length)
+    // const withoutSuffix = name.endsWith('.new') ? name.slice(0, -4) : undefined; if (withoutSuffix === undefined) return undefined
     // ```
     let without_suffix: &str = name.strip_suffix(STAGING_SUFFIX)?;
-    // What: `rsplit_once('-')` splits the name at its last hyphen into the part before it and the count after it.
+    // What: `stem` and `count` are the name split at its last hyphen, or the absence the `?` passes on when there is no hyphen.
     // Why: the count is the last field of the name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [, count] = ...; if (count === undefined) return undefined
+    // const at = withoutSuffix.lastIndexOf('-'); if (at === -1) return undefined; const stem = withoutSuffix.slice(0, at); const count = withoutSuffix.slice(at + 1)
     // ```
-    let Some((stem, count)): Option<(&str, &str)> = without_suffix.rsplit_once('-') else {
-        return None;
-    };
+    let (stem, count): (&str, &str) = without_suffix.rsplit_once('-')?;
     // What: a count that is empty or holds a character that is not a digit is not this tool's name.
     // Why: a name a person made up must not be read as a staging file.
     //
@@ -599,19 +598,19 @@ fn staging_file_process(name: &str) -> Option<u32> {
     // ```ts
     // if (count.length === 0 || ![...count].every((c) => c >= '0' && c <= '9')) return undefined
     // ```
-    if count.is_empty() || !count.bytes().all(|byte| byte.is_ascii_digit()) {
+    if count.is_empty() || !count.bytes().all(|byte| {
+        return byte.is_ascii_digit();
+    }) {
         return None;
     }
-    // What: `rsplit_once(STAGING_SEPARATOR)` splits what is left at its last dot into the record's name and the process number.
-    // Why: the record's own name may hold no dot of this tool's, and the process number is the last field before the count.
+    // What: `record` and `number` are what is left split at its last dot, or the absence the `?` passes on when there is none.
+    // Why: the process number is the last field before the count, and the part before it names the record.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [, number] = ...; if (number === undefined) return undefined
+    // const dot = stem.lastIndexOf('.'); if (dot === -1) return undefined; const record = stem.slice(0, dot); const number = stem.slice(dot + 1)
     // ```
-    let Some((record, number)): Option<(&str, &str)> = stem.rsplit_once(STAGING_SEPARATOR) else {
-        return None;
-    };
+    let (record, number): (&str, &str) = stem.rsplit_once(STAGING_SEPARATOR)?;
     // What: `THE_RECORDS_A_PASS_STAGES.contains(&record)` is whether the part before the number is one of this tool's records.
     // Why: a staging file of another program is that program's, and this pass removes only files it could have written.
     //
