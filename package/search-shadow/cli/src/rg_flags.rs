@@ -252,7 +252,9 @@ const KNOWN_LONG_FLAGS: &[&str] = &[
 ];
 
 /// What:
-/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` holds the long flags that widen a walk to hidden files.
+/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` holds the long flags that widen a walk to hidden or ignored files.
+/// It is the union of the two families below,
+/// and the tests prove that.
 /// Why:
 /// Such a flag with no search path is the walk the wide-walk refusal exists for.
 ///
@@ -270,6 +272,62 @@ const WIDE_LONG_FLAGS: &[&str] = &[
     "--no-ignore-exclude",
     "--no-ignore-files",
     "--unrestricted",
+];
+
+/// What:
+/// `pub const HIDDEN_LONG_FLAGS: &[&str]` holds the long flag that makes ripgrep search the files and folders whose
+/// names begin with a dot.
+/// `-u` given twice widens the same switch, and the parser counts it there.
+/// Why:
+/// A walk is wide when the hidden switch is on or one ignore source is off,
+/// and a test holds this list against the manual beside the ignore one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const HIDDEN_LONG_FLAGS: readonly string[] = ['--hidden'];
+/// ```
+pub const HIDDEN_LONG_FLAGS: &[&str] = &["--hidden"];
+
+/// What:
+/// `pub const IGNORE_LONG_FLAGS: &[&str]` holds the long flags that stop ripgrep respecting ignore files.
+/// Why:
+/// This is the other half of a wide walk, and it is the half `-u` widens first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const IGNORE_LONG_FLAGS: readonly string[] = ['--no-ignore', '--no-ignore-vcs', /* ... */];
+/// ```
+pub const IGNORE_LONG_FLAGS: &[&str] = &[
+    "--no-ignore",
+    "--no-ignore-vcs",
+    "--no-ignore-parent",
+    "--no-ignore-global",
+    "--no-ignore-dot",
+    "--no-ignore-exclude",
+    "--no-ignore-files",
+];
+
+/// What:
+/// `const CLEARING_LONG_FLAGS: &[&str]` holds the long flags that turn one of the widening flags off again,
+/// each one the flag ripgrep's manual names under "This flag can be disabled with ...".
+/// Why:
+/// ripgrep reads the flags in order and the last one of a family wins,
+/// so `rg --hidden --no-hidden needle` reads no hidden file and must not be refused;
+/// a configuration file that widens a walk and a command line that narrows it again is the same case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CLEARING_LONG_FLAGS: readonly string[] = ['--no-hidden', '--ignore', /* ... */];
+/// ```
+const CLEARING_LONG_FLAGS: &[&str] = &[
+    "--no-hidden",
+    "--ignore",
+    "--ignore-dot",
+    "--ignore-exclude",
+    "--ignore-files",
+    "--ignore-global",
+    "--ignore-parent",
+    "--ignore-vcs",
 ];
 
 /// What:
@@ -459,6 +517,155 @@ pub fn long_flag_reads_stdin(name: &str) -> bool {
 /// ```
 pub fn long_flag_lists_paths(name: &str) -> bool {
     return PATH_LIST_LONG_FLAGS.contains(&name);
+}
+
+/// What:
+/// `pub fn is_clearing_long_flag(name: &str) -> bool` answers whether this long flag turns a widening flag off.
+/// Why:
+/// The walk reader asks it after it asked whether the flag widens,
+/// so the last of the two readings decides the same way ripgrep's does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isClearingLongFlag(name: string): boolean { return CLEARING_LONG_FLAGS.includes(name); }
+/// ```
+pub fn is_clearing_long_flag(name: &str) -> bool {
+    return CLEARING_LONG_FLAGS.contains(&name);
+}
+
+/// What:
+/// `pub enum IgnoreSource { ... }` names the six places ripgrep reads ignore rules from,
+/// one per `--no-ignore-*` / `--ignore-*` pair in its manual:
+/// `.ignore`/`.rgignore` files (`Dot`),
+/// a repository's `.git/info/exclude` (`Exclude`),
+/// the files named by `--ignore-file` (`Files`),
+/// git's global ignore file (`Global`),
+/// ignore files in parent directories (`Parent`),
+/// and git's own ignore files (`Vcs`).
+/// Why:
+/// ripgrep keeps one switch per source,
+/// so `--no-ignore-dot --ignore-vcs` still searches the files `.ignore` names,
+/// and a single widened/not-widened fact would read that command wrongly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type IgnoreSource = 'dot' | 'exclude' | 'files' | 'global' | 'parent' | 'vcs';
+/// ```
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum IgnoreSource {
+    /// `.ignore` and `.rgignore` files.
+    Dot,
+    /// A repository's `.git/info/exclude`.
+    Exclude,
+    /// Files named by `--ignore-file`.
+    Files,
+    /// git's global ignore file.
+    Global,
+    /// Ignore files in the parent directories of the search.
+    Parent,
+    /// git's ignore files (`.gitignore`).
+    Vcs,
+}
+
+/// What:
+/// `pub enum IgnoreChange { ... }` says what one long flag does to those switches:
+/// `One` turns one source on or off,
+/// and `EverySourceButFiles` is `--no-ignore` / `--ignore`,
+/// which turn all five of those at once but leave the `--ignore-file` source alone.
+/// Why:
+/// The manual states exactly that difference: `--no-ignore` implies the other five `--no-ignore-*` flags but not
+/// `--no-ignore-files`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type IgnoreChange = { kind: 'one'; source: IgnoreSource; respected: boolean } | { kind: 'every-source-but-files'; respected: boolean };
+/// ```
+#[derive(Debug, PartialEq, Eq)]
+pub enum IgnoreChange {
+    /// One source is turned on (`true`) or off (`false`).
+    One(IgnoreSource, bool),
+    /// Five sources are turned on or off together; the `--ignore-file` source keeps its own switch.
+    EverySourceButFiles(bool),
+}
+
+/// What:
+/// `pub fn long_flag_hidden_change(name: &str) -> Option<bool>` answers `Some(true)` for `--hidden`,
+/// `Some(false)` for `--no-hidden`,
+/// and nothing for any other flag.
+/// Why:
+/// The walk reader records the hidden switch from this one answer,
+/// so a later `--no-hidden` narrows what an earlier `--hidden` widened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function longFlagHiddenChange(name: string): boolean | undefined {
+///   if (name === '--hidden') return true;
+///   if (name === '--no-hidden') return false;
+///   return undefined;
+/// }
+/// ```
+pub fn long_flag_hidden_change(name: &str) -> Option<bool> {
+    if name == "--hidden" {
+        return Some(true);
+    }
+    if name == "--no-hidden" {
+        return Some(false);
+    }
+    return None;
+}
+
+/// What:
+/// `pub fn long_flag_ignore_change(name: &str) -> Option<IgnoreChange>` answers which ignore switch a long flag
+/// turns and which way.
+/// Why:
+/// The walk reader applies the change at the flag's position,
+/// so the last flag for one source decides, as ripgrep reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function longFlagIgnoreChange(name: string): IgnoreChange | undefined {
+///   switch (name) {
+///     case '--no-ignore': return { kind: 'every-source-but-files', respected: false };
+///     case '--ignore': return { kind: 'every-source-but-files', respected: true };
+///     case '--no-ignore-vcs': return { kind: 'one', source: 'vcs', respected: false };
+///     /* ...one pair per source... */
+///   }
+///   return undefined;
+/// }
+/// ```
+pub fn long_flag_ignore_change(name: &str) -> Option<IgnoreChange> {
+    // `match name` compares the whole text against each arm, from the top down.
+    return match name {
+        "--no-ignore" => Some(IgnoreChange::EverySourceButFiles(false)),
+        "--ignore" => Some(IgnoreChange::EverySourceButFiles(true)),
+        "--no-ignore-dot" => Some(IgnoreChange::One(IgnoreSource::Dot, false)),
+        "--ignore-dot" => Some(IgnoreChange::One(IgnoreSource::Dot, true)),
+        "--no-ignore-exclude" => Some(IgnoreChange::One(IgnoreSource::Exclude, false)),
+        "--ignore-exclude" => Some(IgnoreChange::One(IgnoreSource::Exclude, true)),
+        "--no-ignore-files" => Some(IgnoreChange::One(IgnoreSource::Files, false)),
+        "--ignore-files" => Some(IgnoreChange::One(IgnoreSource::Files, true)),
+        "--no-ignore-global" => Some(IgnoreChange::One(IgnoreSource::Global, false)),
+        "--ignore-global" => Some(IgnoreChange::One(IgnoreSource::Global, true)),
+        "--no-ignore-parent" => Some(IgnoreChange::One(IgnoreSource::Parent, false)),
+        "--ignore-parent" => Some(IgnoreChange::One(IgnoreSource::Parent, true)),
+        "--no-ignore-vcs" => Some(IgnoreChange::One(IgnoreSource::Vcs, false)),
+        "--ignore-vcs" => Some(IgnoreChange::One(IgnoreSource::Vcs, true)),
+        _ => None,
+    };
+}
+
+/// What:
+/// `pub fn is_unrestricted_long_flag(name: &str) -> bool` answers whether this long flag is `--unrestricted`
+/// (the long spelling of `-u`).
+/// Why:
+/// The walk reader counts these, because the first one is `--no-ignore` and the second one adds `--hidden`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isUnrestrictedLongFlag(name: string): boolean { return name === '--unrestricted'; }
+/// ```
+pub fn is_unrestricted_long_flag(name: &str) -> bool {
+    return name == "--unrestricted";
 }
 
 /// What:
