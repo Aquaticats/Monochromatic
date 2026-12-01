@@ -26,13 +26,17 @@ and items 2 and 3 of the gate read
 which is a second pass by the same vendor and not an independent review.
 
 The work rests on `main` at `6aa71be9f2c239a98dba1bbe02b09d62ffb692d4`,
-and the branch merged `origin/main` six times as it moved,
-the last of them when `origin/main` was `c02c86ca6f`.
-Four of those merges touched no file of this crate:
-the fourth at `a6a8b97f7f`,
+and the branch merged `origin/main` seven times as it moved,
+the last of them when `origin/main` was `3f004457e8`.
+Five of those merges touched no file of this crate:
 the third at `972ee2d731c0c67fa5c3e11d8c9476294334ca31`,
+the fourth at `a6a8b97f7f`,
 the fifth at `118ef396f7`,
-and the sixth at `c02c86ca6f`.
+the sixth at `c02c86ca6f`,
+and the seventh at `3f004457e8`.
+`origin/main` moves every few minutes on this machine,
+so a merge made after the last one recorded here may touch the crate again;
+the branch's own history is the record of which merges there were.
 
 ## 1. The reproduction, before the change
 
@@ -415,8 +419,8 @@ and a `TasksMax` of 1,024 or 2,048 for the tasks that compile.
   with clippy finding nothing.
   `keep/tests-full-suite-after-fourth-merge.log` and `keep/clippy-after-fourth-merge.log`.
   The fifth merge added one document to this crate and no code,
-  and the sixth added none of it at all,
-  so those runs stand for both;
+  and the sixth and seventh added none of it at all,
+  so those runs stand for all three;
   the suite was run once more over the tree the sixth merge left,
   and answered `Summary [  56.339s] 1381 tests run: 1381 passed, 6 skipped`
   (`keep/tests-full-suite-final-run.log`).
