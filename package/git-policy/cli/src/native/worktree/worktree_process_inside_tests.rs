@@ -1403,3 +1403,57 @@ fn a_hidden_process_body_waits() {
     std::fs::write(ready, b"ready\n").expect("the word that it is waiting");
     std::thread::park();
 }
+
+/// What:
+///  What this module's own source says about the bound on its read of a process's name:
+///  the constant that holds the bound is named for the file this program reads,
+///  and the words beside it say which of the two limits is the kernel's and which is this program's.
+/// Why:
+///   The constant was named `THE_KERNEL_S_COMM_LIMIT` while it held this program's 64 bytes,
+///  four times the 16 the kernel keeps a name in,
+///  so a reader took the number for the kernel's own limit (issue 6828).
+///  A name is a fact no invocation shows wrong:
+///  only a reading of the source holds it,
+///  and the reading asks for the words beside the declaration itself,
+///  so a bound written somewhere else in this file answers for nothing.
+#[test]
+fn the_name_read_bound_is_named_for_the_file_this_program_reads() {
+    let source: &str = include_str!("worktree_process_inside.rs");
+    // The declaration the name is read from,
+    // spelled as the line writes it so a renamed bound is a finding rather than a near miss.
+    let declaration: &str = "const PROCESS_NAME_FILE_LIMIT: u64 =";
+    let declared_at: usize = source.find(declaration).expect(
+        "the bound on the read of a process's name must be declared as \
+         `const PROCESS_NAME_FILE_LIMIT: u64 = ...`, so its name says which file it bounds",
+    );
+    assert!(
+        !source.contains("THE_KERNEL_S_COMM_LIMIT"),
+        "the bound is this program's own, so no name of it may read as the kernel's limit"
+    );
+    // The doc block above the declaration: every line of it, and nothing above its first line.
+    let mut doc_lines: Vec<&str> = Vec::new();
+    for line in source[..declared_at].lines().rev() {
+        if !line.trim_start().starts_with("///") {
+            break;
+        }
+        doc_lines.push(line);
+    }
+    // The same lines in the order the file writes them.
+    let doc: String = doc_lines
+        .into_iter()
+        .rev()
+        .collect::<Vec<&str>>()
+        .join("\n");
+    assert!(
+        doc.contains("`/proc/<pid>/comm`"),
+        "the words say which file the bound is on: {doc}"
+    );
+    assert!(
+        doc.contains("`TASK_COMM_LEN`"),
+        "the words name the kernel's own limit, so a reader can tell the two apart: {doc}"
+    );
+    assert!(
+        doc.contains("this program's own bound"),
+        "the words say whose bound the number is: {doc}"
+    );
+}
