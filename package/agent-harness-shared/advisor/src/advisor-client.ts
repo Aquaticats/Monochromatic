@@ -17,6 +17,7 @@ import type {
 import { getSupportedThinkingLevels, } from '@earendil-works/pi-ai/models';
 import { normalizeContext, } from '@earendil-works/pi-ai/utils/transcript';
 import type { ReadonlyDeep, } from 'type-fest';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type {
   ForeignBorrowed,
   ForeignHostCapability,
@@ -24,7 +25,10 @@ import type {
 import { copyAdvisorUsage, } from './operation-usage.ts';
 import { AdvisorCompletionError, } from './advisor-completion-error.ts';
 import { askAdvisorWithShrinkingEvidence, } from './evidence-size-retry.ts';
-import type { AdvisorDispatchMetadata, } from './operation-types.ts';
+import type {
+  AdvisorDispatchMetadata,
+  AdvisorRequestOutcome,
+} from './operation-types.ts';
 
 import { ADVISOR_SYSTEM_PROMPT, } from './constants.ts';
 import { buildAdvisorUserMessageText, } from './advisor-request.ts';
@@ -213,6 +217,14 @@ export type CompleteAdvisorOptions = ForeignHostCapability<{
    Requested reasoning level and the size facts a request reports before dispatch.
    */
   readonly onDispatch?: (metadata: AdvisorDispatchMetadata) => void;
+  /**
+   Report how one request ended, before another request may be built.
+
+   A request that threw reports its diagnostic alone, because no provider
+   terminal state arrived. The size-refusal retry asks the model again only
+   after this report, so each request keeps its own entry.
+   */
+  readonly onRequestSettled?: (outcome: AdvisorRequestOutcome) => void;
   /**
    Observe detached streaming usage snapshots for cancellation accounting.
    */
@@ -412,6 +424,9 @@ export async function requestAdvisor(
   /**
    One request to this model carrying one evidence budget.
 
+   Each request reports its own settlement here, before the retry decision
+   reads its answer, so a refused request keeps its diagnostic and usage.
+
    @param advisorContext - evidence and budget the request is built from
 
    @returns terminal provider response, which may refuse the request for size
@@ -433,18 +448,51 @@ export async function requestAdvisor(
       estimatedInputTokens,
       truncated,
     },);
-    return await completeModel({
-      ctx: options.ctx,
-      model: mutableModel,
-      context: providerContextFor(advisorContext,),
-      providerOptions: {
-        ...providerOptions,
-        maxRetries: 0,
-        timeoutMs: remainingMs,
-        ...(options.signal === undefined ? {} : { signal: options.signal, }),
-      },
-      ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+    /**
+     Terminal message this request received.
+     */
+    const response = await askRegisteredProvider(advisorContext,);
+    options.onRequestSettled?.({
+      stopReason: response.stopReason,
+      ...(response.errorMessage === undefined ? {} : { diagnostic: response.errorMessage, }),
+      usage: copyAdvisorUsage(response.usage,),
     },);
+    return response;
+  }
+
+  /**
+   Invoke the provider for one request, reporting a thrown failure as that request's own.
+   
+   A request that throws settles here, before the failure leaves this boundary,
+   so the ledger keeps its diagnostic beside the request that produced it.
+   
+   @param advisorContext - evidence and budget this request carries
+   
+   @returns terminal provider response
+   
+   @throws the provider's own failure, unchanged
+   */
+  async function askRegisteredProvider(advisorContext: AdvisorContext,): Promise<AssistantMessage> {
+    try {
+      return await completeModel({
+        ctx: options.ctx,
+        model: mutableModel,
+        context: providerContextFor(advisorContext,),
+        providerOptions: {
+          ...providerOptions,
+          maxRetries: 0,
+          timeoutMs: remainingMs,
+          ...(options.signal === undefined ? {} : { signal: options.signal, }),
+        },
+        ...(options.onUsage === undefined ? {} : { onUsage: options.onUsage, }),
+      },);
+    }
+    catch (error) {
+      // Settled apart from the answered case so one observer failure cannot be
+      // read as this request's provider failure and asked again.
+      options.onRequestSettled?.({ diagnostic: caughtValueText(error,), },);
+      throw error;
+    }
   }
   /**
    Evidence room derived again by the caller, so a size refusal shortens it.
