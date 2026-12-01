@@ -399,6 +399,34 @@ and accepted with this record:
   which also moved 7 unrelated global tools
   (the TypeScript `update.ts` reads only `--check` and `--global`,
   and `mpm-shadow update` in `package/mpm-shadow/cli/src/toolchain/commands.rs:86-94` likewise resolves every tool).
+- `update` also takes a version on the tool it names,
+  `update <tool id>@<version>`,
+  and writes it into that one entry's `request` in the plan,
+  keeping every comment and the file's layout,
+  then resolves that row to it.
+  Recorded 2026-12-01T13:01:31-05:00 under the design rule "pnpm answers first",
+  whose text is in `package/mpm-shadow/cli/README.md` and whose source is the owner's words:
+  "Please go with pnpm style instead of blocking questions that can be resolved by it on me."
+  pnpm answers this question:
+  `pnpm update <pkg>@<version>` writes the version back to the place the dependency is declared
+  (measured 2026-12-01 with pnpm 12.23.0 in disposable directories:
+  `pnpm update is-odd@3.0.1` over a declared `^1.0.0` wrote `^3.0.1` and exited 0,
+  and over a package that is not declared it exited 1 with `ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`).
+  So the bullet in that README that said `<tool>@<range>` was "not mirrored" is withdrawn,
+  and it was an implementer's choice rather than an owner's decision:
+  commit `b9e88c1c56` of 2026-10-31 wrote it and named no owner answer,
+  while `doc/decision/mpm-toolchain-adoption.md` and this record say the opposite.
+  The verb exists because no command of this tool raised a request the plan pinned,
+  so the sentence printed for an old copy had to name an edit a person makes by hand;
+  that sentence now names commands only,
+  which is `README.md`,
+  "When a copy stays".
+  No removal verb for old copies is built:
+  an `install` that finds its tool current still reaches them,
+  which `package/mpm-shadow/cli/tests/old_copies/every_link_moves_and_the_old_copy_goes.rs` holds.
+  The plan is still the file people edit;
+  `install <tool>` and `update <tool id>@<version>` are the two commands that write it,
+  and each is recorded here as the exception it is.
 - file-enforcer has no toolchain role.
 
 ### Elsewhere

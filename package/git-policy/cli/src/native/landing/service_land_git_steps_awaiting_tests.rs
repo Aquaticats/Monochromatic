@@ -64,6 +64,7 @@ fn a_request(
         captured,
         holder: String::new(),
         programs: None,
+        staging: None,
     };
 }
 

@@ -95,6 +95,11 @@
 //!   in-process index update:
 //!   the index file read,
 //!   and the attribute directories its entries name.
+//! - `index_reset_worktree_stat_carried.rs`:
+//!   in-process index update:
+//!   the stat data the index the commit was staged through already recorded for a path whose file it can vouch
+//!   for,
+//!   which spares the proof's read inside the landing's index lock.
 //! - `index_reset_file_reset.rs`:
 //!   in-process index update:
 //!   the update itself.
@@ -232,6 +237,12 @@ pub mod index_reset_file_surroundings;
 /// and the attribute directories its entries name.
 #[cfg(target_os = "linux")]
 pub mod index_reset_file_reading;
+
+/// In-process index update:
+/// the stat data the index the commit was staged through already recorded for a path whose file it can vouch for,
+/// which spares the proof's read inside the landing's index lock.
+#[cfg(target_os = "linux")]
+pub mod index_reset_worktree_stat_carried;
 
 /// In-process index update:
 /// the update itself.

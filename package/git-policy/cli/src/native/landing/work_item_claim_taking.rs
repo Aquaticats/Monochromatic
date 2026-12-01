@@ -205,10 +205,11 @@ pub(crate) fn claim_all_of(
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     for (id, queued) in entries_oldest_first(work_dir, PENDING) {
-        // What: A push record that waits for the programs of a command that still lives is left where it is.
+        // What: A push record that waits for the programs of a command that still lives is left where it is, unless this
+        //  service already holds those programs.
         // Why:  Those programs reach this service's memory with the wake that follows the record, and a round that took the
-        //  record in between ran the push with the service's own list. A record whose command is gone waits no longer, and
-        //  this same look takes it.
+        //  record in between ran the push with the service's own list; a record whose values are here is claimed like any
+        //  other, and one whose command is gone waits no longer and is taken by this same look.
         if claims_pushes
             && id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
             && let Some(reading) = waiting_push_record(work_dir, id.as_str())
@@ -243,16 +244,21 @@ pub(crate) fn claim_all_of(
 /// so a look that leaves a record where it is says why,
 /// and the record a look left is still in `pending`,
 /// which is what a control of the window reads.
+///  The reading is the service's own (`reading_in_the_service`),
+/// because this look runs in the process that holds the values a push runs with:
+///  a record it already holds them for is claimed,
+///  and only one whose command still owes them is left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const waiting = readingOf(workDir, id)?.waits ? readingOf(workDir, id) : undefined
+/// const waiting = readingInTheService(workDir, id)?.waits ? readingInTheService(workDir, id) : undefined
 /// ```
 fn waiting_push_record(
     work_dir: &Path,
     id: &str,
 ) -> Option<Reading> {
-    let reading: Reading = crate::push_record_waiting_for_its_programs::reading_of(work_dir, id)?;
+    let reading: Reading =
+        crate::push_record_waiting_for_its_programs::reading_in_the_service(work_dir, id)?;
     return if reading.waits { Some(reading) } else { None };
 }
 

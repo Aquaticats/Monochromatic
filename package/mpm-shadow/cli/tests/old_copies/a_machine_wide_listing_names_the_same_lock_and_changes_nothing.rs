@@ -65,14 +65,14 @@ fn a_machine_wide_listing_names_the_same_lock_and_changes_nothing() {
     );
     assert!(
         printed.contains(&format!(
-            "`mpm-shadow update -g {TOOL_ID}` and `mpm-shadow install -g`, and then `mpm-shadow install` inside a \
-             checkout"
+            "`mpm-shadow update -g {TOOL_ID}@{NEWER}`, `mpm-shadow install -g`, and then `mpm-shadow install` \
+             inside a checkout"
         )),
-        "the listing carries the machine's own arm of the sentence: {printed}"
+        "the listing carries the machine's own arm of the sentence, which names commands only: {printed}"
     );
     assert!(
-        printed.contains(&fixture.machine_plan_file().display().to_string()),
-        "and the machine's own plan, the file a person edits: {printed}"
+        !printed.contains("set the request"),
+        "and no edit of the plan a person makes by hand: {printed}"
     );
     assert!(
         !printed.contains("this tree's lock") && !printed.contains("`mpm update"),

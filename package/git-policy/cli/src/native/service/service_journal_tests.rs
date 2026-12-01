@@ -34,6 +34,7 @@ fn intent(seq: u64) -> Intent {
         git_dir: PathBuf::from("/work/repo/.git"),
         cleanup: None,
         transports: Vec::new(),
+        staging_index: None,
     };
 }
 
@@ -171,6 +172,42 @@ fn an_intent_keeps_a_transport_flag_for_each_of_its_commits() {
         read.transports.is_empty(),
         "a record written before the field existed names no transport: {:?}",
         read.transports
+    );
+}
+
+/// What:
+///  An intent names the index its batch was staged through,
+///  and an intent written before that field existed names none.
+/// Why:
+///   A restarted service finishes the index update from that index when it is still there,
+///  and keeps the landing's proof when it is not;
+///  a record of an earlier release must still be read,
+///  or a service that starts across an upgrade would drop a batch it can finish.
+#[test]
+fn an_intent_names_the_index_its_batch_was_staged_through_or_none() {
+    let mut sent: Intent = intent(15);
+    sent.staging_index = Some(PathBuf::from(
+        "/work/repo/.git/monochromatic-git-policy-cli-scratch/one/commit.index",
+    ));
+    assert_eq!(
+        parse_intent(intent_text(&sent).as_str()),
+        Some(sent),
+        "the index survives the record"
+    );
+    let older: String = intent_text(&intent(16))
+        .lines()
+        .filter(|line| {
+            return !line.starts_with("staging");
+        })
+        .collect::<Vec<&str>>()
+        .join("\n")
+        + "\n";
+    let read: Intent =
+        parse_intent(older.as_str()).expect("an intent of an earlier release still reads");
+    assert!(
+        read.staging_index.is_none(),
+        "a record written before the field existed names no staging index: {:?}",
+        read.staging_index
     );
 }
 

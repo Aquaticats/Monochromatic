@@ -76,5 +76,6 @@ pub(crate) use self::scene_asked_for::{
 pub(crate) use self::the_landings_reset::{
     commit_with_raw_entry,
     landing_reset,
+    landing_reset_carrying,
     landing_reset_copy,
 };
