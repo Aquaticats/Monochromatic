@@ -10,7 +10,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
-  neuralWattListingSnapshot,
+  neuralWattListingRecording,
   type NeuralWattListingEntry,
   type NeuralWattListingResponse,
 } from '@monochromatic-dev/agent-harness-shared-neuralwatt-listing/ts';
@@ -166,7 +166,7 @@ await describe({
           logger: fixtureLogger(),
           apiKeyAuth: fixtureApiKeyAuth(),
         },);
-        expect(provider.getModels()).toHaveLength(neuralWattListingSnapshot.length);
+        expect(provider.getModels()).toHaveLength(neuralWattListingRecording.length);
       },
     }),
     it({
@@ -289,7 +289,7 @@ await describe({
         expect(seenSignal?.aborted).toBe(true);
         expect(publications).toHaveLength(0);
         expect(runtime.provider.getModels())
-          .toHaveLength(neuralWattListingSnapshot.length);
+          .toHaveLength(neuralWattListingRecording.length);
       },
     }),
     it({

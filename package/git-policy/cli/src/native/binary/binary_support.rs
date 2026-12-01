@@ -29,6 +29,7 @@ use std::process::{
     Stdio,
 };
 
+pub use crate::support_a_fillings_record_moves::*;
 /// The helpers that moved to files of their own,
 /// named here so every `support::name` path stays the same.
 pub use crate::support_btrfs_controls::*;

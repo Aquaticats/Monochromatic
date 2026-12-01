@@ -116,8 +116,8 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
             }
             if removed.is_empty() {
                 reached = crate::notices::report_line(&format!(
-                    "nothing to delete under {}: every cargo version there is named by a known lock, \
-                     and no release archive of this repository is older than its newest finished version",
+                    "nothing to delete under {}: every cargo version and every tool version there is named by a known \
+                     lock, and no release archive of this repository is older than its newest finished version",
                     scope.toolchain_root.display()
                 ));
             }

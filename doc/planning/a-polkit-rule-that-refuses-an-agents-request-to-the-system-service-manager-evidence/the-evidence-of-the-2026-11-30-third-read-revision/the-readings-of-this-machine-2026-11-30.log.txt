@@ -1,0 +1,130 @@
++ date --iso-8601=seconds
+2026-11-30T15:39:23-05:00
++ echo '--- profile lines'
+--- profile lines
++ grep -n 'rpx\|include if exists\|local/' /etc/apparmor.d/polkitd
+63:  @{bin}/pkla-check-authorization  rpx,
+64:  @{bin}/pkla-admin-identities     rpx,
+118:  include if exists <local/polkitd>
++ echo '--- local file and libexec'
+--- local file and libexec
++ ls -ld /etc/apparmor.d/local/polkitd /usr/local/libexec
+ls: cannot access '/etc/apparmor.d/local/polkitd': No such file or directory
+ls: cannot access '/usr/local/libexec': No such file or directory
++ echo '--- shells'
+--- shells
++ ls -l /bin/sh
+lrwxrwxrwx 1 root root 4 Sep 26 04:12 /bin/sh -> bash
++ command -v bash dash ash
+/usr/bin/bash
++ echo '--- rule dirs'
+--- rule dirs
++ stat '--format=%n size=%s mode=%a owner=%U:%G' /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d
+/etc/polkit-1/rules.d size=3 mode=750 owner=root:polkitd
+/usr/share/polkit-1/rules.d size=15 mode=755 owner=root:root
++ ls /usr/share/polkit-1/rules.d
++ wc --lines
+13
++ echo '--- runtime dir and varlink'
+--- runtime dir and varlink
++ stat '--format=%n mode=%a owner=%U' /run/user/1000
+/run/user/1000 mode=700 owner=user
++ ls -l /run/systemd/userdb/
++ head
+total 0
+lrwxrwxrwx 1 root root 42 Nov 29 05:19 io.systemd.DropIn -> /run/systemd/userdb/io.systemd.Multiplexer
+srw-rw-rw- 1 root root  0 Nov 29 18:31 io.systemd.DynamicUser
+srw-rw-rw- 1 root root  0 Nov 29 05:19 io.systemd.Multiplexer
+lrwxrwxrwx 1 root root 42 Nov 29 05:19 io.systemd.NameServiceSwitch -> /run/systemd/userdb/io.systemd.Multiplexer
++ echo '--- polkit unit'
+--- polkit unit
++ grep -n 'ExecStart\|StandardError\|StandardOutput\|PrivateTmp' /usr/lib/systemd/system/polkit.service
+11:ExecStart=/usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+19:PrivateTmp=yes
++ echo '--- manager default'
+--- manager default
++ grep -n 'DefaultStandardError\|DefaultStandardOutput' /etc/systemd/system.conf
+49:#DefaultStandardOutput=journal
+50:#DefaultStandardError=inherit
++ echo '--- polkit version and policy dir count'
+--- polkit version and policy dir count
++ pacman --query polkit systemd
+polkit 128-1.1
+systemd 262.2-1
++ ls /usr/share/polkit-1/actions
++ wc --lines
+69
++ echo '--- the four names'
+--- the four names
++ ls -l /usr/bin/reboot /usr/bin/poweroff /usr/bin/halt /usr/bin/shutdown /usr/sbin/reboot
+lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/halt -> systemctl
+lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/poweroff -> systemctl
+lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/reboot -> systemctl
+lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/shutdown -> systemctl
+lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/sbin/reboot -> systemctl
++ echo '--- bus clients'
+--- bus clients
++ command -v pkexec run0 varlinkctl busctl gdbus dbus-send systemd-inhibit udisksctl nmcli
+/usr/bin/pkexec
+/usr/bin/run0
+/usr/bin/varlinkctl
+/usr/bin/busctl
+/usr/bin/gdbus
+/usr/bin/dbus-send
+/usr/bin/systemd-inhibit
+/usr/bin/udisksctl
+/usr/bin/nmcli
++ echo '--- guard names'
+--- guard names
++ grep -n 'LINK_NAMES_OF_THE_GUARD\|PROGRAMS_THAT_END_THE_MACHINE' -A 12 /home/user/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck/package/pi-shared/subagent-driver/src/names-of-the-stand-ins.ts
++ head -40
+55:export const PROGRAMS_THAT_END_THE_MACHINE: readonly MachineEndingProgram[] = [
+56-  'halt',
+57-  'poweroff',
+58-  'reboot',
+59-  'shutdown',
+60-];
+61-
+62-/**
+63- Every link the guard's folder holds, in the order it makes them: the manager clients first, so the folder reads as the guard it is.
+64- */
+65:export const LINK_NAMES_OF_THE_GUARD: readonly AProgramTheGuardStandsInFor[] = [
+66-  ...STAND_IN_PROGRAMS,
+67:  ...PROGRAMS_THAT_END_THE_MACHINE,
+68-];
+69-
+70-/**
+71- The variable that hands the stand-in the real `systemctl`'s path, so it never has to look for the tool on a `PATH` it is first on.
+72- */
+73-export const REAL_SYSTEMCTL_VARIABLE = 'MONOCHROMATIC_REAL_SYSTEMCTL';
+74-
+75-/**
+76- The variable that hands the stand-in the real `systemd-run`'s path.
+77- */
+78-export const REAL_SYSTEMD_RUN_VARIABLE = 'MONOCHROMATIC_REAL_SYSTEMD_RUN';
+79-
+--
+118:  return PROGRAMS_THAT_END_THE_MACHINE.some(function sameAsThisName(one,) {
+119-    return one === program;
+120-  },);
+121-}
+122-
+123-/**
+124- Says whether a name is one the guard's folder stands in for at all.
+125-
+126- @param name - the name to read, which a `systemd-run` command word may carry
+127-
+128- @returns whether the guard's folder holds a link of that name
+129-
+130- @example
+--
++ echo '--- slice caps'
+--- slice caps
++ systemctl --user --no-ask-password show agent.slice --property=CPUQuotaPerSecUSec --property=MemoryMax --property=TasksMax
+CPUQuotaPerSecUSec=infinity
+MemoryMax=infinity
+TasksMax=infinity
++ systemctl --user --no-ask-password show agent-work.slice --property=CPUQuotaPerSecUSec --property=MemoryMax --property=TasksMax
+CPUQuotaPerSecUSec=infinity
+MemoryMax=infinity
+TasksMax=infinity

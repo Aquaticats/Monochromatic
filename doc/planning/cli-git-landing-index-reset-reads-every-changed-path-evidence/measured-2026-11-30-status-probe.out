@@ -1,0 +1,570 @@
+round shape=a pass=0 side=direct ms=319.8
+round shape=a pass=0 side=wrapped ms=3378.5
+round shape=a pass=0 probe recorded=4096 zeroed=0 zeroed-after-rebuild=4096 recorded-own-opens=4096/4096 recorded-own-bytes=48045/48045 recorded-forward-opens=0/0 zeroed-own-opens=4096/4098 zeroed-own-bytes=48045/48052 zeroed-forward-opens=4096/4098
+round shape=b pass=0 side=direct ms=52.3
+round shape=b pass=0 side=wrapped ms=2605.5
+round shape=b pass=0 probe recorded=4097 zeroed=0 zeroed-after-rebuild=4097 recorded-own-opens=0/0 recorded-own-bytes=0/0 recorded-forward-opens=0/0 zeroed-own-opens=4097/4098 zeroed-own-bytes=48054/48061 zeroed-forward-opens=4097/4098
+round shape=c pass=0 side=direct ms=22.1
+round shape=c pass=0 side=wrapped ms=3192.3
+round shape=c pass=0 probe recorded=4199 zeroed=0 zeroed-after-rebuild=4199 recorded-own-opens=4198/4200 recorded-own-bytes=49259/49272 recorded-forward-opens=0/0 zeroed-own-opens=4198/4200 zeroed-own-bytes=49259/49272 zeroed-forward-opens=4198/4200
+round shape=cap pass=0 side=direct ms=1003.9
+round shape=cap pass=0 side=wrapped ms=3202.4
+round shape=cap pass=0 probe recorded=4096 zeroed=0 zeroed-after-rebuild=4096 recorded-own-opens=4096/4097 recorded-own-bytes=33554432/33554439 recorded-forward-opens=0/0 zeroed-own-opens=4096/4097 zeroed-own-bytes=33554432/33554439 zeroed-forward-opens=4096/4097
+round shape=past pass=0 side=direct ms=1476.4
+round shape=past pass=0 side=wrapped ms=10477.7
+round shape=past pass=0 probe recorded=4096 zeroed=4096 zeroed-after-rebuild=8192 recorded-own-opens=8192/8193 recorded-own-bytes=67108864/67108871 recorded-forward-opens=4096/4096 zeroed-own-opens=8192/8193 zeroed-own-bytes=67108864/67108871 zeroed-forward-opens=8192/8193
+round shape=one pass=0 side=direct ms=9.1
+round shape=one pass=0 side=wrapped ms=92.1
+round shape=one pass=0 probe recorded=1 zeroed=0 zeroed-after-rebuild=1 recorded-own-opens=1/2 recorded-own-bytes=8192/8199 recorded-forward-opens=0/0 zeroed-own-opens=1/2 zeroed-own-bytes=8192/8199 zeroed-forward-opens=1/2
+round shape=half pass=0 side=direct ms=218.5
+round shape=half pass=0 side=wrapped ms=1062.9
+round shape=half pass=0 probe recorded=2048 zeroed=0 zeroed-after-rebuild=2048 recorded-own-opens=2048/2049 recorded-own-bytes=16777216/16777223 recorded-forward-opens=0/0 zeroed-own-opens=2048/2049 zeroed-own-bytes=16777216/16777223 zeroed-forward-opens=2048/2049
+[
+  {
+    "shape": "a",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      319.83896
+    ],
+    "wrapped": [
+      3378.515809
+    ],
+    "deltas": [
+      3058.676849
+    ],
+    "ratios": [
+      10.563177822364105
+    ],
+    "deltaRange": [
+      3058.676849,
+      3058.676849
+    ],
+    "ratioRange": [
+      10.563177822364105,
+      10.563177822364105
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "2570",
+        "landing_ms": "2656",
+        "reads_ms": "12",
+        "reads_content_ms": "8",
+        "objects_ms": "65",
+        "lock_hold_ms": "2575",
+        "lock_wait_ms": "4",
+        "quiet_steps": "git config=0.865;git fast-import=62.577;git rev-parse=1.053;git update-ref=2.569",
+        "steps": "git config@6+1;git rev-parse@8+1;git fast-import@16+62;git update-ref@88+2",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 4096,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 4096,
+        "landed": {
+          "opens": 4096,
+          "bytes": 48045,
+          "changedOpens": 4096,
+          "changedBytes": 48045,
+          "elapsed": 345.287516
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 29.797514
+        },
+        "zeroed": {
+          "opens": 4098,
+          "bytes": 48052,
+          "changedOpens": 4096,
+          "changedBytes": 48045,
+          "elapsed": 421.56935
+        },
+        "zeroedForward": {
+          "opens": 4098,
+          "bytes": 48052,
+          "changedOpens": 4096,
+          "changedBytes": 48045,
+          "elapsed": 383.271614
+        }
+      }
+    ]
+  },
+  {
+    "shape": "b",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      52.262652
+    ],
+    "wrapped": [
+      2605.519505
+    ],
+    "deltas": [
+      2553.2568530000003
+    ],
+    "ratios": [
+      49.854330105559896
+    ],
+    "deltaRange": [
+      2553.2568530000003,
+      2553.2568530000003
+    ],
+    "ratioRange": [
+      49.854330105559896,
+      49.854330105559896
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "2217",
+        "landing_ms": "2234",
+        "reads_ms": "1",
+        "reads_content_ms": "0",
+        "objects_ms": "11",
+        "lock_hold_ms": "2221",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.578;git rev-parse=0.761;git update-ref=2.355",
+        "steps": "git config@0+0;git rev-parse@2+1;git update-ref@14+2",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 4097,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 4097,
+        "landed": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 30.730951
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 29.467754
+        },
+        "zeroed": {
+          "opens": 4098,
+          "bytes": 48061,
+          "changedOpens": 4097,
+          "changedBytes": 48054,
+          "elapsed": 334.315709
+        },
+        "zeroedForward": {
+          "opens": 4098,
+          "bytes": 48061,
+          "changedOpens": 4097,
+          "changedBytes": 48054,
+          "elapsed": 359.230719
+        }
+      }
+    ]
+  },
+  {
+    "shape": "c",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      22.074589
+    ],
+    "wrapped": [
+      3192.314825
+    ],
+    "deltas": [
+      3170.240236
+    ],
+    "ratios": [
+      144.61491559367198
+    ],
+    "deltaRange": [
+      3170.240236,
+      3170.240236
+    ],
+    "ratioRange": [
+      144.61491559367198,
+      144.61491559367198
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "2520",
+        "landing_ms": "2537",
+        "reads_ms": "1",
+        "reads_content_ms": "0",
+        "objects_ms": "9",
+        "lock_hold_ms": "2525",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.721;git rev-parse=0.706;git update-ref=3.137",
+        "steps": "git config@0+1;git rev-parse@2+1;git update-ref@13+3",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 4199,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 4199,
+        "landed": {
+          "opens": 4200,
+          "bytes": 49272,
+          "changedOpens": 4198,
+          "changedBytes": 49259,
+          "elapsed": 332.368874
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 26.924393
+        },
+        "zeroed": {
+          "opens": 4200,
+          "bytes": 49272,
+          "changedOpens": 4198,
+          "changedBytes": 49259,
+          "elapsed": 332.110325
+        },
+        "zeroedForward": {
+          "opens": 4200,
+          "bytes": 49272,
+          "changedOpens": 4198,
+          "changedBytes": 49259,
+          "elapsed": 341.125906
+        }
+      }
+    ]
+  },
+  {
+    "shape": "cap",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      1003.856319
+    ],
+    "wrapped": [
+      3202.420951
+    ],
+    "deltas": [
+      2198.564632
+    ],
+    "ratios": [
+      3.190118835123854
+    ],
+    "deltaRange": [
+      2198.564632,
+      2198.564632
+    ],
+    "ratioRange": [
+      3.190118835123854,
+      3.190118835123854
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "2355",
+        "landing_ms": "2435",
+        "reads_ms": "10",
+        "reads_content_ms": "8",
+        "objects_ms": "64",
+        "lock_hold_ms": "2360",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.868;git fast-import=63.423;git rev-parse=0.678;git update-ref=2.562",
+        "steps": "git config@4+1;git rev-parse@6+1;git fast-import@13+63;git update-ref@80+2",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 4096,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 4096,
+        "landed": {
+          "opens": 4097,
+          "bytes": 33554439,
+          "changedOpens": 4096,
+          "changedBytes": 33554432,
+          "elapsed": 385.634229
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 25.524687
+        },
+        "zeroed": {
+          "opens": 4097,
+          "bytes": 33554439,
+          "changedOpens": 4096,
+          "changedBytes": 33554432,
+          "elapsed": 396.992562
+        },
+        "zeroedForward": {
+          "opens": 4097,
+          "bytes": 33554439,
+          "changedOpens": 4096,
+          "changedBytes": 33554432,
+          "elapsed": 384.893541
+        }
+      }
+    ]
+  },
+  {
+    "shape": "past",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      1476.395918
+    ],
+    "wrapped": [
+      10477.744974
+    ],
+    "deltas": [
+      9001.349056
+    ],
+    "ratios": [
+      7.096839571457011
+    ],
+    "deltaRange": [
+      9001.349056,
+      9001.349056
+    ],
+    "ratioRange": [
+      7.096839571457011,
+      7.096839571457011
+    ],
+    "boundPassed": [
+      false
+    ],
+    "landing": [
+      {
+        "index_update_ms": "8808",
+        "landing_ms": "8837",
+        "reads_ms": "1",
+        "reads_content_ms": "0",
+        "objects_ms": "24",
+        "lock_hold_ms": "8812",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.732;git rev-parse=0.811;git update-ref=2.555",
+        "steps": "git config@0+1;git rev-parse@2+1;git update-ref@26+2",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 4096,
+        "zeroedEntries": 4096,
+        "zeroedAfterRebuild": 8192,
+        "landed": {
+          "opens": 8193,
+          "bytes": 67108871,
+          "changedOpens": 8192,
+          "changedBytes": 67108864,
+          "elapsed": 861.498213
+        },
+        "landedForward": {
+          "opens": 4096,
+          "bytes": 33554432,
+          "changedOpens": 4096,
+          "changedBytes": 33554432,
+          "elapsed": 450.486932
+        },
+        "zeroed": {
+          "opens": 8193,
+          "bytes": 67108871,
+          "changedOpens": 8192,
+          "changedBytes": 67108864,
+          "elapsed": 800.248861
+        },
+        "zeroedForward": {
+          "opens": 8193,
+          "bytes": 67108871,
+          "changedOpens": 8192,
+          "changedBytes": 67108864,
+          "elapsed": 807.298938
+        }
+      }
+    ]
+  },
+  {
+    "shape": "one",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      9.10257
+    ],
+    "wrapped": [
+      92.07848
+    ],
+    "deltas": [
+      82.97591
+    ],
+    "ratios": [
+      10.115657446193767
+    ],
+    "deltaRange": [
+      82.97591,
+      82.97591
+    ],
+    "ratioRange": [
+      10.115657446193767,
+      10.115657446193767
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "57",
+        "landing_ms": "69",
+        "reads_ms": "1",
+        "reads_content_ms": "0",
+        "objects_ms": "5",
+        "lock_hold_ms": "62",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.848;git fast-import=4.159;git rev-parse=0.963;git update-ref=3.230",
+        "steps": "git config@0+1;git fast-import@1+4;git rev-parse@2+1;git update-ref@7+3",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 1,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 1,
+        "landed": {
+          "opens": 2,
+          "bytes": 8199,
+          "changedOpens": 1,
+          "changedBytes": 8192,
+          "elapsed": 10.365646
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 9.42628
+        },
+        "zeroed": {
+          "opens": 2,
+          "bytes": 8199,
+          "changedOpens": 1,
+          "changedBytes": 8192,
+          "elapsed": 11.198553
+        },
+        "zeroedForward": {
+          "opens": 2,
+          "bytes": 8199,
+          "changedOpens": 1,
+          "changedBytes": 8192,
+          "elapsed": 12.22712
+        }
+      }
+    ]
+  },
+  {
+    "shape": "half",
+    "passes": 1,
+    "binary": "~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit/package/git-policy/cli/target/release/monochromatic-git-policy-cli",
+    "binaryVersion": "git version 2.56.1",
+    "direct": [
+      218.541907
+    ],
+    "wrapped": [
+      1062.871293
+    ],
+    "deltas": [
+      844.3293859999999
+    ],
+    "ratios": [
+      4.863466726315333
+    ],
+    "deltaRange": [
+      844.3293859999999,
+      844.3293859999999
+    ],
+    "ratioRange": [
+      4.863466726315333,
+      4.863466726315333
+    ],
+    "boundPassed": [
+      true
+    ],
+    "landing": [
+      {
+        "index_update_ms": "598",
+        "landing_ms": "638",
+        "reads_ms": "6",
+        "reads_content_ms": "4",
+        "objects_ms": "30",
+        "lock_hold_ms": "601",
+        "lock_wait_ms": "0",
+        "quiet_steps": "git config=0.822;git fast-import=28.756;git rev-parse=0.633;git update-ref=2.500",
+        "steps": "git config@3+1;git rev-parse@4+0;git fast-import@8+29;git update-ref@40+2;git config@641+1",
+        "size": "1"
+      }
+    ],
+    "probe": [
+      {
+        "recordedEntries": 2048,
+        "zeroedEntries": 0,
+        "zeroedAfterRebuild": 2048,
+        "landed": {
+          "opens": 2049,
+          "bytes": 16777223,
+          "changedOpens": 2048,
+          "changedBytes": 16777216,
+          "elapsed": 205.36157
+        },
+        "landedForward": {
+          "opens": 0,
+          "bytes": 0,
+          "changedOpens": 0,
+          "changedBytes": 0,
+          "elapsed": 24.62684
+        },
+        "zeroed": {
+          "opens": 2049,
+          "bytes": 16777223,
+          "changedOpens": 2048,
+          "changedBytes": 16777216,
+          "elapsed": 211.48643
+        },
+        "zeroedForward": {
+          "opens": 2049,
+          "bytes": 16777223,
+          "changedOpens": 2048,
+          "changedBytes": 16777216,
+          "elapsed": 200.890815
+        }
+      }
+    ]
+  }
+]
+exit=0

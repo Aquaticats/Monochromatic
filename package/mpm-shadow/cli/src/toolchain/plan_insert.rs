@@ -13,6 +13,12 @@
 //! before its own trailing comma,
 //! so comments,
 //! trailing commas and the entry order stay byte for byte.
+//! The work is one file per part,
+//! named for what each holds:
+//! the parser's positions and the values they belong to (`plan_insert_spans`),
+//! the place in the text one new entry goes (`plan_insert_place`),
+//! and this file,
+//! which splices the entry into it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,6 +31,13 @@ use serde_json::{
     Map,
     Value,
 };
+
+/// Where in a plan's text the new entry goes,
+/// read from the parser's positions.
+mod plan_insert_place;
+
+/// Reading the parser's positions of a plan's values and keys in the order it reported them.
+mod plan_insert_spans;
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
@@ -40,8 +53,8 @@ use super::plan::parse_plan;
 /// Imports `ScopeKind` from `super::scope`,
 /// the scope whose plan the written text is read back as.
 use super::scope::ScopeKind;
-/// Imports what the parent module uses from `super::plan_insert_place`.
-use super::plan_insert_place::{
+/// Imports what this module uses from `self::plan_insert_place`.
+use self::plan_insert_place::{
     ONE_LEVEL,
     Place,
     ToolsRecord,

@@ -2199,6 +2199,96 @@ so those three arms measured no repair in this guest and their ratios prove noth
 the arm's own log is what says so,
 and nothing of this round's brief covers it.
 
+### The step 21 arms on the tree of 2871abe2b2, and the decline issue 6680 asked about, 2026-11-30T13:02:36-05:00
+
+One guest of the recipe was created,
+prepared,
+and given its Node tooling in a run whose every first push met a refused `scp`,
+which answered `ssh: connect to host <address> port 22: Connection timed out`,
+and the address is written `<address>` here,
+because no committed file may hold one;
+that push passed on the attempt after it.
+The same run built a push of this branch at merge commit `2871abe2b2`,
+whose `package/git-policy/cli/src/native` matched this branch's tree byte for byte,
+which `diff -r` over that folder proved by answering nothing.
+Then it laid the pool and ran the arms.
+The run step ended 0 on its first attempt and the arm's own result line is:
+
+```text
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1406 filtered out; finished in 13.12s
+```
+
+It printed every marker the driver expects,
+and one line per arm is these:
+
+```text
+STEP21 fixture checkout=zfsstep21/step21/monochromatic-git-checkout container=zfsstep21/step21/monochromatic-git-worktree-clone-datasets rounds=3
+STEP21 pnpm control round=0 ms=64
+STEP21 pnpm arm round=0 ms=0 resolves=/root/step21-checkout/.claude/worktrees/pnpm-0/node_modules/.pnpm/is-odd-local@file+vendor+is-odd-local-1.0.0.tgz/node_modules/is-odd-local/index.js
+STEP21 pnpm ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=53 arm-median=0
+STEP21 service listening socket-bytes=74 listen-ms=20
+STEP21 queued drained-ms=222 states=pending=0[] claimed=0[] done=3[prewarm-177104db85af052cc1050c48abfb43c354d0e725,trash-85f2b7bdbac7459d954838b2de01e8493194f6b0,relink-5eebaa7a7e26d02ac1936ff5c95ddf9656fec6ce] failed=0[]
+STEP21 queued round=0 add-ms=502 target-published=true staging-gone=true lock-restored=true displaced-folders=1
+STEP21 inline round=0 add-ms=666 pnpm-ms=100 staging-left=true
+STEP21 cargo lock-probe metadata-locked-bytes=1940 lock-bytes=175
+STEP21 cargo control round=0 ms=21
+STEP21 cargo arm round=0 ms=0 displaced-folders=4 worktree-device=46 git-device=45 exchange-possible=false
+STEP21 cargo ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=20 arm-median=0
+STEP21 launcher control round=0 ms=1
+STEP21 launcher arm round=0 ms=0 start=install --frozen-lockfile|/root/step21-checkout/.claude/worktrees/launcher-0|/root/step21-checkout/.claude/worktrees/launcher-0
+STEP21 launcher ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=1 arm-median=0
+STEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind
+STEP21 watch covered-watch-saw=false fresh-watch-saw=true
+STEP21 watch names=slot,editor,fsmonitor
+STEP21 queued-vs-inline ratio per-round=[0.7537537537537538, 0.914, 0.9458333333333333] median=0.914 range=0.754..0.946 control-median=500 arm-median=457
+STEP21 done
+```
+
+As in the part above,
+the pnpm,
+Cargo and launcher arms printed `ms=0` while their controls took tens of milliseconds,
+so those three ratios measure nothing here;
+nothing of this round's brief covers it.
+
+The same guest then answered what issue 6680 asked,
+in a probe of this round's own run after the arms,
+with the arms' fixture left standing
+(`zfsstep21/step21/monochromatic-git-checkout` mounted at `/root/step21-checkout`,
+the clone container beside it,
+the readiness report,
+the probe record and the wrapper's link):
+it made a checkout hold an untracked Git repository of its own and ran one `git worktree add` into the worktrees folder.
+The route declined the add and printed the line issue 6680 asked for:
+
+```text
+managed add declined: the source the fill's own restore cannot prove: nested-probe/ holds a Git repository of its own, which `git clean --force -d` keeps, and no ignore rule covers the directory, so the restored worktree would still name it as untracked; this slot takes the reflink or ordinary Git route.
+```
+
+And the add then left exactly the scene the issue reports:
+Git's own checkout,
+with no lock on the registration,
+no clone dataset,
+and the slot on the checkout's own dataset:
+
+```text
+PROBE decline-lock=/root/step21-checkout/.claude/worktrees/probe-decline  31f4af6 [probe-decline]
+PROBE decline-clone=cannot open 'zfsstep21/step21/monochromatic-git-worktree-clone-datasets/probe-decline': dataset does not exist
+PROBE decline-device=45 checkout-device=45
+```
+
+The same probe's second add unset the runtime folder the companion keeps its scratch in,
+so the companion refused that add's managed attach,
+and it printed its own line with nothing of this round's decline line beside it:
+
+```text
+managed add refused: the account companion's scratch failed: XDG_RUNTIME_DIR is not set, so the account companion has no runtime directory to keep its scratch in. Ways forward: log in again, or set XDG_RUNTIME_DIR to this account's runtime directory, then run the add again; this slot takes the reflink or ordinary Git route.
+```
+
+With the fixture's own runtime folder set,
+no companion line appeared at all,
+which is a pass,
+so the add that declined above went past a companion that let it go ahead.
+
 ### The removal-lineage arms with every arm running, 2026-11-29T06:56:22-05:00
 
 One guest of the recipe,
@@ -3228,3 +3318,246 @@ so an arm that returned without running fails the run.
 Its build runs detached (`e2e/adoption-guest-arms/detached-step.ts`),
 because a test build of this crate takes minutes in a guest,
 and its one plain `guest()` command is the judge above.
+
+## The system unit's phase, its control's red, and a typed two-force removal against a held clone, 2026-11-30T08:04:56-05:00
+
+Round of 2026-11-30 over the alpha.58 read's ninth and fourteenth findings,
+unapproved and non-final:
+only the owner declares work complete.
+
+What it covers:
+the arm's phase for a task of a system unit,
+which the read found arranged so that its control could not fail for the reason it was written for,
+and three arms of the forced removal's driver that type
+`git worktree remove --force --force` at a clone a child of the run holds.
+The wrapper the arms exercised is `main`'s code at `012c437ae4`:
+the guest built this branch at `3ce6bdb865`,
+whose five files under `package/git-policy/cli/src` against that commit are all test files or the child-start ledger,
+so no release source of the wrapper differs between the two trees.
+`main` moved after these runs,
+to `48570f009a`,
+whose round changed sixty-five release sources of the wrapper;
+this branch merged that as `dd6da1e66d`,
+and no arm here was run again against it.
+The same guest carried every run:
+an OVHcloud instance of the size every guest round names,
+Ubuntu 24.04,
+kernel `6.8.0-136-generic`,
+OpenZFS `2.4.4-1` (userspace and module,
+which `zfs version` answered).
+Its own name was `zb-1`,
+and it was destroyed by that name at 2026-11-30T08:03:54-05:00,
+after which the project's listing asked for this round's prefix answered `no VM begins this round's prefix`.
+
+### Phase 11 before this round: `unmount=errno 2`, and a control that could not fail
+
+The release's phase mounted the checkout and the clone in the guest's root mount namespace,
+because a unit's task descends from process 1 and can never see a mount another namespace made,
+and then asked its control unmount,
+its unmount and its head destroy from the phase's own private namespace,
+where neither path exists.
+The arm therefore printed this on `main`'s tree,
+and stopped there,
+while every phase before it held:
+
+```text
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
+thread 'worktree_clone_forced_removal::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:890:5:
+the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.23s
+```
+
+The `refused` in that line is the control's own word for `ENOENT`,
+which is the errno a private namespace's unmount of a path it does not hold answers,
+and the destroy was refused because the root namespace still held the copy it had mounted.
+
+### Phase 11 after this round: one namespace, and the errno in the line
+
+The phase now runs in the namespace the guest's own system manager and its units stand in,
+mounts there,
+and asks its control unmount,
+its unmount after the end and its head destroy there.
+Its line names the namespace the copy is in and the one the unmount was asked in,
+and the control names the errno the kernel answered.
+
+```text
+FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=refused-errno-16 end=exited-after-the-ask unit-after=gone unmount=accepted destroy=gone caller-job=alive ms=10119
+FORCEDACT phase=arm-finished phases=12 result=every-phase-held
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.29s
+```
+
+`refused-errno-16` is `EBUSY`,
+which is the refusal the phase is about:
+the unit's task works in the mount and the unmount cannot take it while it does.
+The arm's assertion now requires that word,
+so `accepted` and every other errno are the phase's failure,
+and an unrelated error reads as its own number and never as `refused`.
+
+### The control shown red: the holder taken out
+
+`AGENTS.md`'s `GFP` says a guard proves nothing until it is shown to fail.
+The phase was therefore built once with the holder taken out of the control:
+the unit's task worked in `/root` instead of the slot,
+and the control answered `accepted`,
+which is what a control that names no refusal must do:
+
+```text
+FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=accepted end=exited-after-the-ask unit-after=gone unmount=errno 22 destroy=gone caller-job=alive ms=10127
+thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:885:5:
+the unmount is refused with `EBUSY` while that unit's task holds the copy, which is the refusal the phase is about and not another error: FORCEDACT phase=system-unit-task-ended ... control=accepted ...
+```
+
+`unmount=errno 22` in that line is the phase's own second unmount of a slot its control already took out,
+which is the `EINVAL` the release's own `release-own-namespace-*` phases print for the same reason.
+
+### The typed command against a held clone, three shapes
+
+The forced removal's driver gained three arms
+(`e2e/removal-force-guest-arms.ts`,
+`7a`,
+`7b` and `7c`),
+each on its own pool,
+each starting one child of the run and one bystander of the run,
+and each typing the person's own words through the built wrapper with the handler's sweep beside it:
+
+```sh
+# package/git-policy/cli, in the guest
+git worktree remove --force --force /root/removal-force-arm-13/checkout/.claude/worktrees/fix-flaky-test
+```
+
+The three lines the arms printed,
+each before the arm judged any of it:
+
+```text
+REMOVAL-FORCE arm=13 holder-shape=working-directory holder-word=sleep holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
+REMOVAL-FORCE arm=14 holder-shape=open-file holder-word=sleep holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
+REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace holder-word=sleep holder-after=ended-before-the-read bystander-word=sleep bystander-after=alive-when-read exit=0 clone-after=gone mounted-at-the-slot-after=no plan-after=0 act-line=two forces were given, so this removal ended the holder namespace mnt:[4026532361] holds it at /root/removal-force-arm-15/checkout/.claude/worktrees/fix-flaky-test (exited-after-the-ask)
+```
+
+What each row says,
+with the command's own words after the lines:
+
+- `7a`,
+  a working directory in the clone.
+  A `sleep` whose working directory is the slot;
+  two forces were given and nothing was handed to the act.
+  The command exited `1`.
+  Its own words:
+  ```text
+  removal of `fix-flaky-test` cancelled itself: the clone's unmount was blocked by a holder in another session, so nothing was destroyed and every snapshot survives. The clone is mounted at its slot.
+  The staging folder, its record and its claim are kept and reported (claim-folder: the claim folder /root/removal-force-arm-13/checkout/.git/monochromatic-git-policy-cli-worktree-copy/staging could not be held (No such file or directory (os error 2))).
+  Ways forward: end that job and run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to read the state and put the clone back.
+  ```
+
+  One sentence of that answer is left out here:
+  it named the clone's dataset GUID,
+  and a scan of a public branch refuses a digit run of that shape
+  (`mise run //package/mvm/cli:scan:branch`,
+  class `machine-identifier`).
+  What it said is that the removal wrote a fresh `mount` request under a new nonce
+  and that the handler answered it,
+  and the worktree's own path stays in the quote as the command printed it.
+  Ended by number and command word:
+  nothing.
+  Spared:
+  the holder (`sleep`) and the run's own bystander (`sleep`).
+  The pool's state after:
+  the clone's dataset stands,
+  mounted at the slot,
+  no plan.
+- `7b`,
+  a file of the clone held open on a descriptor,
+  with the holder's working directory in `/`.
+  The same three facts,
+  in the same words,
+  with its own pool and its own numbers.
+- `7c`,
+  a child in a mount namespace of its own,
+  whose copy of the slot's mount is the only one left once the removal takes this process's copy out.
+  The command exited `0`,
+  destroyed the clone,
+  and printed the act's own sentence naming the namespace and the mount point,
+  then
+  "the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce15/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed,
+  with 0 of the snapshot(s) this removal recorded."
+  Ended by number and command word:
+  the holder,
+  a `sleep` of 600 seconds,
+  by the act's `SIGTERM`.
+  Spared:
+  the run's own bystander.
+  The pool's state after:
+  the clone's dataset gone,
+  nothing mounted at the slot,
+  no plan.
+
+The three arms ran 79 s together.
+What they show is the wrapper of `012c437ae4` as it stands:
+the two path shapes are not holders any production code lists,
+so the unmount refuses and two forces reach nothing,
+which is the read's sixteenth finding shown by a typed command;
+and the namespace shape is a holder the scan can name,
+whose one task the act ends by its number so the destroy finishes.
+
+### What these runs do not show
+
+- The unprivileged account.
+  Every arm here ran as `root` in the guest,
+  as every arm of this driver does,
+  so what an unprivileged caller's scan reaches,
+  and the receipt folder an unprivileged child cannot write,
+  are the read's findings and not this run's.
+- A detach.
+  The holders of these three shapes are none of the command's own session leader or ancestors,
+  so the act ended them in the command's own process and forked nothing.
+- The read's first two findings.
+  Nothing here mends them,
+  and the two path shapes are the state which shows the second:
+  the act is never reached,
+  so no process is chosen at all.
+
+### The commands
+
+```sh
+# package/git-policy/cli: one guest, prepared once
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- create --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- prepare --name zb-1 --log-dir <dir>
+# main's tree at 012c437ae4: the phase's red
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-a>
+# this branch: the phase's green
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-b>
+# this branch with the holder taken out of the control: the phase's red
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-d>
+# the typed command's three arms, behind one build of the other test target
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- build --name zb-1 --log-dir <dir-c>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- arm --arms 7a,7b,7c --name zb-1 --log-dir <dir-c>
+# and the machine away by its name
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- destroy --name zb-1 --log-dir <dir>
+```
+
+The steps' own wall times,
+each from the run's log folder:
+
+- `create` and `prepare`:
+  2026-11-30T05:41:06-05:00 to 2026-11-30T05:55:24-05:00,
+  which is 858 s;
+- `main`'s `run`:
+  05:56:34 to 06:24:23,
+  which is 1069 s,
+  most of it the crate's test build;
+- this branch's `run`:
+  06:29:34 to 06:49:10,
+  which is 1176 s,
+  79.29 s of it the test itself;
+- the other target's `build`:
+  06:56:23 to 07:14:45,
+  which is 1102 s,
+  and the guest's own line said 16m 54s;
+- its three arms:
+  07:28:18 to 07:29:37,
+  which is 79 s;
+- the planted `run`:
+  07:35:46 to 07:55:25,
+  which is 1179 s;
+- `destroy`:
+  08:03:36 to 08:03:54.

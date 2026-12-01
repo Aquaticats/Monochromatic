@@ -698,6 +698,99 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
     assert!(!stdout.contains("no unnamed cargo version"), "{stdout}");
 }
 
+/// The version directories the `archive`,
+/// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
+/// and taken by a real run,
+/// once no known lock names them;
+/// that is the whole of issue 6695 at the boundary a person meets it,
+/// where before it a dry run in this state printed that it had nothing to delete.
+#[test]
+fn the_toolchain_prune_names_and_removes_the_version_directories_of_the_other_routes() {
+    let fixture = Fixture::new();
+    fs::create_dir_all(global_config(&fixture)).expect("make the machine-global config");
+    // The machine-global lock names no row, so nothing below is named by a known lock.
+    fs::write(global_config(&fixture).join(LOCK_FILE_NAME), "{\"tools\":{}}")
+        .expect("write the machine-global lock");
+    let root = global_toolchain_root(&fixture);
+    // What: a copy an `archive` install of a third-party release leaves: the program and the completion marker.
+    // Why: the marker is what that route writes last, and its text is the form
+    //  `write_complete_marker` writes (`archive_staging/the_completion_marker.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const archive = join(root, 'uv', '0.13.10');
+    // writeProgram(join(archive, 'bin', 'uv'));
+    // writeFileSync(join(archive, COMPLETE_MARKER), 'uv 0.13.10 sha256:' + '0'.repeat(64) + '\n');
+    // ```
+    let archive: PathBuf = root.join("uv").join("0.13.10");
+    write_program(&archive.join("bin").join("uv"));
+    fs::write(
+        archive.join(COMPLETE_MARKER),
+        "uv 0.13.10 sha256:0000000000000000000000000000000000000000000000000000000000000000\n",
+    )
+    .expect("write the archive's completion marker");
+    // What: a copy a `go-install` install leaves: the executable `go install` wrote into its `GOBIN`, and nothing
+    //  else, because that route writes no marker.
+    // Why: those executables are the whole record of a finished Go install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const go = join(root, 'goserve', '1.0.0');
+    // writeProgram(join(go, 'bin', 'goserve'));
+    // ```
+    let go: PathBuf = root.join("goserve").join("1.0.0");
+    write_program(&go.join("bin").join("goserve"));
+    // What: a copy an `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>` and the
+    //  programs the package step wrote beside them.
+    // Why: a version directory alone is created before the tools are unpacked, so the programs are the proof.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const android = join(root, 'android-sdk', '23.0');
+    // writeProgram(join(android, 'cmdline-tools', '23.0', 'bin', 'android'));
+    // writeProgram(join(android, 'platform-tools', 'adb'));
+    // ```
+    let android: PathBuf = root.join("android-sdk").join("23.0");
+    write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    write_program(&android.join("platform-tools").join("adb"));
+
+    // The tool directories are listed in name order, and each version the same way, so the three lines have one order.
+    let expected: Vec<String> = vec![
+        format!("deleted {}", android.display()),
+        format!("deleted {}", go.display()),
+        format!("deleted {}", archive.display()),
+    ];
+    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    let mut would_delete: Vec<String> = Vec::new();
+    for line in expected.iter() {
+        would_delete.push(line.replace("deleted ", "would delete "));
+    }
+    assert_eq!(
+        text(&dry_run.stdout),
+        format!("{}\n", would_delete.join("\n")),
+        "a dry run names each version directory it would delete"
+    );
+    assert!(archive.is_dir(), "a dry run deletes nothing");
+    assert!(go.is_dir(), "a dry run deletes nothing");
+    assert!(android.is_dir(), "a dry run deletes nothing");
+
+    let real = fixture.run(&["prune", "--toolchain", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert_eq!(
+        text(&real.stdout),
+        format!("{}\n", expected.join("\n")),
+        "a real run names each version directory it deleted"
+    );
+    assert!(!archive.exists(), "the archive copy no lock names went");
+    assert!(!go.exists(), "the Go copy no lock names went");
+    assert!(!android.exists(), "the Android copy no lock names went");
+    assert!(
+        root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),
+        "each tool's own directory stays, for the hidden names an install may have left in it"
+    );
+}
+
 /// The machine-global plan and lock under a fixture's disposable home.
 fn global_config(fixture: &Fixture) -> PathBuf {
     return fixture

@@ -71,7 +71,8 @@ fn the_stop_of_a_push_that_ignores_the_request_lets_other_tasks_run() {
     let mut command: Command = shell("trap '' TERM; echo ready; exec sleep 30");
     command.stdout(Stdio::piped());
     let locks: LockLedger = LockLedger::before_start(&command);
-    let mut started: Child = command.spawn().expect("start the push");
+    let mut started: Child =
+        crate::test_support::spawn_owned(&mut command).expect("start the push");
     // The request is sent only once the shell ignores it, so the stop has the whole grace to wait through.
     let mut ready: String = String::new();
     std::io::BufReader::new(started.stdout.take().expect("the piped output"))

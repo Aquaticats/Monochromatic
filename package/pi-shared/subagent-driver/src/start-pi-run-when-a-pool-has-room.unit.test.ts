@@ -24,12 +24,17 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   FREE_SPACE_FLOOR_BYTES,
+  FLEX_FLOOR_ENDPOINT_VARIABLE,
+  FLEX_FLOOR_READ_MILLISECONDS_VARIABLE,
+  FLEX_LANE_MARGIN,
   LAUNCHER_ENTRY_NAMES,
   NEURALWATT_DEEPSEEK_FLEX,
+  NEURALWATT_KEY_VARIABLE,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_POOL_HAS_ROOM,
@@ -94,8 +99,30 @@ type BareFolder = {
   readonly processes: string;
   readonly log: string;
   readonly freeSpaceBytes: string;
+
+  /**
+   The stand-in Neuralwatt endpoint this folder's gate reads a flex floor from, which is a server of the test's own so no test
+   reaches Neuralwatt, and the key it sends there.
+   */
+  readonly endpoint: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+/**
+ The floor the stand-in endpoint publishes, which is the room the flex lane ships at plus the owner's margin: the room the table
+ gives the lane is the reading this file's counts expect, so a count of the lane reads as it did before the reading existed.
+ */
+const FLEX_FLOOR_OF_THE_SHIPPED_ROOM = NEURALWATT_DEEPSEEK_FLEX.limit + FLEX_LANE_MARGIN;
+
+/**
+ The bound this file gives a read, in milliseconds: long enough that a stall of a loaded machine is no failed read.
+ */
+const THE_BOUND_THIS_FILE_GIVES = 60_000;
+
+/**
+ The stand-in key the gate reads with, which no real account holds and which nothing may print.
+ */
+const A_STAND_IN_KEY = 'sk-stand-in-of-this-test-do-not-print';
 
 /**
  Room on the build volume of a test that lets a run start, which is above the floor.
@@ -246,6 +273,11 @@ async function makeBareFolder({
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
+  /**
+   The stand-in endpoint, which publishes the floor that gives the flex lane the room the table ships, so a count in this file
+   reads the lane at that room.
+   */
+  const standIn = await startAFlexFloorStandIn({ floor: FLEX_FLOOR_OF_THE_SHIPPED_ROOM, },);
   return {
     path,
     bins,
@@ -253,7 +285,9 @@ async function makeBareFolder({
     processes,
     log: join(path, 'commands.log',),
     freeSpaceBytes,
+    endpoint: standIn.url,
     async [Symbol.asyncDispose]() {
+      await standIn.close();
       await rm(path, { recursive: true, force: true, },);
     },
   };
@@ -554,6 +588,11 @@ async function runTheGate({
         FAKE_EXEC_START: '',
         PI_RUNS_PROCESS_FOLDER: folder.processes,
         PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
+        [FLEX_FLOOR_ENDPOINT_VARIABLE]: folder.endpoint,
+        // The read's bound is widened for this file, which checks the wiring of a start: a scheduler stall of a loaded machine is
+        // the machine's and not the wiring's. The shipped bound is asserted in `flex-floor-of-a-lane.unit.test.ts`.
+        [FLEX_FLOOR_READ_MILLISECONDS_VARIABLE]: String(THE_BOUND_THIS_FILE_GIVES,),
+        [NEURALWATT_KEY_VARIABLE]: A_STAND_IN_KEY,
         ...(poolLimits === undefined ? {} : { [POOL_LIMITS_VARIABLE]: poolLimits, }),
       },
       encoding: 'utf8',
@@ -908,6 +947,134 @@ await describe({
         },);
         expect(ran.status,).not.toBe(0,);
         expect(ran.stderr,).toContain('--turn-cap is required',);
+      },
+    },),
+    it({
+      name: 'refuses a session-of value that names no run folder of the runs folder in one line, before it counts a pool or runs the launcher',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The values that name no run folder of the runs folder: a folder beside it, a name holding a separator, and nothing at
+         all.
+         */
+        const refused: readonly string[] = [
+          join(folder.path, 'elsewhere', 'earlier-run-1',),
+          join('elsewhere', 'earlier-run-1',),
+          '',
+        ];
+        for (const value of refused) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each refused before it counts anything; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(1,);
+          expect(ran.stdout,).toBe('',);
+          expect(ran.stderr,).toBe(
+            `--session-of=${JSON.stringify(value,)} names no run folder, so the run new-run was not started: give a run folder's name, or a path inside ${folder.runs}.\n`,
+          );
+        }
+        // The value is refused as it is read, so nothing of this machine is counted and no launcher is run: the one line is the
+        // whole of what the gate answers, and no program of this machine was asked anything.
+        expect(await programsAsked(folder,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts the run a session-of value names, by the folder it names, whichever spelling of that folder the value uses',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The session file of the run the values resume.
+         */
+        const resumed = join(folder.path, 'resumed-session.jsonl',);
+        /**
+         The session file of another finished run, which no value of this test names.
+         */
+        const another = join(folder.path, 'another-session.jsonl',);
+        await writeFile(resumed, '{"type":"session"}\n',);
+        await writeFile(another, '{"type":"session"}\n',);
+        for (const [runFolder, sessionFile,] of [['earlier-run-1', resumed,], ['another-run-1', another,],] as const) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the finished runs are written one after the other; see doc/lint/sequential-awaits.md
+          await mkdir(join(folder.runs, runFolder,), { recursive: true, },);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- as above
+          await writeFile(join(folder.runs, runFolder, 'summary.json',), JSON.stringify({
+            endReason: 'idle',
+            turns: 40,
+            sessionStats: { sessionFile, },
+          },),);
+        }
+        /**
+         A finished run of the new run's own name, which is what a launch sizes the run's turn cap from.
+         */
+        await mkdir(join(folder.runs, 'new-run-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'new-run-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        /**
+         The spellings of the one folder the resumed run holds, each of which names it.
+         */
+        const theSameFolder: readonly string[] = [
+          join(folder.runs, 'earlier-run-1',),
+          `${join(folder.runs, 'earlier-run-1',)}/`,
+          'earlier-run-1',
+        ];
+        for (const value of theSameFolder) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- one gate run after another, each starting one run of its own; see doc/lint/sequential-awaits.md
+          const ran = await runTheGate({
+            folder,
+            words: [
+              '--name=new-run',
+              `--runs-folder=${folder.runs}`,
+              '--branch=feat/new-run',
+              `--prompt=${join(folder.path, 'prompt.md',)}`,
+              '--cpu=800',
+              '--memory=1G',
+              '--tasks=100',
+              '--wall=600',
+              `--checkout-folder=${folder.path}`,
+              `--session-of=${value}`,
+            ],
+          },);
+          expect(ran.status,).toBe(0,);
+          expect(ran.stdout,).toContain('slot free:');
+        }
+        /**
+         The words the launcher's units were started with, which is where the run each value named shows.
+         */
+        const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
+          return line.startsWith('systemd-run --user --wait',);
+        },);
+        expect(units,).toHaveLength(theSameFolder.length,);
+        for (const unit of units) {
+          expect(unit,).toContain(`--session=${resumed}`,);
+          // The other finished run's session file names a folder no value of this test named, so a run that carried it would have
+          // resumed a run the value does not name.
+          expect(unit,).not.toContain(another,);
+        }
       },
     },),
     it({

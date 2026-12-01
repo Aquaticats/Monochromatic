@@ -3782,10 +3782,17 @@ the session wrote it.
 
 - **Where the free space went.**
   The round on it ended at 02:50:27 and names the wrapper's ignored-state copy:
-  48 copies of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
-  177.3 GiB,
+  101 distinct image files of a 3.97 GB VM image into new worktrees between 19:00 and 23:00,
+  95 of them at full size,
+  and no share of what the pool lost is computable from those counts.
+  Note added 2026-11-30 by the round `planning-the-free-space-page-is-corrected-against-its-third-gate-read-and-its-question-is-withdrawn`,
+  from the third gate read of the round's page:
+  these lines read "48 copies ... 177.3 GiB,
   61.7 percent of what the pool lost,
-  by its report.
+  by its report",
+  48 being the difference of two directory counts and not a count of copies,
+  177.3 GiB that count times the image's apparent size,
+  and the pool's net fall holding five prunings of unrecorded size.
   The session moved the image into the VM builder's cache folder at 02:54:48
   (decision record of 2026-11-29,
   "The old VM image is moved out of the checkout",
@@ -7475,89 +7482,230 @@ or that is no issue:
   and the owner picks the moment of the migration and of any reboot.
   Old drives stay read-only and unwiped until the ZFS route is released.
 
-## Builds of the wrapper crate move to rented machines, and paused rounds resume by search: state at 2026-11-30T13:39:46-05:00
+## The evening of 2026-11-30: rounds on the owner's answers, and what the session itself owes: state at 2026-11-30T17:58:33-05:00
 
-The owner's words and answers of 2026-11-30 from 12:34 to 13:32 are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-section "Demanding work goes to rented machines,
-the firewall is opened beforehand,
-and paused rounds resume by search".
-What stands open,
-in the order a session would meet it:
+Unapproved and non-final;
+the owner declares completion.
 
-- **The 39 rounds that compile Rust on the workstation were frozen at 13:10:26**,
-  with the unit freezer and not stopped,
-  so each resumes where it was.
-  The unit `bisect-up-the-wrapper-rounds-this-machine-carries-2026-11-30` resumes them:
-  the 13 rounds of the small crates at 13:33:18,
-  then the 26 that build the wrapper crate by the search of `doc/handover/agents-at-once-on-this-machine.md`
-  (four,
-  double while a level is healthy,
-  then halve the gap),
-  a level held an hour.
-  At 2026-11-30T13:39:46-05:00 it had resumed 4 wrapper rounds and 22 were still paused.
-  Its script,
-  its log (`keep/bisect-up.log`) and the lists of units are in
-  `~/temp/agent/rust-rounds-paused-until-their-builds-run-on-rented-machines-2026-11-30/`.
-  A frozen round's unit reads as active:
-  it is not hung,
-  and `systemctl --user thaw <unit>` resumes it.
-  To end the search and resume everything,
-  stop that unit and thaw every unit of `keep/frozen-units.txt`.
-- **The command that sends a round's builds to its rented machine does not exist yet.**
-  The round `git-policy-cli-a-rounds-check-clippy-and-tests-of-the-crate-run-on-a-rented-machine-with-one-command-each`
-  was handed out at 13:38:27 (machine prefix `zh-`).
-  When it has merged:
-  give each round that builds the wrapper crate a machine prefix of its own,
-  written into a prompt file of the round so the watch on rented machines can find its owner;
-  tell each by inbox note to run its check,
-  clippy and tests there;
-  add the same to `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`;
-  then stop the search unit.
+The owner's answers of 2026-11-30 are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+in its four newest sections;
+the newest,
+from 17:31 to 17:39,
+covers a public reproduction repository,
+the worktree rule's shape,
+the order of a two-force removal,
+and four points of the move to iwd alone.
+
+### Rounds running, each to be read whole and merged by the merge owner when it ends
+
+Handed out at 17:43 and 17:56:
+
+- The Git wrapper:
+  a two-force removal makes the refusals its own reads allow before the clone leaves its slot
+  (issue 6793;
+  the owner's "Refuse first").
+- A design page:
+  a two-force removal ends what stops the clone's own unmount before the plan,
+  ending in a question
+  (the owner's "End it before the plan" decided only that it does).
+- The page on holders the scan cannot see:
+  a fourth revision that asks nothing and adopts what the records decide.
+- The Git wrapper:
+  a person's merge gets its word pass whichever way the command names its repository.
+- The move to iwd alone:
+  a way back that works beside the stand-in package,
+  copies kept fresh by a hook and a unit that also dry-runs the way back,
+  and the corrections of the fourth gate read.
+- OpenSnitch:
+  the reproduction runs on a machine fresh from its image
+  and stands as the files of its own repository,
+  in `doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/`.
+- The Git wrapper:
+  six library tests on `main` expect text the crate no longer prints.
+- The Git wrapper:
+  two controls that pass alone and alternate under the whole library run.
+- The Pi driver:
+  the rebuild unit's install and removal ask the account's service manager for no reload.
+
+Older rounds still running then:
+controls that fail on a wall-clock bound,
+the `mvm` destroy that answers done only when the machine is gone,
+and a `cargo-shadow` round on empty scopes.
+
+Resumed at 18:01:19,
+each to bring its branch up to `main`,
+the last two of the eight rounds on the wrapper's alpha.58 reads:
+the forced act ends only a process shown to hold the clone,
+and a copy that ended always leaves its record.
+
+### What the session itself owes
+
+- **The public reproduction repository.**
+  The owner chose "Public now" at 17:31:06.
+  It is not created yet:
+  read whole,
+  the workflow cannot pass on a machine fresh from its image
+  (nothing generates the protocol file before the daemon is built,
+  nothing puts the daemon's configuration where the script reads it,
+  and the folder the kernel objects are installed into is never made).
+  When the round has merged:
+  copy its folder to scratch with no remote,
+  read every file whole,
+  make one commit whose author and committer are the account's noreply address,
+  with no upstream issue,
+  address or name in its message,
+  create `opensnitch-forked-child-judged-as-its-parent-reproduction` public and standalone,
+  and get two runs in which the stock job fails on its asserting step and the patched job passes.
+  Every fix the runner forces goes into the folder on `main` first.
+  Then the record gets the link,
+  the visibility and the dates,
+  and the filing question goes to the owner.
+- **The plugin `refresh-before-load` is installed** in the account's Pi settings since 17:53:17,
+  with the package's own task
+  (`mise run //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings -- --check` reads it,
+  `--remove` takes it out).
+  Measured by its round:
+  on Pi 1.7.0 a reload does not import a rebuilt plugin file again,
+  so the session that sets off a rebuild keeps the older code,
+  and the next start loads the rebuilt files.
+  Told of that at 2026-11-30T18:06:38-05:00,
+  the owner chose to keep it as installed.
+- **The rebuild unit is not installed.**
+  Its task asks the account's service manager to reload,
+  and a reload of that manager has a recorded failure on this workstation
+  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+  Install it with its task once the round that removes the reload has merged.
+- **No rehearsal of the network switch is run by the session**:
+  the owner's later answer takes the first rehearsal out of the switch.
+  The corrected page gets a gate read,
+  and the switch itself is a boot the owner chooses.
+- **The polkit rule.**
+  The owner answered the page's four questions in its fourth reader's corrected words:
+  a polkit rule and no second account;
+  the 118 action ids;
+  no for the twelve power ids when the helper cannot run;
+  and the Claude Code shared command group matched too.
+  Rule `RXS` of `AGENTS.md` now names `--slice=agent-work.slice`.
+  A round started at 18:18:00 writes the rule,
+  its helper,
+  the two profile lines and the install's commands to those answers and shows them on a rented machine.
+  Nothing is installed on the workstation.
+  After its merge:
+  a Sonnet read of the rule and the install commands,
+  then the session places the three root-owned files with `sudo --non-interactive`,
+  reloads the profile,
+  runs the page's check that can raise no dialog,
+  and logs the widening in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+- **Gate reads before questions.**
+  The design page on ending what stops the unmount gets a Sonnet gate read when it merges,
+  and so does the corrected page on the move to iwd alone.
+- **The worktree-place policy** is decided and not built:
+  nothing is built until the owner says the ZFS clone route has landed.
+- **Releases.**
+  Published on the evening of 2026-11-30,
+  each after a green dry run:
+  `mpm-shadow` `0.2.7-alpha.30`,
+  `search-shadow` `0.2.3-alpha.3` and `pnpm-shadow` `0.1.3-alpha.3`.
+- **The wrapper's `0.6.1-alpha.59`.**
+  The gate on `main` at `16d3943026` ended red at 18:30:05:
+  13,264 tests,
+  eight failed
+  (`~/temp/agent/wrapper-gate-on-main-tip-before-alpha-59-2026-11-30/keep/verdict.txt`,
+  and the log under `~/temp/agent/gate/`).
+  Six are the stale expectations a round already mends.
+  Two are new and are a regression of the code:
+  both tests of `native_binary` `worktree_removal_around_a_volume` about a mount point,
+  where the removal now exits 2 and prints a second sentence that contradicts its report
+  (from `2105956edc`).
+  Beside the gate,
+  the package's unit tests failed on the planted-controls harness digest,
+  oxlint ended with fourteen errors,
+  and the type check passed.
+  Rounds started at 18:34:14 on each:
+  the removal that leaves a mount point;
+  the package's TypeScript unit tests and oxlint;
+  and one more,
+  not a gate step,
+  that gives the rented machine an action for the binary target,
+  which the rented actions do not run.
+  The release waits for five rounds
+  (the two alpha.58 rounds resumed at 18:01:19,
+  the six-test round,
+  the mount-point round and the TypeScript round)
+  and then one whole gate on `main`,
+  green.
+- **The shadow tools' next alphas.**
+  The three alphas published on the evening of 2026-11-30 each had a Sonnet second pass,
+  copied into the package's `doc` folder as `second-pass-read-of-<version>-of-2026-11-30.md`:
+  `mpm-shadow` `0.2.7-alpha.30` (no high,
+  four medium,
+  nine low),
+  `pnpm-shadow` `0.1.3-alpha.3` (four low),
+  and `search-shadow` `0.2.3-alpha.3` (one medium,
+  seven low).
+  Every finding was judged worth a mend,
+  and ten rounds started between 18:34 and 18:44 take them,
+  grouped by code area,
+  each writing under its own findings' headings in the read's file.
+  Three of them change the folder of source all four shadows copy
+  (the bound on arrival hops,
+  the marker's reader,
+  and the start that shows a digit as a started program's process name),
+  so they merge one at a time with the copies check between.
+  One round closes,
+  by its commits,
+  the `search-shadow` issues whose own reproduction it ran and saw mended.
+  When a tool's rounds have merged,
+  its next alpha goes out and gets its own second pass.
+  `cargo-shadow` has seven merges since `0.1.5-alpha.27` and one round still running;
+  its alpha follows that round,
+  and brings its copy of the shared folder level with the other three.
+- After any merge that changes `pnpm-lock.yaml` or `pnpm-workspace.yaml`,
+  `mise run prepare:pnpm:install` is run in the main checkout,
+  or no start rebuilds a plugin.
+
+### How the work is run now
+
+- **A round that changes the wrapper's crate builds on a rented machine**,
+  with a machine prefix its brief gives it
+  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
+  A prefix given later by inbox note is also appended to the round's own prompt file,
+  because the watch on rented machines takes a machine's owner from the prompt that names its prefix.
 - **The provider's quota**,
-  read with `mvm --backend ovh update` at 13:32:37 after the owner raised it:
+  read at 13:32:37 after the owner raised it:
   10 machines,
-  34 cores and 430,080 MB in each of nine regions,
-  none in use.
-  The size picked for a round's build machine is `c3-16-flex`,
+  34 cores and 430,080 MB in each of nine regions.
+  `c3-16-flex` is the size of a round's build machine,
   the session's pick under the owner's "fewest total minutes",
   open to a veto.
 - **The firewall.**
-  Two allow rules were added to OpenSnitch at 12:58:09 (`scp`,
-  `sftp` and `rsync`;
-  `cargo` inside a container image),
-  with the account in `doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`,
-  which is incomplete:
-  the daemon's source is not read.
-  The script that hands out rounds now runs a check first and starts nothing when a program rounds connect with has no allow rule
+  The script that hands out rounds runs a check first and starts nothing
+  when a program rounds connect with has no allow rule
   (`~/temp/agent/briefs-script-of-2026-11-29/check-the-firewall-has-a-rule-for-every-program-rounds-connect-with.sh.txt`,
-  scratch);
-  issue 6787 asks `wg/cli-quicker` for the same check as a command.
-  Rules `GPW`,
-  `OSW` and `OSQ` of `AGENTS.md` are new that day.
-- **Four watches run as user units and write to disk**,
-  so they outlive a restart of Claude Code,
-  which happened that day between 12:17 and 12:34:
-  `watch-opensnitch-deny-answers-2026-11-30`,
-  `watch-rented-machines-without-a-running-round-2026-11-30`,
-  `watch-hardware-first-attested-line-2026-11-30` and `watch-pool-reaches-75-percent-2026-11-30`,
-  each writing under `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/`.
-  A session reads those files;
-  a file that is empty or absent means nothing was seen.
+  scratch;
+  issue 6787 asks `wg/cli-quicker` for the same check as a command).
+  The daemon runs the patched kernel program since 15:36:12;
+  the way back is the release 1 package file in the recipe folder.
+- **Watches run as user units and write to disk**,
+  under `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/`:
+  on deny answers of the firewall,
+  on rented machines without a running round,
+  on the hardware's first attested line,
+  and on the pool reaching 75 percent.
+  A file that is empty or absent means nothing was seen.
 - **No round starts a guest on the workstation.**
-  One did,
-  six times between 09:46 and 10:13,
-  and was told to stop;
-  its branch waits for a resumed run that takes addresses out of its new doc.
-- **The merge owner merges a branch that changes the driver's source itself**,
+- **The merge owner** merges a branch that changes the driver's source itself,
   after a build,
   one run of the unit tests and the type check in a worktree of its own,
-  and with a fifteen-minute watch for a failed start afterwards;
-  a full run that is red is settled by the red files alone,
-  beside the same files on `main`.
+  with a fifteen-minute watch for a failed start afterwards.
+  A branch whose scan for machine identifiers exits non-zero is named to the session unmerged,
+  whatever the merge owner reads the findings as.
 - **Small and open**:
-  whether pushes or fetches were rejected through the owner's `reject-git` rule while OpenSnitch named `git` for a connection its helper made
-  (18 lines of "unable to access" in each of the hours from 09:00 and 10:00 in the commit service's journal,
-  cause not looked into);
-  the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` holds a partition identifier of the old drive,
+  issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
+  the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`
+  holds a partition identifier of the old drive,
   which the session's own rule keeps out of records;
-  whether the hardware watcher compares its first counters after a restart with the last ones it wrote.
+  whether the hardware watcher compares its first counters after a restart with the last ones it wrote;
+  `systemctl` says the firewall daemon's unit file changed on disk,
+  and no reload was run.

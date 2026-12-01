@@ -24,6 +24,7 @@ import {
   removeCloudMachineFolder,
   sweepCloudMachineFolders,
 } from '../cloud-machine-folder.ts';
+import type { DestroyTarget, } from '../types.ts';
 import {
   deleteImage,
   deleteServer,
@@ -55,22 +56,42 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Destroys a single mvm-managed server by name, and returns only once the action
  Hetzner answered the delete with has reported the server gone.
- 
- @param name - VM name without the mvm- prefix
- 
+
+ The word is a name and nothing else here: this backend keeps its own numeric
+ identifier for a server, but no command of this build reads one, so the identifier
+ reading is refused with a sentence saying so. A name a server shares with another
+ is still refused on Hetzner, by the lookup below, because no Hetzner machine has
+ been tried for the reading that ends every machine of a name.
+
+ @param by - which reading of the word the caller asked for, absent when it named
+ none
+
+ @param word - the server's name without the mvm- prefix
+
+ @throws Error when the identifier reading was asked for, which this backend does
+ not read
+
  @throws Error when no single mvm-managed server matches
- 
+
  @throws Error when the delete's action reports `error`, does not finish within
  {@link waitForDeleteActions}'s own bound (`DELETE_TIMEOUT_MS` in
  `./delete-wait.ts`), or cannot be read
- 
+
  @example
  ```ts
- await hetznerDestroy({ name: 'dev-01' });
+ await hetznerDestroy({ word: 'dev-01' });
  ```
  */
-export async function hetznerDestroy({ name, }: { readonly name: string; },): Promise<void> {
-  validateHetznerName(name,);
+export async function hetznerDestroy({
+  by,
+  word,
+}: DestroyTarget,): Promise<void> {
+  if (by === 'id') {
+    throw new Error(
+      `the Hetzner backend looks no server up by its identifier: mvm ends a Hetzner server by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the server instead, as mvm --backend hetzner destroy <name>, and list the names with mvm --backend hetzner list.`,
+    );
+  }
+  validateHetznerName(word,);
   /**
    Logger scoped to this destroy so steps are namespaced.
    */
@@ -82,46 +103,46 @@ export async function hetznerDestroy({ name, }: { readonly name: string; },): Pr
    Target server, resolved label-scoped and exact so unrelated servers are safe, or
    none when the project no longer holds one of that name.
    */
-  const [server,] = await mvmServersNamed({ name, },);
+  const [server,] = await mvmServersNamed({ name: word, },);
   if (server === undefined) {
-    rl.info(`no Hetzner server is named ${name} any more`,);
+    rl.info(`no Hetzner server is named ${word} any more`,);
   }
   else {
-    rl.info(`destroying ${name} (id ${String(server.id,)})`,);
+    rl.info(`destroying ${word} (id ${String(server.id,)})`,);
     /**
      Action Hetzner answered this delete with, which is what reports the server
      gone.
      */
     const action = await deleteServer({ id: server.id, },);
     rl.info(
-      `Hetzner accepted the delete of ${name}; waiting for its action ${String(action.id,)} to report the server gone`,
+      `Hetzner accepted the delete of ${word}; waiting for its action ${String(action.id,)} to report the server gone`,
     );
     await waitForDeleteActions({
       deletes: [
         {
           actionId: action.id,
-          name,
+          name: word,
         },
       ],
       rl,
     },);
-    rl.info(`VM ${name} destroyed: Hetzner's action ${String(action.id,)} reported success`,);
+    rl.info(`VM ${word} destroyed: Hetzner's action ${String(action.id,)} reported success`,);
   }
   /**
    Whether a folder stood under the machine's name on this host and went.
    */
   const hadFolder = await removeCloudMachineFolder({
     kind: 'hetzner',
-    name,
+    name: word,
     rl,
   },);
   if ((server === undefined) && (!hadFolder)) {
     throw new Error(
-      `no mvm-managed Hetzner server named ${name}, and this host keeps no folder for it either`,
+      `no mvm-managed Hetzner server named ${word}, and this host keeps no folder for it either`,
     );
   }
   if (hadFolder)
-    rl.info(`nothing this host kept for ${name} is left`,);
+    rl.info(`nothing this host kept for ${word} is left`,);
 }
 
 /**

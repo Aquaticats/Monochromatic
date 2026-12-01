@@ -54,6 +54,8 @@ pub enum Contained<T> {
     ///  process,
     /// or when the step it is stuck in returns.
     /// Until then the runner counts it as outstanding.
+    /// The figure it carries is the ceiling the caller gave,
+    /// never the time the call took.
     CeilingReached(Duration),
     /// The job was not started:
     /// an earlier one that the caller stopped waiting for is still running and may hold what this one

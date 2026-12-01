@@ -1,0 +1,198 @@
+SESSION_START 2026-11-30T20:47:56+00:00
+--- getty states
+active
+active
+--- sessions
+34 1000 ubuntu    -     3555 manager -    no -
+39 1000 ubuntu    -     4731 user    -    no -
+40 1000 ubuntu    seat0 4853 user    tty1 no -
+41 1001 za-second seat0 4854 user    tty2 no -
+42 1001 za-second -     4968 manager -    no -
+--- session 34
+Id=34
+User=1000
+Seat=
+TTY=
+Remote=no
+Leader=3555
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- session 39
+Id=39
+User=1000
+Seat=
+TTY=
+Remote=yes
+Leader=4731
+Type=tty
+Class=user
+Active=yes
+State=closing
+--- session 40
+Id=40
+User=1000
+Seat=seat0
+TTY=tty1
+Remote=no
+Leader=4853
+Type=tty
+Class=user
+Active=yes
+State=active
+--- session 41
+Id=41
+User=1001
+Seat=seat0
+TTY=tty2
+Remote=no
+Leader=4854
+Type=tty
+Class=user
+Active=no
+State=online
+--- session 42
+Id=42
+User=1001
+Seat=
+TTY=
+Remote=no
+Leader=4968
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- /run/systemd/users
+== /run/systemd/users/1000
+# This is private data. Do not parse.
+NAME=ubuntu
+STATE=active
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1000
+DISPLAY=40
+REALTIME=1796071632595233
+MONOTONIC=269733799
+SESSIONS=43 40 39 34
+SEATS=seat0
+ACTIVE_SESSIONS=43 40 39 34
+ONLINE_SESSIONS=40 34
+ACTIVE_SEATS=seat0
+ONLINE_SEATS=seat0
+== /run/systemd/users/1001
+# This is private data. Do not parse.
+NAME=za-second
+STATE=online
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1001
+DISPLAY=41
+REALTIME=1796071682320591
+MONOTONIC=319459158
+SESSIONS=42 41
+SEATS=seat0
+ACTIVE_SESSIONS=42
+ONLINE_SESSIONS=42 41
+ACTIVE_SEATS=
+ONLINE_SEATS=seat0
+SESSION_DONE 2026-11-30T20:48:10+00:00
+SESSION_START 2026-11-30T21:10:15+00:00
+--- getty states
+active
+active
+--- sessions
+ 1 1000 ubuntu    -     1556 manager -    no -
+18 1000 ubuntu    -     2963 user    -    no -
+19 1000 ubuntu    seat0 3099 user    tty1 no -
+20 1001 za-second seat0 3100 user    tty2 no -
+21 1001 za-second -     3211 manager -    no -
+--- session 1
+Id=1
+User=1000
+Seat=
+TTY=
+Remote=no
+Leader=1556
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- session 18
+Id=18
+User=1000
+Seat=
+TTY=
+Remote=yes
+Leader=2963
+Type=tty
+Class=user
+Active=yes
+State=closing
+--- session 19
+Id=19
+User=1000
+Seat=seat0
+TTY=tty1
+Remote=no
+Leader=3099
+Type=tty
+Class=user
+Active=yes
+State=active
+--- session 20
+Id=20
+User=1001
+Seat=seat0
+TTY=tty2
+Remote=no
+Leader=3100
+Type=tty
+Class=user
+Active=no
+State=online
+--- session 21
+Id=21
+User=1001
+Seat=
+TTY=
+Remote=no
+Leader=3211
+Type=unspecified
+Class=manager
+Active=yes
+State=active
+--- /run/systemd/users
+== /run/systemd/users/1000
+# This is private data. Do not parse.
+NAME=ubuntu
+STATE=active
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1000
+DISPLAY=19
+REALTIME=1796072744806603
+MONOTONIC=8337238
+SESSIONS=22 19 18 1
+SEATS=seat0
+ACTIVE_SESSIONS=22 19 18 1
+ONLINE_SESSIONS=19 1
+ACTIVE_SEATS=seat0
+ONLINE_SEATS=seat0
+== /run/systemd/users/1001
+# This is private data. Do not parse.
+NAME=za-second
+STATE=online
+STOPPING=no
+GC_MODE=pin
+RUNTIME=/run/user/1001
+DISPLAY=20
+REALTIME=1796073021255679
+MONOTONIC=284786314
+SESSIONS=21 20
+SEATS=seat0
+ACTIVE_SESSIONS=21
+ONLINE_SESSIONS=21 20
+ACTIVE_SEATS=
+ONLINE_SEATS=seat0
+SESSION_DONE 2026-11-30T21:10:29+00:00

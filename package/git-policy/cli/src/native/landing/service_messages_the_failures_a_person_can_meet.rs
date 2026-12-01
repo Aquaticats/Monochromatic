@@ -135,6 +135,14 @@ pub enum ClientFailure {
     },
     /// The platform cannot start the service on demand.
     NoActivation(Platform),
+    /// Nothing was listening for this worktree's commit service and no service manager answered to start one,
+    /// where this session names a runtime directory and a program,
+    /// so the account is not shown to be one without user services.
+    NoServiceAndNoManager {
+        /// The program a service manager would start,
+        /// which this command never starts itself and which a limit on open files can keep from loading at all.
+        program: String,
+    },
     /// An exchange with the user service manager ran out of the time it was given,
     /// which says nothing about whether the manager is there.
     ManagerDidNotAnswer {
@@ -253,7 +261,15 @@ pub enum ClientFailure {
     /// `words` names the lock and the command that clears it.
     ReferenceLocked { branch: String, words: String },
     /// The service failed in a way it could not resolve.
-    Unavailable,
+    ///  `built` names the commit Git built for this command before the request was sent,
+    ///  as Git's own summary printed it,
+    ///  or nothing when the service was to build the commit itself:
+    ///  a commit object that exists is a thing the failure's words must not deny.
+    Unavailable {
+        /// The name Git printed for the commit it built,
+        /// or nothing when no commit object was built.
+        built: Option<String>,
+    },
     /// The service program is not next to the wrapper.
     ProgramMissing(String),
     /// Setting up the service failed for a reason the person can act on.

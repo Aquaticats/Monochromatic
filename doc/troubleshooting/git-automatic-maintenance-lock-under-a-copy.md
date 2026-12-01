@@ -9,6 +9,14 @@ The controls that hold it are `testing/fixture_repository_copy_tests.rs` of the 
 and the rule that sends every fixture copy through one helper is in
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`.
 
+The same window failed a listing control once,
+in a whole container gate on 2026-11-22 (issue 6351):
+`health::doctor::tests::the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder`
+met `objects/maintenance.lock 0 bytes` in the listing it took before the doctor ran,
+and found it gone from the listing it took after.
+The round for issue 6351 answers that with workaround 4 below,
+unapproved and non-final.
+
 ## Symptom
 
 A test that copies a repository which something is still working in fails on a file it had just listed,
@@ -219,6 +227,29 @@ Patterns that fail:
    so an environment-only setting does not reach the writer.
    It also stops the maintenance a control may be about
    (`worktree_clone_add_route/add_index_tests.rs` is about the pruning such a run does).
+4. **Compare after the run has given the lock up** (what the doctor's listing control does since the round for
+   issue 6351):
+   take the listing the command is compared against only once the run that holds the lock has ended,
+   and take one listing while the control itself holds the lock,
+   so the window is met on every run rather than once in a gate.
+   The control takes the file with `O_CREAT|O_EXCL` and retries while a run holds it,
+   because a run that meets the file skips its work and leaves the file where it is (measured above).
+   Its fixture is made with automatic maintenance off
+   (`test_support::repository_without_automatic_maintenance`).
+   So the only writer of the lock there is the control,
+   and no run can take it between the two listings.
+   Tradeoffs:
+   the comparison stays exact,
+   so a command that writes one byte anywhere below the Git directory still fails it,
+   including one byte into a lock the control holds;
+   but a command that removed the lock the control planted would not be told from the control's own removal,
+   and the listing the control takes while the lock stands is not the one it compares.
+   The fixture differs from a repository a person's Git makes in that one setting,
+   which every read of its configuration sees,
+   so the fixture every other control takes (`repository()`) keeps a configuration that is exactly a person's,
+   and a control whose subject is what such a run does keeps taking it.
+   The listing control whose subject is a command's writing takes the quiet fixture
+   (`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below the Git directory for the same reason).
 
 ## What does not work
 

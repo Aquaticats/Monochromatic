@@ -110,3 +110,60 @@ fn the_manifest_the_read_examined_is_removed() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The directory a worktree's `.git` pointer file names is the one Git reads from it,
+///  and a directory that is only that name plus a space is not the record's Git directory.
+/// Why:
+///   Git removes only the carriage returns and line feeds at the file's end
+///   (`read_gitfile_raw` in `setup.c`),
+///   so a space at the end of a name is part of the name.
+///   A reader that trimmed it read `<git_dir> ` as `<git_dir>`,
+///   and accepted the trash of a worktree whose pointer names a directory the record does not hold.
+///   That is the one thing this proof exists to refuse (issue 6411).
+///   The proof's own words name both paths,
+///  so the refusal below is what a person reads.
+#[test]
+fn a_pointer_naming_a_directory_a_space_away_is_no_pointer_into_the_record() {
+    // What:     the record's Git directory, and a directory beside it whose name is that one plus a space.
+    // Why:      the two are different directories, and only the first is the record's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gitDir = join(root, 'repository/.git'); const beside = join(root, 'repository/.git ');
+    // ```
+    let root: PathBuf = fixture("trash-pointer-space");
+    let git_dir: PathBuf = root.join("repository/.git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the record's Git directory");
+    let beside: PathBuf = root.join("repository/.git ");
+    std::fs::create_dir_all(beside.as_path())
+        .expect("a directory whose name is that one plus a space");
+    // What:     the worktree whose pointer names the directory beside the record's.
+    // Why:      the pointer is Git's own file, so it is written as Git's writer writes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worktree = join(root, 'worktree'); mkdirSync(worktree); writeFileSync(join(worktree, '.git'), `gitdir: ${beside}\n`);
+    // ```
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    std::fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", beside.display()).as_bytes(),
+    )
+    .expect("the pointer Git writes");
+    let held: std::fs::File = open_root(worktree.as_path()).expect("the worktree held open");
+    let refused =
+        crate::worktree_trash_dispose_the_worktree_is_the_recorded_one::verify_association(
+            &held,
+            worktree.as_path(),
+            git_dir.as_path(),
+        );
+    let reason: String = refused.expect_err("a directory beside the record's is not the record's");
+    assert!(
+        reason.contains(beside.to_str().expect("a fixture path of text"))
+            && reason.contains("left alone"),
+        "the refusal names the directory the pointer names and what it leaves alone: {reason}"
+    );
+    remove(root.as_path());
+}

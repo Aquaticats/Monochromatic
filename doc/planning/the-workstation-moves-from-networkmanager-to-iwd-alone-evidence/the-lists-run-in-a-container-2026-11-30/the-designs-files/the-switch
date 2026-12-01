@@ -2,10 +2,13 @@
 # /root/iwd-alone/the-switch
 # Run as root in one shell, before a reboot the owner chooses.
 #
-# Every line stops the list when it fails, and a line that fails after the decisive step (step 6) runs
-# the undo in `on_failure` first, so a list that fails leaves the machine on NetworkManager rather than
-# half switched.  A list that is killed instead of failing leaves a state the guard mends at the next
-# boot; "The states, the lists and how each list ends" names each of them.
+# Every line stops the list when it fails.  What a failure does then depends on the state the list
+# started in, and that is the one thing the list must not get wrong: when iwd was enabled and
+# NetworkManager masked before the first step, iwd is the daemon carrying the machine, and the undo
+# disables nothing and unmasks nothing.  Started from the machine this design has not touched, a failure
+# undoes what the list did, so the machine stays on NetworkManager rather than half switched.  A list that
+# is killed instead of failing leaves a state the guard mends at the next boot; "The states, the lists
+# and how each list ends" names each of them.
 #
 # Running it a second time does what running it once does: every step is a write that replaces what is
 # there, an `unmask`, an `enable` or a `mask`, and each of those answers the same twice.
@@ -13,13 +16,37 @@ set -eu
 
 switched=false
 
+# The state the list starts in, read before the first step changes anything: iwd enabled for the next boot
+# with NetworkManager masked is a machine iwd is carrying, and a failure must not take its daemon away.
+# `systemctl is-enabled iwd.service` is not the test: after this list's own step 8 it answers `masked-runtime`
+# while the enablement link that decides the next boot is still there, and step 11 reads the same link.
+# `iwd_running` is read for a second reason: a daemon that is already running cannot be started by a bus call,
+# so the runtime mask of step 8 has nothing to prevent on a re-run from a machine iwd carries, and leaving that
+# mask out is what lets the per-network `main.conf` be applied with `systemctl restart iwd.service` before the
+# next boot.
+networkmanager_was=$(systemctl is-enabled NetworkManager.service 2>&1 || true)
+iwd_running=$(systemctl is-active iwd.service 2>&1 || true)
+iwd_carries=false
+if [ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] &&
+	[ "$networkmanager_was" = masked ]; then
+	iwd_carries=true
+fi
+
 on_failure() {
 	status=$?
 	if [ "$switched" = true ]; then
 		return 0
 	fi
-	echo "the switch stopped at status $status; undoing the parts of it that were done, so this" >&2
-	echo "machine stays on NetworkManager with nothing half switched" >&2
+	echo "the switch stopped at status $status" >&2
+	if [ "$iwd_carries" = true ]; then
+		echo "iwd was enabled for the next boot and NetworkManager was masked before this list ran, so the" >&2
+		echo "next boot is iwd's whichever daemon is running now: nothing is disabled, nothing is unmasked and" >&2
+		echo "NetworkManager is not put back.  Only what the list had written when the failing step ran is left" >&2
+		echo "as it is; run the list again once the cause is mended." >&2
+		exit "$status"
+	fi
+	echo "this machine was on NetworkManager when the list started, so the parts of it that were done are" >&2
+	echo "undone, and the machine stays on NetworkManager with nothing half switched" >&2
 	systemctl unmask NetworkManager.service NetworkManager-wait-online.service \
 		NetworkManager-dispatcher.service || true
 	systemctl unmask iwd.service || true
@@ -77,23 +104,39 @@ systemctl enable iwd-wait-online.service
 
 # 8. iwd cannot be started before the reboot: a client asking the system bus for net.connman.iwd would
 #    start it on the live radio.  This mask is under /run, so it is gone at the reboot, and it is refused
-#    to `enable`, which is why step 7 comes before it.
-systemctl mask --runtime iwd.service
+#    to `enable`, which is why step 7 comes before it.  It is put on only when iwd is not running: a running
+#    daemon cannot be started, the mask prevents nothing, and it would refuse the `systemctl restart
+#    iwd.service` that applies the per-network `main.conf` one boot later.
+if [ "$iwd_running" = active ]; then
+	echo "iwd is running, so no bus call can start it: the runtime mask is left off, and iwd can be restarted"
+else
+	systemctl mask --runtime iwd.service
+fi
 
 # 9. The passphrase, into iwd's own file, from NetworkManager's own reading of its store.  It comes after
-#    the runtime mask, so no start of iwd can read a half-written configuration.  After the second moment
-#    NetworkManager's packages are gone and the file this step wrote then is still there, so the step
-#    writes nothing and says so.
-if command -v nmcli >/dev/null 2>&1; then
+#    the runtime mask, so no start of iwd can read a half-written configuration.  The mover needs a running
+#    NetworkManager, and a switched machine has none (`nmcli connection show` answers "Error: NetworkManager
+#    is not running." with status 8), so the test is whether NetworkManager is running and not whether iwd
+#    already has a file: a re-run from a machine whose first boot failed on that file has to replace it.
+if [ "$(systemctl is-active NetworkManager.service 2>&1)" = active ]; then
 	/usr/local/lib/iwd-alone/move-secret
-elif [ -z "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
-	echo "NetworkManager's packages are gone and iwd has no network file, so nothing here can write" >&2
-	echo "one; the switch stops and undoes itself" >&2
+elif [ -n "$(find /var/lib/iwd -maxdepth 1 -name '*.psk' -print -quit 2>/dev/null)" ]; then
+	echo "NetworkManager is not running, so the passphrase keeps the file iwd already has"
+else
+	echo "NetworkManager is not running and iwd has no network file, so nothing here can write one;" >&2
+	echo "the guard judges this boot, and way-back --force puts NetworkManager back if it brings nothing" >&2
 	exit 1
 fi
 
-# 10. iwd's configuration, which is the last file the first boot needs.
-install -D -m 0644 /root/iwd-alone/main.conf /etc/iwd/main.conf
+# 10. iwd's configuration, which is the last file the first boot needs.  A file that is already there is kept:
+#     the first boot's carries `AddressRandomization=disabled`, the one installed one boot later carries the
+#     owner's per-network value, and a re-run from a machine iwd carries must not put the first one back over
+#     it.  The page gives the two lines that replace it either way.
+if [ -e /etc/iwd/main.conf ]; then
+	echo "the /etc/iwd/main.conf this machine already has is kept"
+else
+	install -D -m 0644 /root/iwd-alone/main.conf /etc/iwd/main.conf
+fi
 
 # 11. Read back what the next boot needs.  `systemctl status` is not used here: it exits 3 whenever a
 #     listed unit is inactive, which most of these are, so it cannot tell a good state from a bad one.
@@ -105,12 +148,14 @@ for unit in iwd-wait-online.service iwd-alone-way-back.timer; do
 	[ "$(systemctl is-enabled "$unit")" = enabled ] ||
 		{ echo "$unit is not enabled" >&2; exit 1; }
 done
-# iwd.service is enabled and masked at the same time, so it is checked by its two links: `is-enabled`
-# reports the runtime mask alone.
+# iwd.service is enabled, so it is checked by its enablement link: `is-enabled` reports the runtime mask
+# alone.  The runtime mask is checked only where step 8 put it on.
 [ -L /etc/systemd/system/multi-user.target.wants/iwd.service ] ||
 	{ echo "iwd.service is not enabled for the next boot" >&2; exit 1; }
-[ -L /run/systemd/system/iwd.service ] ||
-	{ echo "iwd.service is not masked for this boot" >&2; exit 1; }
+if [ "$iwd_running" != active ]; then
+	[ -L /run/systemd/system/iwd.service ] ||
+		{ echo "iwd.service is not masked for this boot" >&2; exit 1; }
+fi
 [ -e /etc/iwd/main.conf ] || { echo "/etc/iwd/main.conf is missing" >&2; exit 1; }
 [ -L /etc/resolv.conf ] || { echo "/etc/resolv.conf is not the resolver's stub link" >&2; exit 1; }
 # iwd's network file, checked without printing its name: one file, owned by root, mode 0600.

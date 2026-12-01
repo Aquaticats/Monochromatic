@@ -1,7 +1,8 @@
 //! What:
 //!  Conflict handling around commits and checkouts:
 //!  side flags,
-//!  saved copies of conflicted files and leftover markers.
+//!  the folder a save puts a copy in,
+//!  and leftover markers.
 //! Why:
 //!  These modules answer one question,
 //!  what happens to a file that has conflict state.
@@ -22,11 +23,6 @@
 //! - `conflict_side_modes.rs`:
 //!   the pathspec modes and their spellings,
 //!   which decide whether a token names one file.
-//! - `conflict_side_source_finding_the_file.rs`:
-//!   finding the worktree file a command replaces,
-//!   as a name held open beside the directory that holds it.
-//! - `conflict_side_source.rs`:
-//!   copying the file a command replaces.
 //! - `conflict_side_state.rs`:
 //!   the operation in progress and the conflicted paths.
 //! - `conflict_side_guard.rs`:
@@ -87,14 +83,15 @@
 //!   and the text the doctor prints for it,
 //!   read without moving anything.
 //! - `discarded_prune.rs`:
-//!   the bound on the folder of saved copies of conflicted files:
+//!   the bound on the folder of saved copies:
 //!   age,
 //!   size,
 //!   audit and doctor report.
 //! - `config_discarded.rs`:
 //!   the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`.
 //! - `conflict_sides.rs`:
-//!   the saved copy of each file a command replaces.
+//!   the folder a saved copy goes into,
+//!   the record of a saved path and the pass that bounds it.
 //! - `discarded_nested_repository.rs`:
 //!   the move of the nested Git repositories a clean would delete beside the audit log.
 //!
@@ -106,12 +103,6 @@
 /// The `checkout` and `restore` command lines that take one side of a conflicted file.
 pub mod command_conflict_side;
 
-/// Finding the worktree file a conflict-side command is about to replace.
-pub mod conflict_side_source_finding_the_file;
-
-/// Finding and copying the file a command replaces.
-pub mod conflict_side_source;
-
 /// The operation in progress and the conflicted paths.
 pub mod conflict_side_state;
 
@@ -119,7 +110,8 @@ pub mod conflict_side_state;
 /// which decide whether a token names one file.
 pub mod conflict_side_modes;
 
-/// The saved copy of each file a command replaces.
+/// The folder a saved copy goes into,
+/// the record of a saved path and the pass that bounds it.
 pub mod conflict_sides;
 
 /// The move of the nested Git repositories a clean would delete beside the audit log.
@@ -163,7 +155,7 @@ pub mod discarded_prune_listing;
 /// and the audit line that says what went.
 pub mod discarded_prune_removal;
 
-/// The bound on the folder of saved copies of conflicted files:
+/// The bound on the folder of saved copies:
 /// age,
 /// size,
 /// audit and doctor report.

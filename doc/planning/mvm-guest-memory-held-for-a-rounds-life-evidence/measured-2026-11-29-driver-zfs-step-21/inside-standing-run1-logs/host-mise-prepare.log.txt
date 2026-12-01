@@ -1,0 +1,3 @@
+[//package/git-policy/cli:e2e:zfs-step-21-arms] $ node e2e/zfs-step-21-guest.ts prepare --name yq-ins-r1 --log-dir <round folder>/keep/logs/inside-standing-run1
+the guest 'yq-ins-r1' boots kernel 6.8.0-136-generic, which this run prepares against
+zfs step 2 fixture: step 'prepare' finished; logs in <round folder>/keep/logs/inside-standing-run1
