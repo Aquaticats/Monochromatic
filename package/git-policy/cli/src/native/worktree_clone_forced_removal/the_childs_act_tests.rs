@@ -19,6 +19,11 @@
 //! ```
 
 use super::the_line_naming_a_child;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheClaimTheChildTakesOver;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -302,4 +307,87 @@ fn the_line_names_the_slot_and_the_clone_it_was_made_for() {
     let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
     assert!(said.contains(SLOT), "the line names the slot: {said}");
     assert!(said.contains(DATASET), "the line names the clone: {said}");
+}
+
+/// What:
+///  One holder the act weighed,
+///  a process of the command's own unit or control group or one the command runs beneath,
+///  as that weighing states it.
+/// Why:
+///  The line's reason comes from the weighing and from nothing else,
+///  so a control states the weighing rather than the sentence it expects.
+///  The process number is one a control owns: no control here signals it,
+///  because the line is a value and no act is made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = aWeighedHolder({ protected: false, spared: 'requester-unit', group: 'run-1.scope' });
+/// ```
+fn a_weighed_holder(
+    protected: bool,
+    spared: Option<SparedBy>,
+    group: &str,
+) -> AHolderTheActWeighed {
+    return AHolderTheActWeighed {
+        at: String::from("namespace mnt:[4026532001] holds it at /srv/holder"),
+        namespace: String::from("mnt:[4026532001]"),
+        mounts: Vec::new(),
+        proved: AHolderProvedEndable {
+            kind: HolderKind::SessionTask,
+            pid: 4242,
+            started: 1,
+        },
+        command: String::from("sleep"),
+        session: 4242,
+        how: HowItHolds::WorkingDirectory,
+        protected,
+        spared,
+        spared_by_group: String::from(group),
+    };
+}
+
+/// What:
+///  A removal whose only reason to hand the act on is a holder of the command's own
+///  unit or control group says that reason,
+///  and does not say the one about the command's own session leader and its ancestors.
+/// Why:
+///  The act hands the removal to a child in two cases,
+///  and on this workstation the common one is the second:
+///  every command of one Bash tool shares one control group,
+///  so a holder in it is spared as the requester's own group and the act detaches.
+///  The line said the first reason for that holder until this control
+///  (the gate read of 2026-12-01, item 1),
+///  which sends a person to look for an ancestor that is not there.
+#[test]
+fn the_line_gives_the_reason_of_a_holder_of_the_commands_own_group() {
+    let receipt: PathBuf = PathBuf::from("/run/git-worktree-clone-mount-results/0000000000000007");
+    let act: TheActTheArmMakes<'_> = the_act();
+    let weighed: Vec<AHolderTheActWeighed> = vec![a_weighed_holder(
+        false,
+        Some(SparedBy::RequesterUnit),
+        "run-1.scope",
+    )];
+    // What: the line as this build prints it for that removal, which is the value under test.
+    // Why:  the mend is that the line names the reason the weighing found,
+    //  so this call takes the weighing once the line takes it too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = theLineNamingAChild(act, reasonsTheWeighingGave(weighed), child, receipt);
+    // ```
+    assert_eq!(weighed.len(), 1, "the removal this control states has one holder");
+    let said: String = the_line_naming_a_child(&act, &the_child(), receipt.as_path());
+    assert!(
+        said.contains("unit or control group"),
+        "the line names the unit or control group the holder is in: {said}"
+    );
+    assert!(
+        said.contains("run-1.scope"),
+        "the line names the group this command itself runs in: {said}"
+    );
+    assert!(
+        !said.contains("own session leader"),
+        "the line does not give the reason of a holder this command runs beneath, which is not \
+         the reason here: {said}"
+    );
 }
