@@ -8247,9 +8247,21 @@ and a copy that ended always leaves its record.
   the migration refusing for one entry absent from the destination:
   issue 6827,
   whose round runs since 09:18 with the prefix `wb-`.
-  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run:
-  a comment on that issue says so,
-  and its round got the kept log's path by an inbox note.
+  One of `cargo-shadow`'s two controls of issue 6804 failed once more in another round's whole run,
+  with the log kept.
+  That issue's first round merged as `848139b739`:
+  it measured the state both controls meet,
+  a control group the service manager has already removed when the run's own end looks,
+  gave the look a switch of its own,
+  and left the kept run unexplained,
+  because that run printed a refusal naming another iteration's injection and a look that read a live member.
+  The issue stays open.
+  The session's comment on it withdrew two conditions that cannot hold as written,
+  and a second round on that capture was started at 09:38:51
+  (its name begins `cargo-shadow-cli-issue-6804-the-quiescence-controls-capture`).
+  The merge also changed the shipped tool:
+  it prints no warning of a unit left loaded when the kernel answers `ENODEV` for a group being removed,
+  which the next release's read is to weigh.
   That last merge's page also records five pushes to a rented machine that failed on the provider's 500,
   told to the person only as a step that exited 1:
   issue 6829 is the driver's side
