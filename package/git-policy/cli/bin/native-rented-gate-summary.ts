@@ -263,12 +263,12 @@ export function stageLinesOf({
  The place of the check's own name in the line its end wrote, and of the status beside it: the mark's own line is
  `CHECKS-END: <name> <status>`, stamped at its front.
  */
-const CHECK_NAME_WORD = 3;
+const CHECK_NAME_WORD = 2;
 
 /**
  The place of the status the check ended with.
  */
-const CHECK_STATUS_WORD = 4;
+const CHECK_STATUS_WORD = 3;
 
 /**
  One line per check the run answered for, read from the line each check's own end wrote.
@@ -314,6 +314,37 @@ export function checkLinesOf({ checksText, }: { readonly checksText: string; },)
        */
       const status = words[CHECK_STATUS_WORD] ?? '';
       return `check ${name}: exit ${status}`;
+    },);
+}
+
+/**
+ The last lines of one gate's own log, printed when the run ended before it printed a stage.
+
+ A run that stops in its first second leaves a log whose stage lines are all `not shown`, and the reason is in the log's
+ own text; a reader of the call needs it without asking the machine, which a call that was interrupted may no longer have.
+
+ @param gateText - the gate's own log, as the machine wrote it
+
+ @param lines - how many of its last lines to keep
+
+ @returns the lines, each with the machine's clock
+
+ @example
+ ```ts
+ const tail = gateTailOf({ gateText, lines: 40 });
+ ```
+ */
+export function gateTailOf({
+  gateText,
+  lines,
+}: {
+  readonly gateText: string;
+  readonly lines: number;
+},): readonly string[] {
+  return timedLinesOf({ text: gateText, },)
+    .slice(-lines,)
+    .map(function stamped(line): string {
+      return `${String(line.atMilliseconds,)} ${line.text}`;
     },);
 }
 

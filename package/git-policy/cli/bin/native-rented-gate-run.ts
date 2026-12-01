@@ -73,6 +73,7 @@ export const CHECKS_ACTION_TIMEOUT_MS = 3_600_000;
  */
 const GATE_STREAM_LOG = 'rented-gate-stream.log';
 
+
 /**
  Install what a gate needs on top of the shared preparation: the container engine, the Node, the pnpm and the `mise`.
 

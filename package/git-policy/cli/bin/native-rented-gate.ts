@@ -68,13 +68,20 @@ import {
   prepareTheMachine,
 } from './native-rented-machine.ts';
 import {
-  stageLinesOfTheGate,
+  checkLinesOf,
+  gateTailOf,
+  stageLinesOf,
 } from './native-rented-gate-summary.ts';
 
 /**
  The variable `mvm` reads a machine's size from, which this call sets for its own create and for nothing else.
  */
 const FLAVOR_VARIABLE = 'MVM_OVH_FLAVOR';
+
+/**
+ How many of a failed gate's own last lines a call prints.
+ */
+const FAILED_GATE_TAIL_LINES = 40;
 
 /**
  The worktree this script runs in, found from its own folder so a call never depends on the directory it was started in.
@@ -173,8 +180,42 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     },);
   for (const line of await evidenceLinesOf({ chosen, },))
     console.error(line,);
-  for (const line of await stageLinesOfTheGate({ chosen, },))
+  /**
+   The gate's own log, as the machine wrote it, which the report and a failed run's own tail are both read from.
+   */
+  const gateText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_LOG,
+  },);
+  /**
+   The machine's samples, whose memory readings and container names the report needs.
+   */
+  const samplesText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_SAMPLES_FILE,
+  },);
+  /**
+   The checks' own log, which holds each check's answer.
+   */
+  const checksText = await readMachineFile({
+    chosen,
+    path: RENTED_GATE_CHECKS_LOG,
+  },);
+  for (const line of stageLinesOf({
+    gateText,
+    samplesText,
+  },))
     console.log(line,);
+  for (const line of checkLinesOf({ checksText, },))
+    console.log(line,);
+  // A run that ended before its first stage is read from its own last lines: the machine may be one a reader no longer
+  // has by the time they read the call's output.
+  if (status !== 0)
+    for (const line of gateTailOf({
+      gateText,
+      lines: FAILED_GATE_TAIL_LINES,
+    },))
+      console.error(`gate log: ${line}`,);
   console.error(`git-policy rented gate: '${chosen.name}' stands with its images and its build folder, so the next call compiles only what changed; delete it with: ${deleteRequestOf({
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,

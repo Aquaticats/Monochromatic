@@ -250,7 +250,7 @@ function checksStartLinesOf({
        The shell's own reference to the process list, which this run appends each check's number to.
        */
       const processList = `\${${checksProcess}}`;
-      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} >> ${RENTED_GATE_CHECKS_LOG}; printf '%s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" >> ${RENTED_GATE_CHECKS_LOG} ) & ${checksProcess}="${processList} $!"`;
+      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
     },),
   ];
 }
@@ -331,12 +331,12 @@ export function gateScriptOf({
     // The gate's own defaults are the container bounds the workstation runs it with, so nothing is passed but the
     // program: a bound the machine cannot spare is not this script's to lower.
     'set +e',
-    `cd ${shellQuote(RENTED_CRATE_DIR,)} && ${wordsLineOf({ words: GATE_PROGRAM_WORDS, },)} 2>&1 | ${STAMP_FILTER} >> ${RENTED_GATE_LOG}`,
+    `cd ${shellQuote(RENTED_CRATE_DIR,)} && ${wordsLineOf({ words: GATE_PROGRAM_WORDS, },)} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_LOG}`,
     'gate_status=$?',
     'set -e',
     // The gate's own end line is stamped into its own log, so the reader bounds the gate by it rather than by the
     // checks' lines that follow.
-    `printf '%s %s%s\\n' "$(date +%s)" '${GATE_END_MARK}' "$gate_status" >> ${RENTED_GATE_LOG}`,
+    `printf '%s %s%s\\n' "$(date +%s)" '${GATE_END_MARK}' "$gate_status" | tee --append ${RENTED_GATE_LOG}`,
     markLineOf({ mark: 'gate-status', },),
     `printf '%s\\n' "$gate_status" > ${RENTED_MACHINE_ROOT}/rented-gate-status`,
     // The checks' own lines are put at the end of the gate's stream, so the follower prints them once the gate has
@@ -380,7 +380,7 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
       checksProcess: 'checks_process',
     },),
     // Every check's own end line is read back, and the step is red when any of the three is.
-    'wait $checks_process || true',
+    'for checks_pid in $checks_process; do wait "$checks_pid" || true; done',
     `checks_failed=0`,
     ...RENTED_GATE_CHECK_TASKS.map(function readBack(task: string,): string {
       /**
