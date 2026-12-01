@@ -8337,6 +8337,40 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **The resume loop paces itself since 12:05:43 on 2026-12-01**,
+  under a new unit,
+  `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01`,
+  which ends twelve hours after its start.
+  The old unit was stopped between two passes and is not to be started again.
+  The reason is measured:
+  the pool cut 11 runs in the fifteen minutes before,
+  the old loop put every cut round straight back into the full pool,
+  and a round that ends four times is left for a person.
+  Before a pass starts cut rounds again,
+  the new loop counts the runs the pool cut in the last fifteen minutes
+  (`how-many-cut-rounds-to-resume-this-pass.py` in the briefs-script folder):
+  three or more,
+  it starts none;
+  one or two,
+  one round;
+  none,
+  two rounds;
+  the round that waited longest goes first.
+  The flex pool's own limit,
+  read from its refusal,
+  is 22 requests in flight at once.
+  Both merge owners know the new unit's name and that a cut round may now wait several passes.
+  The background wait that fires at 19:10 was written for the old unit's bound:
+  when it fires,
+  read the new unit instead.
+  Also in this stretch:
+  issue 6838 (a build on a rented machine can skip a changed source,
+  measured by round B2) has a round running since 12:00:30,
+  and both merge owners found no merged round whose last log ended on such a stale green;
+  issues 6839 and 6840 hold the two defects the gate round on a rented machine left open,
+  with briefs written (`two-rounds-issues-6839-and-6840-what-the-gate-on-a-rented-machine-left-open.py`) and not started;
+  the round on issue 6821 started at 11:58:43 by its unit,
+  after round B2 merged.
 - **The writer ran on one member from about 11:30 on 2026-12-01**,
   which is why rounds were cut so often after that.
   At the cut of 11:52:00 the pool's own error named its four members:
