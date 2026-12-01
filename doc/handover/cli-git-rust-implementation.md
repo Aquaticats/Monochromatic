@@ -8337,6 +8337,54 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **What was done from 11:25 to 11:50 on 2026-12-01 with what that hour left**.
+  Round C3 of the unmount build was started (every round of its batch running at 11:30:01),
+  with a note that README and SPEC are round D2's.
+  The gate reader weighed its four other verdicts again after the owner's answer:
+  three stand,
+  and for issue 6821 it asked for a question,
+  recommending a stop.
+  The session took the question's other way,
+  going on and naming the process in the report,
+  with the veto open
+  (decision record,
+  the heading on four Low findings of the forced removal;
+  the reader's whole text is now a page of the package's docs,
+  commits `98f7d5e890` and `8dfd4134b0`).
+  Rounds on issues 6820,
+  6824 and 6825 were started (11:49:41).
+  Three units wait on merges:
+  one starts round B4 when round B2 and the round on issue 6820 have merged;
+  one starts the round on issue 6821 when round B2 has merged;
+  one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
+  Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
+  `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
+  and each unit ends twelve hours after its start.
+  The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
+  and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
+  `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published
+  (release wait ended 11:41:58;
+  logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.30-2026-12-01/keep/`),
+  and a Claude Sonnet reader is on its second-pass read
+  (`~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/keep/review.md` when it ends).
+  Still owed for that release:
+  the nightly update installs it,
+  then the dry run of `lean run` on the real build folder in a unit of its own,
+  then the read's findings go to rounds.
+  The brief of the round on issue 6833 gained `dash` as a shell it measures and builds nothing for.
+  The clock page's two stale wordings are mended (`98aa49c07a`);
+  three line-break findings stand on that page from before.
+  Not started:
+  the round merged as `12fa8ff5ba` made the public OpenSnitch reproduction runnable on two more upstream lines,
+  and publishing that folder and starting its two workflow runs is the session's,
+  by the rules recorded for that repository;
+  the three end-to-end guest drivers that ask the machine listing another way;
+  the layout of the four shadow crates.
+  The writer was held often in this stretch:
+  runs cut by it in a fifteen-minute window were counted at five,
+  twice,
+  with about thirty rounds running,
+  and one run ended on the flex pool's own limit of requests at once.
 - **What the hour from 10:20 to 11:25 on 2026-12-01 left to do**,
   while a dialog with the owner stood and both merge owners went on merging.
   The owner answered at the end of it:
