@@ -17,7 +17,17 @@
  */
 
 import { appendFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  type NotificationFailureReport,
+  type NotifyOfNamedCall,
+  reportNotificationFailureOnStandardError,
+  startNotificationOfNamedCall,
+} from './notification-of-a-named-call.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   LOOK_INTERVAL_MILLISECONDS,
@@ -91,6 +101,18 @@ export type OverdueCallNamingRequest = {
    How the finished runs are read, which a test replaces where it counts the readings rather than making a folder.
    */
   readonly readEvidence?: (request: { readonly runsFolder: string }) => Promise<FinishedRunEvidence>;
+
+  /**
+   How the desktop is told about a call this look names, once for that naming: a caller that names none reaches the real desktop,
+   and a test hands one that records, so no test sends a notification.
+   */
+  readonly notifyOfNamedCall?: NotifyOfNamedCall;
+
+  /**
+   Where a line about a notification that did not go out goes, which is this run's own standard error: a test replaces it so the
+   suite's output stays its own.
+   */
+  readonly reportRefusal?: NotificationFailureReport;
 };
 
 /**
@@ -177,6 +199,11 @@ function keyOfCall(openCall: OpenToolCall,): string {
 
  @param readEvidence - how the finished runs are read, which a test replaces where it counts the readings rather than making a folder
 
+ @param notifyOfNamedCall - how the desktop is told about a call this look names, which a test replaces so no test sends one
+
+ @param reportRefusal - where a line about a notification that did not go out goes, which a test replaces so the suite's output
+ stays its own
+
  @returns what to look with on every look of the run's watch
 
  @example
@@ -192,6 +219,8 @@ export function startNamingOverdueCalls({
   now = Date.now,
   noteProblem,
   readEvidence = evidenceFromRunsFolder,
+  notifyOfNamedCall = startNotificationOfNamedCall,
+  reportRefusal = reportNotificationFailureOnStandardError,
 }: OverdueCallNamingRequest,): OverdueCallNaming {
   /**
    The file the lines go to.
@@ -346,6 +375,27 @@ export function startNamingOverdueCalls({
       }
       for (const key of keys) {
         named.add(key,);
+      }
+      /**
+       The run's own name, as the runs folder holds the folder these lines went into: a desktop showing several runs has nothing
+       else to tell them by, and the folder's line never names the run.
+       */
+      const runName = basename(runFolder,);
+      // The desktop is told after the folder holds the line, once per call, as the file is written once: a naming the folder could
+      // not keep is not one a notification claims. The channel starts the delivery and returns, so a slow, refusing or absent
+      // desktop cannot hold this look, which is the driver's only handle on the run meanwhile.
+      for (const line of lines) {
+        try {
+          notifyOfNamedCall({
+            runName,
+            line,
+          },);
+        }
+        catch (error) {
+          // A channel that throws is a wiring fault rather than a desktop refusal, and neither may end or hold the run: the line
+          // the folder holds stands, and one line on the run's standard error says what the desktop did not get.
+          reportRefusal(`${runName}: the call named as open too long is in the run's folder, but this look could not hand it to the desktop: ${caughtValueText(error,)}`,);
+        }
       }
     },
   };

@@ -4094,6 +4094,44 @@ so a limit that shrank between two readings is noticed only at the next call pas
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
 
+### The desktop is told too, once per naming
+
+The same line also reaches this machine's desktop,
+once for each naming
+(the owner's answer of 2026-12-01 in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Four answers of the morning of 2026-12-01").
+It is sent from the driver and not from a start of a run:
+the driver holds the set of calls it has already named,
+so the one process that appends a line is also the one that can announce it once,
+while every start of every run prints the same lines again and keeps nothing by which it could leave one out.
+The notification is the kind `package/pi-plugin/agent-settled-notification` sends for a settlement:
+one `notify-send --app-name=Pi "Pi agent stuck?" "<run>: <line>"`,
+with the run named in front of the line because a desktop showing several runs has nothing else to tell them by.
+
+A delivery is started and never awaited,
+and one attempt is bounded the way the plugin bounds its own,
+so a desktop that is slow,
+refusing or absent neither ends nor delays a run.
+A delivery that did not go out leaves one line on the driver's standard error,
+which is the run's unit journal,
+and the run goes on as if it had been told;
+nothing about a run is ended,
+signalled or steered by a notification,
+and nothing about what was sent is kept anywhere.
+The call itself is announced as the folder holds it:
+a call the driver names in two starts is in the folder twice,
+and is announced twice for that reason alone.
+
+What the notification needs of the machine is the session bus,
+and a driver's unit has it:
+a unit is handed `HOME` and `PATH` of its own and inherits the rest of the user manager's environment,
+which on this machine carries `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
+(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes),
+so `notify-send` reached the session's notification server from inside such a unit and exited zero.
+A machine whose unit cannot reach that server says so in the one line on standard error,
+rather than failing the run.
+
 ### Checking in on one run
 
 When a line names a run,

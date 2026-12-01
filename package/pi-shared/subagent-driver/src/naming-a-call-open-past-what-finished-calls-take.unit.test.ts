@@ -6,6 +6,9 @@
  Every runs folder here is one this test writes and throws away, and the calls and the clock are handed in, so no test waits for
  one.
 
+ The desktop is a stand-in everywhere in this file: a naming hands one notification to the channel it was given, and no case
+ starts `notify-send` or reaches a real desktop.
+
  @module
  */
 
@@ -23,7 +26,9 @@ import {
   type FinishedRunEvidence,
   LOOK_INTERVAL_MILLISECONDS,
   MILLISECONDS_PER_MINUTE,
+  type NamedCallNotification,
   OVERDUE_CALL_FILE_NAME,
+  type NotifyOfNamedCall,
   type OpenToolCall,
   evidenceFromRunsFolder,
   standInRunsFolder,
@@ -104,8 +109,40 @@ type RunUnderTest = {
    */
   readonly problems: string[];
 
+  /**
+   Every notification the naming started, in the order it started them.
+   */
+  readonly notifications: NamedCallNotification[];
+
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+/**
+ Stands in for the desktop in a case whose subject is not the notification: it records what it was told, so a case can say that a
+ naming told it nothing.
+
+ @returns the notifications it was told, and the channel that records them
+
+ @example
+ ```ts
+ const desktop = theDesktopStandIn();
+ ```
+ */
+function theDesktopStandIn(): {
+  readonly told: NamedCallNotification[];
+  readonly notifyOfNamedCall: NotifyOfNamedCall;
+} {
+  /**
+   Every notification this stand-in was told, in order.
+   */
+  const told: NamedCallNotification[] = [];
+  return {
+    told,
+    notifyOfNamedCall: function notifyOfNamedCall(notification: NamedCallNotification,): void {
+      told.push(notification,);
+    },
+  };
+}
 
 /**
  Writes the runs folder one test's run belongs to: a finished run whose one call took {@link LONG_CALL}, and the folder of the run
@@ -157,6 +194,7 @@ async function runOf(): Promise<RunUnderTest> {
     time: { elapsedMilliseconds: 0, now: NOW, },
     reads: { count: 0, },
     problems: [],
+    notifications: [],
     async [Symbol.asyncDispose](): Promise<void> {
       await runs[Symbol.asyncDispose]();
     },
@@ -228,6 +266,9 @@ function namingOf(
     },
     noteProblem: function noteProblem(problem,) {
       run.problems.push(problem,);
+    },
+    notifyOfNamedCall: function notifyOfNamedCall(notification,) {
+      run.notifications.push(notification,);
     },
     ...(readEvidence === undefined ? {} : { readEvidence, }),
   },);
@@ -354,6 +395,10 @@ await describe({
          */
         const time = { elapsedMilliseconds: 100 * LONG_CALL, };
         /**
+         The desktop this case records, which a naming of no call must never tell.
+         */
+        const desktop = theDesktopStandIn();
+        /**
          The naming of that run.
          */
         const naming = startNamingOverdueCalls({
@@ -371,9 +416,11 @@ await describe({
           noteProblem: function noteProblem() {
             // A folder with no finished call is no problem to report.
           },
+          notifyOfNamedCall: desktop.notifyOfNamedCall,
         },);
         await naming.look();
         expect(await linesOf(runFolder,),).toEqual([],);
+        expect(desktop.told,).toEqual([],);
       },
     },),
     it({
@@ -385,6 +432,10 @@ await describe({
           startedMilliseconds: 0,
         },),);
         run.time.elapsedMilliseconds = MILLISECONDS_PER_MINUTE;
+        /**
+         The desktop this case records, which a naming of no call must never tell.
+         */
+        const desktop = theDesktopStandIn();
         /**
          The naming of this run, counting its readings.
          */
@@ -407,6 +458,7 @@ await describe({
             run.reads.count += 1;
             return await evidenceFromRunsFolder(request,);
           },
+          notifyOfNamedCall: desktop.notifyOfNamedCall,
         },);
         await naming.look();
         run.time.elapsedMilliseconds = 2 * MILLISECONDS_PER_MINUTE;
@@ -415,6 +467,7 @@ await describe({
         await naming.look();
         expect(run.reads.count,).toBe(1,);
         expect(await linesOf(run.runFolder,),).toEqual([],);
+        expect(desktop.told,).toEqual([],);
       },
     },),
     it({
@@ -426,6 +479,10 @@ await describe({
           startedMilliseconds: 0,
         },),);
         run.time.elapsedMilliseconds = 11 * MILLISECONDS_PER_MINUTE;
+        /**
+         The desktop this case records, which a naming of no call must never tell.
+         */
+        const desktop = theDesktopStandIn();
         /**
          The naming of this run, whose readings fail.
          */
@@ -447,6 +504,7 @@ await describe({
           readEvidence: async function readEvidence() {
             throw new Error('the folder stopped answering',);
           },
+          notifyOfNamedCall: desktop.notifyOfNamedCall,
         },);
         await naming.look();
         // A second look inside the look interval is not tried again, so a folder that cannot be read is read once per interval.
@@ -455,6 +513,144 @@ await describe({
         expect(run.problems,).toHaveLength(1,);
         expect(run.problems[0],).toContain('the folder stopped answering',);
         expect(await linesOf(run.runFolder,),).toEqual([],);
+        expect(desktop.told,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'tells the desktop once about a call it names, with the line the run folder holds',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: 2 * MILLISECONDS_PER_MINUTE,
+        },),);
+        run.time.elapsedMilliseconds = 14 * MILLISECONDS_PER_MINUTE;
+        await namingOf(run,)
+          .look();
+        /**
+         The lines the run folder holds, which are the whole of what was named.
+         */
+        const lines = await linesOf(run.runFolder,);
+
+        expect(run.notifications,).toHaveLength(1,);
+        // A desktop showing several runs needs the run named, and the folder's line alone does not name it.
+        expect(run.notifications[0]?.runName,).toBe('mine-1',);
+        expect(run.notifications[0]?.line,).toBe(lines[0],);
+      },
+    },),
+    it({
+      name: 'tells the desktop nothing about a call inside the limit',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: MILLISECONDS_PER_MINUTE,
+        },),);
+        run.time.elapsedMilliseconds = (MILLISECONDS_PER_MINUTE + LONG_CALL) - 1;
+        await namingOf(run,)
+          .look();
+
+        expect(await linesOf(run.runFolder,),).toEqual([],);
+        expect(run.notifications,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'tells the desktop nothing twice about the same naming, however many looks follow',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: 0,
+        },),);
+        run.time.elapsedMilliseconds = 11 * MILLISECONDS_PER_MINUTE;
+        /**
+         The naming, looked with three times.
+         */
+        const naming = namingOf(run,);
+        await naming.look();
+        run.time.elapsedMilliseconds = 12 * MILLISECONDS_PER_MINUTE;
+        await naming.look();
+        await naming.look();
+
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        expect(run.notifications,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'tells the desktop about each of two calls named in one look, one notification per call',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(
+          callOf({
+            tool: 'bash',
+            startedMilliseconds: 0,
+          },),
+          callOf({
+            tool: 'read',
+            startedMilliseconds: MILLISECONDS_PER_MINUTE,
+          },),
+        );
+        run.time.elapsedMilliseconds = 12 * MILLISECONDS_PER_MINUTE;
+        await namingOf(run,)
+          .look();
+        /**
+         The lines the run folder holds for the two calls.
+         */
+        const lines = await linesOf(run.runFolder,);
+
+        expect(lines,).toHaveLength(2,);
+        expect(run.notifications,).toHaveLength(2,);
+        expect(run.notifications.map(function lineOf(notification,) {
+          return notification.line;
+        },),).toEqual(lines,);
+      },
+    },),
+    it({
+      name: 'keeps the line and says what it could not tell the desktop when the channel throws',
+      fn: async () => {
+        await using run = await runOf();
+        run.calls.push(callOf({
+          tool: 'bash',
+          startedMilliseconds: 0,
+        },),);
+        run.time.elapsedMilliseconds = 11 * MILLISECONDS_PER_MINUTE;
+        /**
+         Every line the naming left on the stream an operator reads.
+         */
+        const refusals: string[] = [];
+        /**
+         The naming of this run, whose channel refuses to carry a notification.
+         */
+        const naming = startNamingOverdueCalls({
+          runsFolder: run.runs.path,
+          runFolder: run.runFolder,
+          openCalls: function openCalls() {
+            return run.calls;
+          },
+          elapsedMilliseconds: function elapsedMilliseconds() {
+            return run.time.elapsedMilliseconds;
+          },
+          now: function now() {
+            return run.time.now;
+          },
+          noteProblem: function noteProblem(problem,) {
+            run.problems.push(problem,);
+          },
+          notifyOfNamedCall: function notifyOfNamedCall() {
+            throw new Error('the channel is gone',);
+          },
+          reportRefusal: function reportRefusal(line,) {
+            refusals.push(line,);
+          },
+        },);
+        // A throw out of here would end the watch that looks with this naming, which is what this case is about.
+        await naming.look();
+
+        expect(await linesOf(run.runFolder,),).toHaveLength(1,);
+        // One line, on the stream an operator reads rather than in the run's feed, which says only what the folder did.
+        expect(refusals,).toHaveLength(1,);
+        expect(refusals[0],).toContain('the channel is gone',);
+        expect(run.problems,).toEqual([],);
       },
     },),
   ],
