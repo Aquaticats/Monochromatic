@@ -1,0 +1,374 @@
+[2026-12-01 13:17:43]  IMP  Start writing logs to /tmp/threadexit/out-patched/daemon.log
+[2026-12-01 13:17:43]  IMP  Starting opensnitch-daemon v1.9.0
+[2026-12-01 13:17:43]  INF  Loading network aliases from /etc/opensnitchd/network_aliases.json ...
+[2026-12-01 13:17:43]  INF  Loading configuration file /tmp/threadexit/config.json ...
+[2026-12-01 13:17:43]  INF  Loading rules from /etc/opensnitchd/rules/ ...
+[2026-12-01 13:17:43]  IMP  Start writing logs to /tmp/threadexit/out-patched/daemon.log
+[2026-12-01 13:17:43]  INF  Using system fw configuration  ...
+[2026-12-01 13:17:43]  INF  Reloading rules from /tmp/threadexit/rules ...
+[2026-12-01 13:17:43]  INF  rules.Loader.Reload(): /tmp/threadexit/rules
+[2026-12-01 13:17:43]  DBG  rules.Loader.Load(): /tmp/threadexit/rules
+[2026-12-01 13:17:43]  DBG  Reading rule from /tmp/threadexit/rules/10-reject-probe.json
+[2026-12-01 13:17:43]  DBG  Operator compiled: process.path is '/tmp/threadexit/bin/a-thread-exits'
+[2026-12-01 13:17:43]  DBG  Loaded rule from /tmp/threadexit/rules/10-reject-probe.json: [Enabled] 10-reject-probe: if(process.path is '/tmp/threadexit/bin/a-thread-exits'){ reject always }
+[2026-12-01 13:17:43]  DBG  Reading rule from /tmp/threadexit/rules/20-allow-any.json
+[2026-12-01 13:17:43]  DBG  Operator compiled: true is ''
+[2026-12-01 13:17:43]  DBG  Loaded rule from /tmp/threadexit/rules/20-allow-any.json: [Enabled] 20-allow-any: if(true is ''){ allow always }
+[2026-12-01 13:17:43]  INF  Running on netfilter queue #0 ...
+[2026-12-01 13:17:43]  DBG  Worker #5 started.
+[2026-12-01 13:17:43]  DBG  Worker #6 started.
+[2026-12-01 13:17:43]  DBG  Worker #7 started.
+[2026-12-01 13:17:43]  DBG  Worker #8 started.
+[2026-12-01 13:17:43]  DBG  Worker #9 started.
+[2026-12-01 13:17:43]  DBG  Worker #10 started.
+[2026-12-01 13:17:43]  DBG  Worker #11 started.
+[2026-12-01 13:17:43]  DBG  Worker #12 started.
+[2026-12-01 13:17:43]  DBG  Worker #13 started.
+[2026-12-01 13:17:43]  DBG  Worker #14 started.
+[2026-12-01 13:17:43]  DBG  Worker #15 started.
+[2026-12-01 13:17:43]  DBG  Worker #0 started.
+[2026-12-01 13:17:43]  DBG  Worker #1 started.
+[2026-12-01 13:17:43]  DBG  Worker #2 started.
+[2026-12-01 13:17:43]  DBG  Worker #3 started.
+[2026-12-01 13:17:43]  DBG  [eBPF] trying to load /usr/local/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 13:17:43]  DBG  [eBPF] trying to load /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 13:17:43]  DBG  [DNS] systemd-resolved monitor response error: &{ [] [] false}
+[2026-12-01 13:17:43]  DBG  Rules watcher started on path /tmp/threadexit/rules ...
+[2026-12-01 13:17:43]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 13:17:43]  DBG  [eBPF DNS] worker initialized #1
+[2026-12-01 13:17:43]  DBG  [eBPF DNS] worker initialized #0
+[2026-12-01 13:17:43]  DBG  [eBPF DNS] worker initialized #2
+[2026-12-01 13:17:43]  DBG  [eBPF DNS] worker initialized #3
+[2026-12-01 13:17:43]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13351, uid: 0, /usr/bin/jq -> [jq --exit-status any(.[]; .name == "execMap")]
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() 13351, /usr/bin/jq, [], 1796131063736064709, total: 0
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() finished 13351, /usr/bin/jq, []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13349, uid: 0, /usr/bin/seq -> [seq 1 80]
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() 13349, /usr/bin/seq, [], 1796131063736424222, total: 1
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() finished 13349, /usr/bin/seq, []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event to cache] pid: 13349, uid: 0, , []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13348, uid: 0, /usr/sbin/nft -> [nft list table inet opensnitch]
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() 13348, /usr/sbin/nft, [], 1796131063736665428, total: 2
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() finished 13348, /usr/sbin/nft, []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event to cache] pid: 13348, uid: 0, , []
+[2026-12-01 13:17:43]  DBG  [eBPF exit event] pid: 13348, ppid: 13214
+[2026-12-01 13:17:43]  DBG  [eBPF exit event] pid: 13349, ppid: 13214
+[2026-12-01 13:17:43]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13350, uid: 0, /usr/sbin/bpftool -> [bpftool --json map list]
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() 13350, /usr/sbin/bpftool, [], 1796131063737057810, total: 3
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() finished 13350, /usr/sbin/bpftool, []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event to cache] pid: 13350, uid: 0, , []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event to cache] pid: 13351, uid: 0, , []
+[2026-12-01 13:17:43]  DBG  [eBPF exit event] pid: 13350, ppid: 13214
+[2026-12-01 13:17:43]  DBG  [eBPF exit event] pid: 13351, ppid: 13214
+[2026-12-01 13:17:43]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13353, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() 13353, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131063742587900, total: 4
+[2026-12-01 13:17:43]  DBG  [cache] EventsStore.Add() finished 13353, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:43]  DBG  [eBPF exec event to cache] pid: 13353, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  client.disconnect()
+[2026-12-01 13:17:44]  DBG  UI auth: simple
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13353, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13354, pid: 13355, uid: 0, /usr/sbin/bpftool -> [bpftool --json map list]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13355, /usr/sbin/bpftool, [], 1796131064745878350, total: 5
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13355, /usr/sbin/bpftool, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13355, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13354, pid: 13356, uid: 0, /usr/bin/jq -> [jq --raw-output [.[] | select(.name == "execMap") | "\(.type) max_entries=\(.max_entries)"] | first // "not held"]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13356, /usr/bin/jq, [], 1796131064746469109, total: 6
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13356, /usr/bin/jq, []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13355, ppid: 13354
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13356, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13356, ppid: 13354
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13357, uid: 0, /tmp/threadexit/bin/a-thread-exits -> [/tmp/threadexit/bin/a-thread-exits /tmp/threadexit/gate-single 18080 single]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13357, /tmp/threadexit/bin/a-thread-exits, [], 1796131064751868722, total: 7
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13357, /tmp/threadexit/bin/a-thread-exits, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13357, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13358, uid: 0, /usr/lib/cargo/bin/coreutils/seq -> [seq 1 900]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13358, /usr/lib/cargo/bin/coreutils/seq, [], 1796131064752338854, total: 8
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13358, /usr/lib/cargo/bin/coreutils/seq, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13358, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13358, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13359, uid: 0, /usr/bin/grep -> [grep --quiet -- ^probe pid  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13359, /usr/bin/grep, [], 1796131064754793839, total: 9
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13359, /usr/bin/grep, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13359, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13359, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13360, uid: 0, /usr/bin/gawk -> [awk /^probe pid /{print $3; exit} /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13360, /usr/bin/gawk, [], 1796131064756424420, total: 10
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13360, /usr/bin/gawk, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13360, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13360, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13361, uid: 0, /usr/lib/cargo/bin/coreutils/seq -> [seq 1 100]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13361, /usr/lib/cargo/bin/coreutils/seq, [], 1796131064758694389, total: 11
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13361, /usr/lib/cargo/bin/coreutils/seq, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13361, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13361, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13362, uid: 0, /usr/bin/python3.14 -> [python3 /tmp/threadexit/table-key.py present 13357]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13362, /usr/bin/python3.14, [], 1796131064761419099, total: 12
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13362, /usr/bin/python3.14, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13362, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13362, pid: 13363, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13363, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131064782272731, total: 13
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13363, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13363, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13362, pid: 13363, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache Update old] 13363 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:44]  DBG  [eBPF event inCache] pid: 13363, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13362, pid: 13363, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache Update old] 13363 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:44]  DBG  [eBPF event inCache] pid: 13363, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13363 key:"/usr/bin/python3.14"  value:13362 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13363, ppid: 13362
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13362, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13364, uid: 0, /usr/bin/python3.14 -> [python3 /tmp/threadexit/table-key.py present 13357]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13364, /usr/bin/python3.14, [], 1796131064794023648, total: 14
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13364, /usr/bin/python3.14, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13364, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13364, pid: 13365, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13365, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131064814056875, total: 15
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13365, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13364, pid: 13365, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache Update old] 13365 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:44]  DBG  [eBPF event inCache] pid: 13365, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13365, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13364, pid: 13365, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [cache Update old] 13365 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:44]  DBG  [eBPF event inCache] pid: 13365, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13365 key:"/usr/bin/python3.14"  value:13364 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13365, ppid: 13364
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13364, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13366, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13366, /usr/sbin/bpftool, [], 1796131064824711182, total: 16
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13366, /usr/sbin/bpftool, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13366, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13366, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13367, pid: 13368, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13368, /usr/lib/cargo/bin/coreutils/wc, [], 1796131064829871328, total: 17
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13368, /usr/lib/cargo/bin/coreutils/wc, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13368, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13368, ppid: 13367
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13369, uid: 0, /usr/lib/cargo/bin/coreutils/touch -> [touch /tmp/threadexit/gate-single/go-1]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13369, /usr/lib/cargo/bin/coreutils/touch, [], 1796131064832592899, total: 18
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13369, /usr/lib/cargo/bin/coreutils/touch, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13369, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13369, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13370, uid: 0, /usr/lib/cargo/bin/coreutils/seq -> [seq 1 900]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13370, /usr/lib/cargo/bin/coreutils/seq, [], 1796131064836087356, total: 19
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13370, /usr/lib/cargo/bin/coreutils/seq, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13370, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13370, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13371, uid: 0, /usr/bin/grep -> [grep --quiet -- ^connect-1  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13371, /usr/bin/grep, [], 1796131064839277338, total: 20
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13371, /usr/bin/grep, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13371, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13371, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13372, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 0.1]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13372, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131064840778131, total: 21
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13372, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13372, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  new connection tcp => 38912:<address> -> <address> ():18080 uid: 0, mark: 0
+[2026-12-01 13:17:44]  DBG  [ebpf conn] not in cache, but in execEvents, pid: 13357, uid: 0 -> /tmp/threadexit/bin/a-thread-exits -> [/tmp/threadexit/bin/a-thread-exits /tmp/threadexit/gate-single 18080 single]
+[2026-12-01 13:17:44]  DBG  [ebpf conn] adding item to cache: <address>
+[2026-12-01 13:17:44]  DBG  ✘ /tmp/threadexit/bin/a-thread-exits -> 38912:<address> => <address>:18080, mark: 0 (10-reject-probe)
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13372, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13373, uid: 0, /usr/bin/grep -> [grep --quiet -- ^connect-1  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13373, /usr/bin/grep, [], 1796131064943906532, total: 22
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13373, /usr/bin/grep, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13373, uid: 0, , []
+[2026-12-01 13:17:44]  DBG  [eBPF exit event] pid: 13373, ppid: 13214
+[2026-12-01 13:17:44]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13374, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() 13374, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131064946128382, total: 23
+[2026-12-01 13:17:44]  DBG  [cache] EventsStore.Add() finished 13374, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:44]  DBG  [eBPF exec event to cache] pid: 13374, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  client.disconnect()
+[2026-12-01 13:17:45]  DBG  UI auth: simple
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13374, ppid: 13214
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13375, pid: 13376, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13376, /usr/lib/cargo/bin/coreutils/wc, [], 1796131065950888305, total: 20
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13376, /usr/lib/cargo/bin/coreutils/wc, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13376, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13376, ppid: 13375
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13377, uid: 0, /usr/bin/grep -> [grep -- ^connect-1  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13377, /usr/bin/grep, [], 1796131065953893360, total: 21
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13377, /usr/bin/grep, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13377, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13377, ppid: 13214
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13378, uid: 0, /usr/lib/cargo/bin/coreutils/touch -> [touch /tmp/threadexit/gate-single/go-2]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13378, /usr/lib/cargo/bin/coreutils/touch, [], 1796131065955187427, total: 22
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13378, /usr/lib/cargo/bin/coreutils/touch, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13378, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13378, ppid: 13214
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13379, uid: 0, /usr/lib/cargo/bin/coreutils/seq -> [seq 1 900]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13379, /usr/lib/cargo/bin/coreutils/seq, [], 1796131065957883178, total: 23
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13379, /usr/lib/cargo/bin/coreutils/seq, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13379, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13379, ppid: 13214
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13380, uid: 0, /usr/bin/grep -> [grep --quiet -- ^second-thread  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13380, /usr/bin/grep, [], 1796131065960290185, total: 24
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13380, /usr/bin/grep, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13380, uid: 0, , []
+[2026-12-01 13:17:45]  DBG  [eBPF exit event] pid: 13380, ppid: 13214
+[2026-12-01 13:17:45]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13381, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 0.1]
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() 13381, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131065961666520, total: 25
+[2026-12-01 13:17:45]  DBG  [cache] EventsStore.Add() finished 13381, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:45]  DBG  [eBPF exec event to cache] pid: 13381, uid: 0, , []
+[2026-12-01 13:17:46]  DBG  [eBPF exit event] pid: 13381, ppid: 13214
+[2026-12-01 13:17:46]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13382, uid: 0, /usr/bin/grep -> [grep --quiet -- ^second-thread  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:46]  DBG  [cache] EventsStore.Add() 13382, /usr/bin/grep, [], 1796131066064699222, total: 26
+[2026-12-01 13:17:46]  DBG  [cache] EventsStore.Add() finished 13382, /usr/bin/grep, []
+[2026-12-01 13:17:46]  DBG  [eBPF exec event to cache] pid: 13382, uid: 0, , []
+[2026-12-01 13:17:46]  DBG  [eBPF exit event] pid: 13382, ppid: 13214
+[2026-12-01 13:17:46]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13383, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 13:17:46]  DBG  [cache] EventsStore.Add() 13383, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131066066232925, total: 27
+[2026-12-01 13:17:46]  DBG  [cache] EventsStore.Add() finished 13383, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:46]  DBG  [eBPF exec event to cache] pid: 13383, uid: 0, , []
+[2026-12-01 13:17:46]  DBG  client.disconnect()
+[2026-12-01 13:17:46]  DBG  UI auth: simple
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13383, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13384, pid: 13385, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13385, /usr/lib/cargo/bin/coreutils/wc, [], 1796131067070887621, total: 10
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13385, /usr/lib/cargo/bin/coreutils/wc, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13385, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13385, ppid: 13384
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13386, uid: 0, /usr/bin/grep -> [grep -- ^second-thread  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13386, /usr/bin/grep, [], 1796131067074342098, total: 11
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13386, /usr/bin/grep, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13386, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13386, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13387, uid: 0, /usr/bin/python3.14 -> [python3 /tmp/threadexit/table-key.py present 13357]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13387, /usr/bin/python3.14, [], 1796131067076259153, total: 12
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13387, /usr/bin/python3.14, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13387, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13387, pid: 13388, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13388, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131067097972330, total: 13
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13388, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13387, pid: 13388, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [cache Update old] 13388 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:47]  DBG  [eBPF event inCache] pid: 13388, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13388, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13387, pid: 13388, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [cache Update old] 13388 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:47]  DBG  [eBPF event inCache] pid: 13388, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13388 key:"/usr/bin/python3.14"  value:13387 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13388, ppid: 13387
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13387, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13389, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13389, /usr/sbin/bpftool, [], 1796131067109881894, total: 14
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13389, /usr/sbin/bpftool, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13389, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13389, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13390, uid: 0, /usr/lib/cargo/bin/coreutils/touch -> [touch /tmp/threadexit/gate-single/go-3]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13390, /usr/lib/cargo/bin/coreutils/touch, [], 1796131067112969208, total: 15
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13390, /usr/lib/cargo/bin/coreutils/touch, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13390, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13390, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13391, uid: 0, /usr/lib/cargo/bin/coreutils/seq -> [seq 1 900]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13391, /usr/lib/cargo/bin/coreutils/seq, [], 1796131067116085211, total: 16
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13391, /usr/lib/cargo/bin/coreutils/seq, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13391, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13391, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13392, uid: 0, /usr/bin/grep -> [grep --quiet -- ^connect-2  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13392, /usr/bin/grep, [], 1796131067118634055, total: 17
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13392, /usr/bin/grep, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13392, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13392, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13393, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 0.1]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13393, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131067120150158, total: 18
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13393, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13393, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  new connection tcp => 38928:<address> -> <address> ():18080 uid: 0, mark: 0
+[2026-12-01 13:17:47]  DBG  [ebpf conn] not in cache, but in execEvents, pid: 13357, uid: 0 -> /tmp/threadexit/bin/a-thread-exits -> [/tmp/threadexit/bin/a-thread-exits /tmp/threadexit/gate-single 18080 single]
+[2026-12-01 13:17:47]  DBG  [ebpf conn] adding item to cache: <address>
+[2026-12-01 13:17:47]  DBG  ✘ /tmp/threadexit/bin/a-thread-exits -> 38928:<address> => <address>:18080, mark: 0 (10-reject-probe)
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13393, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13394, uid: 0, /usr/bin/grep -> [grep --quiet -- ^connect-2  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13394, /usr/bin/grep, [], 1796131067223551524, total: 19
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13394, /usr/bin/grep, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13394, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  [eBPF exit event] pid: 13394, ppid: 13214
+[2026-12-01 13:17:47]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13395, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() 13395, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131067225325522, total: 20
+[2026-12-01 13:17:47]  DBG  [cache] EventsStore.Add() finished 13395, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:47]  DBG  [eBPF exec event to cache] pid: 13395, uid: 0, , []
+[2026-12-01 13:17:47]  DBG  client.disconnect()
+[2026-12-01 13:17:47]  DBG  UI auth: simple
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13395, ppid: 13214
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13396, pid: 13397, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13397, /usr/lib/cargo/bin/coreutils/wc, [], 1796131068229978127, total: 13
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13397, /usr/lib/cargo/bin/coreutils/wc, []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13397, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13397, ppid: 13396
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13398, uid: 0, /usr/bin/grep -> [grep -- ^connect-2  /tmp/threadexit/out-patched/probe-single.out]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13398, /usr/bin/grep, [], 1796131068234779620, total: 14
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13398, /usr/bin/grep, []
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13398, ppid: 13214
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13398, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13399, uid: 0, /usr/bin/python3.14 -> [python3 /tmp/threadexit/table-key.py present 13357]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13399, /usr/bin/python3.14, [], 1796131068235888880, total: 15
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13399, /usr/bin/python3.14, []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13399, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13399, pid: 13400, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13400, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131068256821520, total: 16
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13400, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13400, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13399, pid: 13400, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [cache Update old] 13400 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:48]  DBG  [eBPF event inCache] pid: 13400, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13399, pid: 13400, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [cache Update old] 13400 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:48]  DBG  [eBPF event inCache] pid: 13400, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13400 key:"/usr/bin/python3.14"  value:13399 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13400, ppid: 13399
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13399, ppid: 13214
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13401, uid: 0, /usr/lib/cargo/bin/coreutils/touch -> [touch /tmp/threadexit/gate-single/go-4]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13401, /usr/lib/cargo/bin/coreutils/touch, [], 1796131068267518537, total: 17
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13401, /usr/lib/cargo/bin/coreutils/touch, []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13401, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13401, ppid: 13214
+[2026-12-01 13:17:48]  DBG  [eBPF exit event] pid: 13357, ppid: 13214
+[2026-12-01 13:17:48]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13402, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() 13402, /usr/lib/cargo/bin/coreutils/sleep, [], 1796131068277603344, total: 18
+[2026-12-01 13:17:48]  DBG  [cache] EventsStore.Add() finished 13402, /usr/lib/cargo/bin/coreutils/sleep, []
+[2026-12-01 13:17:48]  DBG  [eBPF exec event to cache] pid: 13402, uid: 0, , []
+[2026-12-01 13:17:48]  DBG  client.disconnect()
+[2026-12-01 13:17:48]  DBG  UI auth: simple
+[2026-12-01 13:17:49]  DBG  [eBPF exit event] pid: 13402, ppid: 13214
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13403, pid: 13404, uid: 0, /usr/lib/cargo/bin/coreutils/wc -> [wc --lines]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13404, /usr/lib/cargo/bin/coreutils/wc, [], 1796131069281864306, total: 8
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13404, /usr/lib/cargo/bin/coreutils/wc, []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13404, uid: 0, , []
+[2026-12-01 13:17:49]  DBG  [eBPF exit event] pid: 13404, ppid: 13403
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13405, uid: 0, /usr/bin/python3.14 -> [python3 /tmp/threadexit/table-key.py absent 13357]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13405, /usr/bin/python3.14, [], 1796131069284718225, total: 9
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13405, /usr/bin/python3.14, []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13405, uid: 0, , []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13405, pid: 13406, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13405, pid: 13406, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13406, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131069307270546, total: 10
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13406, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], 1796131069307230627, total: 10
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13406, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13405, pid: 13406, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] reusing parent tree: [key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1], proc: [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [cache Update old] 13406 in cache -> /usr/sbin/bpftool
+[2026-12-01 13:17:49]  DBG  [eBPF event inCache] pid: 13406, uid: 0, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13406, /usr/sbin/bpftool, [key:"/usr/sbin/bpftool"  value:13406 key:"/usr/bin/python3.14"  value:13405 key:"/usr/bin/bash"  value:13214 key:"/usr/lib/cargo/bin/sudo"  value:13212 key:"/usr/bin/bash"  value:13211 key:"/usr/lib/openssh/sshd-session"  value:13210 key:"/usr/lib/openssh/sshd-session"  value:13142 key:"/usr/sbin/sshd"  value:8407 key:"/usr/lib/systemd/systemd"  value:1]
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13406, uid: 0, , []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13406, uid: 0, , []
+[2026-12-01 13:17:49]  DBG  [eBPF exit event] pid: 13406, ppid: 13405
+[2026-12-01 13:17:49]  DBG  [eBPF exit event] pid: 13405, ppid: 13214
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13407, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13407, /usr/sbin/bpftool, [], 1796131069317856464, total: 11
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13407, /usr/sbin/bpftool, []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13407, uid: 0, , []
+[2026-12-01 13:17:49]  DBG  [eBPF exit event] pid: 13407, ppid: 13214
+[2026-12-01 13:17:49]  DBG  [eBPF exec event] type: 1, ppid: 13214, pid: 13408, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/threadexit/out-patched/daemon.log]
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() 13408, /usr/bin/sed, [], 1796131069320517246, total: 12
+[2026-12-01 13:17:49]  DBG  [cache] EventsStore.Add() finished 13408, /usr/bin/sed, []
+[2026-12-01 13:17:49]  DBG  [eBPF exec event to cache] pid: 13408, uid: 0, , []
