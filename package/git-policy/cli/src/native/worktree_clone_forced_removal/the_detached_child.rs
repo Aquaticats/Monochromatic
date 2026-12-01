@@ -338,45 +338,53 @@ fn the_line_can_be_read_within(
 }
 
 // What:
-//  The wait a control plants where a held allocator lock or a slow flush to disk would stop the
-//  child from taking the slot's claim over,
-//  with the file the held child writes its own process number into;
-//  a release build holds no such wait.
+//  The hold a control plants where a held allocator lock or a slow flush to disk would stop the child
+//  from taking the slot's claim over:
+//  a descriptor the child waits on for bytes that have not come,
+//  how long it waits at most,
+//  and the file the held child writes its own process number into;
+//  a release build holds none of it.
 // Why:
 //  The defect the parent's own bound answers is a child that says nothing because the claim's
 //  takeover is stuck,
 //  and a held allocator lock or a slow flush cannot be produced on demand on this machine,
 //  so a control plants the wait that fault would cost and names where the child writes the number
 //  the control ends it by.
-//  The child cannot be told to go on once the parent has given up:
-//  it holds its own copy of this memory from the fork,
-//  so the wait is a span of time and never a signal from the parent.
+//  The hold is a descriptor and not a clock because the fault it stands for ends when something else
+//  moves: closing the writing end of the control's own pipe ends the hold at once,
+//  which is the shape `start_probe/probe_worker.rs` holds a step with,
+//  and a wait on a clock would be a pause no one else can end.
+//  Nothing in the parent's own memory can tell the child to go on:
+//  its copy was taken at the fork,
+//  so the hold's end travels through the descriptor or the span.
 // Gotcha:
 //  The child writes that number with the file calls this build always had,
 //  which allocate,
 //  and a child forked from a multi-threaded process may wait on a lock a thread of the parent held:
-//  that is the fault this wait stands in for,
+//  that is the fault this hold stands in for,
 //  and a control that meets it reads the parent's own bound answering rather than the child's number.
 //
-// Why the wait is a `RefCell` and not a `Cell`:
-//  the number and the wait are not `Copy`,
+// Why the hold is a `RefCell` and not a `Cell`:
+//  the number and the span are not `Copy`,
 //  and a `Cell` answers only what it can copy out.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const planted = theHoldAControlPlanted(); // undefined in a release build
-// if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+// if (planted !== undefined) { write(planted.numberFile, String(getpid())); waitForBytes(planted.heldOn, planted.span); }
 // ```
 #[cfg(test)]
 thread_local! {
-    /// The wait one control planted for this thread's child, or nothing.
-    static THE_HOLD_A_CONTROL_PLANTS: std::cell::RefCell<Option<(PathBuf, Duration)>> =
+    /// The hold one control planted for this thread's child, or nothing.
+    static THE_HOLD_A_CONTROL_PLANTS: std::cell::RefCell<Option<(PathBuf, RawFd, Duration)>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// What:
-///  The wait a control planted for the child this thread forks,
-///  and the file the child writes its own number into,
+///  The hold a control planted for the child this thread forks:
+///  the file the child writes its own number into,
+///  the descriptor it waits on,
+///  and how long it waits at most,
 ///  or nothing.
 /// Why:
 ///  One read is what the child asks and what a release build answers nothing to,
@@ -384,9 +392,9 @@ thread_local! {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theHoldAControlPlanted(): { numberFile: string; wait: number } | undefined
+/// function theHoldAControlPlanted(): { numberFile: string; heldOn: number; span: number } | undefined
 /// ```
-fn the_hold_a_control_planted() -> Option<(PathBuf, Duration)> {
+fn the_hold_a_control_planted() -> Option<(PathBuf, RawFd, Duration)> {
     #[cfg(test)]
     return THE_HOLD_A_CONTROL_PLANTS.with(|planted| return planted.borrow().clone());
     // A build that is not a test has no wait to read, and the child begins the act at once.
@@ -395,43 +403,47 @@ fn the_hold_a_control_planted() -> Option<(PathBuf, Duration)> {
 }
 
 /// What:
-///  The wait a control plants for the child of its own thread,
+///  The hold a control plants for the child of its own thread,
 ///  put back when this value goes.
 /// Why:
-///  A guard puts the wait back however the control ends,
+///  A guard puts the hold back however the control ends,
 ///  so a failed assertion does not leave the next test's child held;
-///  the wait travels across the fork,
+///  the hold travels across the fork,
 ///  and the number the held child writes is what the control ends it by.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const planted = plantHold({ numberFile, wait }); try { runTheControl() } finally { planted.restore() }
+/// const planted = plantHold({ numberFile, heldOn, span }); try { runTheControl() } finally { planted.restore() }
 /// ```
 #[cfg(test)]
 pub(crate) struct AChildHeldBeforeItsClaim {
-    /// What the thread's wait was before this control planted one.
-    before: Option<(PathBuf, Duration)>,
+    /// What the thread's hold was before this control planted one.
+    before: Option<(PathBuf, RawFd, Duration)>,
 }
 
 /// What:
-///  Hold this thread's next child for `wait` before it takes the slot's claim over,
+///  Hold this thread's next child until bytes reach `held_on` or `span` passes,
+///  before it takes the slot's claim over,
 ///  and have it write its own process number into `number_file` first.
 /// Why:
 ///  A control of the parent's bound needs a child that says nothing for longer than that bound,
-///  and it must own that child before it makes any assertion.
+///  and it must own that child before it makes any assertion;
+///  closing the writing end of `held_on` is what lets the child go on,
+///  so a control spends its own bound and not the span it planted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aChildHeldBeforeItsClaim(wait: number, numberFile: string): AChildHeldBeforeItsClaim;
+/// function aChildHeldBeforeItsClaim(span: number, numberFile: string, heldOn: number): AChildHeldBeforeItsClaim;
 /// ```
 #[cfg(test)]
 pub(crate) fn a_child_held_before_its_claim(
-    wait: Duration,
+    span: Duration,
     number_file: &Path,
+    held_on: RawFd,
 ) -> AChildHeldBeforeItsClaim {
     return AChildHeldBeforeItsClaim {
         before: THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
-            return planted.replace(Some((number_file.to_path_buf(), wait)));
+            return planted.replace(Some((number_file.to_path_buf(), held_on, span)));
         }),
     };
 }
@@ -442,7 +454,8 @@ impl Drop for AChildHeldBeforeItsClaim {
     /// which is the only thing this value does.
     fn drop(&mut self) {
         THE_HOLD_A_CONTROL_PLANTS.with(|planted| {
-            let _put_back: Option<(PathBuf, Duration)> = planted.replace(self.before.clone());
+            let _put_back: Option<(PathBuf, RawFd, Duration)> =
+                planted.replace(self.before.clone());
         });
     }
 }
@@ -656,20 +669,21 @@ where
     }
     // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
     let _ignored: libc::sighandler_t = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
-    // What: the wait a control plants where the claim's takeover would be stuck, and the number the held child writes
-    //       before it waits.
+    // What: the hold a control plants where the claim's takeover would be stuck, and the number the held child
+    //       writes before it is held.
     // Why:  a control of the parent's bound needs a child that says nothing for longer than that bound, and the child
-    //  is the only process that can say which one it is once the parent has given up on it.
+    //  is the only process that can say which one it is once the parent has given up on it;
+    //  the hold ends when the control closes the writing end of the descriptor it planted.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const planted = theHoldAControlPlanted();
-    // if (planted !== undefined) { write(planted.numberFile, String(getpid())); sleep(planted.wait); }
+    // if (planted !== undefined) { write(planted.numberFile, String(getpid())); waitForBytes(planted.heldOn, planted.span); }
     // ```
-    if let Some((number_file, wait)) = the_hold_a_control_planted() {
+    if let Some((number_file, held_on, span)) = the_hold_a_control_planted() {
         let _written: std::io::Result<()> =
             std::fs::write(number_file.as_path(), format!("{}\n", std::process::id()));
-        std::thread::sleep(wait);
+        let _held: std::io::Result<bool> = the_line_can_be_read_within(held_on, span);
     }
     // What: the slot's claim taken over from the command that forked this child, before the act and
     //       before the parent is told anything.

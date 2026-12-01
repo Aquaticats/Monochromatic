@@ -1362,10 +1362,22 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
         TimeoutWindow::of_the_constants().expect("this build's three waits are set");
     let bound: Duration = window.give_up();
     let control_window: Duration = bound * A_CONTROLS_WINDOWS_OVER_THE_CODES;
+    // What: the pipe the held child waits on, whose writing end only this control holds.
+    // Why:  closing that end is what lets the child go on once the command has given up, so the control spends the
+    //  bound the code keeps and never the span it planted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [heldOn, release] = aPipe();
+    // ```
+    let (held_on, release): (RawFd, RawFd) = a_pipe();
     let handed: TheHandedRequest<'_> = request.handed();
     let started: Instant = Instant::now();
-    let held: AChildHeldBeforeItsClaim =
-        a_child_held_before_its_claim(bound * A_PLANTED_HOLD_OVER_THE_CODES, number_file.as_path());
+    let held: AChildHeldBeforeItsClaim = a_child_held_before_its_claim(
+        bound * A_PLANTED_HOLD_OVER_THE_CODES,
+        number_file.as_path(),
+        held_on,
+    );
     let answer: Result<TheDetachedChild, ChildRefusal> = detach(
         &handed,
         |_plan: &ThePlanToReread<'_>| return Ok(()),
@@ -1373,6 +1385,8 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     );
     let waited: Duration = started.elapsed();
     drop(held);
+    close(release);
+    close(held_on);
     // What: the child the command gave up on, named by the file that child wrote its own number into.
     // Why:  the command answers a refusal rather than a handle, so this file is the one record of which process
     //  the control must end before it asserts anything.
