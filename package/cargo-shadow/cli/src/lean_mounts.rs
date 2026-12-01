@@ -433,19 +433,23 @@ fn read_declared() -> DeclaredMounts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory(), nowSeconds()); return record.unread === undefined ? { kind: 'names', names: [...record.points.keys()] } : { kind: 'not-read', why: record.unread }; };
+/// const readRemembered = (): DeclaredMounts => { const record = readApart(stateDirectory(), passNow()); return record.unread === undefined ? { kind: 'names', names: [...record.points.keys()] } : { kind: 'not-read', why: record.unread }; };
 /// ```
 fn read_remembered() -> DeclaredMounts {
     // What: `record` is every mount point the record names, with the second a pass last saw a file system mounted there.
     // Why: the rule asks only whether a folder is named, and the seconds are what a later pass writes down.
+    // The second is the pass's own clock and not the wall clock as the machine reports it,
+    // because a line of the older shape is stamped with it and `remember` then weighs that stamp
+    // against the same clock; a pass that stamped with the raw clock and weighed with the corrected one
+    // would keep a line alive for as long as the machine's clock stands ahead.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const record = readApart(stateDirectory(), nowSeconds())
+    // const record = readApart(stateDirectory(), passNow())
     // ```
     let record: remembered_mount_points::Record = remembered_mount_points::read_apart(
         crate::lean_progress::state_directory().as_deref(),
-        crate::lean_identity::now_seconds(),
+        crate::lean_clock::pass_now(),
     );
     return match record.unread {
         Some(why) => DeclaredMounts::NotRead(why),
