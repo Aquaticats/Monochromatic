@@ -250,13 +250,18 @@ pub(crate) fn program_resolves(command: &Command) -> bool {
     }
     let mut own_path: Option<std::ffi::OsString> = None;
     for (name, value) in command.get_envs() {
-        if name == "PATH" {
+        // What: `crate::constants::PATH_VARIABLE` is the name of the variable this loop compares each name against.
+        // Why: The name is spelled once in this crate, so a read of the list and this comparison cannot drift apart.
+        if name == crate::constants::PATH_VARIABLE {
             own_path = value.map(std::ffi::OsStr::to_os_string);
             break;
         }
     }
     if own_path.is_none() {
-        own_path = std::env::var_os("PATH");
+        // What: `std::env::var_os(...)` reads the list as operating-system text, whatever bytes its entries hold.
+        // Why: The command's own override is only one source of the list;
+        // the caller's environment is the other (issue 6802).
+        own_path = std::env::var_os(crate::constants::PATH_VARIABLE);
     }
     if let Some(search) = own_path {
         for directory in std::env::split_paths(&search) {
