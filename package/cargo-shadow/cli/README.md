@@ -736,13 +736,16 @@ by the guard when it is a cargo-shadow,
 and by the marker when it is a shadow of another crate or of a release that wrote no tool name.
 Two arrival stops exist,
 and both exit with status 2.
-The first is this crate's own and is not the shared one line:
-a shadow that finds the guard value `CARGO_SHADOW_GUARD` meant for its own process (after an `exec`)
+The start's own check here is this crate's and not the other shadow crates' shared refusal,
+because it has two outcomes that refusal has no word for:
+an earlier cargo-shadow that replaced itself with the file it chose,
+and one that started that file as a child.
+A shadow that finds the guard value `CARGO_SHADOW_GUARD` meant for its own process (after an `exec`)
 or for its direct child (after a child start)
 was started by a cargo-shadow whose start had already picked the file this one runs as,
 so it prints a message of its own:
 what happened,
-the chain and which way the earlier cargo-shadow started that file,
+the chain and which of those two ways the file was started,
 the PATH it saw,
 every `cargo` on it,
 and two fixes with lines that can be copied as printed:
