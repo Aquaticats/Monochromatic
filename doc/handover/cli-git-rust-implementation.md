@@ -7779,7 +7779,13 @@ and a copy that ended always leaves its record.
   the round that leaves `ncdu` uncapped,
   and the round that gives standard error a pipe and a bound of its own.
   All three change the same stop line and the same sentences.
-  If the unit reaches its bound first,
+  A second unit,
+  `start-the-mpm-shadow-update-round-once-the-machine-wide-sentence-round-has-merged-2026-12-01`
+  (started 2026-12-01T09:06:53-05:00,
+  the same bound),
+  waits for the round on `mpm-shadow`'s machine-wide sentence,
+  and then starts the round that builds `update <tool id>@<version>`.
+  If a unit reaches its bound first,
   start it again with the script of the same name under `~/temp/agent/briefs-script-of-2026-11-29/`.
 - **The plugin rebuild units are installed** since 19:22:52,
   with `--repository=<the main checkout>` named,
@@ -8069,6 +8075,14 @@ and a copy that ended always leaves its record.
   Owed from them:
   a round that builds the `ncdu` exemption,
   and the last answer written into the corrected plan of the unmount build.
+  A fifth dialog stood from 09:09:13 to 09:11:48:
+  the three clock states in which no pass of `cargo-shadow`'s cleanup can tell a stepped clock are stated limits,
+  no longer counted against the bar,
+  recorded under the decision record's heading on one answer of that time.
+  It came from a gate read of four items the shadow merge owner had left,
+  whose other takings are recorded there too;
+  four rounds started from it at 09:08:53,
+  and a fifth waits behind a unit for one of them to merge.
   The gate read of the shadow tools' design choices returned at 08:03:47 with no question of its own;
   its other takings stay open to a veto in `doc/handover/questions-for-the-owner.md`.
 - **The three gate reads of the morning have returned**.
