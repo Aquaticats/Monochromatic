@@ -569,6 +569,61 @@ fn a_staged_record_whose_change_time_is_a_whole_second_carries_nothing() {
 }
 
 /// What:
+///  A staged entry whose mode is not the mode the entry is written with carries nothing,
+///  and the same facts with one mode carry.
+/// Why:
+///   The stat data an entry records holds no mode,
+///  so the mode is the only field that says the file is still the kind of file the entry names:
+///  a path staged as a plain file and made executable afterwards must keep the zero value,
+///  or the wrapper's own staleness walk would read an entry that describes another mode as clean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(carriedStat({ ...facts, stagedMode: 0o100644, landedMode: 0o100755 })).toBeUndefined();
+/// ```
+#[test]
+fn a_staged_entry_whose_mode_is_not_the_entry_s_own_carries_nothing() {
+    let file: StatData = StatData {
+        ctime_sec: 1_796_000_000,
+        ctime_nsec: 155_898_517,
+        mtime_sec: 1_795_999_000,
+        mtime_nsec: 42,
+        dev: 2_048,
+        ino: 12_345,
+        uid: 1_000,
+        gid: 1_000,
+        size: 6,
+    };
+    let asked: Carried<'_> = Carried {
+        staged_id: b"a name",
+        landed_id: b"a name",
+        staged_mode: 0o100_644,
+        landed_mode: 0o100_755,
+        staged: file,
+        file,
+        stamp: IndexStamp {
+            seconds: 1_796_000_001,
+            nanoseconds: 0,
+        },
+    };
+    assert_eq!(
+        carried_stat(&asked),
+        None,
+        "a mode the staged entry did not record keeps the zero value"
+    );
+    // The same facts with both modes equal carry, which shows the mode is the condition that refused it.
+    let agreeing: Carried<'_> = Carried {
+        staged_mode: 0o100_755,
+        ..asked
+    };
+    assert_eq!(
+        carried_stat(&agreeing),
+        Some(file),
+        "the same facts with one mode carry the record"
+    );
+}
+
+/// What:
 ///  A staged record as new as the index file the entry is written into carries nothing,
 ///  which is Git's own rule for an entry it would hash from the worktree anyway.
 /// Why:
