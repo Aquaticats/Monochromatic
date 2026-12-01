@@ -434,6 +434,18 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the sixth merge, `85f2be8b6a`, the same calls ran once more on the tree
+this branch ends on, with the size's own regions named:
+`keep/rented-last-ww-r7-2026-12-01T2000-GREEN-final-tree.log`,
+whose check `Finished` in 1m 51s, clippy in 1m 30s, and whose three runs are
+`Summary [   2.026s] 3 tests run: 3 passed` for this round's controls,
+`Summary [   2.269s] 20 tests run: 20 passed` for
+`removal_completion_forced_arm` and
+`Summary [   0.041s] 12 tests run: 12 passed` for
+`the_weighing_the_act_makes::tests`.
+The machine `ww-r7` was destroyed after them
+(`keep/rented-destroy-ww-r7-2026-12-01T2015.log`).
+
 After the fifth merge, `main`'s own removal of the `blind` field from
 `TheHoldersAForceAsksAbout` (issue 6820's round, `bdd8f498d2`) had left one of
 its own controls passing that field, and `check` stopped on it
@@ -533,7 +545,7 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` to `ww-r6`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r7`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
   Where the create's first region was out of stock, the calls named the three
   regions that have it, which the rules name as the way out.
@@ -585,7 +597,11 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
-- The fifth and last, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
+- The sixth and last, `85f2be8b6a` (2026-12-01T17:33:43-05:00), met no conflict
+  and brought issue 6809's guard round and `worktree_copying`'s records into
+  68 files, none of them a file this round changed
+  (`git diff HEAD~1 HEAD --name-only` names none of them).
+- The fifth, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
   brought issue 6820's round, which removed the `blind` field from
   `TheHoldersAForceAsksAbout` and left one control of its own passing it
   (step 7), and the descent round's sentence on a group a control-group
@@ -618,18 +634,20 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made six machines one at a time, `ww-r1` to `ww-r6`, and destroyed
+The round made seven machines one at a time, `ww-r1` to `ww-r7`, and destroyed
 every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
 (`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
-`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`)
-and `ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`),
+`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
+`ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`)
+and `ww-r7`'s (`keep/rented-destroy-ww-r7-2026-12-01T2015.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
 "no VM begins this round's prefix" after each, the last of them kept in
-`keep/the-prefix-listing-final-2026-12-01T1940.txt`.
+`keep/the-prefix-listing-final-2026-12-01T1940.txt` and, after `ww-r7`,
+`keep/the-prefix-listing-final-2026-12-01T2020.txt`.
 `ww-r5` was never listed: its create failed and the create step proved no
 machine of that name was left
 (`keep/rented-final-ww-r5-2026-12-01T1845-FAILED-stderr.log`).
@@ -713,6 +731,18 @@ same three commands ran again on the tree of `324d747c1e`:
 `keep/rented-test-could-not-weigh-final-2026-12-01T1555-GREEN.log`
 (3 of 3).
 
+After the sixth merge, `85f2be8b6a`, the same calls ran once more on the tree
+this branch ends on, with the size's own regions named:
+`keep/rented-last-ww-r7-2026-12-01T2000-GREEN-final-tree.log`,
+whose check `Finished` in 1m 51s, clippy in 1m 30s, and whose three runs are
+`Summary [   2.026s] 3 tests run: 3 passed` for this round's controls,
+`Summary [   2.269s] 20 tests run: 20 passed` for
+`removal_completion_forced_arm` and
+`Summary [   0.041s] 12 tests run: 12 passed` for
+`the_weighing_the_act_makes::tests`.
+The machine `ww-r7` was destroyed after them
+(`keep/rented-destroy-ww-r7-2026-12-01T2015.log`).
+
 After the fifth merge, `main`'s own removal of the `blind` field from
 `TheHoldersAForceAsksAbout` (issue 6820's round, `bdd8f498d2`) had left one of
 its own controls passing that field, and `check` stopped on it
@@ -812,7 +842,7 @@ Nothing of this crate was compiled on the workstation.
   the way not taken is to leave it and report it,
   which would make the branch's own suite red for a reason that is not this
   finding.
-- **The machine prefix and size.** `ww-r1` to `ww-r6`, one at a time,
+- **The machine prefix and size.** `ww-r1` to `ww-r7`, one at a time,
   on `c3-16-flex`, as the brief and the decision name them.
   Where the create's first region was out of stock, the calls named the three
   regions that have it, which the rules name as the way out.
@@ -864,7 +894,11 @@ Nothing of this crate was compiled on the workstation.
   6825 and 6829 and the `cargo-shadow` round, none of which changes a line this
   round wrote; 6818's `shell_quote` use in `the_acts_shapes_and_endings.rs` is
   the one `rust/folder-uses-links` finding that file now holds.
-- The fifth and last, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
+- The sixth and last, `85f2be8b6a` (2026-12-01T17:33:43-05:00), met no conflict
+  and brought issue 6809's guard round and `worktree_copying`'s records into
+  68 files, none of them a file this round changed
+  (`git diff HEAD~1 HEAD --name-only` names none of them).
+- The fifth, `b04484280c` (2026-12-01T16:38:59-05:00), met no conflict and
   brought issue 6820's round, which removed the `blind` field from
   `TheHoldersAForceAsksAbout` and left one control of its own passing it
   (step 7), and the descent round's sentence on a group a control-group
@@ -897,18 +931,20 @@ Nothing of this crate was compiled on the workstation.
 
 ## The machine, and what is left
 
-The round made six machines one at a time, `ww-r1` to `ww-r6`, and destroyed
+The round made seven machines one at a time, `ww-r1` to `ww-r7`, and destroyed
 every one of them:
 `mise run //package/git-policy/cli:native:rented:destroy -- ww-r1` answered
 "'ww-r1' is destroyed and nothing of it is left"
 (`keep/rented-destroy-2026-12-01T1600-stderr.log`),
 `ww-r2`'s destroy answered the same
 (`keep/rented-destroy-ww-r2-first-try-2026-12-01T1620.log`), `ww-r3`'s (`keep/rented-destroy-ww-r3-2026-12-01T1655.log`),
-`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`)
-and `ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`),
+`ww-r4`'s (`keep/rented-destroy-ww-r4-2026-12-01T1825.log`),
+`ww-r6`'s (`keep/rented-destroy-ww-r6-2026-12-01T1935.log`)
+and `ww-r7`'s (`keep/rented-destroy-ww-r7-2026-12-01T2015.log`),
 and `mise exec -- mvm --backend ovh list --prefix ww-` answered
 "no VM begins this round's prefix" after each, the last of them kept in
-`keep/the-prefix-listing-final-2026-12-01T1940.txt`.
+`keep/the-prefix-listing-final-2026-12-01T1940.txt` and, after `ww-r7`,
+`keep/the-prefix-listing-final-2026-12-01T2020.txt`.
 `ww-r5` was never listed: its create failed and the create step proved no
 machine of that name was left
 (`keep/rented-final-ww-r5-2026-12-01T1845-FAILED-stderr.log`).
