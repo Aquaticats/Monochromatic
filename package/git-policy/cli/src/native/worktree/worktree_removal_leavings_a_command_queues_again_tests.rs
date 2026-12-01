@@ -387,7 +387,13 @@ fn a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_en
         "and where the service's reason is: {words}"
     );
     assert!(
-        words.contains(format!("`btrfs subvolume delete {}", killed.hidden.display()).as_str()),
+        words.contains(
+            format!(
+                "`btrfs subvolume delete -- {}`",
+                crate::shell_quote::shell_quote(killed.hidden.as_os_str().as_encoded_bytes())
+            )
+            .as_str(),
+        ),
         "and the command that removes it: {words}"
     );
     assert!(
