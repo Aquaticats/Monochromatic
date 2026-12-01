@@ -74,7 +74,8 @@ use crate::constants::OWN_CRATE_PREFIX;
 mod the_hidden_installs_it_names;
 
 /// Imports that pass,
-/// which the prune runs after the versions and the release archives.
+/// which the prune runs after the versions and the release archives,
+/// on the tool directories listed before any lock was read.
 use self::the_hidden_installs_it_names::prune_hidden_siblings;
 
 /// Imports the rule that picks the versions to delete.
@@ -86,8 +87,13 @@ use super::the_rule_that_decides_what_goes::{
 };
 /// Imports every version directory the scan found.
 use super::the_versions_on_disk::present_versions;
-/// Imports the removal of the version directories the other routes install into.
-use super::the_version_directories_under_the_toolchain_root::prune_version_directories;
+/// Imports the removal of the version directories the other routes install into,
+/// with the listing of them the walk judges.
+use super::the_version_directories_under_the_toolchain_root::{
+    ListedVersionDirectories,
+    listed_version_directories,
+    prune_version_directories,
+};
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
@@ -101,24 +107,32 @@ use super::what_the_known_locks_name::{
 };
 /// What:
 /// Every tool directory under the toolchain root,
-/// with the tool id its name is.
+/// with the tool id its name is,
+/// in name order,
+/// and the refusal of a root that cannot be listed.
 /// Why:
 /// A hidden install sits inside the directory of the tool it installs,
 /// and a tool no lock names any more still leaves those names behind.
 /// The removal of the version directories the other routes install into walks the same list,
-/// so both passes judge the same directories.
+/// so both passes judge the same directories,
+/// listed once and before any lock is read;
+/// `for_what` is the words the failure ends with,
+/// so it names the pass that needed the listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function toolDirectories(root: string): [string, string][]
+/// function toolDirectories(root: string, forWhat: string): [string, string][]  // throws
 /// ```
-pub(super) fn tool_directories(root: &Path) -> Result<Vec<(String, PathBuf)>, ToolchainError> {
+pub(super) fn tool_directories(
+    root: &Path,
+    for_what: &str,
+) -> Result<Vec<(String, PathBuf)>, ToolchainError> {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
             return Err(ToolchainError::failure(format!(
-                "cannot list {} for the hidden installs it holds: {error}",
+                "cannot list {} for {for_what}: {error}",
                 root.display()
             )));
         }
@@ -137,6 +151,7 @@ pub(super) fn tool_directories(root: &Path) -> Result<Vec<(String, PathBuf)>, To
             found.push((name, entry.path()));
         }
     }
+    found.sort();
     return Ok(found);
 }
 
@@ -205,6 +220,20 @@ pub fn prune_toolchain(
     // Why: a version that finishes installing after this point is not in this list, so this run cannot delete it.
     // Read after the locks, such a version would look like one no lock names, which is exactly what gets deleted.
     let present = present_versions(&scope.toolchain_root)
+        .map_err(|error| return after_removing(error, &[]))?;
+    // What: every tool directory under the toolchain root, and every version directory each of them holds, listed
+    //  here, before any lock is read, and handed to the two passes that judge them.
+    // Why: those passes delete version directories, and a version that finishes installing after a listing taken
+    //  inside either pass would look like one no lock names;
+    //  the listing is also the first read that can fail after this run has established what is installed, so a
+    //  failure here can still say that nothing was deleted, and its words name both passes (M-1 and L-3 of the
+    //  second-pass read of `0.2.7-alpha.30`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = listedVersionDirectories(scope.toolchainRoot);  // before any lock is read
+    // ```
+    let listed: Vec<ListedVersionDirectories> = listed_version_directories(&scope.toolchain_root)
         .map_err(|error| return after_removing(error, &[]))?;
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks.
@@ -364,14 +393,8 @@ pub fn prune_toolchain(
         }
     }
     prune_archives(scope, &names.repository_archives, dry_run, &mut removed)?;
-    prune_version_directories(
-        scope,
-        &names.copies,
-        &names.repository_archives,
-        dry_run,
-        &mut removed,
-    )?;
-    prune_hidden_siblings(scope, &names.every_archive, dry_run, &mut removed)?;
+    prune_version_directories(&listed, &names, dry_run, &mut removed)?;
+    prune_hidden_siblings(&names.every_archive, &listed, dry_run, &mut removed)?;
     return Ok(removed);
 }
 

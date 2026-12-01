@@ -186,6 +186,43 @@ not for the harm.
 Read,
 not run.
 
+What this round did,
+on branch `fix/mpm-shadow-cli-prune-toolchain-removes-a-version-directory-only-when-it-can-show-no-lock-names-it`
+(commit `95e9270c0b`):
+confirmed,
+from the source at the release and here.
+`prune_toolchain` listed the `cargo` versions before the locks,
+and then called `prune_version_directories`,
+which listed the tool directories with `tool_directories` and each folder's versions with `version_names`
+after `named_by_all` had read them,
+so a copy another install finished inside that window was judged by a snapshot that could not name it.
+
+The mend is the read's first suggestion.
+`listed_version_directories` in `the_version_directories_under_the_toolchain_root.rs` lists every tool directory
+and the version directories each of them holds,
+and `prune_toolchain` calls it directly after `present_versions`,
+before `known_locks`.
+Both passes that walk those directories judge that one listing,
+so neither lists the root a second time,
+and the sentence the README states is now true for the four routes as it already was for `cargo`.
+
+The control is `a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan`
+in `the_version_directories_under_the_toolchain_root_tests.rs`.
+The fake runner's effect on the `git worktree list` request plants a finished `archive` copy of a version
+no lock names,
+which is the read this run makes after its listing and before its deletions,
+and the control asks that the plan name no path and that the copy stand.
+With the listing moved back below the locks,
+which is the guard taken out,
+the plan names that copy and the control fails;
+with the mend it passes.
+
+What it does not close:
+the listing is still a snapshot,
+so a version this run lists and another command then replaces or removes is judged as it was listed,
+and a copy that arrives after the listing is never judged,
+which is the safe direction the README states.
+
 #### M-2: after a deadline the runner waits for the killed program with no bound, so a hung read can still hang the run, silently
 
 Where:
@@ -586,6 +623,38 @@ and make the empty-run line say that unjudged copies may remain.
 Read,
 not run.
 
+What this round did (commits `95e9270c0b` and `705faba03b`):
+confirmed.
+The guard read `found.ids.iter().any(|id| return id != &name)`,
+which is true for one id as well whenever `install_dir_name` rewrites it,
+and this repository's own `toolchain.lock.json` has such a row on the `archive` route,
+`conda:bubblewrap` at `0.13.1`,
+whose directory is `conda-bubblewrap`.
+The folder was therefore never judged,
+so every version of it that no lock named stayed for ever.
+
+The walk now skips a directory only when more than one id becomes its name,
+which is the case the guard was written for,
+and a directory whose one id is spelled differently is judged like any other.
+`a_tool_directory_whose_one_id_is_spelled_differently_is_judged` is the control the read asked for:
+a lock names `conda:bubblewrap` at `0.12.0` and a copy of `0.11.0` stands in `conda-bubblewrap`,
+and the control asks that the `0.11.0` copy go.
+With the old guard put back it fails,
+and with the mend it passes.
+
+The empty-run line no longer says that every version there is named by a known lock,
+which was false for four states:
+a copy whose install has not finished,
+a directory whose name two tool ids share or that this build would spell differently,
+a directory a row of a route this build does not know names,
+and the newest finished version of a tool this repository publishes.
+It now says that the run found no version it may delete,
+and names the copies it keeps,
+including a version an install finished after the listing.
+`an_empty_prune_result_names_the_copies_it_may_not_judge` in `tests/toolchain.rs` runs the verb on a folder
+that holds a copy no lock names and a directory this run does not judge,
+and fails on the old sentence.
+
 #### L-2: the "finished" shapes are looser than the README and the tests say
 
 Where:
@@ -623,6 +692,71 @@ or say in the README which shapes are judged without one.
 Read,
 not run.
 
+What this round did (commits `95e9270c0b` and `705faba03b`):
+confirmed in both halves,
+and mended in the code,
+with the README made to say what the code does.
+
+First half.
+`the_copy_finished` fell through from the marker branch to the Go shape for any copy holding a `bin` directory,
+so a tree an earlier release unpacked in place,
+which carries the archive's files and no completion marker,
+was read as a finished Go install and removed.
+The Go shape now asks `holds_only_the_go_bin` first:
+the copy must hold nothing but the `bin` directory,
+which is the whole of what that route leaves,
+because the `archive` and `cargo-git` routes build under a hidden name and rename a marked copy into the
+version's name.
+`an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged` is the control:
+a copy with `bin/uv` and a `lib` directory and no marker stays,
+it was removed before the mend,
+and it is removed again with `holds_only_the_go_bin` taken out of the walk.
+The cost is the read's own point in the other direction:
+a copy an earlier release unpacked in place,
+whose row has left every known lock,
+now stays until a person deletes it.
+The README says so.
+
+Second half.
+An Android copy was judged finished by an executable in `cmdline-tools/<version>/bin`,
+which is the state right after the unpacking and before `android sdk install` runs,
+so the walk could remove a copy an install was still writing.
+The first repair I wrote kept such a copy only when no lock declared a program for it,
+and let a declared program stand for the end of the package step.
+That is still not a proof,
+for the reason this package's own README gives:
+a package step that failed after `platform-tools` landed declares nothing that shows it,
+so every declared program can be there while the step runs.
+So no shape judges a copy of this route at all:
+`the_copy_finished` answers "not finished" for any copy holding `cmdline-tools/<version>`,
+and a person deletes such a version directory by hand once no install uses that tool.
+`an_android_copy_with_every_declared_program_is_still_left_alone` is the control for the harder half,
+and `an_android_copy_no_known_lock_names_is_left_alone` for the state with no row;
+the copy was removed before the mend and is removed again with the Android guard taken out.
+`tests/toolchain.rs` covers the boundary for the other two routes,
+and asserts that a planted Android copy of the same state stands.
+
+What this lets go is issue 6695's third route:
+an Android copy whose row has left every lock is never removed by this verb,
+where the first repair would have removed the ones with a declared program present.
+That is a keep on a path that deletes,
+and it is the whole of what the read's own evidence allows.
+
+The way not taken:
+the `android-sdk` route could write a completion marker after `android sdk install` exits 0,
+as the `cargo-git` route does,
+and the walk would then judge a copy by that marker,
+which gives the cleanup back.
+Two costs go with it,
+and this round puts the choice to the owner:
+it adds a file to what an install writes on a route no finding names,
+and `observe_android_sdk` would have to read that same marker,
+or `list` and `prune` would judge a copy differently,
+which is the drift `cargo_git.rs` refuses for its own route.
+That decision is the owner's,
+and a later round records the answer where the reads' answers go,
+`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
+
 #### L-3: a failed listing of the toolchain root after earlier deletions names neither what was already removed nor the pass that failed
 
 Where:
@@ -644,6 +778,32 @@ wrap the call in `after_removing(error, removed)` and make the message name the 
 Read,
 not run.
 
+What this round did (commit `95e9270c0b`):
+confirmed.
+The listing of the toolchain root built its failure in `tool_directories`,
+whose words named "the hidden installs it holds" whichever pass had asked,
+and the walk called it without `after_removing`,
+so a person read neither which pass stopped nor whether anything had been deleted.
+
+`tool_directories` now takes the words its failure ends with,
+and each caller passes its own pass:
+the walk passes "the version directories the other routes install into",
+and the hidden-installs pass judges the listing the run took before the locks,
+so it no longer lists the root itself and cannot fail there after a removal.
+The listing the walk uses goes through `after_removing`,
+which with the order M-1 gives it happens before any deletion and therefore says "nothing was deleted".
+
+The control is `a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_it`:
+a toolchain root with mode `0o300` can be searched but not listed,
+the cargo scan reaches through it and the copy planted below is one only the archive rule of a named
+release archive would judge,
+so the listing is the first read that fails,
+and the run must fail with a sentence that names the folder,
+the pass,
+and that nothing was deleted.
+With the `after_removing` wrap taken out the control fails,
+because the sentence ends at the errno.
+
 #### L-4: a lock row whose route this build does not know is read as naming nothing, in a deletion command
 
 Where:
@@ -662,6 +822,33 @@ or refuse as the cargo reader does for a row with no version.
 
 Read,
 not run.
+
+What this round did (commit `95e9270c0b`):
+confirmed as a gap this build cannot close by reading the row.
+`named_copies` skipped a row whose `route` text this build cannot parse,
+and a skip is the reading the walk deletes on.
+
+The mend is the read's first suggestion.
+`named_copies` returns the directory name of every row whose route is spelled and unknown,
+one id to one directory name,
+alongside the copies it names;
+`NamedByTheLocks` carries that set as `unknown_route_directories`,
+and the walk skips a directory it holds before it judges any version inside it.
+
+The control is `a_row_of_a_route_this_build_does_not_know_keeps_its_directory`:
+a lock names one tool on a route no build has,
+and a finished Go-shaped copy of a version that row does not name stands under the directory it becomes.
+The control asks for an empty plan and a copy that stands;
+with the guard taken out the copy goes.
+
+What it does not do:
+it keeps the whole directory,
+so a future route that installs somewhere else still costs that one directory a keep until a build that knows
+the route judges it,
+which errs toward keeping on a path that deletes.
+It also leaves the row without any `route` text as it was,
+because that is no route rather than a route this build does not know,
+and such a row is not one this tool writes.
 
 #### L-5: the deadline sentence says "a measurement on this machine" on every machine
 
