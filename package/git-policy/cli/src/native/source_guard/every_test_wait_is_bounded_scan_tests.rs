@@ -14,11 +14,15 @@
 //!  It answers only which line and which call;
 //!  the guard beside it says what the repair is and which sites the tree still holds.
 //! Gotcha:
-//!  The scan is textual and reads one line with a window beside it.
+//!  The scan is textual and reads the argument list a wait is given:
+//!  the wait's own,
+//!  and the one of the call that takes the wait as an argument.
 //!  A bound a macro expands to,
 //!  a bound a glob import hides behind another name,
-//!  and a bound more than two lines below its wait are not seen,
+//!  and a bound held in a name no `let` above the wait declares are not seen,
 //!  so each of those reads as an unbounded wait here.
+//!  A `Duration` a line away from the call is no bound for it:
+//!  one written beside a wait that never receives it does not excuse the wait.
 //!  A `.spawn()` is not a site at all:
 //!  the wait it leads to is reported where it is written,
 //!  and a child no helper owns is `test_children_owned_tests.rs`'s subject.
@@ -39,11 +43,15 @@ use super::blocking_code_off_the_runtime_tests::read_the_code_of;
 ///  a start is not a wait;
 /// the wait a start leads to is reported on the line that makes it,
 ///  and a child that no helper owns is refused by `test_children_owned_tests.rs`.
-const WAIT_CALLS: &[&str] = &[".output(", ".status(", ".wait(", ".wait_with_output("];
+/// Why the guard reads this list:
+///  the ledger beside the guard names each site by the call it makes,
+///  and it is this list's own spelling,
+///  so one spelling is what both read.
+pub(super) const WAIT_CALLS: &[&str] = &[".output(", ".status(", ".wait(", ".wait_with_output("];
 
 /// The helpers of this crate that end their own wait with a bound,
 /// named as the call that reaches one.
-/// A line that hands its work to one of them holds no unbounded wait,
+/// A wait written on a line with one of them holds no unbounded wait,
 /// because the bound is the helper's and this scan cannot see inside it.
 /// Why the ownership helpers are absent:
 ///  `spawn_owned` and `own_group` hand the child's *ending* to the test thread's fixtures and bound no wait,
@@ -69,24 +77,56 @@ const BOUNDED_HELPERS: &[&str] = &[
 ];
 
 /// The words a bound is written with,
-/// so a wait whose line or whose two following lines state one of them is bounded here.
+/// so a wait whose argument list states one of them is bounded here.
 /// Why these words and not every name:
 ///  a bound this crate writes is a `Duration` or a constant named for it,
-/// and a longer list would excuse a wait by coincidence.
+///  and a longer list would excuse a wait by coincidence.
 /// Gotcha:
 ///  the word alone is what is read,
-/// so a `Duration` written beside a wait that never applies it excuses that wait.
+/// so a `Duration` this argument list passes for another purpose excuses that wait.
 const BOUND_WORDS: &[&str] = &[
     "Duration", "BOUND", "CEILING", "DEADLINE", "PATIENCE", "TIMEOUT",
 ];
 
-/// How many lines below a wait its bound may stand,
-/// because a bound this crate writes is passed on the line the wait continues to.
-const BOUND_WINDOW_BELOW: usize = 2;
+/// The characters that open a bracket: an argument list, an array, or a block.
+const OPENING_BRACKETS: &str = "([{";
 
-/// How many lines above a wait its bound may stand,
-/// which reaches a `let bound: Duration = ...` written on the line before.
-const BOUND_WINDOW_ABOVE: usize = 1;
+/// The characters that close a bracket.
+/// Why a list beside `OPENING_BRACKETS`:
+///  a bracket is followed to its own pair of characters,
+///  and Rust writes no other pair.
+const CLOSING_BRACKETS: &str = ")]}";
+
+/// What:
+///  `struct Code { ... }` is one source file's masked lines read as one text:
+///  every character the scan reads, with one newline between two lines,
+///  and the offset each line begins at.
+///  `Vec<char>` is an owned growable list of characters (siblings:
+///  `String`,
+///  the same text as UTF-8;
+///  `Vec<u8>`,
+///  the bytes themselves).
+/// Why:
+///  A bound is read where the wait is given it,
+///  and an argument list begins on the line its call is on and may end on another,
+///  so the scan has to follow the brackets across a line break.
+///  `Vec<char>` and not `String` because an offset into it counts characters rather than bytes,
+///  and these offsets are turned back into the columns a line is written at.
+/// Gotcha:
+///  `read_the_code_of` has already blanked every comment and every character inside a literal,
+///  so a bracket in this text is code,
+///  and a `(` inside a text a control writes is no bracket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Code = { characters: string[]; lineStarts: number[] }
+/// ```
+struct Code {
+    /// Every character of the file's masked lines, with a newline where a line ended.
+    characters: Vec<char>,
+    /// Where each line begins, as an offset into `characters`.
+    line_starts: Vec<usize>,
+}
 
 /// What:
 ///  `struct Site { ... }` is one unbounded child wait of a source file:
@@ -261,58 +301,305 @@ pub(super) fn item_a_line_declares(line: &str) -> Option<String> {
 }
 
 /// What:
-///  `fn bounded_near(lines: &[String], index: usize) -> bool` says whether the wait on line
-///  `index` has a bound this scan can see:
-///  a bounded helper,
-///  or a word a bound is written with,
-///  on its own line or within the window beside it.
+///  `fn code_of(lines: &[String]) -> Code` reads the masked lines as one text,
+///  with one newline where a line ended.
 ///  `&[String]` is a borrowed list of owned texts (siblings:
 ///  `Vec<String>`,
 ///  the list this borrows from;
 ///  `&[&str]`,
 ///  a list of borrows).
 /// Why:
-///  The fix the guard names is a helper call,
-///  and a `Duration` the scan can see is the other way this crate bounds a wait,
-///  so both have to count or the guard reports lines that are already bounded.
+///  The bracket a bound is read by begins on the line its call is on and may end on another,
+///  and this is the one place the line breaks are put back between them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function boundedNear(lines: string[], index: number): boolean {
-///   const window = lines.slice(Math.max(0, index - 1), index + 3).join('\n');
-///   return BOUNDED_HELPERS_CONCAT.some((h) => window.includes(h)) || BOUND_WORDS.some((w) => window.includes(w));
+/// function codeOf(lines: string[]): Code {
+///   const characters: string[] = [];
+///   const lineStarts: number[] = [];
+///   for (const [index, line] of lines.entries()) {
+///     if (index > 0) characters.push('\n');
+///     lineStarts.push(characters.length);
+///     characters.push(...line.split(''));
+///   }
+///   return { characters, lineStarts };
 /// }
 /// ```
-fn bounded_near(
-    lines: &[String],
-    index: usize,
-) -> bool {
-    let from: usize = index.saturating_sub(BOUND_WINDOW_ABOVE);
-    let to: usize = (index + BOUND_WINDOW_BELOW + 1).min(lines.len());
-    // What: `join` puts one newline between the lines it kept, so a needle that spans two lines of code still reads.
-    // Why: a wait and its `arguments` may be written on separate lines.
+fn code_of(lines: &[String]) -> Code {
+    // What: the file's characters, which the loop below fills one line at a time.
+    // Why:  a bracket is followed across the lines it is written on, which needs one text rather than a list of lines.
+    let mut characters: Vec<char> = Vec::new();
+    // What: where each line begins, as an offset into `characters`.
+    // Why:  an offset in the text is turned back into the line a person opens.
+    let mut line_starts: Vec<usize> = Vec::with_capacity(lines.len());
+    for (index, line) in lines.iter().enumerate() {
+        // What: the newline a line ended with is put back, so no word of two lines runs together.
+        // Why:  a needle the scan reads must not match across a line break.
+        if index > 0 {
+            characters.push('\n');
+        }
+        line_starts.push(characters.len());
+        characters.extend(line.chars());
+    }
+    // What: `Code { characters, line_starts }` builds the one text the scan follows brackets in.
+    // Why:  the caller reads it, and nothing else of the loop's is kept.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const window = lines.slice(from, to).join('\n');
+    // return { characters, lineStarts };
     // ```
-    let window: String = lines[from..to].join("\n");
-    let named_helper: bool = BOUNDED_HELPERS.iter().any(|helper| {
-        return window.contains(helper);
-    });
-    if named_helper {
+    return Code {
+        characters,
+        line_starts,
+    };
+}
+
+/// What:
+///  `fn line_holding(code: &Code, offset: usize) -> usize` is the zero-based number of the line an offset stands in.
+/// Why:
+///  A bracket's offset is turned into the line a person opens,
+///  and a bound is read on the lines a wait's argument list is written on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineHolding(code: Code, offset: number): number {
+///   let low = 0; let high = code.lineStarts.length - 1;
+///   while (low < high) { const middle = Math.floor((low + high + 1) / 2); if (code.lineStarts[middle] <= offset) low = middle; else high = middle - 1; }
+///   return low;
+/// }
+/// ```
+fn line_holding(
+    code: &Code,
+    offset: usize,
+) -> usize {
+    // What: the two ends of the lines still possible for the offset.
+    // Why:  the search halves them until one line is left.
+    let mut low: usize = 0;
+    let mut high: usize = code.line_starts.len().saturating_sub(1);
+    while low < high {
+        let middle: usize = (low + high + 1) / 2;
+        if code.line_starts[middle] <= offset {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+    return low;
+}
+
+/// What:
+///  `fn matching_close(code: &Code, opened: usize) -> Option<usize>` is the offset of the bracket that closes the one
+///  at `opened`,
+///  or nothing when that bracket is never closed.
+///  `Option<usize>` is "an offset or nothing" (sibling:
+///  `usize`,
+///  which would have to name some offset for a bracket that closes nowhere).
+/// Why:
+///  A bound is read to the end of the argument list the wait is given,
+///  and no further:
+///  a `Duration` after that bracket belongs to another call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function matchingClose(code: Code, opened: number): number | undefined {
+///   let depth = 0;
+///   for (let cursor = opened; cursor < code.characters.length; cursor += 1) {
+///     if ('([{'.includes(code.characters[cursor])) depth += 1;
+///     else if (')]}'.includes(code.characters[cursor])) { depth -= 1; if (depth === 0) return cursor; }
+///   }
+///   return undefined;
+/// }
+/// ```
+fn matching_close(
+    code: &Code,
+    opened: usize,
+) -> Option<usize> {
+    let mut depth: usize = 0;
+    for (cursor, character) in code.characters.iter().enumerate().skip(opened) {
+        if OPENING_BRACKETS.contains(*character) {
+            depth += 1;
+            continue;
+        }
+        if CLOSING_BRACKETS.contains(*character) {
+            // What: `saturating_sub` stops the depth at zero, which is a closing bracket no opening one asked for.
+            // Why:  a text whose brackets do not pair is read as the file it is, and the scan then reads nothing across it.
+            depth = depth.saturating_sub(1);
+            if depth == 0 {
+                return Some(cursor);
+            }
+        }
+    }
+    return None;
+}
+
+/// What:
+///  `fn opener_around(code: &Code, at: usize) -> Option<usize>` is the offset of the bracket the wait at `at` stands
+///  inside, when the code before it opened one and has not closed it yet.
+/// Why:
+///  A wait written as an argument of another call is given that call's bound,
+///  and its own argument list is inside that one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openerAround(code: Code, at: number): number | undefined {
+///   let depth = 0;
+///   for (let cursor = at; cursor > 0; cursor -= 1) {
+///     const character = code.characters[cursor - 1];
+///     if (')]}'.includes(character)) depth += 1;
+///     else if ('([{'.includes(character)) { if (depth === 0) return cursor - 1; depth -= 1; }
+///   }
+///   return undefined;
+/// }
+/// ```
+fn opener_around(
+    code: &Code,
+    at: usize,
+) -> Option<usize> {
+    let mut depth: usize = 0;
+    let mut cursor: usize = at;
+    while cursor > 0 {
+        cursor -= 1;
+        let character: char = code.characters[cursor];
+        if CLOSING_BRACKETS.contains(character) {
+            depth += 1;
+            continue;
+        }
+        if !OPENING_BRACKETS.contains(character) {
+            continue;
+        }
+        if depth == 0 {
+            return Some(cursor);
+        }
+        depth = depth.saturating_sub(1);
+    }
+    return None;
+}
+
+/// What:
+///  `fn lines_the_bound_is_written_on(code: &Code, at: usize, call: &str) -> (usize, usize)` is the first and the last
+///  line a bound for the wait at `at` is written on:
+///  the line the wait is on,
+///  the lines the wait's own argument list is written on,
+///  and the lines of the argument list of the call that takes the wait as an argument.
+///  `(usize, usize)` is a pair of line numbers (sibling:
+///  `std::ops::RangeInclusive<usize>`,
+///  which the caller would read by a method rather than by its two ends).
+/// Why:
+///  A bound this crate writes is passed to the wait or to the call around it,
+///  and the scan reads it there and nowhere else,
+///  so a `Duration` a line away from the call is no bound for that wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linesTheBoundIsWrittenOn(code: Code, at: number, call: string): [number, number] {
+///   let first = lineHolding(code, at); let last = first;
+///   const own = at + call.length - 1;   // the `(` the call ends with
+///   if (code.characters[own] === '(') { first = Math.min(first, lineHolding(code, own)); const closed = matchingClose(code, own); if (closed !== undefined) last = Math.max(last, lineHolding(code, closed)); }
+///   const opener = openerAround(code, at);
+///   if (opener !== undefined && code.characters[opener] !== '{') { first = Math.min(first, lineHolding(code, opener)); const closed = matchingClose(code, opener); if (closed !== undefined) last = Math.max(last, lineHolding(code, closed)); }
+///   return [first, last];
+/// }
+/// ```
+fn lines_the_bound_is_written_on(
+    code: &Code,
+    at: usize,
+    call: &str,
+) -> (usize, usize) {
+    // What: the two ends of the lines a bound may be written on, both starting where the wait is.
+    // Why:  the wait's own line is read whatever the brackets around it say.
+    let mut first: usize = line_holding(code, at);
+    let mut last: usize = first;
+    // What: the offset of the `(` that opens the wait's own argument list; every call of `WAIT_CALLS` ends with it.
+    // Why:  the bound is passed to this call, so its argument list is where the scan reads it first.
+    let opened: usize = at + call.len() - 1;
+    if code.characters.get(opened) == Some(&'(') {
+        first = first.min(line_holding(code, opened));
+        last = last.max(line_holding(code, opened));
+        if let Some(closed) = matching_close(code, opened) {
+            last = last.max(line_holding(code, closed));
+        }
+    }
+    // What: the bracket the wait stands inside, when the code before it opened one.
+    // Why:  a wait written as an argument of `timeout(...)` is given that call's bound.
+    if let Some(opener) = opener_around(code, at) {
+        // What: a block's `{` is no argument list, so it is stepped over.
+        // Why:  a `Duration` anywhere in the block the wait stands in is no bound for the wait.
+        if code.characters[opener] == '(' || code.characters[opener] == '[' {
+            first = first.min(line_holding(code, opener));
+            last = last.max(line_holding(code, opener));
+            if let Some(closed) = matching_close(code, opener) {
+                last = last.max(line_holding(code, closed));
+            }
+        }
+    }
+    return (first, last);
+}
+
+/// What:
+///  `fn bound_the_wait_is_given(lines: &[String], code: &Code, index: usize, column: usize, call: &str) -> bool`
+///  says whether the wait of line `index` at `column` is given a bound:
+///  a helper of `BOUNDED_HELPERS` or a word of `BOUND_WORDS` on the lines its bound is written on,
+///  or a `let` on the line above that declares one of those words and names what the wait's own lines then write.
+/// Why:
+///  The fix the guard names is a helper call,
+///  and a `Duration` the wait is handed is the other way this crate bounds a wait,
+///  so both have to count or the guard reports waits that are already bounded.
+///  The `let` above is read because this crate writes a ceiling once and hands it to every call that waits under it,
+///  and a name is read only where the wait's own lines write it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function boundTheWaitIsGiven(lines: string[], code: Code, index: number, column: number, call: string): boolean {
+///   const [first, last] = linesTheBoundIsWrittenOn(code, code.lineStarts[index] + column, call);
+///   const written = lines.slice(first, last + 1).join('\n');
+///   if (BOUNDED_HELPERS.some((h) => written.includes(h))) return true;
+///   if (BOUND_WORDS.some((w) => written.includes(w))) return true;
+///   const above = lines[first - 1] ?? '';
+///   const declared = /let\s+([A-Za-z0-9_]+)/.exec(above);
+///   return declared !== null && BOUND_WORDS.some((w) => above.includes(w)) && written.includes(declared[1]);
+/// }
+/// ```
+fn bound_the_wait_is_given(
+    lines: &[String],
+    code: &Code,
+    index: usize,
+    column: usize,
+    call: &str,
+) -> bool {
+    let at: usize = code.line_starts[index] + column;
+    let (first, last) = lines_the_bound_is_written_on(code, at, call);
+    // What: `join` puts one newline between the lines it kept, so a needle that spans two lines of code still reads.
+    // Why:  a bound passed to a call may be written on the line after its `(`.
+    let written: String = lines[first..=last].join("\n");
+    if BOUNDED_HELPERS
+        .iter()
+        .any(|helper| return written.contains(helper))
+    {
         return true;
     }
-    // What: `any` stops at the first word the window holds.
+    // What: `any` stops at the first word the lines hold.
     // Why:  one bound is enough to make the wait bounded.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return BOUND_WORDS.some((word) => window.includes(word));
-    // ```
-    return BOUND_WORDS.iter().any(|word| {
-        return window.contains(word);
-    });
+    if BOUND_WORDS.iter().any(|word| return written.contains(word)) {
+        return true;
+    }
+    if first == 0 {
+        return false;
+    }
+    let above: &str = lines[first - 1].as_str();
+    // What: the words of the line above, cut at the first `let`.
+    // Why:  a bound this crate computes is declared by a `let` and handed to the call by its name.
+    let Some((_, declaration)) = above.split_once("let ") else {
+        return false;
+    };
+    let name: String = declaration
+        .chars()
+        .take_while(|character| return character.is_alphanumeric() || *character == '_')
+        .collect();
+    if name.is_empty() {
+        return false;
+    }
+    let declared_a_bound: bool = BOUND_WORDS.iter().any(|word| return above.contains(word));
+    return declared_a_bound && written.contains(name.as_str());
 }
 
 /// What:
@@ -341,6 +628,14 @@ pub(super) fn unbounded_starts(text: &str) -> Result<Vec<Site>, String> {
     // const masked = readTheCodeOf(text);   // throws when a literal never closes
     // ```
     let masked: Vec<String> = read_the_code_of(text)?.masked;
+    // What: `code` reads those lines as the one text a bracket is followed in.
+    // Why:  the argument list a wait is given may end on a line after the one it starts on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const code = codeOf(masked);
+    // ```
+    let code: Code = code_of(masked.as_slice());
     let mut found: Vec<Site> = Vec::new();
     // What: the function every wait below it stands in, until a line declares another.
     // Why:  a site names the function it stands in, and a wait outside every function names none.
@@ -373,7 +668,26 @@ pub(super) fn unbounded_starts(text: &str) -> Result<Vec<Site>, String> {
         }) else {
             continue;
         };
-        if bounded_near(masked.as_slice(), index) {
+        // What: `find` answers the byte the line writes the call at, or nothing where the line reaches it no more.
+        // Why:  the bound is read from the argument list that call opens, and that list begins at its `(`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const writtenAt = line.indexOf(call);
+        // ```
+        let Some(written_at) = line.find(*call) else {
+            continue;
+        };
+        // What: the column as a count of characters, which is what an offset into `code` counts.
+        // Why:  a byte count and a character count part company at a character of more than one byte, and the line
+        //  before the call would then be read instead of the call's own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const column = line.slice(0, writtenAt).length;
+        // ```
+        let column: usize = line[..written_at].chars().count();
+        if bound_the_wait_is_given(masked.as_slice(), &code, index, column, call) {
             continue;
         }
         found.push(Site {
