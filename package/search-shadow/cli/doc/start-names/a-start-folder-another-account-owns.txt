@@ -1,0 +1,111 @@
+# What a start folder another account owns does
+
+Unapproved and non-final.
+A reading, not a plan.
+Taken 2026-12-01 in a container of the round's own
+(`podman run --rm --pull=never --network=none --cpus=1 --memory=512m --pids-limit=256 --blkio-weight=10`,
+image `localhost/monochromatic/search-shadow-test:latest`),
+with two builds of the `search-shadow` binary of this branch:
+one from `main` before the account check, one after it.
+The script is `what-a-foreign-owned-start-folder-does.sh.txt`, beside this file.
+Each transcript below is copied from the run's capture with two things dropped:
+the line the scope prints when it starts (`Running as unit: ...`), which is the launcher's and not the program's,
+and the trailing spaces the script's own `tr` leaves at the end of a line.
+
+## Why the run is root inside the container
+
+An account that may not write in another account's `0700` folder cannot make a start folder in it at all:
+its `mkdir` fails, the candidate is passed over, and the start goes unnamed.
+The defect needs an account that may write there anyway, which is the case the gate read named:
+a shadow run by an account with root's rights.
+So the searcher is root, the candidate folder belongs to account 1001 with mode `0700`,
+and root's `mkdir` answers `EEXIST` rather than a permission error,
+which is how the check is reached.
+
+## The three arms
+
+Every arm is a folder of its own with its own `HOME` and `TMPDIR`, so no folder is ever deleted between arms.
+The searcher starts a shadowed `grep` that blocks on a FIFO, so the start's folder is still there to be
+counted while the tool runs: a start that replaces the shadow's process cannot remove its folder.
+
+- **foreign-0700**: the candidate `<TMPDIR>/monochromatic-shadow-start-names-0` belongs to 1001, mode `0700`.
+  This is the defect.
+- **foreign-0777**: the same folder belongs to 1001 with mode `0777`. The control that the mode check already
+  refused such a folder before the change.
+- **own-0700**: the candidate belongs to root, mode `0700`. The control that an ordinary start is named where
+  it always was.
+
+## Before the change, on `main` at `0ddc5bca8a`
+
+```text
+--- /probe/foreign-0700
+candidate owner=1001 mode=700
+start folders inside the candidate: 1
+what the candidate holds: /probe/foreign-0700/tmp/monochromatic-shadow-start-names-0/start-17-0 /probe/foreign-0700/tmp/monochromatic-shadow-start-names-0/start-17-0/grep
+start folders under the account cache: 0
+what the account cache holds:
+--- /probe/foreign-0777
+candidate owner=1001 mode=777
+start folders inside the candidate: 0
+what the candidate holds:
+start folders under the account cache: 1
+what the account cache holds: /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0 /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0/start-44-0 /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0/start-44-0/grep
+--- /probe/own-0700
+candidate owner=0 mode=700
+start folders inside the candidate: 1
+what the candidate holds: /probe/own-0700/tmp/monochromatic-shadow-start-names-0/start-71-0 /probe/own-0700/tmp/monochromatic-shadow-start-names-0/start-71-0/grep
+start folders under the account cache: 0
+what the account cache holds:
+kernel: 7.3.6-3-cachyos
+shadow: search-shadow 0.2.3-alpha.4, a shadow of rg, grep, egrep, fgrep, ugrep, ug, ag, ack, find, fd, fdfind, bfs, tree, du, ncdu, tokei, cloc
+```
+
+`usable_root` answered the folder of account 1001: the start folder `start-17-0` and its link `grep` were
+made inside it.
+The folder's owner could replace that folder and the link between their creation and the start.
+
+## After the change
+
+```text
+--- /probe/foreign-0700
+candidate owner=1001 mode=700
+start folders inside the candidate: 0
+what the candidate holds:
+start folders under the account cache: 1
+what the account cache holds: /probe/foreign-0700/home/.cache/monochromatic-shadow-start-names-0 /probe/foreign-0700/home/.cache/monochromatic-shadow-start-names-0/start-17-0 /probe/foreign-0700/home/.cache/monochromatic-shadow-start-names-0/start-17-0/grep
+--- /probe/foreign-0777
+candidate owner=1001 mode=777
+start folders inside the candidate: 0
+what the candidate holds:
+start folders under the account cache: 1
+what the account cache holds: /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0 /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0/start-44-0 /probe/foreign-0777/home/.cache/monochromatic-shadow-start-names-0/start-44-0/grep
+--- /probe/own-0700
+candidate owner=0 mode=700
+start folders inside the candidate: 1
+what the candidate holds: /probe/own-0700/tmp/monochromatic-shadow-start-names-0/start-71-0 /probe/own-0700/tmp/monochromatic-shadow-start-names-0/start-71-0/grep
+start folders under the account cache: 0
+what the account cache holds:
+kernel: 7.3.6-3-cachyos
+shadow: search-shadow 0.2.3-alpha.4, a shadow of rg, grep, egrep, fgrep, ugrep, ug, ag, ack, find, fd, fdfind, bfs, tree, du, ncdu, tokei, cloc
+```
+
+The folder of account 1001 is left whole and the start is named in the next candidate,
+which is `$HOME/.cache` here. The folder this account owns is used, as it was.
+
+## The control that stays in the crate's own suite
+
+The container above is where the run-time red is:
+the two tests of `src/shadow_identity_tests.rs` were red against the binary of `main` and are green against the
+binary of this branch, both run as root in the same image.
+On a workstation, where the suite runs as the account that owns the files, a folder cannot be given to another
+account, and the two tests print that they did not run
+(`a start folder another account owns: not run, this process cannot give <path> away (it belongs to 1000)`).
+That is a skip, not a pass, and the run's report quotes both.
+
+## What was not measured
+
+- An account that may write in another account's folder for a reason other than root's rights (a capability
+  such as `CAP_DAC_OVERRIDE`): the same `EEXIST` answer and the same check apply, and no probe was run for it.
+- What the folder's owner can do to a link it replaces: the reading shows the folder is used, not that a
+  replacement was carried out.
+- Any kernel or container runtime but the two named here.

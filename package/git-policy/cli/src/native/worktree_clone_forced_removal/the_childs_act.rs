@@ -86,6 +86,10 @@ use crate::worktree_clone_forced_removal::the_detached_child::{
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -126,12 +130,16 @@ where
     let ancestry: RecordedAncestry = RecordedAncestry::of_the_caller(chain, read).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "two forces were given, and {}, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}",
-                reasons.why()
+                "two forces were given, and {}, and the set the detached child may end could not be recorded, so nothing was ended: {refusal}\n{}",
+                reasons.why(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
-    let dataset: DatasetGuid = the_guid(request.dataset_guid)?;
+    let dataset: DatasetGuid = the_guid(request)?;
     let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
         return AHolderItCannotEnd {
             said: refusal.to_string(),
@@ -173,10 +181,14 @@ where
     .map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "two forces were given, and {}, and the child that may end it could not be started ({}: {}), so nothing was ended",
+                "two forces were given, and {}, and the child that may end it could not be started ({}: {}), so nothing was ended.\n{}",
                 reasons.why(),
                 refusal.calling,
-                refusal.said
+                refusal.said,
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     })?;
@@ -562,18 +574,24 @@ fn make_the_childs_answer(
 /// Why:
 ///  The GUID is a number the plan proved,
 ///  and a value that is not one is a state no removal reaches,
-///  so the refusal says which value was handed in rather than guessing one.
+///  so the refusal says which value was handed in rather than guessing one,
+///  and it says what the removal had already changed,
+///  which is the clone's own unmount and the plan that stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theGuid(value: number): DatasetGuid
+/// function theGuid(request: TheActTheArmMakes): DatasetGuid
 /// ```
-fn the_guid(value: u64) -> Result<DatasetGuid, AHolderItCannotEnd> {
-    return DatasetGuid::parse(value.to_string().as_str()).map_err(|refusal| {
+fn the_guid(request: &TheActTheArmMakes<'_>) -> Result<DatasetGuid, AHolderItCannotEnd> {
+    return DatasetGuid::parse(request.dataset_guid.to_string().as_str()).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: format!(
-                "the clone's GUID could not be named for the act, so nothing was ended: {}",
-                refusal.message()
+                "the clone's GUID could not be named for the act, so nothing was ended: {}\n{}",
+                refusal.message(),
+                what_the_removal_has_changed(
+                    request.slot,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                )
             ),
         };
     });
