@@ -1,0 +1,49 @@
+
+	Checking system requirements for kernel version 7.0.0-28-generic
+------------------------------------------------------------------------------
+
+	Checking => CONFIG_KPROBES=y
+	Checking => CONFIG_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_HAVE_KPROBES=y
+	Checking => CONFIG_HAVE_KPROBES_ON_FTRACE=y
+	Checking => CONFIG_KPROBE_EVENTS=y
+
+	* kprobes	 ✔
+
+	Checking => CONFIG_UPROBES=y
+	Checking => CONFIG_UPROBE_EVENTS=y
+
+	* uprobes	 ✔
+
+	Checking => CONFIG_FTRACE=y
+
+	* ftrace	 ✔
+
+	Checking => CONFIG_HAVE_SYSCALL_TRACEPOINTS=y
+	Checking => CONFIG_FTRACE_SYSCALLS=y
+	Checking => CONFIG_TRACING=[my]
+	Checking => CONFIG_EVENT_TRACING=[my]
+
+	* syscalls	 ✔
+
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NFT_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_XT_TARGET_NFQUEUE=[my]
+
+	* nfqueue	 ✔
+
+	Checking => CONFIG_NETFILTER_NETLINK=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_QUEUE=[my]
+	Checking => CONFIG_NETFILTER_NETLINK_ACCT=[my]
+	Checking => CONFIG_PROC_EVENTS=[my]
+
+	* netlink	 ✔
+
+	Checking => CONFIG_INET_DIAG=[my]
+	Checking => CONFIG_INET_TCP_DIAG=[my]
+	Checking => CONFIG_INET_UDP_DIAG=[my]
+	Checking => CONFIG_INET_DIAG_DESTROY=[my]
+
+	* net diagnostics	 ✔
+
+	* tracefs mount	 ✔
