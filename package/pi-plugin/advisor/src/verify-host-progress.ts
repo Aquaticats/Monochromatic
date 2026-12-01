@@ -124,6 +124,27 @@ export function verifyAdvisorHostProgress({
       + 1),
     'progress must be transition-bounded, not token-driven',
   );
+  /**
+   Row the host received first, which the scheduler publishes when it selects a
+   model and before any provider request exists.
+   */
+  const [firstPayload,] = payloads;
+  assert.ok(
+    firstPayload?.includes('attempt 1: preparing',) === true,
+    'the first row must name the selected model before its provider is asked',
+  );
+  /**
+   Row the host received last, which the sealed operation publishes.
+   */
+  const lastPayload = payloads.at(-1,);
+  assert.ok(
+    lastPayload?.includes('Advisor running',) !== true,
+    'the last row must name the terminal state, not the state the row started in',
+  );
+  assert.ok(
+    lastPayload?.includes('Advisor collecting',) !== true,
+    'the last row must name the terminal state, not the state the row started in',
+  );
   for (const payload of payloads) {
     assert.ok(
       !payload.includes(PRIVATE_PROVIDER_PAYLOAD,),
