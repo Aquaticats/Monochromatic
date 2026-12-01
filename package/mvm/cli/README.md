@@ -2254,6 +2254,10 @@ See the troubleshooting records:
 for a machine that stood while a destroy answered done,
 and `doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`,
 for a read the provider does not answer.
+On 2026-12-01 the listing itself answered `500` for an hour and a half
+and every command that resolves a machine by it ended on the first read;
+that record's section on the single resolving read
+and the one below on such a read record the change that came of it.
 
 `list`,
 `destroy --all` and every lookup by name leave out an instance the listing
@@ -2322,6 +2326,44 @@ which is where a person reads the identifier that `--by id` takes.
 A listing cut down with `--prefix` holds one round's rows only,
 so a row whose twin the prefix left out prints no identifier,
 and the count on standard error says how many rows were left out.
+
+### A read that fails while a command resolves its machine
+
+Nearly every command of this backend resolves a machine by reading the project's instance listing,
+and that read is the first thing it does:
+`exec`, `push`, `pull` and `shell` look the machine up by name,
+`create` asks whether the name is free,
+`clone` asks that and then reads its source,
+`run` reaches the same two reads through the create or the clone it makes,
+`destroy` reads the word it was given against the listing,
+and `list`, `leftovers` and `destroy --all` read the listing to report it or to sweep it.
+
+Such a read is not the destroy's wait:
+nothing it follows changes on its own,
+so a read OVHcloud does not answer is sent again,
+by the same statuses [Usage](#usage) lists for the destroy's wait,
+three reads at most and three seconds apart.
+That bound is the provider's own, not this package's:
+its client allows one request three attempts, the first one included,
+and never waits less than three seconds between two of them
+(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`, `MAX_RETRY_ATTEMPTS` and `MIN_RETRY_DELAY`),
+so a command that resolves a machine asks the listing no more often than OVHcloud's own client would ask any request.
+
+Only that read is ever sent again.
+It is a `GET` that changes nothing, and no request that creates, deletes, snapshots or copies anything is made from a read that gave no answer,
+which is why `destroy` sends no delete and `create` sends no instance when the listing fails.
+A refusal such as a 401 or a 403 is not sent again at all:
+it ends the command at once with OVHcloud's own message,
+as it ends the waits.
+
+When the third read fails too, the command ends nonzero with one line that carries OVHcloud's own words,
+says how many reads of the listing failed,
+says that no machine was touched and that nothing was created, deleted, started or copied,
+and says the same command can be run again.
+Six seconds is not long enough for the outage of 2026-12-01,
+when the listing answered `500` to every caller for an hour and a half,
+so a command that ends this way is run again from its start;
+`doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md` holds that reading.
 
 ### A read that fails while a create or a clone waits
 
