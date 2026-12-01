@@ -54,6 +54,7 @@ use crate::control_group::{
     RouteSettings,
     detect_route,
 };
+use crate::control_group_stop::populated_at;
 use crate::crates::LockSnapshot;
 use crate::failpoints::{
     Point,
@@ -171,7 +172,7 @@ fn the_runs_own_answer(run: &Result<Output, RunError>) -> String {
 /// What:
 /// `fn scope_is_absent_or_empty(scope: &Path) -> bool` says whether a scope's control group has no member left:
 /// its directory is gone,
-/// or the kernel lists no process in it.
+/// or the kernel's own count of the group says nothing lives in it or below it.
 /// Why:
 /// A run's own stop proves the group unpopulated,
 /// and the manager removes a group whose last member left within a few milliseconds of that member's exit
@@ -181,24 +182,31 @@ fn the_runs_own_answer(run: &Result<Output, RunError>) -> String {
 /// so the two states are one answer and a control must not judge which of them it met.
 /// Both errors a removed group answers are read as the group being gone,
 /// exactly as the shipped `members` read reads them.
+/// The count and not one group's list:
+/// `populated` counts the groups below a scope,
+/// so a scope whose own `cgroup.procs` lists nothing can hold a live writer,
+/// and a read of that one file answered "no member left" for exactly that state
+/// (`quiescence_failure_tests::the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_scope`).
+/// The count is the statement the shipped stop waits on,
+/// at `src/control_group_stop.rs:552`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scopeIsAbsentOrEmpty(scope: string): boolean {
-///   try { return readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() === '' } catch { return true }
+///   try { return populatedAt(scope) === false } catch { return true }
 /// }
 /// ```
 fn scope_is_absent_or_empty(scope: &Path) -> bool {
-    return match fs::read_to_string(scope.join("cgroup.procs")) {
-        // What:     `Ok(text)` is the kernel's own listing of the processes in the group, and `text.trim().is_empty()` says it
-        //           lists none.
-        // Why:      This is the proof the run's own stop earns, so the control reads the same file the same way.
+    return match populated_at(scope) {
+        // What:     `Ok(populated)` is the kernel's `populated` line for the group, and `!populated` says no thread of the group
+        //           or of a group below it lives.
+        // Why:      This is the proof the run's own stop earns, so the control reads the same statement the stop reads.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return readFileSync(join(scope, 'cgroup.procs'), 'utf8').trim() === ''
+        // return populatedAt(scope) === false
         // ```
-        Ok(text) => text.trim().is_empty(),
+        Ok(populated) => !populated,
         // What:     `Err(error)` is a read that answered nothing, and a group that is gone (`ENOENT`) or one the kernel is
         //           removing (`ENODEV`) are the two errors that say the group holds no member.
         // Why:      The manager removes the group of a scope whose last member left, so a read that meets the removal is the
@@ -796,9 +804,11 @@ fn the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_sco
 struct AScopeWithALiveWriterInAGroupBelowIt {
     /// The disposable directory the program writes the writer's number into.
     _root: tempfile::TempDir,
-    /// The scope, which stops itself on drop.
+    /// The scope,
+    /// which stops itself on drop.
     scope: TestScope,
-    /// The group below the scope, which empties and removes itself on drop.
+    /// The group below the scope,
+    /// which empties and removes itself on drop.
     held: AGroupBelowTheScopeHoldingAMember,
     /// The writer's number as the program wrote it.
     member: String,
