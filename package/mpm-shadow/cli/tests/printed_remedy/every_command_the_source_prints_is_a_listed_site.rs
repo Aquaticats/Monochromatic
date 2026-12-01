@@ -865,7 +865,9 @@ fn calls_in(text: &str) -> Vec<FoundCall> {
         // ```ts
         // const before = text.slice(text.lastIndexOf('\n', start) + 1, start);
         // ```
-        let line_start: usize = text[..start].rfind('\n').map_or(0, |offset| return offset + 1);
+        let line_start: usize = text[..start]
+            .rfind('\n')
+            .map_or(0, |offset| return offset + 1);
         let before: &str = &text[line_start..start];
         if before.trim_start().starts_with("//") || before.trim_end().ends_with("fn") {
             continue;
@@ -1066,7 +1068,9 @@ fn every_call_that_spells_a_fixed_scope_is_a_listed_call() {
     let mut own_scope: usize = 0;
     for one in &found {
         let follows_the_run: bool = one.builder == THE_COMMAND
-            && THE_RUNS_OWN_SCOPE.iter().any(|spelling| return *spelling == one.first_argument);
+            && THE_RUNS_OWN_SCOPE
+                .iter()
+                .any(|spelling| return *spelling == one.first_argument);
         if follows_the_run {
             own_scope += 1;
             continue;
