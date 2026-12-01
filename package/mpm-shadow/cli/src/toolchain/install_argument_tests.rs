@@ -515,6 +515,67 @@ fn a_crate_whose_binaries_would_take_a_name_the_plan_uses_is_refused() {
     assert_eq!(fixture.plan_text(), before, "nothing was written");
 }
 
+/// What:
+/// The crates.io document of one version of `fastmod`,
+/// as a pinned request reads that version's binaries (`/crates/<name>/<version>`).
+/// Why:
+/// A version on `install` makes the argument a request,
+/// and a request's binaries are read before the plan is touched,
+/// so a control on the collision has to answer this lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FASTMOD_VERSION_CRATE = '{ "version": { "num": "0.4.4", "bin_names": ["fastmod"] } }';
+/// ```
+const FASTMOD_VERSION_CRATE: &str = r#"{
+  "version": { "num": "0.4.4", "bin_names": ["fastmod"] }
+}"#;
+
+#[test]
+fn a_version_on_a_tool_the_plan_already_declares_is_refused_and_writes_nothing() {
+    // What: the fixture's plan with the crate it declares named the way its request names it.
+    // Why: a version on `install` makes the argument a request, whose id is the request's own text,
+    //  so the collision this control holds is the one an id the plan holds produces:
+    //  `cargo:fastmod@0.4.4` has the source `cargo:fastmod`, which the plan already declares.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plan = PLAN.replace('"tokei": {...}', '"cargo:fastmod": {"request": "cargo:fastmod@latest", "route": "cargo-binstall", "bins": ["fastmod"]},');
+    // ```
+    let plan: String = PLAN.replace(
+        "    \"tokei\": {\"request\": \"cargo:tokei@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"tokei\"]},",
+        "    \"cargo:fastmod\": {\"request\": \"cargo:fastmod@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"fastmod\"]},",
+    );
+    assert!(
+        plan.contains("cargo:fastmod"),
+        "the fixture plan changed shape"
+    );
+    let fixture = Fixture::repo_with(&plan);
+    fixture.http.serve(
+        "https://crates.io/api/v1/crates/fastmod/0.4.4",
+        FASTMOD_VERSION_CRATE.as_bytes(),
+    );
+    let before: String = fixture.plan_text();
+
+    let error = add_named_tools(
+        &fixture.context(),
+        &arguments(&["cargo:fastmod@0.4.4"]),
+        None,
+        nothing_stops_the_run,
+    )
+    .expect_err("refused");
+
+    assert_eq!(error.kind, ErrorKind::Config);
+    assert_eq!(error.exit_code(), crate::constants::USAGE_EXIT_CODE);
+    assert!(
+        error
+            .message
+            .contains("cargo:fastmod is already there, so nothing was added"),
+        "{error}"
+    );
+    assert_eq!(fixture.plan_text(), before, "nothing was written");
+}
+
 #[test]
 fn a_pinned_wrong_range_is_refused_when_crates_io_has_no_such_version() {
     let fixture = Fixture::repo();

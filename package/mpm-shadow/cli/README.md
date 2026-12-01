@@ -153,9 +153,14 @@ because pnpm has none.
 
 People edit `toolchain.plan.jsonc` (JSONC:
 comments and trailing commas are allowed).
-The one exception is `install <tool>`,
+Two commands write it,
+and each keeps every comment and the file's layout:
+`install <tool>`,
 which appends the entry a request describes and writes nothing else in the file
-(see "Adding a tool with install").
+(see "Adding a tool with install"),
+and `update <tool id>@<version>`,
+which rewrites that one entry's `request`
+(see "Updating named tools").
 mpm-shadow is the only writer and the only checker of `toolchain.lock.json`,
 which stays strict JSON because `jq` readers in CI and Dockerfiles select
 `.tools.<id>.version`,
@@ -1252,10 +1257,58 @@ the way `pnpm install` after adding one dependency resolves only that dependency
   plain `update` does.
 - `outdated` takes the same names:
   it reports only the selected tools and exits 1 when one of them would move.
+- A name may carry the version to set,
+  as `pnpm update <pkg>@<version>` does:
+  `mpm-shadow update cargo:fastmod@2.0.0` writes that version into the one entry's `request`
+  and resolves that row to it,
+  keeping every other row,
+  every comment and the file's layout.
+  pnpm writes a version back to the place the dependency is declared,
+  so this spelling is pnpm's own and not an addition of this tool's:
+  measured with pnpm 12.23.0 on 2026-12-01 in disposable directories
+  (every case and what it printed:
+  `doc/what-pnpm-update-does-with-a-version-2026-12-01.md`),
+  `pnpm update is-odd@3.0.1` over a declared `^1.0.0` wrote `^3.0.1` and exited 0,
+  and the same command over a `~1.0.0` wrote `~3.0.1`,
+  over `1.0.0` wrote `3.0.1`,
+  over a `latest` declaration wrote `3.0.1`,
+  and given a range of its own (`is-odd@^2.0.0`) wrote that range as it was typed.
+  This tool's requests hold no range operator at all:
+  a range is `latest`,
+  an exact version,
+  a channel or a major line,
+  so the version is written as it was typed and there is no prefix to carry.
+  pnpm also rewrites `package.json` whole and sorts its dependencies while doing it;
+  the plan is a file people comment,
+  so this tool splices one JSON string and leaves the rest of the bytes as they were.
+- A version is resolved,
+  never guessed:
+  a version this tool cannot resolve leaves both files untouched,
+  as `pnpm update is-odd@9.9.9` exits 1 with `ERR_PNPM_NO_MATCHING_VERSION` and writes nothing
+  (measured 2026-12-01).
+  What a request routes to decides whether the version is asked for:
+  an `npm:`,
+  `github:` or `pipx:` wheel request asks its registry or API,
+  so a version that does not exist fails and nothing is written,
+  while a `cargo:` request is locked as written
+  (`update cargo:fastmod@2.0.0` asks no registry),
+  which is what lets a person raise a pinned crate with no network at hand.
+  A version that is not one plain directory name is refused by the same check every resolution passes.
+- The tool id is the plan's key and the version is that entry's own request's suffix,
+  so the two need not look alike:
+  `mpm-shadow update llama.cpp@b9830` writes `github:ggml-org/llama.cpp@b9830`.
+- A version naming a tool the plan does not hold is refused with exit code 2,
+  before any lookup,
+  with the same sentence an unknown name gets.
+  pnpm refuses the same thing for the same reason
+  (`ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`,
+  "the requested version cannot be recorded",
+  measured 2026-12-01),
+  and exits 1 there;
+  the exit code stays 2 because the mistake is a name the plan does not hold.
 - Not mirrored:
-  `--latest` (a request's range already says what is wanted),
-  `<tool>@<range>` (people edit the plan,
-  so a range changes there),
+  `--latest` (a request's range already says what is wanted;
+  `@latest` on the command line is one way of writing it),
   `--interactive`,
   `--depth`,
   and the workspace flags have no counterpart.
@@ -3907,15 +3960,14 @@ when:
 - cargo's record says the old copy is newer than the managed one:
   the version a scope installs is the version its plan's `request` names,
   and the lock keeps that entry until the plan's text changes,
-  so this copy goes only after a person raises the request in the plan file the sentence names,
-  and then runs an install:
-  `mpm update <tool id>` then `mpm install` in a checkout,
-  and for a machine-wide run `mpm-shadow update -g <tool id>`,
+  so this copy goes only after the request is raised to the copy's version and an install follows:
+  `mpm update <tool id>@<the copy's version>` then `mpm install` in a checkout,
+  and for a machine-wide run `mpm-shadow update -g <tool id>@<the copy's version>`,
   `mpm-shadow install -g`,
   and then `mpm-shadow install` inside a checkout,
   because a machine-wide run searches no checkout and so never removes the copy itself.
-  No command of this tool raises a pinned request:
-  that edit is the person's.
+  The sentence names those commands and no file a person has to edit:
+  `update <tool id>@<version>` writes the request (see "Updating named tools").
 - the entry in the cargo bin directory is a symbolic link and not a copy.
 - some place could not be searched:
   git could not list the worktrees,
@@ -4459,6 +4511,87 @@ but an offline build of that project fails until then.
 The artifact is deliberately not named `mpm`,
 so a `target/*/mpm` or a tool `bin/mpm` never shadows mpm by accident.
 The toolchain plan links it as `mpm` into a gitignored directory that comes first on `PATH`.
+
+### A candidate whose identity cannot be read
+
+The identity check answers with a shadow's identity,
+or with nothing,
+and "nothing" covers two different files:
+one that carries no identity text,
+and one the check could not open.
+The second is no verdict on the file at all (issue 6767).
+`shadow_behind` opens the candidate to read the section that carries the identity
+(`src/shadow_identity/launcher_chain.rs`),
+a file of mode `0100` can be run and cannot be read,
+so that open fails and the check answers what it answers for a real tool.
+Its own TSDoc names that answer "cannot tell",
+and says the arrival marker is the backstop for what this check cannot see.
+
+The lookup skips a candidate only when the check names a shadow,
+so a candidate that came back "cannot tell" is not skipped:
+being the first of that name on `PATH`,
+it is chosen as the real `mpm` and started
+(`src/real_binary.rs`,
+`lookup_in_path`).
+The start reaches the same answer for the same reason:
+the file is opened `O_PATH`,
+a read of an `O_PATH` descriptor fails,
+and a program that cannot be read is started by the path it was found under
+(`src/shadow_identity/vetted_program.rs`).
+That program is an `mpm` again,
+and it inherits the start marker the instance above it wrote,
+so it stops itself before doing anything:
+one line on standard error,
+exit status `2`,
+and the real `mpm` behind it never runs.
+The line says,
+in a sentence of its own,
+that the program's own file cannot be read by the account that ran it,
+that a search meeting a file it cannot read cannot see what that file is,
+and that this is one way to reach the stop,
+and it never says a search chose the copy,
+because a wrapper script that narrows `PATH` and starts `mpm` by name reaches the same stop with no search having
+chosen anything (issue 6766).
+The stop is the backstop,
+never a verdict the lookup reached.
+
+Measured 2026-12-01T10:34:34-05:00 against the binary built from this branch,
+in a folder of the round's own with a `HOME` and a `PATH` of its own:
+`PATH` = a link named `mpm` to that binary,
+then a copy of it at mode `0100` named `mpm`,
+then a stand-in for the real `mpm`.
+`mpm --version` ended at status `2` with nothing on standard output,
+printed one line on standard error carrying the copy's own path and the sentence above,
+and the stand-in never ran.
+The same `PATH` with the copy at mode `0755` ran the stand-in and ended `0`.
+This crate has one route:
+it always starts the program it found as a child and waits for it.
+The sentence is held by `tests/never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs`,
+on the route a lookup reaches and on the route a wrapper script reaches,
+with the copy readable and with it unreadable.
+
+A person has three ways out of that stop:
+
+- Remove that program,
+  or the `PATH` entry that holds it,
+  from whatever put it there.
+  The line names the file that stopped by the path the kernel started it from,
+  and lists every program called `mpm` on the `PATH` the stopped shadow was given,
+  so the entry to remove is on the line.
+- Make that file readable,
+  with `chmod u+r` and the path the line gives,
+  which makes the lookup see that it is a shadow and skip it.
+- Put the real `mpm` before that entry on `PATH`,
+  which is what the line says.
+
+The pick here is the coordinating session's,
+with the owner's veto open:
+the decision record of 2026-12-01 says what a lookup chooses does not change in any of the four shadow tools
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "A lookup candidate whose identity cannot be read"),
+and the one way the owner may still choose instead,
+passing such a candidate over only when a readable real tool stands later,
+is in `doc/handover/questions-for-the-owner.md`.
 
 ## When a stream refuses a write
 

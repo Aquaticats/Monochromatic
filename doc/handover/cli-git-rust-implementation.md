@@ -8337,6 +8337,28 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **Two mends of the resume loop's script were made between its passes on 2026-12-01**
+  (`resume-every-round-a-provider-error-ended-four-kinds.py` in the briefs-script folder).
+  A round whose branch is merged with nothing since is skipped:
+  the loop had started round B2 of the unmount build again as a fourth run after its merge as `4a1a930181`,
+  because its third run had ended on a pool cut and nothing looked at the merge.
+  That run was told by a note in its inbox to end without a commit.
+  And the bound that leaves a round for a person after four ends no longer counts an end that was a pool cut:
+  a pool cut says nothing about the round,
+  and the pacing bounds those.
+  At 12:35 two rounds stood at their fourth run and five at their third on pool cuts alone.
+  Held behind the unit that starts batches at the writer's pace since then,
+  beside what the entry on that unit lists:
+  the round on issue 6848
+  (three end-to-end guest drivers still read a machine listing that failed as no machine),
+  and a proposal round on whether a `cargo-shadow` pass reads the kernel's synchronized-clock flag.
+  Round C1 of the unmount build merged as `0e73bfa63b`,
+  so its first wave is all merged;
+  round C2 is briefed and a holding unit puts it into the held folder once round B4 and the round on issue 6821 have merged.
+  For issue 6842 the session measured this workstation's mount table:
+  46 readings over a quarter of an hour with 33 rounds working showed 40 mount points,
+  none lost and none new,
+  so a file system unmounted during a pass is a fault state here and not what rounds do.
 - **Rounds that are ready no longer start by hand** since 2026-12-01T12:28:30-05:00.
   The unit `start-held-batches-at-the-writers-pace-2026-12-01` starts one held batch a pass,
   in a written order,
