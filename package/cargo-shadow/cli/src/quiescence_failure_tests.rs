@@ -703,21 +703,144 @@ fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_m
 #[test]
 fn the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_the_scope() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
-    // What:     `let mut scope: TestScope = start_in_scope_without_waiting(...)` starts a program in a fresh delegated
-    //           scope through the launcher a run uses and returns at once, and that program makes a group under the scope
-    //           and moves a writer into it.
-    // Why:      The scope has to be a real one: a member stands in a group below it only where the kernel counts the groups
-    //           of the subtree, and `populated 1` beside an own group that lists nothing is the state the read must name.
-    //           Waiting is this control's own: the program it starts ends after its two writes.
+    // What:     `let arranged` is a real scope whose own group lists nothing and whose group below it holds a writer, with
+    //           the writer's number in `member`.
+    // Why:      This control judges the words of a failure, so it needs the state those words are about and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arranged = aScopeWithALiveWriterInAGroupBelowIt()
+    // const member = arranged.member
+    // ```
+    let arranged: AScopeWithALiveWriterInAGroupBelowIt = a_scope_with_a_live_writer_in_a_group_below_it();
+    let scope: &TestScope = &arranged.scope;
+    let member: &String = &arranged.member;
+    // What:     `said` is what the read a red run prints answers about this scope, which is the sentence this control judges.
+    // Why:      A reader of a red run has only that sentence, so the member and the group it stands in must be in it.
+    let groups: String = "this control's own start".to_string();
+    let said: String = what_was_read(scope.group.directory(), &groups);
+    assert!(
+        said.contains(member.as_str()),
+        "the read does not name the member a group below the scope holds ({member}): {said}"
+    );
+    assert!(
+        said.contains(format!("{member} in nested").as_str()),
+        "the read does not name the group the member stands in: {said}"
+    );
+    drop(arranged);
+}
+
+/// The read that judges a returned run asks the kernel's own count of the scope,
+/// so a live member stands in the answer even when the scope's own group lists nothing.
+/// Why:
+/// `populated` counts the groups below a scope
+/// (`doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md`),
+/// and the own group's `cgroup.procs` does not:
+/// a read of that one file answered "no member left" for a scope whose group below held a live writer,
+/// which is a run the control would have passed.
+/// The read that decides is the shipped `populated` line the stop of a run waits on,
+/// at `src/control_group_stop.rs:552`,
+/// so this control asks the same statement the tool's proof asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // it('the read that judges a returned run answers a member of a group below the scope', ...)
+/// ```
+#[test]
+fn the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_scope() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `let arranged` is the fixture both controls of this state share, and `scope` is the scope it holds.
+    // Why:      The read is about the scope and nothing else of the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arranged = aScopeWithALiveWriterInAGroupBelowIt()
+    // ```
+    let arranged: AScopeWithALiveWriterInAGroupBelowIt = a_scope_with_a_live_writer_in_a_group_below_it();
+    let scope: &TestScope = &arranged.scope;
+    let member: &String = &arranged.member;
+    // What:     `let said` is the sentence a red run prints about this state.
+    // Why:      The two halves the read answers are named in it, and a reader of a red run has only it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = whatWasRead(scope.group.directory, 'this control's own start')
+    // ```
+    let groups: String = "this control's own start".to_string();
+    let said: String = what_was_read(scope.group.directory(), &groups);
+    assert!(
+        !scope_is_absent_or_empty(scope.group.directory()),
+        "the read that judges a returned run answered that no member is left in a scope whose group below it holds a live \
+         writer ({member}): {said}"
+    );
+    drop(arranged);
+}
+
+/// What:
+/// `struct AScopeWithALiveWriterInAGroupBelowIt` is a real scope whose own group lists nothing,
+/// a group below it,
+/// that group's writer,
+/// and the writer's number as the program wrote it.
+/// Why:
+/// Two controls judge what a scope is read as in that state,
+/// and the state costs a manager start and a handshake,
+/// so one fixture serves both.
+/// The fields drop in the order they are declared:
+/// the group below the scope goes first,
+/// because a scope whose control group holds a group cannot be removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AScopeWithALiveWriterInAGroupBelowIt = { root: TempDir; scope: TestScope; held: AGroupBelowTheScopeHoldingAMember; member: string }
+/// ```
+struct AScopeWithALiveWriterInAGroupBelowIt {
+    /// The disposable directory the program writes the writer's number into.
+    _root: tempfile::TempDir,
+    /// The scope, which stops itself on drop.
+    scope: TestScope,
+    /// The group below the scope, which empties and removes itself on drop.
+    held: AGroupBelowTheScopeHoldingAMember,
+    /// The writer's number as the program wrote it.
+    member: String,
+}
+
+/// What:
+/// `fn a_scope_with_a_live_writer_in_a_group_below_it() -> AScopeWithALiveWriterInAGroupBelowIt` starts a program in a fresh
+/// delegated scope through the launcher a run uses,
+/// and that program makes a group below the scope and moves a writer into it.
+/// Why:
+/// The scope has to be a real one:
+/// a member stands in a group below it only where the kernel counts the groups of the subtree,
+/// and `populated 1` beside an own group that lists nothing is the state the kept run's look printed.
+/// The program ends after its two writes,
+/// so the scope's own group lists nothing once this function returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScopeWithALiveWriterInAGroupBelowIt(): AScopeWithALiveWriterInAGroupBelowIt
+/// ```
+fn a_scope_with_a_live_writer_in_a_group_below_it() -> AScopeWithALiveWriterInAGroupBelowIt {
+    // What:     `let root: tempfile::TempDir = scratch()` is a disposable directory, and `member_pid_file` is where the
+    //           program writes the writer's number for this control to read.
+    // Why:      The program runs in a scope and cannot return a value, so a file under a directory this control owns is the
+    //           handshake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = scratch()
+    // const memberPidFile = join(root.path(), 'the-member-s-process-id')
+    // ```
+    let root: tempfile::TempDir = scratch();
+    let member_pid_file: PathBuf = root.path().join("the-member-s-process-id");
+    // What:     `let scope: TestScope = start_in_scope_without_waiting(...)` starts the program in a fresh delegated scope
+    //           and returns at once; the program makes the group and moves the writer itself.
+    // Why:      Waiting is this fixture's own: the program ends after its two writes, and the writer it leaves is what the
+    //           calls below wait for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const scope = startInScopeWithoutWaiting(new Command('sh', ['-c', script]))
     // ```
-    let root: tempfile::TempDir = scratch();
-    let member_pid_file: PathBuf = root.path().join("the-member-s-process-id");
-    // What:     `let mut scope: TestScope = start_in_scope_without_waiting(...)` holds the scope and, on drop, stops it.
-    // Why:      The scope outlives the program it started, and the cleanup must run however this control ends.
     let scope: TestScope = start_in_scope_without_waiting(Command::new("sh").args([
         "-c",
         // What:     `group=$(sed -n 's/^0:://p' /proc/self/cgroup)` is this program's own group path below the cgroup root,
@@ -731,8 +854,13 @@ fn the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_th
         ),
     ]));
     let below: PathBuf = scope.group.directory().join("nested");
-    // A group below the scope is dropped before the scope is, because a scope whose control group holds a group cannot be
-    // removed, and a unit the manager cannot remove is left loaded.
+    // What:     `let held` is the guard over the group below the scope: it empties, kills and removes that group on drop.
+    // Why:      The group is dropped before the scope is, and a unit the manager cannot remove is left loaded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = new AGroupBelowTheScopeHoldingAMember(below)
+    // ```
     let held: AGroupBelowTheScopeHoldingAMember = AGroupBelowTheScopeHoldingAMember {
         group: below.clone(),
     };
@@ -741,23 +869,33 @@ fn the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_th
             return !text.trim().is_empty();
         });
     });
+    // What:     `let member: String` is the writer's number as the program wrote it.
+    // Why:      The wordings of both controls name it, and a number taken from the group's own file would be the file's answer
+    //           and not the program's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const member = readFileSync(memberPidFile, 'utf8').trim()
+    // ```
     let member: String = fs::read_to_string(&member_pid_file)
         .expect("the writer's process id as the program wrote it")
         .trim()
         .to_string();
-    // What:     `said` is what the read a red run prints answers about this scope, which is the sentence this control judges.
-    // Why:      A reader of a red run has only that sentence, so the member and the group it stands in must be in it.
-    let groups: String = "this control's own start".to_string();
-    let said: String = what_was_read(scope.group.directory(), &groups);
-    assert!(
-        said.contains(&member),
-        "the read does not name the member a group below the scope holds ({member}): {said}"
-    );
-    assert!(
-        said.contains(&format!("{member} in nested")),
-        "the read does not name the group the member stands in: {said}"
-    );
-    drop(held);
+    // What:     `AScopeWithALiveWriterInAGroupBelowIt { ... }` is the fixture with the disposable directory, the scope, the
+    //           guard over the group below it and the number, in the order they must drop in.
+    // Why:      The scope holds the group below it and the group holds the writer, so the order of the fields is the order the
+    //           kernel needs them removed in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { root, scope, held, member }
+    // ```
+    AScopeWithALiveWriterInAGroupBelowIt {
+        _root: root,
+        scope,
+        held,
+        member,
+    }
 }
 
 /// What:
