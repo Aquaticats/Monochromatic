@@ -127,6 +127,38 @@ fn each_shadowed_name_has_exactly_one_row() {
     }
 }
 
+/// The `ncdu` row says that what this cap cuts is its export to standard output,
+/// because the row used to say the tool prints nothing for the cap to catch.
+/// Why:
+/// ncdu 2.9's manual says `-o` and `-O` write the export to standard output when the file is `-`,
+/// and measured 2026-12-01T08:33:30-05:00 in the crate's test image `ncdu -o -` over a fixture of 310,501 entries wrote
+/// 9,633,087 bytes directly and 8,388,608 through the shadow, which ended 124 on a document no reader can parse.
+#[test]
+fn the_ncdu_row_says_an_export_to_standard_output_is_what_the_cap_cuts() {
+    // What:     `ways_to_read_less("ncdu")` is the sentence the stopped line carries for that tool, and the four
+    // assertions are the four facts a reader needs: both export flags, that the export can go to standard output, that
+    // a cut export is not valid, and that the row no longer says the tool prints nothing.
+    // Why:      A reader of a capped export was told "nothing, because `ncdu` is a full-screen browser", which names no
+    // way to get the export and hides that the tool was ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ways = waysToReadLess('ncdu');
+    // expect(ways).toContain('`-o FILE`'); expect(ways).not.toContain('full-screen browser');
+    // ```
+    let ways: &str = ways_to_read_less("ncdu");
+    assert!(ways.contains("`-o FILE`"), "the row must name the JSON export flag: {ways}");
+    assert!(ways.contains("`-O FILE`"), "the row must name the binary export flag: {ways}");
+    assert!(
+        ways.contains("not a valid export"),
+        "the row must say a cut export is not valid: {ways}"
+    );
+    assert!(
+        !ways.contains("full-screen browser"),
+        "the row must not say ncdu prints nothing for the cap to catch: {ways}"
+    );
+}
+
 /// A name this crate does not shadow still gets a true sentence.
 #[test]
 fn a_name_no_row_holds_gets_a_sentence_that_names_no_option() {

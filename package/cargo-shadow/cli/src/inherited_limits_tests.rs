@@ -407,6 +407,7 @@ fn the_launcher_carries_exactly_the_callers_limits_as_properties() {
         Command::new("true").arg("--flag"),
         false,
         TEST_SCOPE_RUNTIME_MAX,
+        None,
     );
 
     let name = planned
@@ -445,7 +446,7 @@ fn a_caller_without_limits_gets_no_limit_properties() {
     let route = route_with(InheritedLimits::default());
     let planned = ControlGroup::plan(&route).expect("a scope name");
 
-    let launch = planned.launcher(&route, &Command::new("true"), false, TEST_SCOPE_RUNTIME_MAX);
+    let launch = planned.launcher(&route, &Command::new("true"), false, TEST_SCOPE_RUNTIME_MAX, None);
 
     // What:     the two properties every scope carries whatever its caller's limits are.
     // Why:      A caller without limits must still get `Delegate=yes` and the manager's own deadline, and nothing else.
@@ -526,7 +527,7 @@ fn a_real_scope_carries_the_limits_of_its_route() {
     program.arg("-c").arg("d=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup); for f in memory.max cpu.max pids.max io.weight; do echo \"$f=$(cat $d/$f | tr '\\n' ' ')\"; done");
 
     let output = planned
-        .launcher(&route, &program, false, TEST_SCOPE_RUNTIME_MAX)
+        .launcher(&route, &program, false, TEST_SCOPE_RUNTIME_MAX, None)
         .output()
         .expect("the launcher runs");
 

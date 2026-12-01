@@ -13,13 +13,48 @@
 //! because a file without its execute bit,
 //! a directory of that name and a link that leads nowhere
 //! all look the same from outside and need three different repairs.
+//! The list itself is read as operating-system text and split at this platform's own separator,
+//! so an entry whose bytes are not valid UTF-8 is an entry like any other
+//! and never costs the rest of the list (issue 6803).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // real-binary.ts
-//! export function lookupInPath(name: string, pathVariable: string, skip: string): { candidates: Candidate[]; chosen?: string } { ... }
-//! export function findInPath(name: string, pathVariable: string, skip: string): string | undefined { return lookupInPath(name, pathVariable, skip).chosen; }
+//! export function lookupInPath(name: string, pathVariable: Buffer, skip: string): { candidates: Candidate[]; chosen?: string } { ... }
+//! export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined { return lookupInPath(name, pathVariable, skip).chosen; }
 //! ```
+
+/// What:
+/// `use std::env;` imports the process-environment module for one function,
+/// `split_paths`,
+/// which splits a path list at this platform's own separator.
+/// Why:
+/// The colon-separated list is the platform's rule rather than ours to re-spell,
+/// and the standard library's splitter reads the value's bytes and answers one entry at a time
+/// (its text-only sibling would have to be handed a `&str`, which a value that is not UTF-8 never
+/// becomes).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { delimiter } from 'node:path';
+/// ```
+use std::env;
+
+/// What:
+/// `use std::ffi::OsStr;` imports the borrowed form of operating-system text:
+/// the read-only view of a value whose bytes need not be valid UTF-8.
+/// Its owned sibling is `OsString`,
+/// and the text-only cousin is `&str`.
+/// Why:
+/// `PATH` arrives as operating-system text,
+/// so the lookup takes it in that shape and never converts it to `&str`:
+/// the conversion is what refused a list holding bytes that are not text (issue 6803).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is UTF-16 text, and the byte form is a Buffer.
+/// ```
+use std::ffi::OsStr;
 
 /// Imports the file-system module (resolves symlinks,
 /// reads permissions and file types).
@@ -158,7 +193,11 @@ pub struct Candidate {
 /// ```ts
 /// type Lookup = { candidates: Candidate[]; chosen?: string };
 /// ```
-#[derive(Debug)]
+///
+/// `Default` is the empty answer,
+/// the one a lookup on no list at all produces:
+/// it saw nothing and chose nothing.
+#[derive(Debug, Default)]
 pub struct Lookup {
     /// Every `mpm` the lookup saw,
     /// in PATH order.
@@ -309,9 +348,18 @@ fn inspect_candidate(
 }
 
 /// What:
-/// `pub fn lookup_in_path(name: &str, path_variable: &str, skip: &Path) -> Lookup` walks PATH in order and
-/// answers the program to start and every `mpm` it passed over.
+/// `pub fn lookup_in_path(name: &str, path_variable: impl AsRef<OsStr>, skip: &Path) -> Lookup` walks PATH in
+/// order and answers the program to start and every `mpm` it passed over.
+/// `impl AsRef<OsStr>` is a trait bound,
+/// a promise the caller's type meets:
+/// the list may arrive as `&OsStr`,
+/// `&OsString`,
+/// `&str` or `&String`,
+/// and every one of them lends itself as operating-system text.
 /// Why:
+/// The list is not `&str` because a value the caller's environment holds may carry bytes that are not valid
+/// UTF-8, and `&str` cannot carry them (issue 6803);
+/// a bound and not `&OsStr` alone so a caller holding text (`&str`) calls it directly.
 /// `skip` is the shadow executable's own resolved path,
 /// so the loop never returns the shadow,
 /// and the list it keeps is the evidence a person needs when it returns
@@ -319,20 +367,37 @@ fn inspect_candidate(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function lookupInPath(name: string, pathVariable: string, skip: string): Lookup
+/// export function lookupInPath(name: string, pathVariable: Buffer, skip: string): Lookup
 /// ```
 pub fn lookup_in_path(
     name: &str,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     skip: &Path,
 ) -> Lookup {
     let mut candidates: Vec<Candidate> = Vec::new();
-    for directory in path_variable.split(':') {
-        // An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose.
-        if directory.is_empty() {
+    // What: `path_variable.as_ref()` takes the loan the bound promises and answers it as `&OsStr`;
+    // `env::split_paths(...)` splits that at this platform's own separator (`:` on Linux) and answers one
+    // entry at a time as an owned `PathBuf`, with each entry's bytes handed over untouched.
+    // Why: A value that is not valid UTF-8 splits into the same entries a shell reads, so one such entry
+    // never costs the rest of the list (issue 6803).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of pathVariable.split(delimiter)) {
+    // ```
+    for directory in env::split_paths(path_variable.as_ref()) {
+        // What: `directory.as_os_str().is_empty()` asks whether this entry holds no bytes at all.
+        // Why: An empty PATH entry means the current directory in a shell; the shadow ignores it on purpose,
+        // because the folder a run stands in would otherwise choose the program that runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (directory.length === 0) continue;
+        // ```
+        if directory.as_os_str().is_empty() {
             continue;
         }
-        let candidate: PathBuf = Path::new(directory).join(name);
+        let candidate: PathBuf = directory.join(name);
         match inspect_candidate(&candidate, skip) {
             Inspection::NothingThere => continue,
             Inspection::Skipped {
@@ -360,20 +425,21 @@ pub fn lookup_in_path(
 }
 
 /// What:
-/// `pub fn find_in_path(name: &str, path_variable: &str, skip: &Path) -> Option<PathBuf>` answers only which
-/// program to start,
+/// `pub fn find_in_path(name: &str, path_variable: impl AsRef<OsStr>, skip: &Path) -> Option<PathBuf>` answers
+/// only which program to start,
 /// and nothing about the ones passed over.
 /// Why:
 /// A caller that starts the program has no message to build,
 /// and this is the whole of what it wants from the same walk.
+/// It takes the list under the same bound as the walk it delegates to, so a value that is not text reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findInPath(name: string, pathVariable: string, skip: string): string | undefined
+/// export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined
 /// ```
 pub fn find_in_path(
     name: &str,
-    path_variable: &str,
+    path_variable: impl AsRef<OsStr>,
     skip: &Path,
 ) -> Option<PathBuf> {
     return lookup_in_path(name, path_variable, skip).chosen;

@@ -12,7 +12,8 @@ the workflow under `.github/workflows/`,
 the scripts under `scripts/`,
 the two C sources under `sources/`,
 the patch under `patches/`,
-and this text with the licence texts under `LICENSES/`.
+this text with the file of log lines beside it,
+and the licence texts under `LICENSES/`.
 
 ## What the fault is
 
@@ -133,14 +134,15 @@ and the asserting step makes the try with a full table ten times and one try aft
   after `/usr/bin/sleep 3600` programs were started in batches of 25 until the table was full.
   The try is made ten times over the same full table because the fault is a race:
   on the hosted runner three of seven single tries showed it,
-  and of six runs of ten tries four showed it,
-  on 14 of 60 tries.
+  and of seven runs of ten tries five showed it,
+  on 15 of 70 tries.
   A green `stock` job is therefore no refutation.
   Both jobs make the same ten tries,
   and the step prints how many of them were judged as something else.
   How many that takes is asked of the machine after every batch:
   a rented machine filled the table with 1100 started at once,
-  and a hosted runner with four processors recorded 207 of 1100.
+  and on a hosted runner with four processors the same 1100 programs left it at 235 of its 1024 entries,
+  and gave the patched table an entry for 207 of them.
   For the release's own table,
   full is as many entries as it has room for.
   The patched table evicts instead of refusing,
@@ -176,7 +178,7 @@ Two changes to `ebpf_prog/opensnitch-procs.c`,
 It is a prototype.
 It has been built and measured on rented machines of their own,
 and it has not been reviewed upstream or filed anywhere.
-What it gives up is written beside the record it came from:
+What it gives up is written beside the analysis it came from:
 an entry can be evicted while its program is alive,
 and a program that execs from a thread is attributed by reading `/proc` when it connects.
 
@@ -253,7 +255,7 @@ This folder's own files are offered under two licences:
   which is `scripts/` and `sources/`,
   under the GNU Lesser General Public License version 3 or later,
   the text of `LICENSES/LGPL-3.0-or-later.txt`;
-- this text,
+- this text and the log lines in `run-log-lines-the-counts-rest-on.txt`,
   under the Creative Commons Attribution-ShareAlike 4.0 International licence,
   the text of `LICENSES/CC-BY-SA-4.0.txt`.
 
@@ -268,9 +270,11 @@ The workflow is offered under the same two licences as the rest of the folder's 
 The fault,
 its cause and the patch are recorded,
 with every count and the machine each was taken on,
-at [the OpenSnitch record][record].
-That record is the analysis.
-This folder is the check that anyone can repeat.
+in an analysis of the fault kept elsewhere.
+This folder is the check that anyone can repeat,
+and every log line its counts rest on is collected,
+run by run,
+in `run-log-lines-the-counts-rest-on.txt`.
 
 What was run,
 and on what:
@@ -284,12 +288,12 @@ and on what:
   each created fresh from the Ubuntu 26.04 image,
   once for `stock` and once for `patched`.
   The `stock` arm failed on the asserting step and the `patched` arm passed,
-  and both arms' whole output is kept in the record's repository.
+  and both arms' whole output is kept with that analysis.
 
 What was run on GitHub,
 and what was not:
 
-- sixteen runs of this workflow on the `ubuntu-26.04` runner,
+- seventeen runs of this workflow on the `ubuntu-26.04` runner,
   which has four processors and whose kernel printed `7.0.0-1020-azure`.
   The first three count nothing.
   [The first][run-1] went red in both jobs on the setup step:
@@ -300,11 +304,15 @@ and what was not:
   when its `stock` job made the try that needs a full table,
   the table held 275 of its 1024 entries,
   and the asserting step of that commit did not check for that.
-  [The third][run-3] checked,
-  and its `stock` job stopped as a failed setup:
+  [The third][run-3] is red on the asserting step as well,
+  and its `stock` job counted nothing:
   all 1100 sleeping programs were running,
-  the table held 235 entries,
-  and the daemon had logged an exec event for 207 of them.
+  and the table held 235 of its 1024 entries,
+  so the step stopped as a failed setup.
+  It ended with status 2,
+  where a run that shows the fault ends on that step with status 1,
+  and that is how a reader tells the two apart;
+  its `patched` job passed.
   The step has since started the programs in batches until the table is full.
 - the next seven ran the same scripts,
   with a full table and one try each,
@@ -339,6 +347,10 @@ and what was not:
   and the tries of one run are not independent:
   the eleventh run's three misjudged tries were the fifth,
   the sixth and the seventh.
+  Its ten tries were not all made with a full table:
+  the count the step printed before each try read 1022 of the 1024 places four times,
+  and 1023 the other six,
+  so each of those tries began with a place free in the table.
 - four more runs made the same ten tries after a wait of two minutes,
   which the step held for one commit to see whether a daemon still busy with the sleeping programs explains the misses.
   Their `stock` jobs misjudged none ([the thirteenth][run-13]),
@@ -350,21 +362,34 @@ and what was not:
   three and none of ten,
   that is no clear change,
   so the wait was taken out again.
-- counted over the six runs of ten tries,
-  the `stock` job showed the fault in four runs and on 14 of 60 tries,
-  and the `patched` job on none of 60.
+  Five of the thirteenth run's ten tries were made with 1023 of the 1024 places taken,
+  and five with 1024.
+- [the seventeenth][run-17] is the first run of the step without that wait.
+  Its `stock` job judged the child as something else on one of the ten,
+  and failed on the asserting step with every step before it green,
+  and its `patched` job judged the child as itself on all ten.
+  All ten of its tries were made with 1024 of the 1024 places taken.
+- counted over the seven runs of ten tries,
+  the `stock` job showed the fault in five runs and on 15 of 70 tries,
+  and the `patched` job on none of 70.
+  Fifteen of those 70 tries were made with a place free in the table,
+  the twelfth run's ten and five of the thirteenth run's,
+  and every one of the 15 misjudged tries was among the 55 made with all 1024 places taken.
 - no run on any release other than `v1.8.0`.
 
 The runs of this workflow that reproduce the fault,
-each with the `stock` job failing on the asserting step and the `patched` job passing:
+each with the `stock` job failing on the asserting step with status 1 and the `patched` job passing:
 [the fifth][run-5],
 [the sixth][run-6],
 [the seventh][run-7],
 [the eleventh][run-11],
 [the fourteenth][run-14],
 [the fifteenth][run-15],
-and [the sixteenth][run-16].
-The eleventh ran the steps as they now stand.
+[the sixteenth][run-16],
+and [the seventeenth][run-17].
+[The third][run-3] is red on that step as well and reproduces nothing:
+its step stopped with status 2 before it made a try.
+The seventeenth ran the asserting step as it now stands.
 
 [run-1]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46547603013
 [run-2]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46548278051
@@ -382,7 +407,7 @@ The eleventh ran the steps as they now stand.
 [run-14]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555485841
 [run-15]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555493385
 [run-16]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46555500640
-[record]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md
+[run-17]: https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/46556623316
 
 ## Disclosure
 
@@ -403,6 +428,7 @@ scripts/listener.py                         the listener the child connects to
 sources/parent.c                            forks the child, widens its execve
 sources/child.c                             connects once, prints the outcome
 patches/on-v1.8.0.patch                     the two changes, for v1.8.0
+run-log-lines-the-counts-rest-on.txt        the log lines every count here rests on
 LICENSES/LGPL-3.0-or-later.txt              this folder's code
 LICENSES/CC-BY-SA-4.0.txt                   this text
 LICENSES/GPL-3.0.txt                        the upstream file the patch changes
