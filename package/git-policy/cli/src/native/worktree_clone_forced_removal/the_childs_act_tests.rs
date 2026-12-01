@@ -26,8 +26,8 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheAct,
     TheRestOfTheRemoval,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::TheActTheArmMakes;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use std::path::{
     Path,
     PathBuf,
@@ -57,6 +57,63 @@ fn a_plan_that_stands(_place: &ThePlanToReread<'_>) -> Result<(), String> {
     return Ok(());
 }
 
+/// What:
+///  A namespace read a control states,
+///  which the controls of this file never ask.
+/// Why:
+///  The lines of this module are made from holders a control built itself,
+///  so no read of a namespace happens here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namespaces = { processes: [], holds: [], cgroupLine: '', locked: false };
+/// ```
+struct ANamespaceReadThisModuleNeverAsks;
+
+impl crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks
+    for ANamespaceReadThisModuleNeverAsks
+{
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<std::path::PathBuf>, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[std::path::PathBuf],
+    ) -> crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds {
+        return crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds::DoesNotHold;
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, String> {
+        return Err(String::from("this file's controls never weigh a holder"));
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// One read a control hands the act.
+static A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS: ANamespaceReadThisModuleNeverAsks =
+    ANamespaceReadThisModuleNeverAsks;
+
 /// The act one line is made for,
 /// over the slot and the clone this module states.
 fn the_act() -> TheActTheArmMakes<'static> {
@@ -66,6 +123,8 @@ fn the_act() -> TheActTheArmMakes<'static> {
         common_dir: Path::new("/repo/.git"),
         dataset_guid: 7,
         holders: &[],
+        blind: &[],
+        namespaces: &A_NAMESPACE_READ_THIS_MODULE_NEVER_ASKS,
         reread: &a_plan_that_stands,
         rest: &A_REST,
         records_root: Path::new("/proc"),
