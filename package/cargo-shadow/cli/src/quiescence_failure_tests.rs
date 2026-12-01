@@ -213,7 +213,8 @@ fn scope_is_absent_or_empty(scope: &Path) -> bool {
 /// What:
 /// `fn the_processes_listed_in_a_scope(scope: &Path) -> Vec<String>` is every member the kernel lists in the scope's own
 /// group and in every group below it:
-/// the own group's numbers bare, and each number of a group below the scope named with the path of the group it stands in.
+/// the own group's numbers bare,
+/// and each number of a group below the scope named with the path of the group it stands in.
 /// Why:
 /// `populated` counts the groups below a scope,
 /// so a scope whose own `cgroup.procs` lists nothing can still hold a live member
@@ -353,19 +354,22 @@ fn what_was_read(
 
 /// What:
 /// `enum TheArm` is which of one loop iteration's two runs a failure's words are about:
-/// the run with nothing armed, or the run that armed the iteration's fault.
+/// the run with nothing armed,
+/// or the run that armed the iteration's fault.
 /// Why:
 /// The two runs of an iteration print to one standard error,
 /// and a failure's words that named only the iteration's fault left three readers of one red run
-/// (the rounds of 2026-11-30, 2026-12-01 and this one)
-/// taking a refusal the earlier run printed for this run's own injection (issue 6804).
+/// taking a refusal the earlier run printed for this run's own injection
+/// (the rounds of 2026-11-30 and 2026-12-01 and this one;
+/// issue 6804).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TheArm = 'without-a-fault' | 'with-the-armed-fault'
 /// ```
 enum TheArm {
-    /// The run of the same program with nothing armed: the iteration's control.
+    /// The run of the same program with nothing armed:
+    /// the iteration's control.
     WithoutAFault,
     /// The run that armed the iteration's fault.
     WithTheArmedFault,
@@ -615,7 +619,8 @@ fn the_words_of_one_arm_name_which_run_of_the_iteration_printed_them() {
 /// and the stop refusal naming `ContainmentStopError` above it is the fault arm of the iteration before that one,
 /// which is what that arm is for.
 /// The assertion was one read of the scope the run returned from
-/// (`git show 483083e2d6:package/cargo-shadow/cli/src/quiescence_failure_tests.rs`: `!exit || read_ok(empty)`),
+/// (`git show 483083e2d6:package/cargo-shadow/cli/src/quiescence_failure_tests.rs`:
+/// `!exit || read_ok(empty)`),
 /// and a group whose directory the manager has not removed yet while the kernel has taken its own files away
 /// answers that read with an error,
 /// which the assertion took for a writer that still runs.
@@ -788,9 +793,13 @@ struct AGroupBelowTheScopeHoldingAMember {
 /// ```
 impl Drop for AGroupBelowTheScopeHoldingAMember {
     /// What:
-    /// `fn drop(&mut self)` is the whole cleanup: one write, one bounded wait, one removal.
+    /// `fn drop(&mut self)` is the whole cleanup:
+    /// one write,
+    /// one bounded wait,
+    /// one removal.
     /// Why:
-    /// A failed assertion must not leave a member or a group behind, and a `Drop` may not panic.
+    /// A failed assertion must not leave a member or a group behind,
+    /// and a `Drop` may not panic.
     fn drop(&mut self) {
         let _ = fs::write(self.group.join("cgroup.kill"), "1");
         let _ = wait_up_to(STATE_WAIT, &|| {
