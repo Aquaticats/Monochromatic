@@ -113,26 +113,35 @@ which would make two folders that differ by it read alike.
 The line shows three texts this program did not write itself,
 and from 2026-12-01 all three are escaped by that one rule:
 
-- a path, quoted, as above;
-- the tool's name, shown between the backticks the sentence already puts around it,
+- a path,
+  quoted,
+  as above;
+- the tool's name,
+  shown between the backticks the sentence already puts around it,
   by the same escaping with a backtick of the name's own escaped as well;
 - the identity text the arriving marker carries,
   shown unquoted,
   by the same escaping without the quote characters a path is shown between.
 
 Before that change the name and the marker's identity text reached the terminal as they were,
-so a name holding a newline ended the one line and a name holding a right-to-left override reordered the rest of
-it.
+so a name holding a newline ended the one line,
+and a name holding a right-to-left override reordered the rest of it.
 The paths were already escaped,
 which was measured rather than assumed:
-a `PATH` whose folder name held a right-to-left override, a zero-width space or a newline printed one line,
+a `PATH` whose folder name held a right-to-left override,
+a zero-width space or a newline printed one line,
 with each character escaped,
 in the sentence naming the stopped program and in the list of programs of that name.
 A marker whose starter text held each of the three printed two lines before the change and one after it.
-One probe over the code points a terminal can hide, reorder or act on
-(a direction mark, a zero-width space and joiner, the embedding and isolate controls, a soft hyphen,
-a combining mark, the non-ASCII spaces, the private-use range, a byte order mark)
-found the standard library's escaping covers every one of them,
+One probe over the code points a terminal can hide,
+reorder or act on (a direction mark,
+a zero-width space and joiner,
+the embedding and isolate controls,
+a soft hyphen,
+a combining mark,
+the non-ASCII spaces,
+the private-use range,
+a byte order mark) found the standard library's escaping covers every one of them,
 and that the only such code point it leaves as it is is `U+2800` BRAILLE PATTERN BLANK,
 which a font draws as nothing.
 So the rule here is the standard library's,

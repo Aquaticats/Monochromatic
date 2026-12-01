@@ -440,15 +440,18 @@ pub fn path_text(path: &Path) -> String {
 }
 
 /// What:
-/// `fn escape_for_the_line(text: &str) -> String` is a text this program was handed, shown with the escaping the line
-/// gives a path:
+/// `fn escape_for_the_line(text: &str) -> String` is a text this program was handed,
+/// shown with the escaping the line gives a path:
 /// the one `path_text` writes,
 /// without the pair of quote characters that delimits a path.
 /// Why:
 /// Two texts on the line do not come from this program's own code:
-/// the identity text the arriving marker carries, which is shown unquoted,
-/// and the name of the tool the start looked up, which is shown between backticks.
-/// Neither is a path, so the quotes a path is shown between would read as part of it,
+/// the identity text the arriving marker carries,
+/// which is shown unquoted,
+/// and the name of the tool the start looked up,
+/// which is shown between backticks.
+/// Neither is a path,
+/// so the quotes a path is shown between would read as part of it,
 /// while the characters that reorder or hide text are the same problem for all three:
 /// a newline ends the one line,
 /// a direction override reorders the words after it,

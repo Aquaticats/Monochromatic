@@ -482,10 +482,12 @@ The line shows three texts that this program did not write itself,
 and each of them is escaped so that no character of it can reorder the line,
 hide itself in it or end it:
 
-- The stopped program's own path, and every program of that name the `PATH` it was given holds,
+- The stopped program's own path,
+  and every program of that name the `PATH` it was given holds,
   are quoted,
   with the quote and the escape's own backslash escaped,
-  a newline, a carriage return and a tab named,
+  a newline,
+  a carriage return and a tab named,
   every other character the standard library calls unprintable written as `\u{..}`,
   and a byte that is no text as `\xNN`.
   Two paths that differ by one such byte therefore read apart,
@@ -502,7 +504,8 @@ The rule is `path_text` in `src/shadow_identity/arrival_stops.rs`,
 which is `format!("{path:?}")`,
 and a name or a marker's text is that rule without the quote characters a path is shown between.
 Measured 2026-12-01 against the built shadow,
-with a `PATH` whose folder was named with a right-to-left override, a zero-width space or a newline:
+with a `PATH` whose folder was named with a right-to-left override,
+a zero-width space or a newline:
 the sentence that names the stopped program and the list of programs of that name each printed one line,
 with the character escaped rather than reaching the terminal.
 A marker whose starter text held each of the three printed one line as well,
