@@ -11,7 +11,7 @@
 # folder's removal (rmdir). The tracer stops the traced process twice per call, so every reading here is
 # longer than the same stretch on a machine nobody is tracing.
 #
-# Usage: time-the-window.sh <the shadow binary> <a folder of this run's own>
+# Usage: time-the-window.sh.txt <the shadow binary> <a folder of this run's own>
 set -eu
 ROUNDS=10
 BIN=$1

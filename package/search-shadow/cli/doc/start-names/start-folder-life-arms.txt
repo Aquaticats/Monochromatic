@@ -5,7 +5,7 @@ A reading, not a plan.
 Taken 2026-12-01 on `7.3.6-3-cachyos`,
 with the `search-shadow` binary of the branch that added the account check to the start folder
 (`20f3721434` and the commits after it, built with `cargo build`, the debug profile).
-The script that takes it is `time-the-window.sh`, beside this file;
+The script that takes it is `time-the-window.sh.txt`, beside this file;
 it writes only inside the folder it is given and removes nothing else.
 
 ## What was measured

@@ -18,7 +18,7 @@
 #   podman run --rm --pull=never --network=none --cpus=1 --memory=512m --pids-limit=256 \
 #     --blkio-weight=10 -v <this folder>:/probe-script:ro \
 #     -v <this folder>/search-shadow:/opt/probe/search-shadow:ro \
-#     localhost/monochromatic/search-shadow-test:latest sh /probe-script/what-a-foreign-owned-start-folder-does.sh
+#     localhost/monochromatic/search-shadow-test:latest sh /probe-script/what-a-foreign-owned-start-folder-does.sh.txt
 set -eu
 BIN=/opt/probe/search-shadow
 WORK=/probe

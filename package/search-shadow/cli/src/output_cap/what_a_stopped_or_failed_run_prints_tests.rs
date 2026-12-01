@@ -15,9 +15,10 @@
 //! describe('stoppedLine', () => { ... });
 //! ```
 
-/// Imports the two lines under test.
+/// Imports the three lines under test.
 use super::{
     could_not_pass_on,
+    did_not_go_line,
     stopped_line,
 };
 
@@ -290,4 +291,63 @@ fn the_stopped_line_says_quiet_drops_lines_the_cap_never_sees() {
         line.contains("only when the output is a terminal"),
         "the line must say when --quiet's progress lines exist: {line}"
     );
+}
+
+/// The line a run prints when the tool it killed did not go names the tool,
+/// the program,
+/// the process number,
+/// and the bound the code waits.
+#[test]
+fn the_line_about_a_tool_that_did_not_go_names_it_its_process_and_the_shipped_bound() {
+    // What:     `did_not_go_line("rg", "/real/path/rg", 4321)` is the line a shadow that killed `rg` and did not see it
+    // go writes; `STOP_KILL_BOUND.as_millis()` is the shipped figure the sentence must state.
+    // Why:      The state this line reports is the one where a tool may still be running,
+    // so a reader has to be able to look it up by number and know how long it was given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = didNotGoLine('rg', '/real/path/rg', 4321);
+    // ```
+    let line: String = did_not_go_line("rg", Path::new("/real/path/rg"), 4321);
+    // What:     Each assertion names one fact the line must carry: the tool the person typed, the program the lookup
+    // chose, the number the signal was sent to, and the shipped bound in milliseconds.
+    // Why:      A line missing any of them leaves the reader with a tool they cannot find.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('`rg`');
+    // expect(line).toContain('/real/path/rg');
+    // expect(line).toContain('4321');
+    // expect(line).toContain(`${STOP_KILL_BOUND} ms`);
+    // ```
+    assert!(line.contains("`rg`"), "the line must name the tool the person typed: {line}");
+    assert!(line.contains("/real/path/rg"), "the line must name the program that ran: {line}");
+    assert!(line.contains("4321"), "the line must name the process number: {line}");
+    let bound_in_milliseconds: String = super::STOP_KILL_BOUND.as_millis().to_string();
+    assert!(
+        line.contains(&format!("{bound_in_milliseconds} ms")),
+        "the line must state the figure the code waits: {line}"
+    );
+    // What:     `line.contains("did not go")` is not required, but `still there` and `may still be running` are the two
+    // ways the line has to say that the tool is not gone.
+    // Why:      The point of the line is that the tool outlived the shadow, and a sentence that only named it would read
+    // as an ordinary stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line).toContain('may still be running');
+    // ```
+    assert!(
+        line.contains("may still be running"),
+        "the line must say the tool may still be running: {line}"
+    );
+    // What:     `line.starts_with("search-shadow: ")` holds that the line is the shadow's own, as every other line this
+    // crate prints is.
+    // Why:      A capture of both streams mixes them, so the first words are what tells a reader who is speaking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(line.startsWith('search-shadow: ')).toBe(true);
+    // ```
+    assert!(line.starts_with("search-shadow: "), "the line speaks as the shadow: {line}");
 }
