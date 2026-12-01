@@ -8,7 +8,7 @@
 //! A copy removed while it is the only working one costs the program,
 //! and a copy removed while it is newer than the managed one runs a downgrade,
 //! so each of these is answered before a link moves.
-//! The last of them is the only branch whose sentence names a file and commands,
+//! The last of them is the only branch whose sentence names commands,
 //! and those are the run's own scope's,
 //! so that branch takes the run and not only its shape.
 //!
@@ -50,14 +50,13 @@ use crate::version::compare_versions;
 /// What:
 /// The reason a copy is kept before any link is looked at,
 /// or `None` when the managed copy is good enough to move links to,
-/// including the steps a person takes when cargo's record says the copy is newer,
+/// including the commands a person runs when cargo's record says the copy is newer,
 /// as one sentence the run prints.
 /// Why:
-/// The sentence names the plan the person edits and the commands that follow it,
+/// The sentence names commands and nothing else: one raises the plan's request and one installs,
 /// so its words turn on the run's scope,
 /// and `scope` is therefore the run itself rather than its shape:
-/// the plan the sentence names,
-/// the lock its steps move and the commands they are run with are that scope's own,
+/// the lock its commands move and the scope word they carry are that scope's own,
 /// a machine-wide `install` prints this line too,
 /// and `mpm update` pasted outside a checkout exits 2 instead of moving the lock
 /// (M-2 of the second-pass read of `0.2.7-alpha.31`).
@@ -92,13 +91,13 @@ pub(super) fn why_the_copy_stays(
         && compare_versions(&install.version, version) == Ordering::Greater
     {
         // What:
-        // the file a person edits,
-        // the commands that follow that edit,
-        // and which of them removes the copy,
-        // in the run's own scope.
+        // the commands that move the plan's request to the copy's version and install it,
+        // in the run's own scope,
+        // and which of them removes the copy.
         // Why:
         // The lock keeps an entry the plan pins,
-        // so no command moves it past that pin until the plan asks for another version,
+        // so no command moves it past that pin until the plan asks for another version;
+        // `update <tool id>@<version>` writes that request,
         // and no command but an install reaches the old copies;
         // and a machine-wide run searches no checkout,
         // so the copy itself goes in a checkout's own install.
@@ -106,35 +105,38 @@ pub(super) fn why_the_copy_stays(
         // In TS you'd write (pseudocode):
         // ```ts
         // const word = shellWord(tool.id);
-        // const plan = scope.plan_file;
+        // const asked = `${word}@${install.version}`;
         // const steps = scope.kind === 'global'
-        //   ? [`\`${theCommand('global', 'update', word)}\``, `\`${theCommand('global', 'install', '')}\``,
+        //   ? [`\`${theCommand('global', 'update', asked)}\``, `\`${theCommand('global', 'install', '')}\``,
         //      `\`${theCommand('repo', 'install', '')}\` inside a checkout`]
-        //   : [`\`${theCommandInACheckout('update', word)}\``, `\`${theCommandInACheckout('install', '')}\``];
+        //   : [`\`${theCommandInACheckout('update', asked)}\``, `\`${theCommandInACheckout('install', '')}\``];
         // ```
         let word: String = shell_word(&tool.declaration.id);
-        let edit: String = format!(
-            "set the request of {} in {} to {} if it still pins {version}",
-            tool.declaration.id,
-            scope.plan_file.display(),
-            install.version
-        );
+        // What: the tool id with the version the copy is, which is what `update` takes to raise the plan's request.
+        // Why: the sentence's first step used to be an edit a person made by hand,
+        //  and a command that writes the request is what lets the sentence name commands only.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asked = `${word}@${install.version}`;
+        // ```
+        let asked: String = format!("{word}@{}", install.version);
         let steps: String = match scope.kind {
             ScopeKind::Repo => format!(
-                "then run `{}` and `{}`: the install is the run that removes this copy",
-                the_command_in_a_checkout("update", &word),
+                "run `{}` and `{}`: the install is the run that removes this copy",
+                the_command_in_a_checkout("update", &asked),
                 the_command_in_a_checkout("install", "")
             ),
             ScopeKind::Global => format!(
-                "then run `{}` and `{}`, and then `{}` inside a checkout, which is the run that removes this copy: \
+                "run `{}`, `{}`, and then `{}` inside a checkout, which is the run that removes this copy: \
                  a machine-wide install keeps it, because it does not search the checkouts",
-                the_command(ScopeKind::Global, "update", &word),
+                the_command(ScopeKind::Global, "update", &asked),
                 the_command(ScopeKind::Global, "install", ""),
                 the_command(ScopeKind::Repo, "install", "")
             ),
         };
         return Some(format!(
-            "cargo's record says it is {} {}, newer than the managed {version}; {edit}, {steps}",
+            "cargo's record says it is {} {}, newer than the managed {version}; {steps}",
             install.crate_name, install.version
         ));
     }

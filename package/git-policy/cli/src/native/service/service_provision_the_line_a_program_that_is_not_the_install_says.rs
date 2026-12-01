@@ -107,7 +107,9 @@ pub(crate) fn the_line_is_due(
 ///   A person who did not know the link existed reads what moved,
 ///  from what to what,
 ///  and that the commit they were making still lands;
-///  every path is escaped so the line stays one line whatever a folder is named.
+///  every path is escaped where a character of it would end the line or move what follows it,
+///  so the line stays one line whatever a folder is named
+///  and shows the rest of the name as the name spells it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,14 +156,32 @@ pub(crate) fn the_line(
 ///  One path as text a line can carry:
 ///  a space as `\040`,
 ///  a backslash as `\134`,
-///  and every control byte as its three-digit octal escape.
+///  every control character as the three-digit octal escape of each byte it is written with,
+///  every character that could move or split the line as the same escapes,
+///  and every other character as itself,
+///  a character outside ASCII among them.
 /// Why:
 ///   A folder may hold a space or a line break,
 ///  and a line that ended inside a path would name half of it and start another entry;
-///  this is the spelling the kernel's own mount table gives a path,
+///  the escape for those is the one the kernel's own mount table gives a path,
 ///  which `clone_holder_scan/holder_scan_text.rs` writes and reads back (`escape_path`,
 ///  `unescape_path`),
 ///  so a reader of either line decodes both the same way.
+///  A character outside ASCII is not one of those:
+///  it is a letter of a name the account chose,
+///  it ends no line and escapes nothing,
+///  and the program's other printed paths show such a character as itself
+///  (`SPEC.md`'s "Messages as printed" and `worktree/shell_quote.rs` name it too),
+///  so a person reads the path that is there,
+///  not two Latin-1 characters standing for its bytes
+///  (issue 6807,
+///  where `é` printed as `Ã©`).
+///  A character that carries no width of its own but moves the text after it does act on the line
+///  (a direction override,
+///  a line separator),
+///  and it is escaped because the line is one a person reads on a terminal and through the journal:
+///  printed as itself it would reorder or split the sentence this program wrote,
+///  which is the one thing the escapes of this module keep from happening.
 ///  It is written here rather than called from there because this folder may use no code of that one
 ///  (`rust/folder-uses-links`:
 ///  `src/native/service` has no link to `src/native/clone_holder_scan`,
@@ -169,7 +189,7 @@ pub(crate) fn the_line(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const escaped = (path: string) => path.replace(/[ \\]/g, (c) => c === ' ' ? '\\040' : '\\134');
+/// const escaped = (path: string) => [...path].map((c) => c === ' ' ? '\\040' : c === '\\' ? '\\134' : actsOnALine(c) ? bytesAsOctal(c) : c).join('');
 /// ```
 fn escaped(path: &std::path::Path) -> String {
     // The bytes of a path, which need not be UTF-8.
@@ -183,31 +203,41 @@ fn escaped(path: &std::path::Path) -> String {
     // const text = bytes.toString('utf8'); // invalid sequences become U+FFFD
     // ```
     let text: String = String::from_utf8_lossy(path.as_os_str().as_bytes()).into_owned();
-    // What: The escaped text, built one byte at a time; `String` owns it (sibling `&str` would borrow `text`).
-    // Why:  Every byte a line cannot carry is replaced here, so the caller can print the path in one entry.
+    // What: The escaped text, built one character at a time; `String` owns it (sibling `&str` would borrow `text`).
+    // Why:  Every character a line cannot carry is replaced here, so the caller can print the path in one entry,
+    //       and every other character travels whole:
+    //       one character of a name outside ASCII is one character the person reads, not its bytes read as characters.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let out = '';
     // ```
     let mut escaped: String = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        match byte {
+    for character in text.chars() {
+        match character {
             // A space ends the field a reader of a mount table splits on, so it is written as its octal escape.
-            b' ' => escaped.push_str("\\040"),
+            ' ' => escaped.push_str("\\040"),
             // A backslash would read as the start of an escape, so it is written as one too.
-            b'\\' => escaped.push_str("\\134"),
-            // What: Every control byte, a line break and the terminal's escape among them, as three octal digits.
-            // Why:  Such a byte would end the line or drive the terminal that shows it.
+            '\\' => escaped.push_str("\\134"),
+            // What: Every control character, a line break and the terminal's escape among them,
+            //       and every character that moves or splits a line, as the three octal digits of each byte it is
+            //       written with.
+            // Why:  Such a character would end the line, drive the terminal that shows it, or put the rest of the
+            //       sentence in a place this program did not write it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // control < 0x20 || control === 0x7f ? '\\' + control.toString(8).padStart(3, '0') : String.fromCharCode(control)
+            // c.isControl() || actsOnALine(c) ? [...Buffer.from(c, 'utf8')].map((b) => '\\' + b.toString(8).padStart(3, '0')).join('') : c
             // ```
-            control if control < 0x20 || control == 0x7f => {
-                escaped.push_str(format!("\\{control:03o}").as_str())
+            control if control.is_control() || acts_on_the_line(control) => {
+                for byte in control.to_string().as_bytes() {
+                    escaped.push_str(format!("\\{byte:03o}").as_str())
+                }
             }
-            other => escaped.push(char::from(other)),
+            // What: A character of the name itself, a letter outside ASCII among them, as that character.
+            // Why:  Printed as its own bytes read as characters it would name another path,
+            //       and a person copying or recognizing the name needs the character the folder is named with.
+            other => escaped.push(other),
         }
     }
     // What: The escaped path.
@@ -218,6 +248,37 @@ fn escaped(path: &std::path::Path) -> String {
     // return out;
     // ```
     return escaped;
+}
+
+/// What:
+///  Whether one character takes no room of its own and moves or splits what is printed after it:
+///  a direction override or one of the marks and isolates that go with it,
+///  and a Unicode line or paragraph separator.
+/// Why:
+///   A path is a name the account chose,
+///  and this program prints it in one sentence a person reads;
+///  a character of those classes would reverse the order of the rest of that sentence or start a line inside it
+///  while carrying no visible mark of its own,
+///  so the person would read words this program never wrote.
+///  Every other character outside ASCII is an ordinary one and prints as itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actsOnALine = (c: string): boolean => /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u2028\u2029]/.test(c);
+/// ```
+fn acts_on_the_line(character: char) -> bool {
+    return matches!(
+        character,
+        // A line or a paragraph separator:
+        // it starts a line this program did not write.
+        '\u{2028}' | '\u{2029}'
+            // An embedding, an override or an isolate, and the mark that ends one:
+            // it reverses the order the text after it is shown in.
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            // The marks that write a direction and show no character of their own.
+            | '\u{061c}' | '\u{200e}' | '\u{200f}'
+    );
 }
 
 /// Controls for the line and the reading that decides it stay out of the release executable.
