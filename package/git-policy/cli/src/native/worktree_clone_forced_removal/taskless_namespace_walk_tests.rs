@@ -3,7 +3,9 @@
 //!  every other refusal is blind,
 //!  the difference between the listed ids and the held ones is the taskless
 //!  set,
-//!  a task's namespace answers its id and a task that has gone is not blind,
+//!  a task's namespace answers its id or the kernel has none,
+//!  a table with no task answers no id on every kernel,
+//!  a task that has gone is not blind,
 //!  and this machine's own listing holds this process's own namespace.
 //! Why:
 //!  The guest arm measures the kernel's answers on the template's own release,
@@ -124,15 +126,64 @@ fn a_process_table_holding_this_process() -> PathBuf {
 }
 
 /// The ids a table of one entry answers are that entry's namespace,
-/// and a table with no entry answers none.
+/// or this kernel has no namespace ids and the control says so.
+/// Why:
+///  The id is the kernel's own answer and not every kernel gives one:
+///  a kernel older than `listns` answers `NS_GET_ID` with `ENOTTY`,
+///  which the walk refuses as `TheKernelHasNoListns`,
+///  and a control that demanded an id failed there on every run
+///  (issue 6835,
+///  the rented machine of 2026-12-01).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answered = theIdsThisMachinesTasksHold(table);   // the one id, or this kernel has none
+/// if (answered.kind === 'no-namespace-ids') { console.log('CONTROL NOT RUN: ...'); return; }
+/// expect(answered.ids.size).toBe(1);
+/// ```
 #[test]
-fn a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none() {
+fn a_tasks_namespace_answers_its_id_or_this_kernel_has_none() {
     let table: PathBuf = a_process_table_holding_this_process();
-    let held: BTreeSet<u64> = the_ids_this_machines_tasks_hold(table.as_path())
-        .expect("this process's own namespace link is readable");
+    // What: the walk's answer for a table of one entry, which is the set of ids the entry's namespace answers.
+    // Why: the kernel may answer an id or its own "no namespace ids", and both are this control's subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered: Set<bigint> | { kind: 'no-namespace-ids' } = theIdsThisMachinesTasksHold(table);
+    // ```
+    let held: BTreeSet<u64> = match the_ids_this_machines_tasks_hold(table.as_path()) {
+        Ok(answered) => answered,
+        Err(refusal) => {
+            // What: whether the walk read this refusal as the design's `holder-unendable`, which is a kernel with no namespace ids.
+            // Why: `ENOTTY` and `ENOSYS` out of `NS_GET_ID` are that answer, and any other errno is a machine this control could not read, which must fail and say so.
+            let the_kernel_has_no_ids: bool = refusal.word() == RefusalWord::HolderUnendable;
+            assert!(
+                the_kernel_has_no_ids,
+                "this process's own namespace link is readable here: {refusal}"
+            );
+            // What: one line naming this control, saying its kernel half did not run and the refusal it read.
+            // Why: nextest hides a passing control's output unless it is asked for it, and a person reading a run of a kernel without the call must see that this half did not run rather than that it passed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.log(`CONTROL NOT RUN: ${name} read no id: ${refusal}`);
+            // ```
+            eprintln!(
+                "CONTROL NOT RUN: worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none read no id: {refusal}"
+            );
+            return;
+        }
+    };
     assert_eq!(held.len(), 1, "one entry answers one id: {held:?}");
-    // What: one more table, which holds no process at all.
-    // Why: the empty table is the control that the set is the table's and not a constant.
+}
+
+/// A table with no entry answers no id,
+/// which is the half of the walk's read that needs no kernel answer,
+/// so it runs on every kernel.
+#[test]
+fn a_table_with_no_task_answers_no_id() {
+    // What: one folder of this call's own, holding a process table with no entry in it.
+    // Why: the empty table is the control that the set is the table's and not a constant, and it reads no namespace of any task.
     let empty: PathBuf = crate::testing::test_support::fixture("walked-namespaces-empty");
     let none: PathBuf = empty.join("proc");
     std::fs::create_dir_all(none.as_path()).expect("an empty table");

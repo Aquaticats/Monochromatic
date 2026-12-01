@@ -449,15 +449,15 @@ fn a_record_of_a_replaced_worktree_does_not_make_the_source_busy() {
 /// and the commands that have the copy made later.
 #[test]
 fn the_notice_names_both_worktrees_and_how_to_copy_later() {
-    // What: the path the notice prints inside the command it names, read through the same quoting that notice uses.
-    // Why:  a path of bare bytes is printed without quotes (`worktree/shell_quote.rs`), so an expectation that spelled
-    //       the path quoted by hand went stale when the notice began quoting the command's path (`0acec2725e`).
+    // What: the operand part the notice prints inside the command it names, built the way that notice builds it.
+    // Why:  the path is quoted for a shell and stands after the word that ends Git's options, so an expectation that
+    //       spelled either half by hand went stale (`0acec2725e`, and this round's mark).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
+    // const quotedTopic = operandAfterTheEndOfOptions(Buffer.from('/repo/topic'));
     // ```
-    let quoted_topic: String = crate::shell_quote::shell_quote(b"/repo/topic");
+    let quoted_topic: String = crate::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -483,7 +483,7 @@ fn the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it() {
     // ```ts
     // const quotedTopic = shellQuote(Buffer.from('/repo/topic'));
     // ```
-    let quoted_topic: String = crate::shell_quote::shell_quote(b"/repo/topic");
+    let quoted_topic: String = crate::shell_quote::operand_after_the_end_of_options(b"/repo/topic");
     assert_eq!(
         source_still_being_filled_notice(
             Path::new("/repo/topic"),
@@ -507,7 +507,7 @@ fn the_removal_the_notice_names_quotes_a_destination_a_shell_would_split() {
         UnfinishedCopy::Running,
     );
     assert!(
-        said.contains("`git worktree remove '/repo/topic of mine'`"),
+        said.contains("`git worktree remove -- '/repo/topic of mine'`"),
         "the command carries the whole path as one word: {said}"
     );
 }

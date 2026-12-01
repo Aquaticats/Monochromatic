@@ -209,7 +209,9 @@ pub(crate) fn removal_commands(holders: &[PathBuf]) -> String {
         if holder.is_dir() {
             commands.push(format!(
                 "`git worktree remove {}`",
-                crate::shell_quote::shell_quote(holder.as_os_str().as_encoded_bytes())
+                crate::shell_quote::operand_after_the_end_of_options(
+                    holder.as_os_str().as_encoded_bytes(),
+                )
             ));
         } else {
             prune = true;
