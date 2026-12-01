@@ -1,0 +1,7 @@
+Running as unit: run-p637616-i25850268.scope; invocation ID: 06ff00431d1b4583a54d8b9bbb6bac19
+route=merge count=4096 commit-ms=971.6 status=0
+route=merge captured-versions=2
+route=merge capture seq=1 at=2026-12-01T01:08:15.706Z bytes=327852 file=index digest=354244fb971bac83
+route=merge capture seq=2 at=2026-12-01T01:08:16.321Z bytes=327852 file=index digest=b4bdf37475f3e180
+route=merge staging-index=none the commit made no index this poller saw
+route=merge landed-live-index recorded=4096 zeroed=0

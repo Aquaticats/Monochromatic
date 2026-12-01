@@ -7835,6 +7835,13 @@ and a copy that ended always leaves its record.
   The run of that commit ended at 20:26:
   the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
   and the `patched` job judged it as itself on all ten.
+  The next run of ten tries showed no fault in either job,
+  so a green `stock` job is no refutation and the tries of one run are not independent.
+  The copy's ninth commit,
+  pushed at about 20:42:29,
+  makes the step wait until the daemon's log stands still before the tries;
+  four runs of it are being read,
+  and if the count does not clearly move the wait comes out again.
   Owed:
   the link and every run into the OpenSnitch record,
   the staging repository's commit service stopped when nothing is ahead,
@@ -7855,7 +7862,11 @@ and a copy that ended always leaves its record.
   and a whole gate started at 20:12:01 on `main` at `2f1b2d1dad`
   (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-2f1b2d1dad-20261130T201201-0500.log`,
   scratch).
-  Two tests of the forced act were red in it by 20:24:
+  It ended red at about 20:33:
+  13,326 tests ran and two failed,
+  with the package's TypeScript unit tests,
+  type check and oxlint passing beside it.
+  The two are tests of the forced act:
   in the gate's container a holder in the removal's own group or unit was ended in the command's own process,
   where the tests say it is handed to the child.
   A round is on it,
@@ -7874,12 +7885,30 @@ and a copy that ended always leaves its record.
   in its section on how `mpm-shadow` closes the state of a mounted config folder that is away).
   A gate reader is on the shadow tools' later questions,
   with its review to come under `~/temp/agent/gate-read-of-ten-later-shadow-tool-questions-2026-11-30/keep/`.
-- **The nightly scratch clean removes nothing**:
-  the user unit's run of 05:24:19 on 2026-11-30 ended in the same second with 15 ms of processor time,
-  while a dry run by hand at about 20:00 would remove 2,659,044 files under `~/temp/agent`.
-  The rule file is from 2026-11-26.
-  The cause is not known,
-  and nobody runs the real clean by hand while rounds run.
+- **The nightly scratch clean is mended and has not yet run**:
+  the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
+  and the tool skips a folder it cannot lock;
+  one line was added and the profile reloaded at 20:38:24 on 2026-11-30,
+  after the owner chose it through the question tool
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  the batch of 2026-11-30T20:38:24-05:00).
+  The unit's next run is at about 05:24 on 2026-12-01,
+  and it removes everything under `~/temp` unchanged since 05:24 the day before:
+  about 2.66 million files by a dry run.
+  From then on every script this handover names under `~/temp/agent` lives a day after its last change,
+  the resume loop's and the starter's among them:
+  what must last is rewritten into the repository or made again.
+  Owed:
+  read that run,
+  and note the rule's current file in the two decision records that quote the old one.
+- **`search-shadow` did not compile on `main` from 20:31:42 to 20:32:50 on 2026-11-30**:
+  one merge gave a function of the shared folder a second argument,
+  and another merge of the same evening had added a caller with one,
+  so each branch built alone and `main` did not.
+  `624d68ab71` passes the tool's name at that caller and `661422cecc` writes one match in a new test as clippy asks;
+  after them the package's test task passed 234 of 234 and its clippy task exits 0.
+  A dry merge that exits 0 does not show the merged tree builds:
+  the shadow tools' merge owner now names a round that changes a shared signature before merging it.
 - **Small and open**:
   issue 6790 (the wrapper refuses a build tool's forced checkout in its own fresh clone);
   the freeze record `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`
