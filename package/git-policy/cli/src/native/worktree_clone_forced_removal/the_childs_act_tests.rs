@@ -51,6 +51,7 @@ use crate::worktree_clone_forced_removal::the_detached_child::{
     THE_OUTSIDE_DIRECTORY,
     TheChildsRequest,
     TheHandedRequest,
+    ThePlanToReread as TheChildsPlan,
 };
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
@@ -651,7 +652,7 @@ impl ARequestAControlBuildsTheChild {
     fn handed(&self) -> TheHandedRequest<'_> {
         return TheHandedRequest {
             ancestry: &self.ancestry,
-            plan: ThePlanToReread {
+            plan: TheChildsPlan {
                 common_dir: Path::new("/repo/.git"),
                 dataset: a_dataset(),
             },

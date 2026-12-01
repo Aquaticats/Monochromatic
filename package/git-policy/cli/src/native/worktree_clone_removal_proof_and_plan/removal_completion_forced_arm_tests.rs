@@ -291,7 +291,14 @@ const ONE_CLONE_PINS_THE_ORIGIN: u64 = 1;
 /// const pool = aPoolThatLostABookmarkAndPinnedItsOrigin();
 /// ```
 fn a_pool_that_lost_a_bookmark_and_pinned_its_origin() -> LivePool {
-    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    // What: the fixture's healthy pool, owned here so this control can state two of its answers.
+    // Why:  a `LivePool` is the value the removal reads, so a control that states it edits the value it hands on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pool = LivePool.healthy(ORIGIN_OWN_NAME);
+    // ```
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
     // What: the clone's one bookmark, which no live snapshot and no plan line explains.
     // Why:  the report counts a bookmark only where the clone holds one, and the healthy pool holds none.
     //
@@ -706,6 +713,13 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
             "the child's lines file holds {expected:?}, which only the removal's report says: {filed}"
         );
     }
+    // What: the act's own ending sentence, which the same file held before the report's lines joined it.
+    // Why:  a mend that filed the report over the endings would lose the record of the process the child ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(filed).toContain('ended process');
+    // ```
     assert!(
         filed.contains("ended process"),
         "the lines file still holds the act's own ending line, which the report's lines join: {filed}"

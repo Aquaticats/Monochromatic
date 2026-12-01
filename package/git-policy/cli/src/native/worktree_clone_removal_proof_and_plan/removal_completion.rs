@@ -62,7 +62,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
 };
-use std::cell::OnceLock;
+use std::sync::OnceLock;
 
 /// What:
 ///  One whole removal,
