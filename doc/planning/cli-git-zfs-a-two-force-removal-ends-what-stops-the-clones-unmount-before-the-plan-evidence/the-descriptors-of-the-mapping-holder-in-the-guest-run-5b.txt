@@ -1,0 +1,9 @@
+control_unmount_errno=0
+holder_pid_class=a child of this probe
+fd=0 -> pipe:[26645]
+fd=1 -> pipe:[26659]
+fd=2 -> pipe:[26659]
+fd=4 -> /measure/bind-mmap-closed-check/payload
+map=766883060000-766883061000 rw-s 00000000 08:01 2257993                    /measure/bind-mmap-closed-check/payload
+held_unmount_errno=16 is_EBUSY=True message=Device or resource busy
+unmount_after_the_end_errno=0
