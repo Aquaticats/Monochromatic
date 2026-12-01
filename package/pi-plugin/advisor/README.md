@@ -480,7 +480,10 @@ It verifies actual tool results,
  top-level usage,
  metadata-only progress,
  straggler cancellation,
- and successful and failed slash-command records.
+ successful and failed slash-command records,
+ an exhausted-credit provider blocked before its sibling model dispatches,
+ a refusal for size answered with shorter evidence,
+ and an empty answer asked again one reasoning level lower.
 It supplies no ambient credentials or live conversation,
  bounds captured output,
  and rejects child stderr.
