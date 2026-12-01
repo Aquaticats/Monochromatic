@@ -792,6 +792,136 @@ fn a_folder_the_mount_table_names_is_gone_however_the_path_reaches_it() {
 }
 
 #[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_workspace_reached_through_a_link_to_a_folder_below_it() {
+    // What: the record names the mount point, something wrote a stray folder into the bare mount point, and the workspace is
+    // reached through a link that points at that stray folder rather than at the mount point itself.
+    // Why: the folder a link leads to is matched with the record's line, but the folders above that target are on another branch
+    // of the tree than the folders the path spells, so a walk of the spelled folders alone never meets the mount point and the
+    // absence read as gone while the file system was away (H-2 of the second-pass read of `0.1.5-alpha.29`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['cache']); const link = symlinked(root, 'link', stray); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(link, 'ws')) === MaybeNotMounted(mountPoint, 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["cache"]);
+    let link: PathBuf = symlinked(root.path(), "link", &stray);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    let absence: Absence = super::absence_of(&link.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: mount_point.clone(),
+            why: WhyNotConfirmed::APassSawItMounted,
+        },
+        "a folder a link leads to is under the folders above it, and the mount point stands among them"
+    );
+    assert!(!super::confirmed_gone(&link.join("ws")));
+}
+
+#[test]
+fn a_mount_point_a_pass_saw_mounted_keeps_a_workspace_reached_through_a_chain_of_two_links() {
+    // What: the same state, and the workspace is reached through a link to a link to the stray folder below the mount point.
+    // Why: the path a pass is handed resolves through every link along it, so one link is not the shape to hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['cache']); const first = symlinked(root, 'first', stray); const second = symlinked(root, 'second', first); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(second, 'ws')) === MaybeNotMounted(mountPoint, 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["cache"]);
+    let first: PathBuf = symlinked(root.path(), "first", &stray);
+    let second: PathBuf = symlinked(root.path(), "second", &first);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absence_of(&second.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        }
+    );
+}
+
+#[test]
+fn a_build_base_a_pass_saw_mounted_is_kept_when_a_link_to_a_folder_below_the_mount_point_names_it() {
+    // What: the configured build base is spelled through a link to a folder below the recorded mount point.
+    // Why: the base is asked about before any ledger is read, and a base a person configured through such a link was judged by
+    // what a build wrote into the bare mount point while the file system was away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['cache']); const link = symlinked(root, 'link', stray); install({ mounted: names([]), declared: names([]), remembered: names([mountPoint]) }); assert(fileSystemNotMountedAt(link)?.folder === mountPoint);
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["cache"]);
+    let link: PathBuf = symlinked(root.path(), "link", &stray);
+    install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])));
+    assert_eq!(
+        super::absent_file_system_at(&link),
+        Some(Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::APassSawItMounted,
+        })
+    );
+}
+
+#[test]
+fn a_folder_below_a_mounted_mount_point_is_gone_however_the_path_reaches_it() {
+    // What: the control of the three arms above: the same link to the same stray folder below the same mount point, and the file
+    // system is mounted there now.
+    // Why: a walk that meets the folders above the link's target must still pass over a folder the mount table names, or every
+    // path under a mounted dataset reached through a link would keep a tree that was deleted from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['cache']); const link = symlinked(root, 'link', stray); install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); assert(absenceOf(join(link, 'ws')).kind === 'gone');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["cache"]);
+    let link: PathBuf = symlinked(root.path(), "link", &stray);
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    assert_eq!(super::absence_of(&link.join("ws")), Absence::Gone);
+    assert!(super::confirmed_gone(&link.join("ws")));
+}
+
+#[test]
+fn a_chain_of_two_links_that_leads_nowhere_keeps_the_absence_under_it() {
+    // What: two links, the second leading to the first and the first to a folder that is not there, and a path below the second.
+    // Why: a link whose target is not there is the state a mount point leaves when it went with its dataset, and the walk of the
+    // folders a path reaches must not read it as the kernel's answer that a folder was deleted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nowhere = join(root, 'nowhere'); const first = symlinked(root, 'first', nowhere); const second = symlinked(root, 'second', first); install({ mounted: names([]), declared: names([]), remembered: names([]) }); assert(absenceOf(join(second, 'ws')).why === 'a-link-leads-nowhere');
+    // ```
+    let root = scratch();
+    let nowhere: PathBuf = root.path().join("nowhere");
+    let first: PathBuf = symlinked(root.path(), "first", &nowhere);
+    let second: PathBuf = symlinked(root.path(), "second", &first);
+    install(MountTable::from_parts(nothing(), nothing(), nothing()));
+    assert_eq!(
+        super::absence_of(&second.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: second.clone(),
+            why: WhyNotConfirmed::ALinkLeadsNowhere,
+        }
+    );
+    assert!(!super::confirmed_gone(&second.join("ws")));
+}
+
+#[test]
 fn a_folder_that_is_no_mount_point_and_holds_entries_is_still_gone_through_a_link() {
     // What: the second control: a plain folder holding entries, reached through a link, keeps nothing.
     // Why: matching spellings must not turn every link into a keep, and a workspace deleted from a real folder is removed whether

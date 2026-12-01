@@ -330,6 +330,8 @@ fn the_removal_resume_guest_arms() {
             clock: &TheLiveClock,
             probe: &probe,
             force: RemovalForce::none(),
+            holders: None,
+            forced_arm: None,
         });
     assert_eq!(
         the_bookmark_refusal_of(no_force, "a removal with no force"),
@@ -366,6 +368,8 @@ fn the_removal_resume_guest_arms() {
             clock: &TheLiveClock,
             probe: &probe,
             force: RemovalForce::of_count(1),
+            holders: None,
+            forced_arm: None,
         });
     assert_eq!(
         the_bookmark_refusal_of(one_force, "a removal with one force"),
@@ -394,6 +398,8 @@ fn the_removal_resume_guest_arms() {
             clock: &TheLiveClock,
             probe: &probe,
             force: RemovalForce::of_count(2),
+            holders: None,
+            forced_arm: None,
         });
     let adopted = match two_forces {
         Ok(TheStart::Present {

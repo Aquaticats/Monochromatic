@@ -16,6 +16,8 @@
 //!  nothing of it touches.
 //!  So the act ends a task only where a read of that task shows it holds the
 //!  clone,
+//!  or where the namespace it is in is one the kernel locked,
+//!  and its tasks are what free the copy,
 //!  and this module is that read.
 //!  The design names what counts as holding it:
 //!  a working directory,
@@ -72,7 +74,8 @@ pub(crate) const MOUNT_NAMESPACE_LINK: &str = "mnt";
 ///  A program with many shared objects has a long `maps`,
 ///  and a read that waited on it would decide how long the act takes;
 ///  a table past this bound is read as one this act could not make,
-///  so the task is left alone rather than ended on a guess.
+///  so the whole act refuses before any signal,
+///  rather than ending a task on a guess.
 pub(crate) const MAPPINGS_LIMIT: u64 = 1024 * 1024;
 
 /// The suffix the kernel appends to a path that has been removed.
@@ -111,10 +114,9 @@ pub(crate) enum HowItHolds {
 
 impl HowItHolds {
     /// What:
-    ///  The words the act's line and its journal entry use for this read.
+    ///  The words the act's line and its `blocker-ended` line use for this read.
     /// Why:
-    ///  The journal's `found-by` field is what tells a reader which read found
-    ///  a holder,
+    ///  The `blocker-ended` line's `found-by` field tells a reader which read found a holder,
     ///  so each kind of holding needs one stable spelling a reader can search.
     ///
     /// In TS you'd write (pseudocode):
@@ -136,7 +138,7 @@ impl HowItHolds {
     /// Why:
     ///  A sentence says "holds it in its working directory" and not
     ///  "holds it in its working-directory",
-    ///  so the words a line and a journal entry carry are not the same text.
+    ///  so the words a line and a `blocker-ended` line carry are not the same text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -232,7 +234,10 @@ pub(crate) trait AHolderNamespacesTasks {
     ///
     /// # Errors
     /// The link could not be read,
-    /// which is a blind spot rather than a task that has gone.
+    /// which is a blind spot rather than a task that has gone:
+    /// the act's weighing skips the task rather than refusing on this answer,
+    /// so a holder it could not read stays where it is and no sentence names it
+    /// (`the_tasks_the_act_weighs.rs`).
     fn the_namespace_of(
         &self,
         task: &Path,

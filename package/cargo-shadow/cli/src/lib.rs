@@ -164,6 +164,14 @@ pub(crate) mod bounded_run_start;
 /// and the stop of its scope unit after it (split out of the containment module).
 pub(crate) mod bounded_run_end;
 
+/// The manager's refusal of the deadline a scope is given,
+/// the reading of its words,
+/// and the memory of it for the rest of the process (split out of the bounded run module).
+pub(crate) mod bounded_run_deadline_refusal;
+
+/// The run of one call and the fallback a refused scope deadline ends it in (split out of the bounded run module).
+pub(crate) mod bounded_run_fallback;
+
 /// Error text that is built only when a failure happens,
 /// passed as a `format_args!` value instead of a closure.
 pub mod lazy_error_text;
@@ -194,9 +202,6 @@ pub(crate) mod control_group_route_refusal;
 
 /// The settings one discovery of a route is made with (split out of the route discovery module).
 pub(crate) mod control_group_route_settings;
-
-/// The manager's version a route is gated on (split out of the route discovery module).
-pub(crate) mod control_group_route_manager_version;
 
 /// The mount view a control group route records (split out of the route discovery module).
 pub(crate) mod control_group_route_view;
@@ -671,3 +676,10 @@ pub mod lean_text;
 /// The tests of the ban on the lean-folder tools starting cargo or themselves.
 #[cfg(test)]
 mod lean_no_recursion_tests;
+
+/// The guard that every warning of this crate takes its lead from one constant.
+/// It sits here and not in `tests/` because it reads the sources through the crate's own walk of them
+/// (`src/test_scratch/source_tree_files.rs`),
+/// which a build of the crate's tests alone does not compile.
+#[cfg(test)]
+mod one_warning_lead_tests;

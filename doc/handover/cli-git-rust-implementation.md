@@ -7715,8 +7715,9 @@ and a copy that ended always leaves its record.
   one at a time,
   with a start watched clean between two.
 - **A loop resumes rounds without the session**,
-  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-11-30`
-  (twelve hours from 19:13:52;
+  as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-12-01`
+  (twelve hours from 2026-12-01T07:28:27-05:00,
+  so until 19:28:27;
   its script and log are scratch,
   `~/temp/agent/briefs-script-of-2026-11-29/resume-rounds-and-name-silent-ones-every-five-minutes.sh.txt`).
   Every five minutes it resumes a round a provider error ended
@@ -7735,6 +7736,13 @@ and a copy that ended always leaves its record.
   Never run one of its two resume scripts by hand while it runs:
   on 2026-11-30 at 19:14 a hand run and the loop each wrote the same three rounds' notes,
   and the loop's copy overwrote a note the session had added to.
+  The unit ends at its bound whether or not rounds are still being handed out:
+  the unit of 2026-11-30 ended at 07:13:52 on 2026-12-01,
+  and no loop ran for 14 minutes,
+  until the session saw it and started this one.
+  A session that still hands rounds out starts the next unit before the bound,
+  under a name that carries that day's date,
+  with the same script and a log of the same name.
   Stop the unit when rounds are no longer being handed out.
 - **Why the loop exists**,
   measured at 19:07:44 after the owner asked whether the work could run more in parallel:
@@ -7819,150 +7827,210 @@ and a copy that ended always leaves its record.
   The copy has a remote,
   so a commit there is a publish:
   a change lands in this repository's folder first,
-  and the whole read,
-  the scans and the tree comparison are made again before the commit there.
-  Ten runs had ended by 20:18:38.
-  The first three count nothing:
-  a setup check that looked for the wrong thing,
-  a table that was not full,
-  and a stop as a failed setup.
-  The other seven ran identical scripts with a full table and one try each:
-  the `stock` job showed the fault in three of them and the `patched` job in none.
-  The fault is a race on that runner,
-  so since the copy's seventh commit,
-  pushed at about 20:22:19,
-  the asserting step makes its full-table try ten times in each job.
-  The run of that commit ended at 20:26:
-  the `stock` job judged the child as something else on three of its ten tries and failed on the asserting step,
-  and the `patched` job judged it as itself on all ten.
-  The next run of ten tries showed no fault in either job,
-  so a green `stock` job is no refutation and the tries of one run are not independent.
-  The copy's ninth commit,
-  pushed at about 20:42:29,
-  made the step wait before the tries.
-  Its four runs misjudged none,
-  six,
-  four and one of ten tries in the `stock` job and none of forty in the `patched` job,
-  which is no clear change,
-  so the tenth commit,
-  pushed at about 20:51:33,
-  takes the wait out again.
-  Counted over the six runs of ten tries,
-  the `stock` job showed the fault in four runs and on 14 of 60 tries,
-  and the `patched` job on none of 60;
+  and three things are made again before the commit there:
+  the whole read of the difference,
+  a scan of every file for an address,
+  a host name,
+  an identifier and a path of this machine,
+  and the comparison of the two trees blob for blob.
+  A push starts a run of the workflow unless the commit's message holds `[skip ci]`,
+  which a commit that changes nothing the workflow runs carries.
+  The eleventh commit,
+  `d1e4ccca62`,
+  was made at 2026-12-01T08:11:23-05:00 with that mark and pushed:
+  the README counts seventeen runs,
+  and a new file keeps the log lines the counts rest on,
+  because the service keeps a run's log for 90 days.
+  Counted over the seven runs of ten tries,
+  the `stock` job showed the fault in five runs and on 15 of 70 tries,
+  and the `patched` job on none of 70;
   the folder's README holds every run with its link.
-  The run the tenth commit's push started is not yet read.
-  Owed:
-  the link and every run into the OpenSnitch record,
-  the staging repository's commit service stopped when nothing is ahead,
-  then the filing decision put to the owner through the question tool.
-- **The session sat in a question dialog from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00**,
-  and made no tool call in that time:
-  an open dialog holds the whole session.
+  The session's read before that publish found two false sentences in the new file's head,
+  which commit `ba802d72d3` corrected first.
+  Owed before the filing question goes to the owner:
+  the rounds on the draft and the record,
+  two measurements on rented machines,
+  runs of the workflow on two more releases,
+  and a second gate read.
+- **A question dialog holds the whole session**:
+  no tool call is made while one is open.
+  The first of the night stood from 2026-11-30T21:11:30-05:00 to 2026-12-01T04:05:14-05:00.
   The two merge owners went on until their rounds ran out,
   three rounds they held for the session's word waited,
   and one rented machine stood without a round from 21:20:16 until its round was started again at 04:14:21.
-  So a dialog is put only while no merge,
-  no release and no rented machine waits on the session.
-- **The owner's answer on the unmount**:
-  a two-force removal reads this account's holders before the first unmount
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  its section on when a two-force removal looks for the processes that stop the clone's own unmount).
-  The build follows the page's own list and starts after the refuse-first round has merged,
-  because both change the files a removal enters through.
-- **Releases**:
-  the four shadow tools' next alphas go out one after another,
-  each after its own green dry run,
-  by the user unit `release-the-four-shadow-tools-next-alphas-in-turn-2026-12-01`,
-  whose steps are in `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/keep/release.txt`
-  (scratch).
-  cargo-shadow `0.1.5-alpha.29` was published at 2026-12-01T04:21:31-05:00;
-  mpm-shadow `0.2.7-alpha.32`,
-  search-shadow `0.2.3-alpha.4` and pnpm-shadow `0.1.3-alpha.4` follow.
-  A Sonnet second pass reads each release,
-  and cargo-shadow's review comes under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/keep/`.
-  The cleanup timer stays off:
-  its bar wants a release installed,
-  a dry run that lists neither tree,
-  and a read that names no wrong removal in any state,
-  and one fault state of the lean pass is a question for the owner.
-- **The wrapper's `0.6.1-alpha.59`**:
-  the gate on `main` at `2f1b2d1dad` ended red on 2026-11-30,
-  with two tests of the forced act failing of 13,326.
-  The cause was one comparison that answered no group for a control-group path of no component,
-  which is what every task of the gate's container prints,
-  and its mend merged as `29d6cbedc4`.
-  A whole gate runs on that commit since 2026-12-01T04:12:51-05:00
-  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-29d6cbedc4-20261201T041251-0500.log`,
+  The second stood from 2026-12-01T04:56:47-05:00 until its answers were found at 06:12:19.
+  Both merge owners merged through it,
+  and the wrapper's merge owner destroyed a machine left without a round,
+  by a standing word the session gave it for that case.
+  In that time two runs ended on a provider's spent balance,
+  at 05:14:58 and 05:45:11,
+  and waited until about 06:13 to be started again:
+  nothing but the session restarts such a run.
+  So the third dialog waited for the router's mend for that answer,
+  which merged as `245e8d789e` at 07:46:08,
+  and it stood from 07:47:55 to 07:48:33.
+  Before a dialog the session gives the wrapper's merge owner its standing words for the time it is open:
+  a leftover machine is destroyed,
+  the resume loop is started again at its bound,
+  and the install is run after a merge that changes the pnpm lock.
+  Starting a round,
+  resuming one by hand and anything that publishes outside this repository stay the session's.
+- **The owner's answers of 2026-12-01** are in the decision record
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
+  under two headings:
+  when a two-force removal looks for the processes that stop the clone's own unmount,
+  and four answers of the morning of 2026-12-01.
+  On the unmount,
+  the refusals a removal can make from reads now come before it asks for the unmount
+  (merge `44ceb5511f`),
+  and the plan of the rest is on `main`
+  (`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`,
+  merge `429878e2bf`):
+  18 rounds in seven waves,
+  each with the files it changes and the files it must not.
+  Its first wave runs since 07:41:31,
+  with the machine prefixes `xq-` to `xv-` and one round that needs none.
+  A later wave's round starts when the merges its section names under "Waits for" are on `main`.
+  The plan writes the four points the answer left open as questions,
+  and a Sonnet reader runs on them since 07:38:55
+  (`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
   scratch).
-  When it is green the release goes out after the shadow tools' unit has ended,
-  and a Sonnet second pass reads it from the tag of alpha.58;
-  when it is red a round goes on each cause.
-- **Rounds running since the early morning of 2026-12-01**,
-  each by a brief script under `~/temp/agent/briefs-script-of-2026-11-29/`
-  (scratch):
-  the two-force refusals round again,
-  which ended on its turn cap the evening before with no report
-  (machine prefix `zj-`);
-  five controls of the executable's target that fail where the fixture root can snapshot or reflink
-  (`xf-`);
-  the copy killed at each ioctl,
-  which alternates in a whole run of its target
-  (`xg-`);
-  the rented machine's preparation,
-  whose OpenSSH build took two machines' SSH away
-  (`xh-`);
-  the whole gate on a rented machine,
-  measured on three sizes
-  (`xb-`);
-  the driver guard's stand-in,
-  which loses a word of a call;
-  the writer's router,
-  where a member's refusal of a request for its size ended two runs on 2026-11-29,
-  before that day's later mends,
-  so that round first shows whether it still can;
-  the same router,
-  where a member's answer "Completion request failed" ended three runs on the evening of 2026-11-30;
-  and ten small rounds on what the shadow tools' rounds of the evening left open.
-- **Gate readers out since about 04:20 on 2026-12-01**,
-  each a Sonnet second pass that writes `keep/review.md`:
-  on the shadow tools' open questions
-  (`~/temp/agent/gate-read-of-the-shadow-tools-questions-of-the-night-2026-12-01/`),
-  on the wrapper's and the driver's
-  (`~/temp/agent/gate-read-of-the-wrapper-and-driver-questions-of-the-night-2026-12-01/`),
-  and on the OpenSnitch filing draft
-  (`~/temp/agent/gate-read-of-the-opensnitch-filing-draft-2026-12-01/`).
-  What a read says to take is recorded and built;
-  what it says to ask goes to the owner in one dialog.
-- **Three files in the main checkout's root**,
-  `temp-agent-holder-arms.txt`,
-  `temp-agent-live-intent.txt` and `temp-agent-moved-blocks.txt`,
-  are the two-force refusals round's own,
-  written there on 2026-11-30 between 20:44 and 20:47:
-  all but six comment lines of them stand on that round's branch.
-  They stay until that round's second run has ended,
-  and issue 6378 holds the gap that let a round write there.
+  On the four:
+  the advisor's criteria are amended
+  (merge `98f991ec93`);
+  rounds run on the desktop notification for a named call and on the words for the cleanup's accepted limit;
+  and the bound on `search-shadow`'s standard error is built after two rounds on its cap's stop have merged,
+  because all three change the same files.
+- **Released on 2026-12-01**:
+  cargo-shadow `0.1.5-alpha.29` at 04:21:31,
+  mpm-shadow `0.2.7-alpha.32` at 04:27:23,
+  search-shadow `0.2.3-alpha.4` at 04:32:00,
+  pnpm-shadow `0.1.3-alpha.4` at 04:37:32,
+  and the wrapper's `0.6.1-alpha.59` at 04:51:20.
+  The wrapper's gate ran on `29d6cbedc4`:
+  every Rust test passed,
+  and its one red lint was mended in `65f7e06b1c`.
+  A Sonnet second pass read each release,
+  and every read is in its package's `doc/` folder,
+  under a name that begins `second-pass-read-of-`.
+  The wrapper's two reads name no High finding and eleven Medium ones.
+  Of those the one that matters most:
+  after a removal that ended well,
+  the look at the freed name deletes whatever stands there and prints nothing.
+  cargo-shadow's read names four High findings,
+  each a removal in a fault state,
+  so the cleanup timer stays off.
+  Two of those four are mended on `main`
+  (a link below a mount point,
+  merge `0ecb435a34`;
+  the others run).
+  search-shadow's one High finding,
+  a wait with no bound after the cap's kill,
+  is mended
+  (merge `2c7597c0c5`).
+  Rounds run on the findings still open.
+  Not started:
+  six Medium findings of the wrapper's removal read,
+  which the planning round places among the build's rounds;
+  what a gate read of 08:03:47 took of the shadow tools' design choices,
+  which the decision record holds under its heading on those choices,
+  and whose rounds are started;
+  and the Low findings of all six reads.
+  The next alphas follow when those rounds have merged,
+  by the scripts under `~/temp/agent/search-shadow-and-pnpm-shadow-alpha-releases-2026-11-30/`
+  (scratch).
+- **Rounds running**:
+  28 at 2026-12-01T07:06:45-05:00,
+  with seven rented machines,
+  each of which had its round running.
+  Their briefs come from scripts under `~/temp/agent/briefs-script-of-2026-11-29/`
+  (scratch),
+  and each batch's rounds are listed in a file `batch-of-2026-11-29-<batch>.json` under `~/temp/agent/pi-runs/`.
+  Started on this morning:
+  the wrapper's rounds on its reads
+  (machine prefixes `xl-`,
+  `xm-` and `xn-`,
+  the first of them the look at a freed name),
+  the router's round on a spent balance,
+  the rounds on two of the owner's answers,
+  the shadow tools' rounds on their reads,
+  the planning round,
+  and one on `cargo-shadow` running a command a second time.
+  Still running from the night:
+  the hand-over line's reason
+  (`xi-`,
+  its second run),
+  the rented machine's preparation
+  (`xh-`,
+  its second run),
+  the whole gate on a rented machine
+  (`xb-`),
+  and the rounds with the prefixes `xf-`,
+  `xg-`,
+  `xj-` and `xk-`.
+  Started since that count:
+  four rounds on the OpenSnitch draft's corrections
+  (`xo-` and `xp-` among them),
+  one on the record of pnpm's `dedupeDirectDeps`,
+  three on a `PATH` entry that is not UTF-8
+  (issues 6802,
+  6803 and 6751),
+  one on two `cargo-shadow` controls that fail beside another run of the suite
+  (issue 6804),
+  and the unmount build's first wave.
+  At 07:48:45,
+  32 rounds ran.
+  The next free prefix is `xw-`.
+  Each merge owner has been told of every round of its area.
+- **A provider's spent balance ends a run**.
+  From 05:14:58 on 2026-12-01 one member of the writer answered `402`,
+  with the words "Insufficient quota and token balance",
+  and two runs ended on it.
+  The session started both again by hand
+  (`~/temp/agent/briefs-script-of-2026-11-29/resume-two-rounds-one-ended-on-a-members-402-and-one-never-built-for-the-providers-outage.py`,
+  scratch).
+  No run ended that way between 06:13 and 07:11.
+  Since merge `245e8d789e` the router passes such a member over,
+  reading the answer's status and not its words:
+  a spent balance sent under another status would still end a run.
+  The machine provider's interface answered 500 from about 05:02 to 06:07 on the same morning:
+  one wrapper round ended idle with nothing built,
+  and runs again since 06:15:23.
+- **The three gate reads of the morning have returned**.
+  What each said to take is in the decision record,
+  and built or running.
+  Of what they said to ask,
+  the owner has answered four.
+  The owner answered three more at 07:48:33,
+  which the decision record holds under its heading on three answers of that time:
+  one shared fake Pi host is built,
+  under `package/pi-shared`,
+  and `prune --toolchain` keeps to its line.
+  The read of the OpenSnitch filing draft says the draft is not ready to put before the owner,
+  and lists what must change in the draft,
+  the public repository and the record;
+  a second read follows those changes,
+  and only then the filing question.
+  The three reviews are scratch,
+  under `~/temp/agent/` in folders whose names begin `gate-read-of-`,
+  and each lives a day after it was last read or changed.
 - **The daily update of 2026-12-01** landed the pnpm lock and not Cargo's:
   its commit `d5b529111a` quotes cargo refusing `sha2`,
   whose `0.11.2` is yanked and whose `0.11.3` it calls unavailable.
   GitHub's alert 86 on the pnpm lock is open and critical:
   `cross-spawn` from `7.0.0` up to `7.1.0`,
   a command injection on Windows when a batch file is spawned.
-- **The nightly scratch clean is mended and has not yet run**:
-  the AppArmor profile of `systemd-tmpfiles` gave the scratch tree read and write and no lock,
-  and the tool skips a folder it cannot lock;
-  one line was added and the profile reloaded at 20:38:24 on 2026-11-30,
-  after the owner chose it through the question tool
-  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
-  the batch of 2026-11-30T20:38:24-05:00).
-  The unit's next run is at about 05:24 on 2026-12-01,
-  and it removes everything under `~/temp` unchanged since 05:24 the day before:
-  about 2.66 million files by a dry run.
-  From then on every script this handover names under `~/temp/agent` lives a day after its last change,
+- **The nightly scratch clean runs**.
+  Its first working run,
+  what it could not remove and what was done about that are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  under its heading on the first run on the real tree.
+  Every script this handover names under `~/temp/agent` now lives a day after its last change,
   the resume loop's and the starter's among them:
   what must last is rewritten into the repository or made again.
   Owed:
-  read that run,
+  read in the journal that the run of 2026-12-02 ends with status 0;
+  read the audit log after the next package transaction,
+  for the proof the same page's batch of 2026-12-01T07:26:21-05:00 lacks;
   and note the rule's current file in the two decision records that quote the old one.
 - **`search-shadow` did not compile on `main` from 20:31:42 to 20:32:50 on 2026-11-30**:
   one merge gave a function of the shared folder a second argument,
@@ -7979,4 +8047,8 @@ and a copy that ended always leaves its record.
   which the session's own rule keeps out of records;
   whether the hardware watcher compares its first counters after a restart with the last ones it wrote;
   `systemctl` says the firewall daemon's unit file changed on disk,
-  and no reload was run.
+  and no reload was run;
+  a package's own `node_modules` lacks a dependency the root manifest also declares,
+  which is the workspace's `dedupeDirectDeps` and no failed install
+  (issue 6801 was filed on that misreading and closed,
+  and a comment beside the setting says so).

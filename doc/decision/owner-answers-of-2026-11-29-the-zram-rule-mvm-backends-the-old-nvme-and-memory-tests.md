@@ -4708,3 +4708,430 @@ It starts after the round that builds the refusals from reads has merged,
 because both change the files a removal enters through.
 That round ended on its turn cap at 2026-11-30T21:20:16-05:00 with no report,
 and it was started again on 2026-12-01 with a note to write its report first.
+
+### The wrapper's and the driver's questions of the night of 2026-11-30: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T04:51:04-05:00.
+A gate read of 2026-12-01,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged the questions that rounds on the Git wrapper,
+the Pi driver and the advisor plugin had left.
+The session takes these from the records and rules that read names,
+and each stays open to the owner's veto:
+
+- A holder in a group below the command's own group is spared where that own group is the root of its hierarchy,
+  as it is below any other own group.
+  This is what merge `29d6cbedc4` built.
+  It decides who ends such a holder,
+  the command or the child it detaches,
+  and never whether the holder is ended.
+- A landing carries the staging index's stat data for a path whose object the landed commit names and whose file still equals what was staged,
+  in place of the proof that reads each written file inside the index lock.
+  Today's proof stays wherever no staging index exists.
+  It is built after the walk of issue 6744,
+  which holds the lock far longer.
+- Nothing ends a Pi run's tool call for being open past the limit that names it.
+- A call the driver names leaves one line in the driver's own journal.
+- The paused `morph-compact` plugin's README gets a status block,
+  and the probe that compared its old pattern with the scanner is left to expire.
+- The advisor's ledger keeps a recovery's requests nested inside their attempt,
+  as merge `66df7d6c07` built.
+
+By that read these are not decisions:
+
+- what an empty own-group path spares,
+  which a control pins;
+- whether a removal in a container always detaches,
+  whose question rested on three statements the source does not carry;
+- the two questions of the alpha.58 forced act,
+  which this record's section on eight saved questions already took,
+  and whose owed sentence on a removal run as root is still missing from the wrapper's SPEC and README;
+- the closing of issues 816 and 291,
+  both closed already;
+- the word pass's two points,
+  one built by merge `9639bb9c65` and one a matter of code structure.
+
+That read found one defect beside them:
+the line a handed-on removal prints gives the session leader or an ancestor as its reason,
+also for a holder that is only in the command's own group.
+
+Three questions go to the owner,
+each written whole by that read:
+whether a named call also sends a desktop notification;
+whether the advisor asks once more unchanged before it shortens the evidence,
+where issues 410 and 412 and the owner's answer of 2026-11-30 point opposite ways;
+and whether one shared fake of Pi's extension interface is built for every plugin's verification,
+and where it lives.
+
+Rounds on the defect,
+the control,
+the owed sentence,
+issue 6744,
+the journal line,
+the status block and a count of the plugins' oxlint findings were started on 2026-12-01.
+The round that carries the stat data waits for issue 6744's round to merge,
+because both change the landing's index code.
+
+### The shadow tools' questions of the night of 2026-11-30: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T04:55:02-05:00.
+A gate read of 2026-12-01,
+a second pass by a reader of the session's own vendor kept in the session's scratch folder,
+judged the questions the shadow tools' rounds of that night had left.
+The session takes these from the records and rules that read names,
+and each stays open to the owner's veto:
+
+- The four tools keep starting the real program through a link in a folder they make,
+  as merge `3983d67b1d` built,
+  so that the program shows its tool's name.
+  The start by descriptor stays the fallback.
+- The probe sources of the standard-error measurement stay as kept text.
+- The words of the line that keeps a copy for a recorded lock stand:
+  the record holds locks the tool has read or written.
+- `cargo-shadow` no longer asks the service manager its version.
+  A manager that refuses the scope's deadline is learned from its refusal,
+  and the run ends in the fallback the README already names.
+  No scope is started without its deadline.
+- `mpm-shadow prune --toolchain` names,
+  before it deletes,
+  each tool folder that no known lock names,
+  and the flag that keeps it.
+  It deletes what it deletes today.
+
+By that read these are not decisions:
+
+- a lock an earlier release wrote and no run read,
+  and an account that only prunes with `--global`,
+  which the owner's answer on the install record already covers;
+- the items whose rounds stated no question,
+  and those a merge or a closed issue had answered.
+
+That read found defects beside them:
+the start folder's owner is never compared,
+although its own comments say the folder is this account's;
+none of the four READMEs says what the link route gives up;
+and four messages about the record of locks still say that the tool has read a lock where the record also holds what it wrote.
+
+A dry run of `mpm-shadow prune --toolchain` on this account's own root,
+taken at 2026-12-01T04:53:33-05:00 with the installed `0.2.7-alpha.28`,
+listed nothing to delete.
+
+Three questions go to the owner,
+each written whole by that read:
+whether the output cap also bounds standard error;
+whether the cleanup may remove a build tree on an absence under a folder nothing names as a mount point;
+and what `prune --toolchain` does about copies that only another repository's lock names.
+
+Rounds on the two takings that change code and on the defects were started on 2026-12-01.
+
+### Four answers of the morning of 2026-12-01: standard error, the cleanup's last state, the advisor's first step, a named call
+
+Recorded at 2026-12-01T06:15:07-05:00.
+The owner was asked four questions in one dialog of the question tool,
+put at 2026-12-01T04:56:47-05:00 and found answered when the session next read the clock,
+at 2026-12-01T06:12:19-05:00.
+Each question was written whole by a gate read of that morning,
+a second pass by a reader of the session's own vendor,
+and each option's text is what its yes covers.
+
+- Whether `search-shadow`'s output cap also stops a search whose standard error runs away:
+  the owner chose the option labelled `A: 8 MiB on each stream (Recommended)`.
+  Standard error gets a pipe of its own.
+  When either stream passes 8 MiB the shadow closes both pipes,
+  prints one line that says which stream,
+  gives the program five seconds,
+  kills it and ends with status 124.
+  Standard output keeps exactly its first 8,388,608 bytes whenever it is the one that passes.
+  The option said what it gives up:
+  a flood of standard error ends a run whose standard output was ordinary,
+  a file that receives both streams can still reach 16 MiB,
+  and the program gets a pipe for standard error.
+  The words of the stop line for standard error were not written,
+  so they are the build's to propose.
+  Not chosen:
+  one count over both streams,
+  and leaving standard error unbounded.
+- Whether `cargo-shadow`'s cleanup may remove a build tree when its workspace looks deleted from a folder that nothing names as a mount point:
+  the owner chose the option labelled `B: keep the rule, accept the limit (Recommended)`.
+  Nothing changes in the code.
+  The state is a stated limit,
+  and the bar for turning the cleanup service on is amended for this one state:
+  a read that names it names no removal that should not happen.
+  Not chosen:
+  keeping every absence that nothing proves,
+  which by the reader's reading would have kept all 216 trees of the last real dry run.
+- What the Pi advisor does first when a provider refuses a review for its size:
+  the owner chose the option labelled `2: shorten at the first refusal`,
+  against the reader's ranking and the session's.
+  It is what is built and what the owner's answer of 2026-11-30 said.
+  The fourth criterion of issue 412 and the third of issue 410 are amended to this order.
+  Not chosen:
+  asking once more unchanged before shortening.
+  How often an identical second request is accepted stays unmeasured;
+  the advisor's ledger now keeps one entry for each request,
+  so it can be counted.
+- Whether a Pi run that holds one tool call open too long also puts a notification on the desktop:
+  the owner chose the option labelled `A: also notify the desktop (Recommended)`.
+  The line the driver already writes is also handed to the kind of notification the plugin `agent-settled-notification` sends.
+  The round that builds it chooses whether the driver or the start of a run sends it,
+  and shows first that a notification from such a unit reaches the desktop,
+  which nobody had run.
+  Not chosen:
+  no notification.
+
+### What `prune --toolchain` does about another repository's copies: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T07:19:35-05:00.
+The read of the shadow tools' questions of the night of 2026-11-30 wrote this as a question for the owner,
+and tied its ranking to a dry run on this account's own root:
+if that run lists nothing but old versions of tools this repository's locks name,
+the line alone is enough today,
+and a record of every repository's lock waits until a second repository exists.
+The dry run of 2026-12-01T04:53:33-05:00 listed nothing to delete.
+So this is not put to the owner as a question:
+the session takes the line,
+which merge `dc1a48106a` built,
+and builds no record of locks now.
+Not chosen:
+a refusal until `--lock` names the folder,
+which refuses the cleanup the verb exists for;
+and a toolchain root for each checkout,
+which multiplies every tool by the number of checkouts.
+Limits:
+the dry run used the installed `0.2.7-alpha.28` and not the newest release;
+the line says nothing of a copy in a folder this repository's lock names at another version;
+whether another repository installs into this account's root was not measured.
+The ways are written whole,
+with how to veto,
+in `doc/handover/questions-for-the-owner.md`,
+under its heading on `prune --toolchain`.
+
+### Three answers of 2026-12-01T07:48:33-05:00: one fake Pi host, its home, and what a prune does about another repository's copies
+
+Unapproved and non-final.
+Written at 2026-12-01T07:50:17-05:00 by the coordinating session.
+The dialog was put at 2026-12-01T07:47:55-05:00 and answered at 07:48:33.
+The session opened it once the router's mend for a provider's spent balance was on `main`
+(merge `245e8d789e`),
+which was the test it had named for the next dialog.
+
+Whether one shared fake of Pi's extension interface is built for every Pi plugin's verification.
+The options were "One shared host (Recommended)",
+"Generated copies" and "Nothing more".
+The owner chose:
+
+> One shared host (Recommended)
+
+whose text read:
+"How it works:
+one new workspace package holds a fake host that records every registration and captures handlers per event,
+plus one verification runner;
+each plugin's verification becomes a call that carries its built path,
+its expected registrations and any extra assertions.
+Stores for good:
+one package that every plugin's verification depends on.
+Gives up:
+a change to it can turn every plugin's verification red at once,
+and assertions that live beside one plugin's fake today need a place in the runner.
+Ranked first:
+one fake to keep true,
+and the 22 cast fakes get checked against the whole interface."
+
+What it covers:
+the package,
+the fake host,
+the runner,
+and every plugin's verification becoming a call to it.
+What it does not cover:
+the four defects issue 621 lists in how the fakes verify,
+which the question left out of every option;
+and two decisions that issue's triage comment still names,
+the strict lookup of a handler by type and scope,
+and the contract for restoring process-wide state.
+A round that builds the host decides neither.
+
+Which folder holds that package.
+The options were "package/pi-shared (Recommended)" and "package/test-fixture".
+The owner chose:
+
+> package/pi-shared (Recommended)
+
+whose text read:
+"The package sits beside the other packages Pi packages share.
+Pro:
+one place for everything Pi-specific that is shared.
+Con:
+a test-only package lives among packages that ship.
+Ranked first because its only consumers are Pi plugins."
+
+What `mpm-shadow prune --toolchain` does about tool copies that only another repository needs.
+The options were "Keep the line only (Recommended)",
+"Also record every lock",
+"Refuse until --lock" and "A root per checkout".
+The owner chose:
+
+> Keep the line only (Recommended)
+
+whose text read:
+"How it works:
+nothing more is built now;
+prune deletes what it deleted before,
+after printing the line.
+Stores nothing.
+Gives up:
+a run nobody reads still deletes,
+and the line says nothing of a copy that sits in a folder this repository's lock names at another version.
+Ranked first today because the dry run found nothing to lose on this account."
+
+So the pick this record holds,
+under the heading that begins "What `prune --toolchain` does about another repository's copies",
+is the owner's answer now.
+The question said when the record of every lock becomes the better way:
+once a second repository installs into this account's root.
+Nothing watches for that,
+and the line the verb prints is what would show it.
+
+What follows:
+a round builds the package under `package/pi-shared` and moves the first plugins' verification onto it,
+and the other plugins follow in rounds that share no file;
+the answer is posted on issue 621,
+whose first criterion asks for the chosen option and its home.
+
+### The shadow tools' design choices of 2026-12-01: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T08:06:11-05:00.
+A Sonnet second pass read five items that rounds and release reads had raised as choices
+(`~/temp/agent/gate-read-of-the-shadow-tools-design-choices-2026-12-01/keep/review.md`,
+scratch;
+a same-vendor second pass,
+not an independent review).
+It found no question for the owner in them.
+The session takes these,
+and each stays open to the owner's veto.
+
+- `search-shadow` ends a tool at the cap whether or not the tool also acts.
+  The owner's text of that morning says the shadow "kills it and ends with status 124",
+  of "the program",
+  and the question named `find`;
+  nobody weighed a `find` that also acts,
+  so the answer covers it by its letter alone.
+  The read measured it with the built `0.2.3-alpha.4` and the real GNU `find` acting through `-fprintf`:
+  a direct run made 237,584 actions,
+  and the capped run 141,702,
+  with status 124.
+  A tool that acts without printing is never capped.
+  Not chosen:
+  dropping the output past the cap and letting the tool finish;
+  running the acting forms uncapped;
+  refusing them.
+  What is built:
+  the stop line says that a command which also changes something was ended where it stood,
+  and the README says the cap is no stop that lets a tool finish.
+- The cut stays at exact bytes,
+  as the owner's text has it,
+  and the README names the consumer that acts on lines and how a pipeline loses the status.
+- The words about `ncdu` are corrected now:
+  its export to standard output is cut by the cap and a cut export is not valid.
+  Whether `ncdu` is exempt from the cap is not taken:
+  the owner chose the cap with no override,
+  so an exception to it is the owner's,
+  and it waits in `doc/handover/questions-for-the-owner.md`.
+  The sizing the read asked for:
+  the largest local file system held 56,424,092 entries on 2026-12-01,
+  which at the manual's figure of about 66 bytes an entry bounds an export near 3.47 GiB,
+  and the scratch tree had 1,406 GiB of room.
+- An Android copy with every package record and no completion marker stays kept,
+  and `prune --toolchain` names each such copy it keeps.
+  The README's sentence that such a copy "stays until an install of that version runs again" is corrected:
+  no install does that unasked.
+  That the marker is read by `prune` alone was the session's taking of 2026-11-30T20:54:38-05:00;
+  the README and one test's header call it the owner's answer,
+  and that attribution is corrected.
+- This account's own Android copy holds a `package.xml` in each of its four packages,
+  and its NDK folder is the version the lock names
+  (read at about 08:08 on 2026-12-01),
+  so the rule merged as `cc957b238e` reads that copy as present.
+  Not shown:
+  that a fresh install converges,
+  what a second install over a present copy costs,
+  and that the SDK writes the record after a package's last file.
+  A round measures all three on a rented machine.
+- Of the three choices the round on the cap's bounded stop left:
+  the line for a tool that did not go stays on the two paths where a reader left or a delivery failed;
+  the status stays 124;
+  and the shadow's process group is not signalled,
+  because the group is the caller's.
+- The reads' pages get a dated note where their own rule puts it:
+  under finding M-3 of `cargo-shadow`'s read of `0.1.5-alpha.28`,
+  for the limit the owner accepted,
+  and under the findings of `mpm-shadow`'s read of `0.2.7-alpha.31` that say an Android copy is never judged.
+
+### The four points the unmount answer left open: what the session takes, with the owner's veto open
+
+Recorded at 2026-12-01T08:16:03-05:00.
+The plan of the build
+(`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`)
+wrote the four points this record lists as left open as four questions.
+A Sonnet reader,
+of another vendor than the plan's author,
+read them against the records and the source
+(`~/temp/agent/gate-read-of-the-four-points-the-unmount-answer-left-open-2026-12-01/keep/review.md`,
+scratch;
+it ran nothing).
+It found three of them settled by what is already recorded,
+one narrowed question for the owner,
+and one that waits for a measurement.
+The session takes these,
+and each stays open to the owner's veto.
+
+- The line a command prints when it hands a removal on before any plan stands has its words proposed by the building round,
+  as this record has it for the keep line.
+  They are built from the parts the line after a plan already has,
+  with one clause that says what this command itself had done when it handed on:
+  that it had not yet asked for the clone to be unmounted,
+  whether a plan an earlier run left still stood,
+  and whether it had ended any process.
+  The clause speaks of the command's own acts and not of the machine,
+  because the new program acts at once.
+  Not taken:
+  the cancellation's own form,
+  whose first sentence is false before any unmount;
+  and a line without the sentence that tells a person their shell may end.
+- An ending made before the plan prints the act's existing sentence and its `blocker-ended` line,
+  through the lines a removal's report and a stop already carry.
+  No words are left to choose,
+  so the plan's round for them has no subject.
+- For a removal handed on before any plan that then stopped,
+  the existing reader is extended:
+  the next command this repository forwards prints one line of the new program's answer.
+  The command writes a small record before it hands on,
+  keyed by the slot's name,
+  because no plan stands to find the answer by.
+  What ends that line is the building round's to settle,
+  with a control.
+- Whether a later command says that a handed-on removal finished is a question for the owner,
+  and it waits in `doc/handover/questions-for-the-owner.md`.
+- The size of the read is no question yet.
+  The measurement that answers it is taken once the read is placed,
+  against the build before it;
+  the first measurement,
+  which runs now,
+  is of a program written for the measurement.
+  A question follows only if the read needs a ceiling.
+
+The same read found the plan wrong in ways that are mended before its second wave starts.
+The one that matters most:
+the plan put the read and the endings in one call before the lock's answer,
+where the removal can still refuse afterwards,
+so a process could be ended before a refusal.
+That breaks the point this record holds,
+that no process is ended until every refusal the removal can make from reads has been made.
+The read stays before the lock's answer;
+the endings and the hand-over go after the last refusal and before the unmount.
+
+It also read two defects in the released code,
+from the source and without running it.
+One refusal of a two-force removal has two of its sentence's parts in each other's place
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_acts_shapes_and_endings.rs`),
+and a resumed removal can say that no destruction plan was written while one stands.
+Each goes to the round of the plan that already changes those lines.

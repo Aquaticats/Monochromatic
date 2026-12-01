@@ -81,7 +81,7 @@ fn a_finished_copy_this_build_cannot_publish(
         if sibling.version != version {
             continue;
         }
-        if sibling.liveness() != Liveness::Unknown {
+        if !matches!(sibling.liveness(), Liveness::Unknown(_)) {
             continue;
         }
         if !is_finished(&sibling.path, first_bin) {

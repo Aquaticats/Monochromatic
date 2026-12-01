@@ -32,7 +32,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The record of the locks a run of this tool has read,
+/// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
 /// The words for a lock the run could not read,
@@ -530,6 +530,7 @@ pub fn known_locks(
     scope: &Scope,
     runner: &dyn Runner,
     extra_locks: &[PathBuf],
+    command: &str,
 ) -> Result<KnownLocks, ToolchainError> {
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
@@ -588,7 +589,7 @@ pub fn known_locks(
         // Why: a path whose own metadata fails is the one state this rule decides, and a path the reader names (a link,
         //  a folder this account may not search) is left to the reader so one state does not earn two lines.
         if other.symlink_metadata().is_err()
-            && let Some(word) = the_word_for_the_scope(scope)
+            && let Some(word) = the_word_for_the_scope(scope, command)
         {
             unreadable.push(word);
         }

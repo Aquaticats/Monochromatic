@@ -80,12 +80,23 @@ const START_FOLDER_PREFIX: &str = "start-";
 const START_FOLDER_ATTEMPTS: u32 = 100;
 
 /// The age at which a start's folder is taken for one whose process was replaced before it could /// remove it.
-/// The folder's own life is the few lines of `command()` before the start:
-/// measured at 24 microseconds for one start on 2026-11-30
-/// (rides along with the start,
-/// much shorter than the check it belongs to),
-/// so a minute is thousands of times longer than any live folder,
-/// and short enough that a killed run's folder is removed by the next start.
+/// What the threshold has to outlast is the few lines between the link being made
+/// and the kernel opening it,
+/// which is the only stretch in which the link is needed:
+/// measured at 191 to 299 microseconds for a start that replaces its process
+/// and 324 to 491 microseconds for one that starts a child,
+/// ten rounds for each under a tracer that inflates every reading
+/// (`doc/start-names/start-folder-life-arms.txt`),
+/// so a minute is thousands of times longer than that stretch.
+/// The folder of a child start lives as long as the tool it started:
+/// measured at 3,289 to 5,305 microseconds for a search of one file
+/// and 501,668 to 504,086 microseconds for a stand-in tool that sleeps half a second.
+/// The sweep can therefore reach a folder whose start is still running,
+/// which is harmless,
+/// because the kernel opened the link at the start
+/// and the removal that start makes afterwards is ignored when it fails.
+/// A folder of a replaced start is removed by no process of its own,
+/// and a minute is short enough that the next start removes it.
 const ABANDONED_AFTER: Duration = Duration::from_secs(60);
 
 /// How many abandoned folders one start removes.
@@ -157,8 +168,18 @@ impl StartName {
             // function's "no name for this start".
             return None;
         }
-        let root: PathBuf = root_folder()?;
-        sweep_abandoned(&root);
+        let root: PathBuf;
+        let account: u32;
+        match root_folder() {
+            Some((found, number)) => {
+                root = found;
+                account = number;
+            }
+            None => {
+                return None;
+            }
+        }
+        sweep_abandoned(&root, account);
         let folder: PathBuf = make_start_folder(&root)?;
         let link: PathBuf = folder.join(tool_name);
         // What: the link points at this process's descriptor, so the kernel opens the very file `vet` checked,
@@ -210,8 +231,10 @@ impl Drop for StartName {
     /// `fn drop(&mut self)` is the removal itself.
     /// Why:
     /// It runs when the checked program's owner (`Vetted`) goes out of scope,
-    /// which for a child start is /// right after the child was created,
-    /// and which a replacing start never reaches.
+    /// which for a start that runs the tool as a child is after the real tool has finished,
+    /// so that folder lives as long as the tool does;
+    /// a start that replaces this process never reaches it at all,
+    /// and the sweep of a later start removes that folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -321,28 +344,43 @@ fn chosen_root() -> Option<RootChoice> {
 }
 
 /// What:
-/// `fn root_folder() -> Option<PathBuf>` is the folder every start's folder is made in,
-/// made when it is not there yet.
+/// `fn root_folder() -> Option<(PathBuf, u32)>` is the folder every start's folder is made in,
+/// made when it is not there yet,
+/// together with the number of the account it was checked for.
 /// Why:
 /// The link must live where this account may write and where an execution is allowed;
 /// the first candidate that answers is used,
 /// and `None` says this machine gave none,
 /// which is a start through the descriptor and the older process name.
+/// The account's number travels with the folder so the sweep that follows compares each folder it meets with the same
+/// number the root was checked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rootFolder(): string | undefined { for (const candidate of candidates()) { const folder = prepare(candidate); if (folder) return folder } }
+/// function rootFolder(): [string, number] | undefined { let account: number; try { account = statSync('/proc/self').uid } catch { return undefined } for (const candidate of candidates()) { const folder = prepare(candidate, account); if (folder) return [folder, account] } }
 /// ```
-fn root_folder() -> Option<PathBuf> {
+fn root_folder() -> Option<(PathBuf, u32)> {
+    // What: the account's own number, read from `/proc/self`, whose record belongs to this process's effective user.
+    // Why: a folder is only this account's own when its owner is that number, so it is read once here and handed to
+    // every check below; a number that cannot be read leaves this start no folder to claim.
+    let account: u32 = match fs::metadata("/proc/self") {
+        Ok(metadata) => metadata.uid(),
+        Err(_) => {
+            return None;
+        }
+    };
     // What: a test's own choice comes first; the `return` inside leaves this function with that answer.
     #[cfg(test)]
     {
         if let Some(choice) = chosen_root() {
             let answered: Option<PathBuf> = match choice {
-                RootChoice::Use(folder) => usable_root(&folder),
+                RootChoice::Use(folder) => usable_root(&folder, account),
                 RootChoice::Unavailable => None,
             };
-            return answered;
+            // What: `answered.map(|found| return (found, account))` turns the folder a test chose into the folder and
+            // the account's number, and keeps `None` as `None`.
+            // Why: the caller needs both, and a test that chose a folder still names it for the account it runs as.
+            return answered.map(|found| return (found, account));
         }
     }
     // What: the candidates in the order they are tried: the runtime folder of this login session (a small
@@ -359,56 +397,59 @@ fn root_folder() -> Option<PathBuf> {
         candidates.push(PathBuf::from(home).join(".cache"));
     }
     candidates.push(PathBuf::from("/tmp"));
-    // What: the account's own number, read from `/proc/self`, whose owner is this process's effective user;
-    // the folder name carries it so two accounts never share one folder.
-    let account: String = match fs::metadata("/proc/self") {
-        Ok(metadata) => metadata.uid().to_string(),
-        Err(_) => {
-            // What: without the account's number the folder name would be shared; an empty number keeps the
-            // name harmless and is still one folder per machine.
-            String::new()
-        }
-    };
+    // What: the folder's own name carries the account's number, so two accounts never share one folder.
+    // Why: the name and the owner check say the same thing, and a name without the number would put both
+    // accounts' starts in one folder.
     let name: String = format!("{ROOT_FOLDER_PREFIX}{account}");
     for candidate in candidates {
-        if let Some(folder) = prepare_root(&candidate, &name) {
-            return Some(folder);
+        if let Some(folder) = prepare_root(&candidate, &name, account) {
+            return Some((folder, account));
         }
     }
     return None;
 }
 
 /// What:
-/// `fn prepare_root(parent: &Path, name: &str) -> Option<PathBuf>` makes `<parent>/<name>` when it is not there,
-/// and hands it back when it is a folder of this account that nothing else may write.
+/// `fn prepare_root(parent: &Path, name: &str, account: u32) -> Option<PathBuf>` makes `<parent>/<name>` when it is
+/// not there,
+/// and hands it back when it is a folder of the account numbered `account` that nothing else may write in.
 /// Why:
 /// A folder another account could write would let that account put a link there first,
 /// so a folder that is not this account's own is skipped rather than trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareRoot(parent: string, name: string): string | undefined { try { mkdirSync(join(parent, name), { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0) return undefined; return folder }
+/// function prepareRoot(parent: string, name: string, account: number): string | undefined { try { mkdirSync(join(parent, name), { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0 || stats.uid !== account) return undefined; return folder }
 /// ```
 fn prepare_root(
     parent: &Path,
     name: &str,
+    account: u32,
 ) -> Option<PathBuf> {
-    return usable_root(&parent.join(name));
+    return usable_root(&parent.join(name), account);
 }
 
 /// What:
-/// `fn usable_root(folder: &Path) -> Option<PathBuf>` makes the folder when it is not there and hands it back
-/// when it is a folder nothing but this account may write in.
+/// `fn usable_root(folder: &Path, account: u32) -> Option<PathBuf>` makes the folder when it is not there,
+/// and hands it back when it is a folder the account numbered `account` owns
+/// and that nothing else may write in.
 /// Why:
 /// The name of each start's folder may not be reachable by another account,
 /// so the folder it is made in is checked rather than trusted,
 /// and a folder that fails the check is passed over.
+/// Gotcha:
+/// Creating a folder that already exists answers "it exists" whatever its owner and mode are,
+/// so this check is the only thing that tells an existing folder of this account's own
+/// from one of another's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function usableRoot(folder: string): string | undefined { try { mkdirSync(folder, { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0) return undefined; return folder }
+/// function usableRoot(folder: string, account: number): string | undefined { try { mkdirSync(folder, { mode: 0o700 }) } catch (error) { if (error.code !== 'EEXIST') return undefined } const stats = lstatSync(folder); if (!stats.isDirectory() || (stats.mode & 0o077) !== 0 || stats.uid !== account) return undefined; return folder }
 /// ```
-fn usable_root(folder: &Path) -> Option<PathBuf> {
+fn usable_root(
+    folder: &Path,
+    account: u32,
+) -> Option<PathBuf> {
     let made: std::io::Result<()> = fs::DirBuilder::new().mode(0o700).create(folder);
     if let Err(error) = made
         && error.kind() != std::io::ErrorKind::AlreadyExists
@@ -425,8 +466,11 @@ fn usable_root(folder: &Path) -> Option<PathBuf> {
             return None;
         }
     };
-    if !metadata.is_dir() || metadata.mode() & 0o077 != 0 {
-        // What: a folder another account may write in, or a link, is not this account's own.
+    if !metadata.is_dir() || metadata.mode() & 0o077 != 0 || metadata.uid() != account {
+        // What: a folder another account may write in, a link, or a folder another account owns, is not this
+        // account's own.
+        // Why: an account that may write inside another account's folder (an account running with root's
+        // rights) could have its start folder and the link in it replaced by that folder's owner.
         return None;
     }
     return Some(folder.to_path_buf());
@@ -463,18 +507,25 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `fn sweep_abandoned(root: &Path)` removes up to `ABANDONED_REMOVED_PER_START` folders left by starts
-/// that never returned to remove their own.
+/// `fn sweep_abandoned(root: &Path, account: u32)` removes up to `ABANDONED_REMOVED_PER_START` folders of the account
+/// numbered `account` that starts never returned to remove.
 /// Why:
 /// A start that replaces this process cannot clean up after itself,
 /// so the next start does it:
 /// without the sweep the folders of every search would stay for as long as the login session.
+/// Gotcha:
+/// A folder this account does not own is left whole.
+/// The folder is identified by the record of the one that was opened,
+/// so a name that is another account's folder is refused before anything inside it is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sweepAbandoned(root: string): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; if (age(join(root, entry)) < ABANDONED_AFTER) continue; clear(join(root, entry)); removed++ } }
+/// function sweepAbandoned(root: string, account: number): void { let removed = 0; for (const entry of readdirSync(root)) { if (removed >= LIMIT) break; if (!entry.startsWith(PREFIX)) continue; if (age(join(root, entry)) < ABANDONED_AFTER) continue; const folder = openFolderOf(join(root, entry), account); if (folder === undefined) continue; clearFolder(folder); removed++ } }
 /// ```
-fn sweep_abandoned(root: &Path) {
+fn sweep_abandoned(
+    root: &Path,
+    account: u32,
+) {
     let entries: fs::ReadDir = match fs::read_dir(root) {
         Ok(found) => found,
         Err(_) => {
@@ -490,15 +541,21 @@ fn sweep_abandoned(root: &Path) {
         if !name.as_bytes().starts_with(START_FOLDER_PREFIX.as_bytes()) {
             continue;
         }
-        let metadata: fs::Metadata = match fs::symlink_metadata(entry.path()) {
+        // What: the folder itself, open, or nothing when it is not a folder this account owns.
+        // Why: the record this check answers from is the one of the folder that was opened, so another account's
+        // folder is left whole.
+        let folder: fs::File = match open_start_folder(&entry.path(), account) {
+            Some(found) => found,
+            None => {
+                continue;
+            }
+        };
+        let metadata: fs::Metadata = match folder.metadata() {
             Ok(found) => found,
             Err(_) => {
                 continue;
             }
         };
-        if !metadata.is_dir() {
-            continue;
-        }
         let age: Duration = match metadata.modified().ok().and_then(|modified| {
             return SystemTime::now().duration_since(modified).ok();
         }) {
@@ -518,11 +575,68 @@ fn sweep_abandoned(root: &Path) {
 }
 
 /// What:
+/// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder,
+/// and hands it back only when it is a folder the account numbered `account` owns.
+/// Why:
+/// The sweep unlinks what is inside a folder and then removes the folder,
+/// so the folder is identified once,
+/// by the record of the very folder that was opened,
+/// and a folder of another account is left whole:
+/// an account that may write in another account's folder could otherwise clear it,
+/// which is what an account running with root's rights may do.
+/// Gotcha:
+/// The record is read from the open folder and never from the name again,
+/// so the answer is about the folder the caller then clears.
+/// A name that is a symbolic link to a folder this account owns is followed,
+/// and the folder it leads to is this account's own just the same;
+/// one that leads to another account's folder is refused by the same check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, 'r'); if (fstatSync(fd).uid !== account || !fstatSync(fd).isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
+/// ```
+fn open_start_folder(
+    folder: &Path,
+    account: u32,
+) -> Option<fs::File> {
+    let opened: fs::File = match fs::File::open(folder) {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    // What: `opened.metadata()` answers from the descriptor, so it describes the folder that was opened and not
+    // whatever the name points at by now.
+    // Why: the owner check must be about the very folder whose entries are cleared next.
+    let metadata: fs::Metadata = match opened.metadata() {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    if !metadata.is_dir() || metadata.uid() != account {
+        // What: a folder another account owns is not this account's to clear.
+        // Why: an account that may write inside it (one running with root's rights) would otherwise unlink entries of
+        // another account's folder.
+        return None;
+    }
+    // What: `Some(opened)` hands the open folder back, and the descriptor is closed when the caller drops it.
+    // Why: the caller asks the folder's age from this record, which is the one that was checked.
+    return Some(opened);
+}
+
+/// What:
 /// `fn clear_folder(folder: &Path)` removes every entry of a folder and then the folder.
 /// Why:
 /// A start's folder holds exactly one link,
 /// but the sweep must not stop at a name it does not know,
 /// because a folder it cannot empty cannot be removed.
+/// Gotcha:
+/// This looks the name up again,
+/// which a process of this same account could point elsewhere between the owner check and this call;
+/// that is the same-account window this module already states as what the route gives up,
+/// and an account that does not own the folder cannot write in it,
+/// so no other account can move the name here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

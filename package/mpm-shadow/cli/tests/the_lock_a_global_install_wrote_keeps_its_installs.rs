@@ -410,7 +410,7 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
     // What: the record the shipped binary wrote, which is the evidence the keep rests on.
     // Why: the rule reads the record and nothing else for a lock behind a folder it cannot reach, so a keep this test
     //  saw without that line would be a keep for another reason.
-    let recorded: String = fs::read_to_string(fixture.the_record()).expect("the record of read locks is written");
+    let recorded: String = fs::read_to_string(fixture.the_record()).expect("the record of locks read or written is written");
     assert!(
         recorded.contains(&format!("lock {}\n", fixture.the_machine_wide_lock().display())),
         "the record names the machine-wide lock the run wrote: {recorded}"

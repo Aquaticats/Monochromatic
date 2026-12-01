@@ -53,6 +53,7 @@ export {
 } from './names-of-the-stand-ins.ts';
 
 export {
+  callAsWritten,
   type DecisionOfACallToTheSystemManager,
   decisionOfACallToTheSystemManager,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
@@ -80,6 +81,11 @@ export {
   pathOfTheRealTool,
   programOfThisStandIn,
 } from './the-call-a-stand-in-runs.ts';
+
+export {
+  type TheCallAStandInWasGiven,
+  theCallAStandInWasGiven,
+} from './the-call-a-stand-in-was-given.ts';
 
 export {
   PASSES_THE_CALL_ON_SCRIPT_NAME,

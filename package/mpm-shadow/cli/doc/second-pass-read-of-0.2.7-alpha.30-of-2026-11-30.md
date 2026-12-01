@@ -22,6 +22,23 @@ each with its controls in the `_tests` file beside it.
 No line number below moved with them,
 and `runner_tests.rs` no longer exists.
 
+A `src/toolchain/install_support.rs:<line>` or `src/toolchain/managed_losers.rs:<line>` below is a line of the release this pass read.
+The round of 2026-12-01 split both files (commit `c104fd55d2`),
+and each part now sits in a file of its own:
+the failure a run becomes in `install_support/the_failure_a_run_becomes.rs`,
+the artifact row of this host in `install_support/the_artifact_row_of_this_host.rs`,
+the download the lock checks in `install_support/the_download_a_lock_checks.rs`,
+the archive an installer unpacks in `install_support/the_archive_an_installer_unpacks.rs`,
+the execute bits of an unpacked file in `install_support/the_execute_bits_of_unpacked_files.rs`,
+the shapes a plan is made of in `managed_losers/the_shapes_a_plan_is_made_of.rs`,
+where a version's copy sits in `managed_losers/where_a_versions_copy_sits_in_a_root.rs`,
+the older copies of a root in `managed_losers/the_older_copies_in_a_root.rs`,
+why those copies stay in `managed_losers/why_the_older_copies_stay.rs`,
+the plan for one root in `managed_losers/the_plan_for_one_root.rs`,
+and whether a removal empties the root in `managed_losers/whether_a_removal_empties_the_root.rs`,
+each part re-exported by the file it left.
+No line number below moved with them.
+
 ## The read as its reader wrote it
 
 Status:
@@ -585,8 +602,8 @@ in the README's own words,
 with nothing in the output to tell the two states apart",
 and that the answer which would close it is a register of mounts,
 with the reason this tool keeps none:
-what it keeps is the record of the locks it has read,
-which names a lock only where a run read one.
+what it keeps is the record of the locks it has read or written,
+which names a lock only where a run recorded one.
 It says the choice is the owner's and that no release keeps such a register,
 so the register stays described and unbuilt here,
 as the brief for this round asked.
@@ -897,7 +914,7 @@ word for word,
 and asserts the words "a measurement on this machine" are gone;
 it was red before the words changed and green after.
 
-#### L-6: a mount that the table names is checked before the record of read locks, so a mounted ancestor can hide a removed folder
+#### L-6: a mount that the table names is checked before the record of locks read or written, so a mounted ancestor can hide a removed folder
 
 Where:
 `worktrees/the_machine_wide_lock_that_is_not_there.rs:324` to `329` returns "names nothing" when the deepest existing folder is a mount point,
@@ -974,7 +991,8 @@ named `red-l6-control-before-the-code-change.log`,
 `green-l6-control-after-the-code-change.log` and `red-l6-guard-taken-out.log`.
 
 The mend:
-the rule asks the record of read locks before the mount table's answer for a folder above the lock's own folder,
+the rule asks the record of locks read or written before the mount table's answer for a folder above the lock's own
+folder,
 and keeps the table's answer standing for the lock's own folder,
 which is what the alpha.29 control pins.
 The line a person reads changes with the state:
@@ -1247,7 +1265,8 @@ The record's own list is at `doc/second-pass-reads-of-the-alpha-releases-what-ea
 - F1 (Medium,
   a lock behind a folder that cannot be reached):
   answered.
-  The new rule (`worktrees/the_machine_wide_lock_that_is_not_there.rs`) and the record of read locks cover a dangling link,
+  The new rule (`worktrees/the_machine_wide_lock_that_is_not_there.rs`) and the record of locks read or written cover a
+  dangling link,
   a folder that cannot be listed,
   a file where a folder belongs,
   a recorded lock,
