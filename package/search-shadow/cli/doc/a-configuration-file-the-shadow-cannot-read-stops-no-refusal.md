@@ -5,6 +5,10 @@ unapproved and non-final.
 The owner declares completion.
 Measured on 2026-12-01 with ripgrep 16.0.0 (rev `669cb4c755`) and this crate at `0.2.3-alpha.4`.
 The finding this file is about is M1 of `second-pass-read-of-0.2.3-alpha.4-of-2026-12-01.md`.
+Mended by commit `ee18d2d3b5`,
+committed at 2026-12-01T06:54:09-05:00,
+on the branch that wrote this file:
+`fix/search-shadow-cli-a-ripgrep-configuration-file-that-cannot-be-read-leaves-every-refusal-standing`.
 
 ## What ripgrep itself does with each state of the file
 
