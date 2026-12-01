@@ -4860,7 +4860,7 @@ and every push of `main` failed from then on with
 with nothing recording which command had made it.
 A push address like that ends its retry plan at once and is reported once:
 the record names the address,
-says that no try of it can land,
+says that it is a name below the clone's own directory and that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and gives `git remote set-url --push <remote> <address>` and `git push <remote> <branch>` as the ways on.
 A clone that was given such a word on purpose,
@@ -4874,6 +4874,13 @@ so neither of those ends a plan
 (`src/native/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
+The reading is of the address's text alone,
+and it follows no link and reads no mount table:
+a name below the worktree whose own entry is a link into a drive that is not mounted ends its plan too,
+although a repository at what the link points at takes the push,
+and the mount that brings one back brings no retry with it.
+The decision names the shapes that come back and names no such name,
+and which retry a link below the worktree is owed is left open (issue 6806).
 
 In a linked worktree,
  the one whose Git directory is not the common one,

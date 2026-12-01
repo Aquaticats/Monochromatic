@@ -12145,8 +12145,8 @@ A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
 A push whose address holds no repository at all ends its plan at once,
 and the person is told once (`src/native/push/push_address_that_cannot_be_a_remote.rs`):
-no later try reaches such an address,
-so a plan kept for it spends one try every pause for as long as the clone lives.
+this release plans no later try for an address of that shape,
+so a plan kept for it would spend one try every pause for as long as the clone lives.
 The clone rule `APQ` of `AGENTS.md` plants exactly that address,
 and a service retried it from try 5 to 600 s with no end while each later command of the clone printed the retry notice
 again for a commit already on the remote (issue 6320).
@@ -12163,12 +12163,20 @@ the one address the push went to,
 which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
 and Git's own refusal naming that address,
 `'<address>' does not appear to be a git repository`.
-The address's own shape then says whether a later try could reach it:
+The address's own shape then says which shape a later try is aimed at:
 a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
 may be mounted,
 so both keep their retries,
-while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
-repository there.
+while a name below the worktree is read as the shape a word typed where an address belongs has,
+and its plan ends.
+That reading is of the text alone:
+it follows no symbolic link and reads no mount table,
+so a name below the worktree whose own entry is a link into a drive that is not mounted,
+or a drive mounted at that very name,
+can still put a repository where Git found none.
+The owner's decision of 2026-11-13 names an unmounted drive and a host that is down as the shapes that come back,
+and names no such name;
+which retry a name below the worktree whose own entry is a link is owed is left open (issue 6806).
 A push to two addresses proves nothing this way,
 because the working one may have taken the commit,
 and neither does a failure whose words do not name this address,
@@ -12180,7 +12188,8 @@ and a release that words the refusal differently ends no plan:
 the reading answers nothing and the push keeps the retry it has today.
 The plan of a branch whose try failed this way ends,
 and its record says which address it was,
-that no try of it can land,
+that it is a name below the clone's own directory and no address a computer answers,
+that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
@@ -16135,8 +16144,8 @@ and the upstream a push follows comes from that one read.
   A push whose address holds no repository is worded as a fourth thing,
   from the address the record keeps on a line of its own (`address: `):
   the note names that address,
-  says it is a name and no address a computer or a mounted drive answers,
-  that no try of it can land,
+  says it is a name below the clone's own directory and not an address a computer answers,
+  that this release ends a plan for such a name and so plans no further try of it,
   that auto-push is off for that clone while the address stands,
   and gives the two commands that carry the commit to a remote.
   Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,

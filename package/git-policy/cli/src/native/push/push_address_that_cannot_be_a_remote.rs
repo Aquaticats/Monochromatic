@@ -1,8 +1,8 @@
 //! What:
-//!  The reading that tells a push address no try can ever reach from one that may come back:
+//!  The reading that tells a push address this release ends a plan for from one a later try is aimed at:
 //!  the address Git's own words say holds no repository at all,
-//!  and the shape of that address,
-//!  which says whether a machine or a drive could answer it later.
+//!  and the shape of that address's text,
+//!  which says whether a machine or a drive is what a later try would ask.
 //! Why:
 //!  A clone whose push address was set to a word that is not an address
 //! (`git remote set-url --push origin DISABLED`,
@@ -16,14 +16,23 @@
 //!  keeps its retries
 //! (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`,
 //! "What happens to a push whose address cannot be a remote at all").
-//!  Two facts answer that question,
+//!  Two facts are asked,
 //! and neither is a guess:
 //! Git's own refusal,
 //! which names the address it could not read a repository at,
 //! and the shape of that address as the repository's own configuration gives it.
-//! A name below the worktree is on the filesystem the worktree is on,
-//! so no drive being mounted and no host coming back can put a repository there,
-//! while a URL and a path from the root of the filesystem are exactly the two shapes that may answer later.
+//! A URL and a path from the root of the filesystem are the two shapes a later try is aimed at:
+//! a computer that may answer again,
+//! and a path where a drive may be mounted.
+//! A name below the worktree is the shape a word typed where an address belongs has,
+//! and this reading ends the plan for it.
+//!  What that reading proves is the shape of the text, and nothing about the entry at that name:
+//! it follows no symbolic link and reads no mount table,
+//! so a name below the worktree whose own entry is a link into a drive that is not mounted,
+//! or a drive mounted at that very name,
+//! can still put a repository where Git found none.
+//! The owner's decision of 2026-11-13 names the two shapes that come back and names no such name,
+//! and which retry a name below the worktree whose own entry is a link is owed is left open (issue 6806).
 //!  Git's own words are pinned to the release they were measured on,
 //! and a release that words the refusal differently ends no plan:
 //! the reading answers nothing and the push keeps the retry it has today.
@@ -86,10 +95,14 @@ pub(crate) const NO_REPOSITORY_AT_THE_ADDRESS: &str = "' does not appear to be a
 ///  a path that climbs above the worktree,
 ///  or a name below the worktree the push runs in.
 /// Why:
-///   Only the last shape names something that appears without this machine doing anything:
+///  The first three shapes are the ones a later try is aimed at:
 /// a drive is mounted at a path from the root,
 /// a host comes back at a URL,
-/// and a name below the worktree lives on the filesystem the worktree itself is on.
+/// and a `..` can lead to either.
+/// The last shape is the one this reading ends a plan for,
+/// and it is read from the text alone:
+/// whether the name's own entry is a directory,
+/// a link or nothing at all is not asked here.
 /// The siblings a reader might expect are the shapes Git itself tells apart when it chooses a transport
 /// (`transport_get` in `transport.c`);
 /// this reading keeps only the difference the retry needs.
@@ -112,7 +125,11 @@ pub(crate) enum AddressShape {
     /// which can leave the filesystem the worktree is on.
     AboveTheWorktree,
     /// A name below the directory the push runs in,
-    /// on the filesystem the worktree itself is on.
+    /// as the text writes it:
+    /// its own entry,
+    /// when there is one,
+    /// is on the filesystem the worktree is on,
+    /// and what a link among it points at is not read.
     BelowTheWorktree,
 }
 
@@ -126,6 +143,8 @@ pub(crate) enum AddressShape {
 /// `is_url`);
 /// an address that begins at `/` or `~` is read from the root of the filesystem,
 /// and one with a `..` segment is read as able to leave the worktree's filesystem.
+///  Nothing here looks at the filesystem or at the mount table,
+/// so an arm says what a later try is aimed at and never what the name holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +177,9 @@ pub(crate) fn shape_of(address: &str) -> AddressShape {
             return AddressShape::AboveTheWorktree;
         }
     }
-    // What:     Nothing in the address leaves the worktree, and no program is asked for it.
-    // Why:      The name is looked for on the filesystem the worktree itself is on, and on no other.
+    // What:     Nothing in the address's text leaves the worktree, and no program is asked for it.
+    // Why:      This is the shape a word typed where an address belongs has, and this reading ends its plan; the entry
+    //           the name has, a directory, a link or nothing at all, is not read here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -196,7 +216,7 @@ pub(crate) fn names_no_repository(
 }
 
 /// What:
-///  An address no try can reach,
+///  An address this release ends a plan for,
 ///  which the journal line and the person's notice both name.
 /// Why:
 ///   The address travels with the proof,
@@ -214,7 +234,7 @@ pub(crate) struct CannotBeARemote {
 }
 
 /// What:
-///  Why no later try can reach an address of that shape,
+///  Why this release plans no later try for an address of that shape,
 ///  in one sentence,
 ///  which the person's notice and the journal line both carry.
 /// Why:
@@ -384,7 +404,10 @@ async fn push_url_awaiting(
 /// holds:
 /// the address must be a name below the worktree,
 /// and the push must have been refused because nothing was at it,
-/// and then no wait can change either fact.
+/// and this reading then treats the address as one no later try is aimed at.
+///  That is what the shape of the text says, and not a proof about the entry at that name:
+/// a link whose target is not there reads exactly as a word that names nothing,
+/// although a repository at what the link points at takes the push.
 ///  Both facts are asked every time and neither is remembered:
 /// a person may set a push address that answers,
 /// and a push after that finds it.
