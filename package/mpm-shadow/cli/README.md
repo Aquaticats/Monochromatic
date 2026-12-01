@@ -2981,10 +2981,30 @@ from one list in the code.
   and not a version directory part of whose tree is gone.
   Such a copy is removed whatever the known locks say,
   because it was already decided against,
-  and a name whose run cannot be judged is printed and left with the same words:
-  the next `prune --toolchain` in that process namespace,
-  or after a reboot,
-  removes it.
+  and a name whose run cannot be judged is printed and left,
+  with words that name which run judges it, or that no run does.
+  Such a run reads three facts before it removes anything:
+  its own boot,
+  its own process namespace,
+  and the record of the run that moved the copy aside;
+  a run after a reboot needs the first two and no record,
+  because no process survives one.
+  So a `prune --toolchain` of the process namespace that wrote the name removes the copy once that run has ended,
+  and any prune after a reboot does,
+  each of them once its own reads answer.
+  Two states are narrowed in their own words:
+  a name that carries no boot and no process namespace is one no run ever judges,
+  not even after a reboot,
+  so deleting it by hand is the only thing that removes it,
+  and a name of this boot whose start time is the zero is one no run of this boot judges,
+  so only a run after a reboot that can read its own boot and process namespace removes it.
+  A copy this run cannot place,
+  because it cannot read its own boot or its own process namespace,
+  is one the next prune that can read both judges by the facts its name carries,
+  which the line says instead of promising a removal it cannot know of;
+  a copy whose remover's record this run could not read is removed by a run whose own read of that record answers.
+  Deleting any of those by hand loses nothing a prune keeps,
+  because the run that moved the copy aside had already chosen to delete it whatever the known locks say.
 - A third-party version is kept when any known lock names it;
   a repository-published crate keeps only its newest finished version,
   and nothing when no known lock names the crate.
