@@ -3314,6 +3314,9 @@ as the project's answer "lower it to about 3,000 bytes a file ... decline only b
 where the clone clearly loses" asked.
 **A filesystem nobody measured takes the ZFS edge**:
 XFS with reflink and overlayfs are not measured,
+though the clone rung itself has been measured against Git's own checkout on one XFS with reflink
+(`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`),
+which changed no limit,
 and the ZFS edge is the only measured edge that still applies to a clean source,
 so they are declined below 2,600 bytes a file as ZFS is.
 The alternative,
