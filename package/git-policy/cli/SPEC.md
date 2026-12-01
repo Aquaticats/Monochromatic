@@ -2976,6 +2976,12 @@ names both identities and changes nothing.
 `--remove-old` carries into the checkout what was written to the old tree after the catch-up,
 and that carry leaves out an entry the checkout lacks whose modification time is older than the catch-up,
 because that is also the shape of a file the person deleted from the checkout on purpose.
+The folder of the program's own lock-holder records,
+`<common git dir>/cli-git-lock-holders/`,
+is left alone whole by that carry:
+a record the checkout no longer holds is one a later command of the program swept there,
+never a file the person deleted or unpacked,
+so it neither counts as a left-out entry nor holds the deletion back.
 A path where the checkout holds another kind of entry than the old tree does is not carried either:
 the pass keeps
 the checkout's entry as the newer one and records the path,
@@ -3308,6 +3314,9 @@ as the project's answer "lower it to about 3,000 bytes a file ... decline only b
 where the clone clearly loses" asked.
 **A filesystem nobody measured takes the ZFS edge**:
 XFS with reflink and overlayfs are not measured,
+though the clone rung itself has been measured against Git's own checkout on one XFS with reflink
+(`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`),
+which changed no limit,
 and the ZFS edge is the only measured edge that still applies to a clean source,
 so they are declined below 2,600 bytes a file as ZFS is.
 The alternative,
@@ -4890,7 +4899,13 @@ because a second attempt would pay for that whole stage again and stop at the sa
 A copy whose staging failed is tried again by the next command run in its worktree,
 which is what every release before 0.6.1-alpha.58 did for every failure.
 One line names one worktree,
-however many records one copy left for it.
+however many records one copy left for it,
+and its words are the ones of the record the records together name:
+the earliest written of the records that give the answer every record of that worktree gives,
+by the moment each record's own file holds,
+because a record's name begins with a random identifier and so says nothing about which record a command wrote first.
+Those words are what a line says about a second attempt,
+so a line never promises an attempt no command makes and never hides one that comes.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
 object,
 with the way that loses nothing,
@@ -6832,7 +6847,9 @@ What no force count ends in the command and in the child alike is that own half:
   every process above the unit that command's own control-group line names,
   which is the account's own user manager,
   an enclosing unit,
-  or a control group the unit's own sits inside.
+  a control group the unit's own sits inside,
+  or a group the command's own control-group namespace does not hold at all,
+  which the kernel prints with a part that climbs out of that namespace's root.
   The machine's first process is in the set by its number.
   A holder in that half refuses the removal where the preflight is read,
   and with `--force` the word it answers is `caller-protected-holds`.
@@ -6876,6 +6893,10 @@ What no force count ends in the command and in the child alike is that own half:
   Every other group of that container sits below its root,
   so the removal spares those too,
   as it spares a group below a unit's own group.
+  A path that holds a `..` part climbs out of that root,
+  so it names a group the namespace does not hold,
+  and a holder there is refused by the half no force count ends rather than handed to the child:
+  by its text such a group cannot be told from the account's own user manager's.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
@@ -7176,13 +7197,19 @@ by the removal's read-only steps and before the entry asks the root handler for 
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
-a namespace the scan could not read whole,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 a locked holder that is a service unit of this account's own user manager,
 and a holder of a kind the table does not end by ending its blockers)
 and ends nothing.
+A read the holder scan could not finish is not one of them:
+by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
+at either placement,
+and the report prints how many reads were unfinished
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"One answer of 2026-12-01:
+no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`)
 makes,
@@ -7229,17 +7256,32 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and the group that half read.
   That unit refusal is made before the unmount as well,
   and every sentence says which of the two states the removal is in.
-- It refuses the whole act before any signal where a read of the holder scan fell short.
-  Force has nothing to pass in a namespace whose mounts are unknown
-  (`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`,
-  `the_scan_fell_short`).
-  A mount-namespace link this account may not read at all,
-  and a task that ended between the scan's listing and its read,
-  are not such a read:
-  the first is the destroy-anyway residual the project accepted,
-  and the second is churn.
-  The read before the unmount refuses that same shortfall,
-  with the sentence that says nothing has changed yet.
+- It does not refuse the whole act for a read the holder scan could not finish.
+  No unfinished read of the scan stops a two-force removal that named a holder:
+  the act ends the holders it saw,
+  goes on,
+  and the report prints the count of reads that could not be completed
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "One answer of 2026-12-01:
+  no unfinished read of the holder scan stops a two-force removal").
+  The kinds are the scan's own,
+  and every one of them is such a read:
+  the `/proc` listing the kernel refused,
+  a thread whose mount-namespace link this account may not read,
+  more refused links than one result names,
+  a task that ended between the scan's listing and its read,
+  a table this process may not open,
+  a namespace no live task was left to read through,
+  a namespace whose tasks disagree about their root,
+  and the scan's own two bounds and one namespace's bound on the mounts it lists.
+  `the_holders_the_scan_named`
+  (`src/native/worktree_clone_removal_proof_and_plan/the_scan_as_the_arm_asks_about_it.rs`)
+  hands the act the holders alone,
+  and `holder_reads_unfinished` is the count the report's line carries
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`).
+  The read before the unmount refuses nothing for them either,
+  and names no sentence that says nothing has changed yet for one.
+  Every other refusal of this act stands as it is written.
 - It records the requester's own identity and walks its chain,
   so a holder that is the command itself,
   the command's session leader,
@@ -12193,8 +12235,8 @@ A rejection by the server with a reason no rule names is tried again,
 and the journal names its line.
 A push whose address holds no repository at all ends its plan at once,
 and the person is told once (`src/native/push/push_address_that_cannot_be_a_remote.rs`):
-no later try reaches such an address,
-so a plan kept for it spends one try every pause for as long as the clone lives.
+this release plans no later try for an address of that shape,
+so a plan kept for it would spend one try every pause for as long as the clone lives.
 The clone rule `APQ` of `AGENTS.md` plants exactly that address,
 and a service retried it from try 5 to 600 s with no end while each later command of the clone printed the retry notice
 again for a commit already on the remote (issue 6320).
@@ -12205,18 +12247,30 @@ say so once (Recommended)",
 "an address that might come back (an unmounted drive,
 a host that is down) keeps its retries"
 (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
-Two facts are asked,
-and both come from the repository:
+Two facts come from the repository,
+and a third from the filesystem:
 the one address the push went to,
 which `git remote get-url --push --all <remote>` answers exactly as Git's own push reads it,
-and Git's own refusal naming that address,
-`'<address>' does not appear to be a git repository`.
-The address's own shape then says whether a later try could reach it:
+Git's own refusal naming that address,
+`'<address>' does not appear to be a git repository`,
+and what the filesystem proves about the place that address names
+(`the_filesystem_proves_no_try_can_reach_it` in the same file,
+which reads every part of the name below the worktree without following a link and then asks
+`unreachable_git_dir_proven_gone.rs`'s own proof about the nearest directory above it that exists).
+The address's own shape then says which shape a later try is aimed at:
 a URL or a `host:path` is a computer that may answer later and a path from the root of the filesystem is where a drive
 may be mounted,
 so both keep their retries,
-while a name below the worktree lives on the filesystem the worktree itself is on and no mount and no host can put a
-repository there.
+while a name below the worktree is read as the shape a word typed where an address belongs has,
+and its plan ends.
+The shape is the text's,
+and the plan of a name below the worktree ends only once the filesystem has answered about the place it reaches:
+a symbolic link among the name's parts proves nothing,
+and neither does a place whose nearest existing directory holds nothing,
+because those are what a drive that is not mounted looks like,
+so the retry the owner's decision of 2026-11-13 keeps for an unmounted drive is kept for them (issue 6806).
+The word `DISABLED` that rule `APQ` of `AGENTS.md` plants is neither,
+so its place is proved to hold nothing and its plan ends as it did (issue 6320).
 A push to two addresses proves nothing this way,
 because the working one may have taken the commit,
 and neither does a failure whose words do not name this address,
@@ -12228,7 +12282,8 @@ and a release that words the refusal differently ends no plan:
 the reading answers nothing and the push keeps the retry it has today.
 The plan of a branch whose try failed this way ends,
 and its record says which address it was,
-that no try of it can land,
+that it is a name below the clone's own directory and no address a computer answers,
+that this release plans no further try for it,
 that auto-push is off for that clone while the address stands,
 and the two commands that carry the commit to a remote.
 The classification reads Git's own words,
@@ -16192,8 +16247,8 @@ and the upstream a push follows comes from that one read.
   A push whose address holds no repository is worded as a fourth thing,
   from the address the record keeps on a line of its own (`address: `):
   the note names that address,
-  says it is a name and no address a computer or a mounted drive answers,
-  that no try of it can land,
+  says it is a name below the clone's own directory and not an address a computer answers,
+  that this release ends a plan for such a name and so plans no further try of it,
   that auto-push is off for that clone while the address stands,
   and gives the two commands that carry the commit to a remote.
   Its own first line (`push no-remote-at-the-address 1`) is what selects that wording,
@@ -23996,7 +24051,13 @@ the wrapper says so on standard error,
 naming the variable to unset
 (`doc/the-word-pass-in-a-layout-the-command-line-names-2026-11-30.md`).
 The index is read in process before Git starts,
-and again when Git exits with a status other than 0.
+and again when Git exits with a status other than 0,
+and both of those reads take the worktree's own index whole,
+up to a gigabyte.
+The index a command line names (`GIT_INDEX_FILE`) is read to that same gigabyte but never held whole:
+it is walked a window at a time to answer whether any entry carries a conflict stage,
+which is what decides whether a person is told the pass did not run
+(`merge/merge_second_pass_worktree_watch_index.rs`).
 Only the paths that were not unmerged before the command and are unmerged after it are candidates,
 so a file a person is
 resolving by hand is never replaced by a later command that fails on it.

@@ -1362,7 +1362,7 @@ fn a_worktree_with_a_tracked_change_is_left_behind_with_the_reason_reported() {
         ),
         "{err}"
     );
-    assert!(err.contains("git merge --ff-only origin/main"), "{err}");
+    assert!(err.contains("git merge --ff-only -- origin/main"), "{err}");
     remove(&s.root);
 }
 

@@ -31,6 +31,7 @@ use super::{
     SLOT_CLAIM_FILE_MODE,
     SlotClaimDirectory,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process_identity::{
     current_birth_identity,
     process_birth_identity,
@@ -43,6 +44,12 @@ use crate::testing::test_support::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::Duration;
+
+/// The longest this control waits for the claimant it killed to be reaped,
+/// and for `/proc` to stop naming it:
+/// far beyond what a `SIGKILL` needs,
+/// so only a hang reaches it.
+const A_KILLED_CLAIMANT_SETTLES_WITHIN: Duration = Duration::from_secs(5);
 
 /// This account's own number.
 fn this_uid() -> u32 {
@@ -257,9 +264,10 @@ fn a_killed_claimant_blocks_nothing() {
         }
     );
     child.kill().expect("the stand-in claimant is killed");
-    let _reaped: std::process::ExitStatus = child.wait().expect("the stand-in claimant is reaped");
+    let _reaped: std::process::ExitStatus = wait_within(child, A_KILLED_CLAIMANT_SETTLES_WITHIN)
+        .expect("the stand-in claimant is reaped");
     // The kernel may need a moment before `/proc` stops naming the killed process.
-    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(5);
+    let deadline: std::time::Instant = std::time::Instant::now() + A_KILLED_CLAIMANT_SETTLES_WITHIN;
     while process_birth_identity(pid)
         .expect("the process table is readable")
         .is_some()

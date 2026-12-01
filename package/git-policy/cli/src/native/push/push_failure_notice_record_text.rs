@@ -106,14 +106,16 @@ pub(super) const UNFINISHED_NO_RETRY_MAGIC: &str =
 
 /// What:
 ///  First line of a record of a push whose address holds no repository,
-///  so no try of it can ever land.
+///  which this release asks no later try of.
 /// Why:
 ///   What the push came to is the record's own first line and never a reading of Git's words,
 /// and this is a fourth thing a push can come to:
 /// not refused by the server,
 /// not unfinished,
 /// and not skipped:
-/// the address itself can never be a remote (the owner's decision of 2026-11-13).
+/// the address is a name below the worktree,
+/// and this release plans no later try for it
+/// (the owner's decision of 2026-11-13).
 pub(super) const NO_REMOTE_AT_THE_ADDRESS_MAGIC: &str =
     "monochromatic-git-policy-cli push no-remote-at-the-address 1";
 
@@ -280,7 +282,7 @@ pub(super) enum RecordKind<'a> {
     /// with Git's cleaned words.
     UnfinishedWithNoRetry(&'a str),
     /// A push whose address holds no repository,
-    /// so no try of it can ever land,
+    /// which this release asks no later try of,
     /// with Git's cleaned words.
     NoRemoteAtTheAddress(&'a str),
     /// A push the service did not make,

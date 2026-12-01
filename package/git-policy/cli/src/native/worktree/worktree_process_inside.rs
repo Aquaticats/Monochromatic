@@ -49,9 +49,15 @@
 //!  and a mount table is a fact about where a path leads for that process:
 //!  two processes share a mount namespace only when their tables name the same mounts,
 //!  because a mount's number is unique on the machine and never reused while it is mounted,
-//!  so a process whose table shares no mount with this command's stands in a namespace of its own,
-//!  where the folder at this worktree's path is not this worktree at all.
-//!  Such a process is taken to work outside the worktree and the removal goes on
+//!  so a process whose table shares no mount with this command's stands in a namespace of its own.
+//!  Two namespaces are not by themselves two folders at this worktree's path:
+//!  a namespace copied from this one holds every mount of it under a number of its own,
+//!  and the folder at the path is then this worktree,
+//!  so the mount that covers the path in each table is read as well,
+//!  by the device it is on and the root within that filesystem,
+//!  and the same two in both tables keep the process with this command.
+//!  A process that reaches this worktree through another filesystem or another root is taken to work outside it
+//!  and the removal goes on
 //!  (measured on this host,
 //!  2026-11-30:
 //!  `cwd`,
@@ -317,17 +323,19 @@ pub fn process_working_inside(
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_refused) => {
                 // A program that hides its working folder can still be one of another mount namespace, where this
-                // worktree's path names a folder that has nothing to do with this worktree. The kernel answers its mount
-                // table, and a table that shares no mount with this command's puts it in such a namespace, which is the
-                // one fact that places it: the removal goes on past it. Nothing else does, so a table the kernel refuses
-                // or one that shares a mount with this command's leaves the age of the process deciding, as before.
+                // worktree's path may name a folder that has nothing to do with this worktree. The kernel answers its mount
+                // table, and a table whose covering mount reaches this worktree through another filesystem or another root
+                // puts it there, which is the one fact that places it: the removal goes on past it. A copy of this
+                // command's mount namespace reaches this worktree through the same device and the same root and is not
+                // outside, and nothing else proves it either, so a table the kernel refuses, one it cannot match and one
+                // that shares a mount with this command's leave the age of the process deciding, as before.
                 if could_be_working_inside(
                     entry.path().as_path(),
                     proc_root,
                     pid,
                     uptime,
                     worktree_age,
-                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root)
+                ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
                 {
                     return Some(working_process(
                         entry.path().as_path(),
@@ -390,23 +398,37 @@ fn working_process(
 fn name_of(entry: &Path) -> String {
     let Ok(text) = crate::plain_file::read_plain_text_at(
         entry.join("comm").as_path(),
-        THE_KERNEL_S_COMM_LIMIT,
+        PROCESS_NAME_FILE_LIMIT,
     ) else {
         return String::new();
     };
     return String::from(text.trim_end_matches(['\n', '\r']));
 }
 
-/// How many bytes of a process's name this reads.
+/// How many bytes of `/proc/<pid>/comm` this reads:
+/// this program's own bound on the read,
+/// not the kernel's limit on the name.
 /// Why:
-///  The kernel holds a process's name in `TASK_COMM_LEN`,
-/// which is 16 bytes including its end,
-///  so a name and the newline after it fit in far less than this;
-///  the bound is stated rather than derived from that constant because the name is another program's text and a
-///  bound is all this read needs.
+///  The kernel keeps a process's name in `TASK_COMM_LEN`,
+/// which is 16 bytes including its end
+///  (the kernel's `include/linux/sched.h`,
+///  `TASK_COMM_LEN = 16`),
+///  so the name it keeps is 15 bytes,
+/// and the newline after it makes the file 16 bytes at most,
+///  a quarter of this bound.
+///  The number is this program's,
+/// stated rather than derived from the kernel's constant,
+///  because a name is another program's text and a bound is all this read needs.
+///  It sits above the kernel's own limit,
+/// so the kernel's truncation,
+/// never this read,
+///  decides where a name ends
+///  and no name the kernel writes is refused here.
+///  A file past the bound is refused rather than shortened,
+///  and a refused read leaves the process with no name at all.
 ///  The file is read through `plain_file`,
 /// which opens without blocking and refuses anything but a plain file.
-const THE_KERNEL_S_COMM_LIMIT: u64 = 64;
+const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 
 /// What a read of one process's open files showed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

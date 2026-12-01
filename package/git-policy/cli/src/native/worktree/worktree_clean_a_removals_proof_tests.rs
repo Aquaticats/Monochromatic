@@ -270,7 +270,7 @@ fn a_bisecting_worktree_holding_an_edit_is_refused() {
         "a worktree that holds an edit is called what Git calls it: {sentence}"
     );
     assert!(
-        sentence.contains("git worktree remove --force one"),
+        sentence.contains("git worktree remove --force -- one"),
         "the sentence names the one force that passes it: {sentence}"
     );
     remove(twins.root.as_path());
@@ -792,7 +792,7 @@ fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
         "the sentence names the folder a person copies out: {sentence}"
     );
     assert!(
-        sentence.contains("git worktree remove --force one"),
+        sentence.contains("git worktree remove --force -- one"),
         "the sentence names the one force that passes it: {sentence}"
     );
     // The proof is about the folder Git asks about and not about a name: once the repository is copied out and the folder

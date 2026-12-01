@@ -1,0 +1,69 @@
+diff --git a/ebpf_prog/opensnitch-procs.c b/ebpf_prog/opensnitch-procs.c
+index bcdb56f..02c50b8 100644
+--- a/ebpf_prog/opensnitch-procs.c
++++ b/ebpf_prog/opensnitch-procs.c
+@@ -14,12 +14,27 @@ struct {
+ } events SEC(".maps");
+ 
+ struct {
+-    __uint(type, BPF_MAP_TYPE_HASH);
++    __uint(type, BPF_MAP_TYPE_LRU_HASH);
+     __type(key, u64);
+     __type(value, struct data_t);
+     __uint(max_entries, 1024);
+ } execMap SEC(".maps");
+ 
++/*
++ * The table's key is the process's thread-group id alone.
++ *
++ * bpf_get_current_pid_tgid() returns the thread id in its low half.  When a
++ * program calls execve from a thread that is not its leader, that thread id
++ * differs from the group id: the entry is stored under (group, thread), while
++ * the exit tracepoint of the process, which is led by the group id, looks the
++ * entry up under (group, group) and finds nothing.  The entry is then never
++ * deleted, and the table fills with the entries of programs that ended.
++ */
++static __always_inline u64 exec_key(void)
++{
++    return bpf_get_current_pid_tgid() >> 32;
++}
++
+ static __always_inline void new_event(struct data_t* data)
+ {
+     struct task_struct *task;
+@@ -43,7 +58,7 @@ static __always_inline void new_event(struct data_t* data)
+  */
+ static __always_inline void __handle_exit_execve(struct trace_sys_exit_execve *ctx)
+ {
+-    u64 pid_tgid = bpf_get_current_pid_tgid();
++    u64 pid_tgid = exec_key();
+     struct data_t *proc = (struct data_t *)bpf_map_lookup_elem(&execMap, &pid_tgid);
+     // don't delete the pid from execMap here, delegate it to sched_process_exit
+     if (proc == NULL) { return; }
+@@ -66,7 +81,7 @@ static __always_inline void __handle_exit_execve(struct trace_sys_exit_execve *c
+ SEC("tracepoint/sched/sched_process_exit")
+ int tracepoint__sched_sched_process_exit(struct pt_regs *ctx)
+ {
+-    u64 pid_tgid = bpf_get_current_pid_tgid();
++    u64 pid_tgid = exec_key();
+     struct data_t *proc = (struct data_t *)bpf_map_lookup_elem(&execMap, &pid_tgid);
+     // if the pid is not in execMap cache (because it's not of a pid we've
+     // previously intercepted), do not send the event to userspace, because
+@@ -133,7 +148,7 @@ int tracepoint__syscalls_sys_enter_execve(struct trace_sys_enter_execve* ctx)
+         data->args_count++;
+     }
+ 
+-    u64 pid_tgid = bpf_get_current_pid_tgid();
++    u64 pid_tgid = exec_key();
+     // in case of failure adding the item to the map, send it directly
+     if (bpf_map_update_elem(&execMap, &pid_tgid, data, BPF_ANY) != 0) {
+ 
+@@ -197,7 +212,7 @@ int tracepoint__syscalls_sys_enter_execveat(struct trace_sys_enter_execveat* ctx
+         data->args_count++;
+     }
+ 
+-    u64 pid_tgid = bpf_get_current_pid_tgid();
++    u64 pid_tgid = exec_key();
+     if (bpf_map_update_elem(&execMap, &pid_tgid, data, BPF_ANY) != 0) {
+ 
+         bpf_ringbuf_output(&events, data, sizeof(*data), 0);

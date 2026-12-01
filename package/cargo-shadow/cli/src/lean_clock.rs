@@ -366,17 +366,21 @@ pub fn uptime_seconds() -> Option<i64> {
 /// its caller tells the two apart and keeps everything for this one,
 /// because a step the file held would otherwise be dropped.
 /// The file is not this record when its first line is another tool's or another version's,
-/// or when one of the three lines the rule reads is missing or is not a number;
+/// or when one of the three lines the rule reads is missing or is not a number,
+/// or when its text does not end with a line feed,
+/// which is what a write a power loss stopped inside the last line leaves:
+/// there the step a pass wrote is cut to the digits the disk had,
+/// and those digits are a step no pass ever counted;
 /// a line whose tag this version does not know is skipped rather than read as a fault,
 /// so a record a later version adds a line to is still this version's record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const parseRecord = (text: string): ClockRecord | undefined => { const lines = text.split('\n'); if (lines[0] !== HEADER) return undefined; const fields = Object.fromEntries(lines.slice(1).map((l) => l.split(' '))); const wall = Number(fields.wall); const uptime = Number(fields.uptime); const skew = Number(fields.skew); return Number.isFinite(wall) && Number.isFinite(uptime) && Number.isFinite(skew) ? { wall, uptime, skew } : undefined; };
+/// const parseRecord = (text: string): ClockRecord | undefined => { if (!text.endsWith('\n')) return undefined; const lines = text.split('\n'); if (lines[0] !== HEADER) return undefined; const fields = Object.fromEntries(lines.slice(1).map((l) => l.split(' '))); const wall = Number(fields.wall); const uptime = Number(fields.uptime); const skew = Number(fields.skew); return Number.isFinite(wall) && Number.isFinite(uptime) && Number.isFinite(skew) ? { wall, uptime, skew } : undefined; };
 /// ```
 pub fn parse_record(text: &str) -> Option<ClockRecord> {
     let mut lines = text.lines();
-    if lines.next() != Some(CLOCK_RECORD_HEADER) {
+    if !text.ends_with('\n') || lines.next() != Some(CLOCK_RECORD_HEADER) {
         return None;
     }
     let mut wall: Option<i64> = None;

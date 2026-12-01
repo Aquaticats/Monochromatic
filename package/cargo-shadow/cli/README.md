@@ -762,7 +762,13 @@ and a program between its shadows handed the marker on."
 The count a real tool's own children inherit bounds them the same way:
 a chain of programs that keep handing the call on,
 whether by an `exec` or by a child start,
-reaches no ninth shadow.
+reaches no ninth shadow,
+because every start writes the next number into the marker the next start reads
+(`mark_start` in `src/shadow_identity/arrival_marker.rs`,
+which counts the marker it inherited and writes that count plus one).
+A program between the shadows that clears the environment hands on no marker,
+and the shadow it starts begins a count of its own,
+so a chain that loses the marker that way is bounded again from that start.
 The quote is what `0.1.5-alpha.28` printed;
 the line has changed since,
 and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
@@ -1249,6 +1255,60 @@ because such an entry is searched like any other (issue 6802).
   the kernel has already taken the group's own files away,
   which it does only for a group that holds no task,
   on its way to removing the group.
+  That was read in the kernel's own source at `v7.3.5` on 2026-12-01,
+  not recalled:
+  the removal refuses to start while a task is in the group
+  (`kernel/cgroup/cgroup.c:6329` to `6334` at `v7.3.5`) and while an online child is there (`:6342`),
+  clears the group's own files (`css_clear_dir` at `:6361`),
+  and removes the directory's node (`kernfs_remove` at `:6362`);
+  a write into `cgroup.procs` refuses a group that is already dead
+  (`:5481` to `5492`),
+  so no task enters one after that check;
+  a read of a deactivated node answers `ENODEV`
+  (`fs/kernfs/file.c:166` and `:612` at `v7.3.5`);
+  and a name that is not there answers `ENOENT`
+  (`fs/kernfs/dir.c:786` at `v7.3.5`).
+  Measured on rented machines on 2026-12-01,
+  in a delegated scope of its own:
+  on kernel 6.8.0-136 (Ubuntu 24.04.4),
+  with the pids controller enabled for the group's parent,
+  a group holding one live task read `populated 1` in 200 of 200 rounds,
+  1000 fresh reads of `cgroup.events`,
+  `cgroup.procs`,
+  `cgroup.stat`,
+  `pids.current` and `pids.peak` every one of them answered ok,
+  and `rmdir` answered `EBUSY` 200 of 200 times;
+  on kernel 6.8.0-136 and on kernel 7.1.5-201 (Fedora 44),
+  the same arm read ok 200 of 200 times each of `cgroup.events`,
+  `cgroup.procs` and `cgroup.stat`,
+  with the events line `populated 1`,
+  and `rmdir` answered `EBUSY` 200 of 200 times;
+  after the task ended the group read `populated 0`,
+  the removal succeeded,
+  and all five files then answered `ENOENT`;
+  60 removals of an empty group,
+  under a `cgroup.events` descriptor opened before each of them,
+  answered `ENODEV` through that descriptor 60 of 60 times
+  and `ENOENT` on a fresh open 60 of 60 times.
+  `pids.peak` is a controller's own file and has a second way to go away:
+  a controller disabled in an ancestor removes it under a live task
+  (`kill_css_sync` at `kernel/cgroup/cgroup.c:6210` at `v7.3.5`,
+  whose `css_clear_dir` is at `:6238`,
+  called from `cgroup_apply_control_disable` at `:3509`,
+  and `cgroup_subtree_control_write` refuses a disable only where a live child still has the controller enabled,
+  at `:3673` to `3679`).
+  Measured:
+  with a task alive and `populated 1`,
+  `-pids` was accepted in the group's parent,
+  `pids.peak` then answered `ENOENT` on a fresh open
+  and `ENODEV` through a descriptor held from before it,
+  and both the task and the directory were still there.
+  That is why the look opens `pids.peak` afresh and reads it only after `populated 0`:
+  the one `ENODEV` it can meet there is the removal.
+  The page
+  `doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`
+  holds every reading these sentences rest on,
+  with the kernel's lines and the machines they were measured on.
   `ENOENT` needs the group's directory to be gone as well,
   and that is where the directory check stays live:
   a group whose parent does not enable the pids controller has no `pids.peak` at all,
@@ -1495,6 +1555,37 @@ because such an entry is searched like any other (issue 6802).
   and the command never holds the descriptor it is written on,
   so no output of the command can stand where that byte does
   (`the_command_does_not_hold_the_mark_channel` is the control of that).
+  The line is `printf x 1>&200 || exit 1; exec 200>&-; exec "$@"`,
+  run by `/bin/sh` (`src/scope_start_mark.rs`,
+  `the_marker_script` and `THE_MARKERS_PROGRAM`),
+  and what it needs of the host is a shell that accepts a redirection to a descriptor above 9.
+  Measured 2026-12-01 on rented machines,
+  one at a time,
+  with that exact line through a real `systemd-run --user --scope`:
+  systemd 239 (AlmaLinux 8.10,
+  kernel 4.18.0-553),
+  systemd 255 (Ubuntu 24.04.4,
+  kernel 6.8.0-136),
+  systemd 259 (Fedora 44,
+  kernel 7.1.5-201) and systemd 259 (Ubuntu 26.04,
+  kernel 7.0.0-28) each kept descriptor 200 open into the marker,
+  and on each of those managers a bash given that line wrote its one byte and answered 0 inside the scope.
+  No manager measured closes an inherited descriptor.
+  The shell is what fails:
+  `/bin/sh` is dash on both Ubuntu images,
+  and dash answers `sh: 1: Syntax error: Bad fd number` and exits 2 before the byte is written,
+  so on those hosts every bounded call this tool makes fails before its program
+  starts and the install step reports that failure and adds `--locked`
+  (issue 6849 holds the measurements and the choices a repair has;
+  nothing was repaired in the round that measured it).
+  The same binary,
+  built on the AlmaLinux machine and run through shadow mode on Fedora 44,
+  ran the install step's bounded call inside the scope this tool's own launcher
+  made (`cargo-shadow-<token>.scope`) with status 0,
+  so descriptor 200 reaches the marker through a real scope start on a host
+  whose `/bin/sh` is bash.
+  The same page holds the marker's readings,
+  the four managers they were taken on and the kernel's lines for a control group.
   A channel that ends without a byte is a launcher that never reached the marker:
   the program did not run,
   so the run keeps the refusal for the rest of the process,
@@ -2421,8 +2512,9 @@ Six mechanisms
   `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped; the seven-day bar reaches these and the twenty-one-day bar does not`
   (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
-  a path whose metadata cannot be read (a directory this user may not search,
-  an I/O error)
+  a path whose metadata cannot be read,
+  an entry under a directory this user may not search,
+  or an I/O error,
   may be a live workspace,
   so the tree stays,
   and the ledger that names such a workspace keeps the tree holding it.
@@ -2434,11 +2526,16 @@ Six mechanisms
   the source a dependency file lists and the registered checkout all read as confirmed gone
   and the tree went at the seven-day bar while the nightly their lock pins was retired
   (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
-  Four facts are what the pass can tell that state by,
+  Five facts are what the pass can tell that state by,
   without mounting anything
   (`src/lean_mounts.rs` and the rule in `src/lean_mounts/absence.rs`):
-  a folder at or above the path is a mount point of `/proc/self/mountinfo`,
+  a folder at or above the path is the root of a mount now,
+  which the kernel answers about one folder
+  (`statx(2)` and `STATX_ATTR_MOUNT_ROOT`,
+  `src/lean_mounts/is_a_file_system_mounted_there_now.rs`),
   so a file system is mounted there and what is missing below it is missing;
+  the mount table this pass read named such a folder and the kernel says no file system is mounted at it now,
+  so that file system left while the pass ran and what is missing below it may be on it;
   a register of mounts (`/etc/fstab`) names such a folder,
   so a file system is meant to be there;
   a pass of this tool saw a file system mounted at such a folder,
@@ -2467,8 +2564,25 @@ Six mechanisms
   so trees under it went at the seven-day bar and a registered worktree below it was dropped with the nightly it pinned).
   So every folder at or above a path is asked about,
   deepest first,
-  and a folder the mount table names is passed over:
+  and a folder the kernel says a file system is mounted at now is passed over:
   what is missing below a mounted file system is missing.
+  A folder the mount table named when the pass started and that the kernel says has no file system mounted at it now
+  is the state a pass cannot see from its own reading:
+  the file system was unmounted while the pass ran,
+  a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
+  and what is missing below such a folder is kept by that pass and named in its line,
+  with the remedy that the next pass reads the mount table when it starts.
+  Every pass asks the kernel about a folder at the moment it would otherwise answer on the table alone,
+  which costs one `statx` of one path:
+  a pass over 40,000 trees costs 1.0251 times the pass before this one,
+  measured on a rented machine
+  (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
+  section "Step 4").
+  What is left open is the window between that question and the removal:
+  the locks,
+  the second activity read,
+  the process scan and the rename all follow the question,
+  so a file system unmounted inside them is still removed.
   A path whose entry is there is asked about the same way,
   because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
   and `Present` there would be the copy the outage made and not the file system:
@@ -2561,8 +2675,10 @@ Six mechanisms
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   because no pass drops a line and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`),
-  and a pass whose record,
-  register or table cannot be read keeps everything and says which file it was.
+  and a pass whose record or table cannot be read keeps everything and says which file it was,
+  where a register it cannot read keeps nothing:
+  one line names the register,
+  and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
   The same state reaches the toolchains pass through the pin files:
@@ -3086,8 +3202,13 @@ What a person needs from this section:
   prints one line naming the file,
   and leaves the record as it was,
   because no later pass reads a record cut short:
-  every pass keeps every age unweighed until a person removes that file,
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass keeps every age unweighed until a person removes that file,
   which is the High 4 of the second-pass read of `0.1.5-alpha.29`.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so the step a write that finished left is weighed as it was written.
   A record that is not there at all is the ordinary first pass,
   which trusts the clock and says nothing.
   A first pass cannot tell whether the clock was stepped before it,
@@ -3096,13 +3217,20 @@ What a person needs from this section:
   so the pass after it compares the same already-moved clock and trusts it,
   and the removal would only come one pass later.
   Three of those states are stated limits of the bar for turning the cleanup service on:
-  a first pass,
-  the first pass after a reboot,
+  a first pass on an account,
+  or the pass after the file `lean-clock` was removed by hand;
+  the first pass after a reboot;
   and a machine with no state directory to keep the record in,
   because in each of them no earlier reading of the clock exists to compare with.
   The owner accepted them on 2026-12-01,
   as they accepted the mount-point state,
   and nothing about the rule changes.
+  What they can cost,
+  in the owner's own words:
+  "a clock set forward by days before the tool's first pass,
+  before a reboot,
+  or on a machine with no state folder can make a pass delete things that look old only because of the step,
+  and no line says so."
   An unreadable record is not among them:
   it still withholds a pass.
   The decision is in
@@ -3211,6 +3339,16 @@ and each of the two long passes continues where it stopped:
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  The last line of the file is a line of its own,
+  `# end of the record: every line above it was written by one pass`,
+  so a text a write a power cut stopped inside its last line ends without a line feed,
+  and a text a write stopped exactly between two lines cannot be told from a record an older release wrote:
+  both are read,
+  and the pass writes the mark into the file,
+  so the file says it is whole from that pass on and a write that stops in it afterwards ends without the mark.
+  What that leaves open is the line a write stopped at before this version ran:
+  it is gone from the file,
+  and the mark the pass writes says the rest of it was written whole.
   A record a build that bounded the record wrote is read as well:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the whole file again as one line a folder,
@@ -3226,10 +3364,15 @@ and each of the two long passes continues where it stopped:
   and the staging file's bytes are forced to the disk before the rename gives them the record's name,
   so a power cut between the two cannot leave a record cut short there,
   and a pass that could not read the boot clock leaves it as it was rather than writing a moment it does not have.
-  A pass whose record is not there,
-  or is older than a boot,
-  trusts the clock the machine reports and says nothing:
+  A pass whose record is not there trusts the clock the machine reports and says nothing:
   that is the ordinary pass.
+  A record older than a boot is that pass with one thing forgotten:
+  two clocks cannot be compared across a boot,
+  so the pass trusts the clock the machine booted with and drops the step the last pass was counting,
+  and it prints one line saying so whenever there was a step to drop
+  (`src/lean_clock.rs`,
+  the arm that reads a boot clock smaller than the record's,
+  which is silent only when the record counted no step).
   A record that is there and cannot be read,
   or was read and is not one this version writes,
   may hold a step this tool is counting:
@@ -3237,9 +3380,17 @@ and each of the two long passes continues where it stopped:
   so no mechanism of it removes or retires anything,
   one line names the file and tells a person to check the machine's date and then remove it,
   and the record is left as it was,
-  because no later pass reads a record cut short.
-  What makes a record unreadable is one of two things,
-  the same two the read of `0.1.5-alpha.29` counts as the High 4:
+  because no later pass reads a record cut short:
+  a text a power cut stopped inside the last line ends without a line feed,
+  and this version reads no such text as the record,
+  so every pass after a cut file keeps every age unweighed.
+  A record an older release wrote ends with a line feed,
+  which is what a whole record ends with here,
+  so a record a write that finished left is read as it wrote it,
+  and no release's record is refused for this.
+  What makes a record unreadable is one of three things,
+  the same two the read of `0.1.5-alpha.29` counts as the High 4,
+  and the one this version adds to them:
   the file is at the name and could not be read at all,
   because it is a folder,
   a link,
@@ -3248,7 +3399,10 @@ and each of the two long passes continues where it stopped:
   or it was read whole,
   and is not this record,
   because its first line is another tool's or another version's,
-  or because one of the three lines the rule reads is missing or is not a number.
+  or because one of the three lines the rule reads is missing or is not a number;
+  or its text does not end with a line feed,
+  which is what a write a power cut stopped inside its last line leaves,
+  and no release before this one looked for.
   A line whose tag this version does not know is not a fault:
   it is skipped,
   and the pass weighs the clock as the record says.

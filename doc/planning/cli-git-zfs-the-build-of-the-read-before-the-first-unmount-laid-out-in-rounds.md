@@ -785,6 +785,20 @@ What a reader of the old revision looked for in A2 is now here:
   B1 and B2,
   whose test files it writes.
 
+- Note of 2026-12-01T16:00:25-05:00,
+  written after round B4 had started
+  (its unit started it at 2026-12-01T15:57:29-05:00;
+  corrected at 2026-12-01T16:15:17-05:00,
+  the note first said it was written before the round started):
+  the round on issue 6820 merged as `1510f6efe3` and built the owner's answer of 2026-12-01,
+  that no unfinished read of the holder scan stops a two-force removal.
+  It took the refusal for such a read out of `the_act_the_removal_asks_for.rs`,
+  with its sentence.
+  So of the three sites this section names,
+  the second ("a blind scan") has no sentence left to rewrite
+  (no line of `the_refusal_sentences.rs` holds the word "blind" at `1510f6efe3`),
+  and the fifth point of round B4's brief tells the round to read the act's file at its base and to say so.
+
 ### Round B5: a detached removal keeps its report (finding M1)
 
 - Builds:
@@ -1112,6 +1126,39 @@ What a reader of the old revision looked for in A2 is now here:
 - Waits for:
   B5 (the same seam file).
 
+- Note of 2026-12-01T16:00:25-05:00,
+  after the round merged as `4453edce4b`:
+  the round built the seat and not the start.
+  The seat is one defaulted method on the seam's published trait,
+  `the_place_of_the_act_before_the_plan`,
+  asked over the same value the refusals before the clone leaves its slot are asked over,
+  with a control of two stand-in arms.
+  It answers either that the act goes on in this command,
+  or the line to print when the rest runs in a program of its own.
+  The start this section describes cannot be built as written,
+  and the round says why,
+  each point measured or read:
+  no management word is dispatched in `main.rs`
+  (a word is routed inside `invocation/management.rs`);
+  the package has no completion list to assert against;
+  the order's first step refuses a claim that its own live process holds,
+  so a program that has just taken the claim over would stop on it;
+  the management route may not use the removal's folder under the layout rule;
+  and the tree forbids the start itself:
+  `clippy.toml` disallows reading the running executable,
+  and `source_guard/no_self_invocation_rules_tests.rs` fails a release source that starts the wrapper from its own path.
+  That guard holds a rule of the owner's
+  (`doc/planning/cli-git-no-self-invocation.md`,
+  "We should never invoke ourselves recursively"),
+  with one exception the owner gave on 2026-11-24.
+  The owner's answer of 2026-12-01 took an option whose text says the removal
+  "starts the wrapper again as a new program for the rest",
+  and the question that was put did not name the rule.
+  Which of the two holds for this one start is the owner's,
+  and it is asked on 2026-12-01.
+  Until it is answered,
+  rounds C4 and C7 are not briefed.
+
 ### Round C4: the arm weighs, ends and hands over before the plan
 
 - Builds:
@@ -1209,6 +1256,22 @@ What a reader of the old revision looked for in A2 is now here:
   the crate's fixtures.
 - Waits for:
   C2 and C3.
+
+- Note of 2026-12-01T16:00:25-05:00:
+  this section's control "a blind read refuses with nothing ended" is overtaken.
+  The owner answered on 2026-12-01 that no unfinished read of the holder scan stops a two-force removal,
+  and the round on issue 6820 built it (merge `1510f6efe3`):
+  the removal ends the holders it saw,
+  goes on,
+  and its report prints how many reads were unfinished.
+  So round C4's control for an unfinished read asserts that the arm goes on and that the count is reported,
+  and the open point this page keeps near its end,
+  whether such a read refuses or goes on with a report,
+  is answered the same way.
+  What is not answered by it:
+  a holder's own process record that the kernel refuses to show,
+  which still refuses the act,
+  and which the gate read of 2026-12-01 named as a question of its own.
 
 ### Round C5: the fresh entry asks the read before the lock answer and ends only after the last refusal
 

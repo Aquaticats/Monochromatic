@@ -261,7 +261,6 @@ foundation::the_holders_a_forced_removal_hands_over field AHolderItCannotEnd::sa
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::at
 foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::task
 foundation::the_holders_a_forced_removal_hands_over field TheEndingsItMade::lines
-foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::blind
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::dataset
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::holders
 foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::slot
@@ -8823,6 +8822,8 @@ worktree::inner_git_words fn record_text
 worktree::inner_git_words fn record_words
 worktree::inner_git_words fn words_of
 worktree::ladder_step_ceilings fn ceiling_of
+worktree::shell_quote fn operand_after_the_end_of_options
+worktree::shell_quote fn operand_under_a_dot_slash
 worktree::shell_quote fn shell_quote
 worktree::the_names_and_the_manifest_of_the_trash const MANIFEST_FILE_NAME
 worktree::the_names_and_the_manifest_of_the_trash const TRASH_PARENT

@@ -224,6 +224,11 @@ a provider and model named here,
 with its place in the order,
 is added by the session.
 
+Answered by the owner on 2026-12-01:
+carry on with one provider.
+The answer is in the decision record of 2026-11-29,
+in its section on writer rounds carrying on with the one provider that answers.
+
 
 To veto,
 write under this heading which provider and model to add and where in the order,

@@ -284,13 +284,15 @@
 //! - `worktree_copy_unfilled_record_reading.rs`:
 //!   the records one repository's journal root holds,
 //!   the record one file holds,
+//!   the moment a record's own file was written,
 //!   and the damage a crash leaves named instead of refused.
 //! - `worktree_copy_unfilled_record_notices.rs`:
 //!   the line a person reads about one worktree a copy gave up on,
 //!   and the sentence that says whether anything of this release tries that copy again.
 //! - `worktree_copy_unfilled_record_second_attempts.rs`:
 //!   what a record says about a second attempt at the copy it names,
-//!   and what every record of one standing worktree says together.
+//!   what every record of one standing worktree says together,
+//!   and which of them a line about the worktree is made from.
 //! - `worktree_copy_unfilled_record_where_it_stands.rs`:
 //!   where the worktree one record names stands now,
 //!   and which records still describe a worktree that is there.
@@ -853,6 +855,13 @@ pub mod worktree_removal_said_before_it_runs;
 /// in their own file so the decision that chooses them stays under the linter's
 /// line bound.
 #[cfg(unix)]
+/// The controls for the operand part of a printed command:
+/// one mended sentence of each program this round touched,
+/// with the awkward values and the words a program reads as an option.
+#[cfg(test)]
+#[path = "one_mended_command_of_each_program_tests.rs"]
+mod one_mended_command_of_each_program_tests;
+
 pub mod a_bound_slots_removal_sentences;
 
 /// The sentence one `git worktree remove` of a bound slot prints,

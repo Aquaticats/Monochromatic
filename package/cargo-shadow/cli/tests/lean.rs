@@ -737,7 +737,10 @@ fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
     std::fs::write(
         &record,
-        format!("mount {}\n", mount_point.display()),
+        format!(
+            "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\nmount {}\n# end of the record: every line above it was written by one pass\n",
+            mount_point.display()
+        ),
     )
     .expect("the record of a mount point");
     let recorded: Output = run(
@@ -809,7 +812,9 @@ fn the_mount_record(world: &World) -> PathBuf {
 /// Writes a record naming these mount points,
 /// the way a pass that saw them writes it:
 /// `mount <path>`,
-/// one to a line under the header the record's writer writes.
+/// one to a line under the header the record's writer writes,
+/// and the mark of a whole record after them,
+/// which a reader of this version requires before it reads a line.
 fn record_mount_points(
     world: &World,
     points: &[&Path],
@@ -821,6 +826,7 @@ fn record_mount_points(
     for point in points {
         text.push_str(&format!("mount {}\n", point.display()));
     }
+    text.push_str("# end of the record: every line above it was written by one pass\n");
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
 
