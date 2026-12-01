@@ -2211,11 +2211,19 @@ each makes a volume or a mount point inside a worktree,
 expects the removal to end with status 0 after printing the report that names what it left,
 and the removal then exited 2 and named the path again as one it cannot take.
 
-One control alternates under a suite this size,
+One control alternated under a suite this size,
 as the library's two do:
 `fault_trace::a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository` failed in one whole run,
 passed alone in a run of its own,
-and passed in the whole run after it,
-where the machine's own load is what a kill at one of two ioctls races.
-Reading those was reading their own text and their own history;
-the rounds that mend them are not this section's subject.
+and passed in the whole run after it.
+The round of 2026-12-01 measured what it raced,
+and neither the machine's load nor a defect of the copy was it:
+the counting run and the killing run of one sweep are two runs of the flow,
+and a fixture whose index is as new as its files makes the placement ladder's clone rung refuse its entries
+(`worktree_clean_stat_verdicts::stat_finding`),
+so the two runs made different calls and an ordinal named a different call in each.
+The fixture now writes its index a whole second after its files,
+and the control follows the report the wrapper prints for a checkout a kill cut short
+instead of demanding a worktree the wrapper is forbidden to finish.
+The measurements and the two facts behind them are in
+`package/git-policy/cli/doc/git-policy-cli-a-fault-trace-sweep-counts-one-thread-and-a-racy-index-changes-the-route.md`.

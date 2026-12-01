@@ -1,0 +1,9 @@
+  SYNC    include/config/auto.conf
+  HOSTCC  scripts/dtc/dtc.o
+[...]
+      | ^~~~~~~
+make[1]: *** [scripts/Makefile.build:249: arch/loongarch/vdso/vgetcpu.o] Error 1
+make: *** [arch/loongarch/Makefile:82: vdso_prepare] Error 2
+prepare status=2
+CONFIG_LOONGARCH=y
+CONFIG_64BIT=y

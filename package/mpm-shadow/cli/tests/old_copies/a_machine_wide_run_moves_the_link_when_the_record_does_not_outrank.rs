@@ -24,7 +24,8 @@
 //!   fixture.writeTheMachinesPlanAndLock();
 //!   if (record !== undefined) fixture.writeCargoRecord(record);
 //!   ...
-//!   expect(text(installed.stdout)).not.toContain('upgrade this machine');
+//!   expect(text(installed.stdout)).not.toContain("cargo's record says it is");
+//!   expect(text(installed.stdout)).not.toContain('set the request of');
 //!   expect(fs.readlinkSync(localGit)).toBe(managedCopy);
 //! }
 //! ```
@@ -83,12 +84,12 @@ fn a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank_the_manage
     for record in [Some(MANAGED), None] {
         let (fixture, printed, local_git) = install_and_read(record);
         assert!(
-            !printed.contains("upgrade this machine's global lock"),
+            !printed.contains("cargo's record says it is") && !printed.contains("set the request of"),
             "a record at {record:?} does not outrank the managed {MANAGED}, so no upgrade is named: {printed}"
         );
         assert!(
-            !printed.contains("upgrade this tree's lock"),
-            "and no checkout's upgrade either: {printed}"
+            !printed.contains("`mpm update") && !printed.contains("`mpm-shadow update"),
+            "and no update of either scope either: {printed}"
         );
         assert!(
             printed.contains("a global install does not search the repository's checkouts"),

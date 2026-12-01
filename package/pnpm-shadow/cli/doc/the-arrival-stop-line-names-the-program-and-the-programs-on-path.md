@@ -50,6 +50,16 @@ are in the README's section "Never starts a shadow".
 A stop that a marker with no tool name caused still adds the sentence finding 4 of
 `doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md` asked for.
 
+A later change of 2026-12-01 added three more things to this line,
+and the record for it is
+`doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`:
+a stop at the cap names the tool the marker was written for,
+lists the programs of that name as well as of this shadow's own name,
+and says the count,
+the cap,
+the variable the count rides in and the ways past it.
+What this record describes is the line before that change.
+
 ## Why the entries and not a command
 
 Naming a command that lists them was the other way,
