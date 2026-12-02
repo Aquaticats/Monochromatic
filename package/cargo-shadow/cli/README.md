@@ -2651,6 +2651,8 @@ Six mechanisms
   idle past the seven-day bar,
   is removed on that arm's account,
   which is what `0.1.5-alpha.30` did with it,
+  and the removal's own last look asks the kernel the same question about the same folder,
+  so it also answers that a file system is mounted there and the tree goes then too,
   while the same state on a kernel that reports the attribute answers `MaybeNotMounted` and keeps the tree.
   The decision over what `statx` returned stands in two functions of that file,
   one over a whole return value and one over the two attributes,
