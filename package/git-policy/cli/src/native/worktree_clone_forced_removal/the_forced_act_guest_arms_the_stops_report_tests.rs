@@ -313,6 +313,18 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
     let checkout: PathBuf = mount_the_checkout(fixture);
     let slot: PathBuf = checkout.join(SLOT);
     std::fs::create_dir_all(slot.as_path()).expect("the slot's underlay");
+    // What: any mount an earlier run of this phase left in the root namespace, taken away first.
+    // Why:  the pool was rebuilt under it, and the kernel refuses a second mount of one dataset at one path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // inTheRootNamespace(fixture, 'umount', [checkout]);   // ignore a path nothing mounted
+    // ```
+    let _was_mounted: (bool, String) = in_the_root_namespace(
+        fixture,
+        "umount",
+        &[checkout.to_str().expect("the checkout path is text")],
+    );
     let (checkout_mounted, checkout_said) = in_the_root_namespace(
         fixture,
         "mount",
@@ -420,6 +432,25 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
             .map(|elapsed| return elapsed.as_secs().saturating_sub(1))
             .unwrap_or(0)
     );
+    // What: whether the unit's namespace still held the clone before the stop, read while its task lives.
+    // Why:  the read is of the task's own table, and the stop ends the task that answers it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fields.push(['holders-copy', holdsTheCopyAt(theTableOfTheProcess(pid), slot, fixture.clone()) ? 'stays' : 'gone']);
+    // ```
+    fields.push((
+        "holders-copy",
+        if holds_the_copy_at(
+            the_table_of_the_process(pid).rows.as_slice(),
+            slot.as_path(),
+            fixture.clone().as_str(),
+        ) {
+            "stays"
+        } else {
+            "gone"
+        },
+    ));
     let lines: Vec<String> = stop_the_units(
         &TheStopsTheActMakes {
             slot: slot.to_str().expect("the slot path is text"),
@@ -481,18 +512,6 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
         "tasks-after",
         if Path::new(format!("/proc/{pid}/cgroup").as_str()).exists() {
             "there"
-        } else {
-            "gone"
-        },
-    ));
-    fields.push((
-        "holders-copy",
-        if holds_the_copy_at(
-            the_table_of_the_process(pid).rows.as_slice(),
-            slot.as_path(),
-            fixture.clone().as_str(),
-        ) {
-            "stays"
         } else {
             "gone"
         },
