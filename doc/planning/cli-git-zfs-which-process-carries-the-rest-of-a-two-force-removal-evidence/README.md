@@ -89,3 +89,69 @@ with the command for each and its whole output.
 The last lines are `quotations checked: 3, failed: 0`,
 `inline quotations checked: 135, not found: 0, section names skipped: 27, quotations with an ellipsis: 0`
 and `citations checked: 336, unresolved: 0, past the end: 0, drifted: 0`.
+
+## The measurement of the commit service's way, added by the round of 2026-12-01T23-49-03
+
+That round measured what a two-force removal meets when the commit service carries its rest,
+in a guest it rented and destroyed,
+and its files are these:
+
+- `measured-2026-12-01T23-49-03-a-removal-carried-by-the-commit-service.md`:
+  the record,
+  each measurement with its command and its output.
+- `the-measuring-device-a-patch-against-3247ad8457-and-later.patch`:
+  the test module that round wrote to take the measurements,
+  as a patch against the commit it measured.
+  It is a measuring device and no design,
+  it is never part of the release executable,
+  and it is not on the branch.
+- `the-run-of-the-carrier-arms-in-the-guest.sh`:
+  the script that builds and runs that module's four arms in the guest.
+- `the-clearing-of-the-guests-wreckage.sh`:
+  the script that takes away what a failed arm left,
+  its pool,
+  its mounts and its services,
+  so the next run starts on a machine it made.
+- `the-device-for-the-last-sessions-measurement.sh`:
+  the two-phase script that measures what the account's manager does,
+  when the account's last login session ends,
+  with lingering off and with it on.
+- `the-last-session-with-lingering-off-begin.txt`:
+  the begin phase of the run with lingering off.
+- `the-last-session-with-lingering-off-read.txt`:
+  the read phase of that run,
+  which found the manager gone and a new one started.
+- `the-last-session-with-lingering-on-begin.txt`:
+  the begin phase of the run with lingering on.
+- `the-last-session-with-lingering-on-read.txt`:
+  the read phase of that run,
+  which found the manager and both units still there.
+- `the-unit-text-the-slices-and-the-sessions.txt`:
+  the unit files the wrapper wrote,
+  as the manager reads them,
+  the manager's properties for the service,
+  and the kernel's own session and group numbers for the service's task,
+  its manager's task and the login session's shell.
+- `the-manuals-at-systemd-255-on-the-guest.txt`:
+  every passage of the guest's own manuals that the record quotes,
+  read at `255.4-1ubuntu8.19`.
+- `the-carrier-arms-run-1.txt`:
+  the first run of the arms,
+  which failed on the device's own fault.
+- `the-carrier-arms-run-7.txt`:
+  the run whose arm read the service's control group every two milliseconds,
+  while a 2,000-file commit landed.
+- `the-carrier-arms-run-9.txt`:
+  the run whose four arms all passed,
+  and whose numbers the record uses for the whole removal,
+  beside the service's checks,
+  the whole order in a transient unit,
+  and the kernel's refusal of the slot's unmount.
+
+Every file of that round has had three things taken out before it was committed,
+because the guest stood while the record was written:
+its own name is written `<the round's guest>`,
+each 8-4-4-4-12 identifier is written `<invocation id>` or `<digest>`,
+and each 32-hex digest is written `<digest>` too.
+Nothing else was rewritten:
+the numbers and the sentences the programs printed are as the guest gave them.

@@ -589,4 +589,245 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
         "the run after a refused deadline did not run its command in the weaker path: {again:?}"
     );
 }
+
+//region the descriptors a caller already holds when a refused start is made
+// What the region covers: the two states a caller's own descriptors leave the mark in — one number of the range the mark may be
+// given already held, and every number of that range held — in a run whose launcher refuses the deadline, which is the state
+// issue 6879 names.
+
+/// What:
+/// `fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once()` is the control of issue 6879:
+/// a caller that holds descriptor 9 (the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom) starts a bounded call whose
+/// launcher is refused the scope's deadline, and the command of that call must run once.
+/// Why:
+/// The mark is written on a descriptor a POSIX shell can name, and 9 was the one number it was given before this round.
+/// A caller that already holds it left the start with no mark at all, and a start with no mark that is refused is answered as one
+/// that cannot be told: the run printed one line and gave the launcher's failure back, so the command ran no time although the
+/// weaker path exists for exactly this host.
+/// The command must run once here, in that weaker path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a refused start where descriptor 9 is held runs the command once', () => {
+///   const nine = holdDescriptor(source, 9)
+///   expect(run(command)).toRunOnce()
+/// })
+/// ```
+#[test]
+fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    forget_the_deadline_refusal();
+    let directory: tempfile::TempDir = scratch();
+    let launcher_log: std::path::PathBuf = directory.path().join("launcher-calls");
+    let program: std::path::PathBuf =
+        a_launcher_the_manager_refuses(directory.path(), &launcher_log);
+    let settings: crate::control_group::RouteSettings = crate::control_group::RouteSettings {
+        systemd_run: program.display().to_string(),
+        ..crate::control_group::RouteSettings::default()
+    };
+    let marks: std::path::PathBuf = directory.path().join("every-run-of-the-command");
+    // What:     `holder` is the descriptor every held number is taken from, above the range a mark may be given.
+    // Why:      The state is this process's own table, and the source of the held numbers must not sit in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holder = aHolderAboveTheNumbersAShellMayName()
+    // ```
+    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    // What:     `nine` is descriptor 9 itself, held for as long as this control lives.
+    // Why:      That is the caller's own idiom, and it is the state issue 6879 names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nine = holdDescriptor(holder, THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
+    // ```
+    let nine: std::os::fd::OwnedFd = crate::cgroup_test_support::hold_descriptor(
+        &holder,
+        crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER,
+    );
+    // What:     `script` is the command: it appends one line to the marks file for every run of itself and exits 0.
+    // Why:      The count of lines is the only evidence of how often the command ran, and the status says whether the run gave the
+    //           command's own answer back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `printf 'ran\\n' >> '${marks}'`
+    // ```
+    let script: String = format!("printf 'ran\\n' >> '{marks}'", marks = marks.display());
+    crate::bounded_run::use_route_settings_for_test(Some(settings));
+    let run = crate::bounded_run::output_within(
+        Command::new("sh").args(["-c", &script]),
+        None,
+        &a_bound(),
+    );
+    crate::bounded_run::use_route_settings_for_test(None);
+    forget_the_deadline_refusal();
+    // What:     the statement ends the caller's own hold of descriptor 9, which it needed only while the call ran.
+    // Why:      The state is not needed past the run, and a descriptor kept to the end of the control would be one this control
+    //           holds for nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // nine.close()
+    // ```
+    drop(nine);
+    // What:     `answered` is what the run gave back, and a run that failed instead of ending is a failure of this control.
+    // Why:      A refusal inside its bound is not an error of the tool: the weaker path ends the command's own way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = run  // a thrown RunError fails the control
+    // ```
+    let answered: std::process::Output = run.unwrap_or_else(|error| {
+        panic!("a refused start where descriptor 9 is held failed the run instead of ending it: {error}");
+    });
+    // What:     `count` is how many times the command ran.
+    // Why:      One is the claim: the weaker path exists so that this host still runs the command, and it runs it once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = readFileSync(marks, 'utf8').split('\n').length - 1
+    // ```
+    let count: usize = std::fs::read_to_string(&marks)
+        .map(|text| {
+            return text.lines().count();
+        })
+        .unwrap_or(0);
+    assert_eq!(
+        count, 1,
+        "the command ran {count} times where descriptor 9 was held by the caller and the launcher refused the deadline: the weaker path must run it once; the run answered {answered:?}"
+    );
+    assert!(
+        answered.status.success(),
+        "the run did not end with the command's own status after the weaker path ran it: {answered:?}"
+    );
+    // What:     `calls` is the launcher's own log: one line of arguments for every start it was given.
+    // Why:      The refused start is expected once, and a second one would be the retry this reading exists to prevent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const calls = readFileSync(launcherLog, 'utf8')
+    // ```
+    let calls: String = std::fs::read_to_string(&launcher_log).expect("the launcher's log");
+    assert_eq!(
+        calls.lines().count(),
+        1,
+        "the run started the launcher {} times where one refused start is the whole point: {calls:?}",
+        calls.lines().count()
+    );
+}
+
+/// What:
+/// `fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time()` is the control of the one state
+/// the run cannot mark: every descriptor number from 3 to 9 is held by the caller.
+/// Why:
+/// A POSIX shell names a redirection's descriptor with one digit, so no number is left to write the mark on, and the run has no
+/// evidence about the command.
+/// That is the state the README and the two doc comments beside `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER` now say the command runs no
+/// time in, so the words and this control have to be the same sentence: the command did not run, and the line says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a refused start where every number a mark may be given is held runs the command no time', () => {
+///   const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
+///   expect(run(command)).toRunNoTime()
+/// })
+/// ```
+#[test]
+fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    forget_the_deadline_refusal();
+    let directory: tempfile::TempDir = scratch();
+    let launcher_log: std::path::PathBuf = directory.path().join("launcher-calls");
+    let program: std::path::PathBuf =
+        a_launcher_the_manager_refuses(directory.path(), &launcher_log);
+    let settings: crate::control_group::RouteSettings = crate::control_group::RouteSettings {
+        systemd_run: program.display().to_string(),
+        ..crate::control_group::RouteSettings::default()
+    };
+    let marks: std::path::PathBuf = directory.path().join("every-run-of-the-command");
+    // What:     `holder` is the descriptor every held number is taken from, above the range a mark may be given.
+    // Why:      Holding every number of that range must not first be broken by the source of the held numbers sitting in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holder = aHolderAboveTheNumbersAShellMayName()
+    // ```
+    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    // What:     `held` is every number from 3 to 9, held for as long as this control lives.
+    // Why:      That is the one state left in which the mark cannot be written at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
+    // ```
+    let held: Vec<std::os::fd::OwnedFd> = crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
+        .map(|wanted| {
+            return crate::cgroup_test_support::hold_descriptor(&holder, wanted);
+        })
+        .collect();
+    // What:     `script` is the command: it appends one line to the marks file for every run of itself and exits 0.
+    // Why:      The absence of that file is this control's claim: the command ran no time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `printf 'ran\\n' >> '${marks}'`
+    // ```
+    let script: String = format!("printf 'ran\\n' >> '{marks}'\n", marks = marks.display());
+    let _ = crate::bounded_run::take_trace_for_test();
+    crate::bounded_run::use_route_settings_for_test(Some(settings));
+    let run = crate::bounded_run::output_within(
+        Command::new("sh").args(["-c", &script]),
+        None,
+        &a_bound(),
+    );
+    let trace: Vec<String> = crate::bounded_run::take_trace_for_test();
+    crate::bounded_run::use_route_settings_for_test(None);
+    forget_the_deadline_refusal();
+    drop(held);
+    // What:     `answered` is what the run gave back, which is the launcher's own failure.
+    // Why:      No channel means no evidence, so the run does not start the command again and hands the first start's answer on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = run  // a thrown RunError fails the control
+    // ```
+    let answered: std::process::Output = run.unwrap_or_else(|error| {
+        panic!("a refused start with no mark failed the run instead of ending it: {error}");
+    });
+    assert!(
+        !marks.exists(),
+        "the command ran although every number a mark may be given was held: the run answered {answered:?}"
+    );
+    assert_eq!(
+        answered.status.code(),
+        Some(1),
+        "the run did not end with the launcher's own failure where its start had no mark: {answered:?}"
+    );
+    // What:     `said` is every line the run gave about a start it did not repeat.
+    // Why:      The state's own sentence is that one line: it has to say that the start cannot be told, or a person would read the
+    //           launcher's failure as the tool's refusal to run their command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = trace.filter((event) => event.startsWith('start not run again '))
+    // ```
+    let said: Vec<String> = trace
+        .into_iter()
+        .filter(|event| {
+            return event.starts_with("start not run again ");
+        })
+        .collect();
+    assert_eq!(
+        said.len(),
+        1,
+        "the run gave {} lines about a start it did not repeat where it should give one: {said:?}",
+        said.len()
+    );
+    assert!(
+        said[0].contains("cannot be told"),
+        "the line does not say that whether the command started cannot be told: {}",
+        said[0]
+    );
+}
 //endregion

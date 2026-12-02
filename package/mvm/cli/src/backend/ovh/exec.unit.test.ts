@@ -290,7 +290,7 @@ await describe({
         stderr.returns(true,);
 
         await ovhRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           memoryGiB: ASKED_MEMORY_GIB,
           vcpus: ASKED_VCPUS,
         },);
@@ -368,7 +368,7 @@ await describe({
         const stderr = ctx.sinon.stub(process.stderr, 'write',);
         stderr.returns(true,);
 
-        await ovhRun({ command: GUEST_COMMAND, },);
+        await ovhRun({ words: [GUEST_COMMAND,], },);
 
         /**
          The create request the run made, which carries the size it took.
@@ -417,7 +417,7 @@ await describe({
         },);
         const error = await errorFrom({
           run: () => ovhRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             from: 'dev-01',
             vcpus: ASKED_VCPUS,
           },),
@@ -439,7 +439,7 @@ await describe({
         using standIn = runStandIn();
         const caught = await errorFrom({
           run: () => ovhRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             network: 'none',
           },),
         },);
@@ -461,7 +461,7 @@ await describe({
         using standIn = runStandIn();
         const caught = await errorFrom({
           run: () => ovhRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             vcpus: ASKED_VCPUS_BEYOND_EVERY_SIZE,
           },),
         },);

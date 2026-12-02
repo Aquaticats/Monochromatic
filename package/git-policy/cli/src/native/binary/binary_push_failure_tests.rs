@@ -375,7 +375,7 @@ fn a_skipped_service_push_is_shown_on_the_next_command() {
         short.as_str(),
         SKIP_REASON,
         "saved in this repository",
-        "`git push <remote> main`",
+        "`git push <remote> -- main`",
     ] {
         assert!(text.contains(expected), "missing {expected:?} in: {text}");
     }

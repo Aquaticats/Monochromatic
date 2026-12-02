@@ -145,11 +145,13 @@ use crate::bounded_run::READER_GRACE;
 pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";
 
 /// What:
-/// `const THE_MARKERS_FIRST_DESCRIPTOR_NUMBER: i32 = 9;` is the number the mark's descriptor is given.
+/// `const THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER: i32 = 3;` and
+/// `const THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER: i32 = 9;` are the two ends of the range the mark's descriptor is taken from:
+/// the numbers a POSIX shell can name in a redirection that no process holds when it starts.
 /// Why:
-/// The marker's line names that number in a redirection,
-/// so it must be one a shell's grammar accepts,
-/// and a POSIX shell accepts a redirection only up to 9.
+/// A shell names a redirection's descriptor with one digit,
+/// so the mark's number has to sit between 3 and 9:
+/// 0, 1 and 2 are the three streams every process holds,
 /// dash,
 /// which is `/bin/sh` on Debian and Ubuntu,
 /// refuses `1>&200` with `Syntax error: Bad fd number` and exits 2 before the byte is written,
@@ -162,47 +164,75 @@ pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";
 /// and on Fedora 44 (systemd 259,
 /// `/bin/sh` a bash) the same calls ran.
 /// 9 is the largest number a shell's redirection may name,
-/// and it still sits above every number a program reaches in its first moments:
-/// measured through this crate's own start,
-/// the largest number a command holds at its first moment is 4 on this workstation and 5 on the Ubuntu 26.04 machine
-/// (0,
-/// 1 and 2,
-/// the pipe the run gave the command,
-/// and the folder a program has open while it lists itself),
-/// and the control `the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number` prints that listing and fails
-/// when a number reaches this one.
+/// and the line names whatever number of the range it was given as a literal digit in both halves,
+/// `1>&<number>` and `<number>&-`,
+/// which is the one form dash and bash both read.
 /// The manager passes it through as well:
 /// a real `systemd-run --user --scope` measured on systemd 239,
 /// 255 and 259 closed no inherited descriptor,
 /// and the marker's program held the number the calling shell had opened
 /// (`doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`).
-/// What the low number costs:
-/// 200 was a number nothing else would have taken,
-/// and 9 is one this process may already hold,
-/// so `a_channel` answers the start as one with no mark when the descriptor it gets is not the number the line names.
-/// That answer is the one a channel that cannot be made gets:
-/// `the_verdict` says `StartVerdict::Unknown`,
-/// and the command still runs,
-/// once.
-/// What a process limit of open files below 10 does:
-/// `F_DUPFD` then asks for a number above the limit,
+/// Why the number is not 9 alone:
+/// 9 is a number this process may already hold,
+/// the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom being the caller's own,
+/// and a start whose mark cannot be given a number the line names has no mark at all (issue 6879).
+/// How the number is taken:
+/// `a_channel` asks the kernel for the lowest number at or above 3 with `F_DUPFD_CLOEXEC`,
+/// which picks the number and installs the descriptor in one call under the kernel's own descriptor-table lock,
+/// so no other thread of this process can be handed that number in between:
+/// `open` and `dup` take the same lock (`fcntl(2)`,
+/// `F_DUPFD`).
+/// The channel's own reading end is moved above 9 before that call,
+/// so the descriptors the channel needs never take the last free number of the range.
+/// A number above 9 is refused rather than named,
+/// because the line would be one dash refuses,
+/// and a start with no mark loses its evidence and not its command.
+/// What the command inherits:
+/// the marker closes the mark's descriptor before it becomes the command,
+/// and no other descriptor of this process is touched,
+/// so every number the caller handed down reaches the command unchanged
+/// (`a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks` reads that inside the command).
+/// The one state left,
+/// every number from 3 to 9 held:
+/// there is no number left to write the mark on,
+/// so the start has no mark,
+/// `the_verdict` answers `StartVerdict::Unknown`,
+/// and on a host whose manager refuses a scope's deadline the command runs no time:
+/// the run prints the one line about a start that cannot be told and gives the launcher's failure back,
+/// which `a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time` holds.
+/// Every other state keeps the mark,
+/// and `a_refused_start_where_descriptor_nine_is_held_runs_the_command_once` holds that the command runs once there.
+/// When the host takes the deadline the command still runs,
+/// once:
+/// `Unknown` is the one answer a second start may not rest on (`bounded_run_fallback`).
+/// What a process limit of open files below 11 does:
+/// the reading end sits at 10 or above while the mark's number sits below it,
+/// so `F_DUPFD` asks for a number that limit does not allow,
 /// which the kernel refuses with `EINVAL`
 /// (`man 2 fcntl`:
 /// "arg is negative or is greater than the maximum allowable value (see the discussion of RLIMIT_NOFILE in getrlimit(2))"),
-/// and that limit was 201 before this change and is 10 now,
-/// so `a_channel` answers the start as one with no mark,
-/// `the_verdict` answers `StartVerdict::Unknown`,
-/// and the command still runs,
-/// once.
-/// A start that cannot be marked loses its evidence and not its command,
-/// and `Unknown` is the one answer that never runs a command twice (`bounded_run_fallback`).
+/// and `a_channel` answers the start as one with no mark.
 /// `i32` is the type the operating system names a descriptor with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theMarkersFirstDescriptorNumber = 9
+/// const theMarkersLowestDescriptorNumber = 3
+/// const theMarkersHighestDescriptorNumber = 9
 /// ```
-const THE_MARKERS_FIRST_DESCRIPTOR_NUMBER: i32 = 9;
+pub(crate) const THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER: i32 = 3;
+
+/// What:
+/// `const THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER: i32 = 9;` is the top of that range,
+/// which is the largest number a POSIX shell's redirection may name.
+/// Why:
+/// Its reasons are the block above's,
+/// and it is named on its own so that the number the mark may reach and the number the line's grammar allows is one constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMarkersHighestDescriptorNumber = 9
+/// ```
+pub(crate) const THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER: i32 = 9;
 
 /// What:
 /// `pub(crate) enum StartVerdict` is what the end of a start shows about the command:
@@ -324,62 +354,113 @@ impl ScopeStartMark {
 /// What:
 /// `pub(crate) fn a_channel(cancel) -> (ScopeStartMark, Option<OwnedFd>)` makes the pipe a scope start's mark is written on,
 /// starts its worker,
-/// and answers the reading end with the write end at the number the marker's line names.
+/// and answers the reading end with the write end at a number the marker's line names.
 /// Why:
 /// The write end is handed to the launcher and must reach the marker program,
 /// and the marker names its number in the line it runs,
-/// so the descriptor is answered at exactly `THE_MARKERS_FIRST_DESCRIPTOR_NUMBER` or the start gets no mark at all.
-/// That number is one a shell's redirection may name,
+/// so the descriptor is answered at the lowest number from `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER` to
+/// `THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER` that this process does not hold, or the start gets no mark at all.
+/// That range is the one a shell's redirection may name,
 /// and a descriptor that lands above it would make the line dash refuses
-/// (issue 6849).
-/// A pipe or a descriptor that cannot be made at that number costs this start its mark,
-/// not its command:
-/// the command runs and a question about it stays open,
+/// (issue 6849);
+/// a number of it that the caller already holds is the state issue 6879 names, so the number is taken from the free ones instead of
+/// being 9 alone.
+/// A pipe or a descriptor that cannot be made in that range costs this start its mark,
+/// not its command where the host takes the scope's deadline:
+/// that command runs and a question about it stays open,
 /// which is the safe direction (`StartVerdict::Unknown`).
+/// Where the manager refuses the deadline instead, the command runs no time,
+/// which is the one state `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER`'s block above states in words a control backs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aChannel(cancel: AbortSignal): [ScopeStartMark, OwnedFd | undefined]
 /// ```
 pub(crate) fn a_channel(cancel: Arc<AtomicBool>) -> (ScopeStartMark, Option<OwnedFd>) {
-    let (reading, writing) = match rustix::pipe::pipe() {
-        Ok(pair) => pair,
-        Err(_) => return (ScopeStartMark::unwritten(), None),
-    };
-    // What:     `fcntl_dupfd_cloexec` answers the lowest unused number at or above the one asked for, still closing on exec,
-    // so the marker's number is known here and no other child of this process takes it.
-    // Why:      The marker names the number in its line, so a number this process does not hold would write nothing.
+    // What:     `(reading, writing)` are the two ends of a fresh pipe, at the two lowest numbers this process does not hold.
+    // Why:      The mark is one byte written on this pipe and read by the worker below, and both ends are made from the kernel's own
+    //           calls, so nothing of this crate can fail between them for a reason of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const marked = fcntlDupFdCloexec(writing, theMarkersFirstDescriptorNumber)
+    // const [reading, writing] = pipe()
+    // ```
+    let (reading, writing): (OwnedFd, OwnedFd) = match rustix::pipe::pipe() {
+        Ok(pair) => pair,
+        Err(_) => return (ScopeStartMark::unwritten(), None),
+    };
+    // What:     `reading_above` is that reading end at the lowest number at or above one more than `THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER`,
+    //           which is above every number a shell can name.
+    // Why:      The reading end lives until the mark is read, and while it sat inside the range a mark may be given it kept the last
+    //           free number of that range for itself: a caller holding every number but that one would then leave the start with no
+    //           mark. Moving it above the range first is what makes the one state left be every number held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readingAbove = fcntlDupFdCloexec(reading, theMarkersHighestDescriptorNumber + 1)
+    // ```
+    let reading_above: OwnedFd = match rustix::io::fcntl_dupfd_cloexec(
+        &reading,
+        THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1,
+    ) {
+        Ok(descriptor) => descriptor,
+        Err(_) => return (ScopeStartMark::unwritten(), None),
+    };
+    // What:     the statement ends the reading end's first number, which the duplicate above took over.
+    // Why:      That number is inside the range a mark may be given, so keeping it would cost the mark a number of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reading.close()
+    // ```
+    drop(reading);
+    // What:     `marked` is the write end at the lowest number at or above `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER`, still closing on
+    //           exec, so the marker's number is known here and no other child of this process takes it.
+    // Why:      This call is what picks the number: the kernel installs the descriptor at the lowest free number of the range in the
+    //           same call, under its own descriptor-table lock, so no thread of this process can be handed that number in between,
+    //           and the marker names the number it answered in its line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const marked = fcntlDupFdCloexec(writing, theMarkersLowestDescriptorNumber)
     // ```
     let marked: OwnedFd =
-        match rustix::io::fcntl_dupfd_cloexec(&writing, THE_MARKERS_FIRST_DESCRIPTOR_NUMBER) {
+        match rustix::io::fcntl_dupfd_cloexec(&writing, THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER) {
             Ok(descriptor) => descriptor,
             Err(_) => return (ScopeStartMark::unwritten(), None),
         };
     // What:     `number` is the number the kernel gave the write end, which is the number the marker's line will name.
-    // Why:      `F_DUPFD` answers a number above the one asked for when this process already holds that one, and a high number is
-    // exactly what dash refuses:
-    // a start with no mark is better than a start whose launcher never runs the command.
+    // Why:      `F_DUPFD` answers a number above the end of the range when every number of it is held, and a number above 9 is exactly
+    //           what dash refuses: a start with no mark is better than a start whose launcher never runs the command.
+    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const number = marked.fd
     // ```
     let number: i32 = <OwnedFd as AsRawFd>::as_raw_fd(&marked);
-    if number != THE_MARKERS_FIRST_DESCRIPTOR_NUMBER {
+    if number > THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER {
         // What:     `unwritten()` is the start without a channel, which the reading answers as `Unknown`.
-        // Why:      The command must still run, once: a mark that cannot be written loses the evidence and not the command.
+        // Why:      A number above 9 is one no shell's redirection may name, so the line would not run at all; the command must still
+        //           run once where the host takes the deadline, and a mark that cannot be written loses the evidence and not the
+        //           command.
+        //
         // In TS you'd write (pseudocode):
         // ```ts
         // return [ScopeStartMark.unwritten(), undefined]
         // ```
         return (ScopeStartMark::unwritten(), None);
     }
+    // What:     the tail expression is the reading end with its worker and the write end at the number the line names.
+    // Why:      Every other arm above answers a start with no mark, so this is the only one that answers a channel, and its two
+    //           halves are what the reading needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [{ channel: collect(readingAbove, cancel) }, marked]
+    // ```
     return (
         ScopeStartMark {
-            channel: Some(collect(reading, cancel)),
+            channel: Some(collect(reading_above, cancel)),
         },
         Some(marked),
     );

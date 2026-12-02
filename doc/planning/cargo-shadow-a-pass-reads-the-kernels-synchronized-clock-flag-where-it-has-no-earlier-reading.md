@@ -1,5 +1,15 @@
 # cargo-shadow: whether a pass reads the kernel's flag where it has no earlier reading
 
+Closed on 2026-12-02 with no change to the tool
+(note written at 2026-12-02T00:43:27-05:00).
+The third gate read,
+kept beside this page as `third-gate-read-of-2026-12-02-a-second-pass-read.txt`,
+found the page ready only for one question whose first option is no change,
+and the project's rules on sizing a remedy to its state (`SZ1` to `SZ3` in `AGENTS.md`) give that option:
+nobody has met these states with a wrong clock.
+The coordinating session took it with the owner's veto open;
+nothing below is corrected further.
+
 **Unapproved and non-final.**
 This revision was written on 2026-12-01 by two Pi planning rounds on two branches,
 the first from `main` at `126041bea2`

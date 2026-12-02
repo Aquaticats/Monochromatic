@@ -78,129 +78,6 @@ The round gave no ranking.
 To change it,
 write under this heading which way.
 
-## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
-
-A two-force removal files what it ended where the wrapper keeps its records,
-in a folder called `forced-acts`,
-as two files named after the clone alone:
-its answer and the lines of its own steps
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`,
-`:136` and `:146`).
-Because the name holds nothing of the request,
-an act that runs twice on one clone leaves only the last answer.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-The choice:
-should a second detached act on the same clone replace the first act's answer and lines,
-as it does today,
-or should both stand?
-Today the first act's answer and its lines are gone once the second act files.
-The ways not taken are to name each filing by the request's nonce as well,
-which is how the two files would then stand apart,
-and to keep the earlier filing beside the one current name,
-which leaves every reader's rule as it is and adds a second copy under another name.
-Both let both answers stand.
-
-What each way costs,
-in the round's own words:
-with one name,
-a person who returns after a second act reads the second act's answer and the first act's is gone;
-with a name per nonce,
-every reader that finds a clone's answer today
-(`the_failed_acts_line`,
-the finish pass,
-`cancel-worktree-removal`) must learn a rule for which file is the act in question,
-and the folder grows one file per act with nothing that removes one.
-The round states no cost for keeping the earlier filing beside the current name,
-and it ranks none of the three.
-
-One example.
-A clone is held by four processes;
-you run a two-force removal,
-which ends them and files the answer and the lines.
-The clone is held again by one process;
-you run the same removal on the same clone.
-Today the record home then holds one answer and one lines file,
-both the second act's,
-and nothing names the four processes the first act ended.
-Under a name per nonce both answers and both lines files stand,
-and each of the three readers above has to learn which of them is the act it is asking about.
-Under a kept earlier filing the same both stand,
-and each reader keeps looking for the one name it knows.
-
-The round gave no ranking of the three ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether a destroyed clone's forced-act answer and lines stay in the record home (recorded 2026-12-01T16:56:12-05:00)
-
-A forced act files its answer and its lines under the wrapper's record home,
-in a folder called `forced-acts`,
-named after the clone
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`).
-No entry of that folder is ever removed:
-a destroyed clone's answer and lines stay there for good,
-and `doctor` does not report them:
-the README says that the route's checks are built and that no command reaches them in this release,
-so `doctor` reaches none of them (`package/git-policy/cli/README.md:3298-3302`).
-That sentence names receipts,
-and a forced act's answer is one
-(`package/git-policy/cli/src/native/worktree_clone_forced_removal/forced_receipt.rs:149-153`);
-what it says is that the route's checks are unreached in this release,
-and no check of this folder exists either.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-Three answers of the owner stand beside this folder,
-and none of them fixes when one of its filings ends:
-on 2026-11-22 the record of what a forced removal ended is the journal alone
-(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:106-113`);
-on 2026-11-28 a handed-on removal's own lines are in its receipt and plan,
-not on the dead terminal
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1067-1068`);
-and on 2026-12-01,
-for a handed-on removal,
-the record keyed by the slot's name stands until that slot is added again,
-and its own example reads `<record home>/forced-acts/<clone GUID>.forced-act-lines`
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5230-5253`,
-`:5259`).
-No record says when a destroyed clone's two files here would end.
-
-The choice:
-leave the filings as they are,
-or remove a clone's two files when its record is settled,
-or list them in `doctor`.
-Today nothing removes them,
-and `doctor` does not report them.
-The second way names no moment that a record fixes:
-the answer of 2026-12-01 ends the record keyed by the slot's name at that slot's next add,
-and no record says when a clone's own two files would end.
-
-What each way costs,
-as the round states it:
-leaving them is a folder that only grows,
-and a person reading the record home cannot tell a live clone's answer from a destroyed one's;
-removing them throws away a record of what a forced act ended;
-listing them in `doctor` costs the wiring `doctor` does not have in this release.
-
-One example.
-You destroy a clone whose two-force removal ended three processes.
-Its answer and its lines stay in the record home,
-and a `doctor` run says nothing about them.
-Under the second way the two files go when the clone's record is settled,
-so the names of the three processes it ended are gone with them.
-Under the third way `doctor` would report the answer,
-which it does not today.
-
-The round gave no ranking of the three ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
 ## Open: whether issue 6836 counts as done while the transition that made a task non-dumpable is not established (recorded 2026-12-01T16:56:12-05:00)
 
 Issue 6836 is a control of the forced arm that failed once in a whole-folder run on a rented machine,
@@ -246,40 +123,6 @@ not as a transition this round can name.
 Under a round that establishes the transition,
 the answer would name what made the task non-dumpable on that kernel,
 and no behaviour would change with it.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the arm a clone limit is judged against should be Git's own checkout with the wrapper's own configuration (recorded 2026-12-01T16:56:12-05:00)
-
-A clone rung limit is judged against a measured arm.
-The page of the round on issue 6837,
-`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`,
-measured the clone against the machine's own Git on XFS and left this question in its own last section.
-The round made a statement and not a change;
-it merged as `ab008603a7`.
-
-The choice:
-should the arm the limits are judged against be Git's own checkout with the wrapper's own configuration,
-since that is what a declined add actually runs,
-or stay the machine's own Git as the pages so far measured it?
-The page states no cost for either way and ranks neither.
-
-One example.
-A tree of ten thousand files of 2,600 bytes with three changed paths:
-the clone took 0.630 of the machine's own Git's time (0.614 to 0.692,
-8 of 8 rounds),
-and 1.521 of the shipped decline's time (1.404 to 1.805),
-which is Git's parallel checkout.
-Under the other arm the number the limit is judged by is Git's checkout as the wrapper runs it,
-which is the shape a person meets when the add is declined.
-The page's other open points,
-a second XFS configuration,
-a real volume,
-a smaller machine,
-overlayfs and a review by another vendor,
-are its own text and are not questions of this section.
 
 To answer,
 write under this heading what you want,
@@ -363,134 +206,6 @@ and gives the rented gate's containers the state the workstation's containers al
 If you write nothing,
 the gate's container on a rented machine keeps starting with the confinement off.
 To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: a line about a second attempt shows the record written first by its file's own timestamp (recorded 2026-12-01T16:56:12-05:00)
-
-A copy that a kill cut off leaves a record of an unfilled worktree,
-and one worktree can hold several records.
-One line names one worktree,
-and since the round on issue 6810 its words are the earliest written of the records
-that give the answer every record of that worktree gives,
-by the moment each record's own file holds,
-because a record's name begins with a random identifier
-(`package/git-policy/cli/SPEC.md:4901-4908`).
-The round merged as `9e0dee2c61`.
-What the line promises about a second attempt is unchanged:
-`SecondAttempt::Never` still beats `StageIt`,
-which still beats `NothingOfThisReleaseFinishesIt`.
-
-The choice:
-keep that reading of the word "earliest",
-or take the issue's second branch,
-"or the doc says which record the line shows",
-which keeps name order and writes in the doc that the line shows the first record whose name sorts first.
-
-What each way gives up:
-the way taken costs one `stat` per record of one worktree per command,
-and it inherits two limits of a file system's time:
-a coarse stamp makes two records of one moment indistinguishable,
-in which case record-name order decides,
-and a clock stepped backwards can put a later write first.
-Neither limit touches the answer half,
-which is read from the records' own `ended` lines.
-The way not taken costs nothing to build and keeps no false sentence,
-but it throws away the intent the module doc recorded,
-the reason of the command that first saw that end,
-and with two records that answer alike it shows whichever reason a random name picks.
-Changing to it would cost the fourth control and eight lines of doc.
-
-One example.
-A copy leaves two records for one worktree,
-both saying a second attempt comes,
-one written at 10:00 naming one reason and one written at 10:05 naming another.
-Today the line says the reason of the 10:00 record.
-Under name order it says the reason of whichever of the two random names sorts first,
-which can be either.
-
-The round gave no ranking of the two ways.
-
-If you write nothing,
-the line keeps showing the record written first by its file's own timestamp.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the record that answers whether a copy still runs is read the same way (recorded 2026-12-01T16:56:12-05:00)
-
-A second function reads the same folder of records:
-`standing_record_of`,
-in `worktree_copy_unfilled_record_where_it_stands.rs`,
-takes the first standing record in name order to read its owner.
-The round on issue 6810 read it and left it as it stands,
-because it answers a different question:
-whether a copy still runs in a worktree,
-not which record a line shows.
-The issue does not name it.
-The round merged as `9e0dee2c61`.
-
-The choice:
-read it by the record's own moment as the line now is,
-or leave it in name order.
-The round states no cost for either way and ranks neither.
-
-One example.
-A worktree holds two standing records,
-one written at 10:00 and one written at 10:05,
-and the two name different owners.
-Today the answer comes from whichever record's random name sorts first,
-so it may be the 10:05 record's owner.
-Read by the record's own moment,
-as the line now is,
-the answer would come from the 10:00 record's owner.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the moment a record was written becomes a field of the record (recorded 2026-12-01T16:56:12-05:00)
-
-The record of an unfilled worktree holds `destination`,
-`destinationIdentity`,
-`source`,
-`ended`,
-`reason` and `owner`,
-and its name is a random identifier plus an owner token,
-so it carries no moment and no counter.
-The round on issue 6810 read the moment each record's own file holds,
-`written_at`,
-from `std::fs::Metadata::modified`,
-which is the instant its bytes were written,
-because a record is written under a temporary and renamed into place.
-The round merged as `9e0dee2c61`.
-
-The choice:
-keep the moment read from the file's own time,
-or add a field to the record holding it,
-which the round calls a sixth field though its list of the record's fields names six.
-The issue's own "What done would look like" asks for a line whose record is the one
-"written first by something the record itself states",
-and the round read that statement from the record's file rather than from its fields.
-
-What each way gives up,
-as the round states it:
-the file's own time costs one `stat` per record of one worktree per command
-and depends on a file system clock,
-whose coarse stamps and stepped clocks the round names;
-a field added to the record changes the record's shape for every release that reads it,
-and it is the owner's to want.
-The round ranks neither way.
-This question does not arise if the line reads a record's moment in name order instead,
-because no record would then have to state its own moment.
-
-One example.
-A record file is written at 10:00 and renamed into place at 10:00.
-Today the line that shows it is chosen by that file's own time.
-With such a field the record states 10:00 itself,
-and every release that reads the record learns one more field.
-
-To answer,
 write under this heading what you want,
 or say so in the session.
 
@@ -1023,144 +738,6 @@ To veto,
 write under this heading what you want,
 or say so in the session.
 
-## Veto open: a record past the bound is refused and the refusal names it (recorded 2026-12-01T16:56:12-05:00)
-
-A copy that a kill cut off leaves a private record in its own stage,
-holding the lines the copy prints about the ignored entries it left out.
-Its write has no bound and its read has one mebibyte
-(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs:93`).
-Since the round on issue 6808 the refusal of a record past that bound names the bound,
-the record,
-what the record holds,
-and the line that leaves the next command to finish the copy without those sentences.
-The round merged as `9215c94276`,
-and it changed nothing the tool refuses,
-ends,
-destroys,
-deletes or sends beyond those words.
-
-Two facts beside the value weigh against changing the format:
-one mebibyte holds 14,364 paths of the median length this repository's files have,
-70 bytes,
-or 4,161 of its longest,
-249;
-and a path reaches the record only when a copy could not read it,
-could not hold it,
-could not settle it,
-or proved it another file system's,
-so the record holds the entries that went wrong and not the size of the tree a copy ignored
-(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs:63-81`).
-The stuck state needs thousands of failed entries,
-and no staging has been seen to write a record past the bound:
-the merge `9215c94276` says not verified,
-"that a real staging writes a record past the bound (the controls plant the bytes)",
-and the doc beside the value names the refusal and leaves the question to the owner
-(`:82-87`).
-
-The choice:
-keep that,
-treat a record past the bound as damaged,
-or make the writer write only what the reader reads.
-The second and the third are not exclusive:
-a cap at the writer covers the records written from then on,
-and the reader's rule covers an older record or a planted one,
-so both can be taken.
-
-What each way gives up:
-the way that ships leaves the copy unfinished,
-so every command in that worktree prints the same failure until the file is removed,
-and the lines about what was left out are lost.
-Treating it as damaged finishes the copy and could say in one line that the record could not be read,
-at the cost of finishing the copy without being told what was left out,
-and it spends the module's distinction between a refusal and an absence on a length.
-Making the writer write only what the reader reads caps each list and records its length,
-so no state a copy cannot finish exists and the lines stay exactly as they are today;
-it costs a record format change,
-two more fields to read,
-and a new value for the cap,
-which needs the citation this one lacked.
-
-One example.
-A stage record is written with a list longer than one mebibyte.
-You run the command that finishes the copy.
-Today it ends,
-and the line names the bound,
-the record,
-what the record holds,
-and the line that removes the file.
-Under the second way the copy finishes,
-and one line says the record could not be read.
-Under the third way such a record could never be written in the first place.
-
-The round's reading of the three,
-mostly ranked:
-the second is the smallest change that removes the stuck state,
-the third is the only one that keeps every line true and loses nothing,
-the first is what ships today.
-Keeping it is the session's pick and not the round's,
-because the state it costs is one no real run has reached,
-and the two ways that change it reach a shipped record's format or its refusals for a state nobody has met.
-
-If you write nothing,
-the refusal and its words stand.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: three is the count of looks a removal makes for a folder a writer put back (recorded 2026-12-01T16:56:12-05:00)
-
-When a removal takes a name Git freed and a folder stands at it again,
-the removal looks three times before it reports the folder instead of taking it.
-`LOOKS` is three
-(`package/git-policy/cli/src/native/worktree/worktree_removal_the_folder_a_removal_left.rs:176`),
-and each look is one `statx` and,
-only when a record of this program names the folder's writer,
-one walk of the folder;
-a folder no record names ends the looks at once.
-The round on issue 6808 merged as `9215c94276` and changed no value;
-it measured what a look costs,
-and nothing measured sets the count.
-It also says the frequency the count covers has no recorded measurement,
-and that a control cannot time a real writer against a real destroy.
-
-The choice:
-keep three looks,
-keep taking the name until it stays free,
-bounded by a deadline,
-or take one look and then report.
-What separates the ways is a writer that puts the folder back more than once,
-and nothing has measured how often that happens.
-
-What each way gives up:
-three looks mean a folder a writer keeps putting back is reported rather than chased.
-A deadline means a removal can wait that deadline,
-and the deadline is a new number needing the same citation the count lacks.
-One look means a folder a writer puts back once before the look is taken,
-because that look walks it away and the last check finds the name free,
-and only a folder the writer puts back again after that walk is reported;
-with three looks a writer that puts it back repeatedly is still reported,
-not chased.
-
-One example.
-A writer puts the folder back before the first look,
-and puts it back again right after the removal walks it,
-then stops.
-With one look the walk takes the first,
-the last check finds the second,
-and the removal reports the folder though the writer has gone.
-With three looks the second look walks it again,
-the third finds the name free,
-and the name is taken.
-With a deadline the removal keeps taking the name until it stays free,
-and it may wait that deadline.
-
-The round gave no ranking of the three ways.
-
-If you write nothing,
-three looks stand.
-To veto,
-write under this heading what you want,
-or say so in the session.
 ## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
 
 Your answer gave standard error a bound of its own,
@@ -4129,6 +3706,50 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+- 2026-12-02T00:43:27-05:00,
+  what a forced act leaves in the folder `forced-acts`,
+  which stood in this file as two open questions:
+  both are stated limits,
+  by the rules `SZ1` to `SZ3` in `AGENTS.md`.
+  The owner chose on 2026-11-22 that the journal's lines are the record of who a forced removal ended
+  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+  This build writes no journal,
+  and the lines file in `forced-acts` is where that record stands
+  (`package/git-policy/cli/README.md`,
+  "and this build writes no journal for either").
+  A second forced act on one clone replaces the first act's answer and lines,
+  and a destroyed clone's two files are never removed.
+  Nobody has met either state,
+  and what is lost is an earlier act's lines or two small files for each clone;
+  nothing is built for them.
+  Say "undo" to have the journal written as chosen,
+  or the earlier lines kept.
+- 2026-12-02T00:43:27-05:00,
+  whether a copy still runs in a worktree,
+  which stood in this file as an open question:
+  taken as a defect,
+  issue 6883.
+  The answer came from one leftover record picked by its random name,
+  where a copy still runs when the owner of any standing record is alive;
+  a round mends it.
+- 2026-12-02T00:43:27-05:00,
+  five things about `cargo-shadow`,
+  each sized by the same rules.
+  The scope start's mark is written on a descriptor from 3 to 9 that the process does not hold
+  (issue 6879,
+  merge `7c9819b687`),
+  and the choice of the descriptor stays open in issue 6849.
+  A lookup below an automount point triggers it,
+  which the README states.
+  On a kernel or a file system that cannot answer whether a folder is the root of a mount,
+  a pass acts on the mount table alone,
+  which the README states.
+  Two states the round on issue 6878 named are stated limits in
+  `package/cargo-shadow/cli/doc/every-answer-of-gone-and-what-makes-each-certain-2026-12-01.md`.
+  And the proposal to read the kernel's synchronized-clock flag is closed with no change:
+  its third gate read found it ready only for one question whose first option is no change,
+  the three clock states stay as the owner accepted them on 2026-12-01,
+  and a clock stepped back and then forward between two passes is a stated limit in the README.
 - 2026-12-01T22:21:31-05:00,
   issue 6806's second open reading:
   the plan of a push whose address is a name below the worktree ends for every name

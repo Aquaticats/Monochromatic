@@ -1,0 +1,223 @@
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/opt/removal-force-guest/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 1m 23s
+    Finished `release` profile [optimized] target(s) in 0.14s
+────────────
+ Nextest run ID <invocation id> with nextest profile: default
+    Starting 4 tests across 1 binary (1458 tests skipped)
+       START [         ] (1/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_a_whole_removal_beside_the_services_own_stop
+
+running 1 test
+UD-CARRIER arm=service-stop linger-enabled=true said=
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+UD-CARRIER arm=service-stop provisioning-commit-exit=Some(0)
+UD-CARRIER arm=service-stop service=monochromatic-git-policy-cli@<digest>.service facts-begin
+Restart=on-failure
+TimeoutStopUSec=35s
+MainPID=245035
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=active
+UD-CARRIER arm=service-stop facts-end
+UD-CARRIER arm=service-stop removal-exit=Some(0) removal-ms=1300 clone-stands=false mounted=false plans=0 said-begin
+the removal of `/root/removal-force-arm-18/checkout/.claude/worktrees/fix-flaky-test` runs here: a whole managed clone is bound to this slot, and `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed. Git does not run. Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a scan names one task per mount namespace that keeps a copy, the lowest-numbered task of that namespace this account may read, which can be any task of the account and not the one using the clone, so what that task had not saved is lost. A holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy. A process of this command's own mount namespace that holds the clone through its working directory or an open file is named by no read of this release and is ended by no count: leaving that folder is what frees it. `2` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.
+slot `fix-flaky-test`
+state: mounted managed clone
+dataset: `removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` in pool `removalforce18`
+evidence: binding: phase=filled cloneDataset=`removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` pool=`removalforce18`
+evidence: registration: stands at /root/removal-force-arm-18/checkout/.git/worktrees/fix-flaky-test
+evidence: plan: no destruction plan names this clone
+evidence: intent: mount requested under nonce `<digest>`
+evidence: mount table: clone mounted as `removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at /root/removal-force-arm-18/checkout/.claude/worktrees/fix-flaky-test
+evidence: slot mount: `removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at the slot, mounted as `zfs`
+evidence: mount: the clone's own root stands at its slot
+next safe action: nothing: `removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` is mounted at its slot, so run Git in the worktree as usual. The slot is fixed and `git worktree move` is refused for it; to be rid of it: `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed.
+the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce18/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed, with 0 of the snapshot(s) this removal recorded.
+  the clone's head destroy answered and its absence is proved.
+  the clone slot fix-flaky-test had lost its managed Git lock, so this command wrote it again for add nonce <digest>
+  the Git registration and the slot's pointer were removed, the leftover underlay folder was removed, and the managed lock was released.
+  the origin cleanup destroyed the snapshot `removalforce18/step8/monochromatic-git-checkout@git-worktree-clone-origin-<digest>`; the checkout keeps every other snapshot it holds, and this line is the whole report of that destruction.
+  the removal's plan, its binding and both inventories are removed, which frees the slot for the next add.
+  the slot's per-slot claim is released, so nothing of this removal keeps another command off `fix-flaky-test`.
+
+UD-CARRIER arm=service-stop said-end
+        SLOW [> 60.000s] (───) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_a_whole_removal_beside_the_services_own_stop
+test zfs_removal_force_guest_carrier::ud_carrier_a_whole_removal_beside_the_services_own_stop has been running for over 60 seconds
+UD-CARRIER arm=service-stop service-left-active-after-ms=Some(58713) state=ActiveState=inactive facts-begin
+Result=success
+ControlGroup=
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=inactive
+SubState=dead
+UD-CARRIER arm=service-stop facts-end
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+test zfs_removal_force_guest_carrier::ud_carrier_a_whole_removal_beside_the_services_own_stop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1461 filtered out; finished in 60.63s
+
+        PASS [  60.631s] (1/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_a_whole_removal_beside_the_services_own_stop
+       START [         ] (2/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_rest_runs_in_a_transient_unit
+
+running 1 test
+UD-CARRIER arm=unit linger-enabled=true said=
+UD-CARRIER arm=unit start-worked=true start-ms=17 said=Running as unit: ud-carrier-removal.service; invocation ID: <digest>
+UD-CARRIER arm=unit facts-at-start-begin
+Type=exec
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/ud-carrier-removal.service
+Id=ud-carrier-removal.service
+UD-CARRIER arm=unit facts-at-start-end
+UD-CARRIER arm=unit from-start-to-not-active-ms=Some(1287) state=ActiveState=inactive facts-begin
+Result=success
+ExecMainStatus=0
+ControlGroup=
+Id=ud-carrier-removal.service
+ActiveState=inactive
+SubState=dead
+UD-CARRIER arm=unit facts-end
+UD-CARRIER arm=unit journal-begin
+2026-12-02T04:11:32+00:00 git[187630]: slot `fix-flaky-test`
+2026-12-02T04:11:32+00:00 git[187630]: state: mounted managed clone
+2026-12-02T04:11:32+00:00 git[187630]: dataset: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` in pool `removalforce19`
+2026-12-02T04:11:32+00:00 git[187630]: evidence: binding: phase=filled cloneDataset=`removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` pool=`removalforce19`
+2026-12-02T04:11:32+00:00 git[187630]: evidence: registration: stands at /root/removal-force-arm-19/checkout/.git/worktrees/fix-flaky-test
+2026-12-02T04:11:32+00:00 git[187630]: evidence: plan: no destruction plan names this clone
+2026-12-02T04:11:32+00:00 git[187630]: evidence: intent: mount requested under nonce `<digest>`
+2026-12-02T04:11:32+00:00 git[187630]: evidence: mount table: clone mounted as `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test
+2026-12-02T04:11:32+00:00 git[187630]: evidence: slot mount: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at the slot, mounted as `zfs`
+2026-12-02T04:11:32+00:00 git[187630]: evidence: mount: the clone's own root stands at its slot
+2026-12-02T04:11:32+00:00 git[187630]: next safe action: nothing: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` is mounted at its slot, so run Git in the worktree as usual. The slot is fixed and `git worktree move` is refused for it; to be rid of it: `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed.
+2026-12-02T04:11:34+00:00 git[187630]: the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed, with 0 of the snapshot(s) this removal recorded.
+2026-12-02T04:11:34+00:00 git[187630]:   the clone's head destroy answered and its absence is proved.
+2026-12-02T04:11:34+00:00 git[187630]:   the clone slot fix-flaky-test had lost its managed Git lock, so this command wrote it again for add nonce <digest>
+2026-12-02T04:11:34+00:00 git[187630]:   the Git registration and the slot's pointer were removed, the leftover underlay folder was removed, and the managed lock was released.
+2026-12-02T04:11:34+00:00 git[187630]:   the origin cleanup destroyed the snapshot `removalforce19/step8/monochromatic-git-checkout@git-worktree-clone-origin-<digest>`; the checkout keeps every other snapshot it holds, and this line is the whole report of that destruction.
+2026-12-02T04:11:34+00:00 git[187630]:   the removal's plan, its binding and both inventories are removed, which frees the slot for the next add.
+2026-12-02T04:11:34+00:00 git[187630]:   the slot's per-slot claim is released, so nothing of this removal keeps another command off `fix-flaky-test`.
+2026-12-02T04:27:20+00:00 systemd[142165]: Starting ud-carrier-removal.service - /root/removal-force-arm-19/bin/git worktree remove --force --force /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test...
+2026-12-02T04:27:20+00:00 systemd[142165]: Started ud-carrier-removal.service - /root/removal-force-arm-19/bin/git worktree remove --force --force /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test.
+2026-12-02T04:27:21+00:00 git[199052]: the removal of `/root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test` runs here: a whole managed clone is bound to this slot, and `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed. Git does not run. Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a scan names one task per mount namespace that keeps a copy, the lowest-numbered task of that namespace this account may read, which can be any task of the account and not the one using the clone, so what that task had not saved is lost. A holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy. A process of this command's own mount namespace that holds the clone through its working directory or an open file is named by no read of this release and is ended by no count: leaving that folder is what frees it. `2` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.
+2026-12-02T04:27:21+00:00 git[199052]: slot `fix-flaky-test`
+2026-12-02T04:27:21+00:00 git[199052]: state: mounted managed clone
+2026-12-02T04:27:21+00:00 git[199052]: dataset: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` in pool `removalforce19`
+2026-12-02T04:27:21+00:00 git[199052]: evidence: binding: phase=filled cloneDataset=`removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` pool=`removalforce19`
+2026-12-02T04:27:21+00:00 git[199052]: evidence: registration: stands at /root/removal-force-arm-19/checkout/.git/worktrees/fix-flaky-test
+2026-12-02T04:27:21+00:00 git[199052]: evidence: plan: no destruction plan names this clone
+2026-12-02T04:27:21+00:00 git[199052]: evidence: intent: mount requested under nonce `<digest>`
+2026-12-02T04:27:21+00:00 git[199052]: evidence: mount table: clone mounted as `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test
+2026-12-02T04:27:21+00:00 git[199052]: evidence: slot mount: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at the slot, mounted as `zfs`
+2026-12-02T04:27:21+00:00 git[199052]: evidence: mount: the clone's own root stands at its slot
+2026-12-02T04:27:21+00:00 git[199052]: next safe action: nothing: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` is mounted at its slot, so run Git in the worktree as usual. The slot is fixed and `git worktree move` is refused for it; to be rid of it: `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed.
+2026-12-02T04:27:22+00:00 git[199052]: the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed, with 0 of the snapshot(s) this removal recorded.
+2026-12-02T04:27:22+00:00 git[199052]:   the clone's head destroy answered and its absence is proved.
+2026-12-02T04:27:22+00:00 git[199052]:   the clone slot fix-flaky-test had lost its managed Git lock, so this command wrote it again for add nonce <digest>
+2026-12-02T04:27:22+00:00 git[199052]:   the Git registration and the slot's pointer were removed, the leftover underlay folder was removed, and the managed lock was released.
+2026-12-02T04:27:22+00:00 git[199052]:   the origin cleanup destroyed the snapshot `removalforce19/step8/monochromatic-git-checkout@git-worktree-clone-origin-<digest>`; the checkout keeps every other snapshot it holds, and this line is the whole report of that destruction.
+2026-12-02T04:27:22+00:00 git[199052]:   the removal's plan, its binding and both inventories are removed, which frees the slot for the next add.
+2026-12-02T04:27:22+00:00 git[199052]:   the slot's per-slot claim is released, so nothing of this removal keeps another command off `fix-flaky-test`.
+2026-12-02T04:38:00+00:00 systemd[142165]: Starting ud-carrier-removal.service - /root/removal-force-arm-19/bin/git worktree remove --force --force /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test...
+2026-12-02T04:38:00+00:00 systemd[142165]: Started ud-carrier-removal.service - /root/removal-force-arm-19/bin/git worktree remove --force --force /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test.
+2026-12-02T04:38:00+00:00 git[245451]: the removal of `/root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test` runs here: a whole managed clone is bound to this slot, and `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed. Git does not run. Two forces ask the forced removal to end the holders a fresh all-namespace scan saw, through each holder's own pin; a scan names one task per mount namespace that keeps a copy, the lowest-numbered task of that namespace this account may read, which can be any task of the account and not the one using the clone, so what that task had not saved is lost. A holder that is this command's own session leader or one of its ancestors is ended by a child of the command's own session, and a holder that takes the clone after that act stops the destroy. A process of this command's own mount namespace that holds the clone through its working directory or an open file is named by no read of this release and is ended by no count: leaving that folder is what frees it. `2` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.
+2026-12-02T04:38:00+00:00 git[245451]: slot `fix-flaky-test`
+2026-12-02T04:38:00+00:00 git[245451]: state: mounted managed clone
+2026-12-02T04:38:00+00:00 git[245451]: dataset: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` in pool `removalforce19`
+2026-12-02T04:38:00+00:00 git[245451]: evidence: binding: phase=filled cloneDataset=`removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` pool=`removalforce19`
+2026-12-02T04:38:00+00:00 git[245451]: evidence: registration: stands at /root/removal-force-arm-19/checkout/.git/worktrees/fix-flaky-test
+2026-12-02T04:38:00+00:00 git[245451]: evidence: plan: no destruction plan names this clone
+2026-12-02T04:38:00+00:00 git[245451]: evidence: intent: mount requested under nonce `<digest>`
+2026-12-02T04:38:00+00:00 git[245451]: evidence: mount table: clone mounted as `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at /root/removal-force-arm-19/checkout/.claude/worktrees/fix-flaky-test
+2026-12-02T04:38:00+00:00 git[245451]: evidence: slot mount: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` at the slot, mounted as `zfs`
+2026-12-02T04:38:00+00:00 git[245451]: evidence: mount: the clone's own root stands at its slot
+2026-12-02T04:38:00+00:00 git[245451]: next safe action: nothing: `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test` is mounted at its slot, so run Git in the worktree as usual. The slot is fixed and `git worktree move` is refused for it; to be rid of it: `git worktree remove` of that slot runs the wrapper's own removal, which destroys the clone, its own snapshots and its records and prints what it destroyed.
+2026-12-02T04:38:01+00:00 git[245451]: the ZFS worktree clone at `fix-flaky-test` (dataset `removalforce19/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test`) is destroyed, with 0 of the snapshot(s) this removal recorded.
+2026-12-02T04:38:01+00:00 git[245451]:   the clone's head destroy answered and its absence is proved.
+2026-12-02T04:38:01+00:00 git[245451]:   the clone slot fix-flaky-test had lost its managed Git lock, so this command wrote it again for add nonce <digest>
+2026-12-02T04:38:01+00:00 git[245451]:   the Git registration and the slot's pointer were removed, the leftover underlay folder was removed, and the managed lock was released.
+2026-12-02T04:38:01+00:00 git[245451]:   the origin cleanup destroyed the snapshot `removalforce19/step8/monochromatic-git-checkout@git-worktree-clone-origin-<digest>`; the checkout keeps every other snapshot it holds, and this line is the whole report of that destruction.
+2026-12-02T04:38:01+00:00 git[245451]:   the removal's plan, its binding and both inventories are removed, which frees the slot for the next add.
+2026-12-02T04:38:01+00:00 git[245451]:   the slot's per-slot claim is released, so nothing of this removal keeps another command off `fix-flaky-test`.
+UD-CARRIER arm=unit journal-end
+UD-CARRIER arm=unit clone-stands=false mounted=false plans=0
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+test zfs_removal_force_guest_carrier::ud_carrier_the_rest_runs_in_a_transient_unit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1461 filtered out; finished in 1.71s
+
+        PASS [   1.718s] (2/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_rest_runs_in_a_transient_unit
+       START [         ] (3/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_services_git_child_holds_the_clone
+
+running 1 test
+UD-CARRIER arm=service-child linger-enabled=true said=
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+UD-CARRIER arm=service-child provisioning-commit-exit=Some(0)
+UD-CARRIER arm=service-child mounted-before=true service=monochromatic-git-policy-cli@<digest>.service facts-begin
+TimeoutStopUSec=35s
+MainPID=245613
+Slice=app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=active
+UD-CARRIER arm=service-child facts-end
+UD-CARRIER arm=service-child batch-written files=5000 bytes-each=1024 add-exit=Some(0) said=
+UD-CARRIER arm=service-child watched-group=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service watched-main-pid=245613
+UD-CARRIER arm=service-child procs-now=["245613"] read=Ok("245613\n")
+UD-CARRIER arm=service-child looks-taken=1 looks-with-a-child-task=1 looks-with-a-child-task-in-the-clone=0 commit-ms=1 cwds-seen=[]
+UD-CARRIER arm=service-child looks-begin
+ms=1 umount-worked=false answer=status=exit status: 32 stdout= stderr=umount: /root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test: target is busy. tasks-of-the-service=0
+UD-CARRIER arm=service-child looks-end
+UD-CARRIER arm=service-child commit-said-begin
+
+UD-CARRIER arm=service-child commit-said-end
+UD-CARRIER arm=service-child unmount-after-the-commit worked=true status=exit status: 0 stdout= stderr= unmounted-while-held=None
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+UD-CARRIER arm=service-child clone-stands-after=true refusal=Some("status=exit status: 32 stdout= stderr=umount: /root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test: target is busy.")
+UD-CARRIER arm=service-child asked=1 tasks-of-the-service-in-the-clone=0
+test zfs_removal_force_guest_carrier::ud_carrier_the_services_git_child_holds_the_clone ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1461 filtered out; finished in 1.06s
+
+        PASS [   1.065s] (3/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_services_git_child_holds_the_clone
+       START [         ] (4/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_session_and_the_control_group_of_a_service
+
+running 1 test
+UD-CARRIER arm=session linger-enabled=true said=
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+UD-CARRIER arm=session provisioning-commit-exit=Some(0)
+UD-CARRIER arm=session service=monochromatic-git-policy-cli@<digest>.service facts-begin
+Type=simple
+TimeoutStopUSec=35s
+MainPID=245799
+Slice=app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
+WorkingDirectory=!/root
+TTYPath=
+PAMName=
+KillMode=mixed
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=active
+UD-CARRIER arm=session facts-end
+UD-CARRIER arm=session service-tasks-begin
+151741  151498  151741  151741 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 157946  151498  157946  157946 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 245799  142165  245799  245799 ?        Ssl  /run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /root/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 245820  142165  245820  245820 ?        Ssl  /run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /root/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+UD-CARRIER arm=session service-tasks-end
+UD-CARRIER arm=session service-main-pid=245799 cgroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service cwd=/root
+UD-CARRIER arm=session shell-tasks-begin
+245691  244847  244610  245691 ?        Sl   /opt/removal-force-guest/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/3308ff9c85e9457c/out/native_binary-3308ff9c85e9457c --exact zfs_removal_force_guest_carrier::ud_carrier_the_session_and_the_control_group_of_a_service --nocapture
+ 245861  245691  244610  245691 ?        S    sh -c ps --format pid=,ppid=,sid=,pgid=,tty=,stat=,args= -p $$ -p $PPID
+UD-CARRIER arm=session shell-tasks-end
+UD-CARRIER arm=session manager-pid=142165 cgroup=/user.slice/user-0.slice/user@0.service/init.scope
+UD-CARRIER every service of this account stopped: 
+UD-CARRIER the manager's failed units cleared: 
+test zfs_removal_force_guest_carrier::ud_carrier_the_session_and_the_control_group_of_a_service ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1461 filtered out; finished in 0.62s
+
+        PASS [   0.623s] (4/4) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_carrier::ud_carrier_the_session_and_the_control_group_of_a_service
+────────────
+     Summary [  64.040s] 4 tests run: 4 passed (1 slow), 1458 skipped

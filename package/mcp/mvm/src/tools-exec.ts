@@ -70,8 +70,10 @@ export const execTool: ToolEntry = defineTool({
          Execution result holding stdout, stderr, and exit code; formatted into the response below.
          */
         const result = await backend.exec({
-          command,
           name,
+          // The tool takes one string, and one word is the whole shell line the
+          // guest's shell reads, so what this tool sends is unchanged.
+          words: [command,],
         },);
         return textResponse(formatExecResult(result,),);
       }
@@ -162,11 +164,13 @@ export const runTool: ToolEntry = defineTool({
           created,
           result,
         } = await backend.run({
-          command,
           ...(from !== undefined ? { from, } : {}),
           ...network,
           ...(vcpus !== undefined ? { vcpus, } : {}),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+          // One string from this tool is one word, the whole shell line the
+          // guest's shell reads.
+          words: [command,],
         },);
         /**
          The command's own output, which every caller reads first.

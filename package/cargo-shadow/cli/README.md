@@ -1555,12 +1555,12 @@ because such an entry is searched like any other (issue 6802).
   and the command never holds the descriptor it is written on,
   so no output of the command can stand where that byte does
   (`the_command_does_not_hold_the_mark_channel` is the control of that).
-The line is `printf x 1>&9 || exit 1; exec 9>&-; exec "$@"`,
+The line is `printf x 1>&<number> || exit 1; exec <number>&-; exec "$@"`,
 run by `/bin/sh` (`src/scope_start_mark.rs`,
 `the_marker_script` and `THE_MARKERS_PROGRAM`),
-and what it needs of the host is a shell that accepts a redirection to descriptor 9.
-  That limit is the shell's,
-and it is why the number is 9:
+and what it needs of the host is a shell that accepts a redirection to a one-digit descriptor.
+That limit is the shell's,
+and it is why the number sits from 3 to 9:
 a POSIX shell names a descriptor in a redirection with one digit,
 bash reads a longer number and dash refuses it,
 and dash is `/bin/sh` on Debian and Ubuntu.
@@ -1576,7 +1576,7 @@ built there from the same sources,
 ran the install step over a stale `Cargo.lock` and printed `the install step did not complete, so --locked is added to your cargo command`
 under that shell's error,
 so on such a host every bounded call failed before its program started.
-The same line at descriptor 9 writes its byte under dash and under bash,
+The same line at any number from 3 to 9 writes its byte under dash and under bash,
 and the manager passes it through:
 measured 2026-12-01 on rented machines,
 one at a time,
@@ -1597,15 +1597,50 @@ and the line is run under a real dash by a control where the host has one
   which says in its output that it did not run,
  and why,
 where none is installed).
-What the low number costs:
-it is a number this process may already hold,
-and a start whose mark cannot be given that number is a start with no mark at all,
-which is `Unknown` and runs the command once.
+Which number of that range the mark is given:
+the lowest one this process does not hold when the start is made,
+taken with `F_DUPFD_CLOEXEC` from 3 (`src/scope_start_mark.rs`,
+`a_channel`),
+which picks the number and installs the descriptor in one call under the kernel's own descriptor-table lock,
+so no other thread of the process is handed that number in between.
+The channel's own reading end is moved above 9 before that call,
+and the run's own standard-stream pipes are made after it,
+so nothing of this tool takes a number the mark could use.
+A caller that holds descriptor 9 (the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom)
+therefore still leaves the mark the next free number of the range,
+and the command of a refused start runs once
+(`a_refused_start_where_descriptor_nine_is_held_runs_the_command_once`,
+the control of the state issue 6879 names).
+What the command inherits is unchanged:
+the marker closes the mark's descriptor before it becomes the command,
+and no descriptor the caller handed down is closed,
+replaced or left open by the mark
+(`a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks` reads that inside the command).
+The one state left is every number from 3 to 9 held:
+there is no number left to write the mark on,
+so the start has no mark at all,
+which is `Unknown`.
+Where the host takes the deadline the command still runs once;
+where the manager refuses the deadline the command runs no time:
+the run prints the one line about a start that cannot be told and gives the launcher's failure back.
+`a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time` holds that sentence.
+What a process limit of open files below 11 does:
+the reading end sits at 10 or above while the mark's number sits below it,
+so `F_DUPFD` is refused,
+and the start has no mark,
+which costs the evidence and not the command.
 The page that holds the marker's readings,
 the four managers they were taken on and the kernel's lines for a control group is
 `doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`,
 and the mend this paragraph describes is
 `doc/the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md`.
+The number being taken from the free ones of that range,
+and the one state left,
+are `doc/the-mark-takes-a-descriptor-the-process-does-not-hold-2026-12-02.md`.
+Whether a refusal that comes back from a start with no mark is remembered for the later calls of the process
+is laid out,
+and not built,
+in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`.
   A channel that ends without a byte is a launcher that never reached the marker:
   the program did not run,
   so the run keeps the refusal for the rest of the process,
@@ -2680,6 +2715,10 @@ Six mechanisms
   and a workspace below a bind mount of a folder the record names is kept while the file system it lies in is away
   (`src/lean_mounts/where_a_bind_mount_leads.rs`,
   H-2 of the second-pass read of `0.1.5-alpha.30`);
+  that question is one a record this pass could not read is asked of,
+  so such a workspace is kept then too,
+  and the arm that answers for a folder the table names asks the record before it answers `Gone`
+  (H-1 of the second-pass read of `0.1.5-alpha.31`);
   a bind mount of a folder of a file system that is mounted now answers nothing new,
   so a workspace deleted from inside such a folder is still removed,
   and one whose line no other mount of its file system places answers nothing either,
@@ -3308,6 +3347,12 @@ What a person needs from this section:
   the question was whether these clock states count against the bar for turning the cleanup service on,
   and the owner chose `Accept as stated limits`.
   [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
+  A fourth state is a stated limit too:
+  a wall clock set back by days and set forward by the same amount before the next pass starts cancels inside the tolerance,
+  so files written in between carry the earlier time and can be weighed as older than they are.
+  It needs two clock steps and a stretch with no pass at once,
+  nobody has met it,
+  and nothing is built for it.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -3402,6 +3447,14 @@ and each of the two long passes continues where it stopped:
   A file a process is still writing is not removed:
   a staging file is a name its writer created with `O_EXCL` and named after its own process number,
   so the file a live writer holds is a name whose number the kernel has.
+  That holds inside one PID namespace:
+  a pass in another namespace that shares this state directory does not see the writer's number,
+  so it can remove a staging file a live writer holds;
+  that writer's rename then fails,
+  it says that the record could not be kept,
+  and the older record stays.
+  Nobody has met it,
+  so it is a stated limit and is not mended (issue 6865).
   What that leaves:
   a staging file whose number a live process has taken since its writer died,
   which stays for ever because nothing here can tell a number that was taken from one that was kept;

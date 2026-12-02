@@ -790,7 +790,7 @@ await describe({
 
             expect(exec.callCount,).toBe(1,);
             expect(exec.firstCall.args,).toEqual([{
-              command: 'uname -a',
+              words: ['uname -a',],
               name: 'dev-01',
             },],);
             expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);
@@ -815,7 +815,7 @@ await describe({
 
             expect(run.callCount,).toBe(1,);
             expect(run.firstCall.args,).toEqual([{
-              command: 'uname -a',
+              words: ['uname -a',],
               from: 'base-01',
             },],);
           },
@@ -832,7 +832,7 @@ await describe({
 
             expect(run.callCount,).toBe(1,);
             const [arguments_,] = run.firstCall.args;
-            expect(arguments_,).toEqual({ command: 'uname -a', },);
+            expect(arguments_,).toEqual({ words: ['uname -a',], },);
             // The create-fresh path is selected by the absence of `from`, not by an
             // explicit `undefined`, so the key must not be there at all.
             expect(Object.hasOwn(arguments_, 'from',),).toBe(false,);
@@ -858,7 +858,7 @@ await describe({
             // to the create that makes the machine.
             expect(run.callCount,).toBe(1,);
             expect(run.firstCall.args,).toEqual([{
-              command: 'nproc',
+              words: ['nproc',],
               vcpus: 2,
               memoryGiB: 4,
             },],);
@@ -877,7 +877,7 @@ await describe({
 
             expect(run.callCount,).toBe(1,);
             expect(run.firstCall.args,).toEqual([{
-              command: 'getent hosts example.com',
+              words: ['getent hosts example.com',],
               network: 'none',
             },],);
           },
