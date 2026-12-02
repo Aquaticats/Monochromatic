@@ -159,13 +159,21 @@ and its allowance list names each of the three files with the reader it may name
   and the pass after that finds no record,
   which is the first-pass state,
   and trusts the clock the machine reports.
-  A read that failed because the process was out of descriptors,
-  or because the file system answered an input error,
+  A read that failed because the process was out of descriptors or out of memory,
+  or because it was interrupted,
+  or because the file system asked to be tried again,
   is a failure of the moment:
   the line says what happened and that the next pass reads the record again,
   and the pass leaves the file exactly as it was
   (`src/lean_clock_record_reading.rs`,
   `whether_a_later_pass_can_read_it`).
+  A read that answered any other number,
+  among them a file system's input error (`EIO`),
+  a stale network file handle (`ESTALE`)
+  and a socket at the name (`ENXIO`),
+  is one the tool knows neither way,
+  so the line says that a later pass printing the same line is the sign to look at the file,
+  and what to do in each of the two states a look at it finds.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so the state above is the one a write a power cut stopped leaves,

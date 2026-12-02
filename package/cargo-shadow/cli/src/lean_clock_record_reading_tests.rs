@@ -388,14 +388,15 @@ fn a_read_that_failed_for_a_moment_may_pass() {
     );
 }
 
-/// The two lines differ in the one thing a person can act on:
+/// The three lines differ in the one thing a person can act on:
 /// the first says the file has to go before the tool trusts the clock again,
-/// and the second asks nothing of them and says the next pass reads the record.
-/// Both name the file,
-/// both say the pass weighs no age and removes nothing,
-/// and neither tells a person to remove a record a later pass reads.
+/// the second asks nothing of them and says the next pass reads the record,
+/// and the third says that a later pass printing the same line is the sign to look at the file.
+/// All three name the file,
+/// all three say the pass weighs no age and removes nothing,
+/// and none promises a read no pass makes or tells a person to remove a record a later pass reads.
 #[test]
-fn the_two_lines_name_the_file_and_ask_for_what_each_kind_allows() {
+fn the_three_lines_name_the_file_and_ask_for_what_each_kind_allows() {
     // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
     // Why: the lines name the record's path inside it.
     let root = scratch();
@@ -423,6 +424,18 @@ fn the_two_lines_name_the_file_and_ask_for_what_each_kind_allows() {
         "Too many open files (os error 24)",
         WhetherALaterPassCanReadIt::MayPass,
     );
+    // What: `not_known` is the line for a read this tool knows neither way.
+    // Why: it is the kind a file system's input error leaves, and the one this round added.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notKnown = theLineAPassPrints(root, 'Input/output error (os error 5)', 'not-known')
+    // ```
+    let not_known: String = the_line_a_pass_prints(
+        Some(root.path()),
+        "Input/output error (os error 5)",
+        WhetherALaterPassCanReadIt::NotKnown,
+    );
     // What: `record` is the path both lines have to name.
     // Why: a person who has to look at a file is told which one.
     //
@@ -435,7 +448,7 @@ fn the_two_lines_name_the_file_and_ask_for_what_each_kind_allows() {
         .join(CLOCK_RECORD_FILE_NAME)
         .display()
         .to_string();
-    for line in [&cannot_pass, &may_pass] {
+    for line in [&cannot_pass, &may_pass, &not_known] {
         assert!(line.contains(&record), "the line names the record: {line}");
         assert!(
             line.contains("weighs no age and removes nothing"),
@@ -454,5 +467,17 @@ fn the_two_lines_name_the_file_and_ask_for_what_each_kind_allows() {
     assert!(
         !may_pass.contains("remove that file"),
         "the line for a failure of the moment never asks a person to remove a good record: {may_pass}"
+    );
+    assert!(
+        not_known.contains("look at that file"),
+        "the line for a failure this tool knows neither way says what a person looks at: {not_known}"
+    );
+    assert!(
+        !not_known.contains("the next pass reads that file again"),
+        "the line for a failure no pass is known to recover from promises no read: {not_known}"
+    );
+    assert!(
+        !not_known.contains("remove that file"),
+        "the line for a failure this tool knows neither way does not order a good record removed: {not_known}"
     );
 }

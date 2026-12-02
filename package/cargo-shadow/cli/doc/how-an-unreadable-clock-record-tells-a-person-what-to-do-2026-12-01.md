@@ -95,6 +95,21 @@ Both kinds withhold every age,
 and both leave the record as it was.
 The two lines and the rule that tells the kinds apart are in `src/lean_clock_record_reading.rs`.
 
+What the round on issue 6881 changed on 2026-12-02:
+a read whose error number is neither of those two kinds is no longer answered as one a later pass makes.
+A socket at the name (`ENXIO`),
+a stale network file handle (`ESTALE`)
+and a file system's input error (`EIO`)
+took the line that says the next pass reads the record again,
+and every pass printed it for good while nothing read the file.
+That read is now the third kind,
+`NotKnown`,
+and its line says what this pass does,
+that a later pass printing the same line is the sign to look at the file,
+and what to do in each of the two states a look at it finds.
+The three kinds, their numbers and their lines are in `src/lean_clock_record_reading.rs`;
+L-2 of the second-pass read of `0.1.5-alpha.31` is the finding.
+
 The control is `the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it` in `tests/lean.rs`.
 It runs the built binary on a fixture whose state directory holds a record cut short and whose verification directory holds one run record thirty days idle,
 holds the line's words (`check the machine's date`,

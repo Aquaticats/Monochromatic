@@ -3565,21 +3565,30 @@ and each of the two long passes continues where it stopped:
   so no mechanism of it removes or retires anything,
   one line names the file and says this pass weighs no age and removes nothing,
   and the record is left as it was.
-  What the line then asks of a person depends on why the read failed,
-  and the tool tells the two kinds apart (`src/lean_clock_record_reading.rs`):
+  What the line then asks of a person depends on what the tool knows about the failure,
+  and it tells three cases apart (`src/lean_clock_record_reading.rs`):
   a record cut short,
   a file whose mode or kind refuses the read,
   and a file read whole that is not this record cannot be read by any later pass,
   so the line tells a person to check the machine's date,
   put the clock right if it is wrong,
   and then remove the file;
-  a read that failed because the process was out of descriptors,
-  or because the file system answered an input error,
+  a read that failed because the process was out of descriptors or out of memory,
+  or because it was interrupted,
+  or because the file system asked to be tried again,
   is a failure of the moment and not of the record,
   so that line says what happened and that the next pass reads the record again,
-  and asks nothing of a person.
-  Both kinds withhold every age,
-  and neither writes over the file.
+  and asks nothing of a person;
+  and a read that answered any other number,
+  among them a file system's input error (`EIO`),
+  a stale network file handle (`ESTALE`),
+  and a socket at the name (`ENXIO`),
+  is one this tool knows neither way,
+  so that line says what this pass does,
+  that a later pass printing the same line is the sign to look at the file,
+  and what to do in each of the two states a look at it finds.
+  All three withhold every age,
+  and none writes over the file.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so a record a write that finished left is read as it wrote it,
