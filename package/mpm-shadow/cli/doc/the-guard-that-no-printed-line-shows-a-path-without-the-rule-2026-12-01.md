@@ -448,6 +448,21 @@ which shows the whole line,
 so they are rows of the table with the kind `shown-at-the-line` and they needed no edit,
 and the brief's rule that a change there is made in four crates together was never reached.
 
+There is a second reason the crate's rule cannot be spelled at those two sites at all.
+Only `mpm-shadow` has `src/a_path_in_a_printed_line.rs`:
+
+    ls package/cargo-shadow/cli/src/a_path_in_a_printed_line.rs
+    ls package/pnpm-shadow/cli/src/a_path_in_a_printed_line.rs
+    ls package/search-shadow/cli/src/a_path_in_a_printed_line.rs
+
+each answer `No such file or directory`,
+so a `shown_in_a_sentence` call in a file of `src/shadow_identity/` would not compile in three of the four crates.
+That is why the folder carries its own `path_text`,
+which every one of the four has (`grep -c 'fn path_text'` answers 2 in each `src/shadow_identity/arrival_stops.rs`),
+and its form is the quoted one the folder's stop line uses.
+Routing those two sentences through it would therefore add quotes to a refusal in four crates and change no safety,
+because `notices::say` already shows the line they end up in.
+
 The four copies still agree.
 Their contents hash the same in every crate:
 
@@ -618,10 +633,16 @@ and the suite and test names are read from its output.
   What the choice costs is one row the guard cannot fail on,
   and a gap that a later round has to carry.
 - No change to `src/shadow_identity/`.
-  The way not taken is to wrap `vetted_program.rs`'s two paths,
-  which would be a change to four crates made together with the copies check run on each.
-  What the choice costs is that the shared folder's own spelling of a path stays the `{:?}` one,
-  which is the spelling the rule is a copy of.
+  The way not taken is to spell `vetted_program.rs`'s two paths with the folder's own `path_text`,
+  in four crates at once,
+  which would cost a change to four copies and would add the folder's quotes to a refusal in each of them
+  while buying no safety,
+  since both sentences reach `notices::say`.
+  The issue's last clause is read here as the brief reads it,
+  which is that a change to that folder is made in four crates together,
+  and a row of the table is a listing rather than a change.
+  What the choice costs is that those two rows rest on a writer in the host crate,
+  and the copies check is what keeps the four copies whole while nothing changes.
 - `.to_string_lossy()` in the spellings the guard reads.
   The way not taken is `.display()` alone,
   which is 48 lines rather than 108,
@@ -653,10 +674,12 @@ and the suite and test names are read from its output.
 ## Left running
 
 Nothing.
-Every command this round started ran inside a `systemd-run --user --scope` that ended with the command,
-and the last check of the branch is `ps` for a process whose folder is this worktree,
-and `systemctl --user list-units` for a unit of this round:
-neither names anything.
+Every command this round started ran inside a `systemd-run --user --scope` that ended with the command.
+The check at the end of the round read `/proc/*/cwd` for a process whose folder is this worktree,
+and the only two it found are this session's own `pi` and the shell it runs its commands in.
+`systemctl --user list-units --no-pager 'run-p*'` shows no active scope of this round,
+and the one active scope of that family belongs to another round's rented check,
+whose machine label this report does not name.
 
 ## The merges of origin/main
 
@@ -674,8 +697,17 @@ neither names anything.
   and the guard,
   `lint`,
   `lint:types` and `test` were all green on the merged tree.
-- The second merge is the last commit of the branch,
-  and the last section names it.
+- The second merge is not a commit:
+  `git merge origin/main` answered `Already up to date.`
+  because `origin/main` had not moved since `bbf7cec743`,
+  so it brought nothing into any place of mine.
+  It ran just before the commit that holds this sentence,
+  and that commit's own time is the clock's answer for it (`git log --format=%cI`).
+  The checks were run again on the merged tree all the same,
+  and the whole suite read `Summary [ 23.471s] 1430 tests run: 1430 passed, 6 skipped`
+  with the three tests of the new file passing
+  (`mpm-shadow-test-at-the-end-2026-12-02T0215.txt`),
+  and the tree whose suite ran reads `28b7d5cbb6e1c28c5f60c4efca63c418b9644de1`.
 
 ## The commits
 
@@ -701,5 +733,9 @@ neither names anything.
   green.
 - `27ddcaadc0` (2026-12-01T23:40:29-05:00),
   the first merge of `origin/main`.
-- The remaining commits are this report's completion and the second merge of `origin/main`,
-  and the last of them carries `Closes #6871`.
+- `b2468b2d0f` (2026-12-01T23:47:48-05:00),
+  docs:
+  this report written,
+  and the dated correction added to the earlier round's report.
+- The last commit of the branch holds the edits this report needed after the second merge,
+  and its body carries `Closes #6871`.
