@@ -560,6 +560,31 @@ and a sampler that ended at the command's own process.
 - `TimeoutStopSec=35` is the manager's report of the unit,
   and the source that writes it is `service_provision_host_and_manager.rs`.
 
+## The crate's own checks, on a rented machine
+
+The branch changes no source file,
+so these are the merged tree's checks and not the device's:
+the device was compiled and run only in the guest the measurements were taken in.
+
+```sh
+export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
+mise run //package/git-policy/cli:native:rented:check  -- ud-r2    # exit 0, its cargo line 1 m 53 s
+mise run //package/git-policy/cli:native:rented:clippy -- ud-r2    # exit 0, its cargo line 1 m 33 s
+mise run //package/git-policy/cli:native:rented:test   -- ud-r2 'worktree_clone_forced_removal::'
+mise run //package/git-policy/cli:native:rented:destroy -- ud-r2
+```
+
+```text
+check   Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 53s
+        5810 MiB in use at its highest
+clippy  Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 33s
+        6049 MiB in use at its highest
+test    Summary [6.648s] 320 tests run: 320 passed, 11811 skipped
+        7768 MiB in use at its highest
+```
+
+`mise run //package/git-policy/cli:format:rust -- --check` exits 0 at this tree.
+
 ## Revisions
 
 - First revision,
