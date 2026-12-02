@@ -110,19 +110,21 @@ use std::path::Path;
 ///  and what it spares is one open,
 ///  one read and one hash of each path the landing writes.
 ///  Measured on 2026-12-02 on one rented `c3-16-flex` machine,
-///  the two arms alternating pass by pass in two rounds over a fixture of 34,036 tracked files
+///  the two arms alternating pass by pass in three rounds over a fixture of 34,036 tracked files
 ///  whose index is 5.5 MiB:
-///  the carry's whole cost was 23.0 and 21.5 ms against a proof of 114 and 130 microseconds a path,
-///  so the two are equal at 202 and 165 paths,
-///  which is one path for every 168 and 206 entries of an index that size.
-///  This stands below both,
-///  so the read starts at 213 paths for an index of that size.
+///  the carry's whole cost was 23.0 and 21.5 ms,
+///  and one path's proof cost 88,
+///  114 and 130 microseconds,
+///  so the two are equal at 165 to 261 paths,
+///  which is one path for every 130 to 206 entries of an index that size.
+///  This stands below all three,
+///  so the read starts at 266 paths for an index of that size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const INDEX_ENTRIES_PER_PROVEN_PATH = 160;
+/// const INDEX_ENTRIES_PER_PROVEN_PATH = 128;
 /// ```
-pub(super) const INDEX_ENTRIES_PER_PROVEN_PATH: usize = 160;
+pub(super) const INDEX_ENTRIES_PER_PROVEN_PATH: usize = 128;
 
 /// The stat data one staged entry recorded,
 /// beside the object name it was recorded with.

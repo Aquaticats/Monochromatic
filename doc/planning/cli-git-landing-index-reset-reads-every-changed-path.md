@@ -1456,8 +1456,12 @@ and are not:
   For a change list of one path that read buys nothing:
   the wrapper's own `content_read` counter shows the carried arm reading no file and the proved arm one.
 - What one path's proof costs is read from the many-path shape:
-  the proof was 466.8 ms slower than the carry in round one and 532.9 ms slower in round two over 4,096 paths,
-  which is 114 and 130 microseconds a path.
+  the proof was 466.8 ms slower than the carry in round one,
+  532.9 ms slower in round two
+  and 358.0 ms slower in the round after the mend,
+  over 4,096 paths,
+  which is 88,
+  114 and 130 microseconds a path.
 - Two rounds disagree on the read's own time (16.2 and 9.9 ms)
   because the second round times it after both landings have read the staging index,
   so its bytes are in the page cache;
@@ -1493,22 +1497,22 @@ it is there to show what the carry no longer pays on a one-path landing.
 
 ### What it settled, and what was done
 
-For a change list of one path the carry pays 9.9 to 16.2 ms to read the staging index
-and spares a proof of 114 to 130 microseconds,
-so it costs about 75 to 140 times what it saves,
-and the two are equal at 165 to 202 paths for an index of this repository's 34,036 entries.
+For a change list of one path the carry pays 21.5 to 23.0 ms
+and spares a proof of 88 to 130 microseconds,
+so it costs about 170 to 260 times what it saves,
+and the two are equal at 165 to 261 paths for an index of this repository's 34,036 entries.
 So the landing reads the staging index only when the change list holds one path
 for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
-which is 160,
-and starts that read at 213 paths for an index of that size;
+which is 128,
+and starts that read at 266 paths for an index of that size;
 a shorter change list keeps the proof and reads no whole index under the lock.
 The constant is written beside the measurement in `index_reset_worktree_stat_carried.rs`,
 and the figure is a share rather than a count because the read is paid per entry of the index
 and the saving per path of the change list.
 The controls hold both of its sides over one index of 480 entries,
-where the figure is three paths:
-`a_change_list_short_of_the_figure_proves_and_one_at_it_carries` lands two paths and proves both,
-then three and carries all three without reading a file,
+where the figure is four paths:
+`a_change_list_short_of_the_figure_proves_and_one_at_it_carries` lands three paths and proves all three,
+then four and carries all four without reading a file,
 and `a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for` keeps its
 count of the read the carry spares.
 `SPEC.md` states the gate beside the conditions a carried record is asked for.
@@ -1518,11 +1522,16 @@ What the figure does not settle:
 - The share is measured on one machine and one mix of file sizes.
   A workload that proves larger files spends more a path and reaches its own equal point at fewer paths,
   so this share keeps the proof longer than such a workload needs.
-- The carry's 23.0 and 21.5 ms include reading the staged entries into a list of their own,
+- The carry's 21.5 and 23.0 ms include reading the staged entries into a list of their own,
   which was not timed apart from the read;
   the read alone,
   9.9 to 16.2 ms,
-  is the part a share of the index explains.
+  is the part a share of the index explains,
+  and the rest is the entry list a landing pays whether or not the gate opens.
+- One path's proof cost 88 to 130 microseconds across the three rounds,
+  which is a factor of 1.5 and moves the equal point by as much;
+  the share stands below the lowest of the three,
+  so the gate opens later than any round's equal point.
 - Not measured here:
   a file system whose flushes are cheap,
   where the landing's own noise would be smaller and the read's share larger.

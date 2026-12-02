@@ -21799,15 +21799,15 @@ a replay whose landed object differs,
 and a change list too short for that read to pay for itself.
 The staging index is read only when the change list holds at least one path
 for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
-which is 160,
+which is 128,
 because that read costs the same for one path as for a thousand
 while what a carried record spares grows by a path at a time.
 Measured on 2026-12-02 over an index of 34,036 entries,
 the carry's whole cost was 23.0 and 21.5 ms
-against one path's proof of 114 and 130 microseconds,
-so a change list of 202 and 165 paths is where the two are equal,
-which is one path for every 168 and 206 entries;
-the figure stands below both and starts that read at 213 paths for an index of that size.
+and one path's proof cost 88 to 130 microseconds,
+so a change list of 165 to 261 paths is where the two are equal,
+which is one path for every 130 to 206 entries;
+the figure stands below all three and starts that read at 266 paths for an index of that size.
 A shorter change list keeps the proof even when the request names the index.
 A carried record is the record the proof would have written for the same file,
 so nothing a person sees changes:

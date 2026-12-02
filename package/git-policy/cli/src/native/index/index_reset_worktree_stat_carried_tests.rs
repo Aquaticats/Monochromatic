@@ -550,6 +550,8 @@ fn figure_scene(name: &str) -> (Scene, Vec<String>) {
 /// landing(copyA, figure - 1); expect(contentRead()[0] - before).toBe(figure - 1);
 /// landing(copyB, figure); expect(contentRead()[0] - before).toBe(0);
 /// ```
+///  Over this fixture's 480 entries the figure is four paths,
+///  so the two landings are three paths and four.
 #[test]
 fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
     let (built, changed): (Scene, Vec<String>) = figure_scene("index-reset-carried-the-figure");
