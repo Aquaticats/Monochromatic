@@ -199,7 +199,7 @@ fn the_answer_about_the_attributes(answered: &rustix::fs::Statx) -> MountedNow {
         .stx_attributes_mask
         .contains(StatxAttributes::MOUNT_ROOT)
     {
-        return MountedNow::NotMounted;
+        return MountedNow::Mounted;
     }
     // What: `answered.stx_attributes` says whether the folder is the root of a mount now.
     // Why: this is the answer the question was asked for, and `statx(2)` words the attribute "The file is the root of a mount".
@@ -265,7 +265,7 @@ fn the_answer_about_what_the_kernel_answered(
         // ```ts
         // return 'mounted'
         // ```
-        Err(_) => return MountedNow::NotMounted,
+        Err(_) => return MountedNow::Mounted,
     };
     // What: `the_answer_about_the_attributes(&answered)` is the decision over the two attributes of that answer.
     // Why: it stands in a function of its own so a control reaches the mask arm too, and `&answered` lends the answer to it, which reads
@@ -299,7 +299,7 @@ fn the_flags_the_lookup_is_made_with() -> AtFlags {
     // ```ts
     // return AtFlags.NO_AUTOMOUNT;
     // ```
-    return AtFlags::empty();
+    return AtFlags::NO_AUTOMOUNT;
 }
 
 /// What:
@@ -318,7 +318,7 @@ fn the_flags_the_lookup_is_made_with() -> AtFlags {
 /// ```
 fn ask_the_kernel(folder: &Path) -> MountedNow {
     // What: `what_the_kernel_answered` is `statx`'s own return value, the answer or the refusal, and nothing of it is read here.
-    // Why: this statement is the one call into the kernel, so a reader finds the call and the decisions in different places.
+    // Why: this is the one call into the kernel, and nothing of what it returned is decided here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
