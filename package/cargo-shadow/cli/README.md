@@ -3374,7 +3374,7 @@ and each of the two long passes continues where it stopped:
   which the reader of a line takes for part of the line's end,
   and a name that is not valid UTF-8,
   which no file of text can hold.
-  The line about it writes the path in Rust's own quoted form,
+  The line about it writes the path in a quoted form that turns that character into an escape,
   so the very character the record cannot hold is not in the line that says the record cannot hold it.
   Leaving it out is the only shape that keeps every other line one this release and `0.1.5-alpha.29` read as the folder
   it was written for:
