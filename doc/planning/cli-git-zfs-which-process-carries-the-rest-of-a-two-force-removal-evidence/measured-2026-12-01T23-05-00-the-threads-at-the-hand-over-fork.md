@@ -538,7 +538,7 @@ The suite nextest named is `monochromatic-git-policy-cli`,
 and its summary line read:
 
 ```text
-Summary [   4.536s] 24 tests run: 24 passed, 12101 skipped
+Summary [   4.492s] 24 tests run: 24 passed, 12107 skipped
 ```
 
 The twenty-four tests it named are these,
@@ -583,7 +583,7 @@ Its suite is the same `monochromatic-git-policy-cli`,
 and its summary line read:
 
 ```text
-Summary [  19.925s] 267 tests run: 267 passed, 11858 skipped
+Summary [  19.878s] 267 tests run: 267 passed, 11864 skipped
 ```
 
 The names begin `source_guard::`,
