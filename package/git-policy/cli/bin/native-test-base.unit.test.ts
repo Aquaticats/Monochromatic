@@ -7,6 +7,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME } from '@monochromatic-dev/test-harness-core-matrix/ts/locked-rust-toolchain.ts';
 
 import {
   baseImageInstructions,
@@ -152,9 +153,10 @@ function containerfileWith(extra: readonly string[],): string {
 //region The Rust toolchain the gate base compiles with
 
 /**
- Name of the build argument the gate base's Containerfile reads the Rust toolchain's name from.
+ Name of the build argument the gate base's Containerfile reads the Rust toolchain's name from, taken from the module the
+ Containerfiles of this repository share rather than typed here.
  */
-const rustToolchainArgument = 'RUST_TOOLCHAIN';
+const rustToolchainArgument = RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME;
 
 /**
  Distribution packages that carry a Rust compiler, its package manager or its formatters, whose Rust is whatever the
@@ -226,6 +228,39 @@ function pacmanInstructions(text: string,): readonly string[] {
 }
 
 /**
+ Words of a `pacman` instruction that name no package: the program itself, the array's two brackets, and the comma
+ between two entries.
+ */
+const notAPackageName: ReadonlySet<string> = new Set([
+  'pacman',
+  ',',
+  '[',
+  ']',
+],);
+
+/**
+ Whether one quoted word of a `pacman` instruction is a package the build asks for.
+
+ @param word - one word of the instruction, already trimmed
+
+ @returns whether the word is a package name rather than a flag, a bracket or the program
+
+ @example
+ ```ts
+ isPackageName('git'); // true
+ isPackageName('--needed'); // false
+ ```
+ */
+function isPackageName(word: string,): boolean {
+  if (word === '')
+    return false;
+  if (notAPackageName.has(word,))
+    return false;
+  // A flag of the program is a word that starts with a hyphen, which no package name does.
+  return !word.startsWith('-',);
+}
+
+/**
  The package names one `pacman --sync` instruction of a Containerfile installs.
 
  The instruction is a JSON array of quoted words, so a quoted word that does not start with `-` and that is not the
@@ -248,10 +283,7 @@ function installedPackages(text: string,): readonly string[] {
     .map(function trimmed(word,) {
       return word.trim();
     },)
-    .filter(function isName(word,) {
-      return (word !== '') && (word !== 'pacman') && (word !== ',') && (word !== '[') && (word !== ']')
-        && !word.startsWith('-',);
-    },);
+    .filter(isPackageName,);
 }
 
 /**
@@ -538,7 +570,7 @@ await describe({
           'utf8',
         );
         expect(text,).toContain('readLockedRustToolchain',);
-        expect(text,).toContain(`${rustToolchainArgument}=`,);
+        expect(text,).toContain(`${rustToolchainArgument}_BUILD_ARGUMENT_NAME}=`,);
       },
     }),
 

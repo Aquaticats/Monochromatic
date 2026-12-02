@@ -4,7 +4,9 @@
  build tools and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest), plus the pinned browserslist data
  tarballs an offline `file-enforcer check` resolves against; the end-to-end base
  (`e2e/concurrent-commits.Containerfile`) adds Node and Git. Every tool is a current pacman package, with no pin (owner
- decisions of 2026-11-04, recorded in both Containerfiles).
+ decisions of 2026-11-04, recorded in both Containerfiles), except the Rust toolchain: pacman has no dated nightly, so
+ the gate's base installs the name `toolchain.lock.json` records, read here by the lock's own reader and passed as the
+ build argument `RUST_TOOLCHAIN` (owner decision of 2026-11-15: "Everything nightly").
 
  The gate image builds without network from a content-addressed base, but the repository's container base rule
  (`doc/decision/container-base-distro.md`) forbids pinning a base to a version or a digest. This module keeps both:
@@ -24,6 +26,12 @@ import {
   join,
   resolve,
 } from 'node:path';
+
+import {
+  LockedRustToolchainError,
+  RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
+  readLockedRustToolchain,
+} from '@monochromatic-dev/test-harness-core-matrix/ts/locked-rust-toolchain.ts';
 
 import {
   buildLimitArguments,
@@ -497,7 +505,39 @@ async function ensureDerivedImage({
 }
 
 /**
+ The Rust toolchain the repository's nearest lock records, which the gate base installs and compiles the crate with.
+
+ Why the lock and not the caller's environment: the image is the gate's compiler, and a name taken from the shell a
+ person ran the gate in would compile the crate with a toolchain no other gate ran
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly. [...] And the lock's
+ nightly is always the latest nightly anyway.").
+
+ @returns the dated nightly the lock records, such as `nightly-2026-11-30`
+
+ @throws NativeVerificationError when no lock is above this module or the lock records no Rust toolchain, naming what to
+ run
+
+ @example
+ ```ts
+ const toolchain = await lockedRustToolchain();
+ ```
+ */
+async function lockedRustToolchain(): Promise<string> {
+  try {
+    return await readLockedRustToolchain(import.meta.dirname,);
+  }
+  catch (error) {
+    if (!(error instanceof LockedRustToolchainError))
+      throw error;
+    throw new NativeVerificationError(`The gate's base image installs the Rust toolchain toolchain.lock.json records rather than the distribution's, and no lock was usable: ${error.message}. Run this from inside the repository that holds the lock.`,);
+  }
+}
+
+/**
  Make sure the gate's base image for the registry's current CachyOS image exists, and return its ID.
+
+ The image compiles with the Rust toolchain the lock names, which it installs from the build argument `RUST_TOOLCHAIN`;
+ the base's tag covers that value, so a lock that moved the date builds a base rather than reusing the night before's.
 
  @param limits - container limits of a build, if one is needed
 
@@ -540,12 +580,13 @@ export async function ensureTestBase({
     containerfilePath: gateContainerfilePath,
     source: source ?? await pullCachyosLatest(),
     limits,
-    // Both texts are build arguments because the Containerfile copies nothing from its build context, and the tag names
-    // them too: a changed lock or a changed program builds a new base instead of leaving a cache either one no longer
-    // matches.
+    // The texts are build arguments because the Containerfile copies nothing from its build context, and the tag names
+    // every argument too: a changed lock, a changed program, or a lock that moved the Rust toolchain's date builds a
+    // new base instead of leaving a cache any of them no longer matches.
     buildArguments: [
       `${browserslistDataLockArgument}=${browserslistDataLockText}`,
       `${browserslistDataDownloadArgument}=${browserslistDataDownloadText}`,
+      `${RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}=${await lockedRustToolchain()}`,
     ],
   });
 }
