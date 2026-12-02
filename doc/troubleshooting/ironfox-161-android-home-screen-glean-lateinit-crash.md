@@ -406,6 +406,16 @@ and it is why constraint 4 above reads unclear rather than met.
 
 ## Upstream filing decision
 
+Out of scope by project decision:
+[`.out-of-scope/codeberg.md`](../../.out-of-scope/codeberg.md),
+added 2026-12-02,
+says this project files nothing on Codeberg,
+comments included,
+because the host restricts machine-generated content and work is moving off Codeberg-hosted projects.
+Nothing here is posted.
+The audit below is kept as the record of what a filing would have carried,
+and as the starting point if that decision is ever lifted.
+
 A duplicate exists,
 so the artifact kept here is a comment on [issue 470](https://codeberg.org/ironfox-oss/bugs/issues/470),
 not a new issue.
@@ -513,8 +523,11 @@ and the comment may read as duplicative if it adds nothing.
 The host itself is now restricting machine-generated content,
 so a maintainer may read an agent-written comment as unwelcome even where no rule forbids it,
 and a project may answer that way without warning.
-Whether to post is the account owner's decision.
-This doc does not recommend posting:
+Whether to post is the account owner's decision,
+and the project has since settled it:
+nothing is filed on Codeberg (see the exemption at the top of this section).
+Independently of that,
+ this doc would not recommend posting:
 constraint 4 is unclear rather than met,
 and constraint 6 passes only as an applicability-checked prototype,
 which is weaker than the standard a filing should carry.
@@ -533,8 +546,8 @@ kept in the draft:
   making it a latent fatal crash rather than a log line.
 
 Draft comment for #470.
-**Do not post as-is**:
- constraint 6 is unmet,
+**Do not post**:
+ `.out-of-scope/codeberg.md` rules out Codeberg filings,
 and the owner has not approved posting.
 
 ~~~md
