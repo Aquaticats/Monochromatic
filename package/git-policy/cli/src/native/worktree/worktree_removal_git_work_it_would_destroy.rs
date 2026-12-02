@@ -83,16 +83,13 @@ pub(crate) fn git_work_it_would_destroy(
             ));
         }
     };
-    let mut reasons: Vec<String> = match git_work_a_removal_would_strand(
-        context,
-        common_dir,
-        taken.as_slice(),
-    ) {
-        Ok(stranded) => stranded,
-        Err(reason) => vec![format!(
-            "nothing proves no commit of this worktree is named by nothing: {reason}"
-        )],
-    };
+    let mut reasons: Vec<String> =
+        match git_work_a_removal_would_strand(context, common_dir, taken.as_slice()) {
+            Ok(stranded) => stranded,
+            Err(reason) => vec![format!(
+                "nothing proves no commit of this worktree is named by nothing: {reason}"
+            )],
+        };
     match hidden_edits_beneath(context, taken.as_slice(), common_dir) {
         Ok(mut edits) => reasons.append(&mut edits),
         Err(reason) => reasons.push(format!(

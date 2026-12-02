@@ -59,10 +59,8 @@ fn an_admin_with_head(
 ///  so a question that kept a worktree for such a `HEAD` would keep every linked worktree of every repository.
 #[test]
 fn a_head_that_names_a_branch_is_no_detached_commit() {
-    let admin: PathBuf = an_admin_with_head(
-        "keeps-git-work-branch-head",
-        "ref: refs/heads/feature\n",
-    );
+    let admin: PathBuf =
+        an_admin_with_head("keeps-git-work-branch-head", "ref: refs/heads/feature\n");
     assert_eq!(detached_head(admin.as_path()), Ok(None));
 }
 
@@ -128,7 +126,8 @@ fn a_lock_file_a_killed_git_left_is_no_reflog() {
 fn a_reflog_line_git_did_not_write_names_nothing() {
     let old: String = String::from("1".repeat(40));
     let new: String = String::from("2".repeat(40));
-    let written: String = format!("{old} {new} Fixture <fixture@example.invalid> 1700000000 +0000\tcommit\n");
+    let written: String =
+        format!("{old} {new} Fixture <fixture@example.invalid> 1700000000 +0000\tcommit\n");
     assert_eq!(
         reflog_line_names(written.as_bytes()),
         Some((old.clone(), new.clone()))
@@ -187,12 +186,6 @@ fn the_worktrees_a_removal_takes_begin_with_the_one_it_names() {
 ///  and every other answer here rests on it.
 #[test]
 fn two_object_names_are_compared_as_git_compares_them() {
-    assert!(the_same_object_name(
-        "0f1af2e0f295",
-        "0F1AF2E0F295",
-    ));
-    assert!(!the_same_object_name(
-        "0f1af2e0f295",
-        "0f1af2e0f296",
-    ));
+    assert!(the_same_object_name("0f1af2e0f295", "0F1AF2E0F295",));
+    assert!(!the_same_object_name("0f1af2e0f295", "0f1af2e0f296",));
 }

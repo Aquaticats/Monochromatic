@@ -34,8 +34,8 @@ use crate::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::transaction_git::GitContext;
 use crate::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::worktree_landed_registrations::{
-    Registration,
     RegisteredWorktree,
+    Registration,
     registrations_a_removal_takes,
 };
 use crate::worktree_process_inside::process_working_inside;
@@ -129,7 +129,10 @@ pub(crate) fn why_the_worktree_stays(
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
     // worktree's changed files and its own record with it (a cross-vendor review of the landed sweep, round 208).
-    let inside: Vec<RegisteredWorktree> = match registrations_a_removal_takes(look.common_dir, worktree) {
+    let inside: Vec<RegisteredWorktree> = match registrations_a_removal_takes(
+        look.common_dir,
+        worktree,
+    ) {
         Ok(found) => found,
         Err(reason) => {
             return Some(format!(
@@ -139,7 +142,9 @@ pub(crate) fn why_the_worktree_stays(
     };
     if !inside.is_empty() {
         let named: Vec<&RegisteredWorktree> = inside.iter().collect();
-        return Some(nested_worktree_reason_of_every_registration(named.as_slice()));
+        return Some(nested_worktree_reason_of_every_registration(
+            named.as_slice(),
+        ));
     }
     if admin.join("locked").exists() {
         return Some(String::from(
@@ -160,12 +165,7 @@ pub(crate) fn why_the_worktree_stays(
     }
     // A commit only this worktree's own state names dies with it, and an edit a mark hides goes with it unseen: both are
     // Git work no removal destroys, and one question asks about both.
-    if let Some(why) = git_work_it_would_destroy(
-        look.context,
-        look.common_dir,
-        worktree,
-        admin,
-    ) {
+    if let Some(why) = git_work_it_would_destroy(look.context, look.common_dir, worktree, admin) {
         return Some(why);
     }
     // How long the worktree has existed, which is what tells a process that hides its working folder whether it could be

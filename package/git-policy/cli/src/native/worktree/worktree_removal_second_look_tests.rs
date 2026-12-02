@@ -423,7 +423,8 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
 ///  it, so the control says both what is kept and what the loss is.
 #[test]
 fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
-    let fixture: Fixture = a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
     let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "kept");
     let context: crate::transaction_git::GitContext = git_context();
     // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
@@ -465,7 +466,11 @@ fn a_commit_only_its_detached_head_names_is_gone_once_a_removal_asks_nothing() {
     let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "taken");
     git(
         fixture.main.as_path(),
-        &["worktree", "remove", fixture.worktree.to_str().expect("a UTF-8 path")],
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
     let answered: std::process::Output = crate::test_support::git_output(
@@ -510,7 +515,10 @@ fn a_commit_on_a_detached_head(
         ],
     );
     let shown: Vec<u8> = git(worktree, &["rev-parse", "HEAD"]).stdout;
-    return String::from_utf8(shown).expect("a printed object name").trim().to_owned();
+    return String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
 }
 
 /// What:
@@ -533,9 +541,12 @@ fn an_edit_behind_assume_unchanged_keeps_the_worktree() {
     );
     std::fs::write(tracked.as_path(), b"# fixture, edited behind a mark\n")
         .expect("an edit to a tracked file");
-    let said: String = the_second_look_names(&fixture)
-        .expect("an edit assume-unchanged hides keeps the worktree");
-    assert!(said.contains("README.md"), "the reason names the file: {said}");
+    let said: String =
+        the_second_look_names(&fixture).expect("an edit assume-unchanged hides keeps the worktree");
+    assert!(
+        said.contains("README.md"),
+        "the reason names the file: {said}"
+    );
     assert!(
         said.contains("assume-unchanged"),
         "the reason names the mark: {said}"
@@ -561,11 +572,17 @@ fn an_edit_behind_skip_worktree_keeps_the_worktree() {
         fixture.worktree.as_path(),
         &["update-index", "--skip-worktree", "--", "README.md"],
     );
-    std::fs::write(tracked.as_path(), b"# fixture, edited behind a sparse mark\n")
-        .expect("an edit to a tracked file");
+    std::fs::write(
+        tracked.as_path(),
+        b"# fixture, edited behind a sparse mark\n",
+    )
+    .expect("an edit to a tracked file");
     let said: String =
         the_second_look_names(&fixture).expect("an edit skip-worktree hides keeps the worktree");
-    assert!(said.contains("README.md"), "the reason names the file: {said}");
+    assert!(
+        said.contains("README.md"),
+        "the reason names the file: {said}"
+    );
     assert!(
         said.contains("skip-worktree"),
         "the reason names the mark: {said}"
@@ -653,8 +670,8 @@ fn a_nested_worktree_whose_head_names_no_branch_keeps_the_outer_one() {
             inside.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    let said: String =
-        the_second_look_names(&fixture).expect("a nested worktree with a detached HEAD keeps the outer one");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a nested worktree with a detached HEAD keeps the outer one");
     assert!(
         said.contains("another worktree this repository registers is inside it"),
         "{said}"
@@ -693,8 +710,8 @@ fn a_registration_that_cannot_be_read_keeps_the_outer_worktree() {
     let admin: PathBuf = fixture.common.join("worktrees/b");
     std::fs::write(admin.join("gitdir").as_path(), b"\xff\xfe not text\n")
         .expect("a record no program can read");
-    let said: String =
-        the_second_look_names(&fixture).expect("a registration that cannot be read keeps the outer worktree");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a registration that cannot be read keeps the outer worktree");
     assert!(
         said.contains("nothing proves no other worktree lies inside this one"),
         "{said}"

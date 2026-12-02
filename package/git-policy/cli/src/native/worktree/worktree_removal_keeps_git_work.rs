@@ -428,12 +428,8 @@ fn stranded_objects_in_one(
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
-    let reachable: Vec<String> = objects_no_surviving_name_reaches(
-        context,
-        common_dir,
-        root,
-        candidates.as_slice(),
-    )?;
+    let reachable: Vec<String> =
+        objects_no_surviving_name_reaches(context, common_dir, root, candidates.as_slice())?;
     // What:     those candidates no name that survives the removal reaches.
     // Why:      a commit an amend took off a branch is still named by that branch's reflog,
     //           and one a reset left in a detached worktree is named by nothing.
@@ -444,7 +440,11 @@ fn stranded_objects_in_one(
     // ```
     return Ok(candidates
         .into_iter()
-        .filter(|one| return reachable.iter().any(|object| return the_same_object_name(object.as_str(), one.object.as_str())))
+        .filter(|one| {
+            return reachable
+                .iter()
+                .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()));
+        })
         .collect());
 }
 
@@ -566,9 +566,7 @@ fn per_worktree_references(
         ..GitRequest::default()
     };
     let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!(
-            "the references this worktree keeps cannot be listed ({error})"
-        );
+        return format!("the references this worktree keeps cannot be listed ({error})");
     })?;
     if output.code != Some(0) {
         return Err(format!(
@@ -607,9 +605,7 @@ fn per_worktree_references(
 fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)>, String> {
     let mut held: Vec<(String, String)> = Vec::new();
     for path in files_beneath(admin.join("logs").as_path()).map_err(|error| {
-        return format!(
-            "nothing proves which logs of the worktree would go with it ({error})"
-        );
+        return format!("nothing proves which logs of the worktree would go with it ({error})");
     })? {
         let Some(name) = path.file_name() else {
             continue;
@@ -619,13 +615,14 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
         }
         let holder: String = log_holder(admin, path.as_path());
         let text: Vec<u8> =
-            crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT)
-                .map_err(|refusal| {
+            crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT).map_err(
+                |refusal| {
                     return format!(
                         "{holder} cannot be read ({}), so nothing proves which commit it holds",
                         refusal_words(&refusal)
                     );
-                })?;
+                },
+            )?;
         for line in complete_lines(text.as_slice()) {
             let Some((old, new)) = reflog_line_names(line) else {
                 continue;
@@ -645,10 +642,8 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
     }
     for (directory, name) in NAMING_RECORD_FILES {
         let holder: String = format!("the record `{directory}/{name}`");
-        let text: Vec<u8> = read_a_record_or_nothing(
-            admin.join(directory).join(name).as_path(),
-            holder.as_str(),
-        )?;
+        let text: Vec<u8> =
+            read_a_record_or_nothing(admin.join(directory).join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
     }
     return Ok(held);
@@ -698,9 +693,7 @@ fn read_a_record_or_nothing(
 /// ```
 fn refusal_words(refusal: &crate::private_storage::ReadRefusal) -> String {
     return match refusal {
-        crate::private_storage::ReadRefusal::Missing => {
-            String::from("nothing exists at that name")
-        }
+        crate::private_storage::ReadRefusal::Missing => String::from("nothing exists at that name"),
         crate::private_storage::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
@@ -787,7 +780,8 @@ fn kinds_of(
         input.push_str(object);
         input.push('\n');
     }
-    let arguments: Vec<OsString> = [OsString::from("cat-file"), OsString::from("--batch-check")].to_vec();
+    let arguments: Vec<OsString> =
+        [OsString::from("cat-file"), OsString::from("--batch-check")].to_vec();
     let request: GitRequest = GitRequest {
         cwd: root.to_path_buf(),
         arguments,
@@ -901,9 +895,7 @@ fn objects_no_surviving_name_reaches(
         };
         let owned: GitContext = with_the_repository(context, common_dir);
         let output: GitOutput = run_git(&owned, &request).map_err(|error| {
-            return format!(
-                "nothing proves which objects no surviving name reaches ({error})"
-            );
+            return format!("nothing proves which objects no surviving name reaches ({error})");
         })?;
         if output.code != Some(0) {
             return Err(format!(
@@ -974,7 +966,11 @@ fn surviving_reference_names(
     context: &GitContext,
     root: &Path,
 ) -> Result<Vec<String>, String> {
-    let arguments: Vec<OsString> = [OsString::from("for-each-ref"), OsString::from("--format=%(refname)")].to_vec();
+    let arguments: Vec<OsString> = [
+        OsString::from("for-each-ref"),
+        OsString::from("--format=%(refname)"),
+    ]
+    .to_vec();
     let request: GitRequest = GitRequest {
         cwd: root.to_path_buf(),
         arguments,
@@ -1257,9 +1253,7 @@ fn files_beneath(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
     entries.sort();
     for (_, path) in entries {
         match std::fs::symlink_metadata(path.as_path()) {
-            Ok(metadata) if metadata.is_dir() => {
-                found.append(&mut files_beneath(path.as_path())?)
-            }
+            Ok(metadata) if metadata.is_dir() => found.append(&mut files_beneath(path.as_path())?),
             Ok(_) => found.push(path),
             // A name that went between the listing and this look names no file, and any other failure may hide a log
             // that names a commit.

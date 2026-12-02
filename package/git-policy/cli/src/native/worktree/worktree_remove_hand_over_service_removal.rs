@@ -335,14 +335,12 @@ pub(crate) fn remove_the_worktree_of(
     // The proof was made before this hand-over, and Git's own removal starts here: a commit on a detached `HEAD`, or a
     // file behind an `assume-unchanged` mark, made since that reading is Git work this destroy would delete, so the
     // question is asked once more in the moment the destroy is decided.
-    if let Some(why) =
-        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            item.git_dir.as_path(),
-            target.as_path(),
-            registration.admin.as_path(),
-        )
-    {
+    if let Some(why) = crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+        &context,
+        item.git_dir.as_path(),
+        target.as_path(),
+        registration.admin.as_path(),
+    ) {
         return keep_the_worktree(
             item,
             target.as_path(),

@@ -344,22 +344,21 @@ pub(crate) fn forward_action(
             stderr: format!("{stderr}{refusal}\n"),
         };
     }
-    let copy: Option<CopyFacts> =
-        if copy_would_carry_it {
-            Some(CopyFacts {
-                identity: location.identity.clone(),
-                common_dir,
-                creates,
-                destination,
-                add_plan,
-                remove_plan,
-                removal_target,
-                removal_force,
-                quiet,
-            })
-        } else {
-            None
-        };
+    let copy: Option<CopyFacts> = if copy_would_carry_it {
+        Some(CopyFacts {
+            identity: location.identity.clone(),
+            common_dir,
+            creates,
+            destination,
+            add_plan,
+            remove_plan,
+            removal_target,
+            removal_force,
+            quiet,
+        })
+    } else {
+        None
+    };
     if !writes_index {
         let Some(facts) = copy else {
             return Action::Forward {

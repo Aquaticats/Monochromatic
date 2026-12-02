@@ -312,8 +312,10 @@ pub fn remove_with(
                 registration.admin.as_path(),
             )
     {
-        let report: String =
-            crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str());
+        let report: String = crate::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            reason.as_str(),
+        );
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }

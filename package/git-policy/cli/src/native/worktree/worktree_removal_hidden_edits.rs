@@ -191,12 +191,8 @@ pub(crate) fn hidden_edits_beneath(
 ) -> Result<Vec<String>, String> {
     let mut said: Vec<String> = Vec::new();
     for one in places {
-        let mut edits: Vec<String> = hidden_edits_in_one(
-            context,
-            one.root.as_path(),
-            one.admin.as_path(),
-            common_dir,
-        )?;
+        let mut edits: Vec<String> =
+            hidden_edits_in_one(context, one.root.as_path(), one.admin.as_path(), common_dir)?;
         said.append(&mut edits);
     }
     return Ok(said);
@@ -333,9 +329,7 @@ fn hidden_edits_in_one(
 /// ```
 fn refusal_words(refusal: &crate::private_storage::ReadRefusal) -> String {
     return match refusal {
-        crate::private_storage::ReadRefusal::Missing => {
-            String::from("nothing exists at that name")
-        }
+        crate::private_storage::ReadRefusal::Missing => String::from("nothing exists at that name"),
         crate::private_storage::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }

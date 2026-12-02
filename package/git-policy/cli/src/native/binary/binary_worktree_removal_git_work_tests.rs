@@ -25,8 +25,8 @@ use super::support::{
     Observed,
     fixture,
     git,
-    repository,
     remove,
+    repository,
     run_wrapped,
     stderr_of,
 };
@@ -83,16 +83,13 @@ fn a_worktree_whose_head_is_the_only_name_of_a_commit(name: &str) -> FixtureWith
     git(
         &fixture,
         repo.as_path(),
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            "--detach",
-            "../topic",
-        ],
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
     );
-    std::fs::write(worktree.join("tracked.txt"), b"a commit of this worktree's own\n")
-        .expect("an edit to a tracked file");
+    std::fs::write(
+        worktree.join("tracked.txt"),
+        b"a commit of this worktree's own\n",
+    )
+    .expect("an edit to a tracked file");
     git(&fixture, worktree.as_path(), &["add", "--", "tracked.txt"]);
     git(
         &fixture,

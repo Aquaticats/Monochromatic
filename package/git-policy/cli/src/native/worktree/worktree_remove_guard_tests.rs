@@ -2202,8 +2202,11 @@ fn a_commit_made_while_the_proof_runs_keeps_the_worktree() {
     let planted: PathBuf = worktree.clone();
     *stand.after_proof.borrow_mut() = Some(Box::new(move || {
         git(planted.as_path(), &["checkout", "--quiet", "--detach"]);
-        std::fs::write(planted.join("tracked.txt"), b"a commit made while the proof ran\n")
-            .expect("an edit to a tracked file");
+        std::fs::write(
+            planted.join("tracked.txt"),
+            b"a commit made while the proof ran\n",
+        )
+        .expect("an edit to a tracked file");
         git(
             planted.as_path(),
             &[
@@ -2248,8 +2251,11 @@ fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
             planted.as_path(),
             &["update-index", "--assume-unchanged", "--", "tracked.txt"],
         );
-        std::fs::write(planted.join("tracked.txt"), b"written while the proof ran\n")
-            .expect("an edit to a tracked file");
+        std::fs::write(
+            planted.join("tracked.txt"),
+            b"written while the proof ran\n",
+        )
+        .expect("an edit to a tracked file");
     }));
     let outcome: RemoveOutcome = run(
         &stand,
@@ -2286,14 +2292,20 @@ fn a_typed_unforced_removal_of_git_work_is_refused_and_the_forced_one_is_gits() 
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     git(worktree.as_path(), &["checkout", "--quiet", "--detach"]);
-    std::fs::write(worktree.join("tracked.txt"), b"a commit of this worktree's own\n")
-        .expect("an edit to a tracked file");
+    std::fs::write(
+        worktree.join("tracked.txt"),
+        b"a commit of this worktree's own\n",
+    )
+    .expect("an edit to a tracked file");
     git(
         worktree.as_path(),
         &["commit", "--quiet", "--all", "--message=its own commit"],
     );
     let shown: Vec<u8> = git(worktree.as_path(), &["rev-parse", "HEAD"]).stdout;
-    let commit: String = String::from_utf8(shown).expect("a printed object name").trim().to_owned();
+    let commit: String = String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
     let stand: Stand = Stand::new(Vec::new());
     let outcome: RemoveOutcome = run(
         &stand,
