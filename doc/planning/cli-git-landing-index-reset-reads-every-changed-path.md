@@ -1402,9 +1402,11 @@ the runner and the summary script.
   one test appended to the crate's own controls file and never committed;
   `run-the-measurement-of-the-staging-index-read-on-the-rented-machine.sh` runs it
   and `summarize-the-staging-index-read.py` reads its lines out.
-  The two rounds' logs are `measured-2026-12-02-staging-index-read-first-round.out`
-  and `measured-2026-12-02-staging-index-read-second-round.out`;
-  the second round is the one with the settle and the read-alone timing.
+  The three rounds' logs are `measured-2026-12-02-staging-index-read-first-round.out`,
+  `measured-2026-12-02-staging-index-read-second-round.out`
+  and `measured-2026-12-02-staging-index-read-after-the-mend.out`;
+  the second round is the one with the settle and the read-alone timing,
+  and the third is the mended tree's.
 
 ### The readings
 
@@ -1456,6 +1458,34 @@ and are not:
   because the second round times it after both landings have read the staging index,
   so its bytes are in the page cache;
   the first round's figure is closer to what a landing that reads it cold pays.
+
+### The readings after the mend
+
+The same shapes over the mended tree,
+on the same machine,
+24 passes of the one-path shape and 8 of the many-path shape:
+
+```text
+one path     carried median 183.7 ms (39.4 to 370.4 ms)   proved median 186.3 ms (39.1 to 264.2 ms)
+             paired difference -147.3 to +331.3 ms, median +2.5 ms; ratio 0.21 to 9.47, median 1.01
+4,096 paths  carried median 356.9 ms (232.2 to 406.6 ms)  proved median 742.3 ms (622.4 to 846.3 ms)
+             paired difference -614.1 to -328.8 ms, median -358.0 ms; ratio 0.27 to 0.55
+the staging index's read alone: 9.2 to 13.4 ms, median 9.3 ms, 24 passes
+```
+
+For one path the two arms are now the same work:
+`content_read` counts one file for each of them,
+and their medians differ by 2.5 ms inside a spread of 121 to 180 percent,
+which is the landing's own noise.
+Before the mend that median difference was +21.5 and +23.0 ms,
+in the same direction in both rounds.
+For 4,096 paths the carry still pays for itself:
+it reads no file and is 358.0 ms faster than the proof,
+87 microseconds a path.
+The read-alone line is the harness's own direct timing of `read_index`,
+which the gate does not touch,
+so it is the same 9.3 ms in both trees:
+it is there to show what the carry no longer pays on a one-path landing.
 
 ### What it settled, and what was done
 

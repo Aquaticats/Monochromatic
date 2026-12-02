@@ -1,0 +1,33 @@
+Running as unit: run-p3920888-i45877393.scope; invocation ID: 170c61e857ab4c449642f05895e84ad6
+RED: 2026-12-02T19:10:20+00:00 starts the control with the gate removed   Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 49.84s
+────────────
+ Nextest run ID e88d1939-ba78-4d0e-b667-adc54352ef68 with nextest profile: default
+    Starting 2 tests across 1 binary (12165 tests skipped)
+        FAIL [   0.292s] (1/2) monochromatic-git-policy-cli index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries
+  stdout ───
+
+    running 1 test
+    test index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries ... FAILED
+
+    failures:
+
+    failures:
+        index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12166 filtered out; finished in 0.28s
+
+  stderr ───
+    monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 4 ms at_ms=1796238670910
+
+    thread 'index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries' (78675) panicked at src/native/index/index_reset_worktree_stat_carried_tests.rs:604:5:
+    assertion `left == right` failed: a change list short of the figure proves every path it writes
+      left: 0
+     right: 2
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.432s] (2/2) monochromatic-git-policy-cli index::index_reset_file::carried_stat_tests::a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for
+────────────
+     Summary [   0.445s] 2 tests run: 1 passed, 1 failed, 12165 skipped
+        FAIL [   0.292s] (1/2) monochromatic-git-policy-cli index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries
+error: test run failed

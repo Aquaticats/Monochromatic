@@ -45,12 +45,12 @@ which the throwaway repositories they came from were never on.
 
 The files whose names begin `measured-2026-12-02-staging-index-read-` are the round of 2026-12-02's,
 with `harness-appended-to-index_reset_worktree_stat_carried_tests.rs.txt`,
-`run-the-measurement-of-the-staging-index-read-on-the-rented-machine.sh` and
-`summarize-the-staging-index-read.py`.
+`run-the-measurement-of-the-staging-index-read-on-the-rented-machine.sh`
+and `summarize-the-staging-index-read.py`.
 That round measured the carry's own read of the staging index for a commit of one path and for a commit of many,
 on one rented machine it made and destroyed,
-and the page's section
-"The carry's own read, measured for a commit of one path and for a commit of many" holds its figures.
+and the page's section "The carry's own read,
+measured for a commit of one path and for a commit of many" holds its figures.
 
 ## What each file holds
 
@@ -95,11 +95,12 @@ and the page's section
   the words this round's measurement was started with inside the machine.
 
 - `harness-appended-to-index_reset_worktree_stat_carried_tests.rs.txt`:
-  the round of 2026-12-02's measurement, as one test appended to
-  `src/native/index/index_reset_worktree_stat_carried_tests.rs` and never committed.
+  the round of 2026-12-02's measurement,
+  as one test appended to `src/native/index/index_reset_worktree_stat_carried_tests.rs` and never committed.
   It copies one fixture of 34,036 tracked files twice a pass,
   stages the changed paths into an index of each copy's own,
-  and times the landing's own seam in both arms, alternating which arm goes first.
+  and times the landing's own seam in both arms,
+  alternating which arm goes first.
 - `run-the-measurement-of-the-staging-index-read-on-the-rented-machine.sh`:
   the words that measurement was run with inside the machine.
   It restores the tree's copy of the controls' file from `/mnt/shared/tests-pushed.rs`,
@@ -107,16 +108,20 @@ and the page's section
   and runs the test binary `cargo test --no-run` names,
   because nextest ends a test at five minutes and this fixture is built in the same run.
 - `summarize-the-staging-index-read.py`:
-  the summary of one run, read from its own `SCRATCH-` lines:
+  the summary of one run,
+  read from its own `SCRATCH-` lines:
   each arm's readings and spread,
   the paired differences and ratios,
   the staging index's read alone,
   and the figure at which the carry pays for itself.
-- `measured-2026-12-02-staging-index-read-first-round.out` and
-  `measured-2026-12-02-staging-index-read-second-round.out`:
-  two rounds of the same shapes on one machine,
+- `measured-2026-12-02-staging-index-read-first-round.out`,
+  `measured-2026-12-02-staging-index-read-second-round.out` and
+  `measured-2026-12-02-staging-index-read-after-the-mend.out`:
+  three rounds of the same shapes on one machine,
   24 passes of a change list of one path and 8 of a change list of 4,096.
-  The second has the two-second settle before each timed pair and times the staging index's read after both landings.
+  The second has the two-second settle before each timed pair and times the staging index's read after both landings,
+  and the third is the mended tree's,
+  where the one-path landing reads no staging index.
 - `gate-read-of-2026-11-30-a-second-pass-read.md`:
   the gate read of the page,
   written by a Claude Sonnet reviewer that is not independent of the run that asked for it.
