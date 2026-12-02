@@ -184,6 +184,17 @@ fn refresh_stale_record(
 /// sayWhyTheLockIsUnreadable(lockFile)
 /// ```
 fn say_why_the_lock_is_unreadable(lock_file: &Path) {
+    // What: this line is compiled for tests only, and it refuses a test that let this launcher read the person's home.
+    // Why: the repository's identity file is looked for under `$HOME`, so a test that reached this line would read a
+    //  folder of the account's; `run_launcher` is reachable from a test, and this is the only reader of a folder in
+    //  this file (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseUnlessStated();  // test builds only
+    // ```
+    #[cfg(test)]
+    crate::test_scratch::stated_process_environment::refuse_unless_stated();
     let Some(home) = std::env::var_os("HOME") else {
         return;
     };

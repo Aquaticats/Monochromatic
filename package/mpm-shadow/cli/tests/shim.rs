@@ -160,11 +160,19 @@ fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
 /// Why:
 /// The arms differ in the `PATH` they give the child alone,
 /// so everything else about the run has to be built the same way.
+/// The child's environment holds nothing else:
+/// `env_clear` drops every variable this test process inherited,
+/// because each of them names a folder of the person's that the shadow would read or write,
+/// and the suite must touch none of them (issue 6873).
+/// Those variables are `$XDG_CONFIG_HOME`,
+/// `$XDG_STATE_HOME`,
+/// `$PNPM_HOME`,
+/// `$UV_TOOL_BIN_DIR` and `$XDG_RUNTIME_DIR`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aCommandForTheShadow(root: string, args: string[]): ChildProcess {
-///   return spawn(linkTheShadowAsMpm(root), args, { env: { CARGO_HOME: `${root}/cargo`, HOME: `${root}/home`, XDG_DATA_HOME: `${root}/data` } })
+///   return spawn(linkTheShadowAsMpm(root), args, { env: { CARGO_HOME: `${root}/cargo`, HOME: `${root}/home`, XDG_DATA_HOME: `${root}/data` }, clearEnv: true })
 /// }
 /// ```
 fn a_command_for_the_shadow(
@@ -173,6 +181,14 @@ fn a_command_for_the_shadow(
 ) -> Command {
     let link: std::path::PathBuf = link_the_shadow_as_mpm(root);
     let mut command: Command = Command::new(link);
+    // What: `env_clear()` empties the child's environment before the calls below fill in the fixture's own folders.
+    // Why: anything this test process inherited would name a folder of the person's, which the child would read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env = {};  // clearEnv: true
+    // ```
+    command.env_clear();
     // The shadow finds the toolchain roots through these two, so they point into the fixture:
     // the machine's own install records must never decide what a test prunes.
     command
@@ -278,9 +294,18 @@ fn start_shadow_with_the_variable_unset(
     // Why:      `env` is the wrapper the printed way out names, and this machine answers `/usr/bin/env` for it.
     // What:     The fixture's own `PATH`, without which the shadow would look the real `mpm` up on the machine's.
     // Why:      The arm must meet the same `PATH` as the arm beside it, and no run here reaches a real `mpm`.
+    // What: `env_clear()` drops every variable this test process inherited from the wrapper's environment too.
+    // Why: the wrapper hands its own environment to the shadow it starts, so a variable left here would reach the
+    // shadow the arm beside it does not give (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return spawn('/usr/bin/env', [`--unset=${variable}`, link, ...], { env: { PATH: textPath(root), ...variables, ...extraEnv }, clearEnv: true })
+    // ```
     return Command::new("/usr/bin/env")
         .arg(format!("--unset={variable}"))
         .arg(link)
+        .env_clear()
         .env("PATH", text_path(root))
         .envs(variables)
         .envs(extra_env.iter().copied())
