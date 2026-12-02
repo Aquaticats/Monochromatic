@@ -1276,13 +1276,16 @@ fn a_clean_with_an_exclusion_asks_git_what_it_would_delete() {
 #[test]
 fn a_clean_with_a_second_force_asks_what_git_would_delete() {
     let two_forces: Vec<&str> = vec!["clean", "-f", "-f", "-d", "-X"];
-    // Git refuses the clean itself, so it deletes nothing and Git's own refusal is the answer the person gets.
+    // Git refuses one region itself and nothing else, so only that region's failure is Git's own answer to the
+    //  person. Measured with Git 2.56.1 in a throwaway repository: `git clean -n -f -f -d -x -X` prints
+    //  `fatal: options '-x' and '-X' cannot be used together` and exits 128, while `git clean -n -f -f -d -X` exits 0.
+    let refused_region: Vec<&str> = vec!["clean", "-f", "-f", "-d", "-x", "-X"];
     let mut refused: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
     refused.clean_deletes = Err(format!(
         "{UNREADABLE_CLEAN_DELETION} fatal: options '-x' and '-X' cannot be used together"
     ));
     let (refused_outcome, refused_questions): (PolicyOutcome, Vec<String>) =
-        pre_forward(PolicyId::LinkedWorktreeOnly, two_forces.as_slice(), refused);
+        pre_forward(PolicyId::LinkedWorktreeOnly, refused_region.as_slice(), refused);
     assert_eq!(refused_outcome, clean(), "{refused_questions:?}");
     // A reading that never answered is not a refusal: the clean stops rather than deleting a repository it could not see.
     let unanswered_text: &str = "Git never answered what the clean would delete: the read ended without an exit status, so the clean was not judged";

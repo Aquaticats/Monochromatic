@@ -153,6 +153,9 @@ pub struct CleanRegion {
     pub deletes_ignored: bool,
     /// The clean deletes ignored files and nothing else (`-X` without `-x`).
     pub ignored_only: bool,
+    /// The clean names both `-x` and `-X`,
+    ///  which is the one region Git refuses itself.
+    pub both_ignored_modes: bool,
     /// The clean descends into untracked directories (`-d`).
     pub descends: bool,
     /// How many `-f`/`--force` were written;
@@ -213,6 +216,7 @@ pub fn parse_clean_region(
         interactive: is_enabled(&parsed, INTERACTIVE),
         deletes_ignored: include_ignored || ignored_only,
         ignored_only: ignored_only && !include_ignored,
+        both_ignored_modes: ignored_only && include_ignored,
         descends: is_enabled(&parsed, DIRECTORIES),
         forces,
         exclusions,
