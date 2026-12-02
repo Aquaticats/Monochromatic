@@ -1472,3 +1472,33 @@ fn linked_worktree_refuses_the_shared_remote_settings_only_in_a_linked_worktree(
         );
     }
 }
+
+/// What:
+///  linked-worktree-only:
+///  a clean with a second force whose own dry run failed for a reason that is not Git's refusal of that
+///  region stops, and is never run as though Git had refused the clean.
+/// Why:
+///   Git refuses exactly one clean region itself, `-x` written with `-X`
+///  (measured with Git 2.56.1: `fatal: options '-x' and '-X' cannot be used together`, exit 128),
+///  and every other failed dry run is a read that answered nothing:
+///  a nested repository can stand behind it, and Git then deletes that repository whole.
+///  `git clean -n -f -f -d -X` on the same machine exits 0 and names what it would remove,
+///  which is the region this control fails the reading of.
+#[test]
+fn a_clean_whose_dry_run_failed_is_refused_rather_than_run_as_git_refusal() {
+    let failed_text: String = format!(
+        "{UNREADABLE_CLEAN_DELETION} fatal: unable to read current working directory"
+    );
+    let mut failed: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
+    failed.clean_deletes = Err(failed_text.clone());
+    let (outcome, questions): (PolicyOutcome, Vec<String>) = pre_forward(
+        PolicyId::LinkedWorktreeOnly,
+        &["clean", "-f", "-f", "-d", "-X"],
+        failed,
+    );
+    assert_eq!(
+        outcome,
+        one("linked-worktree-required", &failed_text),
+        "{questions:?}"
+    );
+}
