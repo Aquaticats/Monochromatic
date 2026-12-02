@@ -66,6 +66,126 @@ use std::time::Duration;
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
+///  Plant one hold on a slot a publish or the act's end reads,
+///  stepping over a lock a panicking control poisoned.
+/// Why:
+///  A control's panic must not turn into a publish that waits forever,
+///  and a poisoned lock still holds the value it was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plantTheHold(slot: { value: PublishHeld | undefined }, hold: PublishHeld): void {
+///   slot.value = hold;   // the slot a control poisoned is still the one slot
+/// }
+/// ```
+#[cfg(test)]
+fn plant_the_hold(
+    slot: &std::sync::Mutex<Option<APublishAControlHolds>>,
+    hold: APublishAControlHolds,
+) {
+    return match slot.lock() {
+        Ok(mut planted) => *planted = Some(hold),
+        Err(poisoned) => *poisoned.into_inner() = Some(hold),
+    };
+}
+
+/// What:
+///  Take the one hold a control planted on a slot,
+///  or nothing when the slot holds none.
+/// Why:
+///  One publish or one act's end meets one hold,
+///  and the moment after it reads a slot the meeting emptied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeTheHold(slot: { value: PublishHeld | undefined }): PublishHeld | undefined {
+///   const taken = slot.value; slot.value = undefined; return taken;   // one meeting, then nothing
+/// }
+/// ```
+#[cfg(test)]
+fn take_the_hold(
+    slot: &std::sync::Mutex<Option<APublishAControlHolds>>
+) -> Option<APublishAControlHolds> {
+    return match slot.lock() {
+        Ok(mut planted) => planted.take(),
+        Err(poisoned) => poisoned.into_inner().take(),
+    };
+}
+
+/// What:
+///  Say to the control that the held moment is here,
+///  then wait for the one byte that lets it go,
+///  at most for the hold's own span.
+/// Why:
+///  The control runs its other side only after it has seen this,
+///  so the crossing is the control's to make,
+///  and never a race it hopes to win,
+///  and a control that has gone lets the held moment go on by itself,
+///  because nothing here may wait forever.
+/// Gotcha:
+///  The span is read in whole milliseconds,
+///  and a hold whose span is longer than an `int`,
+///  waits the longest `poll` takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitUntilTheControlLetsThisGo(hold: PublishHeld): void {
+///   write(hold.said, oneByte); const ready = poll(hold.release, hold.span);
+///   if (ready) read(hold.release, oneByte);
+/// }
+/// ```
+#[cfg(test)]
+fn wait_until_the_control_lets_this_go(hold: APublishAControlHolds) {
+    // What: one byte written into the control's `said` pipe, which tells it this moment is here.
+    // Why:  the control runs its other side only after it has seen this, so the crossing is the control's to make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // write(hold.said, new Uint8Array([1]));
+    // ```
+    let one: [u8; 1] = [1];
+    // SAFETY: `one` is one byte this call reads, and `hold.said` is a descriptor the control's pipe keeps open.
+    let _said: isize = unsafe { libc::write(hold.said, one.as_ptr().cast(), one.len()) };
+    // What: one entry `poll` watches for a byte the control writes into the `release` pipe.
+    // Why:  the wait must end when the control lets go and must also end when it never does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watched = { fd: hold.release, events: POLLIN, revents: 0 };
+    // ```
+    let mut watched: libc::pollfd = libc::pollfd {
+        fd: hold.release,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // What: the hold's span as the whole milliseconds `poll` takes as its own bound.
+    // Why:  a bound is what keeps a control that died before it let go from stopping the heartbeat for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const milliseconds = Math.min(Math.trunc(hold.span), INT_MAX);
+    // ```
+    let milliseconds: libc::c_int =
+        libc::c_int::try_from(hold.span.as_millis()).unwrap_or(libc::c_int::MAX);
+    // SAFETY: `watched` is one live entry naming a descriptor the control keeps open for the hold's whole life.
+    let ready: libc::c_int = unsafe { libc::poll(&raw mut watched, 1, milliseconds) };
+    if ready > 0 {
+        // What: the one byte the control wrote, which this call reads out of the pipe so it is spent.
+        // Why:  the pipe holds one meeting's byte, and a later hold on it must wait for its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const byte = new Uint8Array(1); read(hold.release, byte);
+        // ```
+        let mut byte: [u8; 1] = [0];
+        // SAFETY: `byte` is one byte this call writes, and `hold.release` is the descriptor `poll` just reported.
+        let _let_go: isize =
+            unsafe { libc::read(hold.release, byte.as_mut_ptr().cast(), byte.len()) };
+    }
+    return;
+}
+
+/// What:
 ///  `impl ProgressFile` holds the writer's own calls:
 ///  the staging name one publish takes,
 ///  the first publish with the heartbeat it starts,
@@ -130,6 +250,18 @@ impl ProgressFile {
                 while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
                     listening.recv_timeout(period)
                 {
+                    // What: the seam a control plants over this heartbeat's next number; a build without tests carries
+                    //       no hold and meets nothing here.
+                    // Why:  the crossing issue 6864 names is a heartbeat publish that takes its number after the act's
+                    //       end took the last word's, and a control can only make that happen on purpose if it can stop
+                    //       the heartbeat before the number rather than in the middle of the publish.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // meetTheHoldBeforeTheHeartbeatsNumber();   // a test build only; nothing in a release build
+                    // ```
+                    #[cfg(test)]
+                    held.meet_the_hold_before_the_heartbeats_number();
                     let next: u64 = shared.fetch_add(1, Ordering::SeqCst) + 1;
                     let stage: Stage = Stage::of_order(
                         u8::try_from(held.stage_word.load(Ordering::SeqCst)).unwrap_or(0),
@@ -180,26 +312,153 @@ impl ProgressFile {
         &self,
         hold: APublishAControlHolds,
     ) {
-        // What: a lock poisoned by a control that panicked still holds the value it was given, and a control's panic
-        //       must not turn into a publish that waits forever.
-        // Why:  the hold is taken and put back on the same lock, so the poison is the only way in and is stepped over
-        //       here rather than panicking the heartbeat's thread.
+        // What: the hold stored on the file whose next publish it stops.
+        // Why:  one publish meets it, and the file is what the heartbeat's own copy reads.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // file.hold.value = planted;
+        // plantTheHold(file.hold, planted);
         // ```
-        return match self.hold.lock() {
-            // What: the hold this publish meets, stored on the file whose next publish it stops.
-            // Why:  one publish meets it, and the file is what the heartbeat's own copy reads.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // planted = Some(hold);
-            // ```
-            Ok(mut planted) => *planted = Some(hold),
-            Err(poisoned) => *poisoned.into_inner() = Some(hold),
+        plant_the_hold(self.hold.as_ref(), hold);
+    }
+
+    /// What:
+    ///  Hold the heartbeat's next number until a control lets it go,
+    ///  and have the heartbeat say so first.
+    /// Why:
+    ///  The crossing issue 6864 names is a heartbeat publish that takes its
+    ///  number after the act's end took the last word's,
+    ///  and a control can only make it on purpose if it can stop the heartbeat
+    ///  before that number rather than in the middle of the publish.
+    /// Gotcha:
+    ///  The hold sits on the file value and not on the writing value,
+    ///  because the heartbeat's thread holds a copy of the file,
+    ///  so a hold planted after that thread started still reaches it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// file.holdTheHeartbeatsNextNumber({ said, release, span });
+    /// ```
+    #[cfg(test)]
+    pub(super) fn hold_the_heartbeats_next_number(
+        &self,
+        hold: APublishAControlHolds,
+    ) {
+        // What: the hold stored on the file whose heartbeat it stops, in the slot the heartbeat's own copy reads.
+        // Why:  the heartbeat takes its number in a thread that holds a copy of this file, so the slot travels with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // plantTheHold(file.holdBeforeTheHeartbeatsNumber, planted);
+        // ```
+        plant_the_hold(self.hold_before_the_heartbeats_number.as_ref(), hold);
+    }
+
+    /// What:
+    ///  Hold the act's end just before it joins the heartbeat.
+    /// Why:
+    ///  A control reads the file's counter while the end is stopped there,
+    ///  then lets one heartbeat publish run,
+    ///  and the number the last word carries afterwards answers a question,
+    ///  whether it was taken above that publish or below it,
+    ///  which is the question issue 6864 asks.
+    /// Gotcha:
+    ///  As the code stands the number is taken after the join,
+    ///  so it sits above every number a heartbeat ever takes,
+    ///  and the seam holds the line that keeps it there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// file.holdTheEndBeforeItJoins({ said, release, span });
+    /// ```
+    #[cfg(test)]
+    pub(super) fn hold_the_end_before_it_joins(
+        &self,
+        hold: APublishAControlHolds,
+    ) {
+        // What: the hold stored on the file the act's end reads before its join.
+        // Why:  the end publishes nothing between that moment and its last word, so one hold is met by one end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // plantTheHold(file.holdBeforeTheEndsJoin, planted);
+        // ```
+        plant_the_hold(self.hold_before_the_ends_join.as_ref(), hold);
+    }
+
+    /// What:
+    ///  Stop the heartbeat before it takes its next number,
+    ///  after saying to the control that it is there.
+    /// Why:
+    ///  Issue 6864's crossing needs a number of the heartbeat's,
+    ///  taken after the act's end took the last word's,
+    ///  so this seam stands above the number,
+    ///  where issue 6850's stands inside the publish below it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const held = takeTheHold(file.holdBeforeTheHeartbeatsNumber);
+    /// if (held !== undefined) waitUntilTheControlLetsThisGo(held);
+    /// ```
+    #[cfg(test)]
+    fn meet_the_hold_before_the_heartbeats_number(&self) {
+        // What: the hold this heartbeat was given, taken out so one period meets it and the next one runs on.
+        // Why:  a hold that stayed would stop every later publish, and the control waits for exactly one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const taken = takeTheHold(file.holdBeforeTheHeartbeatsNumber);
+        // ```
+        let taken: Option<APublishAControlHolds> =
+            take_the_hold(self.hold_before_the_heartbeats_number.as_ref());
+        // What: nothing planted, so this period is one the control did not hold.
+        // Why:  every period of a release build goes on at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (taken === undefined) return;
+        // ```
+        let Some(hold) = taken else {
+            return;
         };
+        wait_until_the_control_lets_this_go(hold);
+    }
+
+    /// What:
+    ///  Stop the act's end before it joins the heartbeat,
+    ///  after saying to the control that it is there.
+    /// Why:
+    ///  A control reads the file while the end waits here,
+    ///  which shows the numbers a heartbeat publish is about to take,
+    ///  and nothing else of the end runs until it is let go.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const held = takeTheHold(file.holdBeforeTheEndsJoin);
+    /// if (held !== undefined) waitUntilTheControlLetsThisGo(held);
+    /// ```
+    #[cfg(test)]
+    fn meet_the_hold_before_the_end_joins(&self) {
+        // What: the hold this act's end was given, taken out so one end meets it and no publish ever does.
+        // Why:  the end meets it once, and the value after it is one the control planted for another moment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const taken = takeTheHold(file.holdBeforeTheEndsJoin);
+        // ```
+        let taken: Option<APublishAControlHolds> =
+            take_the_hold(self.hold_before_the_ends_join.as_ref());
+        // What: nothing planted, so this end is one the control did not hold.
+        // Why:  every end of a release build goes on at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (taken === undefined) return;
+        // ```
+        let Some(hold) = taken else {
+            return;
+        };
+        wait_until_the_control_lets_this_go(hold);
     }
 
     /// What:
@@ -245,19 +504,9 @@ impl ProgressFile {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const taken = takeHold(file.hold);
+        // const taken = takeTheHold(file.hold);
         // ```
-        let taken: Option<APublishAControlHolds> = match self.hold.lock() {
-            // What: the hold this publish meets, taken out of the file it was planted on.
-            // Why:  the next publish of this file is not the one the control waits for.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // taken = planted.take();
-            // ```
-            Ok(mut planted) => planted.take(),
-            Err(poisoned) => poisoned.into_inner().take(),
-        };
+        let taken: Option<APublishAControlHolds> = take_the_hold(self.hold.as_ref());
         // What: nothing planted, so this publish is one the control did not hold.
         // Why:  every publish of a release build, and every publish of a control that planted nothing, goes on at once.
         //
@@ -268,41 +517,7 @@ impl ProgressFile {
         let Some(hold) = taken else {
             return;
         };
-        // What: one byte written into the control's `said` pipe, which tells it a publish is under way here.
-        // Why:  the control runs the act's end only after it has seen this, so the crossing is the control's to make and
-        //       never a race it hopes to meet.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const one = new Uint8Array([1]); write(hold.said, one);
-        // ```
-        let one: [u8; 1] = [1];
-        // SAFETY: `one` is one byte this call reads, and `hold.said` is a descriptor the control's pipe keeps open.
-        let _said: isize = unsafe { libc::write(hold.said, one.as_ptr().cast(), one.len()) };
-        // What: one byte read back from the control's `release` pipe, waited for with `poll` under the hold's own span.
-        // Why:  the publish must go on once the control lets it, and must also go on when the control never does, because
-        //       nothing here may wait forever.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ready = poll(hold.release, hold.span); if (ready) read(hold.release, 1);
-        // ```
-        let mut watched: libc::pollfd = libc::pollfd {
-            fd: hold.release,
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        let milliseconds: libc::c_int =
-            libc::c_int::try_from(hold.span.as_millis()).unwrap_or(libc::c_int::MAX);
-        // SAFETY: `watched` is one live entry naming a descriptor the control keeps open for the hold's whole life.
-        let ready: libc::c_int = unsafe { libc::poll(&raw mut watched, 1, milliseconds) };
-        if ready > 0 {
-            let mut byte: [u8; 1] = [0];
-            // SAFETY: `byte` is one byte this call writes, and `hold.release` is the descriptor `poll` just reported.
-            let _let_go: isize =
-                unsafe { libc::read(hold.release, byte.as_mut_ptr().cast(), byte.len()) };
-        }
-        return;
+        wait_until_the_control_lets_this_go(hold);
     }
 
     /// What:
@@ -468,11 +683,24 @@ impl ProgressWriting {
         // stop.close(); await heartbeat.join();
         // ```
         drop(stop);
+        // What: the seam a control plants over the act's end just before it joins the heartbeat, which is the one line
+        //       issue 6864's window needs; a build without tests carries no hold and meets nothing here.
+        // Why:  a control holds the end here and lets one heartbeat publish run, so the number the last word carries
+        //       afterwards can be compared with a number the heartbeat took after the end had passed this line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // meetTheHoldBeforeTheEndJoins();   // a test build only; nothing in a release build
+        // ```
+        #[cfg(test)]
+        file.meet_the_hold_before_the_end_joins();
         let _joined: Result<(), Box<dyn std::any::Any + Send>> = heartbeat.join();
         // What: the counter the last word carries, taken after the join.
         // Why:  the heartbeat adds to the same counter before it publishes, and a number taken before the join could be
         //       the lower one, so a reader that read the drawn word first would then read a held write's higher number
         //       and see the count go back.
+        //       Issue 6864's control is this order's own: it holds the heartbeat before its number and the end above
+        //       this line, and reads the file while both wait, so the line moved above the join turns it red.
         //
         // In TS you'd write (pseudocode):
         // ```ts
