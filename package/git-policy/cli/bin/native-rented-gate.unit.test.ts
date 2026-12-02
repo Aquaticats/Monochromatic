@@ -18,6 +18,11 @@
  recipe's own driver is a stand-in of the case's (`writeTheRecipeStandIn`), because its `create` step rents a machine and
  its words are what a case reads back.
 
+ That group's first pair was red on `main` at `7fc95be9ec` because the flag stands first on the README's own line and a
+ step read the environment for itself: `runArguments` (`bin/mvm-guest-options.ts`) reads a command line's first word as the
+ step, so `--backend` was in no `values` entry and `guestBackend()` fell through to a variable nothing set. The cases are
+ the control that keeps every step handed the record the call resolved.
+
  No claim about the real provider rests on these controls. The line a failed listing answers with is copied from
  `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`, the sentence a backendless call is
  refused with is copied from `bin/mvm-guest-backend.ts`, and every other answer is the stand-in's own shape.
