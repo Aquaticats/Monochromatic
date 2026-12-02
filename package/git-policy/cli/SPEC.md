@@ -2276,7 +2276,8 @@ and each says a copy of the tracked files would have been slower than Git writin
 the whole-tree limit says
 `they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`,
 the mean-file limit says they average `<mean>` bytes a file and a copy needs `<edge>` bytes a file or more,
-with the filesystem whose measurement the edge is named after it (`ZFS`, or `XFS with reflink` for every other),
+with the filesystem whose measurement the edge is named after it (`ZFS`,
+or `XFS with reflink` for every other),
 and the changed-path cut says how many of the tracked files have changes
 and that a copy needs no more than `<cut>` of them changed.
 Such an add exits 0,
@@ -3263,13 +3264,17 @@ each pinned with the measurement it rests on and all open to the project's veto
 its sections "The size limit on a clean source,
 answered 2026-11-22" and "Four further answers after the recheck,
 answered 2026-11-23").
-**Every limit is judged by the checkout a declined add runs**, which is Git with the wrapper's own
-`-c checkout.workers=0` and so checks out in parallel, and the ratio to plain Git is reported beside it
+**Every limit is judged by the checkout a declined add runs**,
+which is Git with the wrapper's own
+`-c checkout.workers=0` and so checks out in parallel,
+and the ratio to plain Git is reported beside it
 (the project's answer of 2026-12-02,
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The run a clone limit is judged against").
-The round that measured all three that way, on XFS, btrfs and ZFS, is
-`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`;
+The round that measured all three that way,
+on XFS,
+btrfs and ZFS,
+is `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`;
 it moved the mean edge and the changed-path cut and left the whole-tree size where it was.
 The whole-tree size limit sends a source **with changes** whose clones would copy fewer than 762,000,000 bytes to
 Git's own checkout,
@@ -3324,7 +3329,9 @@ and 2.060 at 260,026,007 bytes on XFS,
 1.933 and 1.418 on ZFS,
 and 0.910 at 878,333,266 bytes and 33,994 paths on XFS,
 0.601 on ZFS (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
-Against plain Git the same rows are 0.943, 0.556 and 0.356 on XFS and 0.658, 0.408 and 0.348 on ZFS.
+Against plain Git the same rows are 0.943,
+0.556 and 0.356 on XFS and 0.658,
+0.408 and 0.348 on ZFS.
 A source with no tracked change is judged by its mean tracked file size,
 because a clean tree of few large files clones far quicker than Git's write of it while a clean tree of many small
 files costs more to clone than to write:
@@ -3341,8 +3348,10 @@ guest,
 and the project answered "Clone as main does on btrfs;
 keep the rule on ZFS and on filesystems nobody measured".
 **ZFS is at 8,001 bytes a file**:
-against the checkout a declined add runs, a clean tree of 10,002 paths copied 1.769 times as long at a mean of 2,600
-bytes a file (0 of 8 rounds at or below 1.0), 1.595 at 8,000 (0 of 8) and 0.779 at 26,000 (4 of 8),
+against the checkout a declined add runs,
+a clean tree of 10,002 paths copied 1.769 times as long at a mean of 2,600
+bytes a file (0 of 8 rounds at or below 1.0),
+1.595 at 8,000 (0 of 8) and 0.779 at 26,000 (4 of 8),
 which is not told apart from parity,
 so the edge sits above the last mean the copy lost every round at
 (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
@@ -3354,9 +3363,11 @@ and on the deciding comparison a tree at that very edge copied 1.769 times as lo
 overlayfs is not measured,
 XFS with reflink is,
 and that measurement puts its edge at 26,001 bytes a file:
-a clean tree of 10,002 paths copied 2.119 times the deciding checkout at 2,600 (0 of 8), 2.092 at 8,000 (0 of 8)
+a clean tree of 10,002 paths copied 2.119 times the deciding checkout at 2,600 (0 of 8),
+2.092 at 8,000 (0 of 8)
 and 1.773 at 26,000 (0 of 8).
-So a filesystem nobody measured is declined below 26,001 bytes a file, the higher of the two,
+So a filesystem nobody measured is declined below 26,001 bytes a file,
+the higher of the two,
 so that no clean tree is cloned where a copy could be as slow as the slowest measured one.
 The alternative,
 no rule at all on an unmeasured filesystem,
@@ -3369,20 +3380,36 @@ The index records a tracked file's size in 32 bits,
 so a file of 4 GiB or more counts modulo 2^32 and a tree dominated by such files can read as small.
 The changed-file cut sends a source with more changed tracked files than its filesystem's own share to Git's own
 checkout:
-**a quarter of its tracked paths on ZFS**, and **a hundredth, and never fewer than 500, on every other filesystem**.
-Measured 2026-12-02 against the checkout a declined add runs, on this repository's tree of 33,994 paths
-(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`), clone over that checkout
+**a quarter of its tracked paths on ZFS**,
+and **a hundredth,
+and never fewer than 500,
+on every other filesystem**.
+Measured 2026-12-02 against the checkout a declined add runs,
+on this repository's tree of 33,994 paths
+(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
+clone over that checkout
 with the counted rounds at or below 1.0 in brackets:
-0.910 with three changed paths (8 of 8), 1.028 at 250 (3 of 8), 1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8),
+0.910 with three changed paths (8 of 8),
+1.028 at 250 (3 of 8),
+1.089 at 500 (2 of 8),
+1.151 at 1,000 (0 of 8),
 1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8) on XFS;
-0.717 at 250 (8 of 8), 0.923 at 500 (8 of 8), 0.880 at 1,000 (7 of 8), 0.956 at 2,000 (6 of 8) and 0.936 at 4,249
-(6 of 8) on ZFS, where the checkout took 3,832 ms against XFS's 2,059, so nothing up to a quarter of the tree lost
+0.717 at 250 (8 of 8),
+0.923 at 500 (8 of 8),
+0.880 at 1,000 (7 of 8),
+0.956 at 2,000 (6 of 8) and 0.936 at 4,249
+(6 of 8) on ZFS,
+where the checkout took 3,832 ms against XFS's 2,059,
+so nothing up to a quarter of the tree lost
 there;
-and 1.219 at 4,249 (0 of 8) on btrfs, whose own reading requires the more careful cut it takes.
+and 1.219 at 4,249 (0 of 8) on btrfs,
+whose own reading requires the more careful cut it takes.
 The copy's write of the changed paths costs about half a millisecond a path whatever the tree holds,
-while the checkout grows with the filesystem's own speed, which is why the count a copy still serves differs by
+while the checkout grows with the filesystem's own speed,
+which is why the count a copy still serves differs by
 filesystem as the mean edge does.
-The floor of 500 keeps a tree of few paths and many bytes cloning, which a share alone would decline at its first
+The floor of 500 keeps a tree of few paths and many bytes cloning,
+which a share alone would decline at its first
 changed path.
 Before 2026-12-02 the cut was a quarter of the tracked paths on every filesystem,
 the share the conversion fence declines at,
@@ -17855,7 +17882,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 Every line starts with `monochromatic-git-policy-cli: `,
 and every path is quoted for a shell (a plain name as it is,
 other printable names in single
-quotes with `\'` for a quote and `\\` for a backslash, spelled outside them,
+quotes with `\'` for a quote and `\\` for a backslash,
+spelled outside them,
 names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
 so the command can be
 pasted and a terminal escape in a file name is never printed raw.

@@ -608,7 +608,8 @@ fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
 ///  with the two counts and the cut it compared,
 ///  and leaves a whole worktree in status 0.
 /// Why:
-///   The cut applies on every filesystem, so this is the reason a person meets on a btrfs root,
+///   The cut applies on every filesystem,
+///  so this is the reason a person meets on a btrfs root,
 /// where the two size limits have no value:
 /// the arm runs where the fixture root's filesystem gives the whole-tree limit nothing,
 /// because a small tree with changes would otherwise be declined by the size first.

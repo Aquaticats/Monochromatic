@@ -32,13 +32,16 @@ use crate::worktree_snapshot_source::{
 use std::path::PathBuf;
 
 /// What:
-///  The cut of a tracked path count:
-/// a hundredth of the tracked paths, and never fewer than 500 of them.
+///  The cut of a tracked path count,
+/// which is each filesystem's own measurement:
+/// a hundredth of the tracked paths and never fewer than 500 of them,
+/// or a quarter on ZFS.
 /// Why:
-///  The cut is no longer the fence's own decline share.
-/// The deciding comparison of 2026-12-02 measured the copy slower at 1,000 and 2,000 changed paths of 33,994
-/// and no slower at 250 and 500, so the cut is a hundredth of the tree with a floor that keeps a tree of few
-/// paths and many bytes cloning
+///  The cut is no longer the fence's own decline share on every filesystem.
+/// The deciding comparison of 2026-12-02 measured the copy slower at 1,000 and 2,000 changed paths of 33,994 on XFS,
+/// and no slower at 250 and 500,
+/// so XFS takes a hundredth of the tree with a floor that keeps a tree of few paths and many bytes cloning,
+/// while ZFS lost nothing up to a quarter of the same tree and keeps its quarter
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
 /// A control that stales here says the shape moved.
 ///
@@ -92,14 +95,16 @@ fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred_but_
 }
 
 /// What:
-///  The cut declines the changed counts the deciding comparison measured the copy slower at, and clones the counts
-///  it did not.
+///  The cut declines the changed counts the deciding comparison measured the copy slower at on XFS,
+/// and clones the counts it did not.
 /// Why:
-///  This is the measurement of 2026-12-02 on this repository's tree of 33,994 paths, written as counts rather than
-/// as the constant, so a later change to the shape of the rule has to answer it
+///  This is the measurement of 2026-12-02 on this repository's tree of 33,994 paths,
+/// written as counts rather than as the constant,
+/// so a later change to the shape of the rule has to answer it
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
-/// It was red before the cut moved: a quarter of 33,994 is 8,498, which cloned the 1,000-path shape
-/// that had lost every counted round.
+/// It was red before the cut moved:
+/// a quarter of 33,994 is 8,498,
+/// which cloned the 1,000-path shape that had lost every counted round.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -638,13 +643,19 @@ fn the_mean_edge_is_the_subject_filesystems_own_measurement() {
 }
 
 /// What:
-///  The mean edge stands above every mean the deciding comparison measured the copy slower at, on both measured
-///  filesystems.
+///  The mean edge stands above every mean the deciding comparison measured the copy slower at,
+/// on both measured filesystems.
 /// Why:
-///  This is the measurement of 2026-12-02 (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
-///  written as means rather than as the constants, so a later change to the edge has to answer it.
-/// It was red before 2026-12-02: a clean tree averaging 2,600 bytes a file copied 1.769 times the checkout's time on
-/// ZFS (0 of 8 rounds at or below 1.0) and 2.119 times it on XFS (0 of 8), and the edge of 2,600 cloned both.
+///  This is the measurement of 2026-12-02,
+/// written as means rather than as the constants,
+/// so a later change to the edge has to answer it
+/// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+/// It was red before 2026-12-02:
+/// a clean tree averaging 2,600 bytes a file copied 1.769 times the deciding checkout's time on ZFS,
+/// 0 of 8 rounds at or below 1.0,
+/// and 2.119 times it on XFS,
+/// 0 of 8,
+/// and the edge of 2,600 cloned both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -866,10 +877,12 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
 }
 
 /// What:
-///  Each limit's sentence, read as the add prints it,
+///  Each limit's sentence,
+///  read as the add prints it,
 ///  says a copy of the tracked files would have been slower than Git writing them,
 ///  names the two numbers its limit compared,
-///  and holds no word of a failure, a refusal or an internal step.
+///  and holds no word of a failure,
+///  a refusal or an internal step.
 /// Why:
 ///   The owner's requirement of 2026-12-02 is that a declined add never look to the person as if the operation failed
 ///   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -880,7 +893,9 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
 /// two of the three limits apply on no btrfs source,
 /// and a btrfs root is what every control on a rented machine gets.
 /// The counts and the sizes are made up here
-/// (eight paths, one byte under each edge), because this control reads words and never a measurement.
+/// (eight paths,
+///  one byte under each edge),
+///  because this control reads words and never a measurement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

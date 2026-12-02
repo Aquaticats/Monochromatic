@@ -44,8 +44,10 @@
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! "The run a clone limit is judged against").
 //! The round that measured all three again,
-//! with both ratios, on XFS, btrfs and ZFS, is
-//! `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`:
+//! with both ratios,
+//! on XFS,
+//! btrfs and ZFS,
+//! is `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`:
 //! it moved the mean edge and the changed-path cut and left the whole-tree size where it was.
 //! A clean tree this rung declines measured 1.07 to 1.24 times Git's own checkout in the recheck's guest,
 //! the source check and,
@@ -129,17 +131,24 @@ use std::path::Path;
 /// (`the_fewest_tracked_bytes_that_keep_the_clone_rung`),
 /// and this value is the ZFS one and the one an unmeasured filesystem takes.
 ///
-/// The deciding comparison, measured 2026-12-02: this value does not move.
+/// The deciding comparison,
+/// measured 2026-12-02:
+/// this value does not move.
 /// The project's answer of 2026-12-02 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 /// "The run a clone limit is judged against") judges every limit by the ratio to the checkout a declined add runs,
 /// which is Git with the wrapper's own `-c checkout.workers=0` and so checks out in parallel.
 /// On a rented `c3-16-flex` machine
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
 /// the copy of a source with three changed paths took 2.486 times that checkout at 26,002,607 bytes
-/// (2.121 to 2.928, 0 of 8 rounds at or below 1.0) and 2.060 times it at 260,026,007 bytes
-/// (1.791 to 2.260, 0 of 8) on XFS, 1.933 (1.768 to 3.028) and 1.418 (0.400 to 2.257) on ZFS,
-/// and 0.910 times it (0.849 to 0.960, 8 of 8) on this repository's tree of 878,333,266 bytes and 33,994 paths on XFS,
-/// 0.601 (0.461 to 0.826, 8 of 8) on ZFS.
+/// (2.121 to 2.928,
+/// 0 of 8 rounds at or below 1.0) and 2.060 times it at 260,026,007 bytes
+/// (1.791 to 2.260,
+/// 0 of 8) on XFS,
+/// 1.933 (1.768 to 3.028) and 1.418 (0.400 to 2.257) on ZFS,
+/// and 0.910 times it (0.849 to 0.960,
+/// 8 of 8) on this repository's tree of 878,333,266 bytes and 33,994 paths on XFS,
+/// 0.601 (0.461 to 0.826,
+/// 8 of 8) on ZFS.
 /// So every measured size below this pin loses to the deciding checkout and the one measured size above it wins,
 /// which is the edge this pin was already placed at.
 ///
@@ -183,24 +192,40 @@ pub fn the_fewest_tracked_bytes_that_keep_the_clone_rung(kind: FilesystemKind) -
 
 /// The smallest mean tracked file size a clean source on ZFS may have and still be cloned.
 ///
-/// Before 2026-12-02 this was 2,600, and the argument for it was the recheck's pooled points of this round's ZFS
-/// rounds, each the copy's time over plain Git's own checkout in the same round: 2,599 read 1.23 with 11 of 12
-/// rounds above 1.0 and was the one mean with a clear loss, so the edge sat just above it, as the project's answer
-/// "lower it to about 3,000 bytes a file ... decline only below, where the clone clearly loses" asked
+/// Before 2026-12-02 this was 2,600,
+/// and the argument for it was the recheck's pooled points of this round's ZFS
+/// rounds,
+/// each the copy's time over plain Git's own checkout in the same round:
+/// 2,599 read 1.23 with 11 of 12
+/// rounds above 1.0 and was the one mean with a clear loss,
+/// so the edge sat just above it,
+/// as the project's answer
+/// "lower it to about 3,000 bytes a file ... decline only below,
+/// where the clone clearly loses" asked
 /// (`doc/planning/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
 /// "The measured clean-source mean-file edge").
 ///
-/// The deciding comparison, measured 2026-12-02, moved this edge from 2,600.
+/// The deciding comparison,
+/// measured 2026-12-02,
+/// moved this edge from 2,600.
 /// Judged by the checkout a declined add runs
 /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "The run a clone limit is judged against"), which is Git with the wrapper's own `-c checkout.workers=0`,
+/// "The run a clone limit is judged against"),
+/// which is Git with the wrapper's own `-c checkout.workers=0`,
 /// a clean tree of 10,002 paths on ZFS took 1.769 times that checkout at a mean of 2,600 bytes a file
-/// (1.593 to 1.836, 0 of 8 rounds at or below 1.0), 1.595 times it at 8,000 bytes a file
-/// (1.335 to 1.704, 0 of 8), and 0.779 times it at 26,000 bytes a file (0.319 to 1.374, 4 of 8),
+/// (1.593 to 1.836,
+/// 0 of 8 rounds at or below 1.0),
+/// 1.595 times it at 8,000 bytes a file
+/// (1.335 to 1.704,
+/// 0 of 8),
+/// and 0.779 times it at 26,000 bytes a file (0.319 to 1.374,
+/// 4 of 8),
 /// which is not told apart from parity.
-/// So the edge sits at the smallest whole number of bytes above the last mean the copy lost every round at, 8,000,
+/// So the edge sits at the smallest whole number of bytes above the last mean the copy lost every round at,
+/// 8,000,
 /// and a clean tree averaging that or more is cloned.
-/// On the old edge a clean tree copied 1.769 times as long as the checkout, so the old value cloned the slower
+/// On the old edge a clean tree copied 1.769 times as long as the checkout,
+/// so the old value cloned the slower
 /// route (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
 ///
 /// Provisional and open to the project's veto.
@@ -240,18 +265,25 @@ pub fn the_smallest_mean_tracked_file(kind: FilesystemKind) -> Option<u64> {
 ///   overlayfs is not measured,
 /// and the two measured edges differ:
 /// ZFS declines a clean source below 8,001 bytes a file,
-/// while XFS with reflink, which the code reads as `FilesystemKind::Other`, declines it below 26,001.
+/// while XFS with reflink,
+///  which the code reads as `FilesystemKind::Other`,
+///  declines it below 26,001.
 /// An unmeasured filesystem takes the higher of the two,
 /// so that no clean tree is cloned on a filesystem that could copy files as slowly as the slowest measured one.
 /// The alternative,
 /// no rule on an unmeasured filesystem,
 /// is put to the project in `SPEC.md` and is not decided.
 ///
-/// The XFS edge, measured 2026-12-02 against the checkout a declined add runs
+/// The XFS edge,
+/// measured 2026-12-02 against the checkout a declined add runs
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`):
 /// a clean tree of 10,002 paths took 2.119 times that checkout at a mean of 2,600 bytes a file
-/// (1.748 to 2.552, 0 of 8 rounds at or below 1.0), 2.092 at 8,000 (1.927 to 2.315, 0 of 8)
-/// and 1.773 at 26,000 (1.589 to 2.068, 0 of 8),
+/// (1.748 to 2.552,
+/// 0 of 8 rounds at or below 1.0),
+/// 2.092 at 8,000 (1.927 to 2.315,
+/// 0 of 8)
+/// and 1.773 at 26,000 (1.589 to 2.068,
+/// 0 of 8),
 /// so the edge sits at the smallest whole number above 26,000.
 ///
 /// In TS you'd write (pseudocode):
@@ -266,12 +298,14 @@ pub fn the_safest_mean_tracked_file() -> u64 {
 
 /// The smallest mean tracked file a clean source may have and still be cloned on XFS with reflink.
 ///
-/// Measured 2026-12-02 against the checkout a declined add runs, on a loop-backed XFS image:
+/// Measured 2026-12-02 against the checkout a declined add runs,
+/// on a loop-backed XFS image:
 /// the copy took 2.119 times the checkout at a mean of 2,600 bytes a file (0 of 8 rounds at or below 1.0),
 /// 2.092 at 8,000 (0 of 8) and 1.773 at 26,000 (0 of 8),
 /// so 26,001 is the smallest whole number above the last mean the copy lost every round at
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
-/// The code reads XFS as `FilesystemKind::Other`, so this edge is the one `the_safest_mean_tracked_file`
+/// The code reads XFS as `FilesystemKind::Other`,
+/// so this edge is the one `the_safest_mean_tracked_file`
 /// gives a filesystem whose own mean was never measured.
 ///
 /// Provisional and open to the project's veto.
@@ -280,8 +314,11 @@ const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
 /// What:
 ///  The changed paths the clone rung still clones a source with,
 /// chosen by the source's filesystem:
-/// a quarter of its tracked paths on ZFS, where the round of 2026-12-02 measured no loss up to a quarter,
-/// and a hundredth of them, never fewer than 500, elsewhere,
+/// a quarter of its tracked paths on ZFS,
+///  where the round of 2026-12-02 measured no loss up to a quarter,
+/// and a hundredth of them,
+///  never fewer than 500,
+///  elsewhere,
 /// where the copy lost every counted round at 1,000 changed paths of this repository's tree.
 /// Why:
 ///   The deciding comparison measures the copy's own write step at about half a millisecond a changed path,
@@ -289,16 +326,23 @@ const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
 /// while the checkout it is judged against grows with the filesystem's own speed,
 /// so the count a copy still serves differs by filesystem as the mean edge does.
 /// On ZFS the checkout of this repository's tree took 3,832 ms against XFS's 2,059,
-/// and the copy stayed at or below parity up to 4,249 changed paths there: 0.717 at 250,
-/// 0.923 at 500, 0.880 at 1,000, 0.956 at 2,000 and 0.936 at 4,249.
-/// So ZFS keeps the quarter its own figures support, and every other filesystem takes the more careful
-/// XFS measurement, which is also the one btrfs's single reading requires
-/// (a quarter of this repository's tree copied 1.219 times the checkout there, 0 of 8 rounds at or below 1.0).
+/// and the copy stayed at or below parity up to 4,249 changed paths there:
+///  0.717 at 250,
+/// 0.923 at 500,
+///  0.880 at 1,000,
+///  0.956 at 2,000 and 0.936 at 4,249.
+/// So ZFS keeps the quarter its own figures support,
+///  and every other filesystem takes the more careful
+/// XFS measurement,
+///  which is also the one btrfs's single reading requires
+/// (a quarter of this repository's tree copied 1.219 times the checkout there,
+///  0 of 8 rounds at or below 1.0).
 ///
 /// The quarter itself is older than that round:
 /// 6,000 changed paths of 24,620 cloned at 1.00 to 1.05 of plain Git's own checkout,
 /// 20,000 of 24,620 (81 per cent) lost at 1.68 to 1.74 of it,
-/// and a quarter of 24,620 is 6,155, which keeps the measured parity point and declines the measured loss
+/// and a quarter of 24,620 is 6,155,
+/// which keeps the measured parity point and declines the measured loss
 /// (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
 /// "The measurements it rests on").
 ///
@@ -329,7 +373,8 @@ pub fn the_changed_file_cut(
 /// The changed tracked paths the clone rung still serves however few paths a source has,
 /// on a filesystem that is not ZFS.
 ///
-/// Measured 2026-12-02 on this repository's tree, where the copy took 1.089 times the checkout at 500 changed paths
+/// Measured 2026-12-02 on this repository's tree,
+/// where the copy took 1.089 times the checkout at 500 changed paths
 /// (2 of 8 counted rounds at or below 1.0) and 1.151 at 1,000 (0 of 8),
 /// so 500 is the last count the copy did not clearly lose at
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
@@ -339,17 +384,25 @@ pub fn the_changed_file_cut(
 /// (`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`).
 const THE_CHANGED_PATHS_A_CLONE_STILL_SERVES: usize = 500;
 
-/// The share of a tree's tracked paths the clone rung still serves on a filesystem that is not ZFS, as `1 / this`.
+/// The share of a tree's tracked paths the clone rung still serves on a filesystem that is not ZFS,
+/// as `1 / this`.
 ///
-/// A hundredth, measured 2026-12-02: the copy's write of the changed paths is what makes it slower,
+/// A hundredth,
+/// measured 2026-12-02:
+/// the copy's write of the changed paths is what makes it slower,
 /// so a tree that changes a hundredth of its paths copies about what it saves.
 const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_DIVISOR: usize = 100;
 
-/// The share of a tree's tracked paths the clone rung still serves on ZFS, as `1 / this`,
+/// The share of a tree's tracked paths the clone rung still serves on ZFS,
+/// as `1 / this`,
 /// which is the conversion fence's own decline share.
 ///
-/// Measured 2026-12-02 on this repository's tree: the copy took 0.717 times the deciding checkout at 250 changed
-/// paths, 0.923 at 500, 0.880 at 1,000, 0.956 at 2,000 and 0.936 at 4,249,
+/// Measured 2026-12-02 on this repository's tree:
+/// the copy took 0.717 times the deciding checkout at 250 changed
+/// paths,
+/// 0.923 at 500,
+/// 0.880 at 1,000,
+/// 0.956 at 2,000 and 0.936 at 4,249,
 /// so nothing up to a quarter of the tree lost to it there.
 const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_ON_ZFS_DIVISOR: usize = 4;
 
@@ -453,11 +506,16 @@ fn a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
 ///  The sentence a limit sends an add to Git's own checkout with,
 ///  for a clean source whose mean tracked file is too small for a copy to be quicker than Git's write.
 /// Why:
-///   It is the mean limit's own words, and it is built here for the reason the whole-tree sentence is:
+///   It is the mean limit's own words,
+///  and it is built here for the reason the whole-tree sentence is:
 /// a control reads it on a filesystem that has no such edge,
-/// and the words say what was not done, why, and the two numbers compared.
-/// The edge differs by filesystem since 2026-12-02, so the sentence names the filesystem whose measurement it is:
-/// an overlayfs source takes XFS's edge, and a sentence that claimed ZFS there would name a measurement that
+/// and the words say what was not done,
+///  why,
+///  and the two numbers compared.
+/// The edge differs by filesystem since 2026-12-02,
+///  so the sentence names the filesystem whose measurement it is:
+/// an overlayfs source takes XFS's edge,
+///  and a sentence that claimed ZFS there would name a measurement that
 /// never ran on that source's filesystem.
 ///
 /// In TS you'd write (pseudocode):
@@ -483,7 +541,8 @@ fn a_copy_of_a_tree_below_the_mean_file_edge_would_have_been_slower(
 ///  The filesystem whose measurement a clean source's mean edge is,
 /// in the words the sentence carries.
 /// Why:
-///   The two measured edges differ (8,001 bytes a file on ZFS, 26,001 on XFS),
+///   The two measured edges differ (8,001 bytes a file on ZFS,
+///  26,001 on XFS),
 /// and every other filesystem takes the higher of them,
 /// so a sentence that named one filesystem for every source would be false on the others.
 ///
@@ -504,7 +563,8 @@ fn the_filesystem_a_mean_edge_was_measured_on(kind: FilesystemKind) -> &'static 
 ///  The sentence a limit sends an add to Git's own checkout with,
 ///  for a source whose changed paths are more than a copy still serves.
 /// Why:
-///   It is the changed-path cut's own words, built here so a control reads them on any filesystem,
+///   It is the changed-path cut's own words,
+///  built here so a control reads them on any filesystem,
 /// and it names the two counts and the cut
 /// because a person reading it decides whether the next measurement should move the cut.
 ///
@@ -557,7 +617,8 @@ fn a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
 /// and the sentence says so rather than stating a speed as a fact about the person's filesystem
 /// (the release pass over alpha.45's finding M3).
 /// The words themselves are
-/// `a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower`, beside the limits.
+/// `a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower`,
+///  beside the limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -625,7 +686,8 @@ pub fn reason_the_mean_file_is_too_small(
 /// in words,
 /// or nothing when the rung may clone it.
 /// Why:
-///   The cut is a share of the tracked paths, or a floor of them on every filesystem but ZFS,
+///   The cut is a share of the tracked paths,
+///  or a floor of them on every filesystem but ZFS,
 /// so the sentence must name both numbers and the cut it applied:
 /// a person reading it
 ///  decides whether the next measurement should move the cut.
