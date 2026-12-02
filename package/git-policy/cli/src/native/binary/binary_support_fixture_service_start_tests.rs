@@ -310,8 +310,8 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
 ///  The trigger is put back by the control itself,
 ///  which is what a run of the suite under a unit inherits without any line of a control.
 ///  What it proves: with `$JOURNAL_STREAM` naming the stream the service writes to and the socket listening,
-///  the service's start is one datagram at that socket;
-///  without them, its start is a line in the fixture's log and nothing at the socket.
+///  the service's start is one datagram at that socket and no line on its stream;
+///  with no trigger, the same start is a line on the stream the control gave it and nothing at the socket.
 #[test]
 fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     let root: Fixture = fixture("service-journal-roads");
@@ -342,13 +342,15 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         )
         .stderr(Stdio::from(open_stream));
     let carried: Held = Held(super::support::spawn_owned(&mut open).expect("the service starts"));
-    let _open_lines: Vec<String> = until_the_log_says(open_log.as_path(), STARTED);
+    // With the trigger set, the service's start reaches the socket as one datagram and never its own stream,
+    //  so this arm reads what arrived there rather than a line.
     let began: Instant = Instant::now();
     while stand_in.starts() == 0 {
         assert!(
             began.elapsed() < PATIENCE,
             "a service handed the trigger and a listening socket carried nothing to it within {PATIENCE:?}, so this \
-             control cannot show that an empty answer means anything"
+             control cannot show that an empty answer means anything: {:?}",
+            stand_in.entries()
         );
         std::thread::sleep(LOOK_EVERY);
     }
@@ -359,7 +361,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         stand_in.entries()
     );
     drop(carried);
-    // The arm the support makes: the same start, with no trigger and the support's own answer left standing.
+    // The arm the support makes: the trigger taken away, so the entry is a line on the stream the control gave the
+    //  service, and the socket it is pointed at stays empty.
     let closed_log: PathBuf = root.root.join("closed.log");
     std::fs::write(closed_log.as_path(), b"").expect("the log");
     let closed_stream: std::fs::File = std::fs::OpenOptions::new()
@@ -372,6 +375,10 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         .arg(root.root.join("journal"))
         .arg("--abstract")
         .arg(&closed_name)
+        .env(
+            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            stand_in.address(),
+        )
         .stderr(Stdio::from(closed_stream));
     let quiet: Held = Held(super::support::spawn_owned(&mut closed).expect("the service starts"));
     let said: Vec<String> = until_the_log_says(closed_log.as_path(), STARTED);
@@ -385,8 +392,7 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     assert_eq!(
         stand_in.starts(),
         1,
-        "the second service carried its start to the journal's socket although no trigger and no listening address \
-         reached it: {:?}",
+        "the second service carried its start to the journal's socket although the trigger was taken away from it: {:?}",
         stand_in.entries()
     );
     drop(quiet);
