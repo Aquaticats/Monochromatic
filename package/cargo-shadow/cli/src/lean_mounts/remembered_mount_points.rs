@@ -709,6 +709,10 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
 /// Nothing is ever dropped from the record,
 /// because a mount point that goes is the one fact the next pass needs;
 /// a person removes a line when nothing will be mounted there again.
+/// What this write does not close is a race with another pass:
+/// two passes on one state directory that each read the record before either writes it leave the later writer's
+/// file and the earlier one's line lost,
+/// which `doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md` states and weighs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2683,11 +2683,24 @@ Six mechanisms
   Every pass adds the mount points of the table it reads to that record,
   so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
   The record only grows:
-  no pass drops a line,
+  a pass of this tool adds the mount points it saw and removes no line,
   however long a file system is away and whether or not the mount point's own folder is still there,
   because a folder that will never hold a file system again keeps every absence below it open
   until a person removes its line,
   and a pass in that state keeps more than it removes.
+  What that does not cover is two passes at once on one state directory:
+  a pass reads the record,
+  adds what it saw,
+  and renames the whole file over it,
+  with no lock between the three,
+  so two passes that each read the record before either writes it leave the later writer's file and the earlier
+  one's line lost.
+  Two copies in two containers that share one state directory reach that state,
+  and one copy starts no second pass on its own.
+  That is a stated limit,
+  and the ways to close it and what each gives up are in
+  [doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md)
+  (L-11 of the second-pass read of `0.1.5-alpha.29`, and the carry-over of issue 6881).
   That is the stated limit,
   and it is a person's decision about a file system the tool cannot see
   (Low 4 of the second-pass read of `0.1.5-alpha.27`):
@@ -2802,8 +2815,9 @@ Six mechanisms
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
-  because no pass drops a line and a person removes one when nothing will be mounted there again
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`),
+  because a pass of this tool adds a line and drops none and a person removes one when nothing will be mounted there again
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`;
+  the one state in which a line is lost is two passes at once on one state directory, which the passage on the record states),
   and a pass whose record or table cannot be read keeps everything and says which file it was,
   where a register it cannot read keeps nothing:
   one line names the register,
