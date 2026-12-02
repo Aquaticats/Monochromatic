@@ -57,7 +57,8 @@ pub(crate) const HOSTILE_VALUES: &[&str] = &[
 /// (`a_value_with_a_backquote_is_one_word` in the parser's own controls).
 ///
 /// The same in the bytes a path may hold and a text cannot,
-/// which a shell reads back only through the `$'...'` form.
+/// which a shell reads back only through the escaped run the quoter writes,
+/// `"$(printf '\ooo…')"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,9 +178,14 @@ pub(crate) fn command_of(
 /// Why:
 ///   The printed text is the whole of what a person pastes,
 /// so its words are what the program receives;
-/// a parser that refuses the shell's own syntax is what makes "the text holds no live `$(`,
-/// `;` or backquote" a fact a control can assert rather than a reading of the printer.
-///  `$'...'` is read because the quoter writes a control character or a byte that is not UTF-8 that way.
+/// a parser that refuses the shell's own syntax is what makes "the text holds no live command,
+/// `;` or backquote beyond the one form the quoter writes" a fact a control can assert rather than a reading of the
+/// printer.
+///  That one form is the escaped run `"$(printf '\ooo…')"`,
+/// which is read here and evaluated nowhere,
+/// because it is how the quoter writes a control character or a byte that is not UTF-8,
+/// and any other `$(` is refused:
+///  it would run.
 ///
 /// # Errors
 /// The command text holds a shell construct outside any quoting,
@@ -237,6 +243,12 @@ pub(crate) fn the_words(printed: &str) -> Result<Vec<Vec<u8>>, String> {
                         continue;
                     }
                 }
+                if *found == b'$' && bytes.get(at + 1) == Some(&b'(') {
+                    let (escaped, after) = the_escaped_run(bytes, at)?;
+                    word.extend_from_slice(escaped.as_slice());
+                    at = after;
+                    continue;
+                }
                 word.push(*found);
                 at += 1;
             }
@@ -247,50 +259,6 @@ pub(crate) fn the_words(printed: &str) -> Result<Vec<Vec<u8>>, String> {
             word.push(*escaped);
             a_word_has_begun = true;
             at += 2;
-        } else if byte == b'$' && bytes.get(at + 1) == Some(&b'\'') {
-            a_word_has_begun = true;
-            at += 2;
-            loop {
-                let Some(found) = bytes.get(at) else {
-                    return Err(String::from("a `$'` form is never closed"));
-                };
-                if *found == b'\'' {
-                    at += 1;
-                    break;
-                }
-                if *found != b'\\' {
-                    word.push(*found);
-                    at += 1;
-                    continue;
-                }
-                let Some(escape) = bytes.get(at + 1) else {
-                    return Err(String::from("a `$'` form ends in a backslash"));
-                };
-                at += 2;
-                match *escape {
-                    b'n' => word.push(b'\n'),
-                    b't' => word.push(b'\t'),
-                    b'r' => word.push(b'\r'),
-                    b'\\' => word.push(b'\\'),
-                    b'\'' => word.push(b'\''),
-                    b'x' => {
-                        let (Some(high), Some(low)) = (bytes.get(at), bytes.get(at + 1)) else {
-                            return Err(String::from("a `\\x` escape is not two digits"));
-                        };
-                        let Some(value) = hexadecimal(*high, *low) else {
-                            return Err(String::from("a `\\x` escape is not two digits"));
-                        };
-                        word.push(value);
-                        at += 2;
-                    }
-                    other => {
-                        return Err(format!(
-                            "the command holds the escape `\\{}`, which this parser does not read",
-                            char::from(other)
-                        ));
-                    }
-                }
-            }
         } else if byte.is_ascii_alphanumeric() || b"_@%+=:,./-".contains(&byte) {
             word.push(byte);
             a_word_has_begun = true;
@@ -309,22 +277,95 @@ pub(crate) fn the_words(printed: &str) -> Result<Vec<Vec<u8>>, String> {
 }
 
 /// What:
-///  The byte two hexadecimal digits spell.
+///  The bytes one escaped run stands for,
+///  read from the `$` of the text `$(printf '\ooo…')`,
+///  and the place just after its closing `)`.
 /// Why:
-///   The `$'...'` form writes a byte that is not UTF-8 as `\xHH`,
-/// and a control has to read it back to compare it with the path it built.
+///  The run is the one piece of a printed word a shell would run,
+/// so it is read here rather than evaluated,
+/// and any other command substitution is refused instead of being guessed at.
+///
+/// # Errors
+/// The text at `at` is not that form,
+/// or holds a byte outside an octal escape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const hexadecimal = (high: number, low: number): number | undefined => parseInt(String.fromCharCode(high, low), 16);
+/// const theEscapedRun = (bytes: Buffer, at: number): [Buffer, number] => decodeOctalRun(bytes.slice(at));
 /// ```
-fn hexadecimal(
+fn the_escaped_run(
+    bytes: &[u8],
+    at: usize,
+) -> Result<(Vec<u8>, usize), String> {
+    /// The words the quoter writes between the dollar and the escapes,
+    /// and the quote that begins them.
+    const OPENING: &[u8] = b"$(printf '";
+    if bytes.get(at..at + OPENING.len()) != Some(OPENING) {
+        return Err(String::from(
+            "the command holds a command substitution this parser does not read, and a shell would run it",
+        ));
+    }
+    // What: the bytes the run's escapes stand for, and where the reader has reached.
+    // Why:  the run is read once, from its opening words to the quote that closes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spelled: number[] = []; let cursor = at + OPENING.length;
+    // ```
+    let mut spelled: Vec<u8> = Vec::new();
+    let mut cursor: usize = at + OPENING.len();
+    loop {
+        let Some(byte) = bytes.get(cursor) else {
+            return Err(String::from("an escaped run is never closed"));
+        };
+        if *byte == b'\'' {
+            if bytes.get(cursor + 1) != Some(&b')') {
+                return Err(String::from(
+                    "an escaped run closes its quote but not its substitution",
+                ));
+            }
+            return Ok((spelled, cursor + 2));
+        }
+        if *byte != b'\\' {
+            return Err(format!(
+                "an escaped run holds `{}` where the quoter writes an octal escape",
+                char::from(*byte)
+            ));
+        }
+        let (Some(high), Some(middle), Some(low)) = (
+            bytes.get(cursor + 1),
+            bytes.get(cursor + 2),
+            bytes.get(cursor + 3),
+        ) else {
+            return Err(String::from("an octal escape is not three digits"));
+        };
+        let Some(value) = octal(*high, *middle, *low) else {
+            return Err(String::from("an octal escape is not three digits"));
+        };
+        spelled.push(value);
+        cursor += 4;
+    }
+}
+
+/// What:
+///  The byte three octal digits spell.
+/// Why:
+///   The escaped run writes every byte it stands for as three octal digits,
+/// and a control has to read them back to compare them with the bytes it built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const octal = (high: number, middle: number, low: number): number | undefined => parseInt(String.fromCharCode(high, middle, low), 8);
+/// ```
+fn octal(
     high: u8,
+    middle: u8,
     low: u8,
 ) -> Option<u8> {
-    let high_digit: u8 = char::from(high).to_digit(16)? as u8;
-    let low_digit: u8 = char::from(low).to_digit(16)? as u8;
-    return Some(high_digit * 16 + low_digit);
+    let high_digit: u8 = char::from(high).to_digit(8)? as u8;
+    let middle_digit: u8 = char::from(middle).to_digit(8)? as u8;
+    let low_digit: u8 = char::from(low).to_digit(8)? as u8;
+    return Some(high_digit * 64 + middle_digit * 8 + low_digit);
 }
 
 /// What:

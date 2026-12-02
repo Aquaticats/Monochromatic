@@ -227,7 +227,7 @@ impl RefName {
 
     /// What:
     ///  The name as one word a shell reads back,
-    ///  with the `$'...'` form for a byte that is not text.
+    ///  with the escaped run the crate's quoter writes for a byte that is not text.
     /// Why:
     ///   A person who reads a branch name in a message may type it,
     /// and a name that is not text is typed only in that form.

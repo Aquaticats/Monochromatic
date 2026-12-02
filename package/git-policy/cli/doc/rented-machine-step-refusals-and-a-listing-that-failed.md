@@ -65,6 +65,13 @@ and it offers these shapes:
 
 ### Which calls share one log name, in this package
 
+The names below are the record's.
+Since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
+each call names its own logs with a word of its own,
+`rented-action-<action>-<token>.log` and `rented-prepare-<token>.log` (`bin/native-rented-machine.ts`),
+so a `guest-push-<log>.log` carries that word too,
+and two calls of one machine share no name at all (issue 6863).
+
 - `bin/native-rented-machine-worktree-snapshot.ts` pushes the worktree's snapshot under `guest-push.log` (the `mvm push` step of `pushTheWorktreeSnapshot`).
 - `bin/mvm-guest-detached-script.ts` passes `guest-push-${log}.log` **twice** in one call,
   for the step file and for the launch file (`pushIntoSharedFolder`),

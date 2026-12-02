@@ -23,6 +23,61 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+## Veto open: two things rounds of the shadow tools built their own way, each for the owner to keep or change (recorded 2026-12-01T20:58:38-05:00)
+
+Each is built and merged as described,
+and each is written whole in its issue,
+with the files and lines.
+Saying nothing keeps what is built.
+
+### What `pnpm-shadow` prints when it finds no real `pnpm` (issue 6867)
+
+Built:
+the block of entries passed over always names this shadow's own program first,
+with the advice to keep it and put the folder that holds the real `pnpm` on `PATH` behind it;
+and a `PATH` folder that holds no `pnpm` at all is left out of the block,
+which the closing line says.
+What that gives up:
+every failing run prints one line for an entry the reader must keep,
+and the number of entries in the block cannot be matched with the entries of `PATH`.
+The other ways:
+say nothing about the shadow's own program,
+after which the count still cannot be matched and the closing line has to explain an entry the list did not name;
+or print a line for every folder that holds no `pnpm`,
+which the round judged buries the entries that matter.
+The round gave no ranking;
+it put both to the owner as open questions.
+
+To change either,
+write under this heading which one and to which way.
+
+### What `search-shadow` does when one stream is a terminal and the other is redirected (issue 6868)
+
+The owner's answer of 2026-12-01 was a cap of 8 MiB on each stream.
+It did not say what a run does when only one of the two streams is a terminal.
+Built:
+each stream decides for itself.
+A call such as `rg pattern 2> messages` typed at a terminal is now a child run of the shadow,
+with the messages capped at 8,388,608 bytes and the terminal's standard output unbounded;
+before the build it was the real tool with nothing capped.
+The mirror case caps standard output and writes the stop line to the terminal.
+What the built way gives up:
+one more process and one pipe copy,
+no bound on the stream that is a terminal,
+and a first-time change for a person who redirects only standard error.
+The other ways,
+with what each gives up as the issue states it:
+pipe both streams whenever either is no terminal,
+which bounds both and takes the terminal away from a tool that draws on it whenever standard error is redirected;
+one count over both streams,
+which the owner's answer set aside;
+keep the real tool whenever standard output is a terminal,
+which leaves a flood of messages to a file unbounded.
+The round gave no ranking.
+
+To change it,
+write under this heading which way.
+
 ## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
 
 A two-force removal files what it ended where the wrapper keeps its records,
@@ -4404,6 +4459,55 @@ picked) yourself from now on for this session."
   with the same meaning.
 - `package/test-fixture/data-sequence` keeps a `.` entry serving TypeScript source,
   following issue 1579's acceptance and the `hook-type` precedent.
+- 2026-12-01T18:13:59-05:00,
+  issue 6821,
+  a two-force removal that cannot read a task's namespace link or its control-group line:
+  the removal goes on,
+  the task it could not weigh is not signalled,
+  and the report names it with the file the kernel refused and the kernel's answer
+  (merged as `516f2eac75`).
+  The gate reader of 2026-12-01 recommended stopping the removal instead;
+  the session's reasons are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in the passage that begins "Issue 6821,".
+  Say "undo" to have the removal refuse when it cannot weigh a task.
+- 2026-12-01T20:44:39-05:00,
+  writer rounds when every member of the virtual writer is held at once:
+  nothing is built inside the plugin for it.
+  A request that finds every member held ends in one failure naming each member
+  (`package/pi-plugin/rate-limit-fallback/README.md`,
+  "When no member answers"),
+  the run ends,
+  and a unit of the session resumes the round at the writer's pace with its conversation kept.
+  The owner's answer of 2026-12-01,
+  carry on with one provider,
+  settled the capacity and not what a run does then.
+  That unit's log names runs cut between 12:05 and 13:45 that day and none from then to the time of this entry.
+  Say "undo" to have a round design a run that waits inside the plugin,
+  with how long a hold lasts measured first.
+- 2026-12-01T20:34:14-05:00,
+  issue 6843 of `cargo-shadow`,
+  a workspace reached through a bind mount:
+  the session accepted the round's mend,
+  merged as `faa9d91cd6`.
+  A build tree is now kept when its workspace's path leads through a bind to a folder below a recorded mount point where no file system is mounted,
+  where the release before removed it;
+  a workspace truly absent below a bind is still removed.
+  The limit it leaves:
+  a tree whose workspace was deleted below a dataset's bare mount point and is shown through a bind is kept until a person removes the record's line.
+  This applies the rule the owner kept on 2026-12-01,
+  the option labelled `B: keep the rule, accept the limit (Recommended)`,
+  to a path that reaches a recorded mount point through a bind,
+  and keeps no absence that the record does not name.
+  Say "undo" to have the bind's source left out of the comparison again.
+- 2026-12-01T20:51:04-05:00,
+  issue 6853,
+  the places that say what the build does with a test-only switch:
+  the session closed the issue although ten stored files of the word merge's control still hold the old sentence.
+  They are the recorded input of a control whose expected answers,
+  held to what Jujutsu 0.46.0 answered,
+  quote the same words,
+  so the session read them as a recorded past state and not as a place where the package tells a reader what the build does.
+  Say "undo" to have a round produce those answers again with that tool and bring the stored input up to date.
 
 ## Open: two `AGENTS.md` rules proposed after agent failures, recorded 2026-11-19T22:53:13-05:00
 
