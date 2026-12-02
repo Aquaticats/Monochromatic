@@ -28,6 +28,10 @@ use crate::install::{
 use crate::lockfile::LockedVersion;
 use crate::policy::VersionRecord;
 use crate::registry::Registry;
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 use crate::test_scratch::scratch;
 
 const REGISTRY: &str = "registry+https://github.com/rust-lang/crates.io-index";
@@ -497,6 +501,19 @@ fn write_stale_path_workspace(root: &Path) {
 
 #[test]
 fn real_cargo_finds_the_path_workspace_stale_updates_it_offline_and_then_finds_it_satisfied() {
+    // What: the folder the real cargo's start is named in is this test's own,
+    // because the folders a start falls back on are the account's own.
+    // Why: finding the real cargo checks it,
+    // and `vet` makes that folder for a compiled program,
+    // which `start_name_directory` refuses when no test stated one (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = scratch();
+    // useRootForTest({ kind: 'use', folder: join(names.path, 'start-names') });
+    // ```
+    let names: tempfile::TempDir = scratch();
+    use_root_for_test(Some(RootChoice::Use(names.path().join("start-names"))));
     let program: PathBuf = match crate::real_binary::find_real_cargo() {
         Some(found) => found,
         None => {
@@ -557,6 +574,15 @@ fn real_cargo_finds_the_path_workspace_stale_updates_it_offline_and_then_finds_i
 
     let again = install_rust_lockfiles(&request(true)).expect("now satisfied");
     assert!(again.stale.is_empty());
+    // What: this thread states no folder again.
+    // Why: the choice is this thread's,
+    // and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 #[test]
