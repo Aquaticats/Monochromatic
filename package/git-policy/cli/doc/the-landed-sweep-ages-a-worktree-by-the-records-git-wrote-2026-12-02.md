@@ -297,7 +297,9 @@ after the sentence about a program that spawns a wrapped merge with a linked wor
 
 ## Lines of code added and removed outside test files
 
-`git diff --numstat 22fbd921e8..HEAD`,
+The figures are this change's own,
+from `git diff --numstat` of `52190dde21` against `543be57e85`,
+which is the tree that change was written on,
 for the files that are not test files:
 
 - `src/native/worktree/worktree_removal_second_look.rs`:
@@ -310,6 +312,8 @@ for the files that are not test files:
   19 added and 2 removed.
 
 So Rust outside test files is 84 lines added and 60 removed.
+A diff of whole files against `22fbd921e8` after the three merges reads more than that in `README.md` and `SPEC.md`,
+because those merges brought other rounds' lines into both files.
 Counted as `tokei` counts code,
 the two files held 411 code lines before the change and 414 after it,
 so the change adds 3 code lines net and leaves the doc lines where they were at 33.
@@ -427,9 +431,13 @@ Two merges of `main` came after the change:
   which brought 17 more added lines in `README.md` and 9 in `SPEC.md`,
   from the issue 6380 round.
   Nothing came into the two Rust files or their tests.
+- `a640d6a151` merged `main` at `0cbbc41348`,
+  which brought 8 added lines in `README.md` and 23 in `SPEC.md`,
+  from the issue 6296 round and the prewarm round's record.
+  Nothing came into the two Rust files or their tests.
 
-The passages this change wrote stand after both merges:
-`SPEC.md` line 3983 and `README.md` line 1673.
+The passages this change wrote stand after all three merges:
+`SPEC.md` line 3983 and `README.md` line 1681.
 
 ## The issue's sentences, one by one
 
@@ -573,6 +581,16 @@ and its whole output is `keep/rented-checks-after-the-second-merge-2026-12-02T10
 - `native:rented:test` with the four filters exits 0,
   and its log says `Summary [22.446s] 359 tests run: 359 passed, 11804 skipped`.
 
+The same three checks ran again on a machine of the round's own after the third merge,
+in one call whose whole output is `keep/rented-checks-after-the-third-merge-2026-12-02T1040.log`:
+
+- `native:rented:check` exits 0,
+  and its log ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 51s`;
+- `native:rented:clippy` exits 0,
+  and its log ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 31s`;
+- `native:rented:test` with the four filters exits 0,
+  and its log says `Summary [21.683s] 359 tests run: 359 passed, 11810 skipped`.
+
 `mise run //package/git-policy/cli:format:rust -- --check` exits 0 on the merged tree.
 The repository's linter,
 run from the worktree's root on every file this change touched,
@@ -583,8 +601,8 @@ and this file holds none.
 
 ## No process, unit, container or guest of mine is left
 
-- The machine is gone:
-  `native:rented:destroy` answered that it is destroyed and nothing of it is left,
+- The two machines of the round's own prefix are gone:
+  `native:rented:destroy` answered that each is destroyed and nothing of it is left,
   and `mise exec -- mvm --backend ovh list --prefix ya-` answers `no VM begins this round's prefix`.
 - Every call ran in its own `systemd-run --user --scope` in `agent-work.slice`,
   so each ended with the call that started it.
