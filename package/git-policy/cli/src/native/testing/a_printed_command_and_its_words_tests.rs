@@ -81,7 +81,9 @@ fn a_value_the_quoter_handles_is_one_word() {
     }
 }
 
-/// The parser refuses the three shell constructs a printed command must never hold outside quoting.
+/// The parser refuses every shell construct a printed command may not hold,
+/// including a command substitution of any other program,
+/// whose one read form is the quoter's own escaped run.
 #[test]
 fn the_parser_refuses_what_a_shell_would_run() {
     for printed in [
@@ -91,6 +93,31 @@ fn the_parser_refuses_what_a_shell_would_run() {
         "rm --recursive a|id",
         "rm --recursive a&id",
         "rm --recursive $HOME",
+        // What: a substitution inside double quotes, which is where the quoter writes its own escaped run.
+        // Why:  reading this as the text `$(id)` is what a parser that trusts double quotes would do, and the shell
+        //       would run it instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(theWords('rm --recursive "$(id)"')).toThrow();
+        // ```
+        "rm --recursive \"$(id)\"",
+        // What: the quoter's opening words followed by an escape that is not three octal digits.
+        // Why:  the one form is read exactly, so a near miss is refused rather than guessed at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(theWords('rm --recursive "x$(printf \'\\xff\')"')).toThrow();
+        // ```
+        "rm --recursive \"x$(printf '\\xff')\"",
+        // What: the form a release older than this one printed.
+        // Why:  a printed command has to be read by the shells the quoter's doc names, and this form is not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(theWords("rm --recursive $'work-\\xff'")).toThrow();
+        // ```
+        "rm --recursive $'work-\\xff'",
     ] {
         let refused = the_words(printed);
         assert!(refused.is_err(), "{printed} was read as {refused:?}");

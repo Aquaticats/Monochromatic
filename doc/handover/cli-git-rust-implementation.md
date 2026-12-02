@@ -8522,6 +8522,25 @@ and a copy that ended always leaves its record.
     A second gate read follows the corrected page,
     and no question goes to the owner before it says ready.
     Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
+  - The `cargo-shadow` clock-flag proposal is not ready to ask either
+    (written at 2026-12-01T21:04:05-05:00).
+    Its second gate read answered "not ready" and called the revision a real improvement:
+    fourteen of the first read's corrections are made and seven partly,
+    and it adds eighteen findings and four replacement questions.
+    The session read that review while its reader was still writing,
+    at seventeen findings and three questions;
+    the reader's file was last changed at 21:06:12,
+    and the correction round's brief was written again from the finished file before the round started.
+    A review counts as finished when its reader has returned,
+    not when its file exists.
+    The gravest:
+    a question's stem says this workstation's flag read synchronized,
+    and the one reading behind it was a property built from the kernel's error bound,
+    so nobody has read the flag here.
+    A second correction round keeps that review beside the first
+    (scratch until then,
+    in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
+    and a third gate read follows it.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8553,7 +8572,9 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    reading the two gate reads when they return and correcting each page before any question goes to the owner;
+    a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
+    each when its correction round has merged;
+    the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
     a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
     (fourteen of the twenty were not read sentence by sentence against their sources);
     and two untracked files in the checkout's root that are not the session's
