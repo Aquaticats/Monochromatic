@@ -4,6 +4,7 @@
 //!  The conditions are the ones Git's own unforced removal makes,
 //!  plus the ones this program can answer for:
 //!  the registration the directory belongs to and its lock,
+//!  the condition that a process is not working in the worktree,
 //!  the record a conversion leaves beside the worktree,
 //!  the volumes below it that this program did not make,
 //!  the `modules` folder a submodule's own repository stands in,
@@ -216,6 +217,7 @@ use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_
 // import { aSubmoduleRepositoryReport, leftoverStageReport, pendingDeletionReport, registrationVolumeReport, snapshotsAheadReport, stageState, unwalkableRegistrationReport } from './worktree_remove_reports';
 // ```
 use crate::worktree_remove_reports::{
+    a_process_working_in_the_worktree_report,
     a_submodule_repository_report,
     leftover_stage_report,
     pending_deletion_report,
@@ -237,6 +239,28 @@ use crate::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
+// What:     `use crate::worktree_process_inside::process_working_inside;` imports the walk of the
+//           process table that answers which process is working in a folder, and what it holds
+//           open there.
+// Why:      A removal is the moment a running build, agent session or pager loses the folder it
+//           stands in, and Git's own removal deletes it just the same, so the question is asked by
+//           this route too and not only by the sweep that keeps a landed worktree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { processWorkingInside } from '../worktree_process_inside';
+// ```
+use crate::worktree_process_inside::process_working_inside;
+// What:     `use crate::worktree_removal_second_look::worktree_age;` imports how long ago the
+//           worktree was made, as the record Git wrote when it added it says.
+// Why:      A process whose working folder the kernel hides is judged by that age, so the walk needs
+//           the same time the landed sweep gives it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { worktreeAge } from '../worktree_removal_second_look';
+// ```
+use crate::worktree_removal_second_look::worktree_age;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its
 //           owned sibling. Their text siblings are `&str` and `String`, which cannot
 //           hold a path that is not UTF-8.
@@ -298,6 +322,24 @@ pub fn remove_with(
             debug(TAG, format!("{reason}; Git decides").as_str());
             return RemoveOutcome::LeftToGit;
         }
+    }
+    // A process working in the worktree keeps it, on this route as on the sweep that keeps a landed one: a build, an
+    // agent's session or a pager that stood there loses the folder and every file it holds at once, and the program fails
+    // the moment it opens a file. The question is asked before anything is handed to Git or destroyed, because both of those
+    // delete the tree. A forced removal is the person's own decision and asks nothing, exactly as it asks nothing about
+    // whether the worktree is clean.
+    if !request.plan.force
+        && let Some(working) = process_working_inside(
+            target,
+            registration.admin.as_path(),
+            Path::new(crate::process_use::PROC_ROOT),
+            worktree_age(registration.admin.as_path()),
+        )
+    {
+        let report: String =
+            a_process_working_in_the_worktree_report(target, working.why().as_str());
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Refused(report);
     }
     if !operations.is_subvolume_root(target) {
         debug(TAG, format!("{} is not a subvolume; Git removes it file by file unless a volume it did not make stands below it", target.display()).as_str());
