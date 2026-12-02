@@ -40,6 +40,7 @@ const prepared: Set<string> = new Set<string>();
 export type GuestStepRunner = (run: {
   readonly chosen: GuestFacts;
   readonly argumentWords: readonly string[];
+  readonly backend: GuestBackend;
 }) => Promise<number>;
 
 /**
@@ -55,24 +56,24 @@ export type GuestStepAnswer = (run: { readonly chosen: GuestFacts; },) => Promis
 
  @param argumentWords - the command's words, run as root where the backend needs asking
 
+ @param backend - the backend this run drives, whose words select it and whose root words start the command
+
  @returns the status the command exited with
 
  @example
  ```ts
- const status = await aGuestCommand({ chosen, argumentWords: ['install', '--directory', '/mnt/shared'] });
+ const status = await aGuestCommand({ chosen, argumentWords: ['install', '--directory', '/mnt/shared'], backend });
  ```
  */
 async function aGuestCommand({
   chosen,
   argumentWords,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly argumentWords: readonly string[];
+  readonly backend: GuestBackend;
 },): Promise<number> {
-  /**
-   The backend this run drives, whose words select it and whose root words start the command.
-   */
-  const backend = guestBackend();
   return await runStepCommand({
     logDirectory: chosen.logDir,
     program: 'mvm',
@@ -136,7 +137,7 @@ async function aGuestAnswer({ chosen, }: { readonly chosen: GuestFacts; },): Pro
 
  @example
  ```ts
- await ensureTheGuestSharedFolder({ chosen });
+ await ensureTheGuestSharedFolder({ chosen, backend });
  ```
  */
 export async function ensureTheGuestSharedFolder({
@@ -167,6 +168,7 @@ export async function ensureTheGuestSharedFolder({
   const status = await run({
     chosen,
     argumentWords: command,
+    backend,
   },);
   if (status !== 0) {
     /**
