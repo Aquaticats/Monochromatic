@@ -3203,7 +3203,7 @@ fn repository_with_entries_git_did_not_put_there(
 #[test]
 fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
     let fixture: Fixture = fixture("discard-entries-in-the-way");
-    let (repo, linked): (PathBuf, PathBuf) =
+    let (_repo, linked): (PathBuf, PathBuf) =
         repository_with_entries_git_did_not_put_there(&fixture, OsStr::new("repo"));
     let person: &[u8] = b"the person wrote this\n";
     for arguments in [

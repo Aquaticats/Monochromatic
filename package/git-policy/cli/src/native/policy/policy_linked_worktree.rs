@@ -90,11 +90,13 @@ use crate::rule_linked_worktree::{
     LinkedWorktreeDecision,
     TargetTree,
     dirty_question,
+    entry_in_the_way_message,
     exemption_notice,
     ignored_file_message,
     repository_stash_message,
     resolve_linked_worktree,
     target_tree,
+    untracked_file_message,
 };
 /// The linked-worktree rule core.
 use crate::rule_linked_worktree_dirty_refusal::{
@@ -387,6 +389,61 @@ pub(crate) fn check_linked_worktree(
                             written.revision.as_deref(),
                             shared.as_slice(),
                         ),
+                    );
+                }
+                // A file Git did not put there is lost the same way and the status the guard read never names it:
+                //  an untracked file at a path the tree tracks is `??` to `git status`, and `--untracked-files=no`
+                //  hides it, so a forced form replaced the person's bytes with the tree's own.
+                let untracked: Vec<String> =
+                    match facts.untracked_files_the_tree_writes(written.revision.as_deref()) {
+                        Ok(found) => found,
+                        Err(message) => return fact_unavailable(message),
+                    };
+                if !untracked.is_empty() {
+                    let why: Vec<AuditFact> =
+                        vec![AuditFact::Text("untrackedInTheWay", untracked.join(" "))];
+                    record_audit_with_facts(
+                        &location.identity,
+                        command,
+                        AuditOutcome::Rejected,
+                        seen,
+                        Some(false),
+                        why.as_slice(),
+                    );
+                    return rejected(
+                        LINKED_WORKTREE_REQUIRED_CODE,
+                        untracked_file_message(
+                            command,
+                            written.revision.as_deref(),
+                            untracked.as_slice(),
+                        ),
+                    );
+                }
+            }
+            // A `git mv` and a `git checkout-index` write paths their own command line names rather than a tree's,
+            //  and an entry standing at one of them is lost whole, a nested repository's history included.
+            if matches!(
+                command,
+                GuardedCommand::Move | GuardedCommand::CheckoutIndex
+            ) {
+                let entries: Vec<String> = match facts.entries_those_forms_write_over(command, region) {
+                    Ok(found) => found,
+                    Err(message) => return fact_unavailable(message),
+                };
+                if !entries.is_empty() {
+                    let why: Vec<AuditFact> =
+                        vec![AuditFact::Text("entriesInTheWay", entries.join(" "))];
+                    record_audit_with_facts(
+                        &location.identity,
+                        command,
+                        AuditOutcome::Rejected,
+                        seen,
+                        Some(false),
+                        why.as_slice(),
+                    );
+                    return rejected(
+                        LINKED_WORKTREE_REQUIRED_CODE,
+                        entry_in_the_way_message(command, entries.as_slice()),
                     );
                 }
             }

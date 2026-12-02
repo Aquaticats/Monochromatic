@@ -51,11 +51,13 @@ use crate::command_clean::{
 };
 use crate::command_discard::{
     Discard,
+    READ_TREE_TABLE,
     abort_discard,
     checkout_discard,
     force_discard,
     read_tree_discard,
     restore_discard,
+    restore_source,
     restores_index_only,
     revision_before_paths,
     skip_discard,
@@ -80,11 +82,13 @@ use crate::command_worktree::worktree_removal;
 use crate::effective_target::EffectiveTarget;
 use crate::global_arguments::command_tokens;
 pub use crate::rule_linked_worktree_messages::{
+    entry_in_the_way_message,
     exemption_notice,
     ignored_file_message,
     main_worktree_message,
     outside_worktree_message,
     repository_stash_message,
+    untracked_file_message,
 };
 use crate::rule_shared_remote::{
     SharedRemoteChange,
@@ -319,6 +323,13 @@ pub fn target_tree(
         GuardedCommand::ResetHard => RESET_TABLE,
         GuardedCommand::CheckoutPaths => CHECKOUT_TABLE,
         GuardedCommand::SwitchForce => SWITCH_TABLE,
+        GuardedCommand::ReadTree => READ_TREE_TABLE,
+        // `restore` restores `HEAD`'s content unless its own `--source` names another tree.
+        GuardedCommand::RestoreWorktree => {
+            return Some(TargetTree {
+                revision: restore_source(region),
+            });
+        }
         _ => return None,
     };
     return Some(TargetTree {

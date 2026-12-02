@@ -1,0 +1,274 @@
+//! What:
+//!  The entries-a-form-writes-over fact of the real-Git provider:
+//!  the worktree entries a forced discarding form would write over or delete
+//!  and that no repository holds.
+//! Why:
+//!   A forced tree write replaces an untracked file at a path that tree holds,
+//!  a forced `mv` replaces the entry at its destination,
+//!  and `checkout-index --all --prefix=out/` replaces whatever stands at `out/<path>`;
+//!  none of that is a change the status the guard reads shows,
+//!  so nothing else the guard reads can see the loss.
+//!  An entry Git prints with a trailing slash is a directory it did not look inside,
+//!  which is what a nested repository is, and it is deleted whole with everything inside it.
+//!  The ignored files a tree holds are another question's (`repository_facts_ignored_files.rs`),
+//!  asked before this one and answered in its own words.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // untrackedFilesTheTreeWrites(facts, 'other') => ['b.txt']
+//! ```
+
+/// The paths one `git checkout-index` region writes, and the one a `git mv` region writes.
+use crate::command_discard::{
+    checkout_index_written_paths,
+    move_written_paths,
+};
+/// The tree reading the three questions share.
+use crate::repository_facts_ignored_files::tree_paths;
+/// The captured-query runner's output type.
+use crate::git_metadata::MetadataOutput;
+/// The provider whose Git,
+///  global options and environment answer the queries.
+use crate::repository_facts_git_provider::GitFacts;
+/// The guarded form being judged.
+use crate::rule_linked_worktree::GuardedCommand;
+/// The two queries over a list of paths and the reading of one answer.
+use crate::rule_worktree_dirty::{
+    ignored_paths_queries,
+    nul_separated_paths,
+    replaced_answers,
+    untracked_paths_queries,
+    with_ancestors,
+};
+/// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+
+/// What:
+///  The worktree's untracked files at the paths a form's tree writes,
+///  each as Git printed it.
+///  `Option<&OsStr>` is "the revision the form names, or nothing for `HEAD`".
+/// Why:
+///   A forced `checkout`,
+///  a forced `switch`,
+///  a hard `reset`,
+///  a `read-tree -u` and a `restore --source` write a tree into the worktree,
+///  and such a write replaces an untracked file the tree tracks whatever force flags it carries.
+///  A tree Git cannot resolve is `HEAD`'s, as every form that names no tree writes it,
+///  and an unreadable `HEAD` is a failure and never an empty answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// untrackedFilesTheTreeWrites(facts, 'other') === ['b.txt'];
+/// ```
+pub(super) fn untracked_files_the_tree_writes(
+    facts: &mut GitFacts,
+    revision: Option<&OsStr>,
+) -> Result<Vec<String>, String> {
+    let named: Option<Vec<Vec<u8>>> = match revision {
+        Some(name) => tree_paths(facts, name)?,
+        None => None,
+    };
+    let tracked: Vec<Vec<u8>> = match named {
+        Some(paths) => paths,
+        None => match tree_paths(facts, OsStr::new("HEAD"))? {
+            Some(paths) => paths,
+            None => {
+                return Err(String::from(
+                    "monochromatic-git-policy-cli could not read the tree of HEAD, so the entries this command \
+                     would write over cannot be compared with it.",
+                ));
+            }
+        },
+    };
+    if tracked.is_empty() {
+        return Ok(Vec::<String>::new());
+    }
+    let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    let mut found: Vec<String> = Vec::<String>::new();
+    for query in untracked_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
+        let output: MetadataOutput = facts.query(query, "the untracked files")?;
+        let answer: Vec<Vec<u8>> = stripped(read_untracked(&output)?);
+        for path in replaced_answers(asked.as_slice(), tracked.as_slice(), answer.as_slice()) {
+            found.push(printed(path.as_slice()));
+        }
+    }
+    return Ok(found);
+}
+
+/// What:
+///  The entries a forced `git mv` or `git checkout-index` region would write over,
+///  untracked and ignored ones alike,
+///  each as Git printed it.
+/// Why:
+///  These two forms write paths their own command line names rather than a tree's,
+///  so no tree is compared and both kinds of entry Git did not put there are lost the same way.
+///  A `checkout-index --stdin` names its paths on a stream the guard never reads,
+///  which is a failure of the reading and never "nothing is in the way".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// entriesThoseFormsWriteOver(facts, 'Move', ['-f', 'a.txt', 'b.txt']) === ['b.txt'];
+/// ```
+pub(super) fn entries_those_forms_write_over(
+    facts: &mut GitFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Result<Vec<String>, String> {
+    if command == GuardedCommand::Move {
+        return Ok(entries_at(facts, move_written_paths(region).as_slice())?);
+    }
+    let Some(written) = checkout_index_written_paths(region, index_paths(facts)?.as_slice()) else {
+        return Err(String::from(
+            "monochromatic-git-policy-cli cannot read the paths a `git checkout-index --stdin` writes, so it \
+             cannot tell whether one of them is an entry no repository holds.",
+        ));
+    };
+    return Ok(entries_at(facts, written.as_slice())?);
+}
+
+/// What:
+///  Every entry Git prints as untracked or ignored at or below `paths`,
+///  each as Git printed it.
+///  `&[Vec<u8>]` borrows the paths the form writes.
+/// Why:
+///   A file is replaced by the file the form writes,
+///  and a directory the form writes into keeps every entry the form does not name,
+///  so the asked paths are the written ones and the directories on the way to them:
+///  a file standing where one of those directories must go is lost as well.
+///  Git answers for these paths alone, so no query walks the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// entriesAt(facts, ['out/a.txt']) === ['out/a.txt'];
+/// ```
+fn entries_at(
+    facts: &mut GitFacts,
+    paths: &[Vec<u8>],
+) -> Result<Vec<String>, String> {
+    if paths.is_empty() {
+        return Ok(Vec::<String>::new());
+    }
+    let asked: Vec<Vec<u8>> = with_ancestors(paths);
+    let mut found: Vec<String> = Vec::<String>::new();
+    for query in untracked_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
+        let output: MetadataOutput = facts.query(query, "the untracked files")?;
+        let answer: Vec<Vec<u8>> = stripped(read_untracked(&output)?);
+        for path in replaced_answers(asked.as_slice(), paths, answer.as_slice()) {
+            found.push(printed(path.as_slice()));
+        }
+    }
+    for query in ignored_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
+        let output: MetadataOutput = facts.query(query, "the ignored files")?;
+        let answer: Vec<Vec<u8>> = stripped(
+            crate::rule_worktree_dirty::ignored_paths_from_answer(&output)?,
+        );
+        for path in replaced_answers(asked.as_slice(), paths, answer.as_slice()) {
+            found.push(printed(path.as_slice()));
+        }
+    }
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
+///  The index's paths,
+///  which `checkout-index --all` writes under its prefix,
+///  each as Git printed it.
+/// Why:
+///   Only the index says which paths a checkout of everything writes,
+///  and `-z` keeps each name's bytes exactly as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// indexPaths(facts) === ['a.txt'];
+/// ```
+fn index_paths(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
+    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
+    for token in [
+        "--no-optional-locks",
+        "ls-files",
+        "--cached",
+        "-z",
+        "--full-name",
+    ] {
+        arguments.push(OsString::from(token));
+    }
+    let output: MetadataOutput = facts.query(arguments, "the paths of the index")?;
+    if !output.success {
+        let detail: String = String::from_utf8_lossy(output.stderr.as_slice())
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        return Err(format!("Git could not read the paths of the index: {detail}"));
+    }
+    return Ok(nul_separated_paths(output.stdout.as_slice()));
+}
+
+/// What:
+///  The paths one untracked-files answer names,
+///  or why Git gave none.
+/// Why:
+///   A query that failed says nothing,
+///  and a safety check must not read a failure as "nothing is untracked".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readUntracked(answer); // throws on a failed query
+/// ```
+fn read_untracked(answer: &MetadataOutput) -> Result<Vec<Vec<u8>>, String> {
+    if !answer.success {
+        let detail: String = String::from_utf8_lossy(answer.stderr.as_slice())
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        return Err(format!("Git could not read the untracked files: {detail}"));
+    }
+    return Ok(nul_separated_paths(answer.stdout.as_slice()));
+}
+
+/// What:
+///  One entry's bytes as a rejection text names them.
+/// Why:
+///   Git writes a trailing slash on a directory it names,
+///  a nested repository included,
+///  and the slash is what tells a person the whole directory goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// printed(Buffer.from('nested/')) === 'nested/';
+/// ```
+fn printed(path: &[u8]) -> String {
+    return String::from_utf8_lossy(path).into_owned();
+}
+
+/// What:
+///  Each path with the trailing slash Git writes for a directory removed,
+///  so it compares with the path the command line names.
+/// Why:
+///   `git ls-files --others` prints `holder/inner/` for a nested repository however it is asked,
+///  and asking for `holder/inner`
+///  compares that answer with the asked path;
+///  a comparison that kept the slash would say the repository stands nowhere and let the form run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stripped([Buffer.from('nested/')]) === [Buffer.from('nested')];
+/// ```
+fn stripped(paths: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+    let mut without: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(paths.len());
+    for path in paths {
+        match path.last() {
+            Some(b'/') => without.push(path[..path.len() - 1].to_vec()),
+            _ => without.push(path),
+        }
+    }
+    return without;
+}

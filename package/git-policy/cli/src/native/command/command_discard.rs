@@ -46,6 +46,7 @@ use crate::command_options_query::{
     is_enabled,
     is_stated,
     positional_tokens,
+    value_bytes,
 };
 use crate::command_options_types::{
     Arity,
@@ -57,6 +58,8 @@ use crate::command_options_types::{
     UNREAD,
     row,
 };
+/// The one conversion from a Git path's bytes to an owned argument.
+use crate::path_bytes::os_from_path_bytes;
 use std::ffi::OsString;
 
 /// The `--dry-run` row of `git read-tree`:
@@ -65,6 +68,15 @@ const DRY_RUN: u16 = 1;
 /// The `--debug-unpack` row of `git read-tree`:
 /// Git prints the unpacked entries and returns before the index is written.
 const DEBUG_UNPACK: u16 = 2;
+/// `git checkout-index -a`/`--all`:
+/// every path the index holds is written.
+const ALL: u16 = 1;
+/// `git checkout-index --prefix=<string>`:
+/// each written path is that string followed by the path in the index.
+const PREFIX: u16 = 2;
+/// `git checkout-index --stdin`:
+/// the paths it writes are the ones its standard input names.
+const STDIN: u16 = 4;
 
 /// What:
 ///  What a region can do to uncommitted state.
@@ -352,6 +364,48 @@ pub fn restores_index_only(region: &[OsString]) -> bool {
 }
 
 /// What:
+///  The revision a `git restore` region restores from,
+///  or nothing when it names none and restores `HEAD`'s content.
+///  `Option<OsString>` is "the revision or nothing".
+/// Why:
+///   `restore --source=<tree>` writes that tree into the worktree,
+///  so which entries stand in the way depends on it;
+///  `--source` and `-s` take the next token as their value whatever it looks like,
+///  and `-s<tree>` writes the value on the flag itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreSource(region: string[]): string | undefined;
+/// ```
+pub fn restore_source(region: &[OsString]) -> Option<OsString> {
+    let mut at: usize = 0;
+    while at < region.len() {
+        let token: &[u8] = region[at].as_encoded_bytes();
+        at += 1;
+        if token == b"--" {
+            return None;
+        }
+        let Some(value) = token.strip_prefix(b"--source=") else {
+            if token == b"--source" && at < region.len() {
+                return Some(region[at].clone());
+            }
+            let Some(value) = token.strip_prefix(b"-s") else {
+                continue;
+            };
+            if value.is_empty() {
+                if at < region.len() {
+                    return Some(region[at].clone());
+                }
+                continue;
+            }
+            return Some(os_from_path_bytes(value));
+        };
+        return Some(os_from_path_bytes(value));
+    }
+    return None;
+}
+
+/// What:
 ///  Read a `git rm`,
 /// `git mv` or `git checkout-index` region.
 /// Why:
@@ -371,6 +425,161 @@ pub fn force_discard(region: &[OsString]) -> Discard {
         }
     }
     return Discard::Harmless;
+}
+
+/// Rows of `options[]` in `cmd_checkout_index` (`builtin/checkout-index.c`),
+/// in the order `git checkout-index -h` prints them (measured with Git 2.56.1).
+///  `-a`/`--all` selects every path of the index,
+/// `-n` has no `--no-` form,
+/// and `--prefix` and `--stage` take values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const CHECKOUT_INDEX_TABLE = [row(ALL, 'a', 'all', 'none', true), /* ... */] as const;
+/// ```
+pub const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
+    row(ALL, Some(b'a'), Some("all"), Arity::None, true),
+    row(
+        UNREAD,
+        None,
+        Some("ignore-skip-worktree-bits"),
+        Arity::None,
+        true,
+    ),
+    row(UNREAD, Some(b'f'), Some("force"), Arity::None, true),
+    row(UNREAD, Some(b'q'), Some("quiet"), Arity::None, true),
+    row(UNREAD, Some(b'n'), Some("no-create"), Arity::None, false),
+    row(UNREAD, None, Some("create"), Arity::None, true),
+    row(UNREAD, Some(b'u'), Some("index"), Arity::None, true),
+    row(UNREAD, Some(b'z'), None, Arity::None, true),
+    row(STDIN, None, Some("stdin"), Arity::None, true),
+    row(UNREAD, None, Some("temp"), Arity::None, true),
+    row(PREFIX, None, Some("prefix"), Arity::Required, true),
+    row(UNREAD, None, Some("stage"), Arity::Required, false),
+];
+
+/// What:
+///  Every path a forced `git checkout-index` region writes,
+///  each under the `--prefix` it carries,
+///  or nothing when its paths come from its standard input.
+///  `index_paths` borrows the paths the index holds,
+///  which `--all` writes.
+/// Why:
+///   A prefix makes the command write beside the checkout
+///  (`--prefix=out/ --all` writes `out/a.txt`),
+///  where a file Git did not put there is exactly as lost as one in the worktree,
+///  and the names are the ones the command writes only when the prefix is applied to them.
+///  `--stdin` names its paths on the standard input, which the guard never reads,
+///  so the answer says nothing rather than guessing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[]): Buffer[] | undefined;
+/// ```
+pub fn checkout_index_written_paths(
+    region: &[OsString],
+    index_paths: &[Vec<u8>],
+) -> Option<Vec<Vec<u8>>> {
+    let parsed: ParsedOptions = parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]).ok()?;
+    if is_enabled(&parsed, STDIN) {
+        // `--stdin` reads its paths from the standard input, so nothing here knows them.
+        return None;
+    }
+    let mut prefix: Vec<u8> = Vec::<u8>::new();
+    for occurrence in &parsed.occurrences {
+        if occurrence.id == PREFIX
+            && let Some(value) = occurrence.value
+        {
+            prefix = value_bytes(region, value).to_vec();
+        }
+    }
+    let mut names: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    if is_enabled(&parsed, ALL) {
+        names.extend(index_paths.iter().cloned());
+    }
+    for index in positional_tokens(&parsed, region.len()) {
+        names.push(region[index].as_encoded_bytes().to_vec());
+    }
+    let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(names.len());
+    for name in names {
+        let mut path: Vec<u8> = prefix.clone();
+        path.extend_from_slice(name.as_slice());
+        written.push(path);
+    }
+    return Some(written);
+}
+
+/// What:
+///  Every path a forced `git mv` region writes,
+///  which is its destination for one source and the destination joined with each source's own name
+///  for several.
+///  `region` borrows the tokens after `mv`.
+/// Why:
+///   `git mv a b` writes `b`,
+///  and `git mv a c dir` writes `dir/a` and `dir/c`;
+///  Git replaces an existing entry at any of those paths when it is forced,
+///  and no copy of it exists anywhere.
+///  `mv` has no option that takes a separate value,
+///  so a token after `--` is a path and the last path is the destination.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveWrittenPaths(region: string[]): Buffer[];
+/// ```
+pub fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
+    let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    let mut positional: bool = false;
+    for token in region {
+        let bytes: &[u8] = token.as_encoded_bytes();
+        if !positional {
+            if bytes == b"--" {
+                positional = true;
+                continue;
+            }
+            if bytes.len() > 1 && bytes[0] == b'-' {
+                continue;
+            }
+        }
+        paths.push(bytes.to_vec());
+    }
+    let Some((destination, sources)) = paths.split_last() else {
+        return Vec::<Vec<u8>>::new();
+    };
+    if sources.len() <= 1 {
+        return vec![destination.clone()];
+    }
+    let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(sources.len());
+    for source in sources {
+        let mut path: Vec<u8> = destination.clone();
+        if path.last() != Some(&b'/') {
+            path.push(b'/');
+        }
+        path.extend_from_slice(last_component(source));
+        written.push(path);
+    }
+    return written;
+}
+
+/// What:
+///  The last `/`-separated component of a path,
+///  which is the name a directory destination keeps.
+/// Why:
+///   `git mv a/b dir` writes `dir/b`,
+///  and a source written with a trailing slash names the same component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lastComponent(path: Buffer): Buffer;
+/// ```
+fn last_component(path: &[u8]) -> &[u8] {
+    let trimmed: &[u8] = match path.last() {
+        Some(b'/') => &path[..path.len() - 1],
+        _ => path,
+    };
+    return match trimmed.iter().rposition(|byte| return *byte == b'/') {
+        Some(slash) => &trimmed[slash + 1..],
+        None => trimmed,
+    };
 }
 
 /// What:
