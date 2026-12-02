@@ -206,6 +206,31 @@ the same checks on the merged tree answered:
   and which the merge message of `main`'s round on issue 6832 already recorded as `main`'s own;
 - `format:rust -- --check` zero.
 
+After the round's third merge of `origin/main`,
+at `a4dd4e9509`,
+the same checks answered on that tree:
+
+- `native:rented:check` zero,
+  `Finished dev profile ... in 1m 50s`,
+  5,788 MiB at its highest;
+- `native:rented:clippy` zero,
+  `Finished dev profile ... in 1m 28s`,
+  6,023 MiB at its highest;
+- `native:rented:test:binary` with the module's filter,
+  `9 tests run: 9 passed, 1449 skipped`,
+  and this control 11.314 s;
+- `native:rented:test` with the whole `source_guard` module and `--no-fail-fast`,
+  `263 tests run: 263 passed, 11831 skipped`,
+  so the one failure of the tree above was mended by
+  another round's merge,
+  not by this one;
+- `format:rust -- --check` zero.
+
+Every check above was run on a machine of this round's own prefix,
+made for that call and destroyed after it,
+and `mise exec -- mvm --backend ovh list --prefix vp-` answers
+"no VM begins this round's prefix" after the last destroy.
+
 ## What is not verified, and what is open
 
 - The release code's silence bound and its beat interval were read and not changed.
