@@ -9146,9 +9146,22 @@ and a copy that ended always leaves its record.
     and the listing then showed no machine without a running round;
     the gate's worktree stays until the release,
     and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
-    The round on issue 6892 merged as `62fe449fb1`
-    (cargo-shadow's suite 1452 passed and 29 skipped);
-    the round on issue 6891 still runs and was told to merge `main` again.
+    Both cargo-shadow fix rounds on the read of 0.1.5-alpha.32 are merged,
+    issue 6892 as `62fe449fb1` and issue 6891 as `6ded959952`
+    (the crate's suite on the merged tree:
+    1453 passed and 29 skipped),
+    and both issues are closed.
+    `monochromatic-cargo-shadow` 0.1.5-alpha.33 is released at `256951ca2c`
+    (written at 2026-12-02T07:35:13-05:00):
+    in both published archives the two guard sentences count 0 and the control sentence counts 1.
+    Its one release read,
+    by Claude Sonnet,
+    is running,
+    and its output is `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
+    the cleanup timer stays off until that read says the bar is met.
+    No merge owner of the shadow tools runs now:
+    the last one ended with its brief rewritten for a successor,
+    and a fresh one is started with the next shadow round.
     Thirteen of the fifteen routing tables are acted on
     (written at 2026-12-02T07:18:05-05:00):
     63 issues closed on them,
@@ -9164,17 +9177,30 @@ and a copy that ended always leaves its record.
     6648,
     6665 and 6296;
     each brief quotes its routing table's section whole as a reading to confirm.
-    Six closing comments are held for a read by hand,
-    because they cite commits that exist only on unmerged branches
-    (issues 6384,
-    6383,
-    6381,
-    6379,
-    6376 and 6373);
-    issue 6373,
-    on a removal that can destroy work,
-    is read first.
-    The next free order is 96 and the next free prefix is `xf`.
+    Six closing comments that cite commits of unmerged branches were read by hand
+    (written at 2026-12-02T07:35:13-05:00),
+    and four of the six verdicts did not stand.
+    Issue 6384 is closed:
+    its fix came to `main` with issue 6795's round on 2026-11-30,
+    red first.
+    Issues 6373 (a landed worktree's removal can destroy work) and 6383 (the guard against discarding work) are not closed:
+    every control the routing round named was on `main` before the issue or its branches existed,
+    so two read-only survey rounds at orders 96 and 97 compare the unmerged branches with `main` state by state,
+    and a fix round follows each table.
+    Issue 6379 waits on 6373;
+    issue 6381 is not closed,
+    because the prune command the round named predates the issue;
+    issue 6376 waits for one timed dry run.
+    An audit of every issue closed on a routing table today,
+    by whether its comment cites a commit later than the issue's filing,
+    is kept beside the tool as `keep/audit-of-todays-closings-by-date-of-the-cited-commits.txt`:
+    two closed issues cite none,
+    6396 (a limit the project decided to record) and 6424 (its fix is of 2026-11-30,
+    named without a hash),
+    and both closings stand.
+    Four of the five new fix rounds were sent the project records that bear on their subjects,
+    kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    The next free order is 98 and the next free prefix is `xf`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
