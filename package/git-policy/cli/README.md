@@ -10674,6 +10674,17 @@ the second reaches the same layout as the third at a
 smaller cost,
 and the third only adds moves that nothing requires.
 
+## The branches the wrapper effort kept
+
+The finished work branches of 2026-11-04 to 2026-11-12 that `main` does not hold
+are kept on `origin` as records of the work they did,
+and none of them is to be merged:
+21 of them,
+between 16,634 and 18,293 commits behind `main` on 2026-12-02,
+each conflicting with `main` in a dry merge,
+and where a topic did land it landed through an integration pass,
+not through these tips.
+
 ## License
 
 `LGPL-3.0-or-later`.
