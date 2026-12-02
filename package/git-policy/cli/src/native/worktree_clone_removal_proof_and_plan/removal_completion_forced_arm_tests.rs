@@ -2076,7 +2076,8 @@ fn a_persons_lock_stands_when_the_read_before_it_refuses() {
     );
     let lock: PathBuf = whole.fixture.registration.join("locked");
     std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
-    let said: String = String::from("the read before the lock refused, and this sentence is the arm's own");
+    let said: String =
+        String::from("the read before the lock refused, and this sentence is the arm's own");
     let arm: ScriptedForcedArm = ScriptedForcedArm::refusing_at_the_read(said.clone());
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &arm)

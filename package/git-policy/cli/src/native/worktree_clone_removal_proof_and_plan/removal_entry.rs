@@ -392,8 +392,9 @@ fn enter_the_removal_over(
     // const made = endTheHoldersTheReadPassed(found, forcedArm);
     // prepared.forced.lines.push(...made.lines);
     // ```
-    let made: TheEndingsItMade = end_the_holders_the_read_passed(found.as_ref(), request.forced_arm)
-        .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+    let made: TheEndingsItMade =
+        end_the_holders_the_read_passed(found.as_ref(), request.forced_arm)
+            .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
     prepared.forced.lines.extend(made.lines);
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without

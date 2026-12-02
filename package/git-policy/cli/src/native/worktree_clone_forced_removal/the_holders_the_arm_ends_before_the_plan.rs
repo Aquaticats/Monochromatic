@@ -464,7 +464,8 @@ pub(crate) fn the_read_and_its_refusals_before_the_locks_answer(
     let read_of: TheReadOfTheCommandsOwnHolders<'_> =
         the_holders_the_read_sees(question, &own, &read)?;
     let TheReadOfTheCommandsOwnHolders::Holds {
-        seen: the_holders, ..
+        seen: the_holders,
+        ..
     } = read_of
     else {
         return Ok(());
@@ -570,9 +571,7 @@ pub(crate) fn the_endings_after_the_last_refusal(
         Ok(ended) => Ok(TheEndingsItMade {
             lines: the_reads_it_could_not_make_and_then_the_endings(blind, ended.lines),
         }),
-        Err(refusal) => Err(the_refusal_with_the_reads_it_could_not_make(
-            blind, refusal,
-        )),
+        Err(refusal) => Err(the_refusal_with_the_reads_it_could_not_make(blind, refusal)),
     };
 }
 

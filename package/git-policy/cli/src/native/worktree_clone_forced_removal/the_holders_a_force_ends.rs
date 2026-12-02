@@ -231,20 +231,18 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
         over: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<(), AHolderItCannotEnd> {
         let prepared: TheNumbersBothPositionsAskBy = self.the_numbers_both_positions_ask_by()?;
-        return the_read_and_its_refusals_before_the_locks_answer(
-            &TheQuestionTheArmIsAsked {
-                slot: over.slot,
-                dataset: over.dataset,
-                holders: over.holders,
-                own_namespace: over.own_namespace,
-                own_mounts: over.own_mounts,
-                records_root: Path::new(THE_RECORDS_ROOT),
-                nonce: &prepared.nonce,
-                line: &prepared.line,
-                window: prepared.window,
-                namespaces: &prepared.namespaces,
-            },
-        );
+        return the_read_and_its_refusals_before_the_locks_answer(&TheQuestionTheArmIsAsked {
+            slot: over.slot,
+            dataset: over.dataset,
+            holders: over.holders,
+            own_namespace: over.own_namespace,
+            own_mounts: over.own_mounts,
+            records_root: Path::new(THE_RECORDS_ROOT),
+            nonce: &prepared.nonce,
+            line: &prepared.line,
+            window: prepared.window,
+            namespaces: &prepared.namespaces,
+        });
     }
 
     /// What:

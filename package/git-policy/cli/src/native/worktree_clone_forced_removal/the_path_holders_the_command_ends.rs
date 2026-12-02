@@ -235,7 +235,7 @@ pub(super) struct TheWeighingThisReadMade {
 /// const weighing = theHoldersThisCommandMayEnd(request);   // throws AHolderItCannotEnd
 /// ```
 pub(super) fn the_holders_this_command_may_end(
-    request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
+    request: &TheHoldersTheCommandEndsBeforeThePlan<'_>
 ) -> Result<TheWeighingThisReadMade, AHolderItCannotEnd> {
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(request.holders.len());
     // What: the removal's own lines for the tasks this account may not read, which nothing is signalled to.
