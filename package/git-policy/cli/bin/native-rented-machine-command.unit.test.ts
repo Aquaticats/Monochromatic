@@ -1060,12 +1060,12 @@ await describe({
           name: 'asks from the first line the caller has not printed',
           fn: async () => {
             expect(tailWordsOf({
-              logPath: '/mnt/shared/rented-action.log',
+              logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log',
               fromLine: 6,
             },),).toEqual([
               'tail',
               '--lines=+6',
-              "'/mnt/shared/rented-action.log'",
+              "'/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log'",
               ';',
               'printf',
               "'%s'",
