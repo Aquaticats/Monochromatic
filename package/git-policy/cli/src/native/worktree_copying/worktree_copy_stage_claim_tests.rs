@@ -2597,13 +2597,15 @@ fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
         notices.is_empty(),
         "a live add's own stage is nobody else's to report: {notices:?}"
     );
+    // The add finishes by moving its stage into the worktree, so the folder goes before the claim does: a release over
+    // a standing folder keeps the claim and its records (issue 6296).
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the stage installed");
     claim.settle().expect("the add finishes");
     assert!(
         !stage_claims_exist(common.as_path()).expect("claims"),
         "the add's records go as its own release removes them"
     );
-    assert!(container.exists(), "the stage stays for the add to install");
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -2716,11 +2718,12 @@ fn two_adds_at_once_leave_the_live_adds_stage_whole() {
         }),
         "no line names the live add's stage: {notices:?}"
     );
+    // The live add finishes by installing its stage, so the folder goes before its records do (issue 6296).
+    make_removable(live_container.as_path());
+    std::fs::remove_dir_all(live_container.as_path()).expect("the live stage installed");
     live.settle().expect("the live add finishes");
     assert!(!stage_claims_exist(common.as_path()).expect("claims"));
-    assert!(live_container.exists(), "its stage stays to be installed");
     make_removable(dead_container.as_path());
-    make_removable(live_container.as_path());
     remove(root.as_path());
 }
 
