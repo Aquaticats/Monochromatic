@@ -8715,7 +8715,10 @@ and a copy that ended always leaves its record.
     the same line 1 time,
     and the message 1 time in the source at the tag,
     so the pattern can match).
-    The published `aarch64` archive was not read.
+    The published `aarch64-unknown-linux-gnu` archive was read the same way at 22:18:12:
+    its sha256 matches the published sums,
+    the message is in it 0 times and the same line 1 time.
+    Those two archives and the sums file are every asset of the release.
     Still owed:
     the nightly update installs the release,
     then the dry run of `lean run` on the real build folder in a unit of its own;
