@@ -56,8 +56,7 @@ Before the change the first failed,
 with the folder the removal freed made again and the clean then failing on the program that went with it:
 
 ```text
-and the folder the removal freed is not made again: Failed("the copy of ... could not be cleaned
-(.../bin/cargo could not start: No such file or directory (os error 2)), so nothing was published ...")
+and the folder the removal freed is not made again: Failed("the copy of /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-27329/native-unit-27329-0-prewarm-worktree-removed/source-build could not be cleaned (/home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-27329/native-unit-27329-0-prewarm-worktree-removed/bin/cargo could not start: No such file or directory (os error 2)), so nothing was published and everything staged for it was removed. The clean itself never writes the worktree's Cargo.lock (`--locked`): a lock it refuses is resolved by Cargo first, and the checked-out bytes go back over bytes only that resolution wrote, so a write of yours stays yours. The reason above names what to fix, and the next add fills the copy.")
 ```
 
 After it,
