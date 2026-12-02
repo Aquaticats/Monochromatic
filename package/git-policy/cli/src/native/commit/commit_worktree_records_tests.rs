@@ -433,7 +433,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     let index: PathBuf = repo.join(".git/index");
     let mut corrected: Vec<String> = Vec::new();
     for name in names {
-        let blob: String = real_git_object(
+        let blob: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             // The scratch file this one name is read from, per path so no read races another.
             root.join(format!("corrected-{name}")).as_path(),
@@ -488,7 +488,7 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
         );
         assert_eq!(
             records[position].original_oid,
-            real_git_object(
+            crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 root.join(format!("original-{name}")).as_path(),
                 format!("{name} without a newline").as_bytes(),
@@ -517,7 +517,7 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     std::fs::write(repo.join("a.txt"), b"old").expect("a");
     git(repo.as_path(), &["add", "--", "a.txt"]);
     let index: PathBuf = repo.join(".git/index");
-    let corrected: String = real_git_object(
+    let corrected: String = crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
         repo.as_path(),
         root.join("corrected-a.txt").as_path(),
         b"old\n",
@@ -550,7 +550,7 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     assert_eq!(records[0].intended_oid, corrected);
     assert_eq!(
         records[0].original_oid,
-        real_git_object(
+        crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("original-a.txt").as_path(),
             b"old",
@@ -563,23 +563,4 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
         "a SHA-256 repository's record names a SHA-256 blob"
     );
     remove(root.as_path());
-}
-
-/// The object name real Git gives `bytes` in the repository at `repo`,
-/// read from a scratch file the control writes beside its fixture.
-/// Why:
-///  The subject writes those names in process,
-///  so the control's own reading is the only one that can prove its framed bytes and hash agree with Git.
-fn real_git_object(
-    repo: &Path,
-    scratch: &Path,
-    bytes: &[u8],
-) -> String {
-    std::fs::write(scratch, bytes).expect("the bytes to name");
-    // The path as the one word Git reads, which a fixture's path always is.
-    let written: &str = scratch.to_str().expect("a fixture path is UTF-8");
-    let output: std::process::Output = git(repo, &["hash-object", "--", written]);
-    return String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_string();
 }

@@ -10,7 +10,6 @@ use crate::recording_git::{
 };
 /// The fixtures and the repository makers.
 use crate::test_support::{
-    REAL_GIT,
     fixture,
     git,
     git_context,
@@ -99,7 +98,12 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
         assert_eq!(mode, "100644");
         assert_eq!(
             oid,
-            real_git_object(repo.as_path(), format!("{name} corrected\n").as_bytes()),
+            crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+                repo.as_path(),
+                // The scratch file this one name is read from, per path so no read races another.
+                root.join(format!("corrected-{name}")).as_path(),
+                format!("{name} corrected\n").as_bytes(),
+            ),
             "the entry of {name} names its corrected bytes"
         );
     }
@@ -150,7 +154,11 @@ fn a_correction_path_holding_a_newline_still_reaches_the_private_index() {
     assert_eq!(mode, "100644");
     assert_eq!(
         oid,
-        real_git_object(repo.as_path(), b"told twice\n"),
+        crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            repo.as_path(),
+            root.join("corrected-newline.txt").as_path(),
+            b"told twice\n",
+        ),
         "the entry names the corrected bytes of the name with a newline"
     );
     remove(root.as_path());
@@ -170,27 +178,4 @@ fn settled_correction_entry(
     // The reader takes the context the stage runs in, so both read the same repository.
     return crate::commit_worktree_records::settled_entry(stage.context, cwd, index, path)
         .expect("the private index is listed");
-}
-
-/// The object name real Git gives `bytes` in the repository at `repo`,
-/// through the one start a control makes for its oracle.
-/// Why:
-///   The subject writes object names,
-///  so only Git's own answer can prove the bytes a commit stages are the corrected ones.
-fn real_git_object(
-    repo: &Path,
-    bytes: &[u8],
-) -> String {
-    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-    command
-        .current_dir(repo)
-        .args(["hash-object", "--stdin"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped());
-    let mut child: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("hash-object");
-    std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes).expect("write");
-    return String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
-        .trim()
-        .to_string();
 }
