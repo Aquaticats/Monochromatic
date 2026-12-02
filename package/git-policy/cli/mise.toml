@@ -8,13 +8,13 @@ run = ["cargo-shadow lean records target/verification", "node bin/test-native-co
 description = "Prove against a real user manager in a disposable container that a Git command never makes it read every unit it holds, and that an unrelated `Type=dbus` service bound to a target survives first provisioning, an upgrade, a downgrade, two releases used in turn from two worktrees, several callers at once, and a machine that has the earlier release's template installed; `-- --image <tag> --main-wrapper <path>` names the gate image and the executable of the release from `main`, which this task copies into both arms' containers (the candidate is this worktree's build, made first here). The arm from `main` has to end the unrelated service and its target, and the arm from this worktree has to keep them and ask for no reload, so a run that proves neither fails"
 # No sweep of target/verification here: neither this task's proof nor the install proof writes a run record (the gate,
 #  the image build and the mutation runners are what write them), so there is nothing of this task's to sweep.
-run = ["cargo build --locked --offline --bin monochromatic-git-policy-cli", "node bin/service-manager-proof.ts"]
+run = ["node bin/native-build-fresh.ts", "node bin/service-manager-proof.ts"]
 
 [tasks."test:service-manager:install"]
 description = "Prove in a disposable container that an install of one release over the one before it leaves no wrapper unit failing a start, and that two commits of one worktree made at once across the upgrade each land once; `-- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]` names the gate image and the release the account had before this one, and the release being installed, which is this worktree's build made first here when the option is absent. The older release is seeded into both worktrees and then removed as an install removes it, the installing command runs in the first worktree only, and everything proved is read from the container's own manager and its journal: this release's instance starts where the installed release's text named a program the install removed, and the pair of commits each lands once with no unit left failed"
 # The candidate this worktree builds is the release the proof installs when the caller names none, so the build comes first
 # as it does for `test:service-manager`; the other release and the image are the caller's.
-run = ["cargo build --locked --offline --bin monochromatic-git-policy-cli", "node bin/service-manager-install-proof.ts"]
+run = ["node bin/native-build-fresh.ts", "node bin/service-manager-install-proof.ts"]
 
 [tasks."native:mutation"]
 description = "Run the gate, plant guard removals, then run cargo-mutants over the native wrapper in bounded containers; mise passes `-- <options>` to the mutation step only, so the gate runs at its own default bounds (run native:test:container with its own options first to change them)"
@@ -102,12 +102,16 @@ description = "Ask cargo whether every manifest the gate builds still resolves a
 run = "node bin/native-lock-check.ts"
 
 [tasks."native:build"]
-description = "Build the crate's one executable on the host, for differential runs that start it by path"
-run = "cargo build --locked --offline --bins"
+description = "Build the crate's one executable on the host from this checkout's own sources, for differential runs that start it by path: `target/debug/monochromatic-git-policy-cli` is the program this build compiled, or the task fails naming the path and leaves no older program there"
+# `bin/native-build-fresh.ts` removes this crate's own build units, and the program at the path, before it builds: a bare
+# `cargo build` calls a unit fresh by modification time alone, so a worktree holding another checkout's build state left
+# that checkout's program at this path while it said `Finished`
+# (doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md).
+run = "node bin/native-build-fresh.ts"
 
 [tasks."native:build:release"]
-description = "Build the crate's one optimised executable on the host, for timing runs that start it by path (`target/release/monochromatic-git-policy-cli`, whose root modes the words `monochromatic-git-policy-cli zfs-root <mode>` select); nothing is installed"
-run = "cargo build --locked --offline --release --bins"
+description = "Build the crate's one optimised executable on the host from this checkout's own sources, for timing runs that start it by path (`target/release/monochromatic-git-policy-cli`, whose root modes the words `monochromatic-git-policy-cli zfs-root <mode>` select): the program at that path is the one this build compiled, or the task fails naming it, and nothing is installed"
+run = "node bin/native-build-fresh.ts --release"
 
 [tasks."native:check"]
 description = "Type-check the native wrapper library, executable and test targets without running them"
@@ -236,8 +240,8 @@ description = "Lint the native wrapper with Clippy, warnings denied; matches the
 run = "cargo clippy --locked --offline --all-targets -- -D warnings"
 
 [tasks.build]
-description = "Build the crate's one executable in release mode: `monochromatic-git-policy-cli`, the artifact the cargo-installed `git` runs, and the root-owned file the ZFS route's root modes are started as"
-run = "cargo build --release --locked --offline --bins"
+description = "Build the crate's one executable in release mode from this checkout's own sources: `monochromatic-git-policy-cli`, the artifact the cargo-installed `git` runs, and the root-owned file the ZFS route's root modes are started as; the program at `target/release/monochromatic-git-policy-cli` is the one this build compiled, or the task fails naming it"
+run = "node bin/native-build-fresh.ts --release"
 
 [tasks."native:perf"]
 description = "Measure the latency the release wrapper adds to forwarded Git commands (added p95 under 2,000 ms) and commits (every paired delta under 5,000 ms) against paired direct Git; `-- --output perf/native-latency-<date>.json` stores the raw samples"

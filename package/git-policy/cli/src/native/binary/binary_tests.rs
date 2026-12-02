@@ -984,6 +984,13 @@ mod service_upgrade_one_executable;
 #[path = "binary_service_pruned_tests.rs"]
 mod service_pruned;
 
+/// A commit whose private index went while it was staged:
+/// the index file removed,
+/// its scratch tree emptied or replaced,
+/// and the same loss under `--amend`.
+#[path = "binary_private_index_lost_tests.rs"]
+mod private_index_lost;
+
 /// Two commits of one file in one worktree,
 /// the second landing behind the first:
 /// its captured bytes merged,
