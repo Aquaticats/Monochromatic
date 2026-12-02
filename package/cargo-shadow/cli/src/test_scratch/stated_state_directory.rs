@@ -73,13 +73,27 @@ pub(crate) enum Stated {
     /// ```ts
     /// { kind: 'names', directory: '/build/test-scratch/abc/state' }
     /// ```
-    Names(PathBuf),
+    Names(
+        /// What:
+        /// the directory itself,
+        /// which is `<scratch>/state` inside a folder this file makes.
+        /// Why:
+        /// It is owned rather than borrowed,
+        /// because the record of a pass outlives the call that stated it.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// PathBuf // an owned string path, not a borrowed view of one
+        /// ```
+        PathBuf,
+    ),
     /// What:
     /// `None` says this process has no state directory at all,
     /// and `state_directory()` answers nothing.
     /// Why:
     /// A test of the lines a pass prints when there is no directory asks the same question the account's own unset
-    /// variables would, without naming anything of the account's.
+    /// variables would,
+    /// without naming anything of the account's.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -101,7 +115,8 @@ pub(crate) enum Stated {
 }
 
 /// What:
-/// `static STATED: OnceLock<Stated>` is the one answer this process's test stated, and nothing before it states one.
+/// `static STATED: OnceLock<Stated>` is the one answer this process's test stated,
+/// and nothing before it states one.
 /// Why:
 /// The directory is a property of the process rather than of a thread,
 /// and a third thread that read the environment instead would be the read the guard exists to refuse.
@@ -139,6 +154,42 @@ pub(crate) fn of_this_process() -> &'static Stated {
 }
 
 /// What:
+/// `pub(crate) fn resolved() -> Option<Option<PathBuf>>` is what this process's test stated,
+/// in the shape the one resolver answers it in.
+/// Why:
+/// `lean_progress::state_directory()` answers `Some(directory)` for a stated directory and nothing for a stated absence,
+/// so the two answers have to travel as two layers of `Option`:
+/// the outer one says whether a test stated anything at all,
+/// and the inner one is the directory that is kept or the none the pass is told about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const resolvedByThisTestsProcess = (): string | null | undefined => { const stated = ofThisProcess(); if (stated.kind === 'names') return stated.directory; if (stated.kind === 'none') return null; return undefined; };
+/// ```
+pub(crate) fn resolved() -> Option<Option<PathBuf>> {
+    // What: `stated` is the answer this process stated, or the guard's refusal when it stated nothing.
+    // Why: the guard's refusal has to be the one thing a test that reaches this account's directory meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = ofThisProcess();
+    // ```
+    let stated: &'static Stated = of_this_process();
+    // What: the answer is the directory for a stated one, the inner none for a stated absence, and the outer none for the environment.
+    // Why: the resolver reads the two variables only when a test says they are its subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return match (stated) { case 'names': return stated.directory; case 'none': return null; default: return undefined; };
+    // ```
+    return match stated {
+        Stated::Names(chosen) => Some(Some(chosen.clone())),
+        Stated::None => Some(None),
+        Stated::ReadFromTheEnvironment => None,
+    };
+}
+
+/// What:
 /// `pub(crate) struct Own` is a state directory of a test's own and the scratch folder that holds it.
 /// Why:
 /// The folder is removed when the value is dropped,
@@ -161,7 +212,8 @@ pub(crate) struct Own {
     /// ```
     _scratch: tempfile::TempDir,
     /// What:
-    /// `directory` is the state directory itself, `<scratch>/state`.
+    /// `directory` is the state directory itself,
+    /// `<scratch>/state`.
     /// Why:
     /// A test that writes a record of its own names the same directory the pass resolves,
     /// so its fixture and its clock agree.
@@ -199,7 +251,9 @@ impl Own {
 }
 
 /// What:
-/// `pub(crate) fn own() -> Own` makes a state directory inside a scratch folder of the test's own, states it, and answers it.
+/// `pub(crate) fn own() -> Own` makes a state directory inside a scratch folder of the test's own,
+/// states it,
+/// and answers it.
 /// Why:
 /// This is the injection every test that reads or writes this tool's records uses,
 /// and the folder it lives in is removed when the answer is dropped.
@@ -252,7 +306,8 @@ pub(crate) fn none() {
 /// `pub(crate) fn the_environment_is_this_tests_subject()` states that this test resolves the directory from the environment on purpose.
 /// Why:
 /// The control of "the state home or the home for that" has to read the two variables,
-/// and it reads their names only, never a file they name.
+/// and it reads their names only,
+/// never a file they name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

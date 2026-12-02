@@ -5,7 +5,9 @@
 //! The guard is the thing that keeps a test off this account's own directory,
 //! so its refusal has to be shown by a control of its own rather than assumed from a green suite:
 //! a guard that never fired and a guard that fired in every test read the same to a run that only counted failures.
-//! The third answer, that the environment is a test's subject, is controlled where the resolution itself is read:
+//! The third answer,
+//! that the environment is a test's subject,
+//! is controlled where the resolution itself is read,
 //! `lean_progress_tests::the_state_directory_is_the_state_home_or_the_home_for_that`.
 //!
 //! In TS you'd write (pseudocode):

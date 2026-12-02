@@ -206,9 +206,12 @@ fn the_state_directory_is_the_state_home_or_the_home_for_that() {
     // ```
     let expected: Option<PathBuf> = match (named, home) {
         (Some(state_home), _) => Some(PathBuf::from(state_home).join("cargo-shadow")),
-        (None, Some(home_directory)) => {
-            Some(PathBuf::from(home_directory).join(".local").join("state").join("cargo-shadow"))
-        }
+        (None, Some(home_directory)) => Some(
+            PathBuf::from(home_directory)
+                .join(".local")
+                .join("state")
+                .join("cargo-shadow"),
+        ),
         (None, None) => None,
     };
     the_environment_is_this_tests_subject();
