@@ -235,6 +235,9 @@ pub fn release_the_reserve() {
 /// const may = mayStartAThread(); // false once the room has run out
 /// ```
 pub fn may_start_a_thread() -> bool {
+    // PLANT: the question answers yes for one measurement of which start dies in the band.
+    return true;
+    #[allow(unreachable_code)]
     if THE_ROOM_RAN_OUT.load(Ordering::SeqCst) {
         return false;
     }
@@ -383,6 +386,7 @@ pub struct AThreadToStart<'a> {
 /// ```ts
 /// const started = startAThread({ name: 'cli-git-left-running-step', what: 'wait for the step' }, () => wait());
 /// ```
+#[track_caller]
 pub fn start_a_thread<F, T>(
     request: AThreadToStart<'_>,
     work: F,
@@ -394,6 +398,18 @@ where
     if !may_start_a_thread() {
         return Err(refused_thread(request.what));
     }
+    // PLANT: the site of each start, so the last line before an abort names it.
+    let caller: &'static std::panic::Location<'static> = std::panic::Location::caller();
+    crate::diagnostic_log::warn(
+        "threadStart",
+        format!(
+            "starting a thread to {} from {}:{}",
+            request.what,
+            caller.file(),
+            caller.line()
+        )
+        .as_str(),
+    );
     let mut builder: std::thread::Builder = std::thread::Builder::new();
     if let Some(named) = request.name {
         builder = builder.name(String::from(named));

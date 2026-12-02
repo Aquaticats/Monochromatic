@@ -1430,6 +1430,37 @@ fn a_commit_above_the_smallest_landing_reports_and_never_aborts() {
     );
 }
 
+/// What:
+///  A plant that runs one commit at the address-space limit the fine sweep found the band in,
+///  with every thread start of the wrapper saying where it was asked for,
+///  and prints what the wrapper said.
+/// Why:
+///  The last start line before the abort names the wrapper's own site,
+///  which is what a reader of the issue has to be able to find (issue 6884).
+///  The plant is taken out once the round has its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// report(await commitUnderAddressSpace(63963136));
+/// ```
+#[test]
+fn a_plant_names_the_start_that_dies_in_the_band() {
+    let case: Case = run_case(
+        "as-band-name-the-start",
+        &[],
+        &[soft(LimitKind::AddressSpace, 63_963_136)],
+        true,
+        false,
+        None,
+    );
+    let found: String = format!(
+        "PLANT: landed={} status={:?}\nstderr:\n{}",
+        case.landed, case.status, case.stderr
+    );
+    eprintln!("{found}");
+    panic!("{found}");
+}
+
 /// The address space process `pid` has mapped now,
 /// in mebibytes rounded up,
 /// read from its status (`VmSize`).
