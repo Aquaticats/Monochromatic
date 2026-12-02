@@ -6406,7 +6406,7 @@ stated.
 
 ### The five rounds in flight for states no real run has met
 
-The owner chose "Withdraw unstarted, finish running (Recommended)".
+The owner chose the option labelled `Withdraw unstarted, finish running (Recommended)`.
 The rounds on issues 6884 (the wrapper's abort under a memory limit only a test plants)
 and 6865 (a staging file seen across PID namespaces) never start;
 each has one sentence in its package's `README.md` and its issue is closed as a stated limit.
