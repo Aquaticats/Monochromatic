@@ -1,0 +1,480 @@
+# Routing eleven open issues that name the Git wrapper, none of them named by a merge on `main`
+
+Written 2026-12-02T06:38:01-05:00 by the routing round of this slice,
+unapproved and non-final:
+the coordinating session acts on the table and the owner declares completion.
+Every line of `main` cited here was read in the worktree at `1fa27a3f5b`,
+and every one of them was read again after `origin/main` moved to `62fe449fb1`,
+which brought 27 files,
+and again at `2a3a320369`,
+which brought one more,
+none of the 28 cited here.
+No test,
+build,
+container or guest ran for this table,
+and no file of the repository was changed.
+
+## Count by verdict
+
+Eleven issues:
+9 `DONE`,
+1 `PART` (its remainder sized `SENTENCE`),
+1 `SENTENCE`,
+0 `ROUND`,
+0 `BLOCKED`,
+0 `GONE`.
+
+The shape of that count is what the repository's age of issues predicts:
+every one of the eleven was filed from the 2026-10-31 repository review sweep with a "## Evidence (2026-10-31)" section of file and line citations,
+and ten of them were mended on 2026-11-10 by direct commits that wrote no `Closes` line,
+which is why no merge on `main` names them.
+
+No run met any of the eleven states.
+None quotes a run with its date and a command:
+`#3424` asserts its state holds "each run" without quoting one,
+and `#2109` and `#2052` rest on counts (`rg -c` and `md5sum`) rather than on a run that lost work.
+Two states are unmet today and lose nothing,
+which is why they are sized as sentences.
+
+## The eleven, in the list's order
+
+#4354 | DONE | both records note the deleted path and name the live adapter
+
+1. Read with its comments:
+   the issue says `doc/decision/corpus-deny-list-for-forbidden-strings.md:86` cites `package/git-policy/forbidden-strings/src/index.ts` and quotes its comment,
+   that the path is not tracked,
+   that the adapter is the Rust module with two test sidecars,
+   that the record leaves no note of the move,
+   and that the same quotation sits in `doc/decision/forbidden-strings-cannot-gate-corpus-text-by-shape.md`.
+   It has no comments,
+   no "Done means" section,
+   and its closing line is "No preferred resolution has been picked for this finding".
+2. What `main` does today:
+   the sentence stands at `doc/decision/corpus-deny-list-for-forbidden-strings.md:111` and lines 114 to 118 carry the WR6 note,
+   "That path was deleted 2026-10-13 in `a2b56c548c`;
+   the adapter is now `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`,
+   moved there 2026-11-03 in `4a7706221a` from `package/git-policy/cli/src/native/policy_forbidden_strings.rs`,
+   added 2026-10-06 in `b7bed7111a`."
+   The second record has the same pair at `:79` and `:82` to `:86`.
+   `package/git-policy/` holds `cli` and `cli.fuzz` only,
+   and the adapter stands with `_scanner.rs`,
+   `_scan_outcomes.rs`,
+   `_tests.rs` and `_known_content_tests.rs` beside it.
+3. A run met it:
+   no. A reading built it on 2026-10-31,
+   and its evidence is three file and line citations,
+   `doc/decision/corpus-deny-list-for-forbidden-strings.md:86`,
+   `:87` and `package/git-policy/cli/src/native/policy_forbidden_strings.rs:39`.
+4. What is lost when the state is met:
+   nothing but a citation that misleads,
+   and even that is gone.
+5. Verdict `DONE`,
+   each thing the text asks for:
+   the deleted path is named as deleted with its successor,
+   in both records (`:114` to `:118`,
+   and the sibling record's `:82` to `:86`);
+   the three commits exist in the history;
+   and the adapter the note names is the tracked module.
+   The repair is `33c706cfb3` (2026-11-10T15:25:57-05:00),
+   body `Refs #4354`.
+6. Closing comment as it would be posted:
+   `keep/closing-comments/4354.md`.
+
+#4253 | DONE | the section documents the loop and both warnings
+
+1. Read with its comments:
+   `oxlint-wrapper.ts` documents that any `--fix` invocation loops oxlint to a fixpoint,
+   but the README's `task-oxlint` section only says arguments are forwarded and diagnostics are never removed,
+   so the multi-pass behaviour,
+   the doubled oxlint work and the cycle and cap warnings are absent from the package documentation.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/monorepo-task/core-exec/README.md:492` is "**`--fix` loops until the tree reaches a fixpoint instead of running one pass.",
+   `:501` says "Two oxlint invocations per pass is roughly double the work of a single pass",
+   `:508` names `MAX_AUTOFIX_PASSES` (`8`),
+   and `:513` and `:514` quote both warnings verbatim.
+   `:522` says only `--fix` starts the loop,
+   which is `package/monorepo-task/core-exec/src/oxlint-wrapper.ts:114` (`.includes('--fix',)`),
+   and the number both warnings print is `package/monorepo-task/core-exec/src/oxlint-fix-loop.ts:50` (`MAX_AUTOFIX_PASSES = 8`).
+3. A run met it:
+   no. A reading built it on 2026-10-31 from three citations,
+   `README.md:379`,
+   `oxlint-wrapper.ts:12` and `README.md:190`.
+4. What is lost:
+   a reader's time,
+   and the doubled work nobody was told to expect.
+5. Verdict `DONE`:
+   every item the text names is in the section,
+   and each statement matches the code it describes.
+   The repair is `f9b2ffa21a` (2026-11-10T13:22:14-05:00).
+6. Closing comment:
+   `keep/closing-comments/4253.md`.
+
+#4134 | DONE | one incident and the LFS cause in its own record
+
+1. Read with its comments:
+   the file documents two unrelated failures,
+   the second beginning after the first remedy at a second-level heading about a read-only `.git/lfs`;
+   that incident is the same one in `git-policy-shadow-lfs.md`,
+   the two records disagree about whether the cause is known,
+   and the fix asked for is to move the LFS section into the shadow-LFS record or its own file with the seven required headings and give this file a single incident with the canonical headings.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `doc/troubleshooting/git-policy-wrapper-launcher-path.md` is titled for the launcher PATH defect,
+   and its headings are `## Symptom` at 22,
+   `## Root cause` at 30,
+   `## Verification` at 43 and `## Remedy and ownership` at 73;
+   its last four lines,
+   135 to 138,
+   call the second LFS failure "a different incident" recorded in `git-policy-shadow-lfs.md`.
+   That record's note at `:26` says "this record absorbed the second incident",
+   `:30` says "so one incident has one record with the required sections",
+   and it carries all six body sections,
+   `## Symptom` at 32,
+   `## Root cause` at 64,
+   `## Verification` at 118,
+   `## Verified workarounds` at 167,
+   `## What does not work` at 183 and `## Upstream filing artifact` at 211,
+   with a root cause that says why the temporary path is unavailable.
+3. A run met it:
+   no. A reading built it on 2026-10-31 from five line citations in the launcher record.
+4. What is lost:
+   a reader who stops at the first remedy never learns that a different failure followed.
+   Nothing else.
+5. Verdict `DONE`:
+   the LFS incident is moved rather than dropped (its Symptom,
+   Root cause and three-arm verification are in the shadow record),
+   the second record's open cause is answered there,
+   and this file holds one incident whose Symptom and Root cause sit ahead of the remedy,
+   which is the rule the issue cites.
+   One heading is not on the skill's list,
+   `## Remedy and ownership`,
+   and it sits last with nothing after it;
+   the skill's own words are "match its shape unless the topic genuinely lacks a section".
+   The repair is `c28163345b` (2026-11-10T13:22:07-05:00).
+6. Closing comment:
+   `keep/closing-comments/4134.md`.
+
+#4044 | DONE | the stale citation is noted where it stands
+
+1. Read with its comments:
+   line 86 of the corpus deny-list decision cites `package/git-policy/forbidden-strings/src/index.ts` as the file recording the delta-scanning behaviour,
+   no such file exists,
+   and the engine moved to `package/forbidden-strings/`.
+   Its one comment,
+   written at `6ad29d302d` on 2026-11-10,
+   re-checked the citation (now line 111),
+   confirmed the path is gone,
+   named the live adapter,
+   and said the repair belongs in that record,
+   which a general review round may not edit.
+2. What `main` does today:
+   `doc/decision/corpus-deny-list-for-forbidden-strings.md:111` keeps the quoted sentence,
+   and `:114` to `:118` name the deletion,
+   the successor module and the three commits;
+   `rg 'so no post-commit narrowing happens here'` answers only those two decision records.
+   The engine is under `package/forbidden-strings/` (`core`,
+   `core.bench`,
+   `core.fuzz`,
+   `cli`,
+   `cli.fuzz`),
+   and the adapter is `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`.
+3. A run met it:
+   no. A reading built it on 2026-10-31,
+   then the issue's own comment rebuilt it from a reading at `6ad29d302d`.
+4. What is lost:
+   nothing but a line that misleads,
+   and that is gone.
+5. Verdict `DONE`:
+   the citation no longer resolves to nothing,
+   and WR6's original text is kept with its in-place note.
+   The repair is the same commit as `#4354`,
+   `33c706cfb3` (2026-11-10T15:25:57-05:00),
+   which landed after that comment was written.
+6. Closing comment:
+   `keep/closing-comments/4044.md`.
+
+#3612 | DONE | the wrapper documents through `{@inheritDoc}` and keeps no copy
+
+1. Read with its comments:
+   `formatTimeContext` is a non-async wrapper whose TSDoc hand-writes `@param` and `@returns` duplicating the shared formatter's,
+   already drifted in wording,
+   where TSD asks a non-async wrapper to document via `{@inheritDoc sharedFormatTimeContext}`.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/pi-plugin/current-time-context/src/format-time-context.ts:19` is `{@inheritDoc sharedFormatTimeContext}`,
+   and the file has no `@param`,
+   `@returns` or `@example`.
+   The duplicated text stands only where it is authored,
+   `package/agent-harness-shared/current-time-context/src/index.ts:57` and `:59`.
+3. A run met it:
+   no. A reading built it on 2026-10-31 from four citations across the two files.
+4. What is lost:
+   the next reader's trust when the two copies drift apart,
+   which nothing measurable has paid for yet.
+5. Verdict `DONE`:
+   the wrapper documents via `{@inheritDoc}`,
+   the shared formatter is the one place the text is written,
+   and the wrapper's own summary stays for the reason TSD allows.
+   The repair is `ef5ba20467` (2026-11-10T13:15:36-05:00).
+6. Closing comment:
+   `keep/closing-comments/3612.md`.
+
+#3424 | DONE | the signal test signals a child and asserts the report
+
+1. Read with its comments:
+   the test "handles command termination by signal" asserts nothing,
+   sends `SIGTERM` to the node CLI wrapper's own PID rather than to a `command.ts` child,
+   so the signal branch is never exercised,
+   and leaves the sleep script orphaned each run;
+   green proves nothing.
+   Its "To verify" asks a reader to read lines 320 to 358,
+   watch `ps` during a run,
+   and grep for any other test reaching the branch.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/monorepo-task/core-exec/src/command.unit.test.ts:319` names the test `reports the signal that terminated the command`;
+   its fixture script ends with `process.kill(process.pid, 'SIGTERM');` at `:330`,
+   so the child dies by a signal;
+   and the test asserts the exit code at `:341`,
+   the report text at `:342`,
+   the absence of the unknown-error text at `:343` and that the failure was reported at `:346`.
+   The text it asserts is printed only in the signal branch,
+   `package/monorepo-task/core-exec/src/command.ts:160`,
+   and four tests now assert it,
+   at lines 342,
+   371,
+   449 and 482.
+   The old orphan is gone:
+   the self-signal comes before the script's ten-second timer,
+   and the script is unlinked in teardown.
+3. A run met it:
+   no. A reading built it on 2026-10-31 from eight line citations;
+   the `ps` observation it asks for is an instruction,
+   not a captured run.
+4. What is lost:
+   the confidence a green run is supposed to buy,
+   and an orphaned `node` process per run of the file.
+5. Verdict `DONE`:
+   every item the text names holds,
+   and the branch the test reaches is the one the assertion can only come from.
+   The test is `2a8428315b` (2026-11-10T13:10:42-05:00),
+   the assertions moved into the catch in `3fa6fbaa74` (13:13:10),
+   and the branch they reach was itself wrong until `80a5bce9ab` (13:13:02),
+   which accepted either `signalName` or `exitCode` from nano-spawn.
+6. Closing comment:
+   `keep/closing-comments/3424.md`.
+
+#2723 | DONE | the autofill request goes through the shared client
+
+1. Read with its comments:
+   `fetchSuggestions()` called `fetch()` directly instead of the shared `api()` wrapper and handled only the ok branch,
+   so a 429 or 500 was silently ignored with no toast,
+   no log and no state change.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/done/app/src/client/component/task-detail-autofill.ts:23` imports `api`,
+   and `:151` calls it with the path `/api/ai/autofill`,
+   the POST body and the controller's signal;
+   no bare `fetch(` is left in the file.
+   `package/done/app/src/client/lib/api.ts:127` shows the toast and `:128` throws on a response that is not ok,
+   and the controller logs a failure that is not its own abort.
+   A control came with the fix,
+   `reports a rejected suggestion request instead of dropping it` at `package/done/app/src/client/component/task-detail-autofill.unit.test.ts:162`.
+3. A run met it:
+   no. A reading built it on 2026-10-31 from two line citations,
+   `:130` and `:140`.
+4. What is lost:
+   nothing a run lost;
+   a person saw no suggestions and no reason,
+   and nothing of theirs was lost with it.
+5. Verdict `DONE`:
+   the request goes through `api()`,
+   the non-ok branch surfaces and throws,
+   and the failure is logged.
+   The fix is `834b990e71` (2026-11-10T13:26:32-05:00) and the test `4d3b1ef854`.
+6. Closing comment:
+   `keep/closing-comments/2723.md`.
+
+#2651 | DONE | the README documents the pipeline the hook builds
+
+1. Read with its comments:
+   the README's pipeline snippet and its two design bullets describe the retired `PIPESTATUS` replay,
+   while the handler and the committed bundle build `set -o pipefail && <cmd> 2>&1 | node <filter> && true`,
+   and the package's own `TROUBLESHOOTING.md` records the README's old form as broken Constraint 2.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/claude-code-plugin/bash-output-filter/README.md:33` shows the shipped form,
+   matching `package/claude-code-plugin/source/src/handler/bash-output-filter/index.ts:152`;
+   the `Preserves exit codes` bullet at 47 to 49 explains `pipefail`,
+   and `Works with the pipe bug` at 51 to 54 names `true` as where the redirect lands;
+   `:56` to `:58` say the retired wrapper replayed `PIPESTATUS[0]` and point at `TROUBLESHOOTING.md:40`.
+   `rg` finds no `PIPESTATUS` in `bundle/node/index.mjs` and one `set -o pipefail`.
+3. A run met it:
+   no. A reading built it on 2026-10-31,
+   with a bundle grep quoted in the issue ("1x `set -o pipefail`,
+   1x `&& true`,
+   0x PIPESTATUS,
+   0x ccbof").
+4. What is lost:
+   a reader who implements or debugs from the README reproduces a known-broken wrapper,
+   which costs debugging time rather than work.
+5. Verdict `DONE`:
+   the snippet and both bullets describe the shipped pipeline,
+   and the retired form is named as retired with a pointer to the record of why it failed.
+   The repair is `7fe21069e6` (2026-11-10T13:15:10-05:00).
+6. Closing comment:
+   `keep/closing-comments/2651.md`.
+
+#2327 | DONE | the comment points at the pin instead of repeating a version
+
+1. Read with its comments:
+   `package/linter/kotlin/mise.toml:6` said Gradle 9.5.1 while the wrapper pins `gradle-9.8.1-bin.zip`,
+   and that session's gradle runs printed 9.8.1.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/linter/kotlin/mise.toml:6` and `:7` say the version is whatever `gradle/wrapper/gradle-wrapper.properties` pins and that the comment does not repeat it,
+   naming issue `#2327`;
+   the pin at `gradle-wrapper.properties:3` is `gradle-9.8.1-bin.zip`,
+   and the android-app the comment compares itself to carries the same pin at `package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties:3`.
+   `rg '9\.5\.1' package/` answers only two browser fixture lines,
+   `package/browserslist/core-rust/fixtures/data/envs.json.txt:1848` and `:1856`.
+3. A run met it:
+   no. A reading built it on 2026-10-31 from two line citations;
+   the issue's "every gradle run in this session printed 9.8.1" names a session but quotes no command and no output.
+4. What is lost:
+   a reader's trust in a comment that is one bump behind,
+   and nothing else.
+5. Verdict `DONE`:
+   the comment cannot contradict the pin because it no longer states a version,
+   and the pin it names is the committed one.
+   The repair is `6ab72f9277` (2026-11-10T13:14:57-05:00),
+   body `Refs #2327`.
+6. Closing comment:
+   `keep/closing-comments/2327.md`.
+
+#2109 | PART | the argv is owned but the preamble is not
+
+1. Read with its comments:
+   `package/ide/app/task.ts` declared the identical podman bounded-run wrapper 36 times,
+   once per task body,
+   "plus the shared preamble (containerBounds import,
+   rootClippyConfig resolve,
+   gpuArguments import,
+   runCargo) 36 times",
+   with no shared owner,
+   so any mount,
+   env or limit change had to be edited 36 times;
+   the issue notes the file already extracts `container-bounds.ts` and `gpu-arguments.ts` into shared bins and that the standard allows task logic in a package bin,
+   so an owner exists as the fix path.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   `package/ide/app/bin/run-bounded.ts` owns the argv,
+   the GPU arguments,
+   the read-only clippy config mount,
+   the `SLINT_EMIT_DEBUG_INFO` and `HELIX_RUNTIME` env vars and `runCargo`;
+   `createRunBounded` is at `:99`,
+   and `package/ide/app/task.ts:51` and 35 siblings call it.
+   `const runBounded = (args` appears zero times in `task.ts`.
+   Each body still opens with the rest of the preamble:
+   measured in `task.ts`,
+   `const { containerBounds } = await import` 38 times,
+   `const containerImageBuild = ` 38 times,
+   `const release = process.env.IDE_RELEASE` 36 times and `const rootClippyConfig = (await import` 36 times;
+   `package/ide/app/mise.toml` keeps one inline copy of the old twelve-line wrapper in its `[vars] cargo` block,
+   which 36 of its tasks share through `{{vars.cargo}}`.
+3. A run met it:
+   no. A reading built it on 2026-10-31,
+   and its evidence is `rg -c` counting 36 identical declarations.
+4. What is lost:
+   time on the next change to the image rule or the image-build helper,
+   made in 36 bodies and in `mise.toml`.
+   No work and no measured wait is lost.
+5. Verdict `PART`:
+   the wrapper itself is done,
+   by `f9371ca2bf` (2026-11-10T13:58:49-05:00),
+   with `package/ide/app/bin/run-bounded.test.ts` as its control.
+   What is left is the per-body preamble that point 2 measures,
+   sized `SENTENCE` by rule `SZ1`:
+   nobody has met it and it loses no work.
+   The sentence and its home are in the closing comment.
+6. Closing comment:
+   `keep/closing-comments/2109.md`.
+
+#2052 | SENTENCE | 68 config copies stand as one stated sentence
+
+1. Read with its comments:
+   every translation-repair package hand-copies a `rolldown.node.config.ts` and a `rolldown.coverage.config.ts` with the same `FAMILY_PREFIX`,
+   the same TSDoc and the same `familyLibraryNodeConfig` call,
+   68 sites across 34 packages,
+   far over the ten-site blocker,
+   with md5 groups proving copying and a second-generation runner shape at 6 packages;
+   the prefix and wrapper belong in `config-rolldown`,
+   and 48 non-family packages re-export in one line.
+   No comments,
+   no "Done means" section,
+   no preferred resolution.
+2. What `main` does today:
+   unchanged.
+   `package/translation-repair/` holds 34 packages with a node config and 34 with a coverage config,
+   and the md5 groups are the issue's own:
+   node 27 (`a75402a4`),
+   6 (`a9d7dbd4`) and 1 (`2a91c274`);
+   coverage 27 (`c929da92`),
+   6 (`3837503f`) and 1 (`3dc4ea94`).
+   `familyLibraryNodeConfig` is named in 75 files outside `node_modules`,
+   and `package/config/rolldown/README.md:53` describes a family library build,
+   so the home the issue proposes exists.
+3. A run met it:
+   no. A reading and an md5 census built it on 2026-10-31.
+4. What is lost:
+   nothing.
+   A change to the family shape is made in 68 files,
+   and the issue records no instance of a missed copy costing a build or a wait.
+5. Verdict `SENTENCE` by rule `SZ1`:
+   nobody has met it and it loses nothing,
+   so it gets one stated sentence rather than a round,
+   in `package/translation-repair/README.md` under `## The packages` at line 11.
+   The sentence is in the closing comment.
+6. Closing comment:
+   `keep/closing-comments/2052.md`.
+
+## Seen on the way
+
+`package/monorepo-task/core-exec/src/oxlint-wrapper.ts:10` to `:12` says the wrapper loops "when the caller passes a fix-applying flag (`--fix`,
+`--fix-suggestions`,
+or `--fix-dangerously`)",
+while the code decides the loop from `.includes('--fix',)` alone at `:114` and the README says only `--fix` starts it,
+so that comment is one sentence behind the code at `:114`.
+
+## What this table rests on
+
+The reading is `origin/main` at `1fa27a3f5b`,
+and every quotation in the table and in the eleven comments was checked against its file and line by `keep/verify-quotes.ts`,
+whose log is `keep/quotation-check-2026-12-02.txt`,
+51 citations and 0 wrong,
+and again after the branch took `origin/main` at `62fe449fb1` and then at `2a3a320369`,
+where `keep/quotation-check-final-2026-12-02.txt` holds the same result,
+51 citations and 0 wrong.
+None of the 28 files those merges brought is cited here,
+and the linter's last run on this table is `keep/lint-routing-table-final-2026-12-02.txt`,
+exit 0 with no finding.
+The counts the two unmet states name are in `keep/evidence-counts.txt` with the commands that produced them,
+and the line numbers of the repairs are in `keep/evidence-line-numbers.txt`.
+The issue bodies and comments are saved under `keep/issues/`.

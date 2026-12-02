@@ -7442,10 +7442,15 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   Both stand where the act stays in the command,
   in the lines of the removal's report,
   and where it goes to the child,
-  in the lines file that child files beside its receipt,
-  and this build writes no journal for either
+  in the lines file that child files beside its receipt
   (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-  `TheActsJournal::a_blocker_ended`).
+  `TheActsJournal::a_blocker_ended`),
+  and each ending is also filed as one entry in this account's journal,
+  whose message is that same line,
+  whose fields are that line's own,
+  and a person reads there who a forced removal ended after the terminal is gone,
+  with `journalctl --identifier=monochromatic-git-policy-cli`
+  (`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
   A task the act could not weigh leaves one line of its own in the same two places,
   before the lines of the endings it made
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
@@ -7911,7 +7916,11 @@ staging or installing a source's ignored state costs what that tree costs,
 so a command in another worktree never pays for it and never waits while another worktree is filled.
 Such a command writes one line naming the worktree whose files are missing,
 that the first command run in that worktree makes the copy,
-and that this command does not wait for it.
+and that this command does not wait for it,
+while a registration of this repository still names that worktree:
+no line speaks of a copy owed to a worktree that is gone and that nothing registers,
+and one command writes that line once for one worktree,
+however many of its records that command reads.
 The discards and the keeps stay open to every command,
 because they read a few records and remove the files of a transaction nothing may resume;
 a worktree that is gone has no command left to run in it.

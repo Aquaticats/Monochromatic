@@ -1,0 +1,501 @@
+# Routing: 11 open issues that carry a `blockedBy:` label
+
+Unapproved and non-final. The owner declares completion.
+Read on `origin/main` at `1fa27a3f5b5137473840f2e2698bcb7ba059eed6` (2026-12-02T05:59:16-05:00),
+from the worktree of branch
+`docs/routing-open-issues-that-carry-a-blocked-by-label-slice-2-of-4-each-sized-by-whether-a-run-met-it-and-what-is-lost`.
+Nothing here was built, run or tested; every claim rests on a file read,
+a `git` query whose command is named, or a quote from `gh issue view`.
+The run's scratch folder held no fixture repository and ran no probe.
+
+## Count of issues by verdict
+
+- `DONE`: 2 (issues 6396, 6390)
+- `PART`: 2 (issues 6391, 6387)
+- `ROUND`: 1 (issue 6385)
+- `SENTENCE`: 1 (issue 6389)
+- `BLOCKED`: 4 (issues 6425, 6403, 6401, 6386)
+- `GONE`: 1 (issue 6388)
+- Total: 11
+
+## How the `blockedBy:zfs-route` label was read
+
+All 11 carry `blockedBy:zfs-route` except 6403 and 6425,
+which carry `blockedBy:owner-decision` beside it,
+and 6401, which carries `blockedBy:6364`.
+`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`,
+last section ("Read from the owner's later words on 2026-11-29:
+the hold no longer binds work outside the ZFS route (veto open)"),
+holds that reading open to the owner's veto.
+No verdict here rests on that label: each `BLOCKED` names a different thing.
+
+## Held branches, read the same way for every issue
+
+Tips, dates and distances were read with `git branch --remotes --list 'origin/<name>'`,
+`git rev-list --count origin/main..<tip>`,
+`git rev-list --count <tip>..origin/main` and
+`git merge-base --is-ancestor <tip> origin/main`;
+the dry merge is
+`git merge-tree --write-tree --name-only --no-messages origin/main <tip>`,
+where exit 0 with one tree line is clean and exit 1 with a list of paths is a conflict.
+The full output is in `branch-state.txt` beside this file.
+
+- `fix/pi-shared-subagent-driver-launcher-ends-when-its-run-has-ended-and-an-entry-whose-launcher-fails-is-never-lost`:
+  tip `7e530d5999` (2026-11-16T03:02:16-05:00), 15 ahead, `main` has 14,470 it lacks, dry merge conflicts.
+- `fix/pi-shared-subagent-driver-queue-of-runs-is-filled-from-the-package-and-an-entry-whose-start-fails-never-holds-the-entries-behind-it`:
+  tip `a634fbf060` (2026-11-14T17:24:23-05:00), 10 ahead, 15,222 behind, conflicts.
+- `fix/pi-shared-subagent-driver-review-brief-says-what-the-change-under-review-is-and-where-its-diff-stands`:
+  tip `e5598c41fe` (2026-11-16T04:59:44-05:00), 27 ahead, 14,470 behind, conflicts.
+- `fix/pi-shared-subagent-driver-review-brief-writer-reads-every-kind-of-code-file-the-repository-holds`:
+  tip `97a4137e0c` (2026-11-16T03:41:59-05:00), 19 ahead, 14,470 behind, conflicts.
+- `feat/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive`:
+  tip `a75145b0b1` (2026-11-13T15:15:30-05:00), 15 ahead, 15,993 behind, conflicts.
+- `merge-main-into-silence-branch`:
+  tip `32420328ac` (2026-11-16T01:38:51-05:00), 12 ahead, 14,470 behind, conflicts.
+- `fix/pi-shared-subagent-driver-pool-limits-a-caller-names-reach-the-unit-a-batch-runs-in-and-every-pool-rule-has-a-test-that-fails-without-it`:
+  tip `ecec388cdb` (2026-11-16T16:56:20-05:00), 4 ahead, 14,379 behind, conflicts.
+- `fix/git-policy-cli-merge-on-a-branch-with-no-upstream-is-pushed-to-origin-as-the-spec-says-of-such-a-branch`:
+  **not on `origin`** (the issue itself says its tip was an empty one at `293de6dae5`).
+- `refactor/git-policy-cli-commit-service-is-started-by-the-wrapper-itself-and-needs-no-service-manager`:
+  tip `7683cdd75f` (2026-11-16T17:36:35-05:00), 116 ahead, 14,364 behind, conflicts.
+- `test/git-policy-cli-control-of-a-lock-held-commits-words-passes-whatever-the-fixture-path-is-named`:
+  tip `98629b3061` (2026-11-16T13:53:00-05:00), 1 ahead, 14,469 behind, conflicts.
+- `test/git-policy-cli-planted-controls-of-the-wrapper-name-current-sources-again`:
+  tip `4fd4458c7b` (2026-11-16T07:58:24-05:00), 2 ahead, 14,469 behind, **dry merge clean**.
+- `test/git-policy-cli-tokio-mutants`: **not on `origin`**.
+- `fix/git-policy-cli-service-a-test-starts-writes-no-line-into-the-user-journal-of-the-machine`:
+  tip `5bb4920aad` (2026-11-15T13:42:13-05:00), 24 ahead, 14,756 behind, conflicts.
+- `fix/git-policy-cli-gate-script-unit-test-builds-its-throwaway-checkout-without-the-installed-wrapper`:
+  tip `a2ab26a324` (2026-11-15T23:12:39-05:00), 7 ahead, 14,485 behind, conflicts.
+- `fix/git-policy-cli-package-repair-controls-wait-for-the-work-record-and-not-for-an-empty-queue`:
+  tip `7248162765` (2026-11-15T18:12:27-05:00), 5 ahead, 14,653 behind, conflicts.
+- `fix/git-policy-cli-settle-command-controls-pass-whatever-other-wrapper-programs-run-on-the-machine`:
+  tip `b60102dea9` (2026-11-16T07:14:57-05:00), 5 ahead, 14,469 behind, conflicts, and its files are on `main`
+  (`src/native/landing/earlier_service_process_look.rs`), so its work landed another way.
+- `fix/git-policy-cli-commits-never-fail`:
+  tip `1fc759ba80` (2026-11-04T15:51:04-05:00), 114 ahead, 26,260 behind, conflicts.
+- `feat/git-policy-cli-commit-protocol-models`:
+  tip `11829f62e5` (2026-11-04T17:57:09-05:00), 225 ahead, 24,963 behind, conflicts.
+
+---
+
+#6425 | BLOCKED | two retention questions have no record, and all six driver tips conflict with `main`
+
+1. Read whole with its one comment (`gh issue view 6425 --json body,comments`).
+   The body names six tips (`c4f67da297`, `db8a6d84f9`, `c1aa6b042d`, `d525bcf531`, `58bfdf1ced`, `40c29379bf`),
+   the "main too" items of each section, and two retention questions for the owner;
+   the comment adds six more driver branches (`7e530d5999`, `a634fbf060`, `e5598c41fe`, `97a4137e0c`, `a75145b0b1`,
+   `32420328ac`) and four review findings of branches the body names.
+   Labels `blockedBy:zfs-route,blockedBy:owner-decision`.
+2. What `main` does today. The two files its sharpest "main too" items name are gone:
+   `package/pi-shared/subagent-driver/src/reading-a-review.ts` and `src/keeping-a-message-aside.ts` do not exist
+   (`rg --files package/pi-shared/subagent-driver/src | rg 'reading-a-review|keeping-a-message-aside'` finds nothing),
+   and `doc/states-of-a-claimed-message.md` is gone with them; `README.md:1043` is no longer about kept names.
+   A doubled `/**` in `src/driver-types.ts` is not there (a multiline search for it finds none),
+   and the file holds 602 lines against the 176 the item named.
+   The start guard the body calls missing is still missing: `src/start-pi-run-in-a-worktree.ts` holds no claim over
+   a run folder (the word `claim` appears there only in an unrelated comment at line 74), so two starts can still share
+   one folder and the second summary replaces the first.
+   The retention rule the body describes is not on `main`: `src/finished-worktrees.ts` removes a finished worktree on
+   proof of its branch, its uncommitted bytes and the processes inside it (module doc, lines 1 to 9), and holds no
+   24 hour age and no fallback to age for a worktree whose maker cannot be identified.
+3. Has a real run met it. The review findings are real runs: `db8a6d84f9`'s review of 2026-11-14 found two starts of one
+   run name getting two folders and one refused by the manager, and `c4f67da297`'s fourth run is quoted as "over 32 real
+   reviews of 2026-11-16 the check accepts 7 where it accepted none and would start 25 again".
+   The `main` defects a run would meet today were built by reviews and readings; the body says of them
+   "none has been rechecked here" and the comment says "nothing here was rerun".
+4. What is lost. Nothing today: every tip is on `origin` and no file of the driver is deleted by waiting.
+   What is lost later is the reviewed work of six tips, each of which now conflicts with a `main` 14,000 commits ahead,
+   and the 25 paid review rounds the branch records.
+5. Verdict `BLOCKED`, on the owner's two retention questions, which no record speaks of.
+   The question as it stands open, from issue 6425's second section, is quoted whole:
+   "how long a worktree with no proof of its maker is kept (now 24 hours from first sighting; shorter frees the run name
+   sooner and can delete live work sooner), and whether a worktree whose maker cannot be identified falls back to age
+   (recovers unattended retries, can delete live work) or is kept until someone checks it. The owner earlier chose
+   'Remove after a bound'."
+   A search of `doc/handover/questions-for-the-owner.md` and `doc/decision/` for "no proof of its maker",
+   "maker cannot be identified" and "falls back to age" finds nothing, so `doc/decision/` holds no answer and the
+   questions file holds no copy of the question; the label's own description ("the issue states the question") is all
+   there is.
+   The ZFS-route label blocks nothing here, by the record read above.
+   What would unblock it: the owner's answers to those two questions, then one review round per tip.
+   Bringing each tip up to `main` is expensive, since not one of these dry merges is clean and each tip is 14,000
+   commits behind; rebuilding the two or three whose defect a run met, on `main`, is the smaller way, and none of them
+   can be judged before the two answers are.
+6. No closing comment is written for a `BLOCKED` issue; the question goes to the owner as it stands.
+
+---
+
+#6403 | BLOCKED | the read has no time bound and the owner's choice among three remedies is in no record
+
+1. Read whole, no comments. Labels `bug,blockedBy:owner-decision`.
+2. What `main` does today. The proof still reads each file in process while the landing holds the index lock, bounded in
+   bytes and not in time: `package/git-policy/cli/src/native/index/index_reset_worktree_stat.rs:69-83` is the module doc
+   ("The read never waits and never passes a bound: ... the bytes are read at most up to what is left of `CONTENT_LIMIT`
+   for the whole landing"), and `index_reset_worktree_stat_landing.rs:226-240` opens the file with `O_NONBLOCK`
+   `custom_flags` so a fifo cannot hold the lock, which is a bound on a type and not on a stalled mount.
+   The only clock is still the client's: `src/native/service/wait_ceilings.rs:34` is
+   `pub const ANSWER_CEILING: Duration = Duration::from_secs(20 * 60);`.
+   The file has changed since the issue's 2026-11-23 re-read, but not in this respect: `03a3ab5788` (2026-11-26) split
+   it
+   by role. `SPEC.md` records the five proof conditions and no time bound for the read.
+3. Has a real run met it. No. The issue says so itself: "By reading the code and by the reviewer's reasoning; no stalled
+   mount was exercised." The measurement it quotes is of the remedy's cost, not of the defect: a worker thread
+   "costs 0.047 ms to start and join and 1.239 ms with one round trip for each of 200 paths, against the proof's own 2.9
+   to 3.1 ms".
+4. What is lost when the state is met: only time, and someone else's queue behind it.
+   The issue's own bounds are "Bounded by the 20 minute client ceiling, no data is lost, and no commit is reported as
+   made when it is not", and "that worktree's other commits queue behind it".
+5. Verdict `BLOCKED`, on an owner's choice no record speaks of. The question as the issue states it is a choice between
+   "(a) a per-landing worker with a deadline and an abandoned-thread control, (b) moving the proof out of the lock
+   window,
+   and (c) recording the limit in `package/git-policy/cli/SPEC.md` with the 20 minute bound", and a search of
+   `doc/decision/` and `doc/handover/questions-for-the-owner.md` for "abandoned thread", "per-landing worker" and
+   "proof out of the lock" finds nothing, so neither a decision record nor the questions file holds it.
+   By the project's sizing rules nobody has met this state and the loss is a bounded wait, so the cheapest remedy that
+   makes it safe is (c): one sentence in `package/git-policy/cli/SPEC.md`, under the passage that begins "The entries
+   the
+   update makes from the tree record the worktree's stat data" (SPEC.md:21670), naming `CONTENT_LIMIT` and
+   `ANSWER_CEILING`.
+   That sentence is the owner's to choose as much as (a) or (b) is, because choosing it accepts the behaviour.
+6. No closing comment for a `BLOCKED` issue.
+
+---
+
+#6401 | BLOCKED | waits on issue 6364, which is open and itself waiting
+
+1. Read whole, no comments. Labels `needs-triage,blockedBy:6364`.
+2. What `main` does today. The two branches' work is absent.
+   `doc/planning/cli-git-commits-never-fail.md` (2,711 lines at its tip) is only on `1fc759ba80`:
+   `ls doc/planning/ | rg 'never-fail'` finds nothing on `main`,
+   `git show 1fc759ba80:doc/planning/cli-git-commits-never-fail.md | wc --lines` answers 2711, and
+   `git cat-file -e 11829f62e5:doc/planning/cli-git-commits-never-fail.md` answers absent.
+   `package/git-policy/cli/SPEC.md` still lacks the five answers the issue names: a search for "Save on the side ref",
+   "Leave out wrapper refs", "Amend the pending commit", "Update the index" and "Land it" finds none of them.
+   The two answers that are on `main` are the moved records the issue names:
+   `doc/decision/cli-git-commit-protocol-owner-answers-of-2026-11-03-and-2026-11-04.md` and
+   `doc/decision/cli-git-concurrent-commits.md`.
+3. Has a real run met it. No run met a defect: the issue says "Nothing is broken today", and its evidence is a reading
+   (`git merge-base --is-ancestor` and `git rev-list --count main..<branch>` giving 114 and 225).
+4. What is lost. Nothing today, and the loss it names is a held branch deleted or going stale with the only copy of the
+   design record and its 25 review rounds. Both tips are on `origin` now.
+5. Verdict `BLOCKED`, on issue 6364. `gh issue view 6364 --json state` answers `OPEN`
+   ("Finish moving the Git wrapper's landing step and commit path onto tokio (held by the worktree hold)"), and its four
+   slices are still unmerged: `git merge-base --is-ancestor` against `origin/main` answers no for each of `7ed062b33a`,
+   `d45106ed1d`, `3a1de3fd9e` and `dd78289ee1`.
+   The owner's precondition is recorded in the issue: "the owner paused the never-fail commit protocol on 2026-11-04 and
+   answered 'Resume after tokio's step (Recommended)'
+   (`doc/planning/git-policy-cli-old-branches-judged-2026-11-11.md`)".
+   What would unblock it: issue 6364's slices merged, then the comparison of the two branches with `main` that the same
+   record asks for.
+   The one safety this issue names and that a round could take today is nothing more than keeping both branches on
+   `origin`, which they already are; writing the design record onto `main` would put a 2,711 line page of a paused
+   design
+   into the tree, which is a planning decision and not a round's.
+6. No closing comment for a `BLOCKED` issue.
+
+---
+
+#6396 | DONE | the named replacement base is a recorded limit in a decision record, the note and the README
+
+1. Read whole, no comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. The add and the removal keep `main`'s behaviour and nothing of the case is fixed, which is
+what
+   the issue records as decided: the module doc of `src/native/worktree/worktree_ladder_target.rs:182` says "a store
+   or a
+   replacement base the command's environment names is not what they are".
+3. Has a real run met it. Yes, and with a measurement the issue quotes: "In a btrfs guest, on a repository of three
+   committed files whose tip has a replacement under `refs/probe/` ... plain Git refuses with exit 128; `main` and the
+   branch destroy the clone with exit 0."
+4. What is lost. Nothing: the fixture's own words are "The files destroyed were the original commit's own tree, so no
+   uncommitted work was lost in that fixture."
+5. Verdict `DONE`, each thing the issue asks for, one by one:
+   - "recorded as a limit, not fixed" holds:
+     `doc/decision/cli-git-object-reader-named-replacement-base-is-a-recorded-limit.md` was answered in the question
+     tool
+     on 2026-11-23 and records "A: record the limit (Recommended)".
+   - the note corrects the false sentence and records the case, with the measured rows:
+     `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md`, section "An effective replacement base
+     the
+     command names on the worktree-add path" (line 843).
+   - the package README records it beside issue 6347's class: `package/git-policy/cli/README.md:7630-7662`
+     ("An effective replacement base the command alone holds lands on one parent where Git reads none, and issue 6347
+     covers that class").
+   - `blockedBy:zfs-route` blocks nothing: no work is owed, and the hold's reading of 2026-11-29 does not bear on it.
+   The issue has no "Done means" section; the four bullets above are every thing its text asks for.
+6. Closing comment in `closing-comments/6396.md`.
+
+---
+
+#6391 | PART | the pools and the owner's order are on `main` by later decisions; one rule has no test
+
+1. Read whole with its one comment. Label `blockedBy:zfs-route`.
+2. What `main` does today. `package/pi-shared/subagent-driver/src/pool-limits.ts` holds the table the issue asks for,
+   in the owner's later order: `PROVIDER_POOLS` (line 296) is `QWEN_PLAN_DEEPSEEK, OPENCODE_GO, NEURALWATT_STANDARD,
+   NEURALWATT_DEEPSEEK_FLEX, NEURALWATT_KIMI_FLEX, QWEN_PLAN_QWEN4_MAX_PREVIEW`; `VIRTUAL_WRITER` (line 346) and
+   `VIRTUAL_REVIEWER` (line 364) name `QWEN_PLAN_DEEPSEEK, OPENCODE_GO, NEURALWATT_DEEPSEEK_FLEX` in that order, with
+   the
+   reviewer's Synthetic member recorded in the doc as belonging to no pool;
+   there is no openai pool and no `infinite:small:vision`
+   (`rg --line-number "openai|small:vision|infinite" pool-limits.ts` finds nothing).
+   The skill text agrees: `.agents/skills/pi-as-subagent/SKILL.md:318-332` names
+   `qwen-token-plan-individual/deepseek-v4.1-flash-1017`, then `opencode-go/deepseek-v4.1-flash`, then
+   `neuralwatt/deepseek-v4.1-flash-flex`, and cites the owner's "Change writer's list to match the reviewer's list."
+   The defect the branch fixed is fixed another way: `PI_RUNS_POOL_LIMITS` reaches a batch's unit at
+   `src/batch-run-as-a-unit.ts:192` and a run's unit at `src/unit-command-of-a-run.ts:189`.
+   The order the issue itself asks for (DeepSeek V4.1 Flash: neuralwatt, then flex, then `opencode-go`) is superseded by
+   the owner's 2026-11-26 "Qwen, opencode-go, flex (Recommended)" and 2026-11-27 "Change writer's list to match the
+   reviewer's list." (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`).
+3. Has a real run met it. No. The issue's own words are "its review was queued on 2026-11-16 and never started", and the
+   comment records readings of commit subjects, not a run: "(read from the commit subjects, not rerun)".
+4. What is lost. Nothing: the pools are where the owner last put them, and a run that names a closed pool is refused
+   (`src/refusal-of-a-run-on-a-closed-pool.ts`).
+5. Verdict `PART`: every sentence of "What would count as done" but one holds on `main`, and no merge of `ecec388cdb`
+   did it; other commits did.
+   - "The branch is reviewed and merged": the branch is not merged
+     (`git merge-base --is-ancestor ecec388cdb origin/main` answers no, 4 commits ahead), and the defect it fixed is on
+     `main` from `cdc21b3661`.
+   - "the table holds the pools above in the stated order": holds, in the order the owner set later.
+   - "with a test that fails without each rule": does not hold. No test names the `opencode-go` wall factor: a search of
+     `src` for `wallFactor` in `*.unit.test.ts` finds `NEURALWATT_DEEPSEEK_FLEX.wallFactor` once
+     (`pool-counts-and-the-pool-gate.unit.test.ts:953`) and every other use derives from a pool constant
+     (`start-pi-run-in-a-worktree.unit.test.ts:2183`, `virtual-writer-run-holds-no-slot-in-any-pool.unit.test.ts:104`),
+     so `OPENCODE_GO.wallFactor` (line 205, still 2, with its comment "No timing of this pool has been taken since it
+     reopened") can change with nothing failing.
+   - "the skill text that names the pools agrees": holds, lines 318 to 332.
+   The leftover is that one test, sized `SENTENCE` by the rules: nobody has met it and it loses nothing.
+   The sentence belongs in `package/pi-shared/subagent-driver/README.md`, under "Runs on Pi's virtual writer"
+   (line 1328), and it says that no control reads `OPENCODE_GO.wallFactor`, so the 2 stands on the owner's word alone.
+6. No closing comment is written: the issue is neither `DONE`, `SENTENCE` nor `GONE`.
+   The one sentence above is what is left, and the coordinator decides whether it closes 6391 as `PART` with it or as
+   `SENTENCE`.
+
+---
+
+#6390 | DONE | a run stops its own scope and sweeps the empty ones earlier runs left, with a measurement
+
+1. Read whole, no comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. `package/cargo-shadow/cli/src/control_group_sweep.rs` holds `sweep_scopes`, called "before a
+   run asks for a scope of its own, and once in the life of the process" (`README.md:2073-2080`), and
+   `control_group_retire.rs` stops the run's own scope when it ends. The module doc of `src/bounded_run.rs:1-32` still
+   describes the `systemd-run --user --scope --unit=<name> --property=Delegate=yes --collect` start.
+3. Has a real run met it. Yes, and the measurement is the issue's: "Measured on 2026-11-16 from 19:23 to 19:28:
+   `systemctl --user list-units --type=scope --state=running` listed 144 units named `cargo-shadow-<hash>.scope` ...
+   `TasksCurrent=0` for all 144". The issue also says the defect was not visible on 2026-11-23 after a reboot.
+4. What is lost. Nothing but clutter and a `systemctl` listing that misleads:
+   "A reboot clears them; the defect stays."
+5. Verdict `DONE`, each thing "What would count as done" asks for, one by one:
+   - "the source is read for where the scope is made and why it outlives its last process": holds.
+     `README.md:2098-2120` reads the manager's own state from `src/core/scope.c` at v262.2 (attaching at line 399, the
+     state at line 412) and says why an empty scope can still be loaded.
+   - "the leak is reproduced on a fixture of its own": holds, in the committed measurement tables
+     `package/cargo-shadow/cli/doc/a-scope-made-active-with-a-group-that-never-held-a-process-measured-2026-11-30.tsv`,
+     `the-empty-window-of-a-healthy-scope-measured-2026-11-30.tsv` and
+     `the-cost-of-the-sweep-measured-2026-11-30.tsv`, all in that folder.
+   - "a control that fails without the fix is added": holds, `src/control_group_sweep_tests.rs` names twelve, among them
+     `an_empty_scope_that_held_a_process_is_stopped_at_once` (line 410),
+     `an_empty_scope_that_never_held_a_process_and_is_older_than_the_grace_is_stopped` (line 471) and
+     `a_scope_that_holds_a_process_is_never_stopped_whatever_its_age` (line 502).
+   - "then a fresh run builds the fix": holds, `43485401d7` (2026-11-30, "a run stops the empty scope units an earlier
+   run
+     left", merged as `f2dc275373`) and `ac9254e4fd` (2026-11-27, "a bounded run stops its scope unit when it ends").
+   The sweep is an exception to "stop only what you started" and the owner chose it on 2026-11-30
+   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+   "What clears a scope a `cargo-shadow` run leaves"), which `README.md:2075-2089` cites beside the grace.
+6. Closing comment in `closing-comments/6390.md`.
+
+---
+
+#6389 | SENTENCE | the merge half of the owner's answer is not built and loses nothing
+
+1. Read whole, no comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. The fallback is built for the push after a landed commit and not after a merge.
+   `src/native/push/auto_push_awaiting.rs:143-160` gives a branch the settings name no upstream for `set_upstream: true`
+   and a target of its own name (`auto_push_destination_by_push_default.rs:150-152`), and the README states it for
+   "After
+   a landed commit" (`README.md:553-560`).
+   After a merge nothing is handed over, because the trigger needs an upstream to compute ahead-of-upstream:
+   `src/native/push/auto_push_trigger_ahead_of_upstream.rs:103-160` refuses a branch whose `branch.<name>.remote` and
+   `branch.<name>.merge` name none with `upstream-not-single`, and `auto_push_trigger_tests.rs:182` is the control
+   `a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over`.
+   The README says the same in words: "The same push is handed over after a `git merge` ... when the branch tip moved
+   forward and the branch is now ahead of its upstream and not diverged from it" and "and neither is a branch with no
+   upstream" (`README.md:620-632`).
+   `SPEC.md:15516-15526` states the fallback in the "#### Destination" passage and cites the owner's answer
+   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`, "A merge on a branch with no upstream"),
+   without saying it is the landed-commit push that has it and not the trigger's.
+3. Has a real run met it. No. The issue says the run for it "was queued and not started (old description)", and the only
+   branch named is empty and off `origin`.
+4. What is lost. Nothing: no push is made and no word is said, the merge stays on the branch, and the next commit on
+that
+   branch pushes it through the landed-commit path above. No commit is lost and no person's bytes are touched.
+5. Verdict `SENTENCE`, sized by the rules: nobody has met it and it loses nothing.
+   The one sentence belongs in `package/git-policy/cli/SPEC.md` under the heading "#### Destination", in the paragraph
+   that begins "A branch whose `branch.<name>.remote` and `branch.<name>.merge` name no upstream at all", and it says
+   that the fallback is the push after a landed commit, so a `git merge` on such a branch is not handed over and its
+   commits reach the remote at that branch's next commit.
+   The branch the issue names is gone from `origin`
+   (`git branch --remotes --list 'origin/fix/git-policy-cli-merge-on-a-branch-with-no-upstream-*'` lists nothing) and
+   carried no work, so nothing is owed to it.
+6. Closing comment in `closing-comments/6389.md`.
+
+---
+
+#6388 | GONE | both files were rewritten four times after `293de6dae5`, so the text asked for is not on `main`
+
+1. Read whole, no comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. Both files exist and neither holds the text the commit wrote.
+   `package/git-policy/cli/bin/native-planted-controls-commit.ts` is 172 lines against 164 at `293de6dae5`, a 45 line
+   difference, and `bin/native-planted-controls-harness.ts` is 76 lines in both with an 11 line difference.
+   The harness identity the commit wrote was re-derived twice since: `c982193263` (2026-11-27) and `75ed26180e`
+   (2026-11-30, "the planted controls' harness identity is the digest of its sources again"), and the guard names the
+   commit repointed moved again in `3f1d7f2d1b` (2026-11-27) and `a6e2e796dc` (2026-11-25).
+3. Has a real run met it. The commit is a real run's, and its own evidence is quoted in its message: "Each control was
+   planted again on this host and its named test failed: 4 of 4 noticed".
+   A review of those two files as they stood was never recorded: `rg --line-number "293de6dae5" --glob '*.md' .` finds
+   only the owner's answer
+   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:335`) and no review page.
+4. What is lost. Nothing, and the review's object is gone: the bytes a review would read are not the bytes the issue
+   names, and the two defects those files gave `main` were found and mended by later rounds with their own records
+   (`package/git-policy/cli/doc/the-two-typescript-checks-that-went-red-on-main-2026-11-30.md`,
+   `package/git-policy/cli/doc/the-two-guest-driver-unit-files-in-the-packages-unit-suite.md`).
+5. Verdict `GONE`. The searches and their answers:
+   `git log 293de6dae5..origin/main --` the two paths names four commits (`a6e2e796dc`, `3f1d7f2d1b`, `c982193263`,
+   `75ed26180e`); `git show 293de6dae5:<path> | diff -u - <main path>` gives 45 and 11 lines of difference; and the
+   leftover the issue also names ("Save as patch") has no file on `main`
+   (`rg --files . | rg '293de6dae5|planted-controls.*\.patch'` finds none).
+   `blockedBy:zfs-route` blocks nothing here.
+6. Closing comment in `closing-comments/6388.md`.
+
+---
+
+#6387 | PART | the kept-worktree record and its rests are on `main`; the process-table measurement is not
+
+1. Read whole, no comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. Three of the four things asked for are built.
+   `package/git-policy/cli/src/native/worktree/worktree_kept_notices.rs` writes the record under
+   `monochromatic-git-policy-cli/kept-worktree-notices` in the common Git directory (line 62) and the next wrapper
+   command shows it once with path, branch and reason (`SPEC.md:3982-3990` and `SPEC.md:4054-4058`).
+   Each later sweep tries a kept worktree again, because the sweep walks every registration whose branch landed:
+   `worktree_landed_removal.rs:246-283` reads `registrations_of(place.common_dir)` and examines each one whose branch
+   is a
+   candidate and which was registered before the merge started, so a kept worktree is a candidate at the next sweep too.
+   The one number the issue asks to be measured is missing: no measurement sits beside the removal's process-table read
+   (`worktree_removal_second_look.rs:161` reads it through `process_working_inside`), and the only measured walks in
+   `SPEC.md` are the launcher chain's (`SPEC.md:18166` and `SPEC.md:18199`).
+3. Has a real run met it. The defect is met in the issue's own words: the owner's answer of 2026-11-16 was "Record it,
+   retry later (Recommended)", and the silence the record now prevents is stated at `worktree_kept_notices.rs:1-28`.
+   No run is quoted for a wrong retry, and the flakiness the issue names is in other issues (6321, 6353 to 6355).
+4. What is lost. Nothing. A kept worktree is named and retried; the gap is a cost nobody measured, not a loss.
+5. Verdict `PART`, and the rest sized `SENTENCE`.
+   What holds, sentence by sentence: "A kept worktree is recorded" holds (`worktree_kept_notices.rs`,
+   `KEPT_NOTICE_DIRECTORY`); "retried at each later sweep with the same checks" holds
+   (`worktree_landed_removal.rs:272-283` and `worktree_removal_second_look.rs`, which proves the same list again before
+   destroying); "named again each time it is kept" holds (`record_kept_worktree` writes a record per keep, and a record
+   is removed only once its words were written out, `worktree_kept_notices.rs:25-30`); "with a control that fails
+   without
+   the record" holds (`worktree_kept_notices_tests.rs:127`,
+   `a_kept_worktree_is_named_once_with_its_path_its_branch_and_its_reason`).
+   What does not hold is "the process-table cost is measured and written beside the code".
+   That is a `SENTENCE`: nobody has met it and it loses nothing, and it belongs in `package/git-policy/cli/README.md`
+   under the landed-removal passage that lists what the second look proves.
+6. No closing comment is written: the issue is `PART`, and the one sentence above is the rest.
+
+---
+
+#6386 | BLOCKED | `main` never starts its own service, and three of the branch's questions have no answer
+
+1. Read whole with its two comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. The work is absent, in the SPEC's own words: "one instance of the systemd template units
+   `monochromatic-git-policy-cli@.socket` and `monochromatic-git-policy-cli@.service` per worktree, started by the
+   operating system on the first connection (socket activation). The wrapper never starts the service itself, and it has
+   no other way to land a commit." (`package/git-policy/cli/SPEC.md:19930-19934`).
+   The unit texts are compiled in at `src/native/service/service_provision_the_unit_texts.rs:37-43`
+   (`include_str!("service_units/monochromatic-git-policy-cli@.service")`), and provisioned by
+   `service_provision.rs:22`.
+3. Has a real run met it. The branch's own review found the defects as real runs of that branch: the second comment
+   quotes "a commit behind one [silent service] 2,373 ms and lands, against `main`'s 10,164 ms and a failure", and
+   "a landed commit whose service dies before its push stays unpushed with nothing said until the next commit (6 of 6)".
+   `main` met the incidents the branch works around (issue 6286's reloads, quoted in
+   `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+4. What is lost. Nothing is lost by waiting, and the branch is 116 commits ahead with a conflicted dry merge, so its
+work
+   is the thing at risk: `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md` is
+   the owner's answer that produced it ("Remove systemd as a hard dependency. Bazel doesn't need it.").
+5. Verdict `BLOCKED`, on three questions the owner has never answered, which are in
+   `doc/handover/questions-for-the-owner.md:4521-4534` and in no `doc/decision/`:
+   "The commit service started by the wrapper itself (tip `77f5d525e3`): does a scope's service that answers after
+   `START_WAIT` get a grace period, and is the claim file, which is now transient, given another name?" and
+   "The commit service that needs no service manager (tip `b896c60d97`, added 2026-11-14T15:02-05:00): a service that is
+   alive but stopped (a debugger, a starved acceptor) reads as recovering, and the command ends after up to two minutes;
+   is a shorter bound wanted with the same words?", plus the fourth bullet of the second comment
+   ("`invocation/management_service_settle_earlier_batches.rs` still advises `systemctl --user stop` for unit names this
+   branch never writes"), which is a sentence of the branch's own to mend rather than a question.
+   The one question the comment records as answered is not one of these: "Stop with the reason (Recommended)", in
+   `doc/decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md`.
+   What would unblock it: the owner's answers to those three, then a review round on the branch.
+   Bringing the branch up to `main` against 14,364 commits and a conflict, or building the work again on `main`, are
+   both
+   large; a review of the tip as it stands is the smaller first step, and it needs the answers because two of them
+   decide
+   behaviour the review would judge.
+6. No closing comment for a `BLOCKED` issue.
+
+---
+
+#6385 | ROUND | six test-only branches unmerged, none of their files on `main`, and two of their defects are still there
+
+1. Read whole with its two comments. Label `blockedBy:zfs-route`.
+2. What `main` does today. Three states the branches fix are still on `main`.
+   - `package/git-policy/cli/bin/native-gate-main-tip.unit.test.ts:127` still reads `program: 'git'`, so the gate's
+     throwaway checkout is built by whatever `git` is on `PATH`, which is the installed wrapper.
+   - A control's service can still be handed the machine's standard error: a search of `package/git-policy/cli/src` for
+     `Stdio::inherit` finds fourteen files, and no guard over the source holds them (the nearest module name,
+     `src/native/testing/a_copy_journal_a_control_writes.rs:1-24`, is the worktree copy's journal and not this).
+   - The package-repair control at `src/native/binary/binary_package_repair_tests.rs:458`,
+     `quiet_runs_the_repair_and_says_nothing_about_success`, polls the tool's own record with a 30 second patience
+     (`wait_for_pnpm_runs`, line 292, `PNPM_ATTEMPT_PATIENCE` line 277). Whether the race the issue names survives in
+     that shape I did not establish by reading, and it is the one claim of this section I could not settle.
+   None of the branches' files exist on `main`: `rg --files package/git-policy/cli` finds no
+   `text_without_the_paths_a_fixture_chose*`, no `service_journal_isolation*` and no
+   `a-fixture-git-that-is-never-the-wrapper-for-tests*`.
+   `test/git-policy-cli-tokio-mutants` is not on `origin`
+   (`git branch --remotes --list 'origin/test/git-policy-cli-tokio-mutants'` lists nothing), and mutation campaigns are
+   paused by the owner's answer the issue quotes as issue 6359.
+3. Has a real run met it. Yes, twice, in the issue's own words: "on 2026-11-14 the journal held twelve lines of a
+service
+   saying its release at start from debug builds in two authors' worktrees, run in those agents' transient scopes, among
+   the lines of this machine's own services", and for the package-repair control, "failed once in eleven runs and passed
+   alone four times".
+4. What is lost. Nothing of a person's bytes. What a run loses is a suite that pollutes a record every session
+   shares, and a control that fails one run in eleven for a reason nobody can then find.
+5. Verdict `ROUND`. The smallest change is to rebuild two guards on `main` rather than bring any branch up: each
+branch is
+   one to seven commits old against a `main` 14,469 commits ahead, and every dry merge but `4fd4458c7b`'s conflicts.
+   The files it would touch, from the reads above:
+   `package/git-policy/cli/bin/native-gate-main-tip.unit.test.ts` (line 127), a fixture-Git builder under
+   `package/git-policy/cli/bin/` beside `stand-in-install-programs-for-tests.ts`, the guard module the journal arm needs
+   under `package/git-policy/cli/src/native/source_guard/` or `src/native/testing/`, and
+   `package/git-policy/cli/src/native/binary/binary_package_repair_tests.rs` (line 458, the arm I could not settle).
+   The controls that would hold it and be red first are the branch's own two, rebuilt: a gate control that builds its
+   checkout through a fixture Git and never through `PATH`'s wrapper, and a control that a control's service is never
+   handed the machine's journal, both red against today's `native-gate-main-tip.unit.test.ts:127` and the fourteen
+   `Stdio::inherit` sites. The package-repair one is red before its fix by reading the work's record by presence.
+   Neither needs a real file system or a mount: both are the crate's own fixtures, and the journal arm can hand the
+   service a stand-in `$JOURNAL_STREAM` rather than a live journal socket.
+   The issue's own list is also wrong now and its comment says so: it names three branches, and the second comment adds
+   three more (`5bb4920aad`, `a2ab26a324`, `7248162765`) plus a fourth that issue 6428 holds (`b60102dea9`, whose work
+   is
+   on `main`).
+6. No closing comment is written for a `ROUND`; the paragraphs above are the brief for it.
+
+---
+
+## Seen on the way
+
+- `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md:869` says "issue 6396 asks for the design that
+  would judge whether a named base holds a ref", where issue 6396 records that the design was not chosen and that the
+  case is a limit.
+- `package/git-policy/cli/SPEC.md:15516-15526` states the no-upstream push fallback as a destination of the auto-push,
+  while the trigger's own conditions at `SPEC.md:15375-15385` never hand such a branch over, so the fallback is only the
+  landed-commit push's and the passage does not say which.

@@ -11,8 +11,8 @@
  @module
  */
 
-import {
-  guestBackend,
+import type {
+  GuestBackend,
 } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import {
@@ -79,14 +79,22 @@ const GATE_STREAM_LOG = 'rented-gate-stream.log';
 
  @param chosen - the machine the call drives and its host-side log folder
 
+ @param backend - the backend this call drives, which every `mvm` and the recipe are given
+
  @throws RentedMachineError when the preparation exited nonzero, naming the machine and its log
 
  @example
  ```ts
- await prepareTheGate({ chosen });
+ await prepareTheGate({ chosen, backend });
  ```
  */
-export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+export async function prepareTheGate({
+  chosen,
+  backend,
+}: {
+  readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
+},): Promise<void> {
   /**
    The releases this repository pins, read from the lockfile that owns them.
    */
@@ -96,15 +104,12 @@ export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts;
    */
   const status = await runInTheMachine({
     chosen,
+    backend,
     script: gatePreparationScriptOf({ pins, },),
     log: 'rented-gate-prepare.log',
     timeoutMilliseconds: GATE_PREPARE_TIMEOUT_MS,
   },);
   if (status !== 0) {
-    /**
-     The backend this call drives, whose words the deletion line spells.
-     */
-    const backend = guestBackend();
     throw new RentedMachineError(
       `preparing a gate on '${chosen.name}' exited ${String(status,)}; see rented-gate-prepare.log in the machine's shared folder, or delete the machine with ${deleteRequestOf({
         name: chosen.name,
@@ -132,28 +137,29 @@ export async function prepareTheGate({ chosen, }: { readonly chosen: GuestFacts;
 
  @param checksDeadlineSeconds - the deadline every TypeScript check is given
 
+ @param backend - the backend this call drives, which every `mvm` and the recipe are given
+
  @returns the gate's own status, which is zero only when its suite and Clippy passed
 
  @example
  ```ts
- const status = await runTheGate({ chosen, checksDeadlineSeconds: 900 });
+ const status = await runTheGate({ chosen, checksDeadlineSeconds: 900, backend });
  ```
  */
 export async function runTheGate({
   chosen,
   checksDeadlineSeconds,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
+  readonly backend: GuestBackend;
 },): Promise<number> {
-  /**
-   The backend this call drives, which decides where the pushed archive sits.
-   */
-  const backend = guestBackend();
   // The gate's steps read the vendored sources out of the machine's own Cargo cache, and they run offline, so the
   // machine's cache is filled once by the script's first step rather than by any step of the gate.
   return await runInTheMachine({
     chosen,
+    backend,
     script: gateScriptOf({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
@@ -173,26 +179,27 @@ export async function runTheGate({
 
  @param checksDeadlineSeconds - the deadline every check is given
 
+ @param backend - the backend this call drives, which every `mvm` and the recipe are given
+
  @returns the checks' own status, which is zero only when all three passed
 
  @example
  ```ts
- const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900 });
+ const status = await runTheChecks({ chosen, checksDeadlineSeconds: 900, backend });
  ```
  */
 export async function runTheChecks({
   chosen,
   checksDeadlineSeconds,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly checksDeadlineSeconds: number;
+  readonly backend: GuestBackend;
 },): Promise<number> {
-  /**
-   The backend this call drives, which decides where the pushed archive sits.
-   */
-  const backend = guestBackend();
   return await runInTheMachine({
     chosen,
+    backend,
     script: checksScriptOf({
       archivePath: `${backend.guestSharedFolder}/${GATE_SNAPSHOT_ARCHIVE}`,
       checksDeadlineSeconds,
@@ -207,17 +214,26 @@ export async function runTheChecks({
 
  @param chosen - the machine the call names and its host-side log folder
 
+ @param backend - the backend this call drives, which the recipe's own command line is given
+
  @throws RentedMachineError when the recipe's removal exited nonzero, or its line says the machine may still stand
 
  @example
  ```ts
- await runDestroy({ chosen });
+ await runDestroy({ chosen, backend });
  ```
  */
-export async function runDestroy({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+export async function runDestroy({
+  chosen,
+  backend,
+}: {
+  readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
+},): Promise<void> {
   await runRecipeStep({
     chosen,
     step: 'destroy',
+    backend,
   },);
 }
 
@@ -228,24 +244,24 @@ export async function runDestroy({ chosen, }: { readonly chosen: GuestFacts; },)
 
  @param path - the file's whole path inside the machine
 
+ @param backend - the backend this call drives, whose words select the machine on every `mvm`
+
  @returns the file's text, empty when the machine could not read it
 
  @example
  ```ts
- const text = await readMachineFile({ chosen, path: '/home/ubuntu/x/rented-gate.log' });
+ const text = await readMachineFile({ chosen, path: '/home/ubuntu/x/rented-gate.log', backend });
  ```
  */
 export async function readMachineFile({
   chosen,
   path,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly path: string;
+  readonly backend: GuestBackend;
 },): Promise<string> {
-  /**
-   The backend this call drives, whose words select it on every `mvm`.
-   */
-  const backend = guestBackend();
   return await captureHostCommand({
     command: 'mvm',
     args: [
