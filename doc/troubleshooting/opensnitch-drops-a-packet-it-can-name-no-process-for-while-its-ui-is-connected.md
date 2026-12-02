@@ -499,6 +499,10 @@ which are not the packet's.
 
 ### Read-only checks that tell this state from a VPN server that does not answer
 
+A night on which the server did not answer,
+with the checks that showed it,
+is in [the record of 2026-12-02](ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md).
+
 Each of these is from a measurement of the coordinating session's unless it says otherwise,
 and none of them changes anything on the machine.
 

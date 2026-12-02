@@ -30,7 +30,7 @@ import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
 import { captureHostCommand, } from './mvm-guest-step-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
-import { tailWordsOf, } from './native-rented-machine-command.ts';
+import { tailLineOf, } from './native-rented-machine-command.ts';
 
 /**
  How long the follower waits between two asks, in milliseconds.
@@ -200,7 +200,7 @@ export function aPageOfTheLog({
         'exec',
         chosen.name,
         '--',
-        ...tailWordsOf({
+        tailLineOf({
           logPath: `${backend.guestSharedFolder}/${log}`,
           fromLine,
         },),

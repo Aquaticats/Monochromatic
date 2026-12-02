@@ -8,8 +8,12 @@
 
  The machine this stand-in reaches is a folder that stands in for the guest's `/mnt/shared`, and the stand-in's one rule is
  that every word it is given and every file it is pushed has `/mnt/shared` replaced by that folder. A pushed file lands
- under its own base name, which is where the folder's own reader looks for it, and `mvm exec` runs the words after `--` as
- one shell command line, exactly as `package/mvm/cli/README.md` says `mvm` does. Nothing is answered from a list of
+ under its own base name, which is where the folder's own reader looks for it, and `mvm exec` hands the words after `--`
+ to one shell by `mvm`'s own rule (`package/mvm/cli/src/exec-shell.ts`, `shellLineFromWords`; `package/mvm/cli/README.md`,
+ "One word is the whole line; several words are words"): one word is the whole line, and each of several words is quoted
+ so the shell reads it back as that one word. The rule is written out here a second time, because this package does not
+ depend on `mvm`'s source. A stand-in that joined the words with spaces, which `mvm` did until 2026-12-01, let a page ask
+ of several words pass here while the real `mvm` ran none of it (issue 6890). Nothing is answered from a list of
  canned lines: what a call reads back through this stand-in is what another call's script wrote.
 
  Two facts of a real machine are modelled rather than made:
@@ -84,7 +88,8 @@ export const standInMvmFolderCallsVariable = 'MVM_STAND_IN_FOLDER_CALLS';
  The program written as `<programs>/mvm`: it records its words, then hands them to the machine's folder.
 
  `mvm push` copies the file it is given into the machine's folder under that file's base name, with the guest's shared
- folder written as the fixture's own; `mvm exec` runs the words after `--` through one shell, in the machine's folder. The
+ folder written as the fixture's own; `mvm exec` hands the words after `--` to one shell by `mvm`'s own rule, one word as
+ the whole line and each of several words quoted, with the guest's shared folder written as the fixture's own. The
  verb's own output is the caller's, so a follower reads the lines another call's script wrote and nothing of this
  program's.
  */
@@ -112,7 +117,16 @@ if (verb === 'push') {
   process.stdout.write('pushed ' + from + ' -> ' + to + String.fromCharCode(10))
 } else if (verb === 'exec') {
   const words = args.slice(args.indexOf('--') + 1)
-  const ran = spawnSync('sh', ['-c', inTheMachine(words.join(' '))], { stdio: 'inherit' })
+  ${
+  // One word is the whole line. Each of several words is closed in single quotes, with its own single quotes closed,
+  // escaped and reopened, which is what `shellLineFromWords` of `mvm` does for a Linux guest.
+  ''
+}const quote = String.fromCharCode(39)
+  const closedEscapedReopened = quote + String.fromCharCode(92) + quote + quote
+  const line = words.length === 1
+    ? words[0]
+    : words.map((word) => quote + word.split(quote).join(closedEscapedReopened) + quote).join(' ')
+  const ran = spawnSync('sh', ['-c', inTheMachine(line)], { stdio: 'inherit' })
   process.exitCode = ran.status ?? 1
 }
 `;

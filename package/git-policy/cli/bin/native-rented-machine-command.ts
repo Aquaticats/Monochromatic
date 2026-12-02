@@ -512,40 +512,39 @@ export function actionScriptOf({
 export const PAGE_END_MARKER = 'RENTED-MACHINE-PAGE-END';
 
 /**
- The command one `mvm exec` reads the memory samples with, which the account that wrote them may read.
+ The shell line one `mvm exec` reads the memory samples with, which the account that wrote them may read.
 
  The samples live under the machine's build folder in that account's own home, so the read needs no other right and
  `mvm exec` finds them as the account it reaches the machine as.
 
- The words are plain: `mvm` quotes each word of a command line it was given as several words, so a word this host quoted
- would reach the machine's shell holding its own quotes and name no file
- (`package/mvm/cli/src/exec-shell.ts`, `shellLineFromWords`, measured on 2026-12-02).
+ It is one line and not several words. `mvm exec` hands one word after `--` to the machine's shell as the whole line,
+ and quotes each of several words so the shell reads it back as that one word (`package/mvm/cli/README.md`, "One word is
+ the whole line; several words are words"). A path this function had already quoted, handed as a word of its own, was
+ quoted a second time, and `cat` was asked for a file whose name began and ended with a quote (issue 6890).
 
- @returns the words after `--` on the `mvm exec` command line
+ @returns the one word after `--` on the `mvm exec` command line, which is the whole line the machine's shell reads
 
  @example
  ```ts
- samplesReadWordsOf(); // ['cat', '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib']
+ samplesReadLineOf(); // "cat '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"
  ```
  */
-export function samplesReadWordsOf(): readonly string[] {
-  return [
-    'cat',
-    RENTED_MEMORY_SAMPLES_FILE,
-  ];
+export function samplesReadLineOf(): string {
+  return `cat ${shellQuote(RENTED_MEMORY_SAMPLES_FILE,)}`;
 }
 
 /**
- The command line one `mvm exec` reads to bring the next lines of an action's log onto this host.
+ The shell line one `mvm exec` reads to bring the next lines of an action's log onto this host.
 
  `tail --lines=+<n>` answers from the line named to the end of the file, so a follower asks once for everything it has
  not printed yet and never for a byte count a decoder could disagree about. {@link PAGE_END_MARKER} follows the text, so
  the answer's own end is never a newline `mvm` would strip.
 
- The whole command line is ONE word, because `mvm` quotes each word of a line it was given as several: one word is handed
- to the machine's shell unchanged, so its own `;` separates the two commands and its own quotes protect the path
- (`package/mvm/cli/src/exec-shell.ts`, `shellLineFromWords`). Given as several words, the `;` and the `printf` became
- arguments of `tail` and every rented call waited out its bound on a page that never arrived (measured on 2026-12-02).
+ It is one line and not several words, because it holds two commands with a `;` between them. `mvm exec` hands one word
+ after `--` to the machine's shell as the whole line, and quotes each of several words so the shell reads it back as that
+ one word (`package/mvm/cli/README.md`, "One word is the whole line; several words are words"). Handed as a word of its
+ own, the `;` reached `tail` as a file name, no marker was printed, and the follower asked for the same page until its
+ bound ran out (issue 6890).
 
  @param logPath - the log's path inside the machine's shared folder
 
@@ -555,20 +554,17 @@ export function samplesReadWordsOf(): readonly string[] {
 
  @example
  ```ts
- tailWordsOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
- // ['tail --lines=+6 \'/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log\' ; printf \'%s\' \'RENTED-MACHINE-PAGE-END\'']
+ tailLineOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
  ```
  */
-export function tailWordsOf({
+export function tailLineOf({
   logPath,
   fromLine,
 }: {
   readonly logPath: string;
   readonly fromLine: number;
-},): readonly string[] {
-  return [
-    `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`,
-  ];
+},): string {
+  return `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`;
 }
 
 /**

@@ -26,7 +26,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
@@ -50,8 +53,8 @@ import {
   RENTED_REPOSITORY_DIR,
   RENTED_TARGET_DIR,
   type RentedAction,
-  samplesReadWordsOf,
-  tailWordsOf,
+  samplesReadLineOf,
+  tailLineOf,
   treeManifestAdoptionLineOf,
   treeManifestFilesOf,
   treeStepsLinesOf,
@@ -178,6 +181,148 @@ const FIXTURE_TIMEOUT_MS = 120_000;
  The permission bits that give this account alone access to the fixture's programs.
  */
 const OWNER_ONLY_MODE = 0o700;
+
+/**
+ The lines of a log a machine wrote, each ended by its own newline, which the page ask is read back against.
+ */
+const LOG_LINES: readonly string[] = [
+  'compiling one\n',
+  'compiling two\n',
+  'finished\n',
+];
+
+/**
+ The readings a machine's sampler wrote, one to a line, which the samples read is read back against.
+ */
+const SAMPLE_LINES: readonly string[] = [
+  '1024\n',
+  '2048\n',
+];
+
+/**
+ A folder of a case's own that stands in for a machine's file system, removed as the case ends.
+
+ @returns the folder, whose disposal removes it whatever the case ends with
+
+ @example
+ ```ts
+ await using machine = await aMachineFolder();
+ ```
+ */
+async function aMachineFolder(): Promise<AsyncDisposable & { readonly path: string; }> {
+  await mkdir(
+    scratchParent,
+    {
+      recursive: true,
+      mode: OWNER_ONLY_MODE,
+    },
+  );
+  return await mkdtempDisposable(join(
+    scratchParent,
+    'git-policy-rented-machine-line-',
+  ),);
+}
+
+/**
+ Write one file of a machine into the folder that stands in for its file system.
+
+ @param machineFolder - the folder of the case's own that stands in for the machine's root
+
+ @param guestPath - the file's absolute path on the machine
+
+ @param text - what the machine wrote there
+
+ @example
+ ```ts
+ await writeInTheMachineFolder({ machineFolder: machine.path, guestPath: '/mnt/shared/a.log', text: 'one\n' });
+ ```
+ */
+async function writeInTheMachineFolder({
+  machineFolder,
+  guestPath,
+  text,
+}: {
+  readonly machineFolder: string;
+  readonly guestPath: string;
+  readonly text: string;
+},): Promise<void> {
+  /**
+   Where the machine's file is on this host.
+   */
+  const hostPath = join(
+    machineFolder,
+    guestPath,
+  );
+  await mkdir(
+    dirname(hostPath,),
+    { recursive: true, },
+  );
+  await writeFile(
+    hostPath,
+    text,
+  );
+}
+
+/**
+ What one shell answers a line with, the machine's file read from the folder that stands in for its file system.
+
+ The line is handed to `sh -c` whole, which is what `mvm exec` does with the one word after `--`
+ (`package/mvm/cli/README.md`, "One word is the whole line; several words are words").
+
+ @param line - the whole shell line, as the driver hands it to `mvm exec`
+
+ @param guestPath - the absolute path on the machine that the line names
+
+ @param machineFolder - the folder of the case's own that stands in for the machine's root
+
+ @returns the shell's status and what it wrote on each stream
+
+ @throws Error when a signal ended the shell, which leaves no status to answer with
+
+ @example
+ ```ts
+ lineInTheMachineFolder({ line: "cat '/a.log'", guestPath: '/a.log', machineFolder: machine.path });
+ ```
+ */
+function lineInTheMachineFolder({
+  line,
+  guestPath,
+  machineFolder,
+}: {
+  readonly line: string;
+  readonly guestPath: string;
+  readonly machineFolder: string;
+},): {
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+} {
+  /**
+   How the shell ended and what it wrote.
+   */
+  const ran = spawnSync(
+    'sh',
+    [
+      '-c',
+      line.replaceAll(
+        guestPath,
+        join(
+          machineFolder,
+          guestPath,
+        ),
+      ),
+    ],
+    { encoding: 'utf8', },
+  );
+  if (ran.status === null) {
+    throw new Error(`a signal (${String(ran.signal,)}) ended the shell before it answered: ${ran.stderr}`,);
+  }
+  return {
+    status: ran.status,
+    stdout: ran.stdout,
+    stderr: ran.stderr,
+  };
+}
 
 /**
  One fixture of stand-ins, and the way it is taken away again.
@@ -1035,22 +1180,38 @@ await describe({
     //region Reading the memory the machine reported
 
     describe({
-      name: samplesReadWordsOf.name,
+      name: samplesReadLineOf.name,
       children: [
         it({
           name: 'reads the samples with no other right than the account that wrote them has',
           fn: async () => {
-            expect(samplesReadWordsOf(),).toEqual([
-              'cat',
-              RENTED_MEMORY_SAMPLES_FILE,
-            ],);
+            expect(samplesReadLineOf(),).toBe(`cat '${RENTED_MEMORY_SAMPLES_FILE}'`,);
           },
         },),
         it({
-          name: 'quotes no word of its own, which `mvm` would quote a second time',
+          name: 'is one line a shell reads the samples file with',
           fn: async () => {
-            for (const word of samplesReadWordsOf())
-              expect(word.includes("'",),).toBe(false,);
+            await using machine = await aMachineFolder();
+            /**
+             The samples a machine wrote, at the place the line names once the machine's root is this case's folder.
+             */
+            const samples = SAMPLE_LINES.join('',);
+            await writeInTheMachineFolder({
+              machineFolder: machine.path,
+              guestPath: RENTED_MEMORY_SAMPLES_FILE,
+              text: samples,
+            },);
+            /**
+             What one shell printed for the line, read as `mvm exec` hands one word to the machine's shell.
+             */
+            const ran = lineInTheMachineFolder({
+              line: samplesReadLineOf(),
+              guestPath: RENTED_MEMORY_SAMPLES_FILE,
+              machineFolder: machine.path,
+            },);
+            expect(ran.stderr,).toBe('',);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(samples,);
           },
         },),
       ],
@@ -1061,26 +1222,50 @@ await describe({
     //region Asking for the next page of a log
 
     describe({
-      name: tailWordsOf.name,
+      name: tailLineOf.name,
       children: [
         it({
-          name: 'asks from the first line the caller has not printed, in the one word `mvm` hands over unchanged',
+          name: 'asks from the first line the caller has not printed',
           fn: async () => {
-            expect(tailWordsOf({
+            expect(tailLineOf({
               logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log',
               fromLine: 6,
-            },),).toEqual([
+            },),).toBe(
               `tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' ; printf '%s' '${PAGE_END_MARKER}'`,
-            ],);
+            );
           },
         },),
         it({
-          name: 'is one word, so `mvm` cannot turn the separator and the printf into arguments of tail',
+          name: 'is one line a shell answers with the unprinted lines and then the marker',
           fn: async () => {
-            expect(tailWordsOf({
-              logPath: '/mnt/shared/a log with a space.log',
-              fromLine: 1,
-            },),).toHaveLength(1,);
+            await using machine = await aMachineFolder();
+            /**
+             The log's path on the machine.
+             */
+            const logPath = '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log';
+            await writeInTheMachineFolder({
+              machineFolder: machine.path,
+              guestPath: logPath,
+              text: LOG_LINES.join('',),
+            },);
+            /**
+             How many of the log's lines the caller has printed already, which the ask leaves out.
+             */
+            const printedAlready = 1;
+            /**
+             What one shell printed for the line.
+             */
+            const ran = lineInTheMachineFolder({
+              line: tailLineOf({
+                logPath,
+                fromLine: printedAlready + 1,
+              },),
+              guestPath: logPath,
+              machineFolder: machine.path,
+            },);
+            expect(ran.stderr,).toBe('',);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${LOG_LINES.slice(printedAlready,).join('',)}${PAGE_END_MARKER}`,);
           },
         },),
       ],

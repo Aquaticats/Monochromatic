@@ -29,9 +29,11 @@ use super::support::{
     on_a_filesystem_with_no_whole_tree_limit,
     on_a_filesystem_with_the_whole_tree_limit,
     on_a_reflink_capable_fixture,
+    porcelain,
     remove,
     repository,
     run_direct,
+    run_wrapped,
     run_wrapped_verbose,
     stderr_of,
 };
@@ -42,9 +44,18 @@ use super::worktree_snapshot::{
     tracked,
     tracked_content,
 };
-use git_policy_cli::fs_kind::is_subvolume_root;
+use git_policy_cli::fs_kind::{
+    FilesystemKind,
+    filesystem_kind,
+    is_subvolume_root,
+};
+use git_policy_cli::worktree_clone_rung_limits::the_smallest_mean_tracked_file;
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::Output;
 
 /// A repository that is an ordinary directory with a large aged file,
 /// a second commit and an ignored directory.
@@ -381,6 +392,280 @@ fn an_untracked_only_source_is_cloned() {
     assert!(
         !topic.join("untracked.txt").exists(),
         "an untracked file of the source reaches no worktree"
+    );
+    remove(&fixture);
+}
+
+/// The one line an add whose clone was declined prints,
+///  found by the lead it starts with,
+///  and read for the words that make it an account of an add that succeeded.
+fn the_line_a_declined_add_prints(observed: &Observed) -> String {
+    let said: String = stderr_of(observed);
+    let lines: Vec<String> = said
+        .lines()
+        .filter(|line: &&str| {
+            return line.starts_with(
+                "monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because ",
+            );
+        })
+        .map(str::to_string)
+        .collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "exactly one line says who wrote the worktree: {said}"
+    );
+    let line: &String = &lines[0];
+    assert!(
+        line.contains("would have been slower than Git writing them"),
+        "the line says why the files were written rather than copied: {line}"
+    );
+    assert!(
+        !line.contains("this rung") && !line.contains("declines") && !line.contains("too small"),
+        "the line reads as an account of the add and names no internal step: {line}"
+    );
+    return lines[0].clone();
+}
+
+/// The add did what was asked:
+///  the new worktree is at the source's commit,
+///  Git's own status there is empty,
+///  it holds exactly the tracked files,
+///  and the source registers it.
+fn the_worktree_is_whole(
+    fixture: &Fixture,
+    repo: &Path,
+    worktree: &Path,
+) {
+    assert_eq!(
+        porcelain(fixture, worktree),
+        "",
+        "clean on the first status in {}",
+        worktree.display()
+    );
+    let there: Output = git(fixture, worktree, &["rev-parse", "HEAD"]);
+    let source: Output = git(fixture, repo, &["rev-parse", "HEAD"]);
+    assert_eq!(
+        String::from_utf8_lossy(there.stdout.as_slice()),
+        String::from_utf8_lossy(source.stdout.as_slice()),
+        "the new worktree stands at the source's commit"
+    );
+    let tracked_here: Output = git(fixture, worktree, &["ls-files"]);
+    let tracked_there: Output = git(fixture, repo, &["ls-files"]);
+    assert_eq!(
+        tracked_here
+            .stdout
+            .split(|byte: &u8| {
+                return *byte == b'\n';
+            })
+            .filter(|name: &&[u8]| {
+                return !name.is_empty();
+            })
+            .count(),
+        tracked_there
+            .stdout
+            .split(|byte: &u8| {
+                return *byte == b'\n';
+            })
+            .filter(|name: &&[u8]| {
+                return !name.is_empty();
+            })
+            .count(),
+        "the new worktree holds every tracked file"
+    );
+    let registered: Output = git(fixture, repo, &["worktree", "list", "--porcelain"]);
+    assert!(
+        String::from_utf8_lossy(registered.stdout.as_slice())
+            .lines()
+            .any(|line: &str| {
+                return line == format!("worktree {}", worktree.display());
+            }),
+        "the source registers the new worktree: {}",
+        String::from_utf8_lossy(registered.stdout.as_slice())
+    );
+}
+
+/// What:
+///  An add whose clone the whole-tree limit declined says Git's own checkout wrote the worktree,
+///  says the copy would have been slower with the bytes it compared,
+///  ends in status 0,
+///  and leaves a whole worktree.
+/// Why:
+///   The owner's requirement is that such an add never look to the person as if it failed
+///   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///   "The run a clone limit is judged against"):
+/// the words and the status are the two halves of what a person meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const created = wrapped(repo, ['worktree', 'add', '-b', 'plain', '../plain']);
+/// expect(created.code).toBe(0); expect(stderrOf(created)).toContain('they come to'); expect(theWorktreeIsWhole).toBe(true);
+/// ```
+#[test]
+fn a_source_below_the_whole_tree_limit_says_gits_checkout_wrote_the_worktree() {
+    let name: &str = "a_source_below_the_whole_tree_limit_says_gits_checkout_wrote_the_worktree";
+    let fixture: Fixture = fixture("declined-line-whole-tree");
+    if !on_a_reflink_capable_fixture(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    if !on_a_filesystem_with_the_whole_tree_limit(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = ordinary_repository(&fixture);
+    std::fs::write(repo.join("shared.txt"), b"the person's edit\n").expect("the edit");
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "-b", "plain", "../plain"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    let line: String = the_line_a_declined_add_prints(&created);
+    assert!(
+        line.contains("they come to"),
+        "the line names the bytes the tracked files come to: {line}"
+    );
+    assert!(
+        line.contains(
+            git_policy_cli::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+                .to_string()
+                .as_str()
+        ),
+        "and the limit a copy needs to be quicker: {line}"
+    );
+    the_worktree_is_whole(
+        &fixture,
+        repo.as_path(),
+        fixture.root.join("plain").as_path(),
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  An add whose clone the mean-file edge declined says the same,
+///  with the mean it compared,
+///  and leaves a whole worktree in status 0.
+/// Why:
+///   A clean source is declined by a second limit with its own numbers,
+/// so the words and the status are held here as they are for the whole-tree limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderrOf(created)).toContain('they average'); expect(created.code).toBe(0);
+/// ```
+#[test]
+fn a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree() {
+    let name: &str = "a_source_below_the_mean_file_edge_says_gits_checkout_wrote_the_worktree";
+    let fixture: Fixture = fixture("declined-line-mean");
+    if !on_a_reflink_capable_fixture(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let kind: FilesystemKind =
+        filesystem_kind(fixture.root.as_path()).unwrap_or(FilesystemKind::Other);
+    if the_smallest_mean_tracked_file(kind).is_none() {
+        eprintln!(
+            "MEAN-FILE LIMIT CONTROL NOT RUN: {name} (the fixture root {} is on {kind:?}, whose filesystem the project's answer gives no mean-file edge, so a clean source there is cloned whatever its mean)",
+            fixture.root.display()
+        );
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    tracked(repo.as_path(), "one.txt", b"a byte\n");
+    tracked(repo.as_path(), "two.txt", b"a byte\n");
+    commit_all(&fixture, repo.as_path(), "a clean tree of tiny files");
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "-b", "plain", "../plain"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    let line: String = the_line_a_declined_add_prints(&created);
+    assert!(
+        line.contains("they average"),
+        "the line names the mean it compared: {line}"
+    );
+    assert!(
+        line.contains(
+            git_policy_cli::worktree_clone_rung_limits::the_safest_mean_tracked_file()
+                .to_string()
+                .as_str()
+        ),
+        "and the edge a copy needs to be quicker: {line}"
+    );
+    the_worktree_is_whole(
+        &fixture,
+        repo.as_path(),
+        fixture.root.join("plain").as_path(),
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  An add whose clone the changed-path cut declined says the same,
+///  with the two counts and the cut it compared,
+///  and leaves a whole worktree in status 0.
+/// Why:
+///   The cut applies on every filesystem, so this is the reason a person meets on a btrfs root,
+/// where the two size limits have no value:
+/// the arm runs where the fixture root's filesystem gives the whole-tree limit nothing,
+/// because a small tree with changes would otherwise be declined by the size first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderrOf(created)).toContain('have changes'); expect(created.code).toBe(0);
+/// ```
+#[test]
+fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
+    let name: &str = "a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree";
+    let fixture: Fixture = fixture("declined-line-cut");
+    if !on_a_reflink_capable_fixture(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    if !on_a_filesystem_with_no_whole_tree_limit(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let files: usize = 8;
+    for index in 0..files {
+        tracked(
+            repo.as_path(),
+            format!("file-{index}.txt").as_str(),
+            b"the commit's bytes\n",
+        );
+    }
+    commit_all(&fixture, repo.as_path(), "a tree of eight files");
+    let cut: usize = git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(files);
+    for index in 0..cut + 1 {
+        std::fs::write(
+            repo.join(format!("file-{index}.txt").as_str()),
+            b"the person's change\n",
+        )
+        .expect("the change");
+    }
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "-b", "plain", "../plain"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    let line: String = the_line_a_declined_add_prints(&created);
+    assert!(
+        line.contains(format!("{} of its {} tracked files have changes", cut + 1, files).as_str()),
+        "the line names the two counts it compared: {line}"
+    );
+    assert!(
+        line.contains(format!("no more than {cut} of them changed").as_str()),
+        "and the cut a copy needs to be quicker: {line}"
+    );
+    the_worktree_is_whole(
+        &fixture,
+        repo.as_path(),
+        fixture.root.join("plain").as_path(),
     );
     remove(&fixture);
 }
