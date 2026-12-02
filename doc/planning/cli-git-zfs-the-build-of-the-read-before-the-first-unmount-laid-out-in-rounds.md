@@ -1045,6 +1045,38 @@ What a reader of the old revision looked for in A2 is now here:
   C1 and B4
   (the same file's two sentences,
   which B4 changes first).
+- Note of 2026-12-01T22:39:06-05:00,
+  after the mend for issue 6874 landed on this branch as `d45d61dae2`:
+  the state this section is silent on is a holder whose own record or control-group line this account may not read.
+  The round that built this section made that holder stop the act and be named,
+  and the project's recorded choice for the state is the other way
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5792-5817`,
+  the paragraph on issue 6821,
+  whose sentence at `:5796` begins "The session takes the reader's option B instead").
+  So the act now signals nothing to that holder,
+  goes on with the holders it could read,
+  and answers the removal's own line for a task it could not weigh,
+  which names the process,
+  the namespace,
+  the file the kernel refused and the kernel's answer.
+  The line is not a new wording:
+  it is `the_tasks_the_act_weighs.rs`'s `ATaskTheActCouldNotWeigh::said()`,
+  the sentence the weighing of issue 6821 already prints for the same state,
+  and it comes before the lines of the endings the act made,
+  which is the order `the_acts_shapes_and_endings.rs`'s `end_here` gives the same two lists in.
+  A later round that composes the arm reads those lines as one list,
+  the tasks it could not weigh first.
+  What the record does not decide, and this note leaves as it stands:
+  the weighing's own record read stops the removal at a task whose record the kernel refuses,
+  because the record's paragraph names the namespace link and the control-group line
+  and the question page leaves the record read and the hold read as a separate question nobody asked
+  (`package/git-policy/cli/doc/gate-read-of-2026-12-01-five-low-findings-that-would-change-what-the-forced-removal-refuses-ends-or-destroys.md:1002-1003`),
+  while this act's own record read now answers as its control-group read does;
+  a round that unifies the two reads changes `the_tasks_the_act_weighs.rs` and this act together.
+  Neither `README.md` nor `SPEC.md` says what this state does,
+  and round D2's section (`:1618-1646`) is where both get that sentence.
+  Issue 6874 is the disagreement this note ends,
+  before round C4 composes the arm.
 
 ### Round C3: the removal is handed to a new program before the plan
 
