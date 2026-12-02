@@ -1054,3 +1054,399 @@ fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_w
     let _removed = std::fs::remove_file(worktree.as_path());
     remove(root.as_path());
 }
+
+/// What:
+///  The facts a planner builds for a `git worktree remove` the wrapper serves,
+///  whose worktree and registration the service's own removal took after that plan was made.
+/// Why:
+///  The state issue 6648 met is a window inside one command:
+///  the plan resolved the worktree while it stood,
+///  and the removal the commit service was already making finished before Git was started,
+///  so the facts and the disk disagree at the moment the run answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts: CopyFacts = { ...removePlan: { target, operand, force: false }, removalTarget: target };
+/// ```
+fn removal_facts(
+    main: &Path,
+    common: &Path,
+    worktree: &Path,
+) -> CopyFacts {
+    return CopyFacts {
+        identity: main_identity(main, common),
+        common_dir: Some(common.to_path_buf()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: worktree.to_path_buf(),
+            operand: worktree.as_os_str().to_os_string(),
+            force: false,
+        }),
+        removal_target: Some(worktree.to_path_buf()),
+        removal_force: 0,
+        quiet: false,
+    };
+}
+
+/// What:
+///  The record the landed sweep writes when it hands one worktree's removal to the commit service,
+///  written by the hand-over's own writer,
+///  with the wake it would make answering that no service runs in this fixture.
+/// Why:
+///  The state issue 6648 met is one the service's own hand-over leaves:
+///  a queued record,
+///  a worktree and a registration the service's Git then removed,
+///  so the control's state comes from the writer and not from a record this test spelled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = handOverWorktreeRemoval({ repository, gitDir, target, registration }); // the record it queued
+/// ```
+fn a_removal_the_sweep_handed_over(
+    common: &Path,
+    worktree: &Path,
+    registration: &Path,
+) -> crate::work_item::WorkItem {
+    let context: GitContext = GitContext {
+        real_git: PathBuf::from(REAL_GIT),
+        overlay: isolated_overlay(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    return crate::worktree_remove_hand_over::hand_over_worktree_removal(
+        &context,
+        common,
+        worktree,
+        registration,
+        None,
+        &|_context: &GitContext, _git_dir: &Path| {
+            return Err(String::from("no commit service answers in a fixture"));
+        },
+    )
+    .expect("the removal's own writer records the hand-over");
+}
+
+/// What:
+///  A stand-in Git that writes the words it was started with into `marker` and answers nothing else.
+/// Why:
+///  A removal whose worktree is gone already must not start Git at all,
+///  and a marker this test reads proves the start never happened,
+///  where a status alone could not tell a Git that failed from one that never ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [standIn, marker] = aGitThatRecordsItsStart(root); // `#!/bin/sh` writing `$*` into marker
+/// ```
+fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
+    let marker: PathBuf = root.join("the-stand-in-git-was-started");
+    let stand_in: PathBuf = root.join("stand-in-git");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nprintf 'fatal: the stand-in Git was started\\n' >&2\nexit 128\n",
+        marker.display()
+    );
+    crate::test_support::executable(stand_in.as_path(), script.as_bytes());
+    return (stand_in, marker);
+}
+
+/// What:
+///  A `git worktree remove` whose worktree and registration the commit service took between this command's plan and
+///  its answer reports success, and Git is never started for it.
+/// Why:
+///  Issue 6648: the removal happened, and the command said it had not.
+///  A second `git worktree remove`, started by the same person, then found no working tree and failed the command
+///  with Git's `fatal: '<path>' is not a working tree`, while the worktree was already gone and Git's list no longer
+///  named it.
+///  Nothing here can unprint a line Git wrote, so the answer has to be made before Git is started:
+///  the stand-in proves no Git ran, and the status proves the command ended as a removal that happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runWrapped(['worktree', 'remove', target]).status).toBe(0); // and the stand-in Git never started
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_removal_the_service_finished_before_git_ran_reports_success() {
+    let root: PathBuf = fixture("forward-removal-finished-by-the-service");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf =
+        std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let _record = a_removal_the_sweep_handed_over(
+        common.as_path(),
+        worktree.as_path(),
+        registration.as_path(),
+    );
+    // The service's own removal: Git deletes every file of the worktree and then its registration.
+    std::fs::remove_dir_all(worktree.as_path()).expect("the service took the worktree's files");
+    std::fs::remove_dir_all(registration.as_path()).expect("the service took the registration");
+    let (stand_in, marker) = a_git_that_records_its_start(root.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        stand_in.as_path(),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(
+        finished,
+        ForwardedRun::Ran(0),
+        "a removal whose worktree is gone already ended as the removal it was asked for"
+    );
+    assert!(
+        !marker.exists(),
+        "Git is never started for a removal that already happened"
+    );
+    assert!(!worktree.exists(), "the worktree is gone");
+    assert!(!registration.exists(), "the registration is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  The ordinary case, paired: a removal whose worktree still stands still goes to Git and removes it.
+/// Why:
+///  The control above must not be able to pass by answering success for every removal:
+///  a worktree that stands is removed with Git's own walk,
+///  which is the one line that deletes what Git ignores and refuses what Git would keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await runWrapped(['worktree', 'remove', target])).toMatchObject({ status: 0 });
+/// expect(existsSync(target)).toBe(false);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_removal_of_a_worktree_that_still_stands_still_goes_to_git() {
+    let root: PathBuf = fixture("forward-removal-still-standing");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf =
+        std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the worktree");
+    assert!(!worktree.exists(), "the worktree is gone");
+    assert!(!registration.exists(), "the registration is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal whose folder is gone while its registration still stands is still Git's, which removes the registration.
+/// Why:
+///  Git's own `worktree remove` answers zero for that state and empties the registration,
+///  so an answer made before Git would leave a registration naming nothing for ever.
+///  This is the pair that keeps the reconciliation from firing on the absence of the folder alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(target, { recursive: true });
+/// expect((await runWrapped(['worktree', 'remove', target])).status).toBe(0);
+/// expect(existsSync(registration)).toBe(false);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
+    let root: PathBuf = fixture("forward-removal-registration-left");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf =
+        std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    std::fs::remove_dir_all(worktree.as_path()).expect("the folder is gone, the registration stands");
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the registration");
+    assert!(
+        !registration.exists(),
+        "an answer made before Git would have left the registration standing"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder that stands where no registration names it keeps Git's own answer.
+/// Why:
+///  Git's own refusal of such a path is the answer a typo deserves,
+///  and a folder that is merely absent must not be read as this program's removal:
+///  the name is Git's to refuse.
+///  This is the control for the reconciliation's own conditions, read one by one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect((await runWrapped(['worktree', 'remove', elsewhere])).status).not.toBe(0);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
+    let root: PathBuf = fixture("forward-removal-folder-without-registration");
+    let (main, common) = source(root.as_path());
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
+    let registration: PathBuf =
+        std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
+    let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
+    // The registration goes, the folder stays: Git answers that the name is not a working tree.
+    std::fs::remove_dir_all(registration.as_path()).expect("the registration is gone");
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            worktree.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    match finished {
+        ForwardedRun::Ran(code) => assert_ne!(code, 0, "Git refused a folder no registration names"),
+        other => panic!("Git's own refusal travels, not {other:?}"),
+    }
+    assert!(worktree.exists(), "nothing removed the folder");
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal spelling the wrapper does not serve is Git's own, even when the path holds nothing.
+/// Why:
+///  `removal_target` is read for the bound-slot refusal in every spelling Git accepts,
+///  and a directory that merely stands at the typed name is no worktree of this repository:
+///  an answer made on that reading alone would call a typo a finished removal.
+///  So Git is started, and its own line is the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = { ...removePlan: undefined, removalTarget: elsewhere }; // `-f -f`, a form the route leaves to Git
+/// expect(run(...)).not.toEqual({ kind: 'ran', code: 0 });
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
+    let root: PathBuf = fixture("forward-removal-unserved-spelling");
+    let (main, common) = source(root.as_path());
+    let elsewhere: PathBuf = root.join("a-folder-that-never-held-a-worktree");
+    std::fs::create_dir_all(elsewhere.as_path()).expect("a folder");
+    let facts: CopyFacts = CopyFacts {
+        identity: main_identity(main.as_path(), common.as_path()),
+        common_dir: Some(common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: None,
+        removal_target: Some(elsewhere.clone()),
+        removal_force: 2,
+        quiet: false,
+    };
+    // The folder goes between the plan and the answer, and nothing about it was ever a worktree.
+    std::fs::remove_dir_all(elsewhere.as_path()).expect("the folder is gone");
+    let (stand_in, marker) = a_git_that_records_its_start(root.as_path());
+    let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
+        stand_in.as_path(),
+        arguments(&[
+            "-C",
+            main.to_str().expect("utf8"),
+            "worktree",
+            "remove",
+            "-f",
+            "-f",
+            elsewhere.to_str().expect("utf8"),
+        ])
+        .as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &|_request: &TheSlotRemoval<'_>| {
+                return Option::<BoundSlotRemovalAnswer>::None;
+            },
+            stop_units: &|_about: &WorktreeAboutToGo| {},
+        },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+    assert!(
+        marker.exists(),
+        "Git decides a spelling the wrapper does not serve"
+    );
+    assert_ne!(
+        finished,
+        ForwardedRun::Ran(0),
+        "a path that never held a worktree is no finished removal"
+    );
+    remove(root.as_path());
+}
