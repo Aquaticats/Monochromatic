@@ -224,6 +224,10 @@ struct Case {
     /// named as this build's own executable is:
     /// the one thing a person can run themselves when the service never started.
     program: String,
+    /// The names in the repository's Git directory a later command could trip over,
+    /// read once the pressure ended and before the recovery ran,
+    /// so a staging folder or a lock the recovery removed is still counted here.
+    left: Vec<String>,
 }
 
 /// One commit with `service` limits on the commit service and `wrapper` limits on the wrapper,
@@ -268,6 +272,7 @@ fn run_case(
     end_the_pressure(&fixture);
     let limited_log: String = the_service_log_of(&fixture);
     let commits_after: String = commits_of_the_branch(&fixture, repo.as_path());
+    let left: Vec<String> = left_in_the_git_directory(repo.as_path());
     let judged: Result<(), String> = if verify {
         first.and_then(|()| {
             return verify_recovery_with(
@@ -298,7 +303,51 @@ fn run_case(
         recovery_log,
         service_end,
         program: the_program_a_manager_would_start(&fixture),
+        left,
     };
+}
+
+/// What:
+///  The names in the repository's Git directory a later command could trip over:
+///  a lock file Git or the wrapper would refuse a write against,
+///  and a staging folder the wrapper's own record lives in.
+/// Why:
+///  A command that ends under a limit must leave the repository as it found it,
+///  and the names are the repository's own state rather than the wrapper's words about it.
+///  Every name inside the staging folder counts, and in the Git directory itself only the lock files and the wrapper's own
+///  prefixes, so the branch the fixture committed to is never counted as something left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const left = leftInTheGitDirectory(repo); // ['index.lock'] | ['cli-git-transactions/one'] | []
+/// ```
+fn left_in_the_git_directory(repo: &Path) -> Vec<String> {
+    let mut left: Vec<String> = Vec::new();
+    let mut collect = |directory: &Path, relative: &str| {
+        let Ok(entries) = std::fs::read_dir(directory) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            if relative.is_empty() {
+                let counted: bool = name.contains("lock")
+                    || name.starts_with("monochromatic-git-policy-cli")
+                    || name.starts_with("cli-git");
+                if counted {
+                    left.push(name);
+                }
+            } else {
+                left.push(format!("{relative}/{name}"));
+            }
+        }
+    };
+    collect(repo.join(".git").as_path(), "");
+    collect(
+        repo.join(".git/cli-git-transactions").as_path(),
+        "cli-git-transactions",
+    );
+    left.sort();
+    return left;
 }
 
 /// What:
@@ -1297,6 +1346,90 @@ what the service wrote while the recovery ran, whose commit is not the one this 
     );
 }
 
+/// What:
+///  The same commit at every address-space limit from the smallest at which one lands to twice that,
+///  where each case that did not land must have ended by the wrapper reporting the limit it could not get a thread under,
+///  with no signal,
+///  and with the repository holding no commit, no lock and no staging file a later command trips over.
+/// Why:
+///  Measured on a rented `c3-16-flex` machine at 2026-12-02 (issue 6884),
+///  with the limit as the only one the case sets:
+///  the smallest landing was 58 MiB,
+///  the same commit at 59 MiB and at 61 MiB ended in `SIGABRT` with no commit landed,
+///  and one case per 32 KiB found two deaths in that band:
+///  a failed allocation of 3,435 bytes at 60,352, 60,384 and 60,416 KiB,
+///  and at 62,464 KiB a thread's alternate signal stack that could not be mapped,
+///  whose panic cannot start (`library/std/src/sys/pal/unix/stack_overflow/handler_signal.rs:189`,
+///  `library/std/src/panicking.rs:884`).
+///  Neither is a refusal the wrapper is told about,
+///  so the wrapper asks the room before it asks the system for a thread
+///  (`src/native/foundation/the_room_a_thread_start_needs.rs`),
+///  and this control holds that every case of the band ends by reporting or by landing.
+///  The search runs here rather than taking a figure from another machine:
+///  a build moves the boundary, and another machine moves it again
+///  (`fault_limits::a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_repository`
+///  carries the measurements of that).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const mib of range(landsAt, 2 * landsAt)) { expect(await commitUnderAddressSpace(mib)).toBeReportedOrLanded(); }
+/// ```
+#[test]
+fn a_commit_above_the_smallest_landing_reports_and_never_aborts() {
+    let Some(lands_at) = smallest_working(1, MOST_MEBIBYTES, &|value| {
+        return lands_with("as-band-control", value, wrapper_memory);
+    }) else {
+        panic!(
+            "a commit landed at none of the address-space sizes from 1 to {MOST_MEBIBYTES} MiB that the search probed, so this control has no band to hold"
+        );
+    };
+    let mut failures: Vec<String> = Vec::new();
+    for value in lands_at..=lands_at.saturating_mul(2) {
+        let (service, wrapper): (Vec<Limit>, Vec<Limit>) = wrapper_memory(value);
+        // `may_abort` is false here: a signal is this control's subject, and `check_limited_run` words it as a failure.
+        let case: Case = run_case(
+            format!("as-band-control-{value}").as_str(),
+            service.as_slice(),
+            wrapper.as_slice(),
+            false,
+            true,
+            None,
+        );
+        if let Err(message) = case.verdict {
+            failures.push(format!("at {value} MiB: {message}"));
+            continue;
+        }
+        if case.landed {
+            continue;
+        }
+        if !case.stderr.contains("no thread could be started to ") {
+            failures.push(format!(
+                "at {value} MiB the commit did not land and the wrapper did not say which limit refused it a thread: {}",
+                case.stderr
+            ));
+        }
+        if case.commits_before != case.commits_after {
+            failures.push(format!(
+                "at {value} MiB a commit half landed: the branch held {} commits before the case and {} after it",
+                case.commits_before, case.commits_after
+            ));
+        }
+        if !case.left.is_empty() {
+            failures.push(format!(
+                "at {value} MiB the Git directory kept {:#?}, which a later command trips over",
+                case.left
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} case(s) of the band from {lands_at} to {} MiB failed:\n{}",
+        failures.len(),
+        lands_at.saturating_mul(2),
+        failures.join("\n")
+    );
+}
+
 /// The address space process `pid` has mapped now,
 /// in mebibytes rounded up,
 /// read from its status (`VmSize`).
@@ -1905,236 +2038,5 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
             .contains(git_policy_cli::service_messages::NOTHING_CHANGED),
         "the person is told nothing in the repository changed: {}",
         case.stderr
-    );
-}
-
-/// The unit `ulimit -v` takes,
-/// which the plant's sweep names so its lines can be read against the value a person sets.
-const KIBIBYTE: u64 = 1024;
-
-/// What:
-///  A plant that steps the address-space limit in fine steps across the band just above the
-///  smallest limit at which a commit lands,
-///  prints what each case did,
-///  and traces the first case that aborted.
-/// Why:
-///  The band differs by machine and its cases are not next to each other:
-///  the same commit lands at one limit and aborts at the next,
-///  so a step of one mebibyte both misses cases and cannot say what a case died of.
-///  The trace of one aborting case names the thread whose start or allocation failed (issue 6884).
-///  The plant is taken out once the round has its numbers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const bytes of range(58 << 20, 61 << 20, 32 << 10)) { report(await commitUnderAddressSpace(bytes)); }
-/// ```
-#[test]
-fn a_plant_steps_the_band_finely_and_traces_the_case_that_aborts() {
-    // The sweep's ends and its step, in bytes.
-    const FROM_MIB: u64 = 58;
-    const TO_MIB: u64 = 61;
-    const STEP_BYTES: u64 = 32 << 10;
-    let mut found: String = String::new();
-    let mut first_abort: Option<u64> = None;
-    let mut bytes: u64 = FROM_MIB * MEBIBYTE;
-    while bytes <= TO_MIB * MEBIBYTE {
-        let case: Case = run_case_at_address_space(bytes, format!("as-fine-{bytes}").as_str());
-        let ending: String = match case.status.signal() {
-            Some(signal) => format!("signal {signal}"),
-            None => format!("exit {:?}", case.status.code()),
-        };
-        let mode: &str = if case
-            .stderr
-            .contains("fatal runtime error: failed to initiate panic")
-        {
-            "aborted-by-panic"
-        } else if case.stderr.contains("memory allocation of") {
-            "aborted-by-allocation"
-        } else {
-            "no-abort"
-        };
-        found.push_str(
-            format!(
-                "FINE: limit {bytes} bytes ({} KiB) landed={} commits {} -> {} {ending} {mode}\n",
-                bytes / KIBIBYTE,
-                case.landed,
-                case.commits_before,
-                case.commits_after
-            )
-            .as_str(),
-        );
-        if case.status.signal().is_some() {
-            if first_abort.is_none() {
-                first_abort = Some(bytes);
-            }
-            for line in case.stderr.lines() {
-                found.push_str(format!("FINE-ERR: {line}\n").as_str());
-            }
-        }
-        bytes += STEP_BYTES;
-    }
-    eprintln!("{found}");
-    let Some(aborting) = first_abort else {
-        panic!("{found}\nno case of the sweep aborted, so the plant has nothing to trace");
-    };
-    let traced: String = trace_one_commit_at_address_space(aborting);
-    eprintln!("TRACE:\n{traced}");
-    panic!("{found}\nTRACE:\n{traced}");
-}
-
-/// One commit with `bytes` of address space on the wrapper,
-/// a fixture of its own,
-/// and no service limit.
-fn run_case_at_address_space(
-    bytes: u64,
-    label: &str,
-) -> Case {
-    let service: Vec<Limit> = Vec::new();
-    let wrapper: Vec<Limit> = vec![soft(LimitKind::AddressSpace, bytes)];
-    return run_case(label, service.as_slice(), wrapper.as_slice(), true, false, None);
-}
-
-/// What:
-///  One commit under `bytes` of address space,
-///  traced,
-///  with the tail of the trace and everything the wrapper said.
-/// Why:
-///  The trace names the thread a start or an allocation failed in,
-///  which is the one fact that says where the wrapper asked for what it could not get.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { stderr, trace } = await traceCommitWithAddressSpace(bytes);
-/// ```
-fn trace_one_commit_at_address_space(bytes: u64) -> String {
-    let fixture: Fixture = fixture("as-fine-trace");
-    let repo: PathBuf = staged_repository(&fixture, "repo");
-    let log: PathBuf = fixture.root.join("trace.txt");
-    // The wrapper's own command, for the words and the environment every control gives it; the tracer wraps it in a shell
-    //  that gives the traced process the limit, so the tracer itself runs without one.
-    let inner: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-    let mut traced: Command = Command::new(
-        super::strace::strace_program().expect("strace is installed on a rented machine"),
-    );
-    traced
-        .arg("--follow-forks")
-        .arg("--quiet")
-        .arg("--quiet")
-        .arg(format!("--output={}", log.display()))
-        .arg("--trace=clone,clone3,mmap,munmap,mprotect,prctl,rt_sigaction,brk")
-        .arg("/bin/sh")
-        .arg("-c")
-        .arg(format!("ulimit -v {}; exec \"$@\"", bytes / KIBIBYTE))
-        .arg("sh")
-        .arg(inner.get_program());
-    for word in inner.get_args() {
-        traced.arg(word);
-    }
-    for (name, value) in inner.get_envs() {
-        if let Some(value) = value {
-            traced.env(name, value);
-        }
-    }
-    traced.current_dir(repo.as_path());
-    let output: Output = run_watched(&fixture, &mut traced);
-    let trace: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
-    let tail: Vec<&str> = trace.lines().rev().take(40).collect();
-    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    remove_settled(&fixture);
-    let newest_first: Vec<&str> = tail;
-    let oldest_first: Vec<&str> = newest_first.into_iter().rev().collect();
-    return format!(
-        "at {bytes} bytes the traced command ended {:?}\nstderr:\n{said}\ntrace tail:\n{}",
-        output.status,
-        oldest_first.join("\n")
-    );
-}
-
-/// What:
-///  A plant that traces one commit at each limit of the fruitless band the sweep found,
-///  and prints every mapping the kernel refused with the calls before it.
-/// Why:
-///  The sweep of 32 KiB steps found the band on this round's machine at 61800448, 61833216 and
-///  61865984 bytes, where a failed allocation of 3435 bytes ended the process,
-///  and at 63963136 bytes (61 MiB), where the panic that cannot start ended it.
-///  A trace of each names the thread the kernel refused a mapping in,
-///  which is the one fact that says where the wrapper asked for what it could not get (issue 6884).
-///  The plant is taken out once the round has its numbers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const bytes of [61800448, 63963136]) { report(await traceCommitWithAddressSpace(bytes)); }
-/// ```
-#[test]
-fn a_plant_traces_the_band_limits_the_sweep_found() {
-    let mut found: String = String::new();
-    for bytes in [61_800_448_u64, 63_963_136] {
-        found.push_str(trace_one_commit_where_a_mapping_fails(bytes).as_str());
-        found.push('\n');
-    }
-    eprintln!("{found}");
-    panic!("{found}");
-}
-
-/// What:
-///  One traced commit under `bytes` of address space,
-///  the calls before each refused mapping,
-///  and everything the wrapper said.
-/// Why:
-///  A refused `mmap` is the kernel's own answer to the start or the allocation the wrapper asked for,
-///  and the thread's name stands just before it,
-///  which is what names the site.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { stderr, windows } = await traceCommitWhereAMappingFails(bytes);
-/// ```
-fn trace_one_commit_where_a_mapping_fails(bytes: u64) -> String {
-    let fixture: Fixture = fixture("as-band-trace");
-    let repo: PathBuf = staged_repository(&fixture, "repo");
-    let log: PathBuf = fixture.root.join("trace.txt");
-    let inner: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-    let mut traced: Command = Command::new(
-        super::strace::strace_program().expect("strace is installed on a rented machine"),
-    );
-    traced
-        .arg("--follow-forks")
-        .arg("--quiet")
-        .arg("--quiet")
-        .arg(format!("--output={}", log.display()))
-        .arg("--trace=clone,clone3,mmap,munmap,mprotect,prctl,rt_sigaction,brk,write")
-        .arg("/bin/sh")
-        .arg("-c")
-        .arg(format!("ulimit -v {}; exec \"$@\"", bytes / KIBIBYTE))
-        .arg("sh")
-        .arg(inner.get_program());
-    for word in inner.get_args() {
-        traced.arg(word);
-    }
-    for (name, value) in inner.get_envs() {
-        if let Some(value) = value {
-            traced.env(name, value);
-        }
-    }
-    traced.current_dir(repo.as_path());
-    let output: Output = run_watched(&fixture, &mut traced);
-    let trace: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
-    let lines: Vec<&str> = trace.lines().collect();
-    let mut windows: String = String::new();
-    for (index, line) in lines.iter().enumerate() {
-        if !line.contains("= -1 ") {
-            continue;
-        }
-        let from: usize = index.saturating_sub(14);
-        windows.push_str(format!("-- refused at line {index} of the trace:\n").as_str());
-        for shown in &lines[from..=index] {
-            windows.push_str(format!("A-TRACE: {shown}\n").as_str());
-        }
-    }
-    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    remove_settled(&fixture);
-    return format!(
-        "at {bytes} bytes the traced command ended {:?}\nstderr:\n{said}\n{windows}",
-        output.status
     );
 }
