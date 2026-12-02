@@ -263,6 +263,14 @@ mod support_a_fillings_record_moves;
 #[path = "../testing/root_namespace_test_support.rs"]
 mod root_namespace_test_support;
 
+/// The four controls that mount a procfs of a PID namespace of their own,
+/// and the one statement that lets a run which cannot make that mount name where they ran instead;
+/// the same file the unit tests use,
+/// which this crate includes because the library's own modules are private to it.
+#[cfg(target_os = "linux")]
+#[path = "../testing/pid_namespace_controls_that_ran_elsewhere.rs"]
+mod pid_namespace_controls_that_ran_elsewhere;
+
 /// Whether this crate's fixture root takes a name that is not UTF-8,
 /// and the tmpfs a control mounts at it inside a namespace of its own when it does not;
 /// the same file the unit tests use.
