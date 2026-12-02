@@ -179,8 +179,8 @@ fn the_size_limit_declines_one_byte_below_the_pinned_bytes_where_the_filesystem_
                 reason_the_tree_is_too_small(&below_source, carried_of(&below_source))
                     .expect("one byte fewer is declined");
             assert!(
-                reason.contains("would copy"),
-                "the sentence names the bytes the clones would copy: {reason}"
+                reason.contains("come to"),
+                "the sentence names the bytes the tracked files come to: {reason}"
             );
             assert!(
                 reason.contains(
@@ -360,7 +360,7 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
                 "the clean source's decline is about its mean: {reason}"
             );
             assert!(
-                !reason.contains("would copy"),
+                !reason.contains("come to"),
                 "the whole-tree sum says nothing about a clean source: {reason}"
             );
         }
@@ -390,8 +390,8 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
             )
             .expect("a small tree with changes is declined");
             assert!(
-                sum_reason.contains("would copy"),
-                "the source with changes is declined by the bytes its clones would copy: {sum_reason}"
+                sum_reason.contains("come to"),
+                "the source with changes is declined by the bytes its tracked files come to: {sum_reason}"
             );
             assert!(
                 !sum_reason.contains("average"),
@@ -413,10 +413,7 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
                 reason.contains("have changes"),
                 "the changed-file cut is the one limit left there: {reason}"
             );
-            assert!(
-                !reason.contains("would copy"),
-                "and no sum is asked: {reason}"
-            );
+            assert!(!reason.contains("come to"), "and no sum is asked: {reason}");
         }
     }
     crate::test_support::remove(small.as_path());
@@ -508,7 +505,7 @@ fn a_source_whose_only_change_is_untracked_takes_the_rule_for_no_tracked_change(
                 "the rule for a source with no tracked change is the mean, and the sentence says so: {reason}"
             );
             assert!(
-                !reason.contains("would copy"),
+                !reason.contains("come to"),
                 "the whole-tree rule measured sources with changes and says nothing here: {reason}"
             );
         }
@@ -615,7 +612,7 @@ fn the_whole_tree_limit_is_the_subject_filesystems_own_measurement() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(decline(dirty(belowThePin))).toMatch(LIMIT === undefined ? /^$/ : /would copy/);
+/// expect(decline(dirty(belowThePin))).toMatch(LIMIT === undefined ? /^$/ : /come to/);
 /// ```
 #[test]
 fn a_dirty_source_below_the_pin_is_cloned_where_the_filesystem_has_no_whole_tree_rule() {
@@ -654,12 +651,12 @@ fn a_dirty_source_below_the_pin_is_cloned_where_the_filesystem_has_no_whole_tree
             let reason: String = decline_before_cloning(&source, entries.as_slice(), carried)
                 .expect("the tree is declined by the bytes the clones would carry");
             assert!(
-                reason.contains("would copy"),
-                "the sentence names the bytes the clones would copy: {reason}"
+                reason.contains("come to"),
+                "the sentence names the bytes the tracked files come to: {reason}"
             );
             assert!(
                 reason.contains(limit.to_string().as_str()),
-                "and the limit it is below: {reason}"
+                "and the limit a copy needs to be quicker: {reason}"
             );
         }
         None => {
@@ -742,6 +739,102 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
             !line.contains("took longer"),
             "a declined add started nothing, so nothing took longer: {line}"
         );
+    }
+}
+
+/// What:
+///  Each limit's sentence, read as the add prints it,
+///  says a copy of the tracked files would have been slower than Git writing them,
+///  names the two numbers its limit compared,
+///  and holds no word of a failure, a refusal or an internal step.
+/// Why:
+///   The owner's requirement of 2026-12-02 is that a declined add never look to the person as if the operation failed
+///   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///   "The run a clone limit is judged against"),
+/// and the sentence is the only place that judgement reaches them.
+/// The three are built from the numbers each limit compares rather than from a source on this filesystem,
+/// so this control asks all three on every fixture root:
+/// two of the three limits apply on no btrfs source,
+/// and a btrfs root is what every control on a rented machine gets.
+/// The counts and the sizes are made up here
+/// (eight paths, one byte under each edge), because this control reads words and never a measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const sentence of allThree) expect(describeDecline(sentence).line()).toContain('would have been slower than Git writing them');
+/// ```
+#[test]
+fn every_limit_sentence_says_the_copy_would_have_been_slower_and_holds_no_word_of_a_failure() {
+    // What: a source path no fixture has, since a sentence only prints the path it is given.
+    // Why: the words are the question here, and a fixture would only be made and removed again.
+    let source: PathBuf = PathBuf::from("/a/source/of/a/new/worktree");
+    let carried: u64 = THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG - 1;
+    let mean: u64 = THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS - 1;
+    let tracked: usize = 8;
+    let cut: usize = the_changed_file_cut(tracked);
+    let changed: usize = cut + 1;
+    let sentences: [String; 3] = [
+        a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
+            source.as_path(),
+            carried,
+            THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG,
+        ),
+        a_copy_of_a_tree_below_the_mean_file_edge_would_have_been_slower(
+            source.as_path(),
+            mean,
+            THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS,
+        ),
+        a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
+            source.as_path(),
+            changed,
+            tracked,
+            cut,
+        ),
+    ];
+    let numbers: [Vec<String>; 3] = [
+        vec![
+            carried.to_string(),
+            THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG.to_string(),
+        ],
+        vec![
+            mean.to_string(),
+            THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS.to_string(),
+        ],
+        vec![changed.to_string(), tracked.to_string(), cut.to_string()],
+    ];
+    for (sentence, named) in sentences.iter().zip(numbers.iter()) {
+        let line: String = explain_decline(sentence.as_str()).line();
+        assert!(
+            line.contains("would have been slower than Git writing them"),
+            "the sentence says why the files were written rather than copied: {line}"
+        );
+        assert!(
+            line.contains(source.display().to_string().as_str()),
+            "the sentence names the source it read: {line}"
+        );
+        for number in named {
+            assert!(
+                line.contains(number.as_str()),
+                "the sentence names the {number} its limit compared: {line}"
+            );
+        }
+        for word in [
+            "rung",
+            "decline",
+            "too small",
+            "failed",
+            "cannot",
+            "could not",
+            "refused",
+            "unsupported",
+            "took longer",
+            "error",
+        ] {
+            assert!(
+                !line.to_lowercase().contains(word),
+                "nothing in the sentence reads as a failure or names an internal step, but it holds {word}: {line}"
+            );
+        }
     }
 }
 
@@ -836,7 +929,7 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(indexTotal(fixture)).toBeGreaterThanOrEqual(THE_FEWEST); expect(carried(fixture)).toBeLessThan(THE_FEWEST); expect(reason(fixture)).toContain('would copy');
+/// expect(indexTotal(fixture)).toBeGreaterThanOrEqual(THE_FEWEST); expect(carried(fixture)).toBeLessThan(THE_FEWEST); expect(reason(fixture)).toContain('come to');
 /// ```
 #[test]
 fn a_path_a_filter_hands_to_git_is_not_in_the_whole_tree_sum() {
@@ -894,8 +987,8 @@ fn a_path_a_filter_hands_to_git_is_not_in_the_whole_tree_sum() {
             let reason: String = decline_before_cloning(&source, entries.as_slice(), carried_bytes)
                 .expect("the tree is declined by the bytes the clones would copy");
             assert!(
-                reason.contains("would copy"),
-                "the sentence says the sum is what the clones copy: {reason}"
+                reason.contains("come to"),
+                "the sentence says the sum is what the tracked files come to: {reason}"
             );
             assert!(
                 reason.contains(carried_bytes.to_string().as_str()),

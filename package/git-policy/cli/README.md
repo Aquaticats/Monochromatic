@@ -1322,6 +1322,21 @@ Read-only commands,
    took longer:
      its line starts with `monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because ` and names
    the input and the numbers the limit was decided on.
+  Each of the three clone limits has its own sentence after that lead,
+   and every one of them says a copy of the tracked files would have been slower than Git writing them,
+   so a person reading it knows the add succeeded and knows why nothing was copied:
+    the whole-tree limit says `copying the tracked files of <source> would have been slower than Git writing them:
+   they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`;
+    the mean-file limit says the same with `they average <mean> bytes a file, and a copy needs <edge> bytes a file or
+   more to be quicker (an edge measured on ZFS)`;
+    and the changed-path cut says `<changed> of its <tracked> tracked files have changes, and a copy needs no more
+   than <cut> of them changed to be quicker`.
+  Such an add exits 0 and its worktree is whole:
+   it stands at the source's commit,
+   Git's own status there is empty,
+   and the source registers it.
+   A person reads them as an account of what happened and never as a failure,
+   and no word of them is a step of the wrapper's own ladder.
   The ladder does not read `--force`,
      `--no-checkout`,
      `-B`,

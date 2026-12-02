@@ -350,6 +350,89 @@ pub fn mean_tracked_file(entries: &[StatEntry]) -> Option<u64> {
 }
 
 /// What:
+///  The sentence a limit sends an add to Git's own checkout with,
+///  for a source with changes whose copies would carry too few bytes to be quicker than Git's write.
+/// Why:
+///   The add's own line is the route's lead followed by one of these sentences,
+/// and the sentence is built here rather than inside the limit
+/// so that a control can read the words on a filesystem that has no such limit:
+/// two of the three limits apply on no btrfs source,
+/// which is the fixture root of every control on a rented machine.
+/// The words say what the wrapper did not do (copy the tracked files)
+/// and why (Git writing them was quicker),
+/// and carry the two numbers the limit compared,
+/// which is what a person deciding whether the limit should move needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = (root, carried, limit) => `copying the tracked files of ${root} would have been slower than Git writing them: they come to ${carried} bytes, and a copy needs ${limit} bytes or more to be quicker (an edge measured on ZFS)`;
+/// ```
+fn a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
+    root: &Path,
+    bytes_the_clones_carry: u64,
+    limit: u64,
+) -> String {
+    return format!(
+        "copying the tracked files of {} would have been slower than Git writing them: they come to {} bytes, and a copy needs {} bytes or more to be quicker (an edge measured on ZFS)",
+        shown(root),
+        bytes_the_clones_carry,
+        limit
+    );
+}
+
+/// What:
+///  The sentence a limit sends an add to Git's own checkout with,
+///  for a clean source whose mean tracked file is too small for a copy to be quicker than Git's write.
+/// Why:
+///   It is the mean limit's own words, and it is built here for the reason the whole-tree sentence is:
+/// a control reads it on a filesystem that has no such edge,
+/// and the words say what was not done, why, and the two numbers compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = (root, mean, edge) => `copying the tracked files of ${root} would have been slower than Git writing them: they average ${mean} bytes a file, and a copy needs ${edge} bytes a file or more to be quicker (an edge measured on ZFS)`;
+/// ```
+fn a_copy_of_a_tree_below_the_mean_file_edge_would_have_been_slower(
+    root: &Path,
+    mean: u64,
+    edge: u64,
+) -> String {
+    return format!(
+        "copying the tracked files of {} would have been slower than Git writing them: they average {} bytes a file, and a copy needs {} bytes a file or more to be quicker (an edge measured on ZFS)",
+        shown(root),
+        mean,
+        edge
+    );
+}
+
+/// What:
+///  The sentence a limit sends an add to Git's own checkout with,
+///  for a source whose changed paths are more than a copy still serves.
+/// Why:
+///   It is the changed-path cut's own words, built here so a control reads them on any filesystem,
+/// and it names the two counts and the cut
+/// because a person reading it decides whether the next measurement should move the cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = (root, changed, tracked, cut) => `copying the tracked files of ${root} would have been slower than Git writing them: ${changed} of its ${tracked} tracked files have changes, and a copy needs no more than ${cut} of them changed to be quicker`;
+/// ```
+fn a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
+    root: &Path,
+    changed: usize,
+    tracked: usize,
+    cut: usize,
+) -> String {
+    return format!(
+        "copying the tracked files of {} would have been slower than Git writing them: {} of its {} tracked files have changes, and a copy needs no more than {} of them changed to be quicker",
+        shown(root),
+        changed,
+        tracked,
+        cut
+    );
+}
+
+/// What:
 ///  The reason the whole-tree size limit sends a source with changes to Git's own checkout,
 /// in words,
 /// or nothing when the rung may clone it.
@@ -378,6 +461,8 @@ pub fn mean_tracked_file(entries: &[StatEntry]) -> Option<u64> {
 /// The figure was measured on ZFS,
 /// and the sentence says so rather than stating a speed as a fact about the person's filesystem
 /// (the release pass over alpha.45's finding M3).
+/// The words themselves are
+/// `a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower`, beside the limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,12 +478,13 @@ pub fn reason_the_tree_is_too_small(
     if bytes_the_clones_carry >= limit {
         return None;
     }
-    return Some(format!(
-        "the clones would copy {} bytes of the tracked files of {}, below the {} a tree with changes needs on ZFS for the clone to be quicker than Git's own checkout",
-        bytes_the_clones_carry,
-        shown(source.root.as_path()),
-        limit
-    ));
+    return Some(
+        a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
+            source.root.as_path(),
+            bytes_the_clones_carry,
+            limit,
+        ),
+    );
 }
 
 /// What:
@@ -429,12 +515,13 @@ pub fn reason_the_mean_file_is_too_small(
     if mean >= edge {
         return None;
     }
-    return Some(format!(
-        "the tracked files of {} average {} bytes each, below the {} a source with no tracked change needs for the clone to be quicker than Git's own checkout",
-        shown(source.root.as_path()),
-        mean,
-        edge
-    ));
+    return Some(
+        a_copy_of_a_tree_below_the_mean_file_edge_would_have_been_slower(
+            source.root.as_path(),
+            mean,
+            edge,
+        ),
+    );
 }
 
 /// What:
@@ -463,13 +550,14 @@ pub fn reason_too_many_changed_paths(
     if changed <= cut {
         return None;
     }
-    return Some(format!(
-        "{} of the {} tracked files of {} have changes, more than the {} changed paths this rung still clones a source with, so Git's own checkout writes the worktree",
-        changed,
-        tracked,
-        shown(source.root.as_path()),
-        cut
-    ));
+    return Some(
+        a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
+            source.root.as_path(),
+            changed,
+            tracked,
+            cut,
+        ),
+    );
 }
 
 /// What:
