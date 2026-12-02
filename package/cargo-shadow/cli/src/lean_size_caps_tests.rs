@@ -242,7 +242,8 @@ fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure() {
     // ```
     let bound: PathBuf = root.path().join("bound");
     fs::create_dir_all(&bound).expect("the bound folder");
-    fs::write(bound.join("a-large-file"), vec![3_u8; MEGABYTE as usize]).expect("the bound folder's file");
+    fs::write(bound.join("a-large-file"), vec![3_u8; MEGABYTE as usize])
+        .expect("the bound folder's file");
     // The unit's own folder is the build directory the fixture wrote, `profile/build/<package>-<hash>`.
     let unit_folder: &Path = newer.get(1).expect("the unit's build folder").as_path();
     let mount_point: PathBuf = unit_folder.join("bound-below-the-unit");
@@ -252,8 +253,11 @@ fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure() {
     let tmpfs_folder: PathBuf = unit_folder.join("a-tmpfs-below-the-unit");
     fs::create_dir_all(&tmpfs_folder).expect("the folder the tmpfs goes on");
     mount_a_tmpfs(&tmpfs_folder);
-    fs::write(tmpfs_folder.join("a-large-file"), vec![5_u8; MEGABYTE as usize])
-        .expect("the tmpfs's file");
+    fs::write(
+        tmpfs_folder.join("a-large-file"),
+        vec![5_u8; MEGABYTE as usize],
+    )
+    .expect("the tmpfs's file");
     // What: the mount point carries the unit's own device number and shows the bound folder's file, which is the state the
     // finding is about; the tmpfs carries another one.
     // Why: without the first, the control would prove nothing about a mount the device comparison cannot find, and without the
@@ -296,7 +300,8 @@ fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure() {
     // expect(outcome.units).toBe(0); expect(older.concat(newer).every((path) => existsSync(path))).toBe(true);
     // ```
     assert_eq!(
-        outcome.units, 0,
+        outcome.units,
+        0,
         "the units' own {} bytes are under a cap of {} bytes, and the pass removed {} unit(s): {outcome:?}",
         own_bytes,
         own_bytes + 1,
