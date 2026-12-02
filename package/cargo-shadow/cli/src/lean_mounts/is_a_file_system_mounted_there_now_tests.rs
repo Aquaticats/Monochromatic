@@ -276,9 +276,18 @@ fn a_folder_this_account_may_not_search_leaves_the_reading_of_the_table_standing
         // ```ts
         // if (thisAccountMaySearchIt) skipOrFail('this account may search a folder whose mode is 0o000')
         // ```
+        // What: `return` ends the control here, because `skip_or_fail` only prints its skip when the variable is set and the assert
+        // below would otherwise run against an answer this host cannot produce.
+        // Why: a run as root with the variable set is a skip and not a failure, and a run without it has already failed above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // skipOrFail('...'); return
+        // ```
         skip_or_fail(
             "this account may search a folder of mode 0o000, as a test run as root does, so this fixture refuses the question to nobody",
         );
+        return;
     }
     assert_eq!(
         answer,
