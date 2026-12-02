@@ -396,7 +396,7 @@ fn every_limit_this_round_gave_a_record_cites_it_in_its_own_documentation() {
         // ```
         let limit: AShippedLimit = the_limits()
             .into_iter()
-            .find(|limit| limit.name == name)
+            .find(|limit| return limit.name == name)
             .expect("the list above holds every limit a citation names");
         // What: the documentation directly above this limit's declaration.
         // Why: a citation is judged where its figure is.
