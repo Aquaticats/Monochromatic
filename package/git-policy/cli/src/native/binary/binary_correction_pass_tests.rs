@@ -39,8 +39,7 @@ use std::path::PathBuf;
 ///  the shape a policy corrects in one go in the reports of 2026-11-16.
 /// Why:
 ///  It is the size at which a Git start per corrected file was measured,
-///  so the same size keeps this control beside that
-///  measurement,
+///  so the same size keeps this control beside that measurement,
 ///  and one file is the ordinary pass the same control makes.
 const MANY_FILES: usize = 1_000;
 

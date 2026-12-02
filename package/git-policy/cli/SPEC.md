@@ -425,8 +425,7 @@ and a correction the private index still cannot take is a failure of the pass.
 The reading that installs the landed corrections into the worktree copies takes the original blob name of each
 correction from its bytes in process,
 under the repository's object format,
-and asks one `git ls-files --stage` for
-every settled entry of the pass.
+and asks one `git ls-files --stage` for every settled entry of the pass.
 A direct fix writes the worktree file.
 The crate has no patch parser or applier for policy corrections.
 The engine does not compare a correction's bytes with the candidate's:
@@ -28663,8 +28662,7 @@ and a round over it is named with the round,
 its added time and that round's native time,
 so a run that fails says which commit and what real Git took for it.
 Every round is judged,
-so a commit arm whose worst round is inside its own bound passes
-even where its p95 delta is over 5,000 ms,
+so a commit arm whose worst round is inside its own bound passes even where its p95 delta is over 5,000 ms,
 and an arm real Git made in 50 ms still fails at a 5,000 ms delta.
 This is the only latency requirement on a commit;
 no wrapped command has to finish within a fixed time.
