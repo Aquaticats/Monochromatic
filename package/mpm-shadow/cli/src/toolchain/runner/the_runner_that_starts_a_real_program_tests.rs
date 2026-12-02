@@ -24,9 +24,6 @@ use std::collections::BTreeMap;
 /// the deadline each control gives its request.
 use std::time::Duration;
 
-/// Imports the directory a control starts a program in,
-/// which is a scratch folder of its own.
-use crate::test_scratch::scratch;
 /// Imports the two fixtures and the stand-ins a control starts or reads them with,
 /// which the shared file declares.
 use super::the_stand_ins_the_controls_of_a_wait_share_tests::{
@@ -50,6 +47,9 @@ use super::{
     Runner,
     TheEndOfAProgram,
 };
+/// Imports the directory a control starts a program in,
+/// which is a scratch folder of its own.
+use crate::test_scratch::scratch;
 
 #[test]
 fn the_real_runner_captures_output_and_the_exit_code() {
@@ -111,16 +111,15 @@ fn the_working_directory_is_honoured() {
 /// this one starts the fixture with nothing changed.
 #[test]
 fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
-    let output = std::process::Command::new(
-        std::env::current_exe().expect("the test binary's own path"),
-    )
-    .arg("--exact")
-    .arg(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME)
-    .arg("--ignored")
-    .arg("--nocapture")
-    .arg("--test-threads=1")
-    .output()
-    .expect("start the fixture the shipped runner waits for");
+    let output =
+        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
+            .arg("--exact")
+            .arg(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .arg("--test-threads=1")
+            .output()
+            .expect("start the fixture the shipped runner waits for");
     assert!(
         output.status.success(),
         "the fixture's own wait ended with an answer: {:?} {}",
@@ -155,16 +154,15 @@ fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
 /// so a bound below that shows up as a line the record says must not be there.
 #[test]
 fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
-    let output = std::process::Command::new(
-        std::env::current_exe().expect("the test binary's own path"),
-    )
-    .arg("--exact")
-    .arg(THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND)
-    .arg("--ignored")
-    .arg("--nocapture")
-    .arg("--test-threads=1")
-    .output()
-    .expect("start the fixture the shipped runner waits for");
+    let output =
+        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
+            .arg("--exact")
+            .arg(THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .arg("--test-threads=1")
+            .output()
+            .expect("start the fixture the shipped runner waits for");
     assert!(
         output.status.success(),
         "the fixture's own wait ended with an answer: {:?} {}",
@@ -228,7 +226,10 @@ fn an_answer_just_outside_the_deadline_is_ended_and_carries_no_stream() {
     );
     assert_eq!(outcome.stdout, "", "no answer is carried: {outcome:?}");
     assert_eq!(outcome.stderr, "", "no diagnostic is carried: {outcome:?}");
-    assert_eq!(outcome.code, 1, "the ended question is a failure: {outcome:?}");
+    assert_eq!(
+        outcome.code, 1,
+        "the ended question is a failure: {outcome:?}"
+    );
     assert!(!outcome.succeeded(), "{outcome:?}");
 }
 
@@ -308,18 +309,17 @@ fn a_wait_notice_a_departed_reader_refuses_does_not_end_the_command() {
     // const child = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     // child.stderr.destroy();
     // ```
-    let mut child = std::process::Command::new(
-        std::env::current_exe().expect("the test binary's own path"),
-    )
-    .arg("--exact")
-    .arg(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME)
-    .arg("--ignored")
-    .arg("--nocapture")
-    .arg("--test-threads=1")
-    .stdout(std::process::Stdio::piped())
-    .stderr(std::process::Stdio::piped())
-    .spawn()
-    .expect("start the fixture the shipped runner waits for");
+    let mut child =
+        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
+            .arg("--exact")
+            .arg(THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME)
+            .arg("--ignored")
+            .arg("--nocapture")
+            .arg("--test-threads=1")
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("start the fixture the shipped runner waits for");
     // What: `child.stderr.take()` takes the read end out of the child handle and the discard drops it,
     //  which closes the only reader the pipe had.
     // Why: the fixture keeps the write end and must meet a refusal on its first line.
@@ -334,6 +334,5 @@ fn a_wait_notice_a_departed_reader_refuses_does_not_end_the_command() {
         .expect("read what the fixture printed");
     assert_the_fixture_ran(&output);
 }
-
 
 // region The wait after a stop is bounded, and each bound cites its measurement

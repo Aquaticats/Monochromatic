@@ -19,14 +19,6 @@
 //! export function claimAll(guarded: Guarded, removals: Removals, trash: string, outcome: ProfileOutcome, log: string[]): Claimed[]
 //! ```
 
-/// The streaming log line.
-use crate::lean_run_report::emit;
-/// The proof the locks and the process scan made,
-/// and what a claimed entry still has to be checked against.
-use crate::{
-    lean_guard::Guarded,
-    lean_identity::Identity,
-};
 /// The removal primitives.
 use crate::lean_removal::{
     Item,
@@ -35,11 +27,19 @@ use crate::lean_removal::{
 };
 /// The decision this file carries out.
 use crate::lean_removal_decision::Removals;
+/// The streaming log line.
+use crate::lean_run_report::emit;
+/// The unit a path belongs to.
+use crate::lean_unit_reader::Unit;
 /// What the protocol reports what it did in,
 /// which this file adds one claimed entry to.
 use crate::lean_unit_removal::ProfileOutcome;
-/// The unit a path belongs to.
-use crate::lean_unit_reader::Unit;
+/// The proof the locks and the process scan made,
+/// and what a claimed entry still has to be checked against.
+use crate::{
+    lean_guard::Guarded,
+    lean_identity::Identity,
+};
 /// Paths.
 use std::path::{
     Path,
@@ -125,7 +125,11 @@ pub fn claim_all(
             // ```ts
             // const note = removals.unitNotes[index] ?? '';
             // ```
-            let note: &str = removals.unit_notes.get(index).map(String::as_str).unwrap_or("");
+            let note: &str = removals
+                .unit_notes
+                .get(index)
+                .map(String::as_str)
+                .unwrap_or("");
             let described: String = if note.is_empty() {
                 removals.reason.clone()
             } else {

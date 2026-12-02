@@ -299,7 +299,7 @@ fn part_label(part: WalkPart) -> &'static str {
         WalkPart::IgnoreSource(IgnoreSource::Global) => "global",
         WalkPart::IgnoreSource(IgnoreSource::Parent) => "parent",
         WalkPart::IgnoreSource(IgnoreSource::Vcs) => "vcs",
-    }
+    };
 }
 
 /// What:
@@ -418,8 +418,7 @@ fn the_installed_ripgrep_version() -> String {
         Ok(found) => found,
         Err(error) => panic!(
             "no ripgrep could be started to compare the measured table with ({}). Install ripgrep 16.0.0, or measure the table again with: {}",
-            error,
-            MEASURE_COMMAND,
+            error, MEASURE_COMMAND,
         ),
     };
     // `String::from_utf8_lossy(&finished.stdout)` reads the program's standard output as text, replacing bytes that
@@ -493,10 +492,7 @@ fn check_the_installed_version(table: &Value) {
         ),
         std::cmp::Ordering::Less => format!(
             "the installed ripgrep is older than the table: the table holds what ripgrep {} walked and this machine has {}. Install ripgrep {}, or measure the table again with: {}",
-            measured,
-            installed,
-            measured,
-            MEASURE_COMMAND,
+            measured, installed, measured, MEASURE_COMMAND,
         ),
     };
     panic!("{}", message);
@@ -734,11 +730,19 @@ fn describe_a_row(
     match &configuration {
         // Every measured row named a regular file this reader can read, so the other three cases say the row tests
         // nothing rather than counting as a row whose walk was described.
-        RipgrepConfig::Unreadable { path } | RipgrepConfig::WordsCannotBeKnown { path } => panic!(
+        RipgrepConfig::Unreadable {
+            path,
+        }
+        | RipgrepConfig::WordsCannotBeKnown {
+            path,
+        } => panic!(
             "the reader could not read the configuration file it was handed ({:?}), so this row tests nothing",
             path,
         ),
-        RipgrepConfig::Words { words: read_words, .. } => {
+        RipgrepConfig::Words {
+            words: read_words,
+            ..
+        } => {
             // What:     `Vec::new()` starts the list of the file's words as the table remembers them.
             // Why:      The reader must have read the words of the measured file, not another file's.
             //

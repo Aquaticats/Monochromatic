@@ -1,6 +1,11 @@
 # IVPN 3.15.15 waits for a handshake after its daily key rotation because its V2Ray server answers nothing
 
 Written at 2026-12-02T03:35:58-05:00.
+Brought up to date at 2026-12-02T04:53:10-05:00:
+the tunnel connected again at 2026-12-02T03:40:54-05:00,
+and the section "Verified workarounds" says what was measured about how.
+The session had gone on reporting the tunnel as down for an hour after that,
+from a reading it took before 03:40 and did not take again.
 Unapproved and non-final:
 written by the coordinating session from its own measurements of one night,
 with no second reader.
@@ -108,10 +113,37 @@ What failed:
 
 ## Verified workarounds
 
-None is verified.
+One,
+measured once:
+`ivpn disconnect` and `ivpn connect -last`,
+and then waiting.
+Run at 2026-12-02T03:27:32-05:00 on the owner's word,
+the connect reported nothing in its first 60 seconds,
+and the state read `INITIALISED`.
+The client's log shows what went on after that:
+
+- from 03:00:00 to 03:27:00 it holds no line of the proxy dialing its server,
+  while the client logged its wait for a handshake once a minute;
+- from 03:27:00 to 03:41:00 it holds 92 such lines,
+  about one every eight seconds,
+  all to one server,
+  the same at the start of that span as at its end;
+- at 03:40:52 a dial got through,
+  and at 03:40:54 the client logged `Connected` and `State: {CONNECTED`.
+
+No setting was changed in that span:
+the log holds the read of the connect settings the reconnect itself made and no write of one.
+So the reconnect set the proxy dialing again,
+and the dial got through thirteen minutes later,
+when the server answered.
+Why the server answered nothing for two hours,
+and why it answered then,
+is not known.
+A reading taken at 2026-12-02T04:51-05:00 found `VPN : CONNECTED` and a handshake 76 seconds old.
+
 Choosing another server,
 or another obfuscation setting,
-in the client is untried:
+in the client was not tried:
 those settings are the owner's.
 
 ## What does not work
@@ -119,11 +151,14 @@ those settings are the owner's.
 - Rebooting the home router:
   the owner did,
   and the state was the same after it.
-- `ivpn disconnect` and `ivpn connect -last`,
-  run at 2026-12-02T03:27:32-05:00 on the owner's word:
+- Waiting without a reconnect:
+  for the 27 minutes before the reconnect the client's log holds no dial of the proxy at all,
+  so nothing was being tried.
+- Judging the reconnect by its first minute:
   the connect waited 60 seconds,
   the state stayed `INITIALISED`,
-  and the tunnel link received nothing.
+  and the tunnel link received nothing,
+  which the session took for a failure and reported as one.
 - Reading `ip route get` to learn which link a program's traffic takes:
   in the inverse split-tunnel mode the lookup without a mark names the tunnel,
   while the traffic leaves by the physical link.

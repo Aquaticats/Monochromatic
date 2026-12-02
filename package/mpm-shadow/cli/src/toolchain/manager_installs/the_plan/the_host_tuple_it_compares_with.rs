@@ -135,9 +135,7 @@ pub(super) fn the_line_for_a_question_that_could_not_be_read(
 /// ```ts
 /// function anyEntryNeedsTheTuple(entries: { manager: Manager; package: string }[]): boolean
 /// ```
-pub(super) fn any_entry_needs_the_tuple(
-    entries: &[super::the_entries_it_judges::Judged],
-) -> bool {
+pub(super) fn any_entry_needs_the_tuple(entries: &[super::the_entries_it_judges::Judged]) -> bool {
     for one in entries {
         if one.entry.manager != super::super::the_record::Manager::Rustup {
             continue;

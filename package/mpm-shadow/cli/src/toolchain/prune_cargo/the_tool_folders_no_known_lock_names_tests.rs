@@ -36,9 +36,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the scratch folder the crate's unit tests make,
-/// which is beside the build output and never under `/tmp`.
-use crate::test_scratch::scratch;
 /// Imports the marker an install writes last,
 /// which is what makes a copy a finished one.
 use super::super::archive_staging::write_complete_marker;
@@ -66,6 +63,9 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     NamedCopies,
 };
+/// Imports the scratch folder the crate's unit tests make,
+/// which is beside the build output and never under `/tmp`.
+use crate::test_scratch::scratch;
 
 /// What a copy of a route that writes the completion marker shows when it is finished:
 /// the marker was there at the listing,
@@ -249,7 +249,12 @@ fn a_tool_folder_no_known_lock_names_is_named_and_one_a_lock_names_is_not() {
             &["1.0.0"],
             a_finished_archive_copy(),
         ),
-        a_listed_tool(root.path(), "goserve", &["1.0.0"], a_finished_archive_copy()),
+        a_listed_tool(
+            root.path(),
+            "goserve",
+            &["1.0.0"],
+            a_finished_archive_copy(),
+        ),
     ];
     let found: Vec<PathBuf> = the_tool_folders_no_known_lock_names(
         &BTreeMap::new(),
@@ -388,8 +393,12 @@ fn a_crate_folder_holding_only_a_version_that_did_not_finish_is_not_named() {
 #[test]
 fn a_folder_holding_no_version_directory_is_not_named() {
     let root: tempfile::TempDir = scratch();
-    let listed: Vec<ListedVersionDirectories> =
-        vec![a_listed_tool(root.path(), "newsql", &[], a_finished_archive_copy())];
+    let listed: Vec<ListedVersionDirectories> = vec![a_listed_tool(
+        root.path(),
+        "newsql",
+        &[],
+        a_finished_archive_copy(),
+    )];
     let mut present: BTreeMap<String, Vec<PresentVersion>> = BTreeMap::new();
     present.insert("fd-find".to_string(), Vec::new());
     let found: Vec<PathBuf> = the_tool_folders_no_known_lock_names(
@@ -420,7 +429,9 @@ fn a_folder_an_install_gave_a_current_link_is_not_named() {
     a_finished_copy(root.path(), "monochromatic-lint", "0.4.4");
     std::os::unix::fs::symlink(
         "0.4.4",
-        root.path().join("monochromatic-lint").join(CURRENT_LINK_NAME),
+        root.path()
+            .join("monochromatic-lint")
+            .join(CURRENT_LINK_NAME),
     )
     .expect("write the current link");
     let listed: Vec<ListedVersionDirectories> = vec![a_listed_tool(
@@ -453,8 +464,12 @@ fn a_folder_whose_name_this_build_would_rewrite_is_not_named() {
     // ```
     let root: tempfile::TempDir = scratch();
     a_finished_copy(root.path(), "a+b", "1.0.0");
-    let listed: Vec<ListedVersionDirectories> =
-        vec![a_listed_tool(root.path(), "a+b", &["1.0.0"], a_finished_archive_copy())];
+    let listed: Vec<ListedVersionDirectories> = vec![a_listed_tool(
+        root.path(),
+        "a+b",
+        &["1.0.0"],
+        a_finished_archive_copy(),
+    )];
     let found: Vec<PathBuf> = the_tool_folders_no_known_lock_names(
         &BTreeMap::new(),
         &listed,
@@ -480,19 +495,17 @@ fn a_folder_a_row_of_a_route_this_build_does_not_know_names_is_not_named() {
     let root: tempfile::TempDir = scratch();
     a_finished_copy(root.path(), "newroute-tool", "1.0.0");
     let mut named: NamedByTheLocks = locks_naming(&[], &[]);
-    named.unknown_route_directories.insert("newroute-tool".to_string());
+    named
+        .unknown_route_directories
+        .insert("newroute-tool".to_string());
     let listed: Vec<ListedVersionDirectories> = vec![a_listed_tool(
         root.path(),
         "newroute-tool",
         &["1.0.0"],
         a_finished_archive_copy(),
     )];
-    let found: Vec<PathBuf> = the_tool_folders_no_known_lock_names(
-        &BTreeMap::new(),
-        &listed,
-        &named,
-        root.path(),
-    );
+    let found: Vec<PathBuf> =
+        the_tool_folders_no_known_lock_names(&BTreeMap::new(), &listed, &named, root.path());
     assert!(
         found.is_empty(),
         "a folder a route this build cannot read installs into is named by a lock, if not by a route it knows: {found:?}"
@@ -508,7 +521,12 @@ fn the_folders_come_in_name_order_and_the_crate_folders_among_them() {
     let listed: Vec<ListedVersionDirectories> = vec![
         a_listed_tool(root.path(), "uv", &["1.0.0"], a_finished_archive_copy()),
         a_listed_tool(root.path(), "newsql", &["1.0.0"], a_finished_archive_copy()),
-        a_listed_tool(root.path(), "goserve", &["1.0.0"], a_finished_archive_copy()),
+        a_listed_tool(
+            root.path(),
+            "goserve",
+            &["1.0.0"],
+            a_finished_archive_copy(),
+        ),
     ];
     let mut present: BTreeMap<String, Vec<PresentVersion>> = BTreeMap::new();
     present.insert("fd-find".to_string(), a_finished_crate());
@@ -568,7 +586,10 @@ fn the_crate_folders_come_before_the_tool_folders_whatever_their_names() {
         root.path().join("aaa"),
         root.path().join("mmm"),
     ];
-    assert_eq!(found, expected, "the crate folders first, then the tool folders");
+    assert_eq!(
+        found, expected,
+        "the crate folders first, then the tool folders"
+    );
 }
 
 #[test]

@@ -26,7 +26,9 @@ use std::path::PathBuf;
 /// const aLine = (point: string): string => `36 35 98:0 /mnt1 ${point} rw,noatime master:1 - ext3 /dev/root rw,errors=continue`;
 /// ```
 fn a_line(point: &str) -> String {
-    return format!("36 35 98:0 /mnt1 {point} rw,noatime master:1 - ext3 /dev/root rw,errors=continue");
+    return format!(
+        "36 35 98:0 /mnt1 {point} rw,noatime master:1 - ext3 /dev/root rw,errors=continue"
+    );
 }
 
 #[test]
@@ -38,9 +40,18 @@ fn the_mount_point_is_the_fifth_field_of_every_line() {
     let text: String = format!("{}\n{}\n", a_line("/"), a_line("/home/a-folder"));
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
     assert!(points.contains(&PathBuf::from("/")), "{points:?}");
-    assert!(points.contains(&PathBuf::from("/home/a-folder")), "{points:?}");
-    assert!(!points.contains(&PathBuf::from("36")), "the id is not a mount point: {points:?}");
-    assert!(!points.contains(&PathBuf::from("/mnt1")), "the root is not the mount point: {points:?}");
+    assert!(
+        points.contains(&PathBuf::from("/home/a-folder")),
+        "{points:?}"
+    );
+    assert!(
+        !points.contains(&PathBuf::from("36")),
+        "the id is not a mount point: {points:?}"
+    );
+    assert!(
+        !points.contains(&PathBuf::from("/mnt1")),
+        "the root is not the mount point: {points:?}"
+    );
 }
 
 #[test]
@@ -63,7 +74,10 @@ fn a_line_that_names_no_mount_point_names_none() {
     //  command on a table another kernel wrote.
     let text: String = String::from("\n36 35 98:0\n36 35 98:0 /mnt1\n36 35 98:0 /mnt1 \n");
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
-    assert!(points.is_empty(), "none of those lines names a mount point: {points:?}");
+    assert!(
+        points.is_empty(),
+        "none of those lines names a mount point: {points:?}"
+    );
 }
 
 #[test]

@@ -146,8 +146,7 @@ fn journal_with_records(
 /// ```
 fn a_manager_naming_the_root_group(directory: &Path) -> PathBuf {
     let program: PathBuf = directory.join("a-manager-naming-the-root-group");
-    let text: String =
-        "#!/bin/sh\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n".to_string();
+    let text: String = "#!/bin/sh\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n".to_string();
     fs::write(&program, text).expect("write the stand-in manager");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
         .expect("make the stand-in manager executable");

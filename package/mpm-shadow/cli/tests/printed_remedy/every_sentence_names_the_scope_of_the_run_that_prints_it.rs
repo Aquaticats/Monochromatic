@@ -73,12 +73,12 @@ use mpm_shadow::toolchain::lock_cmd::{
     run_lock,
 };
 use mpm_shadow::toolchain::manager_installs::{
-    the_unanswered_removal_sentence,
     UnansweredRemoval,
+    the_unanswered_removal_sentence,
     the_unreadable_record_sentence,
 };
-use mpm_shadow::toolchain::old_copy_remove::remove_copy;
 use mpm_shadow::toolchain::old_copies::OldCopyPlan;
+use mpm_shadow::toolchain::old_copy_remove::remove_copy;
 use mpm_shadow::toolchain::plan::parse_plan;
 use mpm_shadow::toolchain::runner::{
     RunOutcome,
@@ -158,10 +158,7 @@ impl Home {
     }
 
     fn env(&self) -> EnvMap {
-        return EnvMap::from_pairs(&[(
-            "HOME",
-            &self.directory.path().display().to_string(),
-        )]);
+        return EnvMap::from_pairs(&[("HOME", &self.directory.path().display().to_string())]);
     }
 
     /// The machine-wide scope of this fixture,
@@ -261,7 +258,10 @@ fn parsed_lock(text: &str) -> mpm_shadow::toolchain::lock::ParsedLock {
 /// Why:
 /// The whole rule is one difference between two runs of one sentence,
 /// so one helper keeps every site's control to the two calls that read it.
-fn assert_scope(sentence_global: &str, sentence_repo: &str) {
+fn assert_scope(
+    sentence_global: &str,
+    sentence_repo: &str,
+) {
     assert!(
         sentence_global.contains(GLOBAL_WORD),
         "the machine-wide sentence names its scope: {sentence_global}"
@@ -277,7 +277,8 @@ fn a_missing_lock_read_by_install_names_the_runs_own_update() {
     let home = Home::new();
     let global = home.global();
     let repo = home.repo();
-    let global_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Global, &global.lock_file);
+    let global_error: ToolchainError =
+        the_missing_lock_refusal(ScopeKind::Global, &global.lock_file);
     let repo_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Repo, &repo.lock_file);
     assert_scope(&global_error.message, &repo_error.message);
     assert!(
@@ -286,8 +287,7 @@ fn a_missing_lock_read_by_install_names_the_runs_own_update() {
     );
     let global_read: ToolchainError =
         load_agreeing(&global).expect_err("a plan with no lock refuses");
-    let repo_read: ToolchainError =
-        load_agreeing(&repo).expect_err("a plan with no lock refuses");
+    let repo_read: ToolchainError = load_agreeing(&repo).expect_err("a plan with no lock refuses");
     assert_scope(&global_read.message, &repo_read.message);
 }
 
@@ -332,8 +332,7 @@ fn a_plan_entry_refused_while_the_plan_is_decoded_names_the_runs_own_update() {
 
 #[test]
 fn a_lock_entry_refused_while_the_lock_is_decoded_names_the_runs_own_update() {
-    let crafted: &str =
-        r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","env":{},"options":{},"artifacts":{}}}}"#;
+    let crafted: &str = r#"{"schemaVersion":1,"tools":{"..":{"request":"npm:vite@1.0.0","version":"1.0.0","route":"mpm-pnpm","env":{},"options":{},"artifacts":{}}}}"#;
     let global: ToolchainError =
         parse_lock(ScopeKind::Global, crafted, "toolchain.lock.json").expect_err("refused");
     let repo: ToolchainError =
@@ -346,13 +345,17 @@ fn a_plan_tool_the_lock_lacks_names_the_runs_own_update() {
     let empty: ToolchainError = project(
         ScopeKind::Global,
         &plan(),
-        &mpm_shadow::toolchain::lock::Lock { tools: Vec::new() },
+        &mpm_shadow::toolchain::lock::Lock {
+            tools: Vec::new(),
+        },
     )
     .expect_err("a plan tool the lock lacks needs a resolve");
     let empty_repo: ToolchainError = project(
         ScopeKind::Repo,
         &plan(),
-        &mpm_shadow::toolchain::lock::Lock { tools: Vec::new() },
+        &mpm_shadow::toolchain::lock::Lock {
+            tools: Vec::new(),
+        },
     )
     .expect_err("a plan tool the lock lacks needs a resolve");
     assert_scope(&empty.message, &empty_repo.message);
@@ -362,12 +365,8 @@ fn a_plan_tool_the_lock_lacks_names_the_runs_own_update() {
 fn a_plan_field_that_moves_a_version_names_the_runs_own_update() {
     let moved: &str = &PLAN.replace("npm:vite@1.0.0", "npm:vite@1.1.0");
     let plan_moved = parse_plan(ScopeKind::Repo, moved, "the moved plan").expect("parses");
-    let global: ToolchainError = project(
-        ScopeKind::Global,
-        &plan_moved,
-        &parsed_lock(LOCK).lock,
-    )
-    .expect_err("a moved pin needs a resolve");
+    let global: ToolchainError = project(ScopeKind::Global, &plan_moved, &parsed_lock(LOCK).lock)
+        .expect_err("a moved pin needs a resolve");
     let repo: ToolchainError = project(ScopeKind::Repo, &plan_moved, &parsed_lock(LOCK).lock)
         .expect_err("a moved pin needs a resolve");
     assert_scope(&global.message, &repo.message);
@@ -423,11 +422,17 @@ fn a_lock_whose_digest_does_not_match_names_the_runs_own_update() {
 fn a_frozen_install_that_did_not_resolve_names_the_runs_own_commands() {
     let home = Home::new();
     let global = home.global();
-    fs::write(&global.lock_file, render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock))
-        .expect("the lock");
+    fs::write(
+        &global.lock_file,
+        render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock),
+    )
+    .expect("the lock");
     let repo = home.repo();
-    fs::write(&repo.lock_file, render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock))
-        .expect("the lock");
+    fs::write(
+        &repo.lock_file,
+        render_lock(&parsed_lock(LOCK_AT_ANOTHER_PIN).lock),
+    )
+    .expect("the lock");
     let runner = AFailingRunner;
     let network = AFailingNetwork;
     let host = Host::default();
@@ -603,7 +608,9 @@ fn a_cargo_uninstall_that_failed_names_the_runs_own_install() {
     .expect("cargo's record");
     let copy: PathBuf = cargo_home.join("bin").join("tool");
     fs::write(&copy, "an old copy\n").expect("the old copy");
-    let env: EnvMap = home.env().with("CARGO_HOME", &cargo_home.display().to_string());
+    let env: EnvMap = home
+        .env()
+        .with("CARGO_HOME", &cargo_home.display().to_string());
     let runner = AFailingRunner;
     let network = AFailingNetwork;
     let host = Host::default();
@@ -695,7 +702,10 @@ fn a_named_update_that_left_tools_out_names_the_runs_own_update() {
     let global: String = message(&left_out_refusal(ScopeKind::Global, &ids));
     let repo: String = message(&left_out_refusal(ScopeKind::Repo, &ids));
     assert_scope(&global, &repo);
-    assert!(global.contains("mpm-shadow update -g ... npm:vite"), "{global}");
+    assert!(
+        global.contains("mpm-shadow update -g ... npm:vite"),
+        "{global}"
+    );
 }
 
 #[test]

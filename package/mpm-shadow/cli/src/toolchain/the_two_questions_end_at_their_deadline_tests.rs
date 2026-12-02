@@ -141,7 +141,8 @@ fn the_two_questions_carry_the_deadline_and_no_other_request_does() {
     ];
     for (what, request) in requests_without_a_deadline {
         assert_eq!(
-            request.deadline, None,
+            request.deadline,
+            None,
             "{what} is waited for however long it needs: {}",
             request.line()
         );
@@ -171,8 +172,7 @@ fn the_shipped_deadline_rests_on_the_measured_slowest_honest_answer() {
         "the deadline the record and the README promise"
     );
     assert!(
-        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS
-            >= THE_SLOWEST_HONEST_ANSWER_MEASURED * TEN_TIMES,
+        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS >= THE_SLOWEST_HONEST_ANSWER_MEASURED * TEN_TIMES,
         "the deadline is at least ten times the slowest honest answer measured: {:?}",
         THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS
     );
@@ -385,7 +385,8 @@ fn the_farm_links_nothing_for_a_toolchain_whose_parts_could_not_be_read() {
 #[test]
 fn install_adds_nothing_when_the_parts_question_ended() {
     let rig = Rig::new();
-    rig.runner.answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
+    rig.runner
+        .answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
     rig.runner
         .answer_at_the_deadline(THE_PARTS_QUESTION, THE_WAIT_THIS_CONTROL_SAYS);
     let ctx: Context = rig.context();
@@ -425,7 +426,8 @@ fn install_adds_nothing_when_the_parts_question_ended() {
 #[test]
 fn list_does_not_count_a_toolchain_as_holding_no_parts_when_the_parts_question_ended() {
     let rig = Rig::new();
-    rig.runner.answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
+    rig.runner
+        .answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
     rig.runner
         .answer_at_the_deadline(THE_PARTS_QUESTION, THE_WAIT_THIS_CONTROL_SAYS);
     let report = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host)
@@ -452,14 +454,17 @@ fn list_does_not_count_a_toolchain_as_holding_no_parts_when_the_parts_question_e
 #[test]
 fn an_empty_parts_listing_is_an_answer_that_the_toolchain_holds_no_parts() {
     let rig = Rig::new();
-    rig.runner.answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
+    rig.runner
+        .answer(THE_WHICH_QUESTION, "/toolchains/x/bin/rustc\n", 0);
     rig.runner.answer(THE_PARTS_QUESTION, "", 0);
     let ctx: Context = rig.context();
     let rust: LockedTool = the_rust_tool(&rig);
     let missing: Vec<String> =
         missing_rust_parts(&ctx, &rust).expect("an empty listing is a listing");
     assert!(
-        missing.iter().any(|line| return line.contains("lacks the declared")),
+        missing
+            .iter()
+            .any(|line| return line.contains("lacks the declared")),
         "{missing:?}"
     );
 }

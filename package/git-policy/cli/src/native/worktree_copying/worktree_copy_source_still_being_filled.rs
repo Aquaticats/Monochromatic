@@ -8,10 +8,16 @@
 //!  The answer comes from the durable items this folder already judges:
 //!  a journal names its destination in its record,
 //!  an add's claim names it in the record written beside the claim,
+//!  and a record of a worktree whose ignored-state copy did not finish names that worktree,
 //!  and either one that names the source holds a copy back,
 //!  whether its owner still runs or died before it finished:
 //!  a dead owner's install did not complete either,
 //!  so the source still holds only part of its ignored files.
+//!  One source can hold several records of copies that did not finish,
+//!  and a record's name begins with a random identifier,
+//!  so the answer is taken over all of them and never from the one a directory lists first:
+//!  a copy still runs there while the owner of any of them is alive,
+//!  and the source was left unfilled only when every one of their owners is dead.
 //!  The owner decides only which sentence the person reads.
 //!  A claim that records no destination (a copy's own) says nothing about the
 //!  source,
@@ -48,6 +54,7 @@ use crate::worktree_copy_stage_claim::{
     claim_names,
 };
 use crate::worktree_copy_stage_claim_record::read_claim;
+use crate::worktree_copy_unfilled_record::StandingRecord;
 use std::path::{
     Path,
     PathBuf,
@@ -68,15 +75,17 @@ use std::path::{
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UnfinishedCopy {
-    /// The owner still runs:
-    /// the copy is filling the source now.
+    /// The owner of one of the source's records still runs:
+    /// that copy is filling the source now,
+    /// whatever the other records of it say.
     Running,
     /// The owner died before its install finished:
     /// the source holds part of its ignored files until recovery,
     /// or a new add,
     /// completes it.
     Interrupted,
-    /// The copy ended before it was whole and left its record behind:
+    /// Every owner of the source's records is dead,
+    /// so the copy ended before it was whole and left its record behind:
     /// the source holds less than its own source ignores,
     /// and nothing finishes it on its own,
     /// so the person settles that worktree.
@@ -201,26 +210,59 @@ pub fn source_is_still_being_filled_around(
         return Ok(Some(unfinished));
     }
     // A copy that ended before it was whole leaves its record and nothing else: no claim and no journal stand beside it,
-    // so the record is the only sign that this source holds less than its own source ignores. A copy staged from it would
-    // carry that state on as a success. Its owner still running means the install is in progress, as a journal would say.
-    if let Some(unfinished) =
-        crate::worktree_copy_unfilled_record::standing_record_of(common_dir, source_root)?
-    {
-        let copy: UnfinishedCopy =
-            match token_owner_is_dead(unfinished.owner.as_deref(), unfinished.path.as_path())? {
-                true => UnfinishedCopy::LeftUnfilled,
-                false => UnfinishedCopy::Running,
-            };
+    // so the records are the only sign that this source holds less than its own source ignores. A copy staged from it
+    // would carry that state on as a success. One source can hold several of those records, and a record's name begins
+    // with a random identifier, so which of them a directory lists first says nothing: a copy still runs here while any
+    // record's owner is alive, and the source was left unfilled only when every one of their owners is dead.
+    // What: every record of this source that still stands. Why: the answer below is taken over all of them.
+    let records: Vec<StandingRecord> =
+        crate::worktree_copy_unfilled_record::standing_records_of(common_dir, source_root)?;
+    if !records.is_empty() {
+        // What: the first record whose owner lives, and the first whose owner is dead. Why: the liveness of every owner is
+        // judged (so a foreign owner this process may not interpret still refuses the command), and the answer names the
+        // record it rests on.
+        let mut live: Option<&StandingRecord> = None;
+        let mut dead: Option<&StandingRecord> = None;
+        for record in &records {
+            // What: whether this record's owner is gone. Why: a live owner is a copy filling this source now.
+            let owner_is_dead: bool =
+                token_owner_is_dead(record.owner.as_deref(), record.path.as_path())?;
+            // What: the first record whose owner still runs. Why: that copy fills this source now, and it is the answer.
+            if !owner_is_dead && live.is_none() {
+                live = Some(record);
+            }
+            // What: the first record whose owner is gone. Why: when no owner lives, the person's line rests on this record.
+            if owner_is_dead && dead.is_none() {
+                dead = Some(record);
+            }
+        }
+        // A live owner's copy has not finished, and it is filling this source now, whatever the other records say.
+        if let Some(named) = live {
+            debug(
+                "worktreeCopySource",
+                format!(
+                    "{} is still being filled by the record {}",
+                    source_root.display(),
+                    named.path.display()
+                )
+                .as_str(),
+            );
+            return Ok(Some(UnfinishedCopy::Running));
+        }
+        // Every owner is dead, so nothing fills this source any more and only the person settles it.
+        let Some(named) = dead else {
+            return Ok(None);
+        };
         debug(
             "worktreeCopySource",
             format!(
                 "{} is left unfilled by the record {}",
                 source_root.display(),
-                unfinished.path.display()
+                named.path.display()
             )
             .as_str(),
         );
-        return Ok(Some(copy));
+        return Ok(Some(UnfinishedCopy::LeftUnfilled));
     }
     return Ok(None);
 }

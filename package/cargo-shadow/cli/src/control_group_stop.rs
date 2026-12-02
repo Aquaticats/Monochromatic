@@ -225,18 +225,6 @@ use self::report::{
     StopReport,
 };
 /// What:
-/// `mod stall;` declares the question the stop asks past its bound and the line it says while it keeps waiting.
-/// Why:
-/// The decision and its words are a subject of their own,
-/// and `#[path]` keeps its file beside this one and named for what it holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { membersTheKernelAloneCanRelease, theWaitGoesOn } from './control_group_stop_stall.ts';
-/// ```
-#[path = "control_group_stop_stall.rs"]
-pub(crate) mod stall;
-/// What:
 /// `mod reading;` declares the clock,
 /// the member reading and the wait a stop is handed,
 /// so that a control states them instead of waiting out a ceiling.
@@ -251,20 +239,17 @@ pub(crate) mod stall;
 #[path = "control_group_stop_reading.rs"]
 pub(crate) mod reading;
 /// What:
-/// `use self::stall::{members_the_kernel_alone_can_release, the_wait_goes_on};` imports the question the stop asks past its
-/// bound and the line it says while it goes on waiting.
+/// `mod stall;` declares the question the stop asks past its bound and the line it says while it keeps waiting.
 /// Why:
-/// Both are used inside the stop's own loop,
-/// and both answer whether the wait may go on and what a person is told about it.
+/// The decision and its words are a subject of their own,
+/// and `#[path]` keeps its file beside this one and named for what it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { membersTheKernelAloneCanRelease, theWaitGoesOn } from './control_group_stop_stall.ts';
 /// ```
-use self::stall::{
-    members_the_kernel_alone_can_release,
-    the_wait_goes_on,
-};
+#[path = "control_group_stop_stall.rs"]
+pub(crate) mod stall;
 /// What:
 /// `use self::reading::{KernelReading, StopReading};` imports the interface a stop reads the world through and its ordinary
 /// answer.
@@ -279,6 +264,21 @@ use self::stall::{
 use self::reading::{
     KernelReading,
     StopReading,
+};
+/// What:
+/// `use self::stall::{members_the_kernel_alone_can_release, the_wait_goes_on};` imports the question the stop asks past its
+/// bound and the line it says while it goes on waiting.
+/// Why:
+/// Both are used inside the stop's own loop,
+/// and both answer whether the wait may go on and what a person is told about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { membersTheKernelAloneCanRelease, theWaitGoesOn } from './control_group_stop_stall.ts';
+/// ```
+use self::stall::{
+    members_the_kernel_alone_can_release,
+    the_wait_goes_on,
 };
 /// What:
 /// `use crate::constants::WARNING_LEAD;` imports the text every warning this crate prints begins with.

@@ -105,7 +105,10 @@ pub fn cleanup_lines(
     let mut lines: Vec<String> = vec![summary];
     if verbose {
         for path in &report.deleted {
-            lines.push(format!("mpm-shadow: deleted stale {}", shown_in_a_sentence(path)));
+            lines.push(format!(
+                "mpm-shadow: deleted stale {}",
+                shown_in_a_sentence(path)
+            ));
         }
     }
     for (path, reason) in &report.failed {

@@ -127,13 +127,15 @@ fn make_world() -> (tempfile::TempDir, String) {
     // ```ts
     // const root = mkdtempSync(join(process.env.CARGO_TARGET_TMPDIR));
     // ```
-    let root: tempfile::TempDir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    let root: tempfile::TempDir =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
     let shadow_directory: PathBuf = root.path().join("shadow");
     let real_directory: PathBuf = root.path().join("real");
     fs::create_dir(&shadow_directory).expect("make the shadow directory");
     fs::create_dir(&real_directory).expect("make the real directory");
     for name in ["rg", "grep", "find", "ncdu"] {
-        std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name)).expect("make the shadow link");
+        std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(name))
+            .expect("make the shadow link");
     }
     // What:     The stand-in real tool prints its arguments, which is enough to show that a run under the cap reached
     // it and what it was given.
@@ -266,9 +268,22 @@ fn an_output_of_exactly_the_cap_arrives_whole() {
 
     let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
 
-    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "an output of exactly the cap must arrive whole");
-    assert_eq!(output.status.code(), Some(0), "{}", String::from_utf8_lossy(&output.stderr));
-    assert!(output.stderr.is_empty(), "a complete output needs no line: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        output.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "an output of exactly the cap must arrive whole"
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "a complete output needs no line: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 /// One byte past the cap is cut at the cap,
@@ -277,22 +292,42 @@ fn an_output_of_exactly_the_cap_arrives_whole() {
 fn one_byte_past_the_cap_is_cut_at_the_cap_and_named() {
     let (root, path_variable) = make_world();
     let real_rg: PathBuf = root.path().join("real").join("rg");
-    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES + 1));
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &printing(MAX_OUTPUT_BYTES + 1),
+    );
 
     let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
 
-    assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "the shadow passes the head and no more");
+    assert_eq!(
+        output.stdout.len() as u64,
+        MAX_OUTPUT_BYTES,
+        "the shadow passes the head and no more"
+    );
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
     assert!(stderr.contains("search-shadow: stopped"), "{stderr}");
-    assert!(stderr.contains(&MAX_OUTPUT_BYTES.to_string()), "the line must name the cap: {stderr}");
-    assert!(stderr.contains("X ."), "the line must name the command: {stderr}");
+    assert!(
+        stderr.contains(&MAX_OUTPUT_BYTES.to_string()),
+        "the line must name the cap: {stderr}"
+    );
+    assert!(
+        stderr.contains("X ."),
+        "the line must name the command: {stderr}"
+    );
     assert!(
         stderr.contains(&real_rg.display().to_string()),
         "the line must name the real tool to read all of it: {stderr}"
     );
-    assert!(stderr.contains("was dropped"), "the line must say what was cut: {stderr}");
-    assert!(stderr.contains("narrower path"), "the line must name a narrower search: {stderr}");
+    assert!(
+        stderr.contains("was dropped"),
+        "the line must say what was cut: {stderr}"
+    );
+    assert!(
+        stderr.contains("narrower path"),
+        "the line must name a narrower search: {stderr}"
+    );
     assert!(
         stderr.contains("send it to a file"),
         "the line must name a file as a way to keep the whole answer, after the count: {stderr}"
@@ -329,12 +364,17 @@ fn a_flood_of_standard_error_is_cut_at_its_own_cap_and_the_line_names_standard_e
     write_script(
         &root.path().join("real"),
         "rg",
-        &format!("printf '{ORDINARY_ANSWER}'\n{}\nexit 0", flooding_standard_error(MAX_OUTPUT_BYTES + 65_536)),
+        &format!(
+            "printf '{ORDINARY_ANSWER}'\n{}\nexit 0",
+            flooding_standard_error(MAX_OUTPUT_BYTES + 65_536)
+        ),
     );
 
     let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
     let stderr: &[u8] = output.stderr.as_slice();
-    let line: String = String::from_utf8_lossy(&output.stderr[(MAX_OUTPUT_BYTES as usize).min(stderr.len())..]).to_string();
+    let line: String =
+        String::from_utf8_lossy(&output.stderr[(MAX_OUTPUT_BYTES as usize).min(stderr.len())..])
+            .to_string();
 
     assert_eq!(
         output.stdout,
@@ -355,7 +395,10 @@ fn a_flood_of_standard_error_is_cut_at_its_own_cap_and_the_line_names_standard_e
             }),
         "standard error must keep exactly its first bytes, and the line follows them"
     );
-    assert!(line.contains("search-shadow: stopped"), "the line must say the run was stopped: {line}");
+    assert!(
+        line.contains("search-shadow: stopped"),
+        "the line must say the run was stopped: {line}"
+    );
     assert!(
         line.contains(&MAX_OUTPUT_BYTES.to_string()),
         "the line must name the cap: {line}"
@@ -407,7 +450,11 @@ fn a_run_under_the_cap_on_both_streams_keeps_its_status_and_every_byte_of_both()
         expected_messages.push_str(&format!("message {line}\n"));
     }
 
-    assert_eq!(output.status.code(), Some(STAND_IN_STATUS), "the tool's own status must survive the cap");
+    assert_eq!(
+        output.status.code(),
+        Some(STAND_IN_STATUS),
+        "the tool's own status must survive the cap"
+    );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         expected_answer,
@@ -456,7 +503,9 @@ fn run_with_both_streams_on_one_file(
     // ```ts
     // const handle = openSync(mergedPath, 'w'); const second = dup(handle);
     // ```
-    command.stdout(Stdio::from(merged.try_clone().expect("clone the merged capture")));
+    command.stdout(Stdio::from(
+        merged.try_clone().expect("clone the merged capture"),
+    ));
     command.stderr(Stdio::from(merged));
     let status: std::process::ExitStatus = command.status().expect("run the shadow");
     let bytes: Vec<u8> = fs::read(&merged_path).expect("read the merged capture");
@@ -484,10 +533,18 @@ fn a_merged_capture_under_the_caps_loses_no_byte() {
 
     // The two streams taken apart, which is the bytes the merged file must hold between them.
     let separate: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
-    let (status, merged): (i32, Vec<u8>) = run_with_both_streams_on_one_file(root.path(), "rg", &texts(&["X", "."]), &path_variable);
+    let (status, merged): (i32, Vec<u8>) =
+        run_with_both_streams_on_one_file(root.path(), "rg", &texts(&["X", "."]), &path_variable);
 
-    assert_eq!(status, 0, "a run under both caps keeps the tool's own status");
-    assert_eq!(separate.status.code(), Some(0), "the two-file run keeps it too");
+    assert_eq!(
+        status, 0,
+        "a run under both caps keeps the tool's own status"
+    );
+    assert_eq!(
+        separate.status.code(),
+        Some(0),
+        "the two-file run keeps it too"
+    );
     assert_eq!(
         merged.len(),
         separate.stdout.len() + separate.stderr.len(),
@@ -518,9 +575,18 @@ fn a_merged_capture_under_the_caps_loses_no_byte() {
 #[test]
 fn every_shadowed_tool_is_capped_the_same_way() {
     let (root, path_variable) = make_world();
-    write_script(&root.path().join("real"), "find", &printing(MAX_OUTPUT_BYTES * 2));
+    write_script(
+        &root.path().join("real"),
+        "find",
+        &printing(MAX_OUTPUT_BYTES * 2),
+    );
 
-    let output: Output = run_tool(root.path(), "find", &texts(&["x", "-name", "y"]), &path_variable);
+    let output: Output = run_tool(
+        root.path(),
+        "find",
+        &texts(&["x", "-name", "y"]),
+        &path_variable,
+    );
 
     assert_eq!(
         output.stdout.len() as u64,
@@ -557,9 +623,15 @@ fn a_tool_that_acts_while_it_prints_is_stopped_partway_and_the_line_says_so() {
     );
     write_script(&root.path().join("real"), "find", &body);
 
-    let output: Output = run_tool(root.path(), "find", &texts(&["x", "-name", "y"]), &path_variable);
+    let output: Output = run_tool(
+        root.path(),
+        "find",
+        &texts(&["x", "-name", "y"]),
+        &path_variable,
+    );
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
-    let actions: String = fs::read_to_string(root.path().join("action.txt")).expect("the stand-in's action file");
+    let actions: String =
+        fs::read_to_string(root.path().join("action.txt")).expect("the stand-in's action file");
 
     assert_eq!(output.stdout.len() as u64, MAX_OUTPUT_BYTES, "{stderr}");
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
@@ -583,7 +655,10 @@ fn a_tool_that_acts_while_it_prints_is_stopped_partway_and_the_line_says_so() {
     // expect(actionLines).toBeLessThan(CHUNKS); expect(actionLines).toBeLessThanOrEqual(MAX_OUTPUT_BYTES / CHUNK_BYTES + 1);
     // ```
     let action_lines: u64 = actions.lines().count() as u64;
-    assert!(action_lines > 0, "the stand-in must have begun its actions: {stderr}");
+    assert!(
+        action_lines > 0,
+        "the stand-in must have begun its actions: {stderr}"
+    );
     assert!(
         action_lines < CHUNKS,
         "the actions must stop with the output, and {action_lines} of {CHUNKS} ran"
@@ -656,7 +731,11 @@ fn an_output_a_terminal_shows_is_never_capped() {
         "no line is added to an output a terminal shows: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert_eq!(output.status.code(), Some(0), "the real tool's own status is kept");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the real tool's own status is kept"
+    );
 }
 
 /// A terminal on standard output keeps that stream whole while standard error,
@@ -696,7 +775,11 @@ fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
     write_script(
         &root.path().join("real"),
         "rg",
-        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+        &format!(
+            "{}\n{}\nexit 0",
+            printing(past_the_cap),
+            flooding_standard_error(past_the_cap)
+        ),
     );
     // What:     `script --quiet --return --command ... /dev/null` runs the shadow on a pseudo-terminal; the command
     // redirects the shadow's standard error to a file first, so standard output is the terminal and standard error is
@@ -725,9 +808,14 @@ fn a_terminal_on_standard_output_keeps_that_stream_and_caps_the_messages() {
     command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
     command.env("SHADOW_ERR", messages_path.display().to_string());
     command.stdin(Stdio::null());
-    let output: Output = command.output().expect("run the shadow behind a terminal on standard output");
-    let messages: Vec<u8> = fs::read(&messages_path).expect("read the messages the run wrote to its file");
-    let line: String = String::from_utf8_lossy(&messages[(MAX_OUTPUT_BYTES as usize).min(messages.len())..]).to_string();
+    let output: Output = command
+        .output()
+        .expect("run the shadow behind a terminal on standard output");
+    let messages: Vec<u8> =
+        fs::read(&messages_path).expect("read the messages the run wrote to its file");
+    let line: String =
+        String::from_utf8_lossy(&messages[(MAX_OUTPUT_BYTES as usize).min(messages.len())..])
+            .to_string();
 
     assert_eq!(
         output.stdout.len() as u64,
@@ -775,7 +863,11 @@ fn a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer() {
     write_script(
         &root.path().join("real"),
         "rg",
-        &format!("{}\n{}\nexit 0", printing(past_the_cap), flooding_standard_error(past_the_cap)),
+        &format!(
+            "{}\n{}\nexit 0",
+            printing(past_the_cap),
+            flooding_standard_error(past_the_cap)
+        ),
     );
     // What:     The command redirects the shadow's standard output to a file, so the answer is a file and the messages
     // stay on the pseudo-terminal `script` gave the command.
@@ -802,8 +894,11 @@ fn a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer() {
     command.env("SHADOW_RG", root.path().join("shadow").join("rg"));
     command.env("SHADOW_OUT", answer_path.display().to_string());
     command.stdin(Stdio::null());
-    let output: Output = command.output().expect("run the shadow behind a terminal on standard error");
-    let answer: Vec<u8> = fs::read(&answer_path).expect("read the answer the run wrote to its file");
+    let output: Output = command
+        .output()
+        .expect("run the shadow behind a terminal on standard error");
+    let answer: Vec<u8> =
+        fs::read(&answer_path).expect("read the answer the run wrote to its file");
     // What:     `script` copies what the pseudo-terminal shows to its own standard output, and its own standard error is
     // where its diagnostics go, so the messages this run wrote to the terminal are `output.stdout`.
     // Why:      Reading `output.stderr` here finds `script`'s own complaints and never the stream under test.
@@ -837,7 +932,9 @@ fn a_terminal_on_standard_error_keeps_the_messages_and_caps_the_answer() {
     // expect(messages.length).toBeGreaterThanOrEqual(pastTheCap);
     // expect(answer.includes('search-shadow: stopped')).toBe(false);
     // ```
-    let line_at: usize = messages.find("search-shadow: stopped").expect("the terminal must carry the line");
+    let line_at: usize = messages
+        .find("search-shadow: stopped")
+        .expect("the terminal must carry the line");
     assert!(
         messages[line_at..].contains("bytes of standard output"),
         "the line must name the stream that passed: {}",
@@ -872,12 +969,20 @@ fn host_path() -> String {
 #[test]
 fn a_search_under_the_cap_keeps_the_tools_own_exit_code() {
     let (root, path_variable) = make_world();
-    write_script(&root.path().join("real"), "rg", "printf 'one match\\n'\nexit 5");
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        "printf 'one match\\n'\nexit 5",
+    );
 
     let output: Output = run_tool(root.path(), "rg", &texts(&["X", "."]), &path_variable);
 
     assert_eq!(String::from_utf8_lossy(&output.stdout), "one match\n");
-    assert_eq!(output.status.code(), Some(5), "the tool's own failure code must reach the caller");
+    assert_eq!(
+        output.status.code(),
+        Some(5),
+        "the tool's own failure code must reach the caller"
+    );
     assert!(
         output.stderr.is_empty(),
         "a run under the cap adds no line: {}",
@@ -944,15 +1049,32 @@ fn run_with_an_early_close(
 fn a_reader_that_stops_listening_keeps_the_tools_own_status() {
     let (root, path_variable) = make_world();
     let real_rg: PathBuf = root.path().join("real").join("rg");
-    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES * 2));
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &printing(MAX_OUTPUT_BYTES * 2),
+    );
 
     // The control: the same stand-in, the same early close, without the shadow in between.
     let direct: (i32, String) = run_with_an_early_close(&real_rg, root.path(), &path_variable);
-    let through_shadow: (i32, String) = run_with_an_early_close(&root.path().join("shadow").join("rg"), root.path(), &path_variable);
+    let through_shadow: (i32, String) = run_with_an_early_close(
+        &root.path().join("shadow").join("rg"),
+        root.path(),
+        &path_variable,
+    );
 
-    assert_eq!(through_shadow.0, direct.0, "the tool's own status must survive the shadow: {through_shadow:?} against {direct:?}");
-    assert!(!through_shadow.1.contains("search-shadow: stopped"), "a reader that left is not the cap: {through_shadow:?}");
-    assert_eq!(through_shadow.1, direct.1, "the shadow must add no line of its own");
+    assert_eq!(
+        through_shadow.0, direct.0,
+        "the tool's own status must survive the shadow: {through_shadow:?} against {direct:?}"
+    );
+    assert!(
+        !through_shadow.1.contains("search-shadow: stopped"),
+        "a reader that left is not the cap: {through_shadow:?}"
+    );
+    assert_eq!(
+        through_shadow.1, direct.1,
+        "the shadow must add no line of its own"
+    );
 }
 
 /// An output that cannot be delivered is not a complete answer:
@@ -983,8 +1105,15 @@ fn an_output_that_cannot_be_delivered_fails_and_says_why() {
     write_script(&root.path().join("real"), "rg", "printf 'first\\n'\nexit 0");
     let silent: Output = run_with_stdout_on_the_full_device(root.path(), &path_variable);
     let silent_stderr: String = String::from_utf8_lossy(&silent.stderr).to_string();
-    assert_eq!(silent.status.code(), Some(OUTPUT_FAILED_EXIT_CODE), "{silent_stderr}");
-    assert!(silent_stderr.contains("No space left on device"), "{silent_stderr}");
+    assert_eq!(
+        silent.status.code(),
+        Some(OUTPUT_FAILED_EXIT_CODE),
+        "{silent_stderr}"
+    );
+    assert!(
+        silent_stderr.contains("No space left on device"),
+        "{silent_stderr}"
+    );
 }
 
 /// What:
@@ -1010,7 +1139,10 @@ fn run_with_stdout_on_the_full_device(
     // ```ts
     // const full = openSync('/dev/full', 'w');
     // ```
-    let full: fs::File = fs::OpenOptions::new().write(true).open("/dev/full").expect("open /dev/full");
+    let full: fs::File = fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .expect("open /dev/full");
     let mut command: Command = Command::new(root.join("shadow").join("rg"));
     command.args(texts(&["X", "."]));
     command.current_dir(root);
@@ -1038,7 +1170,11 @@ fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
     let (root, path_variable) = make_world();
     let repository: PathBuf = root.path().join("repository");
     fs::create_dir_all(repository.join(".git")).expect("make a repository root");
-    write_script(&root.path().join("real"), "rg", &printing(MAX_OUTPUT_BYTES * 2));
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &printing(MAX_OUTPUT_BYTES * 2),
+    );
 
     let mut command: Command = Command::new(root.path().join("shadow").join("rg"));
     command.args(texts(&["--hidden", "X"]));
@@ -1049,11 +1185,19 @@ fn a_refused_walk_prints_its_refusal_and_never_the_cap() {
     command.stdin(Stdio::null());
     let output: Output = command.output().expect("run the shadow");
 
-    assert_eq!(output.status.code(), Some(2), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(output.stdout.is_empty(), "the real tool must not have run");
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(stderr.contains("refused"), "{stderr}");
-    assert!(!stderr.contains("search-shadow: stopped"), "a refusal is not a cap: {stderr}");
+    assert!(
+        !stderr.contains("search-shadow: stopped"),
+        "a refusal is not a cap: {stderr}"
+    );
 }
 
 /// What:
@@ -1157,7 +1301,8 @@ fn start_in_its_own_group(
 /// function waitForTheTool(pidFile: string): number | undefined
 /// ```
 fn wait_for_the_tool(pid_file: &Path) -> Option<i32> {
-    let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(5);
     while std::time::Instant::now() < deadline {
         if let Ok(text) = fs::read_to_string(pid_file)
             && let Ok(number) = text.trim().parse::<i32>()
@@ -1195,7 +1340,8 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP, libc::SIGQUIT] {
         let (root, path_variable) = make_world();
         let (mut child, pid_file) = start_standing_tool(root.path(), &path_variable);
-        let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+        let tool_number: i32 =
+            wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
         // What:     The pause lets the stand-in reach `exec sleep 30`, so the number written is the one the signal must
         // reach rather than a shell in between.
         // Why:      `$$` is the shell's number and `exec` keeps it, but a race on the number before the exec would make
@@ -1242,11 +1388,15 @@ fn a_signal_sent_to_the_search_ends_the_tool_with_it() {
         // ```ts
         // expect(await goneWithin(toolNumber, 2000)).toBe(true);
         // ```
-        let deadline: std::time::Instant = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline: std::time::Instant =
+            std::time::Instant::now() + std::time::Duration::from_secs(5);
         while std::time::Instant::now() < deadline && still_running(tool_number) {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        assert!(!still_running(tool_number), "the tool must not outlive the shadow (signal {signal})");
+        assert!(
+            !still_running(tool_number),
+            "the tool must not outlive the shadow (signal {signal})"
+        );
     }
 }
 
@@ -1292,7 +1442,8 @@ fn a_kill_of_the_search_alone_leaves_a_quiet_tool_running() {
     // const { child, pidFile } = startStandingTool(root, pathVariable);
     // ```
     let (mut child, pid_file) = start_capped_and_quiet(root.path(), &path_variable);
-    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    let tool_number: i32 =
+        wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
     // The shadow's process number is the group number, because the start made it the group's leader.
     let group_number: i32 = child.id() as i32;
     // A pause lets the stand-in print past the cap and reach its sleep, so the signal lands while the shadow waits.
@@ -1328,7 +1479,8 @@ fn a_kill_of_the_search_alone_leaves_a_quiet_tool_running() {
 fn a_kill_of_the_searches_process_group_ends_the_tool_too() {
     let (root, path_variable) = make_world();
     let (mut child, pid_file) = start_capped_and_quiet(root.path(), &path_variable);
-    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    let tool_number: i32 =
+        wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
     let group_number: i32 = child.id() as i32;
     std::thread::sleep(std::time::Duration::from_millis(300));
     // What:     The negative process number is how `kill(2)` sends a signal to every process of a group, which is what
@@ -1365,7 +1517,8 @@ fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
         pid_file.display()
     );
     write_script(&root.path().join("real"), "rg", &body);
-    let out: fs::File = fs::File::create(root.path().join("search-output")).expect("make the output file");
+    let out: fs::File =
+        fs::File::create(root.path().join("search-output")).expect("make the output file");
     let mut command: Command = Command::new(root.path().join("real").join("rg"));
     command.arg("X").arg(".");
     command.current_dir(root.path());
@@ -1376,15 +1529,24 @@ fn the_same_signal_to_the_tool_alone_gives_the_same_shell_code() {
     command.stdout(Stdio::from(out));
     command.stderr(Stdio::piped());
     let mut child: Child = command.spawn().expect("start the stand-in alone");
-    let tool_number: i32 = wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
+    let tool_number: i32 =
+        wait_for_the_tool(&pid_file).expect("the stand-in must write its process number");
     std::thread::sleep(std::time::Duration::from_millis(100));
     let direct_number: i32 = tool_number;
     unsafe {
         libc::kill(direct_number, libc::SIGTERM);
     }
     let status = child.wait().expect("wait for the stand-in");
-    assert_eq!(shell_exit_code(status), 128 + libc::SIGTERM, "the control's own code");
-    assert_eq!(child.id() as i32, direct_number, "the stand-in kept its process number through `exec`");
+    assert_eq!(
+        shell_exit_code(status),
+        128 + libc::SIGTERM,
+        "the control's own code"
+    );
+    assert_eq!(
+        child.id() as i32,
+        direct_number,
+        "the stand-in kept its process number through `exec`"
+    );
 }
 
 /// A search that a script of the family hands on is capped once,
@@ -1400,7 +1562,11 @@ fn a_search_the_grep_family_hands_on_is_capped_once() {
         "egrep",
         &format!("exec '{}' X .", shadow_grep.display()),
     );
-    write_script(&root.path().join("real"), "grep", &printing(MAX_OUTPUT_BYTES * 2));
+    write_script(
+        &root.path().join("real"),
+        "grep",
+        &printing(MAX_OUTPUT_BYTES * 2),
+    );
     std::os::unix::fs::symlink(SHADOW_EXECUTABLE, root.path().join("shadow").join("egrep"))
         .expect("make the egrep shadow link");
 
@@ -1414,7 +1580,10 @@ fn a_search_the_grep_family_hands_on_is_capped_once() {
     );
     assert_eq!(output.status.code(), Some(CAPPED_EXIT_CODE), "{stderr}");
     let stops: usize = stderr.matches("search-shadow: stopped").count();
-    assert_eq!(stops, 1, "the run must be capped once and not once per shadow: {stderr}");
+    assert_eq!(
+        stops, 1,
+        "the run must be capped once and not once per shadow: {stderr}"
+    );
 }
 
 /// What:
@@ -1452,7 +1621,10 @@ fn printing_past_the_cap_and_ending_with_its_own_status() -> String {
     // ```ts
     // return `${printing(MAX_OUTPUT_BYTES * 2)}\nexit ${A_STAND_INS_OWN_STATUS}`;
     // ```
-    return format!("{}\nexit {A_STAND_INS_OWN_STATUS}", printing(MAX_OUTPUT_BYTES * 2));
+    return format!(
+        "{}\nexit {A_STAND_INS_OWN_STATUS}",
+        printing(MAX_OUTPUT_BYTES * 2)
+    );
 }
 
 /// What:
@@ -1562,7 +1734,8 @@ fn an_ncdu_run_past_the_cap_arrives_whole_to_a_pipe_and_to_a_file() {
     );
 
     // The file: what `ncdu -o - DIR > share.json` gets.
-    let (filed, export): (Output, PathBuf) = run_tool_into_a_file(root.path(), "ncdu", &arguments_, &path_variable);
+    let (filed, export): (Output, PathBuf) =
+        run_tool_into_a_file(root.path(), "ncdu", &arguments_, &path_variable);
     let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
     let arrived: Vec<u8> = fs::read(&export).expect("read the export back");
     assert_eq!(
@@ -1634,7 +1807,8 @@ fn the_same_output_from_a_tool_the_cap_can_stop_is_still_cut_at_the_cap() {
         "the run must say it was stopped: {piped_stderr}"
     );
 
-    let (filed, output_file): (Output, PathBuf) = run_tool_into_a_file(root.path(), "find", &arguments_, &path_variable);
+    let (filed, output_file): (Output, PathBuf) =
+        run_tool_into_a_file(root.path(), "find", &arguments_, &path_variable);
     let filed_stderr: String = String::from_utf8_lossy(&filed.stderr).to_string();
     let arrived: Vec<u8> = fs::read(&output_file).expect("read the cut output back");
     assert_eq!(

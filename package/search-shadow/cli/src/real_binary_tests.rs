@@ -172,7 +172,9 @@ fn skips_a_candidate_the_caller_may_not_execute() {
         // ```ts
         // throw new Error('run the suite as a user that is not root');
         // ```
-        panic!("root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root");
+        panic!(
+            "root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root"
+        );
     }
     let owned_by_others = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();
@@ -213,7 +215,9 @@ fn skips_a_candidate_whose_owner_may_not_execute_it() {
         // ```ts
         // throw new Error('run the suite as a user that is not root');
         // ```
-        panic!("root may execute a file with any execute bit, so the mode-411 fixture this test needs denies root nothing: run the suite as a user that is not root");
+        panic!(
+            "root may execute a file with any execute bit, so the mode-411 fixture this test needs denies root nothing: run the suite as a user that is not root"
+        );
     }
     let set_user_identifier = crate::test_scratch::scratch();
     let real = crate::test_scratch::scratch();

@@ -417,11 +417,14 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_nesting_bound(
         "neither of this crate's own bounds ended the ring: {stderr}"
     );
     assert_eq!(
-        starts,
-        MAX_NESTING,
+        starts, MAX_NESTING,
         "the ring's starts on PATH: {starts}, stderr: {stderr}"
     );
-    assert_eq!(output.status.code(), Some(EXEC_FAILED_EXIT_CODE), "stderr: {stderr}");
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "stderr: {stderr}"
+    );
     assert!(
         stderr.contains("this mpm-shadow was started by another mpm-shadow"),
         "stderr: {stderr}"

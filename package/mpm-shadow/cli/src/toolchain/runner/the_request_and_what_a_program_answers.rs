@@ -238,7 +238,10 @@ impl TheEndOfAProgram {
     pub fn the_deadline_ended_it(&self) -> bool {
         return match self {
             Self::EndedOnItsOwn => false,
-            Self::StoppedAtTheDeadline(_) | Self::StillRunningAfterTheStop { .. } => true,
+            Self::StoppedAtTheDeadline(_)
+            | Self::StillRunningAfterTheStop {
+                ..
+            } => true,
         };
     }
 

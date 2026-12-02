@@ -27,9 +27,7 @@ use super::super::scope::{
 /// Imports `run_status` from `super::super::status_cmd`.
 use super::super::status_cmd::run_status;
 /// Imports what this module uses from `super::what_every_verb_prints`.
-use super::what_every_verb_prints::{
-    report,
-};
+use super::what_every_verb_prints::report;
 
 /// What:
 /// Runs `list` in `scope` and returns the exit code:

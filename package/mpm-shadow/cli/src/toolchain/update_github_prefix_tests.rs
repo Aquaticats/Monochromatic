@@ -2,12 +2,12 @@
 //! one repository that tags the releases of several programs,
 //! of which a request names one by the start of its tag.
 
-use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::Rig;
 use super::hash::sha256_hex;
 use super::model::Declaration;
 use super::plan::parse_plan;
+use super::scope::ScopeKind;
 use super::update_github::{
     PREFIX_SEARCH_PAGES,
     RELEASES_PER_PAGE,

@@ -821,14 +821,18 @@ fn unpacking_both_programs() -> Box<dyn Fn(&RunRequest)> {
 
 /// What:
 /// The version directory the fixture's tool installs into.
-fn the_version_directory(rig: &Rig, version: &str) -> PathBuf {
+fn the_version_directory(
+    rig: &Rig,
+    version: &str,
+) -> PathBuf {
     return tool_directory(&rig.scope.toolchain_root, ID)
         .expect("a plain name")
         .join(version);
 }
 
 #[test]
-fn a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_and_one_install_puts_it_back() {
+fn a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_and_one_install_puts_it_back()
+ {
     let rig = Rig::new();
     let lock: Lock = a_third_party_archive_declaring_two_programs(&rig, "0.2.1");
     serve_releases(&rig, &["0.2.1"]);
@@ -914,11 +918,8 @@ fn the_newest_finished_archive_is_one_that_holds_every_program_its_record_names(
     finish_archive(&root, "0.2.1");
     let newer: PathBuf = the_version_directory(&rig, "0.2.1");
     write_executable(&newer.join("release-folder").join(A_SECOND_PROGRAM));
-    write_the_programs_the_install_placed(
-        &newer,
-        &[BIN.to_string(), A_SECOND_PROGRAM.to_string()],
-    )
-    .expect("record the two programs the copy held");
+    write_the_programs_the_install_placed(&newer, &[BIN.to_string(), A_SECOND_PROGRAM.to_string()])
+        .expect("record the two programs the copy held");
     assert_eq!(
         newest_installed_archive(&root, ID, BIN).as_deref(),
         Some("0.2.1"),

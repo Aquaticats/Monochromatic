@@ -8957,6 +8957,47 @@ and a copy that ended always leaves its record.
     with the prefixes `ur` and `us`,
     and the session's own rented check bore `uq`.
     The next free order is 69 and the next free prefix is `ut`.)
+    Asked by the owner at about 2026-12-02T04:55-05:00 how the wrapper is overall and whether the work can be spread wider,
+    the session measured and started more
+    (written at 2026-12-02T05:05:48-05:00).
+    The machine has no cap on agents on this drive,
+    six rounds were running,
+    and what bounded the work was the briefs the session writes one after another.
+    Of the unmount build plan's twenty live rounds,
+    ten have merged (A1,
+    B1 to B6,
+    C1 to C3),
+    C4 runs,
+    and round E2 (the journal entry of who a forced removal ended) was ready by the plan's own table and unstarted:
+    it is queued at order 69 with the prefix `ut`.
+    Round C7 is not ready as written:
+    its subject is a removal handed on before its plan,
+    which the owner's answer cancelled,
+    and what stands of it needs a hand note before a brief.
+    Round E1 (a locked holder that is a unit of the account's own manager) is decided by two records,
+    the answer of 2026-11-26T00:05-05:00 that keeps the refusal "until an arm watches the stop"
+    and the answer of 2026-11-28 that the service is stopped through that manager first;
+    it is briefed when C4 has merged,
+    because both place an act in the same arm,
+    and it needs a guest arm that watches the stop on a rented machine.
+    (Asked in the question tool,
+    the owner answered "Build the stop (Recommended)" at 2026-12-02T05:07:20-05:00,
+    written at 2026-12-02T05:08:15-05:00;
+    the round is briefed and held by a unit until C4's merge.)
+    The repository has 5,185 open issues,
+    of which 128 name the wrapper in their title:
+    24 carry a `blockedBy` label,
+    43 are named by a merge on `main` and are still open,
+    and 61 by none.
+    Eleven routing rounds are queued at orders 70 to 80 (folders that begin `routing-open-wrapper-issues-`),
+    one slice each,
+    writing a table under their own scratch folder and changing nothing;
+    the session acts on each table.
+    (Corrected at 2026-12-02T05:09:51-05:00:
+    order 81 and the prefix `uu` went to round E1,
+    which a hold unit named `hold-the-round-that-stops-a-locked-holders-service-until-the-own-shell-round-has-merged-2026-12-02`
+    releases when C4 has merged.
+    The next free order is 82 and the next free prefix is `uv`.)
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
@@ -9015,7 +9056,11 @@ and a copy that ended always leaves its record.
     the rounds' model requests failed from about 03:00 to 03:18:18,
     two rounds had ended on provider errors at 02:33 and were resumed by the resume loop at 02:56,
     and nothing was lost.
-    The owner's VPN has been down since 01:38:02 and a reconnect on the owner's word did not bring it up;
+    The owner's VPN was down from 01:38:02 to 03:40:54
+    (corrected at 2026-12-02T04:53:10-05:00:
+    this line said a reconnect on the owner's word did not bring it up,
+    from a reading taken in the reconnect's first minute;
+    the client connected thirteen minutes after that reconnect and has stayed connected);
     `doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md` has the measurements.
     The session's traffic and the rounds' do not use the tunnel.
     The format round on issue 6877 had its own checker script loop for 48 minutes on one core;

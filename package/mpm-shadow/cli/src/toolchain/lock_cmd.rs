@@ -43,13 +43,13 @@ use super::lock::{
 };
 /// Imports `publish_lock` from `super::publish`.
 use super::publish::publish_lock;
-/// Imports the sentence about a machine-wide lock this run left current and could not record.
-use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
+/// Imports `Scope` from `super::scope`.
+use super::scope::Scope;
 /// Imports the command a printed remedy names,
 /// which the machine-wide lock's record carries.
 use super::the_command_a_remedy_prints::the_command;
-/// Imports `Scope` from `super::scope`.
-use super::scope::Scope;
+/// Imports the sentence about a machine-wide lock this run left current and could not record.
+use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -125,7 +125,10 @@ pub fn run_lock(
         // const trouble = theErrorForAMachineWideLockItWroteAndCouldNotRecord('the command found the lock current', scope);
         // if (trouble) return Err(trouble);
         // ```
-        record_the_machine_wide_lock_a_writing_run_left(scope, &the_command(scope.kind, "install", ""))?;
+        record_the_machine_wide_lock_a_writing_run_left(
+            scope,
+            &the_command(scope.kind, "install", ""),
+        )?;
         return Ok(format!(
             "toolchain lock already current: {}",
             shown_in_a_sentence(&scope.lock_file)
@@ -133,7 +136,12 @@ pub fn run_lock(
     }
     // The text must itself be a lock mpm-shadow accepts: decode what is about to be published.
     parse_lock(scope.kind, &text, "the new toolchain.lock.json")?;
-    publish_lock(scope, &loaded.revisions, &text, &the_command(scope.kind, "install", ""))?;
+    publish_lock(
+        scope,
+        &loaded.revisions,
+        &text,
+        &the_command(scope.kind, "install", ""),
+    )?;
     return Ok(format!(
         "toolchain lock rewritten from the plan, {} tools, resolution kept ({})",
         projected.tools.len(),

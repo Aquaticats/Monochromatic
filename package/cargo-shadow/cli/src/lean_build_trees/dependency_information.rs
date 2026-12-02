@@ -25,6 +25,12 @@
 //! export function leadFiles(tree: string): string[]
 //! ```
 
+/// The tokens a rule's bytes break into,
+/// and the ways one prerequisite's bytes can be read.
+use super::token_readings::{
+    Prerequisite,
+    paths_of,
+};
 /// The scopes of the pass and the listing of a tree's profile directories they are asked about,
 /// and the answer a folder this pass could not list gives.
 use super::{
@@ -40,12 +46,6 @@ use crate::lean_mounts::confirmed_gone;
 use crate::lean_text::{
     extension_is,
     read_small_bytes,
-};
-/// The tokens a rule's bytes break into,
-/// and the ways one prerequisite's bytes can be read.
-use super::token_readings::{
-    Prerequisite,
-    paths_of,
 };
 /// The file system the stamp of a file is read from.
 use std::{
@@ -104,7 +104,6 @@ const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = *b": ";
 /// The one byte both producers use to separate prerequisites,
 /// and the one they escape with a backslash.
 pub(super) const SEPARATOR: u8 = b' ';
-
 
 /// What:
 /// `fn joined_lines(text: &[u8]) -> Vec<Vec<u8>>` is a file's lines with a rule that was broken across lines put back together.

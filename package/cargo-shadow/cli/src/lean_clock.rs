@@ -323,7 +323,8 @@ pub fn judge(
     } else {
         vec![format!(
             "the clock: the wall clock is still {} ahead of the clock its files were written on, as the last pass found it, so every age is weighed against the earlier one; a person who has set the clock right removes `{}` from the state directory and the next pass reads the clock again",
-            days(before.skew), CLOCK_RECORD_FILE_NAME
+            days(before.skew),
+            CLOCK_RECORD_FILE_NAME
         )]
     };
     return Judgement {

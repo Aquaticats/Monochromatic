@@ -1062,7 +1062,11 @@ fn a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept() {
     // ```ts
     // const names = [kept, AN_ORPHAN, A_SECOND_ORPHAN].sort();
     // ```
-    let mut names: Vec<String> = vec![kept.clone(), AN_ORPHAN.to_string(), A_SECOND_ORPHAN.to_string()];
+    let mut names: Vec<String> = vec![
+        kept.clone(),
+        AN_ORPHAN.to_string(),
+        A_SECOND_ORPHAN.to_string(),
+    ];
     names.sort();
     // What: the name whose removal is refused, which is the last the pass reaches.
     // Why: a removal that fails stops the pass, so only a failure after the kept name was judged shows that
@@ -1131,7 +1135,8 @@ fn a_link_another_run_took_before_this_run_read_it_is_not_a_failure() {
     std::fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
     let orphan: PathBuf = rig.scope.exposure_dir.join(AN_ORPHAN);
     symlink(a_program_beside_the_farm(&rig, AN_ORPHAN), &orphan).expect("leave an orphan");
-    let _plant = planting_at_the_removal_of(AN_ORPHAN, What::AnotherRunRemovesItBeforeTheLinkIsRead);
+    let _plant =
+        planting_at_the_removal_of(AN_ORPHAN, What::AnotherRunRemovesItBeforeTheLinkIsRead);
     let report = sync_tools(&rig.context(), None);
     let text: String = format_sync_report(&report);
     assert!(
@@ -1168,10 +1173,8 @@ fn a_link_another_run_took_before_this_run_read_its_target_is_not_a_failure() {
     std::fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
     let orphan: PathBuf = rig.scope.exposure_dir.join(AN_ORPHAN);
     symlink(a_program_beside_the_farm(&rig, AN_ORPHAN), &orphan).expect("leave an orphan");
-    let _plant = planting_at_the_removal_of(
-        AN_ORPHAN,
-        What::AnotherRunRemovesItBeforeTheTargetIsRead,
-    );
+    let _plant =
+        planting_at_the_removal_of(AN_ORPHAN, What::AnotherRunRemovesItBeforeTheTargetIsRead);
     let report = sync_tools(&rig.context(), None);
     let text: String = format_sync_report(&report);
     assert!(
@@ -1434,7 +1437,10 @@ fn a_sync_keeps_the_farms_mpm_shadow_link_that_resolves_into_the_cargo_routes_in
         .toolchain_root
         .join("cargo")
         .join(THE_PROGRAMS_CRATE);
-    let link: PathBuf = the_farm_link_to(&rig, &install.join("current").join("bin").join(SHADOW_PROGRAM));
+    let link: PathBuf = the_farm_link_to(
+        &rig,
+        &install.join("current").join("bin").join(SHADOW_PROGRAM),
+    );
     let report = sync_tools(&rig.context(), None);
     let text: String = format_sync_report(&report);
     assert_eq!(

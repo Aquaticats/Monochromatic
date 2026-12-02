@@ -49,13 +49,13 @@ use super::super::scope::{
     EnvMap,
     Scope,
 };
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what this file uses from `super::super::update`.
 use super::super::update::{
     OutcomeKind,
     update_loaded,
 };
-/// Imports the builder of the command a remedy prints.
-use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the record of the machine-wide lock a writing run leaves,
 /// which a checkout's later run reads a lock's absence against.
 use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
@@ -272,7 +272,10 @@ pub fn prepare_lock(
     // ```ts
     // recordTheMachineWideLockAWritingRunLeft(scope);  // throws a ToolchainError
     // ```
-    record_the_machine_wide_lock_a_writing_run_left(scope, &the_command(scope.kind, "install", ""))?;
+    record_the_machine_wide_lock_a_writing_run_left(
+        scope,
+        &the_command(scope.kind, "install", ""),
+    )?;
     return Ok(LockPreparation {
         resolved,
         rewritten,

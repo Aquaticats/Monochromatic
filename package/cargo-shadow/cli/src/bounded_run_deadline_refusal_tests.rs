@@ -67,18 +67,6 @@ use crate::bounded_run_deadline_refusal::{
     the_words_of_a_launcher_that_knows_no_assignment,
 };
 /// What:
-/// `use std::process::Command;` imports the builder of a child process:
-/// the program,
-/// its arguments and its environment.
-/// Why:
-/// The whole-run control below starts a shell as the command a run contains.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // spawn(program, args) from node:child_process
-/// ```
-use std::process::Command;
-/// What:
 /// `use crate::test_scratch::scratch;` imports a disposable directory beside this crate's build output.
 /// Why:
 /// The stand-in launcher,
@@ -90,6 +78,18 @@ use std::process::Command;
 /// import { mkdtempSync } from 'node:fs'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+/// `use std::process::Command;` imports the builder of a child process:
+/// the program,
+/// its arguments and its environment.
+/// Why:
+/// The whole-run control below starts a shell as the command a run contains.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn(program, args) from node:child_process
+/// ```
+use std::process::Command;
 
 /// What:
 /// `fn an_end_that_failed() -> ExitStatus` is the end of a launcher that answered a refusal:
@@ -169,7 +169,10 @@ fn a_launcher_that_knows_no_assignment(assignment: &str) -> String {
     // ```ts
     // return `${theWordsOfALauncherThatKnowsNoAssignment(assignment)}\n`
     // ```
-    return format!("{}\n", the_words_of_a_launcher_that_knows_no_assignment(assignment));
+    return format!(
+        "{}\n",
+        the_words_of_a_launcher_that_knows_no_assignment(assignment)
+    );
 }
 
 /// What:
@@ -219,11 +222,14 @@ fn both_refusals_are_read_and_the_deadline_is_named() {
         ),
     ];
     for (class, standard_error, the_whole_line) in cases {
-        let reason: String =
-            the_deadlines_refusal(&an_end_that_failed(), standard_error.as_bytes(), &assignment)
-                .unwrap_or_else(|| {
-                    panic!("{class}: the refusal was not read: {standard_error:?}");
-                });
+        let reason: String = the_deadlines_refusal(
+            &an_end_that_failed(),
+            standard_error.as_bytes(),
+            &assignment,
+        )
+        .unwrap_or_else(|| {
+            panic!("{class}: the refusal was not read: {standard_error:?}");
+        });
         assert!(
             reason.contains("RuntimeMaxSec=") && reason.contains("systemd 244"),
             "{class}: the reason does not name the setting and the release that takes it: {reason}"
@@ -289,7 +295,11 @@ fn a_start_that_ended_well_or_answered_something_else_is_no_deadline_refusal() {
         "another property's refusal was read as the deadline's"
     );
     assert_eq!(
-        the_deadlines_refusal(&an_end_that_failed(), b"error: the build failed\n", &assignment),
+        the_deadlines_refusal(
+            &an_end_that_failed(),
+            b"error: the build failed\n",
+            &assignment
+        ),
         None,
         "a program's own failure was read as a manager's refusal"
     );
@@ -317,10 +327,13 @@ fn a_start_that_ended_well_or_answered_something_else_is_no_deadline_refusal() {
         None,
         "a sentence inside a longer line was read as the launcher's refusal"
     );
-    let another_deadline: String =
-        a_launcher_that_knows_no_assignment("RuntimeMaxSec=600s");
+    let another_deadline: String = a_launcher_that_knows_no_assignment("RuntimeMaxSec=600s");
     assert_eq!(
-        the_deadlines_refusal(&an_end_that_failed(), another_deadline.as_bytes(), &assignment),
+        the_deadlines_refusal(
+            &an_end_that_failed(),
+            another_deadline.as_bytes(),
+            &assignment
+        ),
         None,
         "a launcher's sentence over another deadline was read as this call's refusal"
     );
@@ -427,8 +440,11 @@ fn a_launcher_the_manager_refuses(
         refusal = REFUSED_BY_THE_MANAGER
     );
     std::fs::write(&program, text).expect("write the stand-in launcher");
-    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-        .expect("make the stand-in launcher executable");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in launcher executable");
     return program;
 }
 
@@ -485,10 +501,7 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
     crate::bounded_run::use_route_settings_for_test(Some(settings));
     let _ = crate::bounded_run::take_trace_for_test();
     let first = crate::bounded_run::output_within(
-        Command::new("sh").args([
-            "-c",
-            &format!("echo ran; : > '{}'", first_marker.display()),
-        ]),
+        Command::new("sh").args(["-c", &format!("echo ran; : > '{}'", first_marker.display())]),
         None,
         &a_bound(),
     );
@@ -633,7 +646,8 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
     // ```ts
     // const holder = aHolderAboveTheNumbersAShellMayName()
     // ```
-    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    let holder: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
     // What:     `nine` is descriptor 9 itself, held for as long as this control lives.
     // Why:      That is the caller's own idiom, and it is the state issue 6879 names.
     //
@@ -753,7 +767,8 @@ fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_comma
     // ```ts
     // const holder = aHolderAboveTheNumbersAShellMayName()
     // ```
-    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    let holder: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
     // What:     `held` is every number from 3 to 9, held for as long as this control lives.
     // Why:      That is the one state left in which the mark cannot be written at all.
     //
@@ -761,11 +776,12 @@ fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_comma
     // ```ts
     // const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
     // ```
-    let held: Vec<std::os::fd::OwnedFd> = crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
-        .map(|wanted| {
-            return crate::cgroup_test_support::hold_descriptor(&holder, wanted);
-        })
-        .collect();
+    let held: Vec<std::os::fd::OwnedFd> =
+        crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
+            .map(|wanted| {
+                return crate::cgroup_test_support::hold_descriptor(&holder, wanted);
+            })
+            .collect();
     // What:     `script` is the command: it appends one line to the marks file for every run of itself and exits 0.
     // Why:      The absence of that file is this control's claim: the command ran no time.
     //

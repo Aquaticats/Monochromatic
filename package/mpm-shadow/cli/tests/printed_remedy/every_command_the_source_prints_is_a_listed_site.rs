@@ -374,7 +374,10 @@ fn source_files(directory: &Path) -> (Vec<PathBuf>, usize) {
             skipped += below_skipped;
             continue;
         }
-        if path.extension().is_none_or(|extension| return extension != "rs") {
+        if path
+            .extension()
+            .is_none_or(|extension| return extension != "rs")
+        {
             continue;
         }
         let name: String = path
@@ -429,7 +432,9 @@ fn command_in_span(span: &str) -> Option<String> {
         let Some(after_the_space) = after_the_program.strip_prefix(' ') else {
             continue;
         };
-        if !after_the_space.starts_with(|first: char| return first.is_ascii_alphabetic() || first == '{') {
+        if !after_the_space
+            .starts_with(|first: char| return first.is_ascii_alphabetic() || first == '{')
+        {
             continue;
         }
         return Some(normalized.clone());
@@ -614,8 +619,9 @@ fn every_command_the_source_prints_is_a_listed_site() {
 
     let mut unlisted: Vec<String> = Vec::new();
     for one in &found {
-        let listed: bool = LISTED.iter().any(|site| return site.file == one.file
-            && site.command == one.command);
+        let listed: bool = LISTED
+            .iter()
+            .any(|site| return site.file == one.file && site.command == one.command);
         if !listed {
             unlisted.push(format!(
                 "{}:{}: `{}` is printed by the source and is in no list of sites",

@@ -215,8 +215,9 @@ pub fn set_accessed(
     seconds: i64,
 ) {
     let file: File = File::open(path).expect("open to set the access time");
-    let times = fs::FileTimes::new()
-        .set_accessed(UNIX_EPOCH + Duration::from_secs(u64::try_from(seconds).expect("positive time")));
+    let times = fs::FileTimes::new().set_accessed(
+        UNIX_EPOCH + Duration::from_secs(u64::try_from(seconds).expect("positive time")),
+    );
     file.set_times(times).expect("set the access time");
 }
 
@@ -389,7 +390,11 @@ fn add_old_unit_with(
     // ```ts
     // writeFileSync(join(fingerprint, `lib-${pkg}`), '0123456789abcdef');
     // ```
-    fs::write(fingerprint.join(format!("lib-{package}")), b"0123456789abcdef").expect("hash file");
+    fs::write(
+        fingerprint.join(format!("lib-{package}")),
+        b"0123456789abcdef",
+    )
+    .expect("hash file");
     if stated {
         state_a_unit(
             &[
@@ -436,8 +441,11 @@ pub fn add_new_unit(
     .expect("json");
     fs::write(unit.join("fingerprint").join("invoked.timestamp"), b"").expect("invoked");
     set_time(&unit.join("fingerprint").join("invoked.timestamp"), invoked);
-    fs::write(unit.join("fingerprint").join(format!("lib-{package}")), b"0123456789abcdef")
-        .expect("hash file");
+    fs::write(
+        unit.join("fingerprint").join(format!("lib-{package}")),
+        b"0123456789abcdef",
+    )
+    .expect("hash file");
     state_a_unit(
         &[
             &unit.join("fingerprint").join(format!("lib-{package}.json")),
@@ -607,7 +615,12 @@ pub fn no_mount_named() -> crate::lean_mounts::MountTable {
 /// export const named = (points: string[]): DeclaredMounts => ({ kind: 'names', names: points });
 /// ```
 pub fn named(points: &[&Path]) -> crate::lean_mounts::DeclaredMounts {
-    return crate::lean_mounts::DeclaredMounts::Names(points.iter().map(|point| {
-        return (*point).to_path_buf();
-    }).collect());
+    return crate::lean_mounts::DeclaredMounts::Names(
+        points
+            .iter()
+            .map(|point| {
+                return (*point).to_path_buf();
+            })
+            .collect(),
+    );
 }

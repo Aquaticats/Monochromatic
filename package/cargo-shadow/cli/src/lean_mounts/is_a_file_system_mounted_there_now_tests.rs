@@ -195,9 +195,13 @@ fn a_kernel_that_does_not_report_the_mount_root_attribute_leaves_the_reading_sta
 }
 
 #[test]
-fn a_kernel_that_reports_the_mount_root_attribute_answers_that_no_file_system_is_mounted_at_an_ordinary_folder() {
+fn a_kernel_that_reports_the_mount_root_attribute_answers_that_no_file_system_is_mounted_at_an_ordinary_folder()
+ {
     let root = scratch();
-    let folder: PathBuf = a_folder(root.path(), "an-ordinary-folder-the-attributes-decide-about");
+    let folder: PathBuf = a_folder(
+        root.path(),
+        "an-ordinary-folder-the-attributes-decide-about",
+    );
     let answered: rustix::fs::Statx = an_answer_from_this_kernel_about(&folder);
     // What: the same answer a real kernel gave, unchanged, so this control is the one that shows the decision can answer the other way.
     // Why: a decision that answered Mounted for every answer would pass the two controls about the arms and prove nothing about them.
@@ -248,7 +252,8 @@ fn a_folder_this_account_may_not_search_leaves_the_reading_of_the_table_standing
     // ```ts
     // chmodSync(closed, 0o000); ask(join(closed, 'a-workspace-below-it'))
     // ```
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).expect("close the folder to this account");
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000))
+        .expect("close the folder to this account");
     // What: `fs::read_dir(&closed)` asks the permission a search of the folder asks, so this is the fixture saying whether it denies
     // anything at all.
     //

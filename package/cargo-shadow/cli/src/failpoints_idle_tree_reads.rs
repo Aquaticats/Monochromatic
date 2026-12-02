@@ -286,10 +286,7 @@ pub(crate) fn change_the_file_during_its_read(path: &Path) {
     let Some(target) = armed else {
         return;
     };
-    let Ok(mut file) = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&target)
-    else {
+    let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(&target) else {
         return;
     };
     let _ = file.write_all(b" ");

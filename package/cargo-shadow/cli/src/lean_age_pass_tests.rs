@@ -8,32 +8,30 @@
 //! the wait and the mount are the pass's own inputs.
 
 /// Paths and times.
-use std::{
-    path::{
-        Path,
-        PathBuf,
-    },
+use std::path::{
+    Path,
+    PathBuf,
 };
 
-/// The age rule's bar.
-use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
 /// A profile directory of a checkout with one unit nothing read for longer than the bar.
 use crate::lean_identity::FileTimes;
-use crate::lean_test_support::{
-    add_old_unit,
-    make_profile,
-    state_the_times,
-};
+/// The clock a stated record is measured against.
+use crate::lean_identity::now_seconds;
+/// The age rule's bar.
+use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
 /// Where a listed profile directory sits.
 use crate::lean_run::unit_profile_listing::ProfilePlace;
 /// The pass,
 /// and what a profile directory is.
 use crate::lean_run_steps::sweep_and_cap;
-/// The clock a stated record is measured against.
-use crate::lean_identity::now_seconds;
 use crate::lean_test_support::{
     DAY,
     real_environment,
+};
+use crate::lean_test_support::{
+    add_old_unit,
+    make_profile,
+    state_the_times,
 };
 use crate::test_scratch::scratch;
 /// What:
@@ -148,8 +146,13 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
     // ```ts
     // const [mount, recording] = recordingOf(build); saveRecord(state, { mount, since: nowSeconds() - HOUR });
     // ```
-    let (mount, recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
-    assert_eq!(recording, crate::lean_age_record::ReadRecording::Recorded, "this fixture's mount records reads");
+    let (mount, recording) =
+        crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    assert_eq!(
+        recording,
+        crate::lean_age_record::ReadRecording::Recorded,
+        "this fixture's mount records reads"
+    );
     crate::lean_age_record::save_record(
         state.directory(),
         &crate::lean_age_record::AccessRecord {
@@ -172,7 +175,9 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
     assert!(joined.contains("nothing is removed by age yet"), "{joined}");
     assert!(joined.contains("nothing was judged by age yet"), "{joined}");
     assert!(
-        joined.contains(&crate::lean_age_plan::days(UNIT_AGE_BAR_SECONDS - crate::lean_test_support::HOUR)),
+        joined.contains(&crate::lean_age_plan::days(
+            UNIT_AGE_BAR_SECONDS - crate::lean_test_support::HOUR
+        )),
         "{joined}"
     );
 }
@@ -190,7 +195,8 @@ fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
     let root = scratch();
     let build: PathBuf = root.path().join("build");
     std::fs::create_dir_all(&build).expect("a build folder");
-    let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    let (mount, _recording) =
+        crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
     crate::lean_age_record::save_record(
         state.directory(),
         &crate::lean_age_record::AccessRecord {
@@ -208,7 +214,9 @@ fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
     // expect(joined).toContain('every unit was judged by the newer of its access time and its status-change time');
     // ```
     assert!(
-        joined.contains("every unit was judged by the newer of its access time and its status-change time"),
+        joined.contains(
+            "every unit was judged by the newer of its access time and its status-change time"
+        ),
         "{joined}"
     );
 }
@@ -272,7 +280,8 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
     let root = scratch();
     let build: PathBuf = root.path().join("build");
     std::fs::create_dir_all(&build).expect("a build folder");
-    let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds it");
+    let (mount, _recording) =
+        crate::lean_age_record::recording_of(&build).expect("a mount holds it");
     crate::lean_age_record::save_record(
         state.directory(),
         &crate::lean_age_record::AccessRecord {
@@ -319,7 +328,10 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
     );
     assert!(paths.iter().all(|path| return path.exists()), "{paths:?}");
     let joined: String = pass.lines.join("\n");
-    assert!(joined.contains("age by access time: removed 0 units"), "{joined}");
+    assert!(
+        joined.contains("age by access time: removed 0 units"),
+        "{joined}"
+    );
 }
 
 #[test]
@@ -372,7 +384,8 @@ fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() 
     // ```
     let wall: i64 = now_seconds();
     let step: i64 = 2 * DAY;
-    let (mount, recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
+    let (mount, recording) =
+        crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
     assert_eq!(
         recording,
         crate::lean_age_record::ReadRecording::Recorded,
@@ -387,7 +400,8 @@ fn the_units_pass_weighs_an_age_on_the_corrected_clock_and_not_the_wall_clock() 
     )
     .expect("save the record of when reads were first seen recorded");
     let profile: PathBuf = make_profile(&build, "debug");
-    let profiles: Vec<(PathBuf, u64, ProfilePlace)> = vec![(profile.clone(), u64::MAX, ProfilePlace::Shared)];
+    let profiles: Vec<(PathBuf, u64, ProfilePlace)> =
+        vec![(profile.clone(), u64::MAX, ProfilePlace::Shared)];
     // What: one unit whose use file was last read three days of the wall clock ago, written fresh for each arm.
     // Why: to the corrected clock it is one day idle, which is inside the two-day bar, and to the wall clock it is past it.
     //

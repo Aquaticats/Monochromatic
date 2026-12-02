@@ -202,7 +202,8 @@ pub fn run_program(
     // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
     // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
     // this process and waits for it; `?` leaves the function with the `Err` when the start failed.
-    let vetted = crate::real_binary::vet(program, std::ffi::OsStr::new(SHADOWED_NAME)).map_err(std::io::Error::other)?;
+    let vetted = crate::real_binary::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
+        .map_err(std::io::Error::other)?;
     let mut command: Command = vetted.command().map_err(std::io::Error::other)?;
     command.args(arguments);
     if let Some(value) = guard_value {
@@ -412,13 +413,14 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     if will_exec {
         // The vetted program owns the open file that a compiled program is started through (`/proc/self/fd/<n>`): it must stay open
         // until `exec` has replaced this process, so it is a binding of this block and is not taken apart into the command.
-        let vetted: crate::real_binary::Vetted = match crate::real_binary::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
-            Ok(vetted) => vetted,
-            Err(reason) => {
-                eprintln!("cargo-shadow: {reason}");
-                return EXEC_FAILED_EXIT_CODE;
-            }
-        };
+        let vetted: crate::real_binary::Vetted =
+            match crate::real_binary::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
+                Ok(vetted) => vetted,
+                Err(reason) => {
+                    eprintln!("cargo-shadow: {reason}");
+                    return EXEC_FAILED_EXIT_CODE;
+                }
+            };
         let mut command: Command = match vetted.command() {
             Ok(started) => started,
             Err(reason) => {

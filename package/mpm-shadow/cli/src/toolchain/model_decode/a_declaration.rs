@@ -41,15 +41,15 @@ use super::super::model_decode_support::{
 };
 /// Imports the package name a declaration installs.
 use super::super::observe::declared_package_name;
+/// Imports `ScopeKind` from `super::super::scope`,
+/// the scope whose plan the refusal names the repair for.
+use super::super::scope::ScopeKind;
 /// Imports the checks that a name is one plain directory name.
 use super::super::segment::{
     check_bin_name,
     check_tool_id,
     package_name_refusal,
 };
-/// Imports `ScopeKind` from `super::super::scope`,
-/// the scope whose plan the refusal names the repair for.
-use super::super::scope::ScopeKind;
 
 /// Imports the request text the declaration names.
 use super::a_request_and_its_postinstall::decode_request;

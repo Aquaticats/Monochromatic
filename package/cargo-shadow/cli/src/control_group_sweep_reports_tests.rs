@@ -46,6 +46,15 @@ use std::path::PathBuf;
 /// ```
 use std::time::Duration;
 
+/// The fixtures the sweep's own controls wrote,
+/// reused here instead of a second copy.
+use crate::control_group::sweep::tests::{
+    StandInManager,
+    a_group,
+    a_unit,
+    settings,
+    stand_in,
+};
 /// What:
 /// `use crate::control_group::sweep::{SweepSettings, sweep_once};` imports the step a person hears from.
 /// Why:
@@ -59,15 +68,6 @@ use std::time::Duration;
 use crate::control_group::sweep::{
     SweepSettings,
     sweep_once,
-};
-/// The fixtures the sweep's own controls wrote,
-/// reused here instead of a second copy.
-use crate::control_group::sweep::tests::{
-    StandInManager,
-    a_group,
-    a_unit,
-    settings,
-    stand_in,
 };
 /// What:
 /// `use crate::test_scratch::probe_test_in_a_child::{is_the_child, the_same_test_in_a_child};` imports the re-run.

@@ -326,9 +326,7 @@ pub(crate) fn on_path(program: &str) -> bool {
     // for (const directory of (search ?? '').split(delimiter)) {
     // ```
     for directory in std::env::split_paths(search.as_deref().unwrap_or_default()) {
-        if !directory.as_os_str().is_empty()
-            && is_executable_file(&directory.join(program))
-        {
+        if !directory.as_os_str().is_empty() && is_executable_file(&directory.join(program)) {
             return true;
         }
     }
@@ -779,7 +777,6 @@ fn ask_where_the_slice_is(settings: &RouteSettings) -> Result<String, FailedAsk>
     }
     return Err(last);
 }
-
 
 /// What:
 /// `pub(crate) fn detect_route(settings: &RouteSettings) -> Result<Route, GroupUnavailable>` finds out whether this host can give a

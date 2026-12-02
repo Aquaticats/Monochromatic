@@ -36,11 +36,11 @@ use super::super::model_decode_support::{
 /// Imports the check that the version is one plain directory name.
 use super::super::segment::check_version;
 
-/// Imports the declaration fields the plan and the lock share.
-use super::a_declaration::decode_declaration_fields;
 /// Imports `ScopeKind` from `super::super::scope`,
 /// the scope whose plan a refused lock name names the repair for.
 use super::super::scope::ScopeKind;
+/// Imports the declaration fields the plan and the lock share.
+use super::a_declaration::decode_declaration_fields;
 /// Imports the artifact rows of the pinned version.
 use super::the_artifacts_and_their_digests::decode_artifacts;
 /// What:

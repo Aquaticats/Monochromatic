@@ -630,8 +630,7 @@ fn a_variant_that_is_only_matched_or_only_built_in_a_test_is_not_constructed() {
     // ```ts
     // const verdict = variantsWithNoConstructor(['Io'], onlyMatched)
     // ```
-    let verdict: Vec<String> =
-        variants_with_no_constructor(&[String::from("Io")], &only_matched);
+    let verdict: Vec<String> = variants_with_no_constructor(&[String::from("Io")], &only_matched);
     assert_eq!(
         verdict,
         vec![String::from("Io")],

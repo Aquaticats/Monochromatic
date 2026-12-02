@@ -206,8 +206,12 @@ fn an_android_install_that_ends_before_the_marker_leaves_the_copy_unmarked() {
     rig.runner.on("tar", unpacking_the_tools());
     // What: the failure a stand-in reports when the package step does not end.
     // Why: this text stands for no real program's output, so it says nothing about what the SDK manager prints.
-    rig.runner
-        .answer_streams("android sdk install", "", "the package step ended before its packages were fetched", 1);
+    rig.runner.answer_streams(
+        "android sdk install",
+        "",
+        "the package step ended before its packages were fetched",
+        1,
+    );
     let tool: LockedTool = rig.tool("android-sdk");
     let directory: PathBuf = version_dir(&rig);
 
@@ -237,12 +241,20 @@ fn a_reinstall_that_ends_before_the_marker_leaves_no_marker_behind() {
     rig.runner.on("tar", unpacking_the_tools());
     // What: the failure a stand-in reports when the package step does not end.
     // Why: this text stands for no real program's output, so it says nothing about what the SDK manager prints.
-    rig.runner.answer_streams("android sdk install", "", "the package step ended before its packages were fetched", 1);
+    rig.runner.answer_streams(
+        "android sdk install",
+        "",
+        "the package step ended before its packages were fetched",
+        1,
+    );
     let tool: LockedTool = rig.tool("android-sdk");
     let directory: PathBuf = version_dir(&rig);
     fs::create_dir_all(&directory).expect("make the version directory");
-    fs::write(marker_of(&directory), format!("android-sdk {}\n", tool.version))
-        .expect("plant the marker of the earlier install");
+    fs::write(
+        marker_of(&directory),
+        format!("android-sdk {}\n", tool.version),
+    )
+    .expect("plant the marker of the earlier install");
     assert!(has_complete_marker(&directory), "the copy starts marked");
 
     install_tool(&rig.context(), &tool).expect_err("the package step failed");
