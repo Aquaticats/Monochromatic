@@ -120,6 +120,11 @@ Failing five times on the morning of 2026-12-01,
 the same push the driver makes,
 typed by hand:
 
+The paths below are the round's:
+since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
+each call names its own logs `rented-action-<action>-<token>.log`,
+and a person typing this push names the word the call printed.
+
 ```sh
 # package/git-policy/cli: the push the driver makes, by hand
 mise exec -- mvm --backend ovh push <the round's machine> <worktree>/package/git-policy/cli/target/rented-machine-logs/rented-action.log.launch.sh /mnt/shared/rented-action.log.launch.sh

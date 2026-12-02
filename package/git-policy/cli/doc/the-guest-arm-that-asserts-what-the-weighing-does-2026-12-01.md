@@ -266,6 +266,10 @@ because none of them was the machine's answer:
 - the first `clippy` at 09:09 refused in these words:
   "the launcher was refused,
   so 'xs-r1' started none of rented-action.log.step.sh",
+  (that log name is the record's:
+  since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
+  each call names its own `rented-action-<action>-<token>.log`,
+  and its step file is that name with `.step.sh` after it),
   after which `mvm --backend ovh exec xs-r1 -- sh -c 'hostname; uptime'` answered
   the machine's own host name and a load average,
   so the refusal was the call and not the machine;
