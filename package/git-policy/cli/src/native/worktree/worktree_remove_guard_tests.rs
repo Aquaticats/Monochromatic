@@ -2266,3 +2266,64 @@ fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A typed unforced `git worktree remove` of a worktree holding Git work is refused,
+///  and the words name real Git's own forced command,
+///  while the forced removal is Git's as it always was.
+/// Why:
+///  The two landed routes ask what Git work a destroy would leave named by nothing;
+///  the person's own command reached Git with no question at all,
+///  so a commit only the worktree's `HEAD` names went with it.
+///  The decision says the same rule holds for both
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+///  "Same rule for both"),
+///  and real Git's `--force` is the instruction that deletes what Git would keep,
+///  so nothing here does more than Git does without it.
+#[test]
+fn a_typed_unforced_removal_of_git_work_is_refused_and_the_forced_one_is_gits() {
+    let root: PathBuf = fixture("remove-guard-typed-git-work");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    git(worktree.as_path(), &["checkout", "--quiet", "--detach"]);
+    std::fs::write(worktree.join("tracked.txt"), b"a commit of this worktree's own\n")
+        .expect("an edit to a tracked file");
+    git(
+        worktree.as_path(),
+        &["commit", "--quiet", "--all", "--message=its own commit"],
+    );
+    let shown: Vec<u8> = git(worktree.as_path(), &["rev-parse", "HEAD"]).stdout;
+    let commit: String = String::from_utf8(shown).expect("a printed object name").trim().to_owned();
+    let stand: Stand = Stand::new(Vec::new());
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    let RemoveOutcome::Refused(report) = outcome else {
+        panic!("an unforced removal of Git work is refused, and this one answered {outcome:?}");
+    };
+    assert!(
+        report.contains(&commit[..12]),
+        "the report names the commit: {report}"
+    );
+    assert!(
+        report.contains("--force"),
+        "the report names real Git's own forced command: {report}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree and its commit are still there"
+    );
+    // The forced removal is real Git's own instruction, and this program stands down for it.
+    assert_eq!(
+        run(
+            &stand,
+            repo.as_path(),
+            &forced_plan_named(worktree.as_path(), "../wt")
+        ),
+        RemoveOutcome::LeftToGit,
+        "a forced removal is handed to Git, which deletes what Git would keep"
+    );
+    remove(root.as_path());
+}
