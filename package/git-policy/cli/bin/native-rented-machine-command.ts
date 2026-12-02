@@ -512,59 +512,59 @@ export function actionScriptOf({
 export const PAGE_END_MARKER = 'RENTED-MACHINE-PAGE-END';
 
 /**
- The command one `mvm exec` reads the memory samples with, which the account that wrote them may read.
+ The shell line one `mvm exec` reads the memory samples with, which the account that wrote them may read.
 
  The samples live under the machine's build folder in that account's own home, so the read needs no other right and
  `mvm exec` finds them as the account it reaches the machine as.
 
- @returns the words after `--` on the `mvm exec` command line
+ It is one line and not several words. `mvm exec` hands one word after `--` to the machine's shell as the whole line,
+ and quotes each of several words so the shell reads it back as that one word (`package/mvm/cli/README.md`, "One word is
+ the whole line; several words are words"). A path this function had already quoted, handed as a word of its own, was
+ quoted a second time, and `cat` was asked for a file whose name began and ended with a quote (issue 6890).
+
+ @returns the one word after `--` on the `mvm exec` command line, which is the whole line the machine's shell reads
 
  @example
  ```ts
- samplesReadWordsOf(); // ['cat', "'/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"]
+ samplesReadLineOf(); // "cat '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"
  ```
  */
-export function samplesReadWordsOf(): readonly string[] {
-  return [
-    'cat',
-    shellQuote(RENTED_MEMORY_SAMPLES_FILE,),
-  ];
+export function samplesReadLineOf(): string {
+  return `cat ${shellQuote(RENTED_MEMORY_SAMPLES_FILE,)}`;
 }
 
 /**
- The command line one `mvm exec` reads to bring the next lines of an action's log onto this host.
+ The shell line one `mvm exec` reads to bring the next lines of an action's log onto this host.
 
  `tail --lines=+<n>` answers from the line named to the end of the file, so a follower asks once for everything it has
  not printed yet and never for a byte count a decoder could disagree about. {@link PAGE_END_MARKER} follows the text, so
  the answer's own end is never a newline `mvm` would strip.
 
+ It is one line and not several words, because it holds two commands with a `;` between them. `mvm exec` hands one word
+ after `--` to the machine's shell as the whole line, and quotes each of several words so the shell reads it back as that
+ one word (`package/mvm/cli/README.md`, "One word is the whole line; several words are words"). Handed as a word of its
+ own, the `;` reached `tail` as a file name, no marker was printed, and the follower asked for the same page until its
+ bound ran out (issue 6890).
+
  @param logPath - the log's path inside the machine's shared folder
 
  @param fromLine - the first line the caller has not printed, counted from one
 
- @returns the words after `--` on the `mvm exec` command line, which the machine's shell reads as two commands
+ @returns the one word after `--` on the `mvm exec` command line, which the machine's shell reads as two commands
 
  @example
  ```ts
- tailWordsOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
+ tailLineOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
  ```
  */
-export function tailWordsOf({
+export function tailLineOf({
   logPath,
   fromLine,
 }: {
   readonly logPath: string;
   readonly fromLine: number;
-},): readonly string[] {
-  return [
-    'tail',
-    `--lines=+${String(fromLine,)}`,
-    shellQuote(logPath,),
-    ';',
-    'printf',
-    "'%s'",
-    shellQuote(PAGE_END_MARKER,),
-  ];
+},): string {
+  return `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`;
 }
 
 /**
