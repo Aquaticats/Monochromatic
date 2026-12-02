@@ -3,6 +3,8 @@
 //!  the removal's own line for a task it could not weigh,
 //!  the sentence that names the holders it could not end and what it ended before that,
 //!  the sentence about a request the signal stage refused whole,
+//!  the sentence that names the holder the command may not end and the line to run again,
+//!  the kind of holder that sentence names,
 //!  and the one value that puts the lines of the tasks it could not weigh before any of them.
 //! Why:
 //!  A refused act answers one sentence where an act that goes on answers its lines,
@@ -27,6 +29,15 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
+use crate::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
+use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
+use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;
+use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::APathHolderTheCommandsNamespaceHas;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
@@ -34,6 +45,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
+use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use std::path::PathBuf;
 
 /// What:
@@ -184,6 +196,222 @@ pub(super) fn the_sentence_before_the_plan(
     return format!(
         "{}\n{}",
         said,
+        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+    );
+}
+
+/// The line a person runs again to attempt the same removal,
+/// for a slot spelled as a shell word.
+/// Why:
+///  A refusal is only useful if it names the very words to type,
+///  and the person's command is the removal this refusal came from:
+///  two forces are the count this arm is reached at,
+///  and no other does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `git worktree remove --force --force ${quoted(slot)}`;
+/// ```
+fn the_line_to_run_again(slot: &str) -> String {
+    return format!("git worktree remove --force --force {}", quoted(slot));
+}
+
+/// What:
+///  Which of the four holders this command may not end one process is,
+///  in the words a person reads.
+/// Why:
+///  The way out differs by kind:
+///  a shell the command was started from is closed or left,
+///  a process above it is moved or ended by its own job,
+///  a job of the unit that asked is ended where a service manager can be asked,
+///  and this command's own process is only ever moved.
+///  A sentence that gave one way out for all four would send three of them to an act that changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHolderTheCommandMayNotEnd = 'this-command' | 'the-shell-it-was-started-from' | 'a-process-above-it' | 'a-task-of-the-unit-that-asked';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum AHolderTheCommandMayNotEnd {
+    /// The command's own process.
+    ThisCommand,
+    /// The leader of the session the command was started in.
+    TheShellItWasStartedFrom,
+    /// A process the command was started from,
+    /// above it in the ancestry.
+    AProcessAboveIt,
+    /// A task of the unit the command's own control-group line names.
+    ATaskOfTheUnitThatAsked,
+}
+
+impl AHolderTheCommandMayNotEnd {
+    /// What:
+    ///  What kind of holder this is,
+    ///  in the words the sentence uses.
+    /// Why:
+    ///  A person has to know which process to move and which job to end,
+    ///  and a number alone does not say whether it is a shell,
+    ///  a job above it,
+    ///  or a job of the unit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const said = { 'this-command': "this command's own process", ... }[kind];
+    /// ```
+    pub(super) fn said(self) -> &'static str {
+        return match self {
+            AHolderTheCommandMayNotEnd::ThisCommand => "this command's own process",
+            AHolderTheCommandMayNotEnd::TheShellItWasStartedFrom => {
+                "the shell this command was started from"
+            }
+            AHolderTheCommandMayNotEnd::AProcessAboveIt => {
+                "a process this command was started from"
+            }
+            AHolderTheCommandMayNotEnd::ATaskOfTheUnitThatAsked => {
+                "a job of the unit that asked for this removal"
+            }
+        };
+    }
+
+    /// What:
+    ///  The one act that frees this kind of holder.
+    /// Why:
+    ///  The sentence's ways forward are the only part a person acts on,
+    ///  and each kind is freed by a different act:
+    ///  ending the wrong one leaves the clone held and the person out of ideas.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const way = { 'this-command': 'run it from a shell outside the worktree', ... }[kind];
+    /// ```
+    fn the_way_out(self) -> &'static str {
+        return match self {
+            AHolderTheCommandMayNotEnd::ThisCommand => {
+                "this command cannot end itself, so run the same line from a shell whose own working directory is outside the worktree"
+            }
+            AHolderTheCommandMayNotEnd::TheShellItWasStartedFrom => {
+                "this command cannot end the shell it was started from, so leave the worktree in that shell, or close it, and start the same line from a shell outside the worktree"
+            }
+            AHolderTheCommandMayNotEnd::AProcessAboveIt => {
+                "this command cannot end a process it was started from, so move that process out of the worktree, or end its own job, and start the same line again"
+            }
+            AHolderTheCommandMayNotEnd::ATaskOfTheUnitThatAsked => {
+                "this command cannot end a job of the unit that asked for it, so end that job or move it out of the worktree, and start the same line again"
+            }
+        };
+    }
+}
+
+/// What:
+///  Which of the kinds the command may not end one holder is,
+///  or nothing when this command may end it.
+/// Why:
+///  The refusal's words and the way out both follow from the kind,
+///  and the facts that decide it are two reads the act already made:
+///  the walk from the command to the first process,
+///  which names the command,
+///  its session leader and every ancestor by number and start time,
+///  and the never-end set's own half.
+///  The three kinds the owner's answer of 2026-12-02 names are the session leader,
+///  an ancestor and a task of the unit that
+///  asked;
+///  the command's own process is the fourth,
+///  because a process the wrapper was started in can stand in the clone too,
+///  and no process ends itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kind = theKindTheCommandMayNotEnd(chain, record, spared);   // undefined: the command may end it
+/// ```
+pub(super) fn the_kind_the_command_may_not_end(
+    chain: &CallerChain,
+    record: &ProcessRecord,
+    spared: Option<SparedBy>,
+) -> Option<AHolderTheCommandMayNotEnd> {
+    if record.pid == chain.caller.pid && record.started == chain.caller.started {
+        return Some(AHolderTheCommandMayNotEnd::ThisCommand);
+    }
+    if record.pid == chain.caller.session {
+        return Some(AHolderTheCommandMayNotEnd::TheShellItWasStartedFrom);
+    }
+    if chain
+        .ancestors
+        .iter()
+        .any(|ancestor| return ancestor.pid == record.pid && ancestor.started == record.started)
+    {
+        return Some(AHolderTheCommandMayNotEnd::AProcessAboveIt);
+    }
+    if spared == Some(SparedBy::RequesterUnit) {
+        return Some(AHolderTheCommandMayNotEnd::ATaskOfTheUnitThatAsked);
+    }
+    return None;
+}
+
+/// What:
+///  The sentence a person reads when a holder of the command's own namespace is one this command may not end,
+///  with the state the removal is still in and the line to run again.
+/// Why:
+///  The owner's answer of 2026-12-02 makes this a refusal and not a hand-over:
+///  the command names the holder and the line,
+///  ends with the status of an unfinished removal,
+///  and the person closes that shell or leaves the folder and runs the same line
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "A two-force removal stops and names its own shell").
+///  The sentence names the process by its number and its command word,
+///  the mount it holds the clone at,
+///  the read that showed it holding,
+///  and which of the four kinds it is in plain words,
+///  so a person knows which process to move and which job to end.
+///  The command word is another program's text,
+///  and it enters the line through the escape for the parenthesis the sentence puts around it
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theRefusalOfAHolderTheCommandMayNotEndByName(slot, holder, kind, changed));
+/// ```
+pub(super) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
+    slot: &str,
+    holder: &AHolderTheActWeighed,
+    kind: AHolderTheCommandMayNotEnd,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    return format!(
+        "two forces were given, and process {} ({}) holds the clone at {} through {}, and it is {}, so this command ended nothing.\n{}\nWays forward: {}; then run `{}` again.\n",
+        holder.proved.pid,
+        shown_so_it_cannot_rewrite_the_line(
+            holder.command.as_str(),
+            TheWrappingAroundTheName::Parentheses,
+        ),
+        the_points(holder),
+        holder.how.said(),
+        kind.said(),
+        what_the_removal_has_changed(slot, changed),
+        kind.the_way_out(),
+        the_line_to_run_again(slot)
+    );
+}
+
+/// What:
+///  The sentence about a read the arm could not make before it weighed a holder,
+///  with the state the removal is still in.
+/// Why:
+///  The pin of the command and the walk to the first process are what tell a holder this command may not end
+///  from one it may,
+///  so a removal whose own record or parent the kernel will not answer weighs nothing and ends nothing.
+///  The sentence names the cause in the read's own words,
+///  and the state says the worktree still stands at its slot with no plan written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `${aHolderCouldNotBeWeighed(slot, why)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// ```
+pub(super) fn a_holder_could_not_be_weighed(
+    slot: &str,
+    why: &str,
+) -> String {
+    return format!(
+        "two forces were given, and no holder of this removal could be weighed, because {why}, so nothing was ended.\n{}",
         what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
     );
 }

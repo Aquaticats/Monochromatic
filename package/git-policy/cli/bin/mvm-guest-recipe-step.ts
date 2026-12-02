@@ -16,7 +16,10 @@ import {
 } from 'node:path';
 
 import { GuestDriverError, } from './mvm-guest-error.ts';
-import { guestBackend, } from './mvm-guest-backend.ts';
+import {
+  type GuestBackend,
+  guestBackend,
+} from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { runVisibleStepCommand, } from './mvm-guest-step-command.ts';
 import { RECIPE_STEP_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
@@ -62,11 +65,14 @@ export function guestRecipePath(): string {
 
  @param extraArgumentWords - further words the recipe's step takes, such as the custom template `prepare` reads
 
+ @param backend - the backend this call drives, which the recipe's own command line is given: the recipe refuses a run
+   that names no backend, and the one a call resolved from its own flag never stands in its environment
+
  @throws GuestDriverError when the recipe's step exited nonzero
 
  @example
  ```ts
- await runGuestRecipeStep({ name: 'git-policy-lock', logDirectory: '/logs', step: 'destroy' });
+ await runGuestRecipeStep({ name: 'git-policy-lock', logDirectory: '/logs', step: 'destroy', backend });
  ```
  */
 export async function runGuestRecipeStep({
@@ -74,11 +80,13 @@ export async function runGuestRecipeStep({
   logDirectory,
   step,
   extraArgumentWords = [],
+  backend = guestBackend(),
 }: {
   readonly name: string;
   readonly logDirectory: string;
   readonly step: string;
   readonly extraArgumentWords?: readonly string[];
+  readonly backend?: GuestBackend;
 },): Promise<void> {
   /**
    The status the recipe's driver exited with.
@@ -88,10 +96,9 @@ export async function runGuestRecipeStep({
     argumentWords: [
       RECIPE_DRIVER,
       step,
-      // The recipe refuses a run that names no backend, so the one this driver resolved is named here rather than
-      // left to an inherited variable.
-      ...guestBackend()
-        .mvmArgumentWords,
+      // The recipe refuses a run that names no backend, so the one the caller handed is named here rather than left to an
+      // inherited variable.
+      ...backend.mvmArgumentWords,
       '--name',
       name,
       '--log-dir',

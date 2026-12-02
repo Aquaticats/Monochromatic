@@ -1,0 +1,480 @@
+# Routing: nine open issues that name the Git wrapper's merges
+
+Unapproved and non-final.
+Read and written on 2026-12-02 by a Pi round whose worktree was made from `main` at `19c249b64a`.
+Nothing was built,
+run,
+changed,
+closed,
+commented on or labelled:
+every verdict below rests on reading `main`'s source,
+its records and its merge subjects,
+and each section says so where a run would settle it further.
+
+## Counts by verdict
+
+-  `DONE`:
+    6,
+    which are `#6584`,
+    `#6571`,
+    `#6479`,
+    `#6436`,
+    `#6430` and `#6414`.
+-  `ROUND`:
+    0.
+-  `PART`:
+    3,
+    which are `#6566` (its change is built and measured;
+    one figure the issue asks for was not taken after it),
+    `#6557` (its remainder waits on the owner) and `#6438` (its remainder is one owner decision,
+    two unreproduced sightings whose remedy is a sentence,
+    and one entry another issue held and closed).
+-  `SENTENCE`:
+    0 as a headline verdict;
+    three remainders are sentences,
+    `#6566`'s missing figure and `#6438`'s entries 3 and 4c.
+-  `BLOCKED`:
+    0 as a headline verdict;
+    two remainders are blocked,
+    `#6557` on the owner's question and `#6438`'s entry 1 on the owner.
+-  `GONE`:
+    0.
+
+## The rules each verdict applies
+
+`SZ1`,
+`SZ2` and `SZ3` of `AGENTS.md` decide the size:
+a state a real run met,
+or one that loses work,
+gets a fix with a control;
+a state nobody met that loses nothing gets one stated sentence;
+and before a finding becomes an issue or a round,
+the record says whether a real run met its state and what is lost when it is.
+`AGENTS.md`'s `WGH` is why the list holds no new finding:
+this round was not asked to look for defects.
+
+## #6584 | DONE | the proposal merged and the owner's route is built
+
+1.  Read with its comments:
+    `gh issue view 6584 --json body,comments`;
+    it has no comments.
+    It asks for a proposal with options,
+    pros,
+    cons,
+    a ranking and one measurement of what each placement costs in gate time,
+    and it forbids changing the gate without the owner's choice.
+2.  `main` today:
+    the proposal is `doc/planning/git-policy-cli-where-the-typescript-unit-tests-and-lint-run.md`,
+    merged as `ec03e39e4d`;
+    its "What was measured" section at `:424` holds the three checks' cost,
+    and its "Ranking" section at `:950` holds `A > C > B > E > D > F > G` with a reason for every adjacent pair.
+    The owner's choice is `### Where the wrapper package's TypeScript checks start: "Start with the gate (Recommended)"` in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:2914`,
+    and it is built:
+    `mise run //package/git-policy/cli:native:gate:main-tip` (task at `package/git-policy/cli/mise.toml:77`) starts the gate and the three checks beside it,
+    `native:gate:verdict` (`mise.toml:83`) prints each answer and exits nonzero when one is red,
+    and the recorded list is `recordedCheckTasks` at `package/git-policy/cli/bin/native-check-answers.ts:38`.
+    The gate itself is unchanged:
+    `bin/test-native-container.ts` still runs the image build,
+    the compile,
+    the suite and Clippy.
+3.  Met by a real run:
+    the tip checks of `2026-11-27T18:40:16-05:00` ran `native:ts-checks` and `lint:oxlint` with no warning and no error (`doc/handover/cli-git-rust-implementation.md`,
+    the paragraph before `#### What the wrapper's alpha.51 reads found`),
+    and `#6579`,
+    `#6580` and `#6581` are closed.
+4.  Lost when the state is met:
+    nothing,
+    since it is the state the issue asked for.
+    Before the fix a red `test:unit` went unseen for days:
+    `#6581` reports 850 errors and 1856 warnings at `1c8acd5bfb`.
+5.  Verdict `DONE`,
+    each thing its text asks for holding:
+    the proposal with the seven placements,
+    each placement's pros and cons,
+    the ranking,
+    the one measurement,
+    and the gate unchanged.
+6.  Closing comment:
+    `keep/closing-comments/6584.md`.
+
+## #6571 | DONE | both writers fixed and two controls refuse a real home write
+
+1.  Read with its comments:
+    two comments,
+    of 2026-11-27T12:05:10Z and 2026-11-27T12:43:37Z.
+    It asks for the writers to be named from a run,
+    the cache's place handed in by the caller,
+    a control that fails if a test writes under the real home cache,
+    and the design choice stated with its options if a signature changes.
+2.  `main` today:
+    `the_service_git` (`package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_service_git_and_pool.rs:123`) takes `Option<&GitContext>`,
+    and a caller holding a setup runs the removal's Git children in it;
+    a control hands `Some(&git_context())`,
+    whose overlay names a cache place of the fixture (`src/native/testing/fixture_environment_naming_a_cache_place.rs:64`).
+    The release path passes `None` (`worktree_remove_hand_over_service_removal.rs:102`) and resolves as before.
+    The first writer was fixed by `c1a3b33db5` through `for_context`.
+3.  Met by a real run:
+    the round measured on 2026-11-27 that a landing control wrote `git-system-attributes-<digest>` under a throwaway home and now writes it under `native-unit-<process id>-<number>-cache-home/monochromatic-git-policy-cli`;
+    and `3470293be8`'s own account measured 0 paths before and 2 after with `None` handed in,
+    0 and 0 with the fixture's setup.
+4.  Lost when the state is met:
+    nothing.
+    Before the fix a test's result could depend on the machine's state and a file outlived the run under the person's home cache.
+5.  Verdict `DONE`:
+    the writers are named,
+    the place is handed in,
+    both controls exist (`src/native/worktree/worktree_remove_hand_over_tests.rs:2229` and `src/native/testing/test_support_tests.rs:1754`),
+    and the options were stated first in `doc/planning/cli-git-removal-work-cache-place-the-caller-hands.md`.
+6.  Closing comment:
+    `keep/closing-comments/6571.md`.
+
+## #6566 | PART | the pick is built and measured; the past-bound figure was not retaken
+
+1.  Read with its comments:
+    no comments.
+    It says a landing reads and hashes every changed path,
+    that on a change list past `MAX_CHANGES` this is 50 times native Git's whole commit,
+    and that what is owed is the owner's decision on the cheap form,
+    its controls,
+    and a measurement of the change list past `MAX_CHANGES` after it.
+2.  `main` today:
+    the landing carries the stat data the staging index recorded,
+    for a path it can vouch for,
+    in `package/git-policy/cli/src/native/index/index_reset_worktree_stat_carried.rs`,
+    whose five conditions are its header and whose `carried_stat` is at `:143`;
+    it is wired into the reset at `src/native/index/index_reset_file_reset.rs:157`,
+    so a landing opens,
+    reads and hashes no file for such a path.
+    Every other path keeps the five-condition proof of `index_reset_worktree_stat.rs` (`:32`,
+    "The file's raw bytes hash to the entry's object name"),
+    or the all-zero value.
+    `MAX_CHANGES` is 4096 (`src/native/service/service_protocol_messages_and_name_checks.rs:123`).
+3.  Met by a real run:
+    yes,
+    twice.
+    The 2026-11-27 run quoted in the issue measured 0.595 s and 0.607 s for native Git against 33.5 s and 34.9 s for the wrapper on 4,097 paths;
+    a later run found that the seconds were the per-name tree walk of `#6744`,
+    whose fix is on `main` and whose issue is closed,
+    and the proof's own read is about 17 microseconds a path.
+    After the carrying was built,
+    the 2026-12-01 run measured it on a rented `c3-16-flex` machine,
+    four passes a shape with the base build and native Git interleaved:
+    the lock hold of a wrapped `git commit --all` of 4,096 rewritten paths was 98 to 126 ms with carrying against 132 to 170 ms without,
+    a paired ratio of 0.58 to 0.91,
+    and its control found the carrying arm read no file and no byte of sixty-four paths it landed twice (`index_reset_worktree_stat_carried_tests.rs:294` and `:416`).
+4.  Lost when the state is met:
+    time inside the index lock,
+    and only for a path the staging index cannot vouch for.
+    The measured cost of the proof at 4,096 paths is 69 ms with at most 32 MiB of reading,
+    and the carrying saves about 30 to 45 ms of a lock hold that is 100 to 170 ms.
+5.  Verdict `PART`.
+    Done:
+    the form is taken and built (`b46d9e2e5f`,
+    2026-12-01,
+    in `main`),
+    with its controls,
+    and measured after the change on a rented machine.
+    Left:
+    the third thing the issue names,
+    "a measurement of the change list past `MAX_CHANGES` after it".
+    The after-measurement's largest shape is 4,096 paths,
+    which is `MAX_CHANGES` itself;
+    the shapes past it (a `git commit -a` of 8,192 files and a staged list of 4,200) were measured on 2026-11-30,
+    before the carrying existed.
+    What that leaves unsaid loses nothing:
+    `a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for` already holds the read count for a past-bound list,
+    so the remainder is `SENTENCE`,
+    one sentence under "What could not be measured" in `doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`:
+    "The measurement after the carrying was built covers a change list of 4,096 paths,
+    which is `MAX_CHANGES` itself;
+    the lists past it were timed only before the carrying existed,
+    and the read count of the control that lands many paths twice is what holds the change for them."
+6.  No closing comment,
+    because the verdict is not `DONE`,
+    `SENTENCE` or `GONE`.
+
+## #6557 | PART | the page, the stage rule and the measurement are done; the line of a gone worktree waits on the owner
+
+1.  Read with its comments:
+    no comments.
+    It asks for three things:
+    that removing a worktree whose copy is owed settles that record so the first notice ends with the worktree,
+    a decision on what ends the stage folder of the second notice,
+    and a measurement on current `main` of how many commands afterwards print either notice.
+2.  `main` today:
+    the owed notice is pushed without asking whether the destination still exists,
+    at `package/git-policy/cli/src/native/worktree_copying/worktree_copy_owed_copy.rs:175` to `:180`,
+    where the only question is `finishes_destination`;
+    the other emitter does ask the registration (`worktree_copy_recovery.rs:364`).
+    A stage whose maker is proved gone is removed whole (`worktree_copy_stage_claim_reaping_of_a_claim.rs:183` on,
+    words at `worktree_copy_stage_reaping_proof_and_words.rs:381`),
+    which is the owner's answer of 2026-11-29 recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    "A later stage folder whose maker is gone is deleted whole",
+    and published in `0.6.1-alpha.56`.
+3.  Met by a real run:
+    yes,
+    twice.
+    On 2026-11-26 about 19:56:48 -05:00 a round's `git worktree add --detach <repository>/.claude/worktrees/split-wrapper-worktree-copying-baseline-worktree-copying-2026-11-26 HEAD` was ended by its command tool at its 600 second bound,
+    and at about 22:25:20 the round ran `git worktree remove <path>`;
+    every later `git` command printed both notices,
+    and they were still printed for a worktree that no longer existed about three hours later.
+    On 2026-11-29 a round measured a build of `main` at `7935651326`:
+    after the removal the next command in a linked worktree printed the owed line once and settled every record,
+    while the checkout where the worktree was removed was silent from then on.
+4.  Lost when the state is met:
+    nothing but lines that mislead.
+    A session is told about a worktree that is gone,
+    and the second notice tells a person to remove a folder by hand.
+    The records still settle on the next command in a linked worktree,
+    and no copy and no file of a person's is lost.
+5.  Verdict `PART`.
+    Done:
+    the stage rule is decided and published,
+    and the measurement on current `main` exists (`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`,
+    "What a person sees,
+    from a run of 2026-11-29",
+    with its evidence file).
+    Left:
+    the words for a destination that is gone,
+    which is the page's Question 2 in `### An ignored-state copy owed to a worktree that is gone (issue 6557)` in `doc/handover/questions-for-the-owner.md:2150`,
+    where the owner is offered "stop the owed line when the destination is gone and unregistered" (ranked 2a,
+    whose sentence runs on "and keep the line about the folder"),
+    "leave both lines as they are" and "settle the claim and delete its record while the folder stays";
+    questions 2 to 4 wait there for a narrow revision of the page.
+    That remainder is `BLOCKED` on the owner's answer:
+    it is a words change of one condition at `worktree_copy_owed_copy.rs:175`,
+    beside the registration test `worktree_copy_recovery.rs:364` already makes,
+    and it cannot be built before the owner picks an answer because two of the three answers delete or keep a record with a folder standing.
+6.  No closing comment,
+    because the verdict is not `DONE`,
+    `SENTENCE` or `GONE`.
+
+## #6479 | DONE | every named control waits on its event, the number is a backstop
+
+1.  Read with its comments:
+    two of 2026-11-26T01:59:27Z and 2026-12-01T14:08:30Z.
+    It asks that each control wait on the event it is about,
+    with a bound that only stops a hang,
+    sized from a measurement under load,
+    or that it measure its own work rather than wall time.
+2.  `main` today:
+    the shared bound is `supervisor::SHARED_BACKSTOP_SECONDS`,
+    ten minutes (`package/git-policy/cli/src/native/binary/binary_support_program_names_and_time_bound.rs:69` and `:93`;
+    `binary_supervisor_limits.rs:28`),
+    and what fails a command is five seconds with no progress or ten seconds of processor time (`binary_supervisor_limits.rs:31`,
+    `:35`).
+    The declaration's comment names this issue and says why sixty seconds was wrong until 2026-11-30.
+    The observation control reads no clock (`binary_support_observation_tests.rs:362` to `:366`),
+    and the native Git read claims the supervisor's kill before it judges a status (`binary_support_native_git_command.rs:164`).
+3.  Met by a real run:
+    yes.
+    The whole container gate on `main` at `2005f92347` (2026-11-25T18:54:41-05:00) ran 45 minutes against 20 and failed three `native_binary` controls on their own bounds,
+    naming 200.8 s,
+    19.8 s,
+    53.9 s and 53.3 s;
+    the ledger item is 7 of `package/git-policy/cli/doc/debt-ledger-2026-11-25.md`.
+4.  Lost when the state is met:
+    a gate's time and a wrong verdict.
+    The gate read 45 minutes against 20,
+    and every one of those failures was on correct code,
+    so a batch's green was withheld and a round re-ran it.
+5.  Verdict `DONE`:
+    each of the four controls is on an event,
+    with a bound that only stops a hang,
+    and the merge is `92a989421f` of 2026-11-30.
+    What a run would still settle is whether a whole gate on a loaded host is green,
+    which this round did not run.
+6.  Closing comment:
+    `keep/closing-comments/6479.md`.
+
+## #6438 | PART | entries 2, 4a and 5 settled; entry 1 waits on the owner, 3 and 4c lose nothing
+
+1.  Read with its comments:
+    no comments.
+    It holds five entries of unreproduced faults,
+    and asks that each be reproduced against the installed wrapper or closed with a reason.
+2.  `main` today,
+    entry by entry:
+    -  Entry 1:
+    `package/git-policy/cli/bin/test-native-container.ts:89` still refuses anything but `--memory`,
+    `--cpus` and `--pids-limit`,
+    so the gate's own task still cannot run one named test in the gate's image;
+    the filter routes that exist run on a rented machine and not in that image (`native:rented:test` and `native:rented:test:binary`,
+    `mise.toml:202` and `:206`).
+    -  Entry 2:
+    settled by `2d3c5edb8b` (2026-11-30),
+    whose account is six controls and ten probe arms:
+    where the wrapper reports `pathspec-matches-nothing` Git refuses the same token in the same directory,
+    so the sighting is a relative path written for another directory,
+    and no release code changed.
+    -  Entry 3:
+    the words still say a person fixes what the reason names (`SPEC.md:2315`),
+    and the removal re-looks at what is left through the descriptor it holds (`src/native/worktree/worktree_remove_around.rs:292`).
+    Nothing reproduces it and a second run finishes the removal.
+    -  Entry 4a:
+    settled by `92a989421f`,
+    which moved the push control of `service_work_items_side_by_side_tests.rs` onto the hold.
+    Entry 4b:
+    the control of `package_repair_command.rs` was issue `#6399`,
+    which is closed.
+    Entry 4c:
+    the line that says it is still waiting for a `git rev-parse` after five seconds is the wrapper's own wait notice (`src/native/commit/scratch_step_notice_line.rs:86`),
+    which `#### What a waiting command prints` in the README describes as the design.
+    -  Entry 5:
+    settled by `b1177517c4` (2026-11-30) and its page `package/git-policy/cli/doc/a-fresh-commit-services-first-commit-against-its-own-later-commits.md`:
+    a fresh service's first commit is not measurably slower (ratio median 0.98,
+    inside the control arm's spread),
+    and the two standing markers are the design's own,
+    removed four ways.
+3.  Met by a real run:
+    entries 4 and 5 were,
+    by the rounds that reproduced them;
+    entry 1 was met by the coordinator,
+    who ran failing tests by name on the host instead,
+    which answers a different question;
+    entries 2 and 3 were one agent's sighting each and no run has met them since.
+4.  Lost when the state is met:
+    entry 1 costs a round each time a gate fails once,
+    which the issue names as its own cost;
+    entry 2 costs a refused command;
+    entry 3 costs a second run,
+    with nothing lost;
+    entries 4 and 5 cost nothing now that they are settled.
+5.  Verdict `PART`.
+    Left:
+    entry 1,
+    one decision the issue says is the owner's,
+    with no record speaking of it (`rg 'test filter' doc/decision/` finds none and `doc/handover/questions-for-the-owner.md` names neither the task nor the filter),
+    so it is `BLOCKED` on the owner and unblocked by a yes to a test filter on `bin/test-native-container.ts`,
+    whose refusal is the sentence at `:89`;
+    entry 3,
+    `SENTENCE`,
+    one sentence under `#### A volume the removal did not make: removing around it` in `package/git-policy/cli/SPEC.md:4215`:
+    "A volume that goes away after the pass has listed it leaves the removal stopping with exit 2 and a reason that names a path that is no longer there;
+    the same command run again finishes the removal and nothing is lost."
+    Entry 4c,
+    `SENTENCE`,
+    one sentence under `#### What a waiting command prints` in `package/git-policy/cli/README.md:7249`:
+    "A notice that names a Git step and says how many seconds it has waited is the wrapper's own wait notice,
+    printed every `CLI_GIT_WAIT_NOTICE_SECONDS` seconds until the wait ends,
+    and it is not a failure."
+    Entry 4b waits on nothing now,
+    because `#6399` is closed,
+    and entries 2,
+    4a and 5 are settled by the merges named above.
+6.  No closing comment,
+    because the verdict is not `DONE`,
+    `SENTENCE` or `GONE`.
+
+## #6436 | DONE | the guard reads test sources, goes red on a plant, names the helper
+
+1.  Read with its comments:
+    no comments.
+    It asks for a source guard over the wrapper's test sources that fails on a planted unbounded `Command` start,
+    `spawn`,
+    `output` or `wait`,
+    passes on `main`,
+    names the bounded helper,
+    and has a control showing it failing with the plant in place.
+2.  `main` today:
+    `package/git-policy/cli/src/native/source_guard/every_test_wait_is_bounded_tests.rs` reads every file the module tree classifies as compiled for tests only,
+    with its scanner in `every_test_wait_is_bounded_scan_tests.rs` and ownership of an unowned child in `test_children_owned_tests.rs`;
+    its messages name `real_git_within`,
+    `output_of_within_bound`,
+    `wait_within` and `passed`.
+    Its plant controls are `:803`,
+    `:823`,
+    `:852` and `:917`,
+    and its anchor is `:778`.
+3.  Met by a real run:
+    it was met before the guard existed:
+    on 2026-11-15 a review of the branch that fixed the wrapper's controls under the gate's Git found two tests that ran `git --version` with no bound,
+    each giving no verdict until the review's own deadline ended it,
+    and on 2026-11-14 to 2026-11-15 a hung test file held a Pi run for six hours.
+4.  Lost when the state is met:
+    a run's time,
+    up to six hours in the recorded case,
+    and a deadline where a verdict should have been.
+5.  Verdict `DONE`:
+    the guard,
+    the helper names,
+    the plant controls and the anchor all hold,
+    merged as `eae0413c6c` on `1ff28451f7` with its controls red then green.
+    The ledger of sites not yet bounded is a debt the guard keeps countable and can only shrink;
+    it is not one of the things this issue asks for.
+6.  Closing comment:
+    `keep/closing-comments/6436.md`.
+
+## #6430 | DONE | the code, its controls and the sentences that described it are gone
+
+1.  Read with its comments:
+    no comments.
+    It asks that the unused copy-saving functions and their tests be removed with every `SPEC.md` and `README.md` sentence that describes saving a copy for a typed command,
+    or that a held branch calling them be shown dead.
+2.  `main` today:
+    `rg --files-with-matches save_copies package/git-policy/cli` finds one line,
+    and it is a historical record in `doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-commits-pushes-merges-and-the-rest.md`.
+    The conflict folder holds no `conflict_side_source*.rs`.
+    The withheld pieces are reached from `src/native/conflict/discarded_nested_repository.rs`,
+    and `SPEC.md:162` keeps the phrase "Save a copy first" only inside the sentence that records the owner's answer standing over it.
+3.  Met by a real run:
+    the issue's own count on 2026-11-13 at 23:06 found no caller outside tests,
+    and the removal commit `f3beae7a45`'s account searched every branch on `origin` for each removed name.
+4.  Lost when the state is met:
+    nothing;
+    the state was dead code and a specification describing behaviour the wrapper no longer had.
+5.  Verdict `DONE`:
+    the functions,
+    their controls,
+    six ledger lines and the specification sentences went in `f3beae7a45`,
+    merged as `2f96c7ca01`,
+    and the 109 branches that still call the name carry no `63b55a57d0`,
+    so each is the code the refusals replaced.
+6.  Closing comment:
+    `keep/closing-comments/6430.md`.
+
+## #6414 | DONE | an equal stamp decides under a record, with controls that kill real Git
+
+1.  Read with its comments:
+    one comment of 2026-11-24T01:46:09Z.
+    It asks that the judge treat equal births as one instant ordered by the record,
+    that the fix's cost per Git start stay flat in the number of folders under the Git directory,
+    and that a control kill a real Git and expect the next command to clear its lock.
+2.  `main` today:
+    `pid_file_standing` still answers `Unproven` for an equal stamp (`package/git-policy/cli/src/native/lock/stale_ref_lock_judge.rs:163`),
+    and the removal reads one fact more:
+    `evidence_of_the_pid_file` (`src/native/lock/abandoned_lock_proving.rs:426`) answers `Evidence::PidFileAtTheLocksStamp` when the PID file carries the lock's own stamp and a record names the number.
+    `SPEC.md` states the rule and what it cannot prove.
+    The controls are `an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp` (`src/native/binary/binary_killed_holder_lock_tests.rs:570`),
+    `:646`,
+    `:762`,
+    and the three that keep a lock:
+    `:707`,
+    `:816`,
+    `:872`.
+3.  Met by a real run:
+    yes.
+    A review on 2026-11-16 killed real Git eight times on each build and cleared the lock 0 of 8 times on both `main` and the branch,
+    and both files carry the same stamp on this host's `zfs` home (measured 2026-11-30:
+    sixteen of twenty back-to-back pairs shared a stamp,
+    and two files one millisecond apart never did in twenty).
+4.  Lost when the state is met:
+    a locked repository.
+    A killed Git's `index.lock` or reference lock makes every later wrapped command refuse until a person removes it by hand,
+    so a commit is not lost but cannot be made.
+5.  Verdict `DONE`:
+    the record orders the equal stamp,
+    the cost is measured as paired ratios and does not grow with folders,
+    and the controls kill a real Git.
+    Merged as `8783f35f11` of 2026-11-30,
+    whose account is two controls red on `main` and clearing 0 of 3,
+    then green.
+6.  Closing comment:
+    `keep/closing-comments/6414.md`.
+
+## Seen on the way
+
+-  On 2026-12-02 every `git` command of this round printed the owed ignored-state notice twice for one worktree and once for another,
+    for two worktrees that still exist and whose copy is owed (`keep/wrapper-owed-ignored-state-warning-on-every-git-command-2026-12-02.txt`);
+    the two emitters at `worktree_copy_owed_copy.rs:175` and `worktree_copy_recovery.rs:364` both fire in one command,
+    and one line said once per folder is what Question 3 of `#6557` offers the owner.

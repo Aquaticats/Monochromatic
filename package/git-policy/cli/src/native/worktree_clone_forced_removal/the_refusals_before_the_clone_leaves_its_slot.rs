@@ -12,9 +12,11 @@
 //!  no plan and no process ended"
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The order of a two-force removal (issue 6793)").
-//!  The endings stay after the plan,
-//!  in the act's own caller (`the_act_the_removal_asks_for.rs`),
-//!  which reads the holders again because a holder can appear between this read and that act.
+//!  The endings of this account's own path holders are made by the arm after these refusals and before the plan
+//!  (`the_holders_a_force_ends.rs`,
+//!  over `the_path_holders_the_command_ends.rs`),
+//!  and the act's own caller (`the_act_the_removal_asks_for.rs`) reads the holders again after the plan
+//!  because a holder can appear between this read and that act.
 //!  Nothing here signals,
 //!  ends,
 //!  unmounts or writes:
@@ -41,18 +43,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! theRefusalsBeforeTheCloneLeavesItsSlot({ slot, holders, recordsRoot });   // throws AHolderItCannotEnd
+//! const own = theRefusalsOfOneRead({ slot, holders, recordsRoot }, read, namespaces, line);   // throws AHolderItCannotEnd
+//! own.unit; own.ownGroup;   // the two halves of the never-end set these refusals were made over
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
 };
-use crate::worktree_clone_forced_removal::process_session_record::{
-    ReadOutcome,
-    read_process_record,
-};
-use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
+use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
@@ -66,7 +65,6 @@ use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
 };
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     TheCommandOwnLine,
-    the_command_own_line,
     the_commands_own_group_a_two_force_removal_keeps,
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
@@ -99,49 +97,6 @@ pub(crate) struct TheReadBeforeTheUnmount<'a> {
 }
 
 /// What:
-///  Make every refusal the account's own reads can make before the clone leaves its slot.
-/// Why:
-///  A refusal here leaves the worktree where a person left it:
-///  mounted at its slot,
-///  with no destruction plan written and no process ended.
-///  The unit a command spares is read before the holders,
-///  because a command with no unit to take its spared tasks from can end nothing safely whatever it
-///  meets;
-///  the control group the same line prints is read beside it,
-///  because a removal that cannot read it cannot tell what stands above the command.
-///  Both come from one `TheCommandOwnLine`,
-///  so the arm asks the kernel's own file once.
-///
-/// # Throws
-/// The arm's own sentence,
-/// which names what it refused and the state the removal is still in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// theRefusalsBeforeTheCloneLeavesItsSlot({ slot, holders, recordsRoot });
-/// ```
-pub(crate) fn the_refusals_before_the_clone_leaves_its_slot(
-    request: &TheReadBeforeTheUnmount<'_>
-) -> Result<(), AHolderItCannotEnd> {
-    // What: one reader of the machine's process records, which every weighing below asks by number.
-    // Why:  the same reader serves the unit's guard and the holders' records, so a control plants one and the release reads `/proc`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const read = (pid: number) => readProcessRecord(recordsRoot, pid);
-    // ```
-    let read = |pid: i32| return read_process_record(request.records_root, pid);
-    return the_refusals_of_one_read(
-        request,
-        &read,
-        &TheLiveProcessTable {
-            records_root: request.records_root,
-        },
-        the_command_own_line(),
-    );
-}
-
-/// What:
 ///  The same refusals over the reader,
 ///  the namespace read,
 ///  and the two answers of the command's own control-group file a caller hands.
@@ -162,12 +117,12 @@ pub(crate) fn the_refusals_before_the_clone_leaves_its_slot(
 /// ```ts
 /// theRefusalsOfOneRead({ slot, holders, recordsRoot }, readProcessRecord, namespaces, line);
 /// ```
-fn the_refusals_of_one_read<Read>(
+pub(crate) fn the_refusals_of_one_read<Read>(
     request: &TheReadBeforeTheUnmount<'_>,
     read: &Read,
     namespaces: &dyn AHolderNamespacesTasks,
-    line: TheCommandOwnLine,
-) -> Result<(), AHolderItCannotEnd>
+    line: &TheCommandOwnLine,
+) -> Result<TheCommandOwnRead, AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
 {
@@ -182,7 +137,7 @@ where
     // ```
     let kept_unit: Option<TheRequestersUnit> = the_units_a_two_force_removal_keeps(
         request.slot,
-        line.unit,
+        line.unit.clone(),
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::NothingYet,
     )
@@ -196,9 +151,9 @@ where
     // ```ts
     // theCommandsOwnGroupATwoForceRemovalKeeps(request.slot, line.ownGroup, keptUnit === undefined, WhatTheRemovalHasChanged.NothingYet);
     // ```
-    the_commands_own_group_a_two_force_removal_keeps(
+    let own_group: Option<String> = the_commands_own_group_a_two_force_removal_keeps(
         request.slot,
-        line.own_group,
+        line.own_group.clone(),
         kept_unit.is_none(),
         WhatTheRemovalHasChanged::NothingYet,
     )?;
@@ -228,14 +183,44 @@ where
     if let Err(refusal) = proved {
         return Err(the_refusal_before_the_unmount(request.slot, refusal));
     }
-    // What: no refusal was found, so the removal may ask for the unmount.
-    // Why:  the endings are the act's and come after the plan, and this read decides only whether the removal can finish at all.
+    // What: no refusal was found, with the two halves of the never-end set this read made, so a caller can weigh
+    //       holders against the same two answers without reading the kernel's file again.
+    // Why:  the arm weighs the holders of the command's own namespace after these refusals,
+    //  and a second read of the command's own control-group file could disagree with the one the refusals were made
+    //  over; the set the act after the plan builds is this same pair.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return;   // nothing refused
+    // return { unit: keptUnit, ownGroup };   // nothing refused
     // ```
-    return Ok(());
+    return Ok(TheCommandOwnRead {
+        unit: kept_unit,
+        own_group,
+    });
+}
+
+/// What:
+///  The two halves of the never-end set one read of the command's own control-group file made,
+///  as the refusals above left them:
+///  the unit that file names,
+///  and the control group it prints.
+/// Why:
+///  A refusal is answered with the state it leaves and nothing more,
+///  so a caller that must weigh holders after these refusals needs the two answers kept,
+///  or it would read the kernel's own file twice and could weigh a holder against a set the refusals never saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCommandOwnRead = { unit?: TheRequestersUnit; ownGroup?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct TheCommandOwnRead {
+    /// The unit the command's own line names,
+    /// or nothing when it named none and no manager started this command.
+    pub(crate) unit: Option<TheRequestersUnit>,
+    /// The control group that line printed,
+    /// or nothing when a unit was named and the group's own read failed.
+    pub(crate) own_group: Option<String>,
 }
 
 /// What:
