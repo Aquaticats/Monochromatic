@@ -14,6 +14,9 @@
  */
 
 import type {
+  GuestBackend,
+} from './mvm-guest-backend.ts';
+import type {
   GuestFacts,
 } from './mvm-guest-guest-facts.ts';
 import {
@@ -413,19 +416,28 @@ export function gateTailOf({
 
  @param chosen - the machine the call drives
 
+ @param backend - the backend this call drives, whose words select the machine on every `mvm`
+
  @returns the lines that report each stage
 
  @example
  ```ts
- const lines = await stageLinesOfTheGate({ chosen });
+ const lines = await stageLinesOfTheGate({ chosen, backend });
  ```
  */
-export async function stageLinesOfTheGate({ chosen, }: { readonly chosen: GuestFacts; },): Promise<readonly string[]> {
+export async function stageLinesOfTheGate({
+  chosen,
+  backend,
+}: {
+  readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
+},): Promise<readonly string[]> {
   /**
    The gate's own log, as the machine wrote it.
    */
   const gateText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_LOG,
   },);
   /**
@@ -433,6 +445,7 @@ export async function stageLinesOfTheGate({ chosen, }: { readonly chosen: GuestF
    */
   const samplesText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_SAMPLES_FILE,
   },);
   /**
@@ -440,6 +453,7 @@ export async function stageLinesOfTheGate({ chosen, }: { readonly chosen: GuestF
    */
   const checksText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_CHECKS_LOG,
   },);
   return [

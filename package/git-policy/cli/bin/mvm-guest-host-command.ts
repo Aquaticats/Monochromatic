@@ -20,7 +20,10 @@ import {
   join,
 } from 'node:path';
 
-import { guestBackend, } from './mvm-guest-backend.ts';
+import {
+  type GuestBackend,
+  guestBackend,
+} from './mvm-guest-backend.ts';
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { copyWrapperSnapshot, } from './native-wrapper-snapshot.ts';
 import {
@@ -91,27 +94,32 @@ export async function host({
 
  @param extraArgumentWords - further recipe options, such as the guest's image, which the driver's command line gave
 
+ @param backend - the backend this run drives, which the recipe's own command line is given
+
  @throws GuestDriverError naming the recipe step and its status
 
  @example
  ```ts
- await recipe({ chosen, step: 'prepare' });
+ await recipe({ chosen, step: 'prepare', backend });
  ```
  */
 export async function recipe({
   chosen,
   step,
   extraArgumentWords = [],
+  backend = guestBackend(),
 }: {
   readonly chosen: GuestFacts;
   readonly step: string;
   readonly extraArgumentWords?: readonly string[];
+  readonly backend?: GuestBackend;
 },): Promise<void> {
   await runGuestRecipeStep({
     name: chosen.name,
     logDirectory: chosen.logDir,
     step,
     extraArgumentWords,
+    backend,
   },);
 }
 

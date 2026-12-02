@@ -33,6 +33,7 @@ import {
   type PriceChoice,
 } from './flavors-a-request-may-use.ts';
 import {
+  NamedFlavorNotInStockError,
   NoFlavorInStockError,
   resolveFlavor,
   resolveFlavorsThatFit,
@@ -254,6 +255,14 @@ async function namedCandidate({
     }
     if (error instanceof NoFlavorInStockError) {
       rl.info(`${region} has no flavor in stock, trying the next region`,);
+      return {
+        kind: 'refused',
+        line: error.message,
+        why: 'stock',
+      };
+    }
+    if (error instanceof NamedFlavorNotInStockError) {
+      rl.info(`${region} does not have the size named outright in stock, trying the next region`,);
       return {
         kind: 'refused',
         line: error.message,

@@ -13,6 +13,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
 import { PAGE_END_MARKER, } from './native-rented-machine-command.ts';
 import {
   followGuestLog,
@@ -29,6 +30,12 @@ const FIXTURE_MACHINE = {
   name: 'rented-machine-fixture',
   logDir: '/nonexistent/rented-machine-fixture',
 } as const;
+
+/**
+ The backend every case hands the follower, which no case reaches a machine through: each answers its own pages, so the
+ record only has to be a backend's own.
+ */
+const FIXTURE_BACKEND = GUEST_BACKENDS.libvirt;
 
 /**
  The name of the log every case reads, which a refusal names.
@@ -236,6 +243,7 @@ await describe({
               write(text: string,): void {
                 printed.push(text,);
               },
+              backend: FIXTURE_BACKEND,
               readPage,
             },);
             expect(status,).toBe(0,);
@@ -270,6 +278,7 @@ await describe({
               write: function discarded(): void {
                 // This case asserts the status and not the text.
               },
+              backend: FIXTURE_BACKEND,
               readPage,
             },),).toBe(1,);
           },
@@ -290,6 +299,7 @@ await describe({
                 write: function nothing(): void {
                   // Nothing is printed: the bound has passed before the first ask.
                 },
+                backend: FIXTURE_BACKEND,
                 async readPage(): Promise<string> {
                   return '';
                 },
