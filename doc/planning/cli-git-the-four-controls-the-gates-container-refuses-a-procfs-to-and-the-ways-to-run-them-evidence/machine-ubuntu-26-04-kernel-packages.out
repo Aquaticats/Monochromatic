@@ -1,0 +1,27 @@
+linux-image-generic-hwe-26.04:
+  Installed: (none)
+  Candidate: 7.0.0-44.44
+  Version table:
+     7.0.0-44.44 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     7.0.0-14.14 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+linux-image-generic-7.0:
+  Installed: (none)
+  Candidate: 7.0.0-44.44
+  Version table:
+     7.0.0-44.44 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     7.0.0-14.14 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+linux-image-generic:
+  Installed: (none)
+  Candidate: 7.0.0-44.44
+  Version table:
+     7.0.0-44.44 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     7.0.0-14.14 500
+        500 http://nova.clouds.archive.ubuntu.com/ubuntu resolute/main amd64 Packages
