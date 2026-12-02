@@ -9015,7 +9015,11 @@ and a copy that ended always leaves its record.
     the rounds' model requests failed from about 03:00 to 03:18:18,
     two rounds had ended on provider errors at 02:33 and were resumed by the resume loop at 02:56,
     and nothing was lost.
-    The owner's VPN has been down since 01:38:02 and a reconnect on the owner's word did not bring it up;
+    The owner's VPN was down from 01:38:02 to 03:40:54
+    (corrected at 2026-12-02T04:53:10-05:00:
+    this line said a reconnect on the owner's word did not bring it up,
+    from a reading taken in the reconnect's first minute;
+    the client connected thirteen minutes after that reconnect and has stayed connected);
     `doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md` has the measurements.
     The session's traffic and the rounds' do not use the tunnel.
     The format round on issue 6877 had its own checker script loop for 48 minutes on one core;

@@ -78,7 +78,16 @@ The round gave no ranking.
 To change it,
 write under this heading which way.
 
-## Open: whether issue 6836 counts as done while the transition that made a task non-dumpable is not established (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: issue 6836 is closed on the state it names (recorded 2026-12-01T16:56:12-05:00)
+
+The session closed issue 6836 at 2026-12-02T04:53:10-05:00:
+the control is mended,
+the state that refused the read is named,
+and which transition put the task into that state on the rented machine's kernel is stated as not established.
+By rule `SZ1` that unknown is one stated sentence and no round:
+a control met it once,
+and the removal's refusal for a hold it cannot read stands as it did.
+Say "undo" and the issue is opened again.
 
 Issue 6836 is a control of the forced arm that failed once in a whole-folder run on a rented machine,
 on the sentence for a hold the removal could not read.
@@ -383,7 +392,16 @@ To veto,
 write under this heading what you want,
 or say so in the session.
 
-## Open: should the guard refuse the systemd manager's private socket by name (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the guard leaves the systemd manager's private socket as it is (recorded 2026-12-01T16:56:12-05:00)
+
+The session took the first way at 2026-12-02T04:53:10-05:00:
+the private socket is left as it is,
+and nothing is built.
+By rule `SZ1` a state nobody has met that loses nothing gets one stated sentence:
+no run has met a connection of the wrapper to that socket,
+the file's own mode refuses every account but root,
+and refusing it by name would add a second constant to keep true.
+Say "undo" and the other way is briefed.
 
 The guard that keeps the wrapper off the machine's system bus refuses every name that leads to that one socket:
 the same text,
@@ -476,7 +494,15 @@ measure a finished removal's report lines and the lines of a removal with tasks 
 derive the bound from the largest of every kind the writer files,
 and add the control that a maximal act's file reads back whole.
 
-## Open: should a lines file that stands and cannot be read be told apart from one never filed (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the clause for a lines file that stands and cannot be read goes into round C7 (recorded 2026-12-01T16:56:12-05:00)
+
+The session took the round's own ranking at 2026-12-02T04:53:10-05:00:
+the sentence gains one clause for a file that stands and could not be read.
+No round is started for it.
+The two files it touches are round C7's in the build plan of the read before the first unmount,
+so the plan's note under its status now names the clause,
+and round C7's brief carries it when that round is briefed.
+Say "undo" and the sentence stays as it is.
 
 When a forced act's lines file cannot be read,
 the sentence a person reads says the act filed none.
