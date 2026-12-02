@@ -4516,9 +4516,9 @@ exit status 0,
 `Summary [  20.375s] 805 tests run: 805 passed, 88 skipped`,
 67 names listed,
 and no per-test line naming any of them.
-A run in that state ends `69` now,
+A run in that state now ends `69` where every test that ran passed,
 which is the status of the tests it left out and not a failure;
-the two runs of the mended task are under [The two real runs of the mended task](#the-two-real-runs-of-the-mended-task).
+the runs of the mended task are under [The real runs of the mended task](#the-real-runs-of-the-mended-task).
 Before this change that host reported `872 tests run: 872 passed` with the same 67 tests never executed.
 
 Two controls of the `/proc` scan (`lean_proc_scan_tests`) build a tree that a process of another user must be able to
@@ -4603,9 +4603,65 @@ mise run //package/cargo-shadow/cli:test || [ $? -eq 69 ]
 
 The repository's root `test` task does not accept it:
 its package fanout names every package whose task ended non-zero as a failed package
-(`mise.toml`, the `test:packages` task),
+(`mise.toml`,
+  the `test:packages` task),
 so on a host without a user manager a root run names `//package/cargo-shadow/cli:test` as failed,
 where before it passed with the tests that need a scope never executed.
+
+### The real runs of the mended task
+
+Measured 2026-12-02 against the build of this branch,
+three runs of the whole `test` task,
+each output kept for the round that measured them.
+
+On this machine,
+which can give the tests a delegated control group
+(`systemd-run --user --scope`,
+no `Delegate=yes`):
+`Summary [ 110.257s] 1456 tests run: 1456 passed, 29 skipped`,
+and the task ended `0` with
+`cargo-shadow tests: ending: every test this host can run ran here, and all of them passed (status 0).`
+
+On this machine with neither `$XDG_RUNTIME_DIR` nor `$DBUS_SESSION_BUS_ADDRESS` set,
+the state a check with no user manager has:
+170 tests were left out,
+`Summary [  42.075s] 1286 tests run: 1285 passed, 1 failed, 199 skipped`,
+and the task ended `100` with the ending line that names a failed test.
+So the ending this section is about,
+`69`,
+was not reached here:
+one control of the left-out route fails where no scope can be had,
+`control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`
+(`src/control_group_sweep_tests.rs:780`).
+That control asks `bounded_run::contain()` for this host's own route,
+and then checks that the run swept a leftover through its stand-in manager;
+a host with no manager gives `contain()` the weaker path,
+so nothing sweeps.
+Its own message says a control in that state proves nothing about the wiring,
+and it carries no guard line of the other controls,
+so on such a host it is named failed rather than left out.
+The `69` ending is held by `src/test_task_endings_tests.rs`,
+which drives the task's own program with a stand-in for the suite.
+
+On a rented `b3-8-flex` machine of Ubuntu 26.04,
+put there for this round and destroyed after it,
+the same two states were measured:
+with the account's user manager,
+inside `systemd-run --user --scope --property=Delegate=yes`,
+`Summary [  81.748s] 1456 tests run: 1418 passed, 38 failed, 29 skipped`
+and status `100`;
+and with that manager stopped and masked,
+170 tests left out,
+`Summary [  40.599s] 1286 tests run: 1241 passed, 45 failed, 199 skipped`,
+and status `100`.
+The failures there are the image's and not this branch's:
+the file system refuses a length of `9223372036854775807` bytes (`E27`),
+one control that moves a wrapper reports `PermissionDenied`,
+and 27 controls more fail there once no scope can be had at all,
+by their names ones about a folder or a record this account may not read
+(that cause is read from their names and not measured).
+So a degraded run whose tests all passed was not reachable on that machine either,
+and the `69` ending rests on the controls above.
 
 ### Which host each check runs on
 
