@@ -3,6 +3,7 @@
 //!  the new tree and the old tree beside the checkout,
 //!  the journal,
 //!  the unreadable-entry list and the left-out list beside them,
+//!  the folder a deletion keeps what it cannot prove in,
 //!  the numbered claim files that give one command the migration,
 //!  and the measured bytes per entry the free-space check charges.
 //! Why:
@@ -78,6 +79,10 @@ pub fn required_free_bytes(entries: u64) -> u64 {
     return entries.saturating_mul(METADATA_BYTES_PER_ENTRY.saturating_mul(METADATA_COPIES));
 }
 
+/// The suffix of the folder a deletion keeps the entries it cannot prove in,
+/// beside the checkout: `<root>.kept-from-the-deletion`.
+pub const KEPT_FROM_THE_DELETION_SUFFIX: &str = ".kept-from-the-deletion";
+
 /// What:
 ///  Every path of one migration,
 /// derived from the checkout's path.
@@ -114,6 +119,12 @@ pub struct Layout {
     /// the entries of the old tree the late-write carry left out,
     /// which the deletion of the old tree does not delete without a word.
     pub left_out_path: PathBuf,
+    /// `<root>.kept-from-the-deletion`:
+    /// the entries a deletion of the old tree,
+    /// or of the subvolume a rollback deletes,
+    /// could not prove to stand in the tree it keeps.
+    /// Nothing this program runs deletes this folder.
+    pub kept_path: PathBuf,
     /// `.cli-git-migrate-<name>.owner`:
     /// the name,
     /// in the parent directory,
@@ -170,6 +181,7 @@ pub fn layout_of(root: &Path) -> Option<Layout> {
         journal_path: dotted(parent, name, ".journal.json"),
         unreadable_path: dotted(parent, name, ".unreadable.txt"),
         left_out_path: dotted(parent, name, ".left-out.txt"),
+        kept_path: with_suffix(parent, name, KEPT_FROM_THE_DELETION_SUFFIX),
         claim_prefix: dotted(parent, name, ".owner")
             .file_name()
             .unwrap_or_default()

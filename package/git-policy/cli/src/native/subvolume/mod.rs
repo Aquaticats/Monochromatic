@@ -103,6 +103,9 @@
 //!   the refusals of a rollback and of deleting the old tree.
 //! - `subvolume_preflight.rs`:
 //!   the paths of a migration and the refusals that stop it before anything is created.
+//! - `subvolume_what_a_deletion_keeps.rs`:
+//!   the entries of a tree about to be deleted that cannot be proved to stand in the tree that is kept,
+//!   moved into a folder beside the checkout.
 //! - `subvolume_registered_worktrees.rs`:
 //!   the linked worktrees of a main checkout and the registrations that are not one of them.
 //! - `subvolume_remove_walk_boundary_and_refusal.rs`:
@@ -181,6 +184,10 @@
 //! - `subvolume_sync.rs`:
 //!   one idempotent pass that makes a directory tree match another,
 //!   in process.
+//! - `subvolume_tree_proof.rs`:
+//!   whether one entry of a tree that is about to be deleted is proved to stand,
+//!   byte for byte,
+//!   in the tree that is kept.
 //! - `subvolume_pass_report.rs`:
 //!   the lines a tree pass says about what it could not carry into the destination.
 //! - `subvolume_run.rs`:
@@ -452,6 +459,12 @@ pub mod subvolume_sync_source_child;
 #[cfg(target_os = "linux")]
 pub mod subvolume_sync;
 
+/// Whether one entry of a tree that is about to be deleted is proved to stand,
+/// byte for byte,
+/// in the tree that is kept.
+#[cfg(target_os = "linux")]
+pub mod subvolume_tree_proof;
+
 /// The lines a tree pass says about what it could not carry into the destination.
 #[cfg(target_os = "linux")]
 pub mod subvolume_pass_report;
@@ -553,6 +566,11 @@ pub mod subvolume_preflight_rollback_refusals;
 /// The paths of a migration and the refusals that stop it before anything is created.
 #[cfg(target_os = "linux")]
 pub mod subvolume_preflight;
+
+/// The entries of a tree about to be deleted that cannot be proved to stand in the tree that is kept,
+/// moved into a folder beside the checkout.
+#[cfg(target_os = "linux")]
+pub mod subvolume_what_a_deletion_keeps;
 
 /// The state a migration command carries between its steps.
 #[cfg(target_os = "linux")]

@@ -54,6 +54,10 @@ use crate::subvolume_error::{
     Interrupt,
     MigrateError,
 };
+use crate::subvolume_lock::{
+    release_all,
+    token_of,
+};
 use crate::subvolume_platform::Platform;
 use crate::subvolume_preflight::{
     Refusal,
@@ -61,7 +65,10 @@ use crate::subvolume_preflight::{
     migrate_refusals,
 };
 use crate::subvolume_run::Run;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::Instant;
 
 pub fn migrate(
@@ -135,11 +142,76 @@ pub fn migrate(
         run.journal.mark("delta1", "done")?;
     }
     run.checkpoint("after-delta1")?;
-    exchange_trees(&mut run)?;
-    finish(&mut run, options)?;
+    // What: the two steps that hold Git's index locks run as one body whose failure gives the locks back.
+    // Why: a step that fails after the lock was taken leaves `.git/index.lock` in the checkout, and real Git then answers
+    //  "Unable to create index.lock" for every index write until a person removes a file this program made (issue 6420).
+    //  Only a lock that holds this migration's token is removed, so another Git command's lock stays exactly as it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { exchangeTrees(run); finish(run, options); } catch (error) { giveBackTheIndexLocks(run); throw error; }
+    // ```
+    let outcome: Result<(), MigrateError> = exchange_and_finish(&mut run, options);
+    if let Err(failure) = outcome {
+        give_back_the_index_locks(&mut run);
+        return Err(failure);
+    }
     run.line(format!("migration took {:.2} s", started.elapsed().as_secs_f64()).as_str());
     closing(&mut run);
     return Ok(Verdict::Migrated);
+}
+
+/// The exchange and everything after it,
+/// as one body whose failure gives the index locks back.
+fn exchange_and_finish(
+    run: &mut Run<'_>,
+    options: MigrateOptions,
+) -> Result<(), MigrateError> {
+    exchange_trees(run)?;
+    return finish(run, options);
+}
+
+/// What:
+///  Give back the index locks this migration holds in every tree it took one in,
+///  after a step failed.
+/// Why:
+///   A failure stops the migration,
+/// so nothing needs the locks any more,
+/// and a lock left behind stops every Git command in the checkout with a message about a file the person did not make.
+///  The locks that hold another command's text are not this migration's and stay.
+///  The failure that stopped the run is what the person must read,
+/// so a lock that cannot be given back is said beside it rather than in place of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const tree of [root, newPath, oldPath]) { const n = releaseAll(tree, token); if (n > 0) say(`gave back ${n}`); }
+/// ```
+fn give_back_the_index_locks(run: &mut Run<'_>) {
+    let token: String = token_of(&run.journal);
+    let trees: [PathBuf; 3] = [
+        run.layout.root.clone(),
+        run.layout.new_path.clone(),
+        run.layout.old_path.clone(),
+    ];
+    for tree in trees {
+        match release_all(tree.as_path(), token.as_str()) {
+            Ok(0) => {}
+            Ok(released) => run.line(
+                format!(
+                    "gave back {released} index lock(s) in {} after the failure",
+                    tree.display()
+                )
+                .as_str(),
+            ),
+            Err(error) => run.line(
+                format!(
+                    "could not give back the index locks in {}: {error}",
+                    tree.display()
+                )
+                .as_str(),
+            ),
+        }
+    }
 }
 
 /// Migration controls stay out of the release executable.

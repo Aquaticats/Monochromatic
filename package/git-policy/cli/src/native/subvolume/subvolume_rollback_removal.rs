@@ -2,6 +2,7 @@
 //!  Deleting the old tree once the person asks for it:
 //!  the refusals first,
 //!  then the late-write carry into the checkout,
+//!  then the proof that every byte of what is left stands in the checkout,
 //!  then the removal of the tree and of the subvolume,
 //!  and its seamed form a control takes over at the moment before either.
 //! Why:
@@ -9,7 +10,10 @@
 //!  and of anything not yet carried over,
 //!  so it is deleted only after a verified migration,
 //!  only when the person asks,
-//!  and only after what is newer in it has been carried into the checkout.
+//!  and only after what is newer in it has been carried into the checkout and every other entry it still holds has
+//!  been proved to stand there, byte for byte.
+//!  An entry that proof cannot place is moved beside the checkout rather than deleted,
+//!  because the carry judges by modification time and a person can set that.
 //!  A remove that cannot prove a subvolume is the migration's leaves it and says so.
 //!
 //! In TS you'd write (pseudocode):
@@ -39,6 +43,12 @@ use crate::subvolume_rollback_refusals::{
 };
 use crate::subvolume_rollback_subvolume_removal::remove_if_present;
 use crate::subvolume_run::Run;
+use crate::subvolume_what_a_deletion_keeps::{
+    keep_what_the_deletion_does_not_prove,
+    refusal_of_entries_that_could_not_be_kept,
+    what_was_kept,
+};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 /// What:
@@ -101,6 +111,9 @@ pub fn remove_old_tree_seamed(
     let mut refusals: Vec<Refusal> = remove_old_refusals(run.layout, &run.journal);
     let old_path: PathBuf = run.layout.old_path.clone();
     let mut pinned: Option<PinnedRoot> = None;
+    // The tree that is kept: the checkout as it was opened for the carry, whose identity the deletion is compared with
+    //  again once the bytes are proved; nothing may redirect these writes through the name.
+    let mut written_into: PathBuf = run.layout.root.clone();
     if refusals.is_empty() {
         // The examination of the old tree is what the preview also reads, so a path that cannot be examined is an error here.
         MigrateError::from_io_result(
@@ -117,6 +130,7 @@ pub fn remove_old_tree_seamed(
             Ok(found) => {
                 let destination: PathBuf = handle_path(&found.directory);
                 carry_late_writes(run, destination.as_path(), run.layout.root.as_path())?;
+                written_into = destination;
                 pinned = Some(found);
             }
             Err(refusal) => return Ok(Some(vec![refusal])),
@@ -145,6 +159,40 @@ pub fn remove_old_tree_seamed(
     if !refusals.is_empty() {
         return Ok(Some(refusals));
     }
+    // The carry judges by modification time, and a person can set that with `touch`, `cp --preserve` or `tar --extract`:
+    //  so an entry it left in the old tree may hold the only copy of what stands there (issue 6420). Every entry written
+    //  since the migration began is read against the checkout, and one whose bytes the checkout does not hold is moved
+    //  beside the checkout rather than deleted with it.
+    let mut accepted: BTreeSet<PathBuf> = BTreeSet::new();
+    if discard_unreadable {
+        accepted.extend(run.unreadable.iter().cloned());
+    }
+    if discard_left_out {
+        accepted.extend(run.left_out.iter().cloned());
+        accepted.extend(run.conflicts.iter().cloned());
+    }
+    let kept = keep_what_the_deletion_does_not_prove(
+        old_path.as_path(),
+        written_into.as_path(),
+        &accepted,
+        run.layout.kept_path.as_path(),
+        run.journal.started_at(),
+    )?;
+    if !kept.left.is_empty() {
+        return Ok(Some(vec![refusal_of_entries_that_could_not_be_kept(
+            old_path.as_path(),
+            run.layout.kept_path.as_path(),
+            kept.left.as_slice(),
+        )]));
+    }
+    for line in what_was_kept(run.layout.kept_path.as_path(), &kept) {
+        run.line(line.as_str());
+    }
+    run.line(
+        "proved every byte of what the old tree still holds to stand in the checkout"
+            .to_string()
+            .as_str(),
+    );
     run.line(
         format!(
             "deleting {} (every file is unlinked; this can take minutes)",

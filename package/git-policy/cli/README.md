@@ -3745,6 +3745,12 @@ an entry is rewritten only when Git could trust it (its time is earlier than the
  the original file still has the stat fields the entry records,
 so a file edited behind Git's back stays dirty;
  release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
+A step that fails after the locks are taken gives them back before the command returns,
+so a failed migration leaves no `.git/index.lock` for real Git to trip over;
+a lock that holds another command's text is never removed.
+A file turned into a named pipe after the folder listing is counted as one that changed and left where it is,
+never waited for,
+so no pass waits for a writer while it holds those locks.
 The original tree is never deleted by the migration.
 One measured run,
 on a synthetic checkout of 121,260 entries (forty thousand tracked files in the checkout and in one
@@ -3859,6 +3865,18 @@ Before it deletes the new subvolume,
  reaches the deletion,
  so a run resumed after the exchange was recorded keeps a subvolume another process put there
  and names both identities.
+Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original
+tree,
+the same reading a deletion makes,
+and moves what it cannot place into `<root>.kept-from-the-deletion` and names it.
+It says which entries the restored tree holds that the checkout no longer does:
+the rollback puts the original directory back as it was and deletes nothing from it,
+so every file deleted from the checkout since the migration is there again,
+and the command names those paths (up to ten, then how many more).
+It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had:
+Git reads a loose file before a packed value,
+so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
 `--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
  their copy,
 and files the checkout lacks that are no older than the catch-up;
@@ -3887,6 +3905,32 @@ those records are this program's bookkeeping of the commands it started in a tre
 and a record the checkout no longer holds is one a later command of this program swept there,
 never a file you deleted or unpacked
 (issue 6827).
+Before either deletion removes a tree it proves that every byte the tree still holds stands in the tree that is kept,
+by reading the bytes:
+a modification time is not that proof,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` all set one,
+so a file put back into the original tree from a backup has an old time and new bytes.
+Every entry the proof cannot place is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+and the command names each one and finishes;
+nothing deletes that folder later.
+An entry the folder cannot take holds the deletion back,
+and the refusal names it and both ways on.
+The index and its lock,
+this program's partial copy and its lock-holder records are this program's own bookkeeping and are neither proved nor
+kept,
+because a migration rewrites the stat fields of every index on purpose.
+The proof reads a file only when its change time is at or after the moment the migration began,
+and the change time is the kernel's and no program can set it,
+so a quiet checkout is proved without reading it.
+A checkout migrated by a release that has no such proof
+(up to and including `0.6.1-alpha.59`)
+while other programs were writing into it should be compared against a backup:
+those releases decided by modification time alone,
+and a file whose time went backwards was deleted with the original tree.
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,

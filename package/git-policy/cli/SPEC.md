@@ -2932,6 +2932,10 @@ because only Git's lock excludes a Git writer from the exchange;
 that reason is written beside the code in
 `subvolume_lock.rs`,
 `subvolume_index_files.rs` and `subvolume_migrate.rs`.
+A step that fails while the migration holds those locks gives back every lock that holds this run's token before the
+command returns,
+and a lock that holds another command's text stays exactly as it is;
+the conversion takes and gives back its one lock the same way.
 The rewrite of the index stat fields that runs by
 itself (the worktree add's index,
 a rollback) takes `index.lock` for one index from the read to the rename.
@@ -3040,6 +3044,35 @@ or deletes the new subvolume themselves.
 A rollback writes no list file for them:
 the paths are relative to the new subvolume,
 and the run refuses before it exchanges anything.
+Before either deleting mode removes a tree it reads every entry the tree still holds and compares the bytes with
+the tree that is kept:
+a modification time is not a proof that a copy holds them,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` set one.
+An entry whose bytes do not stand there is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+the command names it,
+and the command finishes;
+nothing deletes that folder later,
+and a person who wants it gone removes it themselves.
+An entry the folder cannot take holds the deletion back with its path named,
+and nothing is deleted.
+The index and its lock,
+this program's partial copy and its lock-holder records are its own bookkeeping and are neither proved nor kept,
+because the migration rewrites the stat fields of every index on purpose.
+A file is read only when its change time is at or after the moment the journal records the migration beginning,
+which is the kernel's and cannot be set by a program,
+so a quiet checkout is proved without reading it.
+A rollback makes the same comparison of the checkout's bytes before it exchanges the two directories,
+so the subvolume it deletes holds no byte that stands nowhere else,
+and it names the entries the restored tree holds that the checkout no longer does:
+it puts the original directory back as it was and deletes nothing from it.
+A rollback also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had,
+because Git reads a loose file before a packed value and a branch packed since the migration would otherwise read the
+commit it held then.
 The mutation campaign's evidence directories and the host-wide gate slots (`package/mutation-test/cli-cargo-mutants`) are owned
 by claim files:
 a second run on a directory is refused,

@@ -186,6 +186,26 @@ impl Journal {
         return self.started.as_str();
     }
 
+    /// What:
+    ///  When the migration began,
+    ///  as a moment this process can compare a file's change time with,
+    ///  or nothing when the journal's text is not a stamp this reads.
+    /// Why:
+    ///   A file whose change time is before this moment still holds the bytes the migration copied,
+    ///  and a file whose change time is at or after it may hold others,
+    ///  which is the set a deletion must read rather than trust.
+    ///  A journal written by an earlier release holds this same text,
+    ///  and a text this cannot read makes the caller read every byte of both trees,
+    ///  which is slower and never wrong.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const began = journal.startedAt(); // Date | undefined
+    /// ```
+    pub fn started_at(&self) -> Option<std::time::SystemTime> {
+        return crate::iso_time::instant_of_iso(self.started.as_str());
+    }
+
     /// The journal file's path.
     pub fn path(&self) -> &Path {
         return self.path.as_path();
