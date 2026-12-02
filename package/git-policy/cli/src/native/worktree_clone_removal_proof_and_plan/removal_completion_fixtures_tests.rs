@@ -32,6 +32,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,
+    TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
@@ -940,7 +941,7 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
     fn before_the_clone_leaves_its_slot(
         &self,
         over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<(), AHolderItCannotEnd> {
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
         let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(over.holders.len());
         for holder in over.holders {
             kept.push(AHoldersAnswer {
@@ -959,7 +960,7 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
             Some(said) => Err(AHolderItCannotEnd {
                 said: said.clone(),
             }),
-            None => Ok(()),
+            None => Ok(TheEndingsItMade::default()),
         };
     }
 

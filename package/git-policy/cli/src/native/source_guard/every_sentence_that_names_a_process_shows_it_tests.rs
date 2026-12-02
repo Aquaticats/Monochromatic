@@ -278,6 +278,13 @@ const THE_SENTENCES: &[ASentence] = &[
         names: 1,
         why: "the process in the caller's session that a mount namespace's copy is held through",
     },
+    ASentence {
+        file: "worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs",
+        function: "the_refusal_of_a_holder_the_command_may_not_end_by_name",
+        wrapping: "Parentheses",
+        names: 1,
+        why: "the holder of the command's own namespace that stands in the clone and that this command may not end",
+    },
 ];
 
 /// What:
