@@ -34,6 +34,7 @@ import {
 import {
   RENTED_ACCOUNT_HOME,
   RENTED_GIT_PREFIX,
+  RENTED_MACHINE_ACCOUNT,
   RENTED_MACHINE_ROOT,
   RENTED_NODE_PREFIX,
   RENTED_PNPM_PREFIX,
@@ -42,6 +43,45 @@ import {
   RENTED_CRATE_DIR,
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
+
+//region The account the machine's own work belongs to
+
+/**
+ The words every line that prepares or runs the account's own work is started by: `runuser`'s, with the machine's
+ account named after it.
+
+ Only the container engine stays root, because a rootful engine is the mode whose bounds need nothing else prepared. The
+ tree, the workspace's dependencies, the crate's registry and the three checks are the account's, and root preparing any
+ of them leaves files the account cannot read: measured on a fresh gate machine on 2026-12-02,
+ `/home/ubuntu/.cargo/registry/src/…/fnv-1.0.7/lib.rs` stood `-rw-r----- root root` after the gate's own `cargo fetch`,
+ so the account's compile answered `permission denied when opening file`, and
+ `/home/ubuntu/temp` stood `drwx------ root root` after the root-run checks, so a control could not create its socket
+ directory (`doc/troubleshooting/a-fresh-gate-machines-account-cannot-read-what-root-prepared-for-it.md`).
+ */
+export const ACCOUNT_WORDS: readonly string[] = [
+  'runuser',
+  '--user',
+  RENTED_MACHINE_ACCOUNT,
+  '--',
+];
+
+/**
+ One shell line as the machine's account runs it.
+
+ @param line - the line's own words, as root would run them
+
+ @returns the same words behind the account's own
+
+ @example
+ ```ts
+ lineAsTheAccount({ line: 'cargo fetch --locked' }); // 'runuser --user ubuntu -- cargo fetch --locked'
+ ```
+ */
+export function lineAsTheAccount({ line }: { readonly line: string; }): string {
+  return `${ACCOUNT_WORDS.join(' ',)} ${line}`;
+}
+
+//endregion The account the machine's own work belongs to
 
 //region The words a rented gate repeats
 
@@ -250,7 +290,7 @@ function checksStartLinesOf({
        The shell's own reference to the process list, which this run appends each check's number to.
        */
       const processList = `\${${checksProcess}}`;
-      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && timeout ${String(checksDeadlineSeconds,)} ${command} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
+      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${lineAsTheAccount({ line: `timeout ${String(checksDeadlineSeconds,)} ${command}`, })} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
     },),
   ];
 }
@@ -309,13 +349,17 @@ export function gateScriptOf({
     // rather than held in a variable, as the rule for a deletion asks.
     `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
     `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    // The tree is the account's before anything is unpacked into it, and the extraction is the account's own: a tree
+    // root unpacked is a tree the account's checks and builds cannot write to.
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
     markLineOf({ mark: 'unpack-end', },),
     markLineOf({ mark: 'install-start', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     // The TypeScript checks run the workspace's own programs, so the workspace's dependencies are installed once here
-    // from the lockfile the tree carries; nothing is installed from a resolution this call made up.
-    'pnpm install --frozen-lockfile',
+    // from the lockfile the tree carries; nothing is installed from a resolution this call made up. The install is the
+    // account's, because the modules it writes are read and rebuilt by the account's checks.
+    lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
     markLineOf({ mark: 'install-end', },),
     ...samplerLinesOf(),
     markLineOf({ mark: 'checks-start', },),
@@ -328,8 +372,10 @@ export function gateScriptOf({
     // the package is fetched too: the gate's first step resolves that crate's lock, and what it names is not in the
     // wrapper's own.
     `cd ${shellQuote(RENTED_CRATE_DIR,)}`,
-    'cargo fetch --locked',
-    'cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml',
+    // Both fetches are the account's: the sources they unpack are the ones its own builds read, and root unpacking them
+    // leaves `registry/src` root-owned with the crate archives' own `-rw-r-----` modes.
+    lineAsTheAccount({ line: 'cargo fetch --locked', }),
+    lineAsTheAccount({ line: 'cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml', }),
     markLineOf({ mark: 'gate-start', },),
     // The gate's own defaults are the container bounds the workstation runs it with, so nothing is passed but the
     // program: a bound the machine cannot spare is not this script's to lower.
