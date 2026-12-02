@@ -210,9 +210,15 @@ impl RipgrepConfig {
         // `match` splits the record's four cases; the `|` pattern groups the three that answer the same way.
         return match self {
             RipgrepConfig::NotRead
-            | RipgrepConfig::Words { .. }
-            | RipgrepConfig::Unreadable { .. } => true,
-            RipgrepConfig::WordsCannotBeKnown { .. } => false,
+            | RipgrepConfig::Words {
+                ..
+            }
+            | RipgrepConfig::Unreadable {
+                ..
+            } => true,
+            RipgrepConfig::WordsCannotBeKnown {
+                ..
+            } => false,
         };
     }
 }
@@ -280,30 +286,45 @@ pub fn read(
     let metadata: fs::Metadata = match looked_at {
         // A path nobody can ask about (it is missing, a folder on the way denies the walk, or a link loops) is one
         // ripgrep warns about and searches without, so its words are not part of the reading.
-        Err(_) => return RipgrepConfig::Unreadable { path },
+        Err(_) => {
+            return RipgrepConfig::Unreadable {
+                path,
+            };
+        }
         Ok(found) => found,
     };
     // A directory is what ripgrep answers `Is a directory` about and then searches without, so it adds no word.
     if metadata.is_dir() {
-        return RipgrepConfig::Unreadable { path };
+        return RipgrepConfig::Unreadable {
+            path,
+        };
     }
     // Only a regular file can be opened twice without losing bytes: ripgrep reads it after this process, and a pipe,
     // a socket or a device would hand this read the bytes ripgrep then misses, or hold this process until a writer
     // appears. So those are the one state whose words the shadow cannot know.
     if !metadata.is_file() {
-        return RipgrepConfig::WordsCannotBeKnown { path };
+        return RipgrepConfig::WordsCannotBeKnown {
+            path,
+        };
     }
     // `fs::read(&path)` reads the whole file into a list of bytes; it is a `Result`.
     let read_bytes: Result<Vec<u8>, std::io::Error> = fs::read(&path);
     let bytes: Vec<u8> = match read_bytes {
         // A regular file this user may not read is the case ripgrep answers `Permission denied` about and then
         // searches without, so it adds no word either.
-        Err(_) => return RipgrepConfig::Unreadable { path },
+        Err(_) => {
+            return RipgrepConfig::Unreadable {
+                path,
+            };
+        }
         Ok(found) => found,
     };
     // The file's bytes are split into words for ripgrep, and a line that is not valid UTF-8 is still a word.
     let words: Vec<String> = words_of(&bytes);
-    return RipgrepConfig::Words { path, words };
+    return RipgrepConfig::Words {
+        path,
+        words,
+    };
 }
 
 /// What:

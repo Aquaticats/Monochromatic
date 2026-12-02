@@ -305,7 +305,10 @@ fn link_into(directory: &Path) -> i32 {
         );
     }
     for link in &report.removed {
-        println!("removed stale {} (its real tool is gone)", readable_path(link));
+        println!(
+            "removed stale {} (its real tool is gone)",
+            readable_path(link)
+        );
     }
     // What:     `for link in &report.left_alone` walks the entries that stay where they are; `eprintln!`
     // prints a line to standard error (a macro, hence `!`).

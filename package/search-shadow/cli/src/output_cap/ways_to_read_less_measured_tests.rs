@@ -179,14 +179,21 @@ fn each_whole_tree_reader_has_a_capped_run_in_the_table() {
     let table: Value = table();
     for tool in MEASURED_TOOLS {
         let run: &Value = run_of(&table, tool);
-        let capped: u64 = run["cappedBytes"].as_u64().expect("a run must hold the bytes the cap passed on");
-        assert_eq!(capped, MAX_OUTPUT_BYTES, "the run of {tool} did not reach the shipped cap");
+        let capped: u64 = run["cappedBytes"]
+            .as_u64()
+            .expect("a run must hold the bytes the cap passed on");
+        assert_eq!(
+            capped, MAX_OUTPUT_BYTES,
+            "the run of {tool} did not reach the shipped cap"
+        );
         assert_eq!(
             run["cappedExitStatus"].as_i64(),
             Some(i64::from(CAPPED_EXIT_CODE)),
             "the run of {tool} did not end with the status a capped run ends with"
         );
-        let whole: u64 = run["wholeAnswerBytes"].as_u64().expect("a run must hold the whole answer's size");
+        let whole: u64 = run["wholeAnswerBytes"]
+            .as_u64()
+            .expect("a run must hold the whole answer's size");
         assert!(
             whole > capped,
             "the whole answer of {tool} is {whole} bytes, which the cap at {capped} never stops"
@@ -221,8 +228,12 @@ fn every_option_a_whole_tree_row_names_was_measured_and_narrows_the_answer() {
     for tool in MEASURED_TOOLS {
         let row: &str = ways_to_read_less(tool);
         let run: &Value = run_of(&table, tool);
-        let whole: u64 = run["wholeAnswerBytes"].as_u64().expect("a run must hold the whole answer's size");
-        let options: &Vec<Value> = run["options"].as_array().expect("a run must hold its measured options");
+        let whole: u64 = run["wholeAnswerBytes"]
+            .as_u64()
+            .expect("a run must hold the whole answer's size");
+        let options: &Vec<Value> = run["options"]
+            .as_array()
+            .expect("a run must hold its measured options");
         assert!(!options.is_empty(), "the run of {tool} measured no option");
         for option in options {
             // What:     `option["writtenInTheRow"]` is the option as the row spells it,
@@ -253,7 +264,9 @@ fn every_option_a_whole_tree_row_names_was_measured_and_narrows_the_answer() {
             // const bytes = option.bytes;
             // const qualification = option.theRowQualifiesIt ?? null;
             // ```
-            let bytes: u64 = option["bytes"].as_u64().expect("an option must hold the bytes it printed");
+            let bytes: u64 = option["bytes"]
+                .as_u64()
+                .expect("an option must hold the bytes it printed");
             let qualification: Option<&str> = option["theRowQualifiesIt"].as_str();
             if qualification.is_none() {
                 assert!(
@@ -317,7 +330,9 @@ fn the_version_the_table_names_is_the_installed_one() {
         // ```ts
         // const program = run.program as string;
         // ```
-        let program: &str = run["program"].as_str().expect("a host run must name the program it measured");
+        let program: &str = run["program"]
+            .as_str()
+            .expect("a host run must name the program it measured");
         // What:     `Command::new(Path::new(program)).arg("--version").output()` starts the tool and collects its
         // standard output.
         // Why:      Asking the program is the only answer that says what a reader here would run.
@@ -340,7 +355,11 @@ fn the_version_the_table_names_is_the_installed_one() {
         // ```ts
         // const firstLine = printed.stdout.split('\n')[0] ?? '';
         // ```
-        let first_line: String = String::from_utf8_lossy(&printed.stdout).lines().next().unwrap_or("").to_string();
+        let first_line: String = String::from_utf8_lossy(&printed.stdout)
+            .lines()
+            .next()
+            .unwrap_or("")
+            .to_string();
         // What:     `run["versionLine"]` is the first line the tool printed when the table was measured.
         // Why:      A mismatch says either the tool moved or the table was measured elsewhere, and a reader has to
         // know which.
@@ -349,7 +368,9 @@ fn the_version_the_table_names_is_the_installed_one() {
         // ```ts
         // const measured = run.versionLine as string;
         // ```
-        let measured: &str = run["versionLine"].as_str().expect("a run must hold the version line it measured");
+        let measured: &str = run["versionLine"]
+            .as_str()
+            .expect("a run must hold the version line it measured");
         assert_eq!(
             first_line, measured,
             "the {tool} on this workstation prints `{first_line}` where the table was measured on `{measured}`"
