@@ -1345,7 +1345,7 @@ so no fixer touches them.
 
 ## The carry's own read, measured for a commit of one path and for a commit of many
 
-Recorded 2026-12-02T18:40:00-05:00 by the run of branch
+Recorded 2026-12-02T15:03:29-05:00 by the run of branch
 `perf/git-policy-cli-the-landings-carry-of-stat-data-is-measured-for-a-commit-of-one-path-and-its-one-racy-test-is-stated`,
 unapproved and non-final:
 the owner declares completion.
@@ -1407,6 +1407,10 @@ the runner and the summary script.
   and `measured-2026-12-02-staging-index-read-after-the-mend.out`;
   the second round is the one with the settle and the read-alone timing,
   and the third is the mended tree's.
+  The repository's own linter reports three findings over these files,
+  all of them `markdown/semantic-line-breaks-at-no-boundary` warnings on lines this run did not write;
+  every line this run wrote is clean.
+  Its `cargo fmt --check` prints nothing and the crate's clippy over the merged tree reports no finding.
 
 ### The readings
 
