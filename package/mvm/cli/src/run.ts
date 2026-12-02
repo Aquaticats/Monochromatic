@@ -15,7 +15,7 @@ import type { RunOutcome, } from './backend/types.ts';
  create/clone/destroy/exec operations, so teardown on interruption is handled
  in one shared place.
  
- @param command - shell command to run inside the VM
+ @param words - words the caller gave, which become the line the guest's shell reads
  
  @param from - source VM to clone from (creates fresh VM when undefined)
  
@@ -32,37 +32,37 @@ import type { RunOutcome, } from './backend/types.ts';
  
  @example
  ```ts
- const result = await run({ command: 'uname -a' });
+ const result = await run({ words: ['uname -a'] });
  // Creates a fresh VM, runs the command, destroys it
  
- const cloned = await run({ command: 'cat /etc/hostname', from: 'dev-01' });
+ const cloned = await run({ words: ['cat /etc/hostname'], from: 'dev-01' });
  // Clones from dev-01, runs the command, destroys the clone
 
- const offline = await run({ command: 'curl --max-time 5 https://example.com', network: 'none' });
+ const offline = await run({ words: ['curl --max-time 5 https://example.com'], network: 'none' });
  // Runs in a guest with no network device, so the command cannot reach anything
  ```
  */
 export function run(
   {
-    command,
     from,
     memoryGiB,
     network,
     vcpus,
+    words,
   }: {
-    readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly vcpus?: number;
+    readonly words: readonly string[];
   },
 ): Promise<RunOutcome> {
   return ephemeralRun({
-    command,
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
+    words,
     ops: {
       clone,
       create,

@@ -82,26 +82,32 @@ async function resolveTarget({
 /**
  Runs a command inside a VM over SSH.
  
- @param command - command to run in the remote login shell
- 
  @param name - VM name without the mvm- prefix
+
+ @param standardInput - `end` to give the command an input already at its end,
+ or `forward` to hand it this process's own standard input
+
+ @param words - words the caller gave, which become the line the remote shell reads
  
  @returns captured stdout, stderr, and exit code
  
  @example
  ```ts
- const result = await ovhExec({ command: 'uname -a', name: 'dev-01' });
+ const result = await ovhExec({ name: 'dev-01', words: ['uname -a'] });
  ```
  */
 export async function ovhExec({
-  command,
   name,
+  standardInput,
+  words,
 }: {
-  readonly command: string;
   readonly name: string;
+  readonly standardInput?: 'end' | 'forward';
+  readonly words: readonly string[];
 },): Promise<ExecResult> {
   return sshExec({
-    command,
+    ...(standardInput === undefined ? {} : { standardInput, }),
+    words,
     ...await resolveTarget({ name, },),
   },);
 }
@@ -187,8 +193,6 @@ export async function ovhPull({
  Creates an ephemeral VM, runs a command in it, then destroys it, so a billed
  instance never outlives the call.
  
- @param command - command to run in the remote login shell
- 
  @param from - source VM to clone from (fresh VM when omitted)
  
  @param memoryGiB - least memory the fresh machine may have, in gibibytes; a
@@ -199,6 +203,8 @@ export async function ovhPull({
  
  @param network - whether the guest gets a network device; an OVHcloud instance is
  a machine the provider starts with a network interface, so `none` is refused here
+
+ @param words - words the caller gave, which become the line the remote shell reads
  
  @returns captured stdout, stderr, and exit code
  
@@ -207,22 +213,22 @@ export async function ovhPull({
  
  @example
  ```ts
- const result = await ovhRun({ command: 'uname -a' });
- const sized = await ovhRun({ command: 'nproc', memoryGiB: 4, vcpus: 2 });
+ const result = await ovhRun({ words: ['uname -a'] });
+ const sized = await ovhRun({ words: ['nproc'], memoryGiB: 4, vcpus: 2 });
  ```
  */
 export function ovhRun({
-  command,
   from,
   memoryGiB,
   network,
   vcpus,
+  words,
 }: {
-  readonly command: string;
   readonly from?: string;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly vcpus?: number;
+  readonly words: readonly string[];
 },): Promise<RunOutcome> {
   // Refused before an ephemeral machine is made, so a call that cannot be honoured
   // starts nothing that would bill for it.
@@ -231,11 +237,11 @@ export function ovhRun({
     ...(network === undefined ? {} : { network, }),
   },);
   return ephemeralRun({
-    command,
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
+    words,
     ops: {
       clone: ovhClone,
       create: ovhCreate,

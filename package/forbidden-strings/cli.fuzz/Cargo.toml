@@ -107,4 +107,4 @@ bench = false
 [workspace.dependencies]
 arbitrary = ">=1.5.0"
 libfuzzer-sys = ">=0.4.13"
-sha2 = ">=0.11.2"
+sha2 = ">=0.11.3"
