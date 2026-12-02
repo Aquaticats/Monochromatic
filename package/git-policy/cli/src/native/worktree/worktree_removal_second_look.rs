@@ -35,7 +35,8 @@ use crate::transaction_git::GitContext;
 use crate::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::worktree_landed_registrations::{
     Registration,
-    registrations_of,
+    RegisteredWorktree,
+    registrations_a_removal_takes,
 };
 use crate::worktree_process_inside::process_working_inside;
 use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
@@ -128,7 +129,7 @@ pub(crate) fn why_the_worktree_stays(
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
     // worktree's changed files and its own record with it (a cross-vendor review of the landed sweep, round 208).
-    let registered: Vec<Registration> = match registrations_of(look.common_dir) {
+    let inside: Vec<RegisteredWorktree> = match registrations_a_removal_takes(look.common_dir, worktree) {
         Ok(found) => found,
         Err(reason) => {
             return Some(format!(
@@ -136,9 +137,9 @@ pub(crate) fn why_the_worktree_stays(
             ));
         }
     };
-    let inside: Vec<&Registration> = worktrees_inside(worktree, registered.as_slice());
     if !inside.is_empty() {
-        return Some(nested_worktree_reason(inside.as_slice()));
+        let named: Vec<&RegisteredWorktree> = inside.iter().collect();
+        return Some(nested_worktree_reason_of_every_registration(named.as_slice()));
     }
     if admin.join("locked").exists() {
         return Some(String::from(
@@ -207,6 +208,17 @@ pub(crate) fn why_the_worktree_stays(
     return None;
 }
 
+/// How many worktrees a kept worktree's sentence names before it counts the rest.
+/// Why:
+///  A person decides about their own worktrees,
+///  and a list longer than a few would bury the sentence they are named in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHOWN_INSIDE = 2;
+/// ```
+const SHOWN_INSIDE: usize = 2;
+
 /// What:
 ///  The other worktrees this repository registers whose checkout lies inside `worktree`,
 ///  which a removal of it would take with them.
@@ -255,7 +267,7 @@ pub(crate) fn worktrees_inside<'a>(
 /// namesOf(inside) // '`a` and 2 more'
 /// ```
 fn names_of(inside: &[&Registration]) -> String {
-    const SHOWN: usize = 2;
+    const SHOWN: usize = SHOWN_INSIDE;
     let mut parts: Vec<String> = Vec::new();
     for other in inside.iter().take(SHOWN) {
         parts.push(format!("`{}`", other.worktree.display()));
@@ -284,6 +296,40 @@ pub(crate) fn nested_worktree_reason(inside: &[&Registration]) -> String {
     return format!(
         "another worktree this repository registers is inside it ({}), and a removal of this one would take that worktree's files and its own record with it",
         names_of(inside)
+    );
+}
+
+/// What:
+///  The same sentence for the registrations a removal read itself,
+///  each named with the branch its `HEAD` has or saying that it has none.
+/// Why:
+///  A detached `HEAD` is a worktree state like any other,
+///  and a person who reads which worktree stands in the way has to know that nothing there says which branch its
+///  commits belong to:
+///  the sweep's early reading names only the paths, and the reading made inside the removal is the one that answers for
+///  the worktree a destroy would take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// nestedWorktreeReasonOfEveryRegistration(inside) // 'another worktree ..., (`/a/b`, whose HEAD is on no branch)'
+/// ```
+pub(crate) fn nested_worktree_reason_of_every_registration(
+    inside: &[&RegisteredWorktree]
+) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for other in inside.iter().take(SHOWN_INSIDE) {
+        parts.push(match other.branch.as_ref() {
+            Some(branch) => format!("`{}`, on {branch}", other.worktree.display()),
+            None => format!("`{}`, whose HEAD is on no branch", other.worktree.display()),
+        });
+    }
+    let rest: usize = inside.len().saturating_sub(parts.len());
+    if rest > 0 {
+        parts.push(format!("and {rest} more"));
+    }
+    return format!(
+        "another worktree this repository registers is inside it ({}), and a removal of this one would take that worktree's files and its own record with it",
+        parts.join(", ")
     );
 }
 

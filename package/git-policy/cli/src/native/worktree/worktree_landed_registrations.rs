@@ -164,6 +164,118 @@ fn registered_worktree(admin: &Path) -> Option<PathBuf> {
 }
 
 /// What:
+///  The worktrees this repository registers inside `target`,
+///  every registration read,
+///  as one list,
+///  or the reason one of them cannot be read.
+/// Why:
+///  A removal of `target` deletes the checkouts and the own Git directories of the worktrees registered inside it,
+///  so these are the worktrees whose Git work it takes.
+///  The sweep's own list keeps only registrations that name a branch,
+///  because only those can land,
+///  and it passes over a record it cannot read:
+///  a reading that answered with that list missed a nested worktree on a detached `HEAD`,
+///  whose tracked edit and whose own record then went with the outer worktree
+///  (issue 6428, reproduced),
+///  and one whose record is not text at all.
+///  So this reading refuses rather than passing an entry over,
+///  and it keeps the branch where the record names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inside = registrationsARemovalTakes(commonDir, target); // [{ admin, worktree, branch? }], or throws
+/// ```
+///
+/// # Errors
+///
+/// The words for a `worktrees` folder or a `gitdir` record this cannot read,
+/// which keeps the outer worktree rather than reading as "nothing inside".
+pub(crate) fn registrations_a_removal_takes(
+    common_dir: &Path,
+    target: &Path,
+) -> Result<Vec<RegisteredWorktree>, String> {
+    let folder: PathBuf = common_dir.join("worktrees");
+    let listing = match std::fs::read_dir(folder.as_path()) {
+        Ok(listing) => listing,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => {
+            return Err(format!(
+                "the registrations in {} cannot be listed ({error})",
+                folder.display()
+            ));
+        }
+    };
+    let mut inside: Vec<RegisteredWorktree> = Vec::new();
+    for entry in listing {
+        let entry = entry.map_err(|error| {
+            return format!(
+                "the registrations in {} cannot be listed ({error})",
+                folder.display()
+            );
+        })?;
+        let admin: PathBuf = entry.path();
+        let worktree: PathBuf = recorded_worktree(admin.as_path())?;
+        if worktree == target || !worktree.starts_with(target) {
+            continue;
+        }
+        let branch: Option<String> = head_branch(admin.as_path());
+        inside.push(RegisteredWorktree {
+            admin,
+            worktree,
+            branch,
+        });
+    }
+    return Ok(inside);
+}
+
+/// What:
+///  The worktree root one registration's `gitdir` record names,
+///  or the reason that record cannot be read.
+/// Why:
+///  The record is the only thing that says where the worktree is,
+///  and one that is not text, or one that cannot be read at all, may name a worktree inside the one being removed:
+///  answering "not there" for it deletes that worktree's files and its own record with the outer one.
+///  A path whose directory has gone is kept as recorded,
+///  because a registration Git has not pruned yet may stand for a worktree that is still there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = recordedWorktree(admin); // a path, or throws
+/// ```
+fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
+    let bytes: Vec<u8> = read_record_here(
+        admin.join("gitdir").as_path(),
+        "the record that names its worktree",
+    )
+    .map_err(|refusal| {
+        return format!(
+            "the record that names the worktree of the registration {} cannot be read ({}), so nothing proves no other worktree lies inside this one",
+            admin.display(),
+            refusal.into_words()
+        );
+    })?;
+    let text: String = String::from_utf8(bytes).map_err(|_| {
+        return format!(
+            "the record that names the worktree of the registration {} is not text this program can read, so nothing proves no other worktree lies inside this one",
+            admin.display()
+        );
+    })?;
+    let recorded: PathBuf = PathBuf::from(text.trim_end());
+    let pointer: PathBuf = if recorded.is_absolute() {
+        recorded
+    } else {
+        admin.join(recorded)
+    };
+    let Some(parent) = pointer.parent() else {
+        return Err(format!(
+            "the record that names the worktree of the registration {} names no directory, so nothing proves no other worktree lies inside this one",
+            admin.display()
+        ));
+    };
+    return Ok(std::fs::canonicalize(parent).unwrap_or_else(|_| return parent.to_path_buf()));
+}
+
+/// What:
 ///  The branch a registration's `HEAD` names,
 ///  as a full ref name,
 ///  or nothing for a detached `HEAD`.

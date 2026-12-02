@@ -170,9 +170,11 @@ fn the_sentence_names_the_commit_and_the_command_that_keeps_it() {
 #[test]
 fn the_worktrees_a_removal_takes_begin_with_the_one_it_names() {
     let taken: Vec<super::Taken> = the_worktrees_it_takes(
+        Path::new("/repo/.git"),
         Path::new("/repo/topic"),
         Path::new("/repo/.git/worktrees/topic"),
-    );
+    )
+    .expect("a common directory that holds no registration");
     assert_eq!(taken.len(), 1);
     assert_eq!(taken[0].root, Path::new("/repo/topic"));
     assert_eq!(taken[0].admin, Path::new("/repo/.git/worktrees/topic"));

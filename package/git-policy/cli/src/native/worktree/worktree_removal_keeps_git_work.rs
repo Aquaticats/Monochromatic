@@ -241,21 +241,36 @@ pub(crate) struct Taken {
 /// ```ts
 /// function theWorktreesItTakes(target, admin): Taken[] { return [{ root: target, admin }]; }
 /// ```
+///
+/// # Errors
+///
+/// The words for a registration this cannot read,
+/// which keeps the outer worktree rather than reading as "nothing inside".
 pub(crate) fn the_worktrees_it_takes(
+    common_dir: &Path,
     target: &Path,
     admin: &Path,
-) -> Vec<Taken> {
-    // What:     a one-entry list of the worktree the person named.
-    // Why:      nothing else is taken yet; the registrations inside it are added where they are read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [{ root: target, admin }];
-    // ```
-    return vec![Taken {
+) -> Result<Vec<Taken>, String> {
+    let mut taken: Vec<Taken> = vec![Taken {
         root: target.to_path_buf(),
         admin: admin.to_path_buf(),
     }];
+    for one in
+        crate::worktree_landed_registrations::registrations_a_removal_takes(common_dir, target)?
+    {
+        taken.push(Taken {
+            root: one.worktree,
+            admin: one.admin,
+        });
+    }
+    // What:     the worktree the person named first, then every worktree this repository registers inside it.
+    // Why:      a removal deletes the nested checkouts and their own Git directories too, so their Git work is asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return taken;
+    // ```
+    return Ok(taken);
 }
 
 /// What:

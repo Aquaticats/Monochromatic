@@ -75,7 +75,14 @@ pub(crate) fn git_work_it_would_destroy(
     target: &Path,
     admin: &Path,
 ) -> Option<String> {
-    let taken: Vec<Taken> = the_worktrees_it_takes(target, admin);
+    let taken: Vec<Taken> = match the_worktrees_it_takes(common_dir, target, admin) {
+        Ok(found) => found,
+        Err(reason) => {
+            return Some(format!(
+                "nothing proves which worktrees this removal takes, so nothing is removed: {reason}"
+            ));
+        }
+    };
     let mut reasons: Vec<String> = match git_work_a_removal_would_strand(
         context,
         common_dir,
