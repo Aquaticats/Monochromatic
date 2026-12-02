@@ -21,6 +21,11 @@ import {
   timedLinesOf,
 } from './native-rented-gate-log-lines.ts';
 import {
+  CONTROLS_RAN_MARK,
+  PID_NAMESPACE_CONTROLS,
+  controlsRanCountOf,
+} from './native-rented-gate-pid-namespace-controls.ts';
+import {
   readMachineFile,
 } from './native-rented-gate-run.ts';
 import {
@@ -257,6 +262,63 @@ export function stageLinesOf({
       ? [`highest memory in use: ${String(peak.peakMib,)} MiB, from the machine's own /proc/meminfo`]
       : ['highest memory in use: not shown by this run']),
   ];
+}
+
+/**
+ The lines one gate's verdict prints about the four controls its suite's container cannot run.
+
+ The four run on the machine itself, outside the containers, as the gate's first step
+ (`bin/native-rented-gate-pid-namespace-controls.ts`), and the step's own count line is what says how many of them passed.
+ A gate whose log holds no such line, or one whose count is below four, is named as not green here, so a gate whose step
+ did not run cannot read as green whatever its suite printed.
+
+ @param gateText - the gate's own log, as the machine wrote it
+
+ @returns one line naming the step, its count and the place it ran
+
+ @example
+ ```ts
+ const lines = pidNamespaceControlLinesOf({ gateText });
+ ```
+ */
+export function pidNamespaceControlLinesOf({ gateText }: { readonly gateText: string; },): readonly string[] {
+  /**
+   The count the step's own line states, absent when the log holds no such line.
+   */
+  const count = controlsRanCountOf({ text: gateText, },);
+  /**
+   How many controls the step runs, which its count line is read against.
+   */
+  const expected = PID_NAMESPACE_CONTROLS.length;
+  if (count === undefined) {
+    return [
+      `pid-namespace controls: not shown by this run, whose log holds no ${CONTROLS_RAN_MARK} line, so this gate is not green`,
+    ];
+  }
+  if (count !== expected) {
+    return [
+      `pid-namespace controls: ${String(count,)} of ${String(expected,)} passed outside the containers, so this gate is not green`,
+    ];
+  }
+  return [
+    `pid-namespace controls: ${String(count,)} of ${String(expected,)} passed outside the containers on the machine, before the suite's container started`,
+  ];
+}
+
+/**
+ Whether one gate's own log shows that all four controls ran and passed outside the containers.
+
+ @param gateText - the gate's own log, as the machine wrote it
+
+ @returns true only when the step's count line states that all four passed
+
+ @example
+ ```ts
+ if (!pidNamespaceControlsRan({ gateText })) process.exitCode = 1;
+ ```
+ */
+export function pidNamespaceControlsRan({ gateText }: { readonly gateText: string; },): boolean {
+  return controlsRanCountOf({ text: gateText, },) === PID_NAMESPACE_CONTROLS.length;
 }
 
 /**

@@ -1,0 +1,435 @@
+/**
+ The step that runs the four PID-namespace controls on the machine, and the verdict line that reads its count.
+
+ No claim about a real machine rests on this file: every case reads what a run's own text says, and the four names are held
+ against the crate's own source so a rename in Rust fails here rather than leaving a step that filters for a test no binary
+ holds. The place and the count are the two things a green gate rests on, and both are proved red as well as green.
+
+ Unapproved and non-final: the owner declares completion.
+ */
+import {
+  readFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CONTROL_FAILED_MARK,
+  CONTROL_PASSED_MARK,
+  CONTROL_PROGRAM,
+  CONTROLS_RAN_MARK,
+  PID_NAMESPACE_CONTROLS,
+  type PidNamespaceControl,
+  RAN_ELSEWHERE_VARIABLE,
+  controlWordsOf,
+  controlsRanCountOf,
+  controlsRanLineOf,
+  outcomeOf,
+  stepEnvironmentWords,
+} from './native-rented-gate-pid-namespace-controls.ts';
+import {
+  pidNamespaceControlLinesOf,
+  pidNamespaceControlsRan,
+} from './native-rented-gate-summary.ts';
+
+/**
+ This package's folder, found from this file so a case reads the sources beside it wherever it is started.
+ */
+const packageDirectory = join(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ The Rust file that holds the four names the suite's statement covers.
+ */
+const RUST_STATEMENT_FILE = join(
+  packageDirectory,
+  'src',
+  'native',
+  'testing',
+  'pid_namespace_controls_that_ran_elsewhere.rs',
+);
+
+/**
+ The Containerfile module, which is where the suite's image states that the four ran elsewhere.
+ */
+const CONTAINERFILE_MODULE = join(
+  packageDirectory,
+  'bin',
+  'native-test-containerfile.ts',
+);
+
+/**
+ One nextest status line for a passing test, in the shape nextest prints it, with the control's own name at its end.
+
+ @param control - the control the line names
+
+ @returns the line
+
+ @example
+ ```ts
+ passLineOf({ control: 'a::b::c' }); // '        PASS [   0.091s] (1/1) monochromatic-git-policy-cli a::b::c'
+ ```
+ */
+function passLineOf({ control }: { readonly control: string; }): string {
+  return `        PASS [   0.091s] (1/1) monochromatic-git-policy-cli ${control}`;
+}
+
+/**
+ One row of {@link PID_NAMESPACE_CONTROLS}, by its place in the step's own order.
+
+ A place outside the four is a defect of this file rather than a state a run meets, so it throws rather than answering a
+ missing row.
+
+ @param at - the row's place, counted from zero
+
+ @returns the row at that place
+
+ @example
+ ```ts
+ rowAt({ at: 0 }).control; // 'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_...'
+ ```
+ */
+function rowAt({ at }: { readonly at: number; }): PidNamespaceControl {
+  /**
+   The row at that place, absent when the step holds fewer rows than the caller asked for.
+   */
+  const row = PID_NAMESPACE_CONTROLS[at];
+  if (row === undefined)
+    throw new Error(`the step runs a control at place ${String(at,)}`,);
+  return row;
+}
+
+/**
+ The one filter word a control's `cargo nextest` call carries, which is its own name.
+
+ @param words - the whole argument list of one control's call
+
+ @returns the last word, which nextest reads as the filter
+
+ @example
+ ```ts
+ filterOf({ words: controlWordsOf({ control: rowAt({ at: 0 }) }) });
+ ```
+ */
+function filterOf({ words }: { readonly words: readonly string[]; }): string {
+  return words.at(-1,) ?? '';
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the four controls this step runs',
+      children: [
+        it({
+          name: 'runs exactly four, and every one of them by its own name',
+          fn: async () => {
+            expect(PID_NAMESPACE_CONTROLS,).toHaveLength(4,);
+            for (const row of PID_NAMESPACE_CONTROLS)
+              expect(filterOf({ words: controlWordsOf({ control: row, },), }),).toBe(row.control,);
+          },
+        },),
+        it({
+          name: 'names the four the crate\'s own statement covers, so a rename in Rust fails here',
+          fn: async () => {
+            /**
+             The Rust file's own text, which holds each name once.
+             */
+            const rust = await readFile(
+              RUST_STATEMENT_FILE,
+              'utf8',
+            );
+            for (const { control, } of PID_NAMESPACE_CONTROLS)
+              expect(rust,).toContain(`"${control}"`,);
+          },
+        },),
+        it({
+          name: 'runs one control in the executable\'s target and three in the library\'s',
+          fn: async () => {
+            /**
+             Each control's target words, in the step's own order.
+             */
+            const targets = PID_NAMESPACE_CONTROLS.map(function target(row): string {
+              return row.targetWords.join(' ',);
+            },);
+            expect(targets.filter(function isTheBinary(one: string,): boolean {
+              return one === '--test native_binary';
+            },),).toHaveLength(1,);
+            expect(targets.filter(function isTheLibrary(one: string,): boolean {
+              return one === '--lib';
+            },),).toHaveLength(3,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the words one control is run by',
+      children: [
+        it({
+          name: 'hands the call to the machine\'s ordinary account, never to root',
+          fn: async () => {
+            expect(CONTROL_PROGRAM,).toBe('runuser',);
+            /**
+             The first words of one control's call, which name the account.
+             */
+            const opening = controlWordsOf({ control: rowAt({ at: 0, },), },)
+              .slice(
+                0,
+                3,
+              );
+            expect(opening,).toEqual([
+              '--user',
+              'ubuntu',
+              '--',
+            ],);
+          },
+        },),
+        it({
+          name: 'clears the statement the suite\'s image sets, so a step cannot pass by inheriting it',
+          fn: async () => {
+            /**
+             One control's whole call.
+             */
+            const words = controlWordsOf({ control: rowAt({ at: 1, },), },);
+            /**
+             Where the variable's name stands in that call.
+             */
+            const at = words.indexOf(RAN_ELSEWHERE_VARIABLE,);
+            expect(at,).toBeGreaterThan(-1,);
+            expect(words[(at - 1)],).toBe('--unset',);
+          },
+        },),
+        it({
+          name: 'gives cargo the environment the four everyday actions give theirs',
+          fn: async () => {
+            /**
+             The variables the step names, which every fixture of this crate asks for by name.
+             */
+            const named = stepEnvironmentWords();
+            for (const variable of [
+              'HOME=/home/ubuntu',
+              'CARGO_HOME=/home/ubuntu/.cargo',
+              'CLI_GIT_TEST_ROOT=',
+              'CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target',
+            ]) {
+              expect(named.some(function namesOne(entry: string,): boolean {
+                return entry.startsWith(variable,);
+              },),).toBe(true,);
+            }
+          },
+        },),
+        it({
+          name: 'asks for the controls\' test-only switches, which every one of them needs',
+          fn: async () => {
+            /**
+             One control's whole call.
+             */
+            const words = controlWordsOf({ control: rowAt({ at: 2, },), },);
+            /**
+             Where the feature's own flag stands.
+             */
+            const at = words.indexOf('--features',);
+            expect(at,).toBeGreaterThan(-1,);
+            expect(words[(at + 1)],).toBe('test-only-switches',);
+            expect(words,).toContain('--locked',);
+            expect(words,).toContain('--offline',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what one call of nextest proves about one control',
+      children: [
+        it({
+          name: 'counts a control passed on its own single PASS line and nothing else',
+          fn: async () => {
+            /**
+             The control a case reads.
+             */
+            const { control, } = rowAt({ at: 1, },);
+            expect(outcomeOf({
+              control,
+              status: 0,
+              output: `${passLineOf({ control, },)}\n     Summary [ 0.4s] 1 test run: 1 passed\n`,
+            },),).toEqual({
+              control,
+              passed: true,
+              passLine: passLineOf({ control, },),
+              failedBecause: '',
+            },);
+          },
+        },),
+        it({
+          name: 'refuses a run whose filter matched a second test, however green it looks',
+          fn: async () => {
+            /**
+             The control a case reads.
+             */
+            const { control, } = rowAt({ at: 0, },);
+            /**
+             What two passing tests read as, one of them the control and one a neighbour the filter also named.
+             */
+            const outcome = outcomeOf({
+              control,
+              status: 0,
+              output: `${passLineOf({ control, },)}\n${passLineOf({ control: `${control}_beside_it`, },)}\n`,
+            },);
+            expect(outcome.passed,).toBe(false,);
+            expect(outcome.failedBecause,).toContain('2 pass lines',);
+          },
+        },),
+        it({
+          name: 'refuses a run whose one pass line is another test, so a filter that drifted is never green',
+          fn: async () => {
+            /**
+             The control a case reads.
+             */
+            const { control, } = rowAt({ at: 0, },);
+            /**
+             What a call reads as when its one passing test is a neighbour of the control.
+             */
+            const outcome = outcomeOf({
+              control,
+              status: 0,
+              output: `${passLineOf({ control: `${control}_beside_it`, },)}\n`,
+            },);
+            expect(outcome.passed,).toBe(false,);
+            expect(outcome.failedBecause,).toContain('is not this control',);
+          },
+        },),
+        it({
+          name: 'refuses a run that started nothing, which prints no PASS line at all',
+          fn: async () => {
+            /**
+             The control a case reads.
+             */
+            const { control, } = rowAt({ at: 3, },);
+            /**
+             What nextest answers for a filter that matched no test.
+             */
+            const outcome = outcomeOf({
+              control,
+              status: 0,
+              output: 'error: no tests to run\n',
+            },);
+            expect(outcome.passed,).toBe(false,);
+            expect(outcome.failedBecause,).toContain('0 pass lines',);
+          },
+        },),
+        it({
+          name: 'refuses a failure beside a pass line, and a call that exited nonzero',
+          fn: async () => {
+            /**
+             The control a case reads.
+             */
+            const { control, } = rowAt({ at: 2, },);
+            /**
+             What a suite that failed a neighbour of the control reads as.
+             */
+            const withFailure = outcomeOf({
+              control,
+              status: 0,
+              output: `${passLineOf({ control, },)}\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a::b::c\n`,
+            },);
+            expect(withFailure.passed,).toBe(false,);
+            expect(withFailure.failedBecause,).toContain('named a failure',);
+            /**
+             What a call that ended nonzero reads as, whatever it printed.
+             */
+            const exited = outcomeOf({
+              control,
+              status: 100,
+              output: `${passLineOf({ control, },)}\n`,
+            },);
+            expect(exited.passed,).toBe(false,);
+            expect(exited.failedBecause,).toContain('exited 100',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the count the step states and the verdict that reads it',
+      children: [
+        it({
+          name: 'states the count it measured, in a line the verdict finds',
+          fn: async () => {
+            expect(controlsRanLineOf({ passed: 4, },),).toBe(`${CONTROLS_RAN_MARK} 4 of 4`,);
+            expect(controlsRanCountOf({ text: `${CONTROLS_RAN_MARK} 3 of 4\n`, },),).toBe(3,);
+            expect(controlsRanCountOf({ text: 'stage suite: 10 s, status 0\n', },),).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'reads the last count line, so a log of two runs is read by the run that last stated one',
+          fn: async () => {
+            expect(controlsRanCountOf({
+              text: `${CONTROLS_RAN_MARK} 1 of 4\n${CONTROLS_RAN_MARK} 4 of 4\n`,
+            },),).toBe(4,);
+          },
+        },),
+        it({
+          name: 'names a gate green on four of four and red on fewer or on no line at all',
+          fn: async () => {
+            /**
+             A gate's log whose step stated all four passed.
+             */
+            const green = `${CONTROL_PASSED_MARK} PASS [ 0.051s] (1/1) pkg a\n${CONTROLS_RAN_MARK} 4 of 4\n`;
+            expect(pidNamespaceControlsRan({ gateText: green, },),).toBe(true,);
+            expect(pidNamespaceControlLinesOf({ gateText: green, },),).toEqual([
+              'pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite\'s container started',
+            ],);
+            /**
+             A gate's log whose step stated three passed.
+             */
+            const three = pidNamespaceControlLinesOf({ gateText: `${CONTROL_FAILED_MARK} a::b (the call exited 1)\n${CONTROLS_RAN_MARK} 3 of 4\n`, },);
+            expect(pidNamespaceControlsRan({ gateText: `${CONTROLS_RAN_MARK} 3 of 4\n`, },),).toBe(false,);
+            expect(three[0],).toContain('3 of 4',);
+            expect(three[0],).toContain('not green',);
+            /**
+             A gate's log whose step never ran, which states no count at all.
+             */
+            const none = pidNamespaceControlLinesOf({ gateText: 'stage suite: 10 s, status 0\n', },);
+            expect(pidNamespaceControlsRan({ gateText: '', },),).toBe(false,);
+            expect(none[0],).toContain('not shown by this run',);
+            expect(none[0],).toContain('not green',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the suite\'s image stating that the four ran elsewhere',
+      children: [
+        it({
+          name: 'sets the one variable the statement reads, and no other run states it',
+          fn: async () => {
+            /**
+             The Containerfile module's own text.
+             */
+            const image = await readFile(
+              CONTAINERFILE_MODULE,
+              'utf8',
+            );
+            expect(image,).toContain(`'${RAN_ELSEWHERE_VARIABLE}=1'`,);
+            /**
+             The image's environment lines, which are the words between the `environment: [` and the next `]`.
+             */
+            const named = image.split('\n',)
+              .filter(function setsOne(line: string,): boolean {
+                return line.trim()
+                  .startsWith(`'CLI_GIT_`,);
+              },);
+            expect(named,).toHaveLength(4,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
