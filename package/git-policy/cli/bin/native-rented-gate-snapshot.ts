@@ -29,8 +29,8 @@ import {
 import {
   LOG_FILE_MODE,
 } from './mvm-guest-bounds.ts';
-import {
-  guestBackend,
+import type {
+  GuestBackend,
 } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import {
@@ -166,19 +166,23 @@ export function snapshotTarWordsOf({
 
  @param root - the worktree's own folder, which the archive is read from
 
+ @param backend - the backend this call drives, which decides where `mvm push` writes the archive
+
  @throws RentedMachineError when `tar` or `mvm push` refused, through the step commands' own refusals
 
  @example
  ```ts
- await pushTheGateSnapshot({ chosen, root: '/work' });
+ await pushTheGateSnapshot({ chosen, root: '/work', backend });
  ```
  */
 export async function pushTheGateSnapshot({
   chosen,
   root,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly root: string;
+  readonly backend: GuestBackend;
 },): Promise<void> {
   /**
    Where the archive of the worktree's own files is written on this host.
@@ -213,12 +217,11 @@ export async function pushTheGateSnapshot({
     },),
     log: 'host-gate-package.log',
   },);
-  /**
-   The backend this call drives, which decides where `mvm push` writes the archive.
-   */
-  const backend = guestBackend();
   // A backend that mounts no share has no folder for the push to land in until this makes one.
-  await ensureTheGuestSharedFolder({ chosen, },);
+  await ensureTheGuestSharedFolder({
+    chosen,
+    backend,
+  },);
   await runHostCommand({
     chosen,
     command: 'mvm',

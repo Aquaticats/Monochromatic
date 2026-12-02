@@ -13,9 +13,8 @@
 
  Unapproved and non-final: the owner declares completion.
  */
-import {
-  type GuestBackend,
-  guestBackend,
+import type {
+  GuestBackend,
 } from './mvm-guest-backend.ts';
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
@@ -138,21 +137,21 @@ export function refusalOfAListingThatCouldNotBeRead({
 
  @param chosen - the machine the call names and its host-side log folder
 
- @param backend - the backend whose listing answers, which a control hands in and a call reads from its own words
+ @param backend - the backend whose listing answers, which every caller hands the backend it resolved
 
  @returns the three answers a listing gives, one of which is that it could not be read at all
 
  @example
  ```ts
- await machineListing({ chosen });
+ await machineListing({ chosen, backend });
  ```
  */
 export async function machineListing({
   chosen,
-  backend = guestBackend(),
+  backend,
 }: {
   readonly chosen: GuestFacts;
-  readonly backend?: GuestBackend;
+  readonly backend: GuestBackend;
 },): Promise<MachineListing> {
   /**
    The words that ask the backend which machines it holds, which a refusal names as the command it ran.
