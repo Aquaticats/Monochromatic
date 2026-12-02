@@ -82,6 +82,17 @@ as the page writes the wrapper's own source files,
 is read under `package/git-policy/cli/src/native/`,
 and a name in this folder is read under `doc/planning/`.
 
+## `check-the-quotations-this-revision-added.py`
+
+Checks the thirty quotations the page's fifth revision added,
+against the file each rests on,
+finding each with every run of whitespace read as one space and printing the line the file holds it at.
+Two of them are the page's own earlier words,
+read from `328036081b`.
+Its run at that revision:
+`quotations this revision added: 30`,
+`not found: 0`.
+
 ## `check-the-second-records-figures.py`
 
 Reads every figure the record of 2026-12-01T23-49-03 states,
