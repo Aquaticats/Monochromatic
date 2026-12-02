@@ -43,6 +43,19 @@ as `gh issue view 6805 --json title,body,comments` printed them on 2026-12-01,
 when it answered OPEN.
 The page cites it for the cost of the message-of-its-own way that its round left to the owner.
 
+## `measured-2026-12-01T23-05-00-the-threads-at-the-hand-over-fork.md`
+
+The threads a removal command has at its hand-over fork,
+counted by the release's own fork on a rented machine.
+It says what each thread is,
+why the fork comes after the process's runtime and never before it,
+what the child calls after the fork,
+which of those the manual pages name unsafe,
+and what was not measured.
+Its probe is compiled for tests only,
+in `worktree_clone_forced_removal/the_detached_child.rs`.
+Its two controls live in `removal_completion_forced_arm_tests.rs`.
+
 ## `check-the-quotations.py`
 
 Compares every fenced quotation of the page with the range its `<!-- quote-block: path:lines -->` marker cites,
