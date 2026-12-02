@@ -887,6 +887,83 @@ fn the_record_of(linked: &Linked) -> PathBuf {
 }
 
 /// What:
+///  The status-change time the kernel keeps on a registration directory,
+///  as whole seconds and as the nanoseconds that follow them.
+/// Why:
+///  A removal record is named after that stamp as well as after the path,
+///  so a control about two landings of one worktree has to see the stamp move,
+///  and one about two landings with nothing between them has to see it stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const registrationChangeTime = (registration) => {
+///   const s = statSync(registration);
+///   return [s.ctimeSeconds, s.ctimeNanoseconds];
+/// };
+/// ```
+fn registration_change_time(registration: &Path) -> (i64, i64) {
+    // What: `use ... as _` brings the `MetadataExt` methods into scope under no name, so the only way this control uses
+    //       the extension is by calling `.ctime()` and `.ctime_nsec()` below. `ctime` is the status-change time and not
+    //       the modification time, which is `mtime()`.
+    // Why: Rust keeps those two stamps on a trait and not on `Metadata` itself, so the trait has to be in scope here.
+    use std::os::unix::fs::MetadataExt as _;
+    // What: `std::fs::metadata` asks the kernel about the directory at this path, without opening it or changing it.
+    let found: std::fs::Metadata =
+        std::fs::metadata(registration).expect("the registration stands beside the worktree");
+    // What: `(a, b)` builds a pair, which is the language's two-value tuple and no `struct` of its own.
+    // Why: The two stamps are compared together with `assert_ne!` and `assert_eq!`, and a pair compares field by field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [found.ctime, found.ctimeNsec];
+    // ```
+    return (found.ctime(), found.ctime_nsec());
+}
+
+/// What:
+///  Every record one repository's queue holds that asks for the removal of one worktree,
+///  read from the records' own words.
+/// Why:
+///  A control about one landing being recorded once asks the queue itself,
+///  and a count of the directory's entries would also count work of another kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removalRecordsFor = (common, target) => pendingRecords(common).filter((r) =>
+///   r.kind === 'subvolume-delete' && r.ref === WORKTREE_REMOVAL_REFERENCE && r.parent === target);
+/// ```
+fn removal_records_for(
+    common: &Path,
+    target: &Path,
+) -> Vec<WorkItem> {
+    let work: PathBuf = crate::service_work::work_directory(common);
+    // What: `Vec::new()` makes an empty growable array, whose sibling is the fixed-length `[T; N]`.
+    // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
+    let mut found: Vec<WorkItem> = Vec::new();
+    // What: `entries_oldest_first` lists one state of the queue and answers each entry's name with the time it was written.
+    for (name, _written) in crate::work_item::entries_oldest_first(work.as_path(), PENDING) {
+        let path: PathBuf =
+            crate::work_item::state_directory(work.as_path(), PENDING).join(name.as_str());
+        // What: `let ... else { continue }` is the language's early exit: the pattern is tried, and the block runs when it
+        //       does not fit, so a file this control cannot read is skipped instead of ending the count.
+        // Why: A queue can hold a record of another kind or one a kill cut short, and neither is this control's subject.
+        let Ok(text) = crate::plain_file::read_plain_text(path.as_path()) else {
+            continue;
+        };
+        let Ok(record) = WorkItem::decode(text.as_str()) else {
+            continue;
+        };
+        if record.kind == WorkKind::SubvolumeDelete
+            && record.branch_ref == WORKTREE_REMOVAL_REFERENCE
+            && record.parent == target.display().to_string()
+        {
+            found.push(record);
+        }
+    }
+    return found;
+}
+
+/// What:
 ///  The record a removal writes for a whole worktree names Git's own removal,
 ///  and its id comes from the path and the registration being removed,
 ///  so two sweeps of one landing are one record and a worktree added again at the same path is a new one.
@@ -960,6 +1037,110 @@ fn a_worktree_removal_record_is_keyed_by_its_path_and_registration_and_names_git
         "the record names the directory Git is started in, which outlives the merge"
     );
     assert_eq!(one.kind, WorkKind::SubvolumeDelete);
+}
+
+/// What:
+///  A landing handed over after a Git command ran in the worktree is a second removal,
+///  and what it costs is one look and one `done` record.
+/// Why:
+///  The Git command writes the worktree's own index inside the registration,
+///  which moves the registration's status-change time,
+///  so the second hand-over computes another name and the queue holds a second record for one worktree.
+///  The identity the hand-over writes beside the registration decides which worktree a record may remove,
+///  so the second record removes nothing:
+///  it finds the path gone and settles `done`.
+///  This is the state a service met on 2026-11-22 `git merge`,
+///  `git status --short`,
+///  `git reset --hard HEAD~1`
+///  and the same merge again,
+///  and the code's own doc of `removal_key` says so in those words.
+#[test]
+fn a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal() {
+    let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-second-landing");
+    let registration: PathBuf = linked.common.join("worktrees").join("topic");
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_eq!(
+        removal_records_for(linked.common.as_path(), linked.worktree.as_path()).len(),
+        1,
+        "one landing is one removal"
+    );
+    let before: (i64, i64) = registration_change_time(registration.as_path());
+    // The Git command the issue names, run where the issue ran it.
+    crate::test_support::git(linked.worktree.as_path(), &["status", "--short"]);
+    let after: (i64, i64) = registration_change_time(registration.as_path());
+    assert_ne!(
+        before, after,
+        "a Git command in the worktree moves the registration's status-change time, which is part of the record's name: {before:?} then {after:?}"
+    );
+    let second: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let records: Vec<WorkItem> =
+        removal_records_for(linked.common.as_path(), linked.worktree.as_path());
+    assert_eq!(
+        records.len(),
+        2,
+        "a second landing after a Git command is a second removal, and the queue holds both: {records:?}"
+    );
+    assert_ne!(
+        first.id(),
+        second.id(),
+        "the two landings are two names, so neither is taken for the other"
+    );
+    assert_eq!(
+        second.parent,
+        linked.worktree.display().to_string(),
+        "both records name the one worktree they were handed for"
+    );
+    // What the second record costs: the first one to run removes the worktree, and the second finds the path gone.
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &first, table.as_path()),
+        Verdict::Done,
+        "the first record removes the worktree"
+    );
+    assert!(!linked.worktree.exists(), "the worktree is gone");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &second, table.as_path()),
+        Verdict::Done,
+        "the second record is one look and one done record, not a second removal"
+    );
+    assert!(
+        linked.repo_root().join("tracked.txt").is_file(),
+        "nothing else of the repository went with it"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  Two landings of one worktree with nothing between them are one removal.
+/// Why:
+///  This is the ordinary case the second landing's second record must not be read as:
+///  a hand-over whose records are already beside the registration writes nothing there,
+///  so the registration's status-change time stays and the second landing finds the first one's record under its name.
+#[test]
+fn two_landings_with_nothing_between_them_are_one_removal() {
+    let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-two-landings");
+    let registration: PathBuf = linked.common.join("worktrees").join("topic");
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let between: (i64, i64) = registration_change_time(registration.as_path());
+    let second: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let after: (i64, i64) = registration_change_time(registration.as_path());
+    assert_eq!(
+        first.id(),
+        second.id(),
+        "two sweeps of one landing are one removal: {} and {}",
+        first.id(),
+        second.id()
+    );
+    assert_eq!(
+        removal_records_for(linked.common.as_path(), linked.worktree.as_path()).len(),
+        1,
+        "and the queue holds one record for it"
+    );
+    assert_eq!(
+        between, after,
+        "the second hand-over writes nothing beside the registration, so the name it computes is the first one's: {between:?} then {after:?}"
+    );
+    remove(linked.root.as_path());
 }
 
 /// What:
@@ -1553,6 +1734,72 @@ fn put_a_record(
         item.encode().as_bytes(),
     )
     .expect("the record");
+}
+
+/// What:
+///  A record of a worktree removal whose name the hand-over did not compute still removes the worktree it names,
+///  which is what makes the second record a look and no harm.
+/// Why:
+///  The service proves which worktree a record is about from the identity the hand-over writes beside the registration,
+///  so the name a record was queued under decides nothing about whether the removal runs;
+///  the name is the queue's idempotency key alone.
+///  This is the issue's third arm,
+///  another id after a file made inside the registration,
+///  taken one step further to the removal it would have cost.
+#[test]
+fn a_record_named_by_another_computation_still_removes_its_worktree() {
+    let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-another-name");
+    let handed: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let registration: PathBuf = linked.common.join("worktrees").join("topic");
+    // A file made inside the registration stands for the status-change time it had at another moment: this control needs
+    // a name the hand-over's own computation did not give, and nothing else of the state moves that stamp.
+    std::fs::write(registration.join("a-note-of-another-moment").as_path(), b"")
+        .expect("a file inside the registration moves its status-change time");
+    // What: `use ... as _` puts the `MetadataExt` methods in scope under no name of their own, so only the calls below use it.
+    // Why: The device, the inode and the two status-change stamps are read here off the trait, not off `Metadata`.
+    use std::os::unix::fs::MetadataExt as _;
+    let stamp: std::fs::Metadata =
+        std::fs::metadata(registration.as_path()).expect("the registration stands");
+    // The bytes the release before this one computed: the path and the registration's device, inode and change time.
+    let mut earlier_bytes: Vec<u8> =
+        crate::worktree_remove_hand_over_records_beside_the_registration::path_bytes(
+            linked.worktree.as_path(),
+        );
+    earlier_bytes.extend_from_slice(stamp.dev().to_le_bytes().as_slice());
+    earlier_bytes.extend_from_slice(stamp.ino().to_le_bytes().as_slice());
+    earlier_bytes.extend_from_slice(stamp.ctime().to_le_bytes().as_slice());
+    earlier_bytes.extend_from_slice(stamp.ctime_nsec().to_le_bytes().as_slice());
+    // What: `..handed.clone()` copies every other field of the record and replaces the name it was queued under.
+    // Why: Only the name is this control's subject; the record must otherwise be exactly the one the hand-over wrote.
+    let earlier: WorkItem = WorkItem {
+        oid: crate::hexadecimal_of_bytes::hexadecimal_of_bytes(
+            crate::subvolume_sha::sha1(earlier_bytes.as_slice()).as_slice(),
+        ),
+        ..handed.clone()
+    };
+    assert_ne!(
+        earlier.id(),
+        handed.id(),
+        "the two computations are two queue entries"
+    );
+    std::fs::remove_file(pending_record_path(linked.common.as_path(), &handed).as_path())
+        .expect("the hand-over's own record gives way to the earlier name");
+    put_a_record(linked.common.as_path(), PENDING, &earlier);
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &earlier, table.as_path()),
+        Verdict::Done,
+        "the name a record was queued under decides nothing about whether the removal runs"
+    );
+    assert!(
+        !linked.worktree.exists(),
+        "the worktree went with the record that named it"
+    );
+    assert!(
+        linked.repo_root().join("tracked.txt").is_file(),
+        "nothing else of the repository went with it"
+    );
+    remove(linked.root.as_path());
 }
 
 /// What:
