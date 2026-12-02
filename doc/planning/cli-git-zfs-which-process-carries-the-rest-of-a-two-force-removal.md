@@ -753,7 +753,9 @@ and four of its measurements bear on this way:
 - "Measurement 2:
   whether the service's own Git children hold the clone":
   a landing's Git steps run in the slot itself,
-  for 4 to 9 milliseconds each,
+  for 4 to 9 milliseconds each across the run whose landing line it read,
+  a run whose journal the record says was not kept,
+  and 4 to 7 milliseconds each in the line it does quote;
   and the record could not isolate a moment in which a service's Git task,
   and no other task,
   held the clone.
@@ -1658,8 +1660,8 @@ and it found a cost this page did not have.
 
 So this way's fork hazard is measured to be live,
 ten threads in the parent,
-and the rest it puts in the child has a measured obstacle at its own unmount
-that the child the removal forks after the plan today does not meet,
+and the rest it puts in the child runs into the runtime at its own unmount,
+where the child the removal forks after the plan today meets nothing,
 because that child's rest holds no unmount.
 
 #### How it works
@@ -1879,8 +1881,9 @@ because the release has no message that hands a removal to the service:
 - "Measurement 5":
   a unit of the manager is stopped with the manager when the last login session ends and lingering is off,
   which is what the standing-in unit's stop shows.
-  A removal of 1.3 seconds survives that bound,
-  and the record's scene had no holder to end.
+  A removal the record measured at 1.3 seconds sits inside that ten-second interval,
+  on the record's own scene,
+  which had no holder to end.
 
 What it does not show is how the command learns that the carrier took the claim:
 the order inside the unit took the slot's claim as its own first step,
@@ -2331,8 +2334,12 @@ destroys the clone and files its answer.
 Neither record measured the handler or root's side of the property-and-receipt protocol,
 so nothing in this page's costs and nothing in this way's delivery was measured for it.
 The nearest measured fact is "Measurement 2"'s:
-a Git task whose working directory is in the clone refuses the unmount,
-which is why a carrier has to end holders at all.
+the kernel refused the slot's unmount while a task's working directory stood in the clone
+(`target is busy`,
+in that measurement's own output),
+which is why a carrier has to end holders at all;
+the holder it named there was the commit's own command,
+not the service.
 
 #### How it works
 
@@ -2569,7 +2576,8 @@ so the answer is read from the receipt.
 
 #### What the measurements of 2026-12-01 show about this way
 
-Both halves are measured in shape and neither in full.
+Neither half is measured in full,
+and each has one part measured.
 The service half is way A's:
 "Measurement 1" gives the service its own session and control group,
 "Measurement 2" puts its Git in the clone for milliseconds at a time,
@@ -2950,13 +2958,18 @@ Every reason below is graded.
 **inferred** means it is this page's conclusion from reads.
 
 **Ranking:
-K > C > B > J > A > E > D > G > H > I > F.**
+K > C > B > J > E > A > D > G > H > I > F.**
 
-The order changed in two places since the fourth revision,
-and the thread record of 2026-12-01T23-05-00 moved both:
+The order changed in three places since the fourth revision.
+Two were moved by the thread record of 2026-12-01T23-05-00:
 G's one advantage over D was measured not to exist on the path a removal takes,
-and D's own child was measured to inherit a runtime it cannot run the unmount on.
+and D's own child was read to inherit a runtime without the threads that drive it,
+where its rest would meet the unmount.
+The third was moved by the service record of 2026-12-01T23-49-03:
+the whole order it measured ran in a transient unit,
+which is way E's carrier shape and not way A's.
 So ways D and G fall below the ways whose rest is not a fork without an exec,
+and A falls below E,
 and each pair says which of the two records bears on it.
 
 - K above C:
@@ -2995,7 +3008,8 @@ and each pair says which of the two records bears on it.
   read,
   from the rule's own record and the scan's `own-executable` row
   [`source_guard/no_self_invocation_rules_tests.rs:14-19`];
-  measured for the exec's effect on `fork(2)`'s rule;
+  read for `fork(2)`'s rule ending at `execve`,
+  which no arm measured;
   inferred for whether the guard can hold.
   Order:
   unchanged.
@@ -3018,9 +3032,11 @@ and each pair says which of the two records bears on it.
   [read `doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md:1566-1589`].
   Order:
   unchanged.
-- J above A:
+- J above E:
   J finishes on any account that can fork,
-  and A finishes only where a manager answers.
+  and E finishes only where a manager answers,
+  and only when the command can learn that the carrier took the claim,
+  which E has no signal for and A has one for.
   A's carrier has a control group and a session of its own,
   which J does not,
   and A can be stopped by the manager's stop bounds,
@@ -3044,23 +3060,29 @@ and each pair says which of the two records bears on it.
   unchanged,
   and the lingering hazard this pair used to lean on is now a bound wider than a removal,
   which weakens that part of the reason and leaves A's dependence on a manager as the reason.
-- A above E:
-  E is A plus two things A does not need:
-  a unit the command must ask the manager for,
-  and a way to learn that the carrier took the claim short of a pipe,
+- E above A:
+  "Measurement 4" of the record of 2026-12-01T23-49-03 ran the whole order to completion in a
+  transient unit of the account's manager,
+  outside the command's session and its control group,
+  and that is E's own carrier shape;
+  A's carrier shape,
+  a message of its own on the service's socket,
+  was run by no arm,
+  so the one whole order a manager-started carrier is measured to finish is E's and not A's.
+  A's advantage is the one E has to replace:
+  a command that asks the service learns by the answer that the claim was taken,
+  where E must poll the claim's record,
   because a manager-started carrier cannot hand a pipe back to the command
   [read `systemd.service(5)`'s `Type=simple` paragraph,
-  quoted in `cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/the-manual-sentences-this-page-quotes-2026-12-01.txt`],
-  so the command polls the claim's record instead.
-  E takes nothing away from A's delivery and adds nothing to it.
+  quoted in `cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/the-manual-sentences-this-page-quotes-2026-12-01.txt`].
   Grade:
-  read for the missing signal;
-  measured for the part the two share,
-  which is "Measurement 4"'s manager-started process running the whole order,
-  and that measurement is E's own shape and not A's;
+  measured for E's carrier shape running the whole order;
+  read for A's missing message and for the poll E would need;
   inferred for A's delivery.
   Order:
-  unchanged.
+  changed;
+  the service record moved it,
+  because the shape it measured is E's.
 - E above D:
   E's carrier shape is measured to run the whole order and finish,
   from a process the manager started and outside the command's session and control group,
@@ -3074,17 +3096,21 @@ and each pair says which of the two records bears on it.
   and a fork copies the initialised runtime and none of its threads
   ("What this record did not measure",
   last item).
-  The child would therefore `block_on` the unmount's wait on a runtime with no worker in it
-  [read `foundation/lazy_runtime.rs:109` and `:565-573`,
+  The child would therefore `block_on` the unmount's wait on a runtime with no worker and no driver behind it [read `foundation/lazy_runtime.rs:109` and `:565-573`,
   `worktree_clone_removal_proof_and_plan/unmount_request.rs:309`],
-  and its own deadline could not end that wait.
+  and nothing in the repository gives that wait a way to make progress.
+  Whether a permanent block follows,
+  and whether the wait's own deadline could still fire there,
+  is inferred from those three reads and produced by no arm;
+  the record names the probe that would settle it at its "What this record did not measure",
+  last item.
   E's cost against this is a manager that must be there;
-  D's is a removal that may not finish.
+  D's is a removal whose finish rests on a wait with no demonstrated way to proceed.
   Grade:
   measured for the whole order in a manager-started process,
   measured for the ten threads,
   read for the three lines,
-  inferred for the block,
+  inferred for the stall,
   which no arm ran.
   Order:
   changed;
@@ -3099,13 +3125,21 @@ and each pair says which of the two records bears on it.
   so reaching it costs one of that section's four moves,
   and the two moves that leave a working runtime in the child either keep the notice writer
   or move the command's whole removal output into the child.
+  What separates them is therefore what each remedy leaves a person:
+  D's keeps the command's own sentences and the unmount's answer,
+  and needs one call spelled so that it runs without the parent's runtime;
+  G's shapes either lose the unmount's answer or lose the command's whole removal output.
+  Neither remedy has been built or run.
   Grade:
   measured for G's premise being false on the path,
-  read for the four moves and their costs,
-  inferred for the block D meets.
+  read for the four moves and their costs and for the call D would have to change,
+  inferred for the stall D meets,
+  and not measured for either remedy.
   Order:
   changed;
-  G was above D and its one advantage is what the record measured away.
+  G was above D and its one advantage is what the record measured away,
+  and the reason it now stands below D is what each remedy costs the person,
+  which is read and not measured.
 - G above H:
   G can finish a removal once its move is made,
   at the price of the command's own sentences;
@@ -3155,26 +3189,31 @@ Setting every inferred and every unmeasured reason aside leaves what is measured
    so K keeps its place on a measured half and a read half.
 2. C,
    then B.
-   The fresh image's benefit is read from `fork(2)` and measured in its effect,
+   The fresh image rests on `fork(2)`'s rule ending at `execve`,
+   which is read,
    the start's failure is read,
    and B's chain hazard is read.
    Nothing measured separates them,
-   and both avoid the block D meets.
+   and neither meets the wait D's child would have to make.
 3. J.
    A whole removal in the command's own process is measured,
    1,283 to 1,300 milliseconds with the clone destroyed;
    what is measured for the survival is the `SIGHUP` arm;
    what is read is the exception it needs.
-4. A,
-   then E.
-   Every read fact about A is a condition,
-   and the three conditions it used to be charged with are now measured and wider than a removal;
-   E is A plus a missing signal.
+4. E,
+   then A.
+   E's carrier shape is measured running the whole order in a manager-started process,
+   with the manager's stop and the unit's bounds measured wide of a removal;
+   A's message,
+   its claim takeover and its answers are read as missing and not measured,
+   and E's missing signal is read.
 5. D,
    then G.
    D's mechanism is built and measured where it runs today,
-   and the block its pre-plan child would meet is read from three lines and produced by no arm;
-   G's premise was measured false on the path a removal takes.
+   the stall its pre-plan child would meet is read from three lines and produced by no arm,
+   and the call it would have to change is read;
+   G's premise was measured false on the path a removal takes,
+   and each of its remedies costs what the record says.
 6. H,
    then I,
    then F,
@@ -3195,12 +3234,17 @@ and why:
 - This page separates C from B where the read ties them:
   the chain hazard is a new failure a person must resolve,
   and C cannot produce it.
-- This page puts J between B and A where the read put it nowhere:
+- This page puts J between B and E where the read put it nowhere:
   it finishes on an account with no manager,
-  which A does not,
+  which E does not,
   and it needs a build exception B does not.
-- This page puts D and G above A and E nowhere:
-  the thread record measured G's premise false and D's child inheriting a runtime it cannot wait on,
+- This page puts E above A,
+  where the read put A above E:
+  the service record ran a manager-started carrier's whole order in a transient unit,
+  which is E's shape,
+  and ran nothing through A's message.
+- This page puts D and G below A and E:
+  the thread record measured G's premise false and read that D's child inherits a runtime without its threads,
   and the read could not weigh either because neither had been measured when it wrote.
 - This page puts H and I above F,
   which the read could not do because it did not list them.
@@ -3252,7 +3296,7 @@ both beside this page.
   the record names the measurement that would isolate it at its "What was not measured,
   and why".
   Bears on:
-  A above E,
+  E above A,
   E above D,
   J above A,
   and K above C.
@@ -3265,7 +3309,7 @@ both beside this page.
   So it sits in no login session of the account,
   which the manuals do not state and no round had read.
   Bears on:
-  A above E,
+  E above A,
   J above A,
   and K above C.
 - How long a whole two-force removal takes,
@@ -3281,7 +3325,7 @@ both beside this page.
   which is the workload's own case,
   and a removal carried inside the service itself.
   Bears on:
-  A above E,
+  E above A,
   J above A,
   E above D,
   and K above C.
@@ -3307,7 +3351,7 @@ both beside this page.
   the same order in the commit service itself,
   and in a helper program.
   Bears on:
-  A above E,
+  E above A,
   E above D,
   C above B,
   B above J,
@@ -3320,7 +3364,7 @@ both beside this page.
   and why" that the bound a service would need is therefore open.
   What would measure it is a service that takes a claim the command held.
   Bears on:
-  A above E.
+  E above A.
 - Whether a message of its own,
   a protocol version above 12 and an answer's file are the right shape for a removal.
   Not measured:
@@ -3328,7 +3372,7 @@ both beside this page.
   which is the record's own reason for measuring the way with a stand-in.
   Issue 6805's round weighed the same question for a read-only message and measured neither way's cost.
   Bears on:
-  A above E,
+  E above A,
   K above C.
 - How a command learns that a manager-started carrier holds the claim,
   short of a file to poll.
@@ -3337,7 +3381,7 @@ both beside this page.
   so the command learned nothing and had nothing to learn;
   what a poll of the claim's record would return is read from the claim's own fields and from no arm.
   Bears on:
-  A above E,
+  E above A,
   E above D.
 - Whether the manager would start a unit whose `ExecStart=` is the wrapper with a hidden word,
   and how long that takes.
@@ -3354,7 +3398,7 @@ both beside this page.
   work in flight keeps the service and "otherwise it exits" [read `service/service_server.rs:300-340`],
   and no arm put a removal in that count.
   Bears on:
-  A above E,
+  E above A,
   J above A.
 - The size of the holder read the removal makes,
   which the design page already lists as unmeasured
@@ -3375,7 +3419,7 @@ both beside this page.
   and a process of the manager's is not in the command's scope at all ("Measurement 1",
   "Measurement 4").
   Bears on:
-  J above A and A above E,
+  J above A and E above A,
   which rest on the carrier's own control group,
   and on D above G,
   which does not.
@@ -3429,7 +3473,7 @@ both beside this page.
   [read `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:889-898`],
   and the guest's own `logind.conf(5)` says the same.
   Bears on:
-  A above E,
+  E above A,
   J above A,
   K above C.
 - How often the shell a command was typed in is a holder at all.
@@ -3443,7 +3487,7 @@ both beside this page.
   [read `worktree_clone_forced_removal/the_never_end_set.rs:152-172`].
   Bears on:
   the examples,
-  and A above E where a holder stands in the command's own unit.
+  and E above A where a holder stands in the command's own unit.
 - Whether a removal carried by the commit service meets what the service is,
   and what the service's own children do while it carries one.
   The record measures the service's session,
@@ -3460,7 +3504,7 @@ both beside this page.
   "What was not measured,
   and why").
   Bears on:
-  A above E,
+  E above A,
   E above D,
   J above A,
   and K above C.
@@ -3521,7 +3565,7 @@ and D's child inherits a runtime it cannot wait on;
 both are stated at each way's "What the measurements of 2026-12-01 show about this way".
 B above D is no longer a pair,
 and neither is G above D:
-the order now stands K > C > B > J > A > E > D > G > H > I > F.
+the order now stands K > C > B > J > E > A > D > G > H > I > F.
 
 ### C2. The page never says what the owner's rule protects against, or whether B has that hazard
 
@@ -3635,7 +3679,7 @@ E,
 G and J each state whether the carrier shares the command's control group,
 the recorded kill is cited where it applies,
 and the ranking's pairs use it:
-J above A and A above E rest on a carrier's own group,
+J above A and E above A rest on a carrier's own group,
 and D above C does not.
 The sentence the read quotes is gone.
 
@@ -3833,7 +3877,7 @@ The "three idle hours" claim is made in another shape:
 the idle exit is counted from the last work and suspended while work is in flight,
 and whether a removal is counted as work in flight is unmeasured,
 so the page no longer says a removal in progress is ended by it.
-A above E no longer rests on incumbency but on E being A plus unknowns and a missing signal.
+E above A no longer rests on incumbency but on E being A plus unknowns and a missing signal.
 
 ### C18. The unmeasured items are not tied to the pairs, and the list misses facts the ranking uses
 
@@ -4045,7 +4089,7 @@ and its reasons:
   not a measured one" [read the same file,
   `:918-924`].
 
-This page's order is K > C > B > J > A > E > D > G > H > I > F,
+This page's order is K > C > B > J > E > A > D > G > H > I > F,
 and its reasons:
 
 - K first,
@@ -4055,13 +4099,15 @@ and its reasons:
   which the service record's measurement 1 shows in a session and control group of its own.
 - C then B,
   because both avoid the block D meets and C cannot produce the self-start chain.
-- J between B and A,
+- J between B and E,
   because it finishes on an account with no manager,
-  which A does not,
+  which E does not,
   and it needs a build exception B does not;
   a whole removal in the command's own process is measured at about 1.3 seconds.
-- A then E,
-  because E is A plus a signal A does not need.
+- E then A,
+  because the whole order the service record measured ran in a transient unit,
+  which is E's carrier shape,
+  and A's own message path was measured by nothing.
 - D and G below them,
   because the thread record measured the removal's ten threads at the fork,
   measured that the unmount step builds the runtime before it,
@@ -4083,7 +4129,8 @@ Which of the two measurements bears on the point:
   and the lingering hazard that stood against A is measured as a bound ten seconds wide against a removal of 1.3 seconds.
   What is left against A is that it needs a manager where B and C do not,
   that its own message does not exist,
-  and that a removal it carried was never run.
+  and that a removal it carried was never run,
+  while a manager-started carrier of E's shape was measured running the whole order.
 
 ## The questions for the owner
 
@@ -4284,7 +4331,7 @@ F last because F does not finish a removal whose holder is the shell you typed i
   this child also runs the unmount,
   whose wait runs on the process's runtime,
   and the fork leaves that runtime in the child without the threads that drive it,
-  so the wait would not finish;
+  so that wait has no demonstrated way to finish;
   making that wait plain enough to run in the child,
   or moving the fork ahead of it,
   is work this option owes;
@@ -4443,10 +4490,13 @@ The removal's rule today spares the requester's own unit in the command,
 and lets the child the act detaches end what holds the clone there,
 and a service that carries the removal is the requester,
 so that rule would let it end its own branch write.
-How long such a Git holds the clone is measured:
+What is measured of such a Git's hold:
 a landing's steps take 4 to 9 milliseconds each,
-so the window is one task's working directory in the clone for milliseconds at a time,
-and a measurement of 6,998 looks over a 14.6-second commit never saw one.
+and a commit that lasted 14.6 seconds was looked at 6,998 times without one task of the service
+being seen in the clone.
+That is the steps' length and a failure to observe the hold,
+not the lifetime of a Git the service started,
+and the arm that looked failed its own assertion that it would see one.
 
 Ranking:
 refuse and name it > end it only when nothing is in flight > end it.
@@ -4548,7 +4598,7 @@ as the first and the correction did not.
 - Issue 6805 was read with `gh issue view 6805`,
   and its whole page and its one comment are kept in
   `cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/issue-6805-and-its-comment-2026-12-01.txt`.
-- Four checkers stand beside this page,
+- Five scripts stand beside this page,
   and their runs are in
   `cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/the-checkers-run.txt`.
   `check-the-quotations.py` compares each fenced quotation with the range its marker cites,
@@ -4563,6 +4613,9 @@ as the first and the correction did not.
   `check-the-second-records-figures.py` is not the page's:
   it reads every figure the record of 2026-12-01T23-49-03 states from the file this folder keeps for it,
   and it is what brought that record's figures to its own kept logs.
+  `check-the-quotations-this-revision-added.py` names one file per quotation this revision added,
+  finds each there with whitespace read as one space,
+  and prints the line it stands at.
 - Every claim that is inferred rather than read says so where it stands.
 
 ## What the two measurements of 2026-12-01 changed
@@ -4655,10 +4708,11 @@ The two records are the ones named at "Status".
   the reason today's child works is stated,
   which is that its rest holds no unmount and the unmount's wait is the one call on this path that runs on the runtime.
 - **Ranking**:
-  the order is now K > C > B > J > A > E > D > G > H > I > F,
+  the order is now K > C > B > J > E > A > D > G > H > I > F,
   and every adjacent pair is given again with its reason,
   its kind and whether the order changed;
-  two pairs changed,
+  three pairs changed,
+  E above A,
   E above D and D above G,
   and the section says which record moved each;
   the ranking with inferred reasons set aside and the list of differences from the gate read's order are rewritten to match.
@@ -4775,7 +4829,7 @@ The two records are the ones named at "Status".
   the threads a removal has at its hand-over fork (`bbf7cec743`)
   and what a removal carried by the commit service meets (`a6e635b8d5`).
   Every way says what each record shows about it,
-  the ranking is given pair by pair with each reason's kind and with the two pairs a measurement moved,
+  the ranking is given pair by pair with each reason's kind and with the three pairs a measurement moved,
   and "What the measurements settled,
   and what nobody has measured" says what each record answered and what is still open.
   The record of the service's measurement had four ranges corrected against its own kept logs
