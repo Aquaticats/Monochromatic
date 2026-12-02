@@ -6350,3 +6350,176 @@ What it gives up:
 a writer that keeps putting the folder back is reported and not chased.
 What follows for both values:
 one round writes the decision beside each value in the source and closes the open point of issue 6808.
+
+## The owner's word of 2026-12-02T00:22:48-05:00 that effort should match rareness, and three answers of 2026-12-02T00:25:50-05:00
+
+Asked how the wrapper stood,
+the session reported that 99 issues named it,
+and that in seven days 230 had been opened and 193 closed.
+The project's owner answered:
+
+> My impression:
+> You're choosing to build build and build for edge cases of edge cases instead of dealing with these edge cases of edge cases with effort matched to their rareness.
+
+The session's reading,
+which is its own:
+the evidence agrees.
+Since 2026-12-01 92 issues were opened,
+most of them filed by reviews and rounds,
+and nearly every finding got the same treatment:
+a round of its own,
+a rented machine,
+a control shown failing first and a merge check.
+The repository's rule to weigh each review finding and dismiss what does not earn a fix (`WGH` in `AGENTS.md`) was not applied.
+Three questions followed through the question tool.
+Written at 2026-12-02T00:28:10-05:00.
+
+### How a finding is sized
+
+The ways offered were sizing by likelihood and harm,
+fixing only what a real run has met,
+and every finding getting a round as before.
+The owner chose "By likelihood and harm (Recommended)",
+with this draft of a rule shown:
+
+> Size a remedy to its state:
+> one a real run met,
+> or that loses work,
+> gets a fix with a control;
+> one nobody has met and that loses nothing gets one stated sentence,
+> never a round.
+
+What that means in three sizes:
+a state a real run has met,
+or one that loses work that cannot be made again,
+gets a fix with a control;
+a state nobody has met that could lose such work gets the cheapest change that makes it safe,
+with one control and no page of alternatives;
+a state nobody has met that loses nothing gets one sentence where its users meet it,
+and its issue closes as a stated limit.
+A review's Low finding defaults to the last size.
+The rules `SZ1`,
+`SZ2` and `SZ3` in `AGENTS.md` hold it.
+What it gives up:
+some states nobody has met stay as they are,
+stated.
+
+### The five rounds in flight for states no real run has met
+
+The owner chose the option labelled `Withdraw unstarted, finish running (Recommended)`.
+The rounds on issues 6884 (the wrapper's abort under a memory limit only a test plants)
+and 6865 (a staging file seen across PID namespaces) never start;
+each has one sentence in its package's `README.md` and its issue is closed as a stated limit.
+The rounds on issues 6856,
+6881 and 6883 finish and merge by the usual check.
+The session withdrew two more rounds that had not started,
+on the same sizing:
+the questions file brought in line,
+and the page of issue 6831.
+
+### What the cleanup timer's bar counts
+
+This amends the section "The cleanup timer's bar" of this record,
+where the owner kept the bar of a review that names no wrong removal in any state.
+`cargo-shadow`'s cleanup removes idle build folders,
+which a build makes again,
+and each recent review found another state that needs several things to go wrong at once.
+The ways offered were to count one fault at a time,
+to keep the bar,
+and to turn the timer on with the next release.
+The owner chose "One fault at a time (Recommended)":
+the bar counts a wrong removal that needs no fault or one fault;
+a state that needs two or more separate faults at once is written into the `README.md` as a limit and gets no round;
+and the reviewer is asked to say how many separate faults each finding needs.
+What it gives up:
+in a state with several faults at once a build folder can be removed wrongly,
+which costs a rebuild.
+
+## The owner's words of 2026-12-02T00:33:54-05:00 on the wrapper's size: about 500,000 lines of code at most, test files exempt
+
+Asked how big the wrapper is,
+the session ran `tokei` on `package/git-policy/cli`:
+914,452 lines of Rust code in 4,345 files,
+beside 442,303 lines of doc comments that `tokei` counts apart.
+The project's owner wrote three messages,
+the last at 2026-12-02T00:33:54-05:00 and the two before it in the minutes before:
+
+> 914k LoC of code.
+> That's ridiculously big.
+
+> Aim for around 500k LoC of code at max and cut and clean as you go.
+
+> Test files are exempt.
+
+What was measured the same hour,
+with the same tool:
+the Rust outside test files is 334,569 lines of code in 2,637 files,
+and the test files hold the other 579,883 lines in 1,708 files.
+A test file here is one whose name ends `_tests.rs` or `_test.rs`,
+or one under a folder named `tests`.
+So the package stands under the owner's bound as the owner set it,
+with about a third of the bound left.
+Written at 2026-12-02T00:35:06-05:00.
+
+The reading taken,
+which is the session's and not the owner's words:
+the bound is on the package's Rust code as `tokei` counts code,
+test files left out,
+and it is a ceiling and not a goal to grow towards.
+"Cut and clean as you go" means that work in an area removes what nothing uses there,
+and that no cutting campaign is started for its own sake.
+The package's guide holds the bound and the command that measures it
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+its last section).
+
+### The owner's word of 2026-12-02T00:35:49-05:00 on what the cutting follows
+
+The owner added:
+
+> And this "clean and cut as you go" also follows the new AGENTS.md rule you just added about scaling effort to rarity.
+
+This corrects the reading taken in this section,
+which said only that work in an area removes what nothing uses there.
+The reading now,
+still the session's:
+what is cut is judged by the rules `SZ1`,
+`SZ2` and `SZ3`,
+the same way a new finding is sized.
+Code built for a state nobody has met that loses nothing is cut when work touches its area,
+with the tests that hold only it,
+and one stated sentence takes its place;
+code built for a state nobody has met that could lose work is cut down to the cheapest change that keeps it safe;
+code for a state a real run has met stays.
+The effort of cutting is scaled the same way,
+so it happens as work goes and no round is started only to cut.
+Written at 2026-12-02T00:36:44-05:00.
+
+The owner added a moment later (written at 2026-12-02T00:36:58-05:00):
+
+> And by "clean" I also meant including refactors.
+
+So "clean" covers refactoring the code an area holds,
+not only removing code:
+a change that touches an area leaves it simpler where that can be done,
+as the work goes and sized the same way.
+
+## Two things the session settled on 2026-12-02 by the sizing rules, each with the owner's veto open
+
+Written at 2026-12-02T00:43:27-05:00.
+Neither was put to the owner as a question:
+each has an option that changes nothing a person can lose,
+and the rules `SZ1` to `SZ3` point at it.
+
+The release gate's four controls that need a process-ID namespace of their own run on the rented machine itself,
+outside the containers,
+as a named step of the gate.
+A gate read of the page that lays out the ways returned "not ready" and recommended that way:
+all four passed there when measured,
+and nothing a container may reach changes.
+One round builds it and keeps the review beside the page.
+
+The proposal that a `cargo-shadow` pass read the kernel's synchronized-clock flag is closed with no change.
+Its third gate read found it ready only for one question whose first option is no change.
+The three clock states the owner accepted as stated limits on 2026-12-01 stay as they are,
+and a clock stepped back and then forward between two passes joins them as a stated limit in the package's `README.md`.
+The read is kept beside the page.

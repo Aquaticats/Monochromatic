@@ -3347,6 +3347,12 @@ What a person needs from this section:
   the question was whether these clock states count against the bar for turning the cleanup service on,
   and the owner chose `Accept as stated limits`.
   [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
+  A fourth state is a stated limit too:
+  a wall clock set back by days and set forward by the same amount before the next pass starts cancels inside the tolerance,
+  so files written in between carry the earlier time and can be weighed as older than they are.
+  It needs two clock steps and a stretch with no pass at once,
+  nobody has met it,
+  and nothing is built for it.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,
@@ -3441,6 +3447,14 @@ and each of the two long passes continues where it stopped:
   A file a process is still writing is not removed:
   a staging file is a name its writer created with `O_EXCL` and named after its own process number,
   so the file a live writer holds is a name whose number the kernel has.
+  That holds inside one PID namespace:
+  a pass in another namespace that shares this state directory does not see the writer's number,
+  so it can remove a staging file a live writer holds;
+  that writer's rename then fails,
+  it says that the record could not be kept,
+  and the older record stays.
+  Nobody has met it,
+  so it is a stated limit and is not mended (issue 6865).
   What that leaves:
   a staging file whose number a live process has taken since its writer died,
   which stays for ever because nothing here can tell a number that was taken from one that was kept;

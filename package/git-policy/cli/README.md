@@ -7849,6 +7849,12 @@ and why:
   `RLIMIT_AS` stands in for the
   allocation failures,
   and the gate container's `--memory` cap bounds the whole run.
+  Under an address-space limit in a narrow band just above the smallest at which a commit lands,
+  the wrapper can end by aborting where it should report,
+  with no commit landed
+  (`doc/the-push-notices-expectation-and-the-memory-sweeps-margin-2026-12-02.md`);
+  only that sweep has met it,
+  so it is a stated limit and is not mended (issue 6884).
 - A real full filesystem,
   real slow storage,
   and unusual filesystems (FUSE,
