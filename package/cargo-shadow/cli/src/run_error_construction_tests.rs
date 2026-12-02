@@ -370,10 +370,10 @@ fn a_pattern_stands_before(
     // ```ts
     // const arrow = line.indexOf('=>')
     // ```
-    if let Some(arrow) = line.find("=>") {
-        if at < arrow {
-            return true;
-        }
+    if let Some(arrow) = line.find("=>")
+        && at < arrow
+    {
+        return true;
     }
     // What: `before` is this line's code up to the mention, without the spaces before it.
     // Why: the two shapes below stand immediately before the variant's name.
