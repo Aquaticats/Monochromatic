@@ -22,6 +22,15 @@ use super::{
     WhyNotConfirmed,
     install,
 };
+/// Imports the answer a control hands in for the kernel's question about a folder,
+/// and the install that makes it this process's.
+/// Why:
+/// A file system unmounted while a pass runs is a state no control may build by mounting,
+/// so the answer is handed in the way the three readings are.
+use super::is_a_file_system_mounted_there_now::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::test_scratch::scratch;
 
 /// What:
@@ -996,6 +1005,289 @@ fn a_folder_that_is_there_and_that_nothing_names_is_no_absent_file_system() {
     fs::write(base.join("something"), "").expect("an entry of it");
     install(MountTable::from_parts(nothing(), nothing(), nothing()));
     assert_eq!(super::absent_file_system_at(&base), None);
+}
+
+//endregion
+
+//region A file system that left while the pass ran
+
+/// What:
+/// `install` for the state issue 6842 names,
+/// where the table this pass read named the mount points and no file system is mounted at any of them now.
+/// Why:
+/// The readings are handed in as every control here hands them in,
+/// and the one fact a pass learns by asking the kernel again is handed in too,
+/// because a control may not mount anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aFileSystemLeftAtAll = (): void => installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [] });
+/// ```
+fn a_file_system_left_at(mounted_now: &[&Path]) {
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(mounted_now.iter().map(|folder| {
+        return (*folder).to_path_buf();
+    }).collect()));
+}
+
+#[test]
+fn a_folder_the_table_named_and_no_file_system_is_mounted_at_now_keeps_the_absence_under_it() {
+    // What: the pass read its table while a file system was mounted at the folder, and the file system has left since, so the folder
+    // that held the missing workspace is no longer the root of a mount.
+    // Why: the arm that answered `Gone` rested on a reading taken when the pass started, and a workspace whose file system is away is
+    // not a workspace that was deleted (H-1 of the second-pass read of `0.1.5-alpha.30`, issue 6842).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); aFileSystemLeftAt([]); assert(absenceOf(join(mountPoint, 'ws')) === MaybeNotMounted(mountPoint, AFileSystemLeftSinceThePassStarted));
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    a_file_system_left_at(&[]);
+    assert_eq!(
+        super::absence_of(&mount_point.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point.clone(),
+            why: WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+        }
+    );
+    assert!(!super::confirmed_gone(&mount_point.join("ws")));
+}
+
+#[test]
+fn a_mount_point_the_table_named_several_folders_above_the_workspace_keeps_the_absence_under_it() {
+    // What: the same state with a stray folder written into the bare mount point while the file system was away.
+    // Why: the walk over the folders above a path is the other place that stepped over a folder the table named as mounted, and a
+    // mend that answered only the nearest existing folder would leave this state removing the tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stray = strayBelow(mountPoint, ['a']); install({ mounted: names([mountPoint]), declared: names([]), remembered: names([]) }); aFileSystemLeftAt([]); assert(absenceOf(join(stray, 'ws')).why === 'a-file-system-left-since-the-pass-started');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    let stray: PathBuf = stray_below(&mount_point, &["a"]);
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        nothing(),
+    ));
+    a_file_system_left_at(&[]);
+    assert_eq!(
+        super::absence_of(&stray.join("ws")),
+        Absence::MaybeNotMounted {
+            folder: mount_point,
+            why: WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+        }
+    );
+}
+
+#[test]
+fn a_folder_a_file_system_is_mounted_at_now_is_still_a_folder_a_workspace_was_deleted_from() {
+    // What: the control of the two states above: the table names the folder and a file system is still mounted there.
+    // Why: a mend that kept every absence under a folder the table named would never remove a tree whose workspace was deleted from
+    // inside a mounted file system, and that is the removal the mounted arm was written for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([mountPoint]), declared: names([]), remembered: names([mountPoint]) }); aFileSystemLeftAt([mountPoint]); assert(absenceOf(join(mountPoint, 'ws')) === 'gone');
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        nothing(),
+        names(&[&mount_point]),
+    ));
+    a_file_system_left_at(&[&mount_point]);
+    assert_eq!(super::absence_of(&mount_point.join("ws")), Absence::Gone);
+}
+
+#[test]
+fn the_base_a_mount_table_named_and_no_file_system_is_mounted_at_now_is_kept() {
+    // What: the build base itself is the folder the table named, and its file system has left since the pass started.
+    // Why: the question about a folder that is there answered nothing for a folder the table named as mounted, so the nightly a
+    // ledger inside it pins would be retired on a base the pass can no longer read
+    // (`pins_in_workspaces_of` asks this question first).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install({ mounted: names([base]), declared: names([]), remembered: names([base]) }); aFileSystemLeftAt([]); assert(fileSystemNotMountedAt(base) === MaybeNotMounted(base, AFileSystemLeftSinceThePassStarted));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("a-build-base");
+    fs::create_dir_all(base.join("toolchain")).expect("what a build wrote into the bare mount point");
+    install(MountTable::from_parts(
+        names(&[&base]),
+        nothing(),
+        names(&[&base]),
+    ));
+    a_file_system_left_at(&[]);
+    assert_eq!(
+        super::absent_file_system_at(&base),
+        Some(Absence::MaybeNotMounted {
+            folder: base.clone(),
+            why: WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+        })
+    );
+    assert_eq!(
+        super::absent_file_system_at(&base.join("toolchain")),
+        Some(Absence::MaybeNotMounted {
+            folder: base,
+            why: WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+        }),
+        "a folder below the mount point is judged by the same question"
+    );
+}
+
+//endregion
+
+//region A workspace reached through a bind mount of a path written another way
+
+/// What:
+/// `fn a_bind_table(folder: &str, bind_point: &Path) -> String` is a mount table's own text in which the root file system is
+/// mounted at `/` and that file system's folder `folder` is bound onto `bind_point`.
+/// Why:
+/// The state issue 6843 names is a bind mount of a folder below a mount point whose file system is away,
+/// and the table's own text is the only way a control can write one without mounting anything:
+/// the folder inside its file system that a mount shows is the fourth field of its line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aBindTable = (folder: string, bindPoint: string): string => `36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 ${folder} ${bindPoint} rw,relatime - ext4 /dev/sda1 rw\n`;
+/// ```
+fn a_bind_table(
+    folder: &str,
+    bind_point: &Path,
+) -> String {
+    return format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 {folder} {bind_point} rw,relatime - ext4 /dev/sda1 rw\n",
+        bind_point = bind_point.display()
+    );
+}
+
+/// What:
+/// `fn a_file_system_is_mounted_at(folders: &[&Path])` hands in the kernel's answer that exactly these folders are the roots of
+/// mounts now.
+/// Why:
+/// The two states a bind mount makes are told apart by nothing but whether the file system where the bind leads is mounted,
+/// and a control may not mount anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aFileSystemIsMountedAt = (folders: string[]): void => installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: folders });
+/// ```
+fn a_file_system_is_mounted_at(folders: &[&Path]) {
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(folders.iter().map(|folder| {
+        return (*folder).to_path_buf();
+    }).collect()));
+}
+
+#[test]
+fn a_workspace_reached_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_is_kept() {
+    // What: the bind mounts a folder of the root file system at `/mnt/b` because the dataset at `/data` was away when the bind was
+    // made, and the record names `/data`, which no file system is mounted at now.
+    // Why: `/mnt/b` is the root of a mount now, so the arm that answers `Gone` returned before the record was asked, and the tree
+    // whose ledger names the workspace below it went at its seven days while the workspace was only away
+    // (H-2 of the second-pass read of `0.1.5-alpha.30`, issue 6843).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), names(['/data']))); aFileSystemIsMountedAt(['/', bind]); assert(absenceOf(join(bind, 'ws')) === MaybeNotMounted('/data', 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let bind_point: PathBuf = root.path().join("bind");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        names(&[Path::new("/data")]),
+    ));
+    a_file_system_is_mounted_at(&[Path::new("/"), &bind_point]);
+    let absence: Absence = super::absence_of(&bind_point.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: PathBuf::from("/data"),
+            why: WhyNotConfirmed::APassSawItMounted,
+        },
+        "a workspace under a bind mount of a folder the record saw a file system mounted at is only away"
+    );
+    assert!(!super::confirmed_gone(&bind_point.join("ws")));
+    assert!(
+        absence.why_not_confirmed().unwrap_or_default().contains("/data"),
+        "the line names the folder a person mounts"
+    );
+}
+
+#[test]
+fn a_workspace_reached_through_a_bind_mount_of_a_folder_mounted_now_is_still_gone() {
+    // What: the control of the state above: the same bind, and the dataset at `/data` is mounted, so the folder the bind shows is a
+    // folder of a live file system.
+    // Why: a mend that kept every absence under a bind mount would never remove a tree whose workspace was deleted from inside a
+    // mounted file system, and it would keep every tree of a machine that mounts a container's root at a folder of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = `36 35 8:1 / / rw - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw - ext4 /dev/loop0 rw\n106 46 8:2 /x/y ${bind} rw - ext4 /dev/loop0 rw\n`; install(fromTheTextOfTheMountTable(table, names([]), names(['/data']))); aFileSystemIsMountedAt(['/', '/data', bind]); assert(absenceOf(join(bind, 'ws')) === 'gone');
+    // ```
+    let root = scratch();
+    let bind_point: PathBuf = root.path().join("bind");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let table: String = format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw,relatime - ext4 /dev/loop0 rw\n106 46 8:2 /x/y {bind_point} rw,relatime - ext4 /dev/loop0 rw\n",
+        bind_point = bind_point.display()
+    );
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        names(&[Path::new("/data")]),
+    ));
+    a_file_system_is_mounted_at(&[
+        Path::new("/"),
+        Path::new("/data"),
+        &bind_point,
+    ]);
+    assert_eq!(super::absence_of(&bind_point.join("ws")), Absence::Gone);
+    assert!(super::confirmed_gone(&bind_point.join("ws")));
+}
+
+#[test]
+fn the_base_a_pass_reaches_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_is_kept() {
+    // What: the build base is the bind mount point itself, the folder it leads into is a folder of the dataset the record names, and
+    // no file system is mounted at the dataset now.
+    // Why: the question about a folder that is there answered nothing while the folder was the root of a mount now, so the nightlies
+    // a ledger under the base pins were retired on a base the pass could no longer read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', base), names([]), names(['/data']))); aFileSystemIsMountedAt(['/', base]); assert(fileSystemNotMountedAt(base) === MaybeNotMounted('/data', 'a-pass-saw-it-mounted'));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("a-build-base");
+    fs::create_dir_all(base.join("toolchain")).expect("what a build wrote below the bind mount point");
+    let table: String = a_bind_table("/data/x/y", &base);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        names(&[Path::new("/data")]),
+    ));
+    a_file_system_is_mounted_at(&[Path::new("/"), &base]);
+    assert_eq!(
+        super::absent_file_system_at(&base),
+        Some(Absence::MaybeNotMounted {
+            folder: PathBuf::from("/data"),
+            why: WhyNotConfirmed::APassSawItMounted,
+        })
+    );
 }
 
 //endregion

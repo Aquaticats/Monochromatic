@@ -137,7 +137,8 @@ fn the_removal_command_in_the_note_removes_exactly_the_registry() {
     remove(root.as_path());
 }
 
-/// A registry whose name is not UTF-8 gets a command in the `$'...'` form,
+/// A registry whose name is not UTF-8 gets a command in the escaped run the quoter writes,
+/// `"$(printf '\ooo…')"`,
 /// which bash reads back as the exact bytes.
 #[cfg(unix)]
 #[test]
@@ -158,8 +159,8 @@ fn the_removal_command_names_a_registry_that_is_not_utf8_by_its_bytes() {
     let note: String = registry_note(registry.as_path()).expect("a note");
     let command: String = removal_command(note.as_str());
     assert!(
-        command.contains("$'"),
-        "bytes that are not UTF-8 use the ANSI-C form: {command}"
+        command.contains("\"$(printf '"),
+        "bytes that are not UTF-8 go in the escaped run: {command}"
     );
     let status = std::process::Command::new("bash")
         .arg("-c")
@@ -180,11 +181,24 @@ fn the_removal_command_names_a_registry_that_is_not_utf8_by_its_bytes() {
 
 /// A word quotes text with the quote spelling a shell reads back,
 /// and leaves nothing for the shell to expand.
+///  The words here are the crate's one quoter's,
+/// because a Git directory's name reaches a pasted command through it.
 #[test]
 fn a_shell_word_quotes_a_single_quote_and_leaves_nothing_to_expand() {
     assert_eq!(shell_word(Path::new("/a b/c")), "'/a b/c'");
     assert_eq!(shell_word(Path::new("/it's")), "'/it'\\''s'");
     assert_eq!(shell_word(Path::new("$HOME")), "'$HOME'");
+    // What: a word that begins with `=` is quoted, because zsh reads a bare one as a program's name.
+    // Why:  this is the one bare byte the four shells do not read the same in a word's first place, and a `/` before
+    //       it is a bare byte like any other, so an absolute path keeps the form it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellWord('=ab')).toBe("'=ab'");
+    // expect(shellWord('/=ab')).toBe('/=ab');
+    // ```
+    assert_eq!(shell_word(Path::new("=ab")), "'=ab'");
+    assert_eq!(shell_word(Path::new("/=ab")), "/=ab");
 }
 
 /// A transaction directory an earlier release left does not stop the command:

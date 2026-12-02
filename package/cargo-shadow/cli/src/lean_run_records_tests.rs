@@ -353,6 +353,8 @@ fn a_dry_run_reports_and_removes_nothing() {
 /// and a directory that is not there yet is nothing to sweep rather than a failure.
 #[test]
 fn the_records_action_sweeps_only_the_directories_it_is_given() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let produced: PathBuf = root.path().join("produced");
     let sibling: PathBuf = root.path().join("sibling");
@@ -423,6 +425,15 @@ fn every_spelling_of_the_same_directory_is_resolved_to_one_path() {
 /// so a record a process holds is kept whatever spelling the task used.
 #[test]
 fn a_record_a_process_uses_is_kept_when_the_directory_is_named_through_a_link() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let checkout: PathBuf = root.path().join("checkout");
     let verification: PathBuf = checkout.join("target/verification");

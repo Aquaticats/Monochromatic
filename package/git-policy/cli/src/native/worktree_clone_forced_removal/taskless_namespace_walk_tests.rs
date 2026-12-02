@@ -3,7 +3,9 @@
 //!  every other refusal is blind,
 //!  the difference between the listed ids and the held ones is the taskless
 //!  set,
-//!  a task's namespace answers its id and a task that has gone is not blind,
+//!  a task's namespace answers its id or the kernel has none,
+//!  a table with no task answers no id on every kernel,
+//!  a task that has gone is not blind,
 //!  and this machine's own listing holds this process's own namespace.
 //! Why:
 //!  The guest arm measures the kernel's answers on the template's own release,
@@ -44,6 +46,117 @@ fn a_refused_listing_is_a_blind_read() {
     assert!(
         refusal.to_string().contains("refused the listing"),
         "{refusal}"
+    );
+}
+
+/// What:
+///  The sentence a person reads for the listing's own refusal,
+///  which names `listns` and the errno it answered with.
+/// Why:
+///  `ENOSYS` out of `listns` is the design's `holder-unendable`,
+///  and a sentence that named the errno without the call would leave a person
+///  guessing which of the walk's two calls answered.
+///  No kernel is asked:
+///  the seam is handed the refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theWalksRefusalOfTheCall({ calling: 'listns', errno: ENOSYS }).toString();
+/// expect(said).toContain('listns');
+/// expect(said).toContain(`errno ${ENOSYS}`);
+/// ```
+#[test]
+fn the_listings_refusal_names_the_call_and_the_errno_it_answered_with() {
+    // What: the call name `the_namespace_listing.rs` gives the listing, which is the input the sentence must name.
+    // Why: the sentence's claim is about this call and no other.
+    let listing_call: &str = "listns";
+    // What: the refusal `listns` answers on a kernel that has no such syscall.
+    // Why: it is the refusal the design files as `holder-unendable`.
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_call(TheCallsRefusal {
+        calling: listing_call,
+        errno: libc::ENOSYS,
+    });
+    // What: the sentence a person reads, which is the refusal's own display.
+    // Why: it is what the control is about, and it is printed whole when an assertion fails.
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderUnendable, "{sentence}");
+    assert!(
+        sentence.contains(listing_call),
+        "the sentence names the call that answered: {sentence}"
+    );
+    assert!(
+        sentence.contains(format!("errno {}", libc::ENOSYS).as_str()),
+        "the sentence names the errno the call answered with: {sentence}"
+    );
+}
+
+/// What:
+///  The sentence a person reads for the `NS_GET_ID` ioctl's own refusal,
+///  which names that ioctl and the errno it answered with.
+/// Why:
+///  `ENOTTY` out of the ioctl is the design's `holder-unendable` on every kernel of `6.8` and older,
+///  and that arm builds the same refusal as a kernel without `listns`,
+///  so a sentence naming `listns` there would name a call that never ran.
+///  No kernel is asked:
+///  the seam is handed the refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theWalksRefusalOfTheIdCall('/proc/4242', { calling: THE_ID_CALL, errno: ENOTTY }).toString();
+/// expect(said).toContain(THE_ID_CALL);
+/// expect(said).toContain(`errno ${ENOTTY}`);
+/// ```
+#[test]
+fn the_ioctls_refusal_names_the_call_and_the_errno_it_answered_with() {
+    // What: a task path the control carries into the refusal and no read ever uses, fabricated here because no
+    // folder is read.
+    // Why: the seam takes the task whose namespace was asked, and the sentence does not print it on this arm.
+    let task: PathBuf = PathBuf::from("/proc/4242");
+    // What: the refusal the `NS_GET_ID` ioctl answers on a kernel that gives namespaces no ids.
+    // Why: it is the arm the walk reached on `6.8.0-136-generic` and the one the sentence named wrongly.
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_id_call(
+        task,
+        TheCallsRefusal {
+            calling: THE_ID_CALL,
+            errno: libc::ENOTTY,
+        },
+    );
+    // What: the sentence a person reads, which is the refusal's own display.
+    // Why: it is what the control is about, and it is printed whole when an assertion fails.
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderUnendable, "{sentence}");
+    assert!(
+        sentence.contains(THE_ID_CALL),
+        "the sentence names the call that answered: {sentence}"
+    );
+    assert!(
+        sentence.contains(format!("errno {}", libc::ENOTTY).as_str()),
+        "the sentence names the errno the call answered with: {sentence}"
+    );
+}
+
+/// The ioctl answering any other errno is one task's namespace the walk could not read,
+/// which is blind and names the task it asked about.
+#[test]
+fn an_ioctl_refusal_that_is_not_the_kernel_having_no_ids_is_a_blind_read() {
+    // What: a task path the control carries into the refusal and no read ever uses, fabricated as above.
+    // Why: the blind arm's sentence names the task, so the control can hold that it does.
+    let task: PathBuf = PathBuf::from("/proc/4242");
+    // What: the task's own spelling, taken before the path is handed over.
+    // Why: the blind sentence must name the task it asked about, and this is that name derived from the input.
+    let task_named: String = task.display().to_string();
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_id_call(
+        task,
+        TheCallsRefusal {
+            calling: THE_ID_CALL,
+            errno: libc::EACCES,
+        },
+    );
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderBlind, "{sentence}");
+    assert!(
+        sentence.contains(task_named.as_str()),
+        "the sentence names the task whose namespace was asked: {sentence}"
     );
 }
 
@@ -124,15 +237,64 @@ fn a_process_table_holding_this_process() -> PathBuf {
 }
 
 /// The ids a table of one entry answers are that entry's namespace,
-/// and a table with no entry answers none.
+/// or this kernel has no namespace ids and the control says so.
+/// Why:
+///  The id is the kernel's own answer and not every kernel gives one:
+///  a kernel older than `listns` answers `NS_GET_ID` with `ENOTTY`,
+///  which the walk refuses as `TheKernelHasNoNamespaceCall`,
+///  and a control that demanded an id failed there on every run
+///  (issue 6835,
+///  the rented machine of 2026-12-01).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answered = theIdsThisMachinesTasksHold(table);   // the one id, or this kernel has none
+/// if (answered.kind === 'no-namespace-ids') { console.log('CONTROL NOT RUN: ...'); return; }
+/// expect(answered.ids.size).toBe(1);
+/// ```
 #[test]
-fn a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none() {
+fn a_tasks_namespace_answers_its_id_or_this_kernel_has_none() {
     let table: PathBuf = a_process_table_holding_this_process();
-    let held: BTreeSet<u64> = the_ids_this_machines_tasks_hold(table.as_path())
-        .expect("this process's own namespace link is readable");
+    // What: the walk's answer for a table of one entry, which is the set of ids the entry's namespace answers.
+    // Why: the kernel may answer an id or its own "no namespace ids", and both are this control's subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered: Set<bigint> | { kind: 'no-namespace-ids' } = theIdsThisMachinesTasksHold(table);
+    // ```
+    let held: BTreeSet<u64> = match the_ids_this_machines_tasks_hold(table.as_path()) {
+        Ok(answered) => answered,
+        Err(refusal) => {
+            // What: whether the walk read this refusal as the design's `holder-unendable`, which is a kernel with no namespace ids.
+            // Why: `ENOTTY` and `ENOSYS` out of `NS_GET_ID` are that answer, and any other errno is a machine this control could not read, which must fail and say so.
+            let the_kernel_has_no_ids: bool = refusal.word() == RefusalWord::HolderUnendable;
+            assert!(
+                the_kernel_has_no_ids,
+                "this process's own namespace link is readable here: {refusal}"
+            );
+            // What: one line naming this control, saying its kernel half did not run and the refusal it read.
+            // Why: nextest hides a passing control's output unless it is asked for it, and a person reading a run of a kernel without the call must see that this half did not run rather than that it passed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.log(`CONTROL NOT RUN: ${name} read no id: ${refusal}`);
+            // ```
+            eprintln!(
+                "CONTROL NOT RUN: worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none read no id: {refusal}"
+            );
+            return;
+        }
+    };
     assert_eq!(held.len(), 1, "one entry answers one id: {held:?}");
-    // What: one more table, which holds no process at all.
-    // Why: the empty table is the control that the set is the table's and not a constant.
+}
+
+/// A table with no entry answers no id,
+/// which is the half of the walk's read that needs no kernel answer,
+/// so it runs on every kernel.
+#[test]
+fn a_table_with_no_task_answers_no_id() {
+    // What: one folder of this call's own, holding a process table with no entry in it.
+    // Why: the empty table is the control that the set is the table's and not a constant, and it reads no namespace of any task.
     let empty: PathBuf = crate::testing::test_support::fixture("walked-namespaces-empty");
     let none: PathBuf = empty.join("proc");
     std::fs::create_dir_all(none.as_path()).expect("an empty table");

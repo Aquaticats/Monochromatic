@@ -6,13 +6,21 @@
  workstation runs it, with the package's three TypeScript checks beside it. The call streams the machine's own output and
  ends with the gate's status.
 
+ Every step is told the round's own prefix with `--prefix`, and the machine's name begins with it: no source file is
+ edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the pushed
+ tree down itself, so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on.
+
+ The machine is made from the image `bin/native-rented-gate-machine-image.ts` names and gives the reason for, and the call
+ prints both that image and the kernel release the machine it made answered, so a reader of one run knows what its
+ containers ran on.
+
  ```sh
- # package/git-policy/cli: the size the question is measured at, and the round's own machine name
- mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --flavor c3-16-flex xb-r1
+ # package/git-policy/cli: the round's prefix, the size the question is measured at, and the machine's name
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- --backend ovh --flavor c3-16-flex xb-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- checks xb-r1
  # package/git-policy/cli: and this takes the machine away
- mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- destroy xb-r1
  ```
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
@@ -46,6 +54,12 @@ import {
 import {
   rentedGateOptionsOf,
 } from './native-rented-gate-options.ts';
+import {
+  gateMachineCreateWords,
+  gateMachineImageLineOf,
+  gateMachineKernelLineOf,
+  readTheMachinesKernelRelease,
+} from './native-rented-gate-machine-image.ts';
 import {
   prepareTheGate,
   readMachineFile,
@@ -166,13 +180,21 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   /**
    Whether this call made the machine, which the first line a person reads says.
    */
-  const madeNow = await makeTheMachineWhenNoneIsListed({ chosen, },);
+  const madeNow = await makeTheMachineWhenNoneIsListed({
+    chosen,
+    createWords: gateMachineCreateWords(),
+  },);
   if (madeNow)
     console.error(`git-policy rented gate: '${chosen.name}' is made${options.flavor === undefined ? '' : ` at ${options.flavor}`}`,);
+  // What the machine is, said before anything is built on it: the image every gate call makes its machine from, and, once
+  // the machine answers, the kernel it boots. The provider moves a catalogue image without asking, so the second line is a
+  // measurement and not a promise.
+  console.error(gateMachineImageLineOf({ name: chosen.name, },),);
   // The shared preparation comes first, because the gate's own pieces stand on it: the same account, the same Git, the
   // same Rust toolchain, and the fixture filesystem the crate's controls ask for.
   await prepareTheMachine({ chosen, },);
   await prepareTheGate({ chosen, },);
+  console.error(gateMachineKernelLineOf({ release: await readTheMachinesKernelRelease({ chosen, },), },),);
   await pushTheGateSnapshot({
     chosen,
     root: WORKTREE_ROOT,

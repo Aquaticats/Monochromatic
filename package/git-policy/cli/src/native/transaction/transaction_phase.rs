@@ -11,11 +11,13 @@
 //! `<phase>-<n>.reached`.
 //! Why:
 //!  Crash suites need a deterministic point to kill the wrapper.
-//!  The marker is compiled into the release executable,
-//! but only the explicit variable arms it,
+//!  The marker's call stands in the release executable
+//!  and the read of the variable does not:
+//!  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+//!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
 //!  and a malformed value fails the invocation at every phase it reaches instead of being ignored.
-//!  The read of that variable is compiled out of any build the release ships,
-//!  so only a build made for a control can arm a marker.
+//!  So a release build holds no read of the variable at all,
+//!  and only a build made for a control can arm a marker.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

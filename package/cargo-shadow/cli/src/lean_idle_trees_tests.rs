@@ -70,6 +70,10 @@ use crate::lean_test_support::{
     set_time,
     within,
 };
+use crate::lean_mounts::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::test_scratch::scratch;
 
 /// The idle period of these tests for a tree whose workspace is gone.
@@ -234,6 +238,8 @@ fn the_causes_a_pass_counts_are_one_chain_and_the_list_holds_every_one() {
 
 #[test]
 fn a_tree_whose_workspace_is_gone_and_that_is_idle_is_removed() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here");
@@ -249,6 +255,8 @@ fn a_tree_whose_workspace_is_gone_and_that_is_idle_is_removed() {
 
 #[test]
 fn a_tree_whose_workspace_exists_is_kept_however_idle() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("alive");
@@ -261,6 +269,8 @@ fn a_tree_whose_workspace_exists_is_kept_however_idle() {
 
 #[test]
 fn a_tree_within_its_idle_period_is_kept() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = aged_tree(&base, "ab/00000000000003", &root.path().join("gone"), DAY);
@@ -273,6 +283,8 @@ fn a_tree_within_its_idle_period_is_kept() {
 
 #[test]
 fn a_tree_whose_build_lock_is_held_is_skipped() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = aged_tree(
@@ -293,6 +305,8 @@ fn a_tree_whose_build_lock_is_held_is_skipped() {
 
 #[test]
 fn a_tree_a_process_uses_is_kept() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = aged_tree(
@@ -326,6 +340,8 @@ fn a_tree_a_process_uses_is_kept() {
 /// `lean_proc_scan_tests`).
 #[test]
 fn a_tree_a_process_runs_a_program_from_is_kept_even_through_a_link() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let real: PathBuf = root.path().join("real");
     fs::create_dir_all(&real).expect("the real directory");
@@ -385,6 +401,8 @@ fn a_tree_nothing_identifies_waits_for_the_longer_idle_period() {
 
 #[test]
 fn a_retired_toolchains_tree_goes_even_when_its_workspace_exists_and_a_current_ones_stays() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("alive");
@@ -417,6 +435,8 @@ fn a_retired_toolchains_tree_goes_even_when_its_workspace_exists_and_a_current_o
 
 #[test]
 fn a_tree_that_holds_another_trees_workspace_is_kept_until_that_one_goes() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let outer: PathBuf = aged_tree(
@@ -445,6 +465,15 @@ fn a_tree_that_holds_another_trees_workspace_is_kept_until_that_one_goes() {
 
 #[test]
 fn a_dry_run_removes_nothing_and_reports_the_bytes() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = aged_tree(
@@ -462,6 +491,8 @@ fn a_dry_run_removes_nothing_and_reports_the_bytes() {
 
 #[test]
 fn a_lead_from_dependency_information_is_judged_by_whether_its_source_exists() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let existing_source: PathBuf = root.path().join("src").join("lib.rs");
@@ -531,6 +562,8 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
 
 #[test]
 fn a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_it_holds() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000000e", None);
@@ -600,6 +633,8 @@ fn close(
 
 #[test]
 fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_read() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = aged_tree(
@@ -662,6 +697,8 @@ fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_rea
 #[test]
 fn a_tree_that_holds_directories_this_user_may_not_write_is_removed_and_the_line_says_their_mode_changed()
  {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here");
@@ -701,6 +738,15 @@ fn a_tree_that_holds_directories_this_user_may_not_write_is_removed_and_the_line
 /// and a later pass has nothing else to guard with.
 #[test]
 fn a_retired_tree_is_kept_while_its_record_guards_a_live_workspace_inside_another_tree() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let outer: PathBuf = aged_tree(
@@ -746,6 +792,8 @@ fn a_retired_tree_is_kept_while_its_record_guards_a_live_workspace_inside_anothe
 /// so the ledger that names it keeps the tree holding that workspace until the workspace is confirmed absent.
 #[test]
 fn a_workspace_behind_a_directory_this_user_may_not_search_is_not_a_gone_one() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let outer: PathBuf = make_tree(&base, "aa/00000000000001", Some(&root.path().join("gone")));
@@ -796,6 +844,8 @@ fn a_workspace_behind_a_directory_this_user_may_not_search_is_not_a_gone_one() {
 /// which is every answer other than a confirmed absence.
 #[test]
 fn a_tree_whose_workspace_cannot_be_shown_to_be_gone_is_kept() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let closed: PathBuf = root.path().join("closed");
@@ -912,6 +962,8 @@ fn a_pipe_dependency_file_is_no_lead_and_does_not_hold_the_pass() {
 /// so keeping the record of a nested workspace does not keep every retired tree.
 #[test]
 fn a_retired_tree_whose_workspace_is_outside_the_base_still_goes() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
@@ -946,6 +998,8 @@ fn a_retired_tree_whose_workspace_is_outside_the_base_still_goes() {
 /// and a tree whose only file names a gone source is removed at the same age.
 #[test]
 fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let alive: PathBuf = root.path().join("alive/src/lib.rs");
     fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
@@ -1072,6 +1126,8 @@ fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_ent
 /// so the idleness read asks the clock nothing and the count is one tree's own.
 #[test]
 fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_other() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
@@ -1169,6 +1225,8 @@ fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
 /// so `workspace_of` answers at the first file it would read.
 #[test]
 fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000034", None);
@@ -1286,6 +1344,8 @@ fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pas
 /// and the count is two.
 #[test]
 fn the_count_of_trees_judged_on_a_gone_lead_with_relative_prerequisites_holds_the_kept_ones_too() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
@@ -1340,6 +1400,8 @@ fn the_count_of_trees_judged_on_a_gone_lead_with_relative_prerequisites_holds_th
 /// so two are read and the line says two.
 #[test]
 fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
@@ -1400,6 +1462,8 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
 /// which is judged too.
 #[test]
 fn a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
@@ -1447,6 +1511,8 @@ fn a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line
 /// whose reason names the workspace it kept.
 #[test]
 fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("workspace-that-still-exists");
@@ -1509,6 +1575,8 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
 
 #[test]
 fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolchain_arm() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let workspace: PathBuf = root.path().join("live-workspace");
@@ -1549,6 +1617,8 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolcha
 
 #[test]
 fn a_removal_on_a_retired_toolchain_says_which_state_the_workspace_it_knows_is_in() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("gone-workspace");
@@ -1786,6 +1856,216 @@ fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
             .iter()
             .any(|outcome| return outcome.tree == outer),
         "the control the guard is read against: the other tree is judged too: {outcomes:?}"
+    );
+}
+
+//endregion
+
+//region A file system that left while the pass ran
+
+#[test]
+fn a_tree_whose_workspace_is_under_a_file_system_that_left_since_the_pass_started_is_kept() {
+    // What: the pass read its mount table while a file system was mounted at the folder that holds the workspace, and that file
+    // system was unmounted while the pass ran, so the workspace is missing and the folder that held it is no longer the root of a
+    // mount.
+    // Why: the answer `Gone` rested on the table the pass began with, and the tree went with it at its seven days while the
+    // workspace was only away (H-1 of the second-pass read of `0.1.5-alpha.30`, issue 6842).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = mkdirSyncUnder(root, 'a-file-system-that-left'); const tree = agedTree(base, 'ab/00000000000106', join(folder, 'ws'), 10 * DAY); install({ mounted: names([folder]), declared: names([]), remembered: names([folder]) }); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [] }); assert(verdictOf(collect(base, [], false), tree).keep.cause === 'workspace-present');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let folder: PathBuf = root.path().join("a-file-system-that-left");
+    fs::create_dir_all(&folder).expect("the mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000106", &folder.join("ws"), 10 * DAY);
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&folder]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[&folder]),
+    ));
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(Vec::new()));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::WorkspacePresent,
+                "a workspace whose file system left during the pass keeps its tree: {outcomes:?}"
+            );
+            assert!(
+                why.why.contains("left while the pass ran"),
+                "the line says the file system left while the pass ran: {why:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+}
+
+#[test]
+fn a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed() {
+    // What: the control of the state above: the same table, and a file system still mounted at the folder the workspace was deleted
+    // from.
+    // Why: a mend that kept every absence under a folder the table named would never remove a tree whose workspace was deleted from
+    // inside a mounted file system, which is the removal the mounted arm of the rule exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = mkdirSyncUnder(root, 'a-file-system-that-is-mounted'); const tree = agedTree(base, 'ab/00000000000107', join(folder, 'ws'), 10 * DAY); install({ mounted: names([folder]), declared: names([]), remembered: names([]) }); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [folder] }); assert('removed' in verdictOf(collect(base, [], false), tree));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let folder: PathBuf = root.path().join("a-file-system-that-is-mounted");
+    fs::create_dir_all(&folder).expect("the mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000107", &folder.join("ws"), 10 * DAY);
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&folder]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[]),
+    ));
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![folder.clone()]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => assert!(
+            reason.contains(&format!(
+                "its workspace {} is gone",
+                folder.join("ws").display()
+            )),
+            "the line says the workspace is gone: {reason}"
+        ),
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        !tree.exists(),
+        "a workspace gone from inside a mounted file system still loses its tree"
+    );
+}
+
+//endregion
+
+//region A workspace reached through a bind mount of a path written another way
+
+/// What:
+/// `fn a_bind_table(folder: &str, bind_point: &Path) -> String` is a mount table's own text in which the root file system is
+/// mounted at `/` and that file system's folder `folder` is bound onto `bind_point`.
+/// Why:
+/// The state issue 6843 names is a bind mount of a folder below a mount point whose file system is away,
+/// and the table's own text is the only way a control can write one without mounting anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aBindTable = (folder: string, bindPoint: string): string => `36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 ${folder} ${bindPoint} rw,relatime - ext4 /dev/sda1 rw\n`;
+/// ```
+fn a_bind_table(
+    folder: &str,
+    bind_point: &Path,
+) -> String {
+    return format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 {folder} {bind_point} rw,relatime - ext4 /dev/sda1 rw\n",
+        bind_point = bind_point.display()
+    );
+}
+
+#[test]
+fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_an_away_dataset_is_kept() {
+    // What: the workspace is named below a bind mount of a folder of the root file system, made while the dataset that holds the
+    // workspace was away, and the record names that dataset.
+    // Why: the bind mount point is the root of a mount now, so the rule answered `Gone` before it asked the record, and the tree went
+    // at its seven days while the workspace was only away (H-2 of the second-pass read of `0.1.5-alpha.30`, issue 6843).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bind = mkdirSyncUnder(root, 'a-bind-mount'); const tree = agedTree(base, 'ab/00000000000108', join(bind, 'ws'), 10 * DAY); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), names(['/data']))); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: ['/', bind] }); assert(verdictOf(collect(base, [], false), tree).keep.cause === 'workspace-present');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let bind_point: PathBuf = root.path().join("a-bind-mount");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000108", &bind_point.join("ws"), 10 * DAY);
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    crate::lean_mounts::install(
+        crate::lean_mounts::MountTable::from_the_text_of_the_mount_table(
+            &table,
+            crate::lean_test_support::named(&[]),
+            crate::lean_test_support::named(&[Path::new("/data")]),
+        ),
+    );
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![
+        PathBuf::from("/"),
+        bind_point.clone(),
+    ]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::WorkspacePresent,
+                "a workspace reached through a bind mount of the dataset that is away keeps its tree: {outcomes:?}"
+            );
+            assert!(
+                why.why.contains("/data"),
+                "the line names the folder a person mounts: {why:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+}
+
+#[test]
+fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_a_mounted_dataset_is_still_removed() {
+    // What: the control of the state above: the dataset at `/data` is mounted, so the folder the bind shows is a folder of a live file
+    // system, and the workspace below it was deleted.
+    // Why: a mend that kept every absence under a bind mount would never remove a tree whose workspace was deleted from inside a
+    // mounted file system, and a container's root mounted at a folder of its own would keep every tree below it for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bind = mkdirSyncUnder(root, 'a-bind-mount'); const tree = agedTree(base, 'ab/00000000000109', join(bind, 'ws'), 10 * DAY); const table = `36 35 8:1 / / rw - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw - ext4 /dev/loop0 rw\n106 46 8:2 /x/y ${bind} rw - ext4 /dev/loop0 rw\n`; install(fromTheTextOfTheMountTable(table, names([]), names(['/data']))); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: ['/', '/data', bind] }); assert('removed' in verdictOf(collect(base, [], false), tree));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let bind_point: PathBuf = root.path().join("a-bind-mount");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000109", &bind_point.join("ws"), 10 * DAY);
+    let table: String = format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw,relatime - ext4 /dev/loop0 rw\n106 46 8:2 /x/y {bind_point} rw,relatime - ext4 /dev/loop0 rw\n",
+        bind_point = bind_point.display()
+    );
+    crate::lean_mounts::install(
+        crate::lean_mounts::MountTable::from_the_text_of_the_mount_table(
+            &table,
+            crate::lean_test_support::named(&[]),
+            crate::lean_test_support::named(&[Path::new("/data")]),
+        ),
+    );
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![
+        PathBuf::from("/"),
+        PathBuf::from("/data"),
+        bind_point.clone(),
+    ]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => assert!(
+            reason.contains(&format!(
+                "its workspace {} is gone",
+                bind_point.join("ws").display()
+            )),
+            "the line says the workspace is gone: {reason}"
+        ),
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        !tree.exists(),
+        "a workspace gone from inside the file system a bind mount leads into still loses its tree"
     );
 }
 

@@ -7714,6 +7714,28 @@ and a copy that ended always leaves its record.
   Pi plugin branches merge as driver source does:
   one at a time,
   with a start watched clean between two.
+- **Two rules a merge owner follows since the merge of 2026-12-01T17:19:18-05:00**,
+  each from a mistake of that afternoon;
+  the merge bar itself is unchanged.
+  When two rounds that touch one struct,
+  trait or name are merged in one sitting,
+  the later branch is searched for every use of what the earlier removed or renamed:
+  a merge compares text,
+  so each of two branches can merge cleanly and the two together fail.
+  That happened twice on 2026-12-01.
+  The crate's library test target did not compile on `main` from 15:56:53 to 17:19:18
+  (error E0560:
+  a field the round on issue 6820 had removed was still set by the control of round C3's seat),
+  and the guard `every_test_wait_is_bounded` is red on `main` since 15:55:16
+  (a ledger line of the round on issue 6809 names a control that the round on issue 6824 renamed;
+  issue 6859).
+  No text handed to a shell holds a backtick:
+  two commands quoted that way inside a merge's message were run by the shell at 17:19,
+  in the main checkout,
+  and the message lost them.
+  Both answered that the name is no working tree,
+  so nothing was removed,
+  and a comment on commit `2fe6b78011` gives the lost words.
 - **A loop resumes rounds without the session**,
   as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-12-01`
   (twelve hours from 2026-12-01T07:28:27-05:00,
@@ -8337,6 +8359,273 @@ and a copy that ended always leaves its record.
   with the prefix `va-`,
   when issue 6832's round has merged,
   since both change how a printed command spells its operand.
+- **The afternoon of 2026-12-01 as it stands at 2026-12-01T16:19:49-05:00**:
+  the owner's three answers,
+  the rounds running,
+  and what each merge left open.
+  Unapproved and non-final,
+  written by the coordinating session.
+  - The owner answered three dialogs,
+    all in the decision record
+    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    its last four sections).
+    Writer rounds carry on with the one provider that answers;
+    standard Neuralwatt stays closed.
+    An older `cargo-shadow` record of mount points that a power loss cut between two lines is a stated limit of the cleanup's bar.
+    On how the rest of a two-force removal is started the owner chose none of three ways and wrote
+    "Don't we already have the service?";
+    nothing is decided,
+    and the commit service is being weighed as the carrier by a design round
+    (`doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md` is the page it writes).
+    After it merges:
+    a Sonnet gate read of the page,
+    then the question goes back to the owner with the service in it.
+    Rounds C4 and C7 of the unmount build are not briefed until that answer.
+    Rule `YKZ` in `AGENTS.md` now names each program and service the repository already runs,
+    by the owner's choice.
+  - Rounds running at 2026-12-01T20:42:31-05:00:
+    round C2 of the unmount build;
+    the rounds on issues 6816,
+    6833 and 6855 (the last decides which image a rented gate machine is made from);
+    the round on issue 6831,
+    resumed with a note because its one-pass selection dropped entries below a directory name
+    (the entries `a.txt` then `a/x` with the name `a`);
+    for `cargo-shadow` the rounds on issues 6849,
+    6854 and 6857.
+    Held for the next passes of the unit that starts batches:
+    the rounds on issues 6861 to 6864.
+    Two gate reads on Claude Sonnet are running:
+    of the page on which process carries the rest of a two-force removal,
+    and the second read of the `cargo-shadow` clock-flag proposal.
+  - Waiting on a merge,
+    each behind a unit:
+    the round on issue 6856 (after 6857),
+    which the shadow tools' merge owner holds for the session's acceptance when it ends,
+    and the round on issue 6865 (after 6856).
+  - What the merges of 17:19:18 and 17:21:32 brought and left:
+    the resumed rounds on issues 6832 and 6835 are merged
+    (`2fe6b78011` and `c0809408c7`),
+    and the first of them mended the library test target.
+    Issue 6818 is closed by the session,
+    its one sentence read on `main` at `c0809408c7`.
+    Two issues are filed with a round each:
+    6859 (the ledger of test waits names a control by the name it had before a rename;
+    its round also runs the package's check and clippy on a tree that holds `main`,
+    the first such run since the two merges crossed)
+    and 6860 (the namespace walk's refusal says an errno came from `listns` when the `NS_GET_ID` ioctl answered it).
+    Until the round on issue 6859 has merged,
+    a whole run of the `source_guard` module fails by that one test on every branch that holds `main`.
+  - A gate may be started from `main` again since the merge of issue 6852 (`18572368da`,
+    2026-12-01T18:47:38-05:00):
+    a rented gate's machines are named by the call's own `--prefix`,
+    and a call that gives none is refused before any machine is made.
+    The round on issue 6855 decides the gate machine's image first;
+    then the question of where the gate runs goes to the owner,
+    and the wrapper's `0.6.1-alpha.60` follows a gate.
+    Fifty-four branches on origin still hold an edit of the constant that round removed:
+    each meets the removal when it merges `main` and passes `--prefix` on its command line.
+  - A `cargo-shadow` release waits for the merge of issue 6849 alone:
+    the rounds on issues 6843 and 6845 are merged (`faa9d91cd6`,
+    `ebdfd0a5ff`),
+    the first accepted by the session with one stated limit
+    (a tree whose workspace was deleted below a dataset's bare mount point and is shown through a bind is kept until a person removes the record's line).
+    The round on issue 6849 sat silent from 16:48:08 to 20:33:41 on 2026-12-01 in one call to its rented machine:
+    `mvm exec` joins its words and the guest's shell reads the line again,
+    so its `bash -c` word of several words ran as `bash -c bash`,
+    a shell that read the connection's standard input for ever.
+    The session placed a note and ended that one connection by process number;
+    every result that round reports from a call of that shape is not a result of the script it names,
+    and the merge owner asks for each such result again.
+    Issue 6861 has a round on `mvm exec` itself.
+    The rounds on issues 6857,
+    6856 and 6865 (a staging sweep that asks one PID namespace whether a writer lives) follow each other and hold no release.
+    Issue 6849 was found by the round on issue 6847:
+    the mark a bounded start writes,
+    `printf x 1>&200`,
+    is refused by dash,
+    so every bounded call fails where `/bin/sh` is dash.
+    On this workstation `/bin/sh` is bash.
+    Released `0.1.5-alpha.30` carries the defect,
+    and the next release's notes say so.
+  - Issues the afternoon's merges left open on purpose,
+    each with a choice for the owner that is not yet in the questions file:
+    6805,
+    6806,
+    6808,
+    6810,
+    6819,
+    6836 and 6839.
+    The wrapper's merge owner keeps each round's questions whole;
+    a records round moves them into `doc/handover/questions-for-the-owner.md`,
+    and it is running.
+  - What the merges of 17:46 to 20:36 on 2026-12-01 brought and left
+    (written at 2026-12-01T20:42:31-05:00):
+    `main` compiles and lints for every target:
+    the round on issue 6859 ran the package's check and its clippy on a tree holding `main` at `a4dd4e9509`,
+    both exit 0,
+    and the whole `source_guard` module there passed 263 of 263;
+    the guard `every_test_wait_is_bounded` is green since `18572368da`.
+    Merged for the wrapper:
+    the rounds on issues 6821 (`516f2eac75`),
+    6850 (`a4dd4e9509`),
+    6851 (`6cfe929284`),
+    6852 (`18572368da`),
+    6853 (`f115ee4771`),
+    6859 (`7cd056bcdd`),
+    6860 (`3fdc8359a6`) and round B4 (`e5242b1ff1`,
+    after a resume that resolved its conflict with issue 6821's merge and compiled the merged tree).
+    Merged as records:
+    the afternoon's choices in `doc/handover/questions-for-the-owner.md` (`58f4e5d910`,
+    with three sentences corrected by the session since),
+    the page on which process carries the rest of a two-force removal (`54839e8ab2`),
+    the OpenSnitch record brought up to the runs of 2026-12-01 (`8a3e7841be`),
+    and the corrected clock-flag proposal with its first gate read beside it (`1b5f604bdb`).
+    Issue 6853 is closed by the session with its second done-sentence read as not covering ten stored inputs of the word merge's control.
+    Issues filed from those merges,
+    each with a round:
+    6861 (`mvm exec` and its words),
+    6862 (a control that expects a push command without the end of its options,
+    and ten failures of the executable's target on a rented machine),
+    6863 (two rented calls share one log name),
+    6864 (no control holds that the progress file's last counter is taken after the join),
+    and 6865.
+    Six more followed from the shadow tools' merge owner's list and the session's own reading,
+    6866 to 6871:
+    rounds are briefed on 6866 (a note that is false of a link),
+    6869 (two files over the linter's line limit),
+    6870 (the cap of starts gets a measurement) and 6871 (a guard over path interpolations,
+    held behind 6869);
+    6867 and 6868 are choices rounds built their own way,
+    written into `doc/handover/questions-for-the-owner.md` as open to the owner's veto.
+    The session made no call between 17:44 and 20:32 that day and the cause is not established;
+    the two merge owners went on,
+    and two rounds waited on the session for that time
+    (the one on issue 6843 for its acceptance,
+    the one on issue 6849 for its hung call).
+  - The page on which process carries the rest of a two-force removal is not ready to ask
+    (written at 2026-12-01T21:02:13-05:00).
+    Its gate read on Claude Sonnet answered "not ready" with 24 corrections.
+    The page ranks one more exception to the rule against the wrapper starting itself first;
+    the reader found that its one reason for that over a fork with no new program is a hazard nobody has observed,
+    and that the page does not say what the rule protects against.
+    With the unmeasured reasons set aside the reader's order begins with the fork with no new program,
+    which is what the child after the plan already is.
+    Three rounds follow:
+    the page corrected against the review,
+    with the review kept under the page's evidence folder
+    (it is scratch until then,
+    in `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/`);
+    the threads a removal has at its hand-over fork,
+    counted;
+    and what a removal carried by the commit service meets,
+    measured with a real service manager.
+    A second gate read follows the corrected page,
+    and no question goes to the owner before it says ready.
+    Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
+  - The `cargo-shadow` clock-flag proposal is not ready to ask either
+    (written at 2026-12-01T21:04:05-05:00).
+    Its second gate read answered "not ready" and called the revision a real improvement:
+    fourteen of the first read's corrections are made and seven partly,
+    and it adds eighteen findings and four replacement questions.
+    The session read that review while its reader was still writing,
+    at seventeen findings and three questions;
+    the reader's file was last changed at 21:06:12,
+    and the correction round's brief was written again from the finished file before the round started.
+    A review counts as finished when its reader has returned,
+    not when its file exists.
+    The gravest:
+    a question's stem says this workstation's flag read synchronized,
+    and the one reading behind it was a property built from the kernel's error bound,
+    so nobody has read the flag here.
+    A second correction round keeps that review beside the first
+    (scratch until then,
+    in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
+    and a third gate read follows it.
+  - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
+    (written at 2026-12-01T21:38:09-05:00):
+    "Overflow writers to sonnet."
+    and "Avoid running short reviews at all for now to deal with the limited capacity."
+    Their record is the last section of
+    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    and the skill `pi-as-subagent` carries them in its section "Who writes and who reviews".
+    No short review is started by anyone:
+    both merge owners answered that nothing in their cycles starts one,
+    and none of the day's batches names the reviewer.
+    Gate reads on Sonnet go on.
+    The capacity,
+    read from the virtual writer's routing log:
+    since about 20:00 the Neuralwatt flex member answers 98% of the requests,
+    and the three members before it are passed over for retry windows their providers reported.
+    To see it again,
+    count the lines "dispatching to" by member in `node_modules/.monochromatic/<day>/`
+    of the main checkout and of each round's worktree;
+    a round's feed never names the member.
+    No Pi round moved.
+    An overflow writer is a Claude Code subagent on Sonnet that the session starts
+    (Pi has no Claude provider),
+    for a held batch that still waits 400 seconds after it was held,
+    rounds that rent no machine first,
+    never a round the pool cut
+    (the resume loop keeps those),
+    and never the two page corrections that a Sonnet gate reads.
+    None has been started yet:
+    when one is,
+    its agent id,
+    worktree and branch go here,
+    and its merge owner is told at its start and at its end.
+    The unit that starts held batches was mended and started again at 21:37:27:
+    a held file that leaves `waiting/` in the middle of a pass is skipped with a line,
+    so a file may be taken out at any time
+    (the control is kept in `~/temp/agent/starter-skips-a-held-file-that-left-mid-pass-fixture-2026-12-01/`,
+    where the old script hands on a name of no characters and the mended one does not).
+    Open with the owner:
+    whether Sonnet also becomes the last member of Pi's virtual writer,
+    which needs a credential only the owner can add to Pi.
+  - The public OpenSnitch reproduction has its seventeenth commit,
+    `1449a10` of 2026-12-01T16:56:17-05:00
+    (state written at 2026-12-01T16:49:49-05:00).
+    Issue 6841 is closed:
+    the stops in the workflow's setup came from the setup's own check,
+    a table's listing piped into a search that stops at its first match under `pipefail`,
+    and not from the daemon.
+    The folder's other scripts were read for the same shape:
+    no pipeline that a verdict or a wait rests on has it,
+    and one print in a failure path that had it is mended.
+    The folder's README on `main` says how that was shown on hosted runners and counts thirty runs
+    (`doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/README.md`,
+    its passage on what was run on GitHub).
+    The fault now reproduces on three upstream lines,
+    `master` at `a1353848` among them for the first time.
+    A round brings the troubleshooting record and its draft up to those runs;
+    it files nothing.
+    Still owed before the filing question goes to the owner,
+    in this order:
+    the mended patches of the round that removed an entry at a program's last thread are carried into the public repository and run once per line,
+    as a hosted series of their own;
+    the record's four links are pinned again and each is confirmed in a browser;
+    the owner is asked before a mended kernel program is installed on this workstation;
+    then a second Sonnet gate read of the draft.
+    The setup script still asks the piped form beside the other,
+    so every run's log shows how often that form would have misread.
+  - The session owes,
+    beside the above:
+    a second gate read of the clock-flag proposal once its correction round has merged
+    (the first read said not ready with 21 corrections,
+    and its review is kept beside the page by that round);
+    a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
+    each when its correction round has merged;
+    the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
+    a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
+    (fourteen of the twenty were not read sentence by sentence against their sources),
+    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
+    its review goes to
+    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    it is read only after the agent has returned,
+    and after a restart of Claude Code a message to that agent id resumes it;
+    and two untracked files in the checkout's root that are not the session's
+    (`final-message-ledger.md` and `triage-run-15.out`,
+    both last changed at 13:09:09 on 2026-12-01),
+    left where they are.
 - **Two mends of the resume loop's script were made between its passes on 2026-12-01**
   (`resume-every-round-a-provider-error-ended-four-kinds.py` in the briefs-script folder).
   A round whose branch is merged with nothing since is skipped:
@@ -8360,7 +8649,12 @@ and a copy that ended always leaves its record.
   none lost and none new,
   so a file system unmounted during a pass is a fault state here and not what rounds do.
 - **Rounds that are ready no longer start by hand** since 2026-12-01T12:28:30-05:00.
-  The unit `start-held-batches-at-the-writers-pace-2026-12-01` starts one held batch a pass,
+  The unit `start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01`
+  (started 2026-12-01T16:00:58-05:00;
+  it replaced the first unit,
+  which started one batch a pass and kept ready work waiting half an hour while seven rounds ran)
+  starts up to four held batches a pass while fewer than 25 rounds run,
+  and one otherwise,
   in a written order,
   when the pool cut no run in the last fifteen minutes,
   the resume loop's last pass left no cut round waiting,
@@ -8370,25 +8664,23 @@ and a copy that ended always leaves its record.
   named by its order and its batch,
   written under a dotted name and renamed;
   a started batch's file moves to `started/`.
-  The unit ends twelve hours after its start,
-  so it needs a successor while batches are held.
+  The session renewed the unit under its own name at 16:54 on 2026-12-01 with a bound of three days,
+  and the resume loop with it:
+  the unit's test names that loop's unit and reads that loop's log by a fixed path,
+  so a successor under another name would leave every held batch waiting with nothing said.
   The pool's cuts fell once the resume loop paced itself:
   11 in the fifteen minutes before 12:05,
   then 10,
   3,
   2,
   and none before 12:26.
-  Its first start was the batch of issues 6839 and 6840.
-  Held after it,
-  in order:
-  the round on issue 6842,
-  the round on issue 6844,
-  the round on issue 6841,
-  the round on issue 6846,
-  the round on issue 6847.
-  Two holding units add the round on issue 6843 after the round on issue 6842 has merged,
-  and the round on issue 6845 after the round on issue 6844,
-  because each pair changes the same files.
+  The 25 is the session's:
+  with one provider answering,
+  about 33 rounds ran on 2026-12-01 without a run ended for want of room,
+  and the difference is left to rounds the resume loop starts again.
+  A round that must follow another's merge gets a holding unit that puts its batch into the folder at that merge
+  (`hold-...-until-...-has-merged-2026-12-01`,
+  each with its script in the briefs-script folder).
 - **The second-pass read of `cargo-shadow` `0.1.5-alpha.30` says the cleanup timer's bar is not met**,
   and the timer stays off.
   The read is in the crate's docs
@@ -8451,7 +8743,8 @@ and a copy that ended always leaves its record.
 - **The resume loop paces itself since 12:05:43 on 2026-12-01**,
   under a new unit,
   `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01`,
-  which ends twelve hours after its start.
+  which ended twelve hours after its start until the session renewed it under the same name at 16:54 on 2026-12-01;
+  it now ends three days after that.
   The old unit was stopped between two passes and is not to be started again.
   The reason is measured:
   the pool cut 11 runs in the fifteen minutes before,
@@ -8553,7 +8846,9 @@ and a copy that ended always leaves its record.
   one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
   Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
   `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
-  and each unit ends twelve hours after its start.
+  and each unit ended twelve hours after its start;
+  the session renewed every unit still waiting at 16:54 on 2026-12-01,
+  each under its own name with a bound of three days.
   The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
   and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
   `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published

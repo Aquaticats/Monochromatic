@@ -355,7 +355,13 @@ export function gateScriptOf({
 /**
  The script a rented machine runs when only the checks are asked for, which is what a round runs while it mends one.
 
- The three are the same three tasks the gate's own script starts beside the gate, run the same way.
+ The three are the same three tasks the gate's own script starts beside the gate, run the same way, and the tree they run
+ on is the one this call pushed: the script lays that tree down itself, with the three lines the gate's own script uses,
+ so a `checks` call is a round's first call on a fresh machine and never a call that needs a gate to have run before it.
+ The tree is replaced whole so a file the round deleted leaves nothing behind that a check would still read, and the
+ compile output lives outside the tree (`{@link RENTED_TARGET_DIR}`), so replacing it costs the machine no build.
+
+ @param archivePath - the pushed snapshot inside the machine's shared folder
 
  @param checksDeadlineSeconds - the deadline every check is given
 
@@ -363,10 +369,16 @@ export function gateScriptOf({
 
  @example
  ```ts
- const script = checksScriptOf({ checksDeadlineSeconds: 900 });
+ const script = checksScriptOf({ archivePath: '/mnt/shared/gate-subject.tar.gz', checksDeadlineSeconds: 900 });
  ```
  */
-export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDeadlineSeconds: number; },): string {
+export function checksScriptOf({
+  archivePath,
+  checksDeadlineSeconds,
+}: {
+  readonly archivePath: string;
+  readonly checksDeadlineSeconds: number;
+},): string {
   return [
     'set -eu',
     `export HOME=${RENTED_ACCOUNT_HOME}`,
@@ -375,6 +387,13 @@ export function checksScriptOf({ checksDeadlineSeconds, }: { readonly checksDead
     `export MISE_YES=1`,
     `: > ${RENTED_GATE_TIMELINE}`,
     `: > ${RENTED_GATE_CHECKS_LOG}`,
+    markLineOf({ mark: 'unpack-start', },),
+    // The tree is replaced whole, as the gate's own script replaces it, and the path is written out rather than held in a
+    // variable, as the rule for a deletion asks.
+    `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+    `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    markLineOf({ mark: 'unpack-end', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
     'pnpm install --frozen-lockfile',
     markLineOf({ mark: 'checks-start', },),

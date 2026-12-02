@@ -181,11 +181,11 @@ pub(crate) fn a_merge_that_could_not_be_kept(
         "monochromatic-git-policy-cli: git merge {reference}: another program holds this repository's index ({lock}), and this merge is \
          not saved for a later command because its commit could not be kept on a side reference. The branch has not moved and nothing \
          of the merge is in the checkout. {where} The next git command in this worktree puts your own bytes back once that lock is \
-         free, and the merge is yours to run again then: `git merge {quoted_reference}`. If no program is using this repository, removing that \
+         free, and the merge is yours to run again then: `git merge {operand_reference}`. If no program is using this repository, removing that \
          lock lets a command run.\n",
         where = bytes.where_your_bytes_are(),
         lock = lock.display(),
-        quoted_reference = crate::shell_quote::shell_quote(reference.as_bytes())
+        operand_reference = crate::shell_quote::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
 
@@ -212,11 +212,11 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
         "monochromatic-git-policy-cli: git merge {reference}: another program holds this repository's index ({lock}), and the record that \
          would finish this merge later could not be written. The branch has not moved and nothing of the merge is in the checkout. \
          {where} Its commit is kept on {side_ref}, which nothing removes: `git merge {merge_oid}` lands it once that lock is free, or \
-         `git update-ref -d {quoted_side_ref}` drops it once you have decided. The next git command in this worktree puts your own bytes back. \
+         `git update-ref -d {operand_side_ref}` drops it once you have decided. The next git command in this worktree puts your own bytes back. \
          If no program is using this repository, removing that lock lets a command run.\n",
         where = bytes.where_your_bytes_are(),
         lock = lock.display(),
-        quoted_side_ref = crate::shell_quote::shell_quote(side_ref.as_bytes())
+        operand_side_ref = crate::shell_quote::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }
 

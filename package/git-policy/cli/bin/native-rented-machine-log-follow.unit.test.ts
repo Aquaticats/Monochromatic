@@ -32,8 +32,12 @@ const FIXTURE_MACHINE = {
 
 /**
  The name of the log every case reads, which a refusal names.
+
+ The follower takes the name its caller gives, and a call's own name is the shape below (`bin/native-rented-machine.ts`,
+ `actionLogOf`), so a case states it as one rather than as the machine's one name for every action, which issue 6863 took
+ away.
  */
-const FIXTURE_LOG = 'rented-action.log';
+const FIXTURE_LOG = 'rented-action-clippy-9f2c1d0e5b7a4c3f.log';
 
 /**
  Milliseconds the wait is given in a case where a page always ends it, which the first ask meets.

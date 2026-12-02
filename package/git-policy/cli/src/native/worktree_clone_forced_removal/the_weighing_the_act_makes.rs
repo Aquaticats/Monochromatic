@@ -15,10 +15,17 @@
 //!  before the unmount the removal can still take the clone out of its slot as
 //!  a whole,
 //!  and a refusal there would refuse a removal that is going to work.
+//!  Every sentence this half returns from that read says the state this half leaves:
+//!  a clone already out of its slot with its destruction plan standing,
+//!  because this half runs only after the entry unmounted the clone and wrote that plan
+//!  (the second-pass read of `0.6.1-alpha.59`,
+//!  finding M2).
 //!  Nothing here signals,
 //!  stops or ends anything:
 //!  the answer is a list of the tasks the act may end,
-//!  with the half of the set that spared each.
+//!  with the half of the set that spared each,
+//!  and the tasks a refused read of its own files kept the act from weighing,
+//!  which the report names (issue 6821).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,14 +54,19 @@ use crate::worktree_clone_forced_removal::the_never_end_set::{
     TheNeverEndSet,
     the_holder_the_set_spares,
 };
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
+};
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
-    AHolderTheTaskWeighed,
+    ATaskTheActCouldNotWeigh,
     AnEmptyNamespace,
     TheHoldersAReadWeighs,
+    TheTasksTheActWeighed,
     the_tasks_the_act_weighs,
 };
 use std::path::Path;
@@ -105,6 +117,30 @@ pub(super) struct AHolderTheActWeighed {
 }
 
 /// What:
+///  What the act's own weighing answered:
+///  the tasks the act weighed, with the half of the never-end set that spares
+///  each,
+///  and the tasks a refused read kept it from weighing.
+/// Why:
+///  A caller that took the first alone would end what it saw and say nothing of
+///  what it could not read,
+///  which is the state issue 6821 names;
+///  the two travel together out of one read so no caller can drop the second by
+///  accident.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheWeighingTheActMade = { weighed; couldNotWeigh };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(super) struct TheWeighingTheActMade {
+    /// One entry per task the act may end, with the half that spares it.
+    pub(super) weighed: Vec<AHolderTheActWeighed>,
+    /// One entry per task a refused read kept the act from weighing.
+    pub(super) could_not_weigh: Vec<ATaskTheActCouldNotWeigh>,
+}
+
+/// What:
 ///  Everything the arm needs to make the act once for one removal.
 /// Why:
 ///  The order hands the plan and the clone,
@@ -151,6 +187,7 @@ pub(crate) struct TheActTheArmMakes<'a> {
 /// What:
 ///  Every task of every holder namespace the act may end,
 ///  with the half of the never-end set that spares it,
+///  the tasks a refused read kept it from weighing,
 ///  or the sentence that stops the act.
 /// Why:
 ///  The act compares each holder against the unit the command spares and the
@@ -160,10 +197,16 @@ pub(crate) struct TheActTheArmMakes<'a> {
 ///  so this half runs where the plan is and the read half runs twice.
 ///  A namespace whose copy no task of it is shown to hold refuses here,
 ///  because the clone has left its slot by the time this runs.
+///  The tasks a refused read kept from being weighed travel through unchanged:
+///  this half decides the set's answer for a task it weighed,
+///  and a task it did not weigh has no set to ask
+///  (issue 6821).
 ///
 /// # Errors
 /// Everything `the_tasks_the_act_weighs` refuses,
-/// including a namespace no task of which is shown to hold the clone.
+/// including a namespace no task of which is shown to hold the clone,
+/// each with the state this half leaves added to its sentence
+/// (`the_refusal_after_the_plan`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,11 +218,11 @@ pub(super) fn the_weighing_the_act_makes<Read>(
     chain: &CallerChain,
     set: &TheNeverEndSet,
     namespaces: &dyn AHolderNamespacesTasks,
-) -> Result<Vec<AHolderTheActWeighed>, AHolderItCannotEnd>
+) -> Result<TheWeighingTheActMade, AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
 {
-    let proved: Vec<AHolderTheTaskWeighed> = the_tasks_the_act_weighs(
+    let proved: TheTasksTheActWeighed = the_tasks_the_act_weighs(
         &TheHoldersAReadWeighs {
             records_root: request.records_root,
             holders: request.holders,
@@ -187,9 +230,10 @@ where
         read,
         namespaces,
         AnEmptyNamespace::RefusesTheRemoval,
-    )?;
-    let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(proved.len());
-    for task in proved {
+    )
+    .map_err(|refusal| return the_refusal_after_the_plan(request.slot, refusal))?;
+    let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(proved.weighed.len());
+    for task in proved.weighed {
         weighed.push(AHolderTheActWeighed {
             at: task.holder.at,
             namespace: task.holder.namespace,
@@ -204,7 +248,46 @@ where
             spared_by_group: String::from(set.the_group_a_sentence_names()),
         });
     }
-    return Ok(weighed);
+    return Ok(TheWeighingTheActMade {
+        weighed,
+        could_not_weigh: proved.could_not_weigh,
+    });
+}
+
+/// What:
+///  One refusal this half returns from the read of the holders,
+///  with the state the removal is in when this half asks that read.
+/// Why:
+///  The read of the holders answers twice in one removal and says nothing about the slot,
+///  because the two answers leave different states:
+///  before the unmount the worktree stands at its slot with no plan written,
+///  and here the entry has already unmounted the clone and written its destruction plan.
+///  So this caller adds the one clause that is true of its own moment,
+///  and a person reads what refused,
+///  that nothing was ended,
+///  that the clone has left its slot with the plan standing,
+///  and the command that puts the clone back
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = { said: `${read.said}\n${whatTheRemovalHasChanged(slot, TheCloneLeftItsSlotAndAPlanStands)}` };
+/// ```
+fn the_refusal_after_the_plan(
+    slot: &str,
+    refusal: AHolderItCannotEnd,
+) -> AHolderItCannotEnd {
+    return AHolderItCannotEnd {
+        said: format!(
+            "{}\n{}",
+            refusal.said,
+            what_the_removal_has_changed(
+                slot,
+                WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+            )
+        ),
+    };
 }
 
 /// What:

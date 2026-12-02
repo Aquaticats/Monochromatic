@@ -287,7 +287,9 @@ fn kept_and_restorable(
     );
     let repair_command: String = format!(
         "`git worktree repair {}`",
-        crate::shell_quote::shell_quote(facts.slot_path.as_os_str().as_encoded_bytes())
+        crate::shell_quote::operand_after_the_end_of_options(
+            facts.slot_path.as_os_str().as_encoded_bytes(),
+        )
     );
     let next_after_repair: String =
         format!("next safe command: {repair_command}, then `git worktree list`");

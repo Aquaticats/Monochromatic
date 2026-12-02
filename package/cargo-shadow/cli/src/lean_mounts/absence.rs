@@ -8,8 +8,10 @@
 //! so a path that is written down where a build ran read as confirmed gone while its file system was away.
 //! The rule a pass can keep is a rule about what it can tell apart,
 //! and there are four facts that tell an unmounted file system from a folder a file was deleted from:
-//! a folder at or above the path is a mount point of a file system mounted now,
+//! a folder at or above the path is a mount point of a file system the kernel says is mounted there now,
 //! so what is missing below it is missing;
+//! a folder the mount table named when the pass started and the kernel says no file system is mounted at now,
+//! so its file system left while the pass ran and the table's line for it is stale;
 //! a register of mounts names such a folder,
 //! so a file system is meant to be there;
 //! a pass of this tool saw a file system mounted there,
@@ -21,13 +23,19 @@
 //! (Medium 2 of the second-pass read of `0.1.5-alpha.27`,
 //! where a stray folder written into the bare mount point stood between the mount point and the path,
 //! and was the only folder the rule asked about).
+//! The first of those is asked of where a mount leads as well as of the folder itself:
+//! a bind mount's point is the root of a mount now,
+//! and the folders its line shows come from a file system that may be away,
+//! so the folders at or above where the bind leads are asked about rather than passed over
+//! (H-2 of the second-pass read of `0.1.5-alpha.30`,
+//! `src/lean_mounts/where_a_bind_mount_leads.rs`).
 //! It sits in a file of its own because `src/lean_mounts.rs` has no code line left for it (`rust/max-lines`,
 //! 300).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type Absence = { kind: 'present' } | { kind: 'gone' } | { kind: 'maybe-not-mounted'; folder: string; why: WhyNotConfirmed };
-//! export type WhyNotConfirmed = 'a-register-names-it' | 'a-pass-saw-it-mounted' | 'the-folder-holds-nothing' | 'the-mount-table-could-not-be-read' | 'the-record-could-not-be-read';
+//! export type WhyNotConfirmed = 'a-register-names-it' | 'a-pass-saw-it-mounted' | 'a-file-system-left-since-the-pass-started' | 'the-folder-holds-nothing' | 'the-mount-table-could-not-be-read' | 'the-record-could-not-be-read';
 //! export const nearestExistingDirectory = (path: string): string | undefined
 //! export const holdsNothing = (folder: string): boolean
 //! export const notMountedAtOrAbove = (mounted, declared, remembered, ancestors): [string, WhyNotConfirmed] | undefined
@@ -78,6 +86,7 @@ use super::a_reading_prepared_for_the_match::Reading;
 use super::the_walk_over_the_folders_above_a_path::{
     Readings,
     WhyNotConfirmed,
+    named_where_a_mount_leads,
     not_mounted_at_or_above,
 };
 /// Imports the question every folder at or above a path stands at,
@@ -106,6 +115,22 @@ use super::one_folder_in_two_spellings::ancestors_under_every_spelling;
 use super::the_nearest_entry_that_is_there::{
     nearest_existing_directory,
     nearest_existing_entry,
+};
+/// Imports the kernel's answer about one folder,
+/// and the question that asks it.
+/// Why:
+/// The mount table is read once when a pass starts and a pass may last five hours,
+/// so a folder it names as a mount point may have lost its file system since,
+/// and an absence below it may not be answered as gone from that reading only
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './is_a_file_system_mounted_there_now.ts'
+/// ```
+use super::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
 };
 /// Imports the operating system's own answer about whether an entry is there,
 /// which is where every question here starts.
@@ -209,6 +234,14 @@ impl Absence {
                     "mount it and run again, or delete its line in the state file lean-mount-points if nothing will be mounted there again",
                 ),
             ),
+            WhyNotConfirmed::AFileSystemLeftSinceThePassStarted => (
+                format!(
+                    "the mount table this pass read named {named} as the mount point of a file system and none is mounted there now, so it left while the pass ran"
+                ),
+                String::from(
+                    "mount it and run again: the next pass reads the mount table when it starts, and the tree whose workspace it holds is judged then",
+                ),
+            ),
             WhyNotConfirmed::TheFolderHoldsNothing => (
                 format!(
                     "the folder {named} that held it is empty and is no mount point of a mounted file system"
@@ -264,7 +297,7 @@ impl Absence {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const absenceOfThePath = (mounted: Reading, declared: Reading, remembered: Reading, path): Absence => { if (!missing(path)) return Present; const folder = nearestExistingDirectory(path); if (folder === undefined) return Gone; if (mounted.kind === 'not-read') return MaybeNotMounted(folder, TheMountTableCouldNotBeRead); const between = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(0, indexOf(folder))); if (between) return MaybeNotMounted(...between); if (mounted.names.includes(folder)) return Gone; if (declared.names.includes(folder)) return MaybeNotMounted(folder, ARegisterNamesIt); if (remembered.kind === 'not-read') return MaybeNotMounted(folder, TheRecordCouldNotBeRead); if (remembered.names.includes(folder)) return MaybeNotMounted(folder, APassSawItMounted); const above = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(indexOf(folder) + 1)); if (above) return MaybeNotMounted(...above); return holdsNothing(folder) ? MaybeNotMounted(folder, TheFolderHoldsNothing) : Gone; };
+/// const absenceOfThePath = (mounted: Reading, declared: Reading, remembered: Reading, path): Absence => { if (!missing(path)) return Present; const folder = nearestExistingDirectory(path); if (folder === undefined) return Gone; if (mounted.kind === 'not-read') return MaybeNotMounted(folder, TheMountTableCouldNotBeRead); const between = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(0, indexOf(folder))); if (between) return MaybeNotMounted(...between); const named = mounted.names.includes(folder); if (named) { if (isAFileSystemMountedThereNow(folder) === 'mounted') return Gone; return MaybeNotMounted(folder, AFileSystemLeftSinceThePassStarted); } if (declared.names.includes(folder)) return MaybeNotMounted(folder, ARegisterNamesIt); if (remembered.kind === 'not-read') return MaybeNotMounted(folder, TheRecordCouldNotBeRead); if (remembered.names.includes(folder)) return MaybeNotMounted(folder, APassSawItMounted); const above = notMountedAtOrAbove(mounted, declared, remembered, ancestors(path).slice(indexOf(folder) + 1)); if (above) return MaybeNotMounted(...above); return holdsNothing(folder) ? MaybeNotMounted(folder, TheFolderHoldsNothing) : Gone; };
 /// ```
 pub(super) fn absence_of_the_path(
     mounted: &Reading,
@@ -366,17 +399,65 @@ pub(super) fn absence_of_the_path(
             why: WhyNotConfirmed::TheMountTableCouldNotBeRead,
         };
     }
-    // What: a folder that is a mount point of a file system mounted now is a file system that is there, so an absence below it
-    // is an absence, however many entries the folder itself holds.
-    // Why: a mounted file system answers the same as one that is not mounted at an empty mount point, and only the table tells
-    // the two apart.
+    // What: `point` is the mount table's own line that names the folder, under either spelling, and `None` when no line names it.
+    // Why: the reading says a file system is mounted there, and only the kernel can say whether one still is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (namedPoint(mounted, folder) !== undefined) return { kind: 'gone' };
+    // const point = namedPoint(mounted, folder)
     // ```
-    if readings.mounted.spellings().named_point(&folder).is_some() {
-        return Absence::Gone;
+    let point: Option<&Path> = readings.mounted.spellings().named_point(&folder);
+    if let Some(named) = point {
+        // What: `named_where_a_mount_leads(&readings, named)` is the folder the register or the record names at or above where this
+        // bind mount's line shows a folder of another file system.
+        // Why: a file system is mounted at the folder that held the path, so the kernel's answer is no evidence about the file
+        // system the folders come from: a bind mount made while that file system was away shows a folder of the one that is
+        // mounted, and a workspace missing below it is only away (H-2 of the second-pass read of `0.1.5-alpha.30`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isAFileSystemMountedThereNow(named) === 'mounted') { const leads = namedWhereAMountLeads(readings, named); if (leads !== undefined) return { kind: 'maybe-not-mounted', folder: leads[0], why: leads[1] }; return { kind: 'gone' }; }
+        // ```
+        if is_a_file_system_mounted_there_now(named) == MountedNow::Mounted {
+            // What: `leads` is the fact that leaves the absence open, when the folders this bind shows are under a folder whose file
+            // system is away.
+            // Why: the tree whose ledger names a workspace below the bind is then kept, and the line names the folder a person
+            // mounts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const leads = namedWhereAMountLeads(readings, named)
+            // ```
+            let leads: Option<(PathBuf, WhyNotConfirmed)> = named_where_a_mount_leads(&readings, named);
+            if let Some((named_folder, why)) = leads {
+                return Absence::MaybeNotMounted {
+                    folder: named_folder,
+                    why,
+                };
+            }
+            // What: `Absence::Gone` is the answer for a file system that is mounted at the folder and whose folders come from no file
+            // system that is away.
+            // Why: a workspace deleted from inside a mounted file system is gone, which is the removal this arm exists for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { kind: 'gone' }
+            // ```
+            return Absence::Gone;
+        }
+        // What: the file system the reading named has left since the pass started, so the folder that held the path is a mount
+        // point nothing is mounted at now.
+        // Why: a workspace that is missing below it may be on a file system that is away, and the line says which folder and what a
+        // person does about it (H-1 of the second-pass read of `0.1.5-alpha.30`, issue 6842).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'maybe-not-mounted', folder: named, why: 'a-file-system-left-since-the-pass-started' };
+        // ```
+        return Absence::MaybeNotMounted {
+            folder: named.to_path_buf(),
+            why: WhyNotConfirmed::AFileSystemLeftSinceThePassStarted,
+        };
     }
     // What: a register of mounts that names the folder says a file system is meant to be there.
     // Why: a row of `/etc/fstab` is a declaration, and the folder holds a file system that is not mounted when the table does

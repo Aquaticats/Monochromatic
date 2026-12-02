@@ -266,6 +266,10 @@ because none of them was the machine's answer:
 - the first `clippy` at 09:09 refused in these words:
   "the launcher was refused,
   so 'xs-r1' started none of rented-action.log.step.sh",
+  (that log name is the record's:
+  since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
+  each call names its own `rented-action-<action>-<token>.log`,
+  and its step file is that name with `.step.sh` after it),
   after which `mvm --backend ovh exec xs-r1 -- sh -c 'hostname; uptime'` answered
   the machine's own host name and a load average,
   so the refusal was the call and not the machine;
@@ -519,8 +523,16 @@ on the merged tree `20c90565c4`:
 - `native:rented:test -- xs-r1 worktree_clone_forced_removal --no-fail-fast`:
   `237 tests run: 236 passed, 1 failed, 11714 skipped`.
   The one failure is
-  `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
-  whose own text is `TheKernelHasNoListns { errno: 25 }`:
+  `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`
+  (split at `94109bfd9a`,
+  committed 2026-12-01T12:48:06-05:00,
+  into `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`,
+  and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
+  which run on a rented machine since issue 6835),
+  whose own text is `TheKernelHasNoListns { errno: 25 }`
+  (the variant is named `TheKernelHasNoNamespaceCall { refusal: TheCallsRefusal }` since `7beb92eaa4` on 2026-12-01,
+  and the sentence it prints for that refusal is
+  `the kernel answered errno 25 to ioctl NS_GET_ID, so this kernel has no such call and a namespace no task holds cannot be listed here`):
   the guide names exactly this control as one a rented machine cannot run
   (`doc/how-to-write-this-packages-code-and-tests.md`,
   "What cannot run there"),

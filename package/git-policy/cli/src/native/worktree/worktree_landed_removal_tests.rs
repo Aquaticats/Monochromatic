@@ -2012,8 +2012,9 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
     );
     let notice: String = crate::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
     println!("{notice}");
-    let quoted: String =
-        crate::shell_quote::shell_quote(landed.worktree.as_os_str().as_encoded_bytes());
+    let quoted: String = crate::shell_quote::operand_after_the_end_of_options(
+        landed.worktree.as_os_str().as_encoded_bytes(),
+    );
     let finishes: String = format!("git worktree remove {quoted}");
     assert!(
         notice.contains(finishes.as_str()),

@@ -158,7 +158,7 @@ fn assert_the_sentence_names(
         );
     }
     assert!(
-        sentence.contains("git worktree remove --force one"),
+        sentence.contains("git worktree remove --force -- one"),
         "the sentence names the force that passes it: {sentence}"
     );
     assert!(
@@ -501,7 +501,7 @@ fn every_kind_is_named_by_its_own_words() {
             "the sentence for {label} names it ({words}): {sentence}"
         );
         assert!(
-            sentence.contains("git worktree remove --force one"),
+            sentence.contains("git worktree remove --force -- one"),
             "the sentence for {label} names the force that passes it: {sentence}"
         );
         assert!(

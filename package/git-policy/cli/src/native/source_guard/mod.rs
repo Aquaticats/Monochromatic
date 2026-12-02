@@ -237,6 +237,13 @@ mod no_control_writes_a_fixture_git_in_the_run_tests;
 #[path = "no_release_read_of_a_test_only_switch_tests.rs"]
 mod no_release_read_of_a_test_only_switch_tests;
 
+/// The ban on a document saying a test-only switch is armed in a build the release ships,
+/// beside the pin of the places that say what the build does:
+/// the call stands in the release executable and the read of the variable does not.
+#[cfg(test)]
+#[path = "no_document_says_a_marker_is_compiled_into_the_release_tests.rs"]
+mod no_document_says_a_marker_is_compiled_into_the_release_tests;
+
 /// The ban on a release file reading this session's runtime directory or its session-bus address outside the
 /// one place that reads them:
 /// a build made for tests answers those two only from what a control handed in.
@@ -263,6 +270,15 @@ mod every_sentence_that_names_a_process_shows_it_tests;
 #[cfg(test)]
 #[path = "records_read_without_blocking_tests.rs"]
 mod records_read_without_blocking_tests;
+
+/// The ban on a printed command that names an operand with no end-of-options mark:
+/// every such command builds its operand part through the crate's two builders,
+/// holds a `--` word before the value,
+/// or is on a list that only shrinks,
+/// each entry naming the class whose reason keeps it (issue 6832).
+#[cfg(test)]
+#[path = "every_printed_command_ends_its_options_first_tests.rs"]
+mod every_printed_command_ends_its_options_first_tests;
 
 /// No release file outside the plain-file reader reads a file with a call that can wait,
 /// and the sites that stay are on a list that only shrinks,
