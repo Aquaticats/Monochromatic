@@ -167,6 +167,13 @@ Read-only commands,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,
   "Explicit-path commit").
+  A command that finds that copy gone when it goes on to read what it staged refuses the commit,
+   names the file and says the commit was not made:
+   `git write-tree` answers with the empty tree for an index that is gone,
+   and the change list read from it would name every path of the base as deleted,
+   so the commit would land as a deletion of the whole checkout and report success
+   (`SPEC.md`,
+  "Private preparation").
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
@@ -2982,6 +2989,16 @@ no never-end set,
 no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
+A holder the removal may not end is not handed to a program of its own:
+the command names that process by its number and its command word,
+says which of the four kinds it is,
+which are this command's own process,
+the shell this command was started from,
+a process above it,
+and a job of the unit that asked,
+says the worktree still stands mounted at its slot with no plan written,
+and prints `git worktree remove --force --force <slot>`
+to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
 and one printed after the plan says the clone has left its slot and that the
