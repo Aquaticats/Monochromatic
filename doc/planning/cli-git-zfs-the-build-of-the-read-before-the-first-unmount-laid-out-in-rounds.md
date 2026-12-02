@@ -1066,6 +1066,15 @@ What a reader of the old revision looked for in A2 is now here:
   which is the order `the_acts_shapes_and_endings.rs`'s `end_here` gives the same two lists in.
   A later round that composes the arm reads those lines as one list,
   the tasks it could not weigh first.
+  The same lines stand in front of every sentence the act files when it stops before the plan,
+  a holder the never-end set spares and a request the signal stage refuses whole among them,
+  because a refused act answers one sentence where an act that goes on answers its lines
+  and the pass-over is no part of that refusal (the shape `the_childs_act.rs` keeps for its own refused act).
+  That put the act's file over the crate's code-line limit,
+  so the sentences it files when it stops moved to a third source file beside the two this section names,
+  `the_sentences_of_a_stop_before_the_plan.rs`,
+  which the folder's top doc lists before the act,
+  and a later round that this page sends to the act finds two files.
   What the record does not decide,
   and this note leaves as it stands:
   the weighing's own record read stops the removal at a task whose record the kernel refuses,
@@ -1075,7 +1084,7 @@ What a reader of the old revision looked for in A2 is now here:
   while this act's own record read now answers as its control-group read does;
   a round that unifies the two reads changes `the_tasks_the_act_weighs.rs` and this act together.
   Neither `README.md` nor `SPEC.md` says what this state does,
-  and round D2's section (`:1651-1683`) is where both get that sentence.
+  and round D2's section (`:1660-1691`) is where both get that sentence.
   Issue 6874 is the disagreement this note ends,
   before round C4 composes the arm.
 

@@ -28,7 +28,10 @@
 //!  One control states a record read instead,
 //!  because a refused record is the other way a holder of the command's own namespace stays unweighed,
 //!  and it plants that refusal where the release reads the kernel.
-//!  The statements that a signal was never sent are read from the child's own state and not from a log.
+//!  The statements that a signal was never sent are read from the child's own state and not from a log:
+//!  the holder such a control says nothing reached runs with the default disposition of both signals the act can send,
+//!  so a `SIGTERM` would end it and a `SIGKILL` could not be ignored,
+//!  and the child still standing after the act returned is the observation that nothing was sent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -750,8 +753,10 @@ fn a_holder_that_had_gone_leaves_no_line() {
 ///  the file the kernel refused and the kernel's answer
 ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 ///  the paragraph on issue 6821 that begins "The session takes the reader's option B instead").
-///  The holder's own state says no signal reached it,
-///  and the other holder's ending is the part no later command restores,
+///  The holder's own state says no signal reached it:
+///  its body is a plain `sleep` with both signals at their default,
+///  so a `SIGTERM` would have ended it and a `SIGKILL` could not be ignored.
+///  The other holder's ending is the part no later command restores,
 ///  so the control asserts both.
 #[test]
 fn a_holder_whose_own_line_could_not_be_read_is_named_and_the_act_goes_on() {
@@ -763,8 +768,7 @@ fn a_holder_whose_own_line_could_not_be_read_is_named_and_the_act_goes_on() {
     // ```ts
     // const [unweighed, unweighedChild] = startChild("trap '' TERM; /bin/sleep 30; :");
     // ```
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let (ended, ended_child) = start_child("exec sleep 30");
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
         a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::Socket),
@@ -846,8 +850,7 @@ fn a_holder_whose_own_line_could_not_be_read_is_named_and_the_act_goes_on() {
 ///  because no fixture can make the kernel refuse this account its own child's record.
 #[test]
 fn a_holder_whose_record_could_not_be_read_is_named_and_the_act_goes_on() {
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let (ended, ended_child) = start_child("exec sleep 30");
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
         a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::RunningProgram),
@@ -942,8 +945,7 @@ fn a_holder_whose_record_could_not_be_read_is_named_and_the_act_goes_on() {
 ///  (`blocker_end_tests.rs`).
 #[test]
 fn a_holder_this_account_may_not_read_keeps_its_line_when_the_act_stops() {
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let (survivor, survivor_child) = start_child("trap '' TERM; /bin/sleep 30; :");
     wait_until_term_is_ignored(survivor.pid);
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
@@ -1001,7 +1003,7 @@ fn a_holder_this_account_may_not_read_keeps_its_line_when_the_act_stops() {
             .try_wait()
             .expect("the child's state reads")
             .is_none(),
-        "no signal reached the holder this account may not read"
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
     );
     let _killed: std::io::Result<()> = unweighed_child.kill();
     assert!(
@@ -1019,8 +1021,7 @@ fn a_holder_this_account_may_not_read_keeps_its_line_when_the_act_stops() {
 ///  the empty list an act with no endable holder answers must not be read as "nothing was passed over".
 #[test]
 fn a_removal_whose_only_holder_may_not_be_read_answers_its_line_and_ends_nothing() {
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
         &unweighed,
         AReadThatShowsAPathHolder::Socket,
@@ -1062,7 +1063,7 @@ fn a_removal_whose_only_holder_may_not_be_read_answers_its_line_and_ends_nothing
             .try_wait()
             .expect("the child's state reads")
             .is_none(),
-        "no signal reached the holder this account may not read"
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
     );
     let _killed: std::io::Result<()> = unweighed_child.kill();
 }
@@ -1077,8 +1078,7 @@ fn a_removal_whose_only_holder_may_not_be_read_answers_its_line_and_ends_nothing
 ///  and the person who reads the stop still has to be told which process was passed over.
 #[test]
 fn a_holder_this_account_may_not_read_keeps_its_line_when_the_set_spares_another() {
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let (spared, mut spared_child) = start_child("trap '' TERM; /bin/sleep 30; :");
     wait_until_term_is_ignored(spared.pid);
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
@@ -1136,7 +1136,7 @@ fn a_holder_this_account_may_not_read_keeps_its_line_when_the_set_spares_another
             .try_wait()
             .expect("the child's state reads")
             .is_none(),
-        "no signal reached the holder this account may not read"
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
     );
     let _killed: std::io::Result<()> = unweighed_child.kill();
     let _killed_spared: std::io::Result<()> = spared_child.kill();
@@ -1154,8 +1154,7 @@ fn a_holder_this_account_may_not_read_keeps_its_line_when_the_set_spares_another
 ///  whose ending the table gives as `enter-and-take-the-copy-out`.
 #[test]
 fn a_holder_this_account_may_not_read_keeps_its_line_when_the_stage_refuses_the_request() {
-    let (unweighed, mut unweighed_child) = start_child("trap '' TERM; /bin/sleep 30; :");
-    wait_until_term_is_ignored(unweighed.pid);
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let (named, mut named_child) = start_child("trap '' TERM; /bin/sleep 30; :");
     wait_until_term_is_ignored(named.pid);
     let mut a_kind_no_request_ends: APathHolderTheCommandsNamespaceHas =
@@ -1214,7 +1213,7 @@ fn a_holder_this_account_may_not_read_keeps_its_line_when_the_stage_refuses_the_
             .try_wait()
             .expect("the child's state reads")
             .is_none(),
-        "no signal reached the holder this account may not read"
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
     );
     assert!(
         named_child
