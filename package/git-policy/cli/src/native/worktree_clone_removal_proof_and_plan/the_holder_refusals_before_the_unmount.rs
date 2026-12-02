@@ -15,9 +15,14 @@
 //!  the snapshots,
 //!  bookmarks and registration as they were,
 //!  and no destruction plan on disk.
-//!  The endings stay where the fifth answer of 2026-11-28 put them,
-//!  after the plan and in the child,
-//!  and the act asks every read here again for a holder that appeared in between.
+//!  This call is also where a two-force removal ends the holders that refuse its unmount
+//!  before the plan:
+//!  the arm makes every refusal this read can prove first,
+//!  and only then ends the holders of the command's own namespace that force may end,
+//!  answering the lines the report prints for them
+//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`,
+//!  `before_the_clone_leaves_its_slot`).
+//!  The act after the plan asks every read here again for a holder that appeared in between.
 //!  Only two forces ask the arm,
 //!  as they do after the plan:
 //!  one force and none refuse at the holder scan after the plan,
@@ -38,8 +43,10 @@
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHeldMount,
     AHolderItCannotEnd,
     AHolderTheScanNamed,
+    TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
 };
@@ -50,7 +57,10 @@ use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::the_holders_the_scan_named;
+use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::{
+    the_holders_the_scan_named,
+    the_mounts_the_scan_named,
+};
 
 /// What:
 ///  Everything the read before the unmount asks about:
@@ -108,15 +118,16 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone, holders, forcedArm, force });
+/// const made = refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone, holders, forcedArm, force });
+/// made.lines;   // the lines of the endings the arm made in place, and of the reads it could not make
 /// ```
 pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     the: &TheHoldersABriefReadSees<'_>
-) -> Result<(), RemovalStop> {
+) -> Result<TheEndingsItMade, RemovalStop> {
     // What: the two seams a two-force way in hands over, and nothing for a way in that makes no such read.
     // Why:  only two forces ask the arm, and a way in that hands none keeps every refusal where it was, after the plan.
     let (Some(holders), Some(forced_arm)) = (the.holders, the.forced_arm) else {
-        return Ok(());
+        return Ok(TheEndingsItMade::default());
     };
     // What: whether this command carried the count that ends a holder, which is two and no other.
     // Why:  one force and none end nothing, so their holders are met after the plan as they always were.
@@ -126,7 +137,7 @@ pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     // if (!the.force.isTwice()) return;
     // ```
     if !the.force.is_twice() {
-        return Ok(());
+        return Ok(TheEndingsItMade::default());
     }
     // What: one fresh all-namespace scan of the clone the add recorded, or the scan's own refusal.
     // Why:  the rows the arm weighs are this removal's own read, and the `?` hands a scan that could not run to the caller.
@@ -146,24 +157,37 @@ pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
     // if (theHolderLines(scan).length === 0) return;
     // ```
     if the_holder_lines(&scan).is_empty() {
-        return Ok(());
+        return Ok(TheEndingsItMade::default());
     }
     let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
-    // What: the arm's answer for the rows this scan named, which ends nothing and writes nothing.
-    // Why:  a refusal here stops the removal with the clone still mounted, and an answer with no refusal lets it ask for the unmount.
+    // What: the mounts of the clone in this command's own namespace, which is what a holder of it reaches by a path.
+    // Why:  the arm reads the processes of that namespace that stand in one of these mounts,
+    //  so the rows and the mounts it is asked about come from one scan of one clone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // forcedArm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders: rows });
+    // const ownMounts = theMountsTheScanNamed(scan.ownMounts);
     // ```
-    let answer: Result<(), AHolderItCannotEnd> =
-        forced_arm.before_the_clone_leaves_its_slot(&TheHoldersAForceAsksAbout {
+    let own_mounts: Vec<AHeldMount> = the_mounts_the_scan_named(scan.own_mounts.as_slice());
+    // What: the arm's answer for the rows this scan named: the lines of the endings it made in place, or its refusal.
+    // Why:  a refusal here stops the removal with the clone still mounted, and an answer with lines lets it ask for the
+    //  unmount after ending the holders that refuse it; the lines travel back through this seam because the removal's
+    //  folder may not read the forced folder's own shapes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // forcedArm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders: rows, ownNamespace: scan.ownNamespace, ownMounts });
+    // ```
+    let answer: Result<TheEndingsItMade, AHolderItCannotEnd> = forced_arm
+        .before_the_clone_leaves_its_slot(&TheHoldersAForceAsksAbout {
             slot: the.slot,
             dataset: the.clone.clone_dataset.as_str(),
             holders: rows.as_slice(),
+            own_namespace: scan.own_namespace.as_deref(),
+            own_mounts: own_mounts.as_slice(),
         });
     return match answer {
-        Ok(()) => Ok(()),
+        Ok(made) => Ok(made),
         Err(refusal) => Err(RemovalStop::TheForcedArmMadeNoEnding {
             said: refusal.said,
         }),

@@ -78,6 +78,10 @@
 //!  or when the age of the worktree cannot be read,
 //!  and taken to be outside when it started before the worktree was made,
 //!  and the reason names the process when the answer is that it may be inside.
+//!  A worktree whose made time no record names is kept as well,
+//!  and its reason says that nothing shows when the worktree was made,
+//!  because that is not the same fact as a process younger than it,
+//!  and a person reading it knows whether the worktree's own records are what to look at.
 //!  That second rule is a guess at which processes change into a worktree,
 //!  not a proof:
 //!  a process that started before the worktree was made can change into it afterwards,
@@ -164,6 +168,11 @@ pub struct WorkingProcess {
     pub pid: u32,
     /// What the reads of this process showed.
     pub folder: WorkingFolder,
+    /// Whether the records name when the worktree this process is judged against was made,
+    /// which decides the words of the two answers about a process this account could not see into.
+    /// Private because it is only ever words for a person:
+    /// the answer the caller decides by does not read it.
+    made_time_known: bool,
     /// The name the kernel shows for the program it runs,
     /// empty when the kernel showed none because the process had ended.
     /// Private because it is only ever words for a person:
@@ -201,18 +210,32 @@ impl WorkingProcess {
                 "process {} has a file open in it, though its working folder is elsewhere",
                 self.pid
             ),
-            WorkingFolder::Unreadable => format!(
-                "process {} ({}) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before the worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid {} --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker",
-                self.pid,
-                self.name_text(),
-                self.pid,
-            ),
-            WorkingFolder::OpenFilesUnreadable => format!(
-                "process {} ({}) belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open, so nothing proves it holds none in this worktree, and nothing shows it started before the worktree was made, so it may be holding one in it. `ps --pid {} --format lstart=,args=` names the program and when it started for a person to read. End that program (unlocking the screen ends the screen locker) and run the command again",
-                self.pid,
-                self.name_text(),
-                self.pid,
-            ),
+            WorkingFolder::Unreadable => {
+                let start: &str = if self.made_time_known {
+                    "nothing shows it started before this worktree was made"
+                } else {
+                    "nothing shows when this worktree was made"
+                };
+                return format!(
+                    "process {} ({}) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and {start}, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid {} --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker",
+                    self.pid,
+                    self.name_text(),
+                    self.pid,
+                );
+            }
+            WorkingFolder::OpenFilesUnreadable => {
+                let start: &str = if self.made_time_known {
+                    "nothing shows it started before this worktree was made"
+                } else {
+                    "nothing shows when this worktree was made"
+                };
+                return format!(
+                    "process {} ({}) belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open, so nothing proves it holds none in this worktree, and {start}, so it may be holding one in it. `ps --pid {} --format lstart=,args=` names the program and when it started for a person to read. End that program (unlocking the screen ends the screen locker) and run the command again",
+                    self.pid,
+                    self.name_text(),
+                    self.pid,
+                );
+            }
         };
     }
 
@@ -255,11 +278,14 @@ impl WorkingProcess {
 ///  The caller's own process is read like every other one:
 ///  a command started in a worktree is a process working there,
 ///  and `-C` names the repository rather than that folder.
-///  `worktree_age` is how long `root` has existed,
+///  `worktree_age` is how long ago `root` was made,
 ///  which is what a process this account could not see into is judged by:
-///  one older than the folder is taken to be outside it,
-///  though one can change into it or open a file in it after the folder was made,
+///  one older than the worktree is taken to be outside it,
+///  though one can change into it or open a file in it after the worktree was made,
 ///  which is the miss the module doc names.
+///  The caller reads that time from the record Git wrote as it added the worktree
+///  (`worktree_age` in `worktree_removal_second_look.rs`):
+///  the worktree's folder carries a snapshot's birth time and is not when the worktree was made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,6 +299,8 @@ pub fn process_working_inside(
 ) -> Option<WorkingProcess> {
     let listing = std::fs::read_dir(proc_root).ok()?;
     let uptime: Option<Duration> = uptime_of(proc_root);
+    // What the words of the two answers about a process this account could not see into rest on, read once.
+    let made_time_known: bool = worktree_age.is_some();
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
         let Ok(pid) = name.parse::<u32>() else {
@@ -284,6 +312,7 @@ pub fn process_working_inside(
                     entry.path().as_path(),
                     pid,
                     WorkingFolder::Inside,
+                    made_time_known,
                 ));
             }
             Ok(_elsewhere) => {
@@ -294,6 +323,7 @@ pub fn process_working_inside(
                             entry.path().as_path(),
                             pid,
                             WorkingFolder::OpenFile,
+                            made_time_known,
                         ));
                     }
                     OpenFiles::Outside => {}
@@ -314,6 +344,7 @@ pub fn process_working_inside(
                                 entry.path().as_path(),
                                 pid,
                                 WorkingFolder::OpenFilesUnreadable,
+                                made_time_known,
                             ));
                         }
                     }
@@ -341,6 +372,7 @@ pub fn process_working_inside(
                         entry.path().as_path(),
                         pid,
                         WorkingFolder::Unreadable,
+                        made_time_known,
                     ));
                 }
             }
@@ -351,7 +383,8 @@ pub fn process_working_inside(
 
 /// What:
 ///  One process that keeps the worktree,
-///  with the name the kernel shows for the program it runs.
+///  with the name the kernel shows for the program it runs,
+///  and whether the records named when the worktree was made.
 /// Why:
 ///   The words a person reads name the program,
 ///  and the kernel's own name for it is one of the few things it still answers about a process that hides the rest
@@ -363,19 +396,24 @@ pub fn process_working_inside(
 ///  so a folder a person's command line holds stays out of a line this program prints.
 ///  A process that ended between the read and this one shows nothing,
 ///  and its words say it has ended.
+///  The made time decides which fact the words report:
+///  a time the records name is the one the process's start is compared with,
+///  and a time nothing names is no comparison at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// workingProcess('/proc/4242', 4242, 'unreadable') // { pid, folder, name }
+/// workingProcess('/proc/4242', 4242, 'unreadable', true) // { pid, folder, made_time_known, name }
 /// ```
 fn working_process(
     entry: &Path,
     pid: u32,
     folder: WorkingFolder,
+    made_time_known: bool,
 ) -> WorkingProcess {
     return WorkingProcess {
         pid,
         folder,
+        made_time_known,
         name: name_of(entry),
     };
 }

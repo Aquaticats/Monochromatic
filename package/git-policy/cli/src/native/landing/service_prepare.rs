@@ -40,6 +40,7 @@ use crate::commit_index::{
     list_changed_index_paths,
     list_unmerged_index_paths,
     prepare_interactive_selection,
+    the_private_index_is_there,
     write_private_tree,
 };
 use crate::commit_prepare_part_durations::PreparePartClock;
@@ -47,6 +48,7 @@ use crate::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
+    failed,
 };
 use crate::commit_worktree_records::selected_worktree_records;
 use crate::policy_checks::ShippedChecks;
@@ -58,6 +60,7 @@ use crate::policy_events::PolicyEvent;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read_layout::ObjectFormat;
 use crate::repository_facts::RepositoryFacts;
+use crate::service_messages::NOTHING_CHANGED_AND_THE_STAGED_WORK;
 use crate::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,
@@ -186,6 +189,20 @@ pub fn prepare<F: RepositoryFacts>(
     };
     // A test removes the staged content here, between the writing and the reading by the policies.
     reach_service_phase(Phase::ServiceStaged)?;
+    // What: The private index this command staged, asked whether it is still there before anything reads the commit's content
+    //  from it. Why: `git write-tree` answers with the empty tree for an index that is gone, and a listing against it names every
+    //  path of the base as deleted, so a commit that read such a copy landed a tree that held nothing and reported success
+    //  (`commit_index_listings.rs`, `the_private_index_is_there`). The commit's scratch tree can go while this command waits,
+    //  because the service removes one it answered, a sweep takes an abandoned one, and an attempt that ended leaves its own; the
+    //  person's index is never written by this command, so the sentence says what they still have.
+    let commit_index: &Path = setup.indexes.commit_index.as_path();
+    if !the_private_index_is_there(commit_index) {
+        return Err(failed(format!(
+            "The change this commit was prepared from cannot be read: the private index of this attempt, {}, is not there, so \
+             this commit was not made. Run the commit again. {NOTHING_CHANGED_AND_THE_STAGED_WORK}",
+            commit_index.display()
+        )));
+    }
     if (region.interactive || region.patch) && retry.is_none() {
         prepare_interactive_selection(
             context,
