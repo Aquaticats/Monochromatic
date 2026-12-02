@@ -43,6 +43,15 @@ fn repository(root: &std::path::Path) -> (PathBuf, PathBuf, PathBuf) {
 
 #[test]
 fn the_main_checkout_and_the_live_worktrees_are_listed_from_either_place() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (main, live, gone) = repository(root.path());
     let from_main: Vec<PathBuf> = list_checkouts(&main);

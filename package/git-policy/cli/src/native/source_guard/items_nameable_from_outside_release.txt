@@ -4259,7 +4259,6 @@ landing::service_index_reclaim fn foreign_words
 landing::service_index_reclaim fn reclaim
 landing::service_index_reclaim fn reclaim_if
 landing::service_index_reclaim fn remove_stale
-landing::service_index_reclaim fn shell_quote
 landing::service_index_reclaim fn stale_lock_words
 landing::service_index_reclaim fn unjudged_words
 landing::service_index_refused_lock fn forget
@@ -13546,3 +13545,17 @@ worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has fn wh
 worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace struct ASocketTheTableLists
 worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace field ASocketTheTableLists::inode
 worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace field ASocketTheTableLists::at
+
+# New code of round C2 of the read before the first unmount, published because the round's code is, one reason per
+# name: the ending a two-force removal makes before its plan is reached from the rounds that place it in the order,
+# which are rounds C4 and D1, and no name of either file is reachable while its module stays `pub(crate)`.
+#   490471c002 feat(git-policy-cli): a path holder of the command's own namespace is ended before the plan, in the act's
+#       own two lines
+#   publishes the ending of the path holders a two-force removal makes before its plan, the value it is asked over, the
+#       two lines one ending leaves, and the value those lines are built from. The bridge from the read's own words to
+#       the act's `HowItHolds` stays a function of that ending's file, because the enum is `pub(crate)`, and no name
+#       outside this crate reaches either of them.
+worktree_clone_forced_removal::the_path_holders_the_command_ends fn the_path_holders_the_command_ends
+worktree_clone_forced_removal::the_path_holders_the_command_ends struct TheHoldersTheCommandEndsBeforeThePlan
+worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan fn the_lines_of_the_endings_before_the_plan
+worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan struct AnEndingBeforeThePlan

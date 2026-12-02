@@ -574,3 +574,37 @@ No line of the crate's code changed.
 This page was added,
 the README's two passages were corrected,
 and one issue was filed for the dash fault.
+
+## The descriptor moved, 2026-12-02
+
+Recorded 2026-12-02T02:45:00Z,
+by the round of issue 6849.
+
+The fault this page filed as issue 6849 is repaired in the branch
+`fix/cargo-shadow-cli-issue-6849-the-scope-starts-mark-is-written-whatever-shell-bin-sh-is-and-a-control-holds-it-under-dash`,
+whose commits are `51f0b020f3` (the two controls,
+red),
+`00c5afcdbe` (the mend,
+and the controls green),
+`b49c9f1d88` (one clause per line) and `1f94fbee22` (one control for each way a mark cannot be written).
+The coordinating session makes the merge that carries it after that run ends,
+so this page names the branch and not a merge commit,
+and it is corrected by whichever session merges it.
+
+What changed:
+the mark is written on descriptor 9 rather than 200,
+because a POSIX shell names a descriptor in a redirection with one digit and dash refuses the rest,
+and `a_channel` answers a start with no mark when the descriptor it gets is not the number the line names.
+The read of the kernel's `ENODEV` on a control-group file,
+which is the other half of this page,
+is untouched.
+
+What this page's own readings still say,
+and what the mend relies on:
+the four managers measured here (systemd 239,
+255 and 259 twice) each kept the calling shell's inherited descriptor open into the marker,
+so what the manager does with a decorated descriptor is not what failed.
+
+The mend's own record,
+with the reproduction and the two machines,
+is `doc/the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md`.

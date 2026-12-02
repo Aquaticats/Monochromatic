@@ -2944,6 +2944,7 @@ Before it asks the root handler for the unmount it makes the refusals a read can
 (`before_the_clone_leaves_its_slot`,
 over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
+a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
@@ -2988,8 +2989,10 @@ and a task of a locked namespace counts with no such read at all,
 and its own control-group line is read.
 A read of a task's mount-namespace link or of its control-group line that this account is refused
 is no refusal of the removal:
-it passes that task over, signals nothing to it,
-and prints a line naming the task, the file and the kernel's answer,
+it passes that task over,
+signals nothing to it,
+and prints a line naming the task,
+the file and the kernel's answer,
 because a task it could not weigh may be the one that still holds the clone
 (issue 6821 of the two reads of `0.6.1-alpha.59`,
 and the answer under "Four Low findings of the forced removal" of
@@ -3076,7 +3079,10 @@ which the command hands to its child rather than ending itself,
 and every process above that unit is one no force count ends.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started,
+a line that could not be read at all refuses a command no manager started too,
+because the set's own-group and above-the-command halves are both measured from the group it prints,
+so a removal that cannot read it cannot tell what no force count ends and refuses the whole act rather than sparing less;
+and a command no manager started,
 such as one inside a container that reads `0::/`,
 keeps its removal and spares the control group its own line printed,
 which that container's own cgroup namespace makes the root of the container,
@@ -9065,6 +9071,26 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   `--flavor <size>` names the size the provider's catalogue names
   (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
   and `--checks-deadline-seconds <count>` bounds each check.
+- The machine is made from the provider's catalogue image `Ubuntu 26.04`
+  (`bin/native-rented-gate-machine-image.ts`),
+  because a gate's containers run on the machine's own kernel
+  and six controls read three calls of it:
+  `NS_GET_ID` on a namespace's own entry,
+  a procfs of a PID namespace's own,
+  and `statmount(2)`'s source of a mount.
+  Measured on 2026-12-02,
+  the catalogue's `Ubuntu 24.04` booted `6.8.0-136-generic`,
+  which answered `ENOTTY` to `NS_GET_ID` and no source to `statmount(2)`,
+  and the catalogue's `Ubuntu 26.04` booted `7.0.0-28-generic`,
+  which answered both.
+  The four everyday rented actions keep the recipe's own image,
+  whose controls read none of the three calls.
+  Every call prints the image it chose and the kernel release the machine answered,
+  because OVHcloud moves a catalogue image without asking.
+  What each image answered,
+  what one whole gate on it cost,
+  and the four controls a gate machine still cannot run,
+  are in `doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md`.
 - The gate's steps are the modules `native:test:container` runs,
   in its order:
   `bin/native-test-base.ts` pulls the CachyOS image and builds the derived base,

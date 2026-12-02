@@ -77,6 +77,10 @@
 //! - `index_full.rs`:
 //!   in-process index update:
 //!   a whole index file read into entries and kept extensions.
+//! - `index_reset_selection.rs`:
+//!   in-process index update:
+//!   the index entries a landing's change list takes,
+//!   selected in one pass over the entries and the names.
 //! - `index_full_write.rs`:
 //!   in-process index update:
 //!   a whole index file written as Git writes it.
@@ -163,6 +167,12 @@ pub mod index_full;
 /// In-process index update:
 /// a whole index file written as Git writes it.
 pub mod index_full_write;
+
+/// In-process index update:
+/// the index entries a landing's change list takes,
+/// selected in one pass over the entries and the names.
+#[cfg(unix)]
+pub mod index_reset_selection;
 
 /// In-process index update:
 /// the configuration that decides the extensions and the decline cases.

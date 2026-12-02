@@ -1,14 +1,50 @@
-//! Controls for the unit a two-force removal spares and the guard the record keeps.
+//! Controls for the unit a two-force removal spares,
+//!  the guard the record keeps,
+//!  and the control group the same line prints,
+//!  which is the set's other two halves.
 
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
-use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
+use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    NoGroupNamesThisCommand,
+    NoUnitNamesThisCommand,
+};
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    the_commands_own_group_a_two_force_removal_keeps,
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
 };
 
 /// The slot every sentence a control reads spells.
 const SLOT: &str = "fix-flaky-test";
+
+/// What:
+///  The control group the gate's own container prints of every task.
+/// Why:
+///  A command inside such a container reads `0::/`,
+///  which names no unit and is the root of the container's own hierarchy,
+///  and the record's narrowing keeps its removal working.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ROOT_OF_A_HIERARCHY = '/';
+/// ```
+const THE_ROOT_OF_A_HIERARCHY: &str = "/";
+
+/// What:
+///  The control group this machine's own harness gives every command of one Bash tool.
+/// Why:
+///  Its last component is a bare directory and not a unit,
+///  so it is the group the answer under "Four Low findings" keeps working:
+///  a command no service manager started spares this group.
+///  Copied from `the_never_end_set_tests.rs`,
+///  which read it on this machine on 2026-11-29.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_HARNESSS_GROUP_OF_THIS_MACHINE = '/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash';
+/// ```
+const THE_HARNESSS_GROUP_OF_THIS_MACHINE: &str =
+    "/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash";
 
 /// The line a container's own command reads,
 /// which names no unit at all.
@@ -251,3 +287,171 @@ fn a_command_whose_parent_is_the_manager_is_read_as_a_managers() {
         "the manager's own child is a manager's task"
     );
 }
+
+//region the control group the command's own line prints (issue 6816)
+
+/// What:
+///  The kernel's own answer for a control-group file larger than the bound this command reads.
+/// What it rests on:
+///  the text `read_plain_file_with` builds,
+///  when the bytes it read pass the caller's limit,
+///  `package/git-policy/cli/src/native/foundation/plain_file.rs`,
+///  the line that says `it is larger than this command reads`.
+const A_FILE_PAST_THE_BOUND: &str = "it is larger than this command reads";
+
+/// What:
+///  A read that failed and a read that found no unified line are the two states the command's own file can be in,
+///  and an oversized file is the first of them.
+/// Why:
+///  Each answer is the shape the reader builds for its own failure,
+///  and a control that read the real file could not see either:
+///  the kernel answers this account's own file one way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = new Error(); // { kind: 'the-line-could-not-be-read', said: 'Permission denied (os error 13)' }
+/// ```
+fn no_group_this_command_names(errno: i32) -> NoGroupNamesThisCommand {
+    return NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+        said: std::io::Error::from_raw_os_error(errno).to_string(),
+    };
+}
+
+/// What:
+///  A command no service manager started,
+///  whose own control-group line could not be read,
+///  is refused with the state its caller states,
+///  and the sentence names the file and what the kernel answered.
+/// Why:
+///  That is the mend's own sentence,
+///  and both clauses are asked,
+///  because the same instruction is made at both placements of the removal:
+///  before the unmount,
+///  where nothing has changed,
+///  and after the plan,
+///  where the clone has left its slot.
+#[test]
+fn a_command_no_manager_started_is_refused_where_its_own_group_was_not_read() {
+    for (changed, part) in [
+        (
+            WhatTheRemovalHasChanged::NothingYet,
+            "the worktree stands mounted at 'fix-flaky-test'",
+        ),
+        (
+            WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+            "had already unmounted it from 'fix-flaky-test'",
+        ),
+    ] {
+        let refused = the_commands_own_group_a_two_force_removal_keeps(
+            SLOT,
+            Err(no_group_this_command_names(libc::EACCES)),
+            true,
+            changed,
+        )
+        .expect_err("a command whose own group could not be read is refused");
+        for expected in [
+            "this command's own control-group line could not be read",
+            "`/proc/self/cgroup` could not be read (Permission denied (os error 13))",
+            "cannot tell which of the holders it must never end",
+            part,
+        ] {
+            assert!(
+                refused.said.contains(expected),
+                "the sentence says {expected}: {}",
+                refused.said
+            );
+        }
+    }
+}
+
+/// What:
+///  An oversized line is refused as the read that failed,
+///  and a file with no unified line is refused in its own words.
+/// Why:
+///  The two are different next acts for a person:
+///  one file could not be read and may be read again,
+///  and the other holds text no kernel wrote.
+#[test]
+fn a_line_past_the_bound_and_a_file_with_no_unified_line_are_both_refused() {
+    let oversized = the_commands_own_group_a_two_force_removal_keeps(
+        SLOT,
+        Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+            said: String::from(A_FILE_PAST_THE_BOUND),
+        }),
+        true,
+        WhatTheRemovalHasChanged::NothingYet,
+    )
+    .expect_err("a file past the bound is a read that failed");
+    assert!(
+        oversized.said.contains(A_FILE_PAST_THE_BOUND),
+        "the sentence carries what the reader answered: {}",
+        oversized.said
+    );
+    let unified = the_commands_own_group_a_two_force_removal_keeps(
+        SLOT,
+        Err(NoGroupNamesThisCommand::NoUnifiedLine),
+        true,
+        WhatTheRemovalHasChanged::NothingYet,
+    )
+    .expect_err("a file with no unified line names no group");
+    assert!(
+        unified
+            .said
+            .contains("held no line of the form `0::<path>`"),
+        "the sentence names the line the read looked for: {}",
+        unified.said
+    );
+}
+
+/// What:
+///  The two shapes the record's narrowing keeps working are not refused:
+///  the container's own `0::/`,
+///  and this machine's harness group,
+///  which names no unit and was started by no service manager.
+/// Why:
+///  A rule that refused them would refuse every forced removal the gate's controls run,
+///  and every one a harness starts,
+///  and the answer under "Four Low findings of the forced removal" refuses only a group that could not be read.
+#[test]
+fn the_containers_root_and_the_harnesss_bare_group_build_a_set_and_do_not_refuse() {
+    for (path, what) in [
+        (THE_ROOT_OF_A_HIERARCHY, "a container's own root"),
+        (
+            THE_HARNESSS_GROUP_OF_THIS_MACHINE,
+            "the group a harness gives its own commands",
+        ),
+    ] {
+        let kept = the_commands_own_group_a_two_force_removal_keeps(
+            SLOT,
+            Ok(String::from(path)),
+            true,
+            WhatTheRemovalHasChanged::NothingYet,
+        )
+        .expect("a group the line printed is no refusal");
+        assert_eq!(
+            kept.as_deref(),
+            Some(path),
+            "{what} is the group the set spares and measures from"
+        );
+    }
+}
+
+/// What:
+///  A failed read beside a unit that was named stops nothing.
+/// Why:
+///  The unit's own group is the half above the command is measured from,
+///  and every group below the unit is spared by that half,
+///  so the removal loses nothing it had and keeps its removal.
+#[test]
+fn a_failed_own_group_beside_a_unit_that_was_named_stops_nothing() {
+    let kept = the_commands_own_group_a_two_force_removal_keeps(
+        SLOT,
+        Err(no_group_this_command_names(libc::EACCES)),
+        false,
+        WhatTheRemovalHasChanged::NothingYet,
+    )
+    .expect("a unit that was read is the set's own reference");
+    assert_eq!(kept, None, "no group was read, so the set has none");
+}
+
+//endregion
