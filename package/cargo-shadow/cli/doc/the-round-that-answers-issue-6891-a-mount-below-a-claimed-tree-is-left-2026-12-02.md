@@ -572,8 +572,11 @@ and the repository's scan of the branch was run by hand alongside:
   because every read of the provider's project listing answered `500 Internal server error`;
 - the eleventh attempt of a bounded retry answered 0,
   reading 2192 added lines of `origin/main...HEAD` and finding nothing of a refusing class;
-- a last attempt on this page's own last commit answered 0,
-  reading 2194 added lines and finding nothing of a refusing class.
+- every attempt after it answered 0 as well,
+  each on a page whose own sentences had changed in the commit before it,
+  and the last of them found nothing of a refusing class.
+  The count of added lines moves with every sentence this page gains,
+  so it is not a figure this page fixes.
 
 Nothing of this branch holds a machine's label but the one section above,
 and that machine was gone before the sentence naming it was written.
