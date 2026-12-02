@@ -186,10 +186,10 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   },);
   if (madeNow)
     console.error(`git-policy rented gate: '${chosen.name}' is made${options.flavor === undefined ? '' : ` at ${options.flavor}`}`,);
-  // What the machine is, said before anything is built on it: the image the call chose, and the kernel the machine it made
-  // answered. The provider moves a catalogue image without asking, so the second line is a measurement and not a promise.
-  if (madeNow)
-    console.error(gateMachineImageLineOf({ name: chosen.name, },),);
+  // What the machine is, said before anything is built on it: the image every gate call makes its machine from, and, once
+  // the machine answers, the kernel it boots. The provider moves a catalogue image without asking, so the second line is a
+  // measurement and not a promise.
+  console.error(gateMachineImageLineOf({ name: chosen.name, },),);
   // The shared preparation comes first, because the gate's own pieces stand on it: the same account, the same Git, the
   // same Rust toolchain, and the fixture filesystem the crate's controls ask for.
   await prepareTheMachine({ chosen, },);

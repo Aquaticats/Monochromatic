@@ -70,11 +70,15 @@ export function gateMachineCreateWords(): readonly string[] {
 }
 
 /**
- The line a gate call prints when it makes its machine, which says which image and why.
+ The line a gate call prints for the image it makes its machine from, and why that image.
 
- @param name - the machine the call made
+ The line is printed for every call, and not only the call that made the machine: a second call on a standing machine is
+ still a call whose containers run on that machine's kernel, so the choice is stated either way. The kernel the machine
+ it meets actually boots is the other line {@link gateMachineKernelLineOf} prints.
 
- @returns the line, naming the image and the record its choice rests on
+ @param name - the machine this call drives
+
+ @returns the line, naming the image and what it was chosen for
 
  @example
  ```ts
@@ -82,7 +86,7 @@ export function gateMachineCreateWords(): readonly string[] {
  ```
  */
 export function gateMachineImageLineOf({ name, }: { readonly name: string; },): string {
-  return `git-policy rented gate: '${name}' is made from the catalogue's ${RENTED_GATE_GUEST_IMAGE}, the image whose kernel answers NS_GET_ID, a procfs of a namespace's own and statmount(2)'s source (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
+  return `git-policy rented gate: '${name}' is made from the catalogue's ${RENTED_GATE_GUEST_IMAGE}, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)`;
 }
 
 /**

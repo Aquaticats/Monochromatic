@@ -2506,7 +2506,13 @@ with one probe script of three reads
   (mask `0x8`, where the newer kernel answers `0x208`);
 - `Ubuntu 26.04 LTS` booted `7.0.0-28-generic`,
   which answered the namespace entry's own id
-  and answered `statmount(2)` with the mount's root and its own source.
+  and answered `statmount(2)` with the mount's root and its own source,
+  and whose procfs rule still refused a procfs of a namespace's own
+  in a container of the gate's bounds
+  (both a full procfs and one mounted with `subset=pid`
+  answered `VFS: Mount too revealing`,
+  measured on 2026-12-02,
+  while a tmpfs in a namespace of the process's own mounted).
 
 The four everyday actions keep the recipe's default image.
 Their controls read none of the three calls,
@@ -2521,7 +2527,7 @@ and the machine's kernel is what it measures.
 Every call prints one line for each:
 
 ```text
-git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID, a procfs of a namespace's own and statmount(2)'s source (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
+git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
 git-policy rented gate: the machine boots kernel <release>, which is the kernel its containers run on and the one the gate's controls ask
 ```
 
