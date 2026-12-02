@@ -43,45 +43,97 @@ fn the_matcher_reads_the_glob_language_its_controls_do() {
     // expect(match('m', 'm')).toBe(true); expect(match('a', '[ab]')).toBe(true); expect(match('é', '?')).toBe(true);
     // ```
     let literal: ComponentPattern = ComponentPattern::parse("m").expect("a literal name");
-    assert!(literal.matches("m"), "a literal component names its own folder");
-    assert!(!literal.matches("mm"), "a literal component names no other folder");
+    assert!(
+        literal.matches("m"),
+        "a literal component names its own folder"
+    );
+    assert!(
+        !literal.matches("mm"),
+        "a literal component names no other folder"
+    );
     // What: `[ab]` is a character class, and `a` is one of its characters.
     // Why: the release took the whole text as a folder name and read nothing in `crates/a`.
     //
     // In TS you'd write (pseudocode):
     // // expect(match('a', '[ab]')).toBe(true)
     let class: ComponentPattern = ComponentPattern::parse("[ab]").expect("a class");
-    assert!(class.matches("a"), "a class matches the characters it lists");
-    assert!(class.matches("b"), "a class matches every character it lists");
-    assert!(!class.matches("c"), "a class matches no character it does not list");
-    assert!(!class.matches("ab"), "a class is one character and not a run of them");
+    assert!(
+        class.matches("a"),
+        "a class matches the characters it lists"
+    );
+    assert!(
+        class.matches("b"),
+        "a class matches every character it lists"
+    );
+    assert!(
+        !class.matches("c"),
+        "a class matches no character it does not list"
+    );
+    assert!(
+        !class.matches("ab"),
+        "a class is one character and not a run of them"
+    );
     let negated: ComponentPattern = ComponentPattern::parse("[!ab]").expect("a negated class");
-    assert!(negated.matches("c"), "a negated class matches a character it does not list");
-    assert!(!negated.matches("a"), "a negated class matches no character it lists");
+    assert!(
+        negated.matches("c"),
+        "a negated class matches a character it does not list"
+    );
+    assert!(
+        !negated.matches("a"),
+        "a negated class matches no character it lists"
+    );
     let ranged: ComponentPattern = ComponentPattern::parse("[a-c]x").expect("a class with a range");
-    assert!(ranged.matches("bx"), "a range matches every character between its ends");
-    assert!(!ranged.matches("dx"), "a range matches nothing past its last character");
+    assert!(
+        ranged.matches("bx"),
+        "a range matches every character between its ends"
+    );
+    assert!(
+        !ranged.matches("dx"),
+        "a range matches nothing past its last character"
+    );
     // What: `?` is one character, so a name of one two-byte character matches it.
     // Why: the release compared bytes, so `crates/?` named no folder called `crates/é` and the pin inside it was not read.
     //
     // In TS you'd write (pseudocode):
     // // expect(match('é', '?')).toBe(true)
     let one_character: ComponentPattern = ComponentPattern::parse("?").expect("one character");
-    assert!(one_character.matches("é"), "one character of two bytes is one character");
-    assert!(!one_character.matches("éé"), "one character is not two of them");
+    assert!(
+        one_character.matches("é"),
+        "one character of two bytes is one character"
+    );
+    assert!(
+        !one_character.matches("éé"),
+        "one character is not two of them"
+    );
     let star: ComponentPattern = ComponentPattern::parse("crates*").expect("a run");
     assert!(star.matches("crates"), "a run matches no character at all");
-    assert!(star.matches("crates-two"), "a run matches any run of characters");
+    assert!(
+        star.matches("crates-two"),
+        "a run matches any run of characters"
+    );
     let middle: ComponentPattern = ComponentPattern::parse("a*b*c").expect("two runs");
     assert!(middle.matches("abc"), "each run may match no character");
-    assert!(middle.matches("axxbyyc"), "each run matches the characters between the literals");
-    assert!(!middle.matches("axxbyy"), "the last literal is matched at the end and nowhere else");
+    assert!(
+        middle.matches("axxbyyc"),
+        "each run matches the characters between the literals"
+    );
+    assert!(
+        !middle.matches("axxbyy"),
+        "the last literal is matched at the end and nowhere else"
+    );
     let any: ComponentPattern = ComponentPattern::parse("*").expect("one run alone");
     assert!(any.matches(""), "one run alone matches an empty name");
     assert!(any.matches("anything"), "one run alone matches any name");
-    let mixed: ComponentPattern = ComponentPattern::parse("*[0-9]?").expect("a run, a class and one character");
-    assert!(mixed.matches("a7é"), "the class and the character are read after the run");
-    assert!(!mixed.matches("aé"), "the class needs one character of its own");
+    let mixed: ComponentPattern =
+        ComponentPattern::parse("*[0-9]?").expect("a run, a class and one character");
+    assert!(
+        mixed.matches("a7é"),
+        "the class and the character are read after the run"
+    );
+    assert!(
+        !mixed.matches("aé"),
+        "the class needs one character of its own"
+    );
 }
 
 #[test]
@@ -95,22 +147,34 @@ fn a_pattern_cargo_refuses_is_refused_rather_than_matched() {
     // expect(refused('***')).toContain('in a row'); expect(refused('a**b')).toContain('whole path component'); expect(refused('[ab')).toContain('no character class');
     // ```
     for pattern in ["***", "a***b"] {
-        let why: String = ComponentPattern::parse(pattern).expect_err("a run of three stars is refused");
+        let why: String =
+            ComponentPattern::parse(pattern).expect_err("a run of three stars is refused");
         assert!(why.contains("in a row"), "{pattern}: {why}");
-        assert!(why.contains(pattern), "the refusal names the pattern: {why}");
+        assert!(
+            why.contains(pattern),
+            "the refusal names the pattern: {why}"
+        );
     }
     for pattern in ["a**b", "**b", "a**"] {
-        let why: String = ComponentPattern::parse(pattern).expect_err("a `**` that is no component is refused");
+        let why: String =
+            ComponentPattern::parse(pattern).expect_err("a `**` that is no component is refused");
         assert!(why.contains("whole path component"), "{pattern}: {why}");
     }
     for pattern in ["[ab", "[!ab", "["] {
-        let why: String = ComponentPattern::parse(pattern).expect_err("a class with no closing bracket is refused");
+        let why: String = ComponentPattern::parse(pattern)
+            .expect_err("a class with no closing bracket is refused");
         assert!(why.contains("no character class"), "{pattern}: {why}");
     }
     // The controls: the two stars that are a whole component are read by the caller as a walk, and one pair inside a class' text is
     // no refusal, because a `*` inside `[...]` is a character of the class like any other.
-    assert!(ComponentPattern::parse("[*]").is_ok(), "a `*` inside a class is one of its characters");
-    assert!(ComponentPattern::parse("a*b").is_ok(), "one run between literals is read");
+    assert!(
+        ComponentPattern::parse("[*]").is_ok(),
+        "a `*` inside a class is one of its characters"
+    );
+    assert!(
+        ComponentPattern::parse("a*b").is_ok(),
+        "one run between literals is read"
+    );
 }
 
 #[test]
@@ -145,7 +209,8 @@ fn a_pattern_of_many_legal_runs_neither_recurses_nor_hangs() {
     // const pattern = '*a'.repeat(20_000) + 'b'; expect(ComponentPattern.parse(pattern).matches('a'.repeat(255))).toBe(false)
     // ```
     let pattern: String = format!("{}b", "*a".repeat(RUNS_IN_THE_LONGEST_LEGAL_PATTERN));
-    let compiled: ComponentPattern = ComponentPattern::parse(&pattern).expect("many runs of one star, each followed by a letter");
+    let compiled: ComponentPattern = ComponentPattern::parse(&pattern)
+        .expect("many runs of one star, each followed by a letter");
     let name: String = "a".repeat(LONGEST_NAME);
     assert!(
         !compiled.matches(&name),
@@ -159,7 +224,8 @@ fn a_pattern_of_many_legal_runs_neither_recurses_nor_hangs() {
     // expect(ComponentPattern.parse('*a'.repeat(200) + 'b').matches('a'.repeat(200) + 'b')).toBe(true)
     // ```
     let shorter: String = format!("{}b", "*a".repeat(200));
-    let shorter_pattern: ComponentPattern = ComponentPattern::parse(&shorter).expect("two hundred runs of one star");
+    let shorter_pattern: ComponentPattern =
+        ComponentPattern::parse(&shorter).expect("two hundred runs of one star");
     assert!(
         shorter_pattern.matches(&format!("{}b", "a".repeat(200))),
         "a name that spells the runs' letters and the last letter is matched"

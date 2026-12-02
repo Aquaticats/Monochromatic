@@ -23,17 +23,6 @@
 //! ```
 
 /// What:
-/// `use crate::lean_text::read_small_text;` imports the bounded read of a file that waits on nothing.
-/// Why:
-/// A pin file is a name in a checkout,
-/// and a pipe or a device at it must not hold the pass.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readSmallText } from '../lean_text.ts'
-/// ```
-use crate::lean_text::read_small_text;
-/// What:
 /// `use crate::lean_mounts::{Absence, absence_of};` imports the answer to whether a pin file that is not there may be inside a folder
 /// whose file system is not mounted.
 /// Why:
@@ -48,6 +37,17 @@ use crate::lean_mounts::{
     Absence,
     absence_of,
 };
+/// What:
+/// `use crate::lean_text::read_small_text;` imports the bounded read of a file that waits on nothing.
+/// Why:
+/// A pin file is a name in a checkout,
+/// and a pipe or a device at it must not hold the pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSmallText } from '../lean_text.ts'
+/// ```
+use crate::lean_text::read_small_text;
 /// What:
 /// `use std::collections::{HashMap, HashSet};` imports the set the pinned names are held in and the map from a name to the files
 /// that named it.

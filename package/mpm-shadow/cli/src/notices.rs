@@ -381,7 +381,10 @@ impl TheReportReachedTheStream {
     /// ```ts
     /// theStatusWhenTheReportIsTheOnlyProduct(statusOfTheWork: number): number
     /// ```
-    pub fn the_status_when_the_report_is_the_only_product(&self, status_of_the_work: i32) -> i32 {
+    pub fn the_status_when_the_report_is_the_only_product(
+        &self,
+        status_of_the_work: i32,
+    ) -> i32 {
         return match self {
             TheReportReachedTheStream::Whole => status_of_the_work,
             TheReportReachedTheStream::NotWhole => crate::constants::THE_REPORT_WAS_LOST_EXIT_CODE,
@@ -658,7 +661,9 @@ fn write_a_report(
     // ```ts
     // say(theLineAboutAReportTheStreamDidNotTake(what, left));
     // ```
-    say(&the_line_about_a_report_the_stream_did_not_take(what, &left));
+    say(&the_line_about_a_report_the_stream_did_not_take(
+        what, &left,
+    ));
     return TheReportReachedTheStream::NotWhole;
 }
 

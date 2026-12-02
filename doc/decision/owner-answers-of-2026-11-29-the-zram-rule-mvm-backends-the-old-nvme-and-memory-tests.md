@@ -6704,3 +6704,53 @@ so the first run ends nothing,
 and the second run,
 from outside the worktree,
 ends `make` and destroys the clone.
+
+## The owner's answer of 2026-12-02T05:07:20-05:00: a locked holder that is one of the account's own services is stopped
+
+Recorded at 2026-12-02T05:08:15-05:00 by the coordinating session.
+The question was put in the question tool at 2026-12-02T05:07:04-05:00 and answered at 2026-12-02T05:07:20-05:00.
+
+What was asked.
+A two-force removal of a worktree that is a ZFS clone can meet a holder that is one of the account's own user services
+with a mount namespace of its own,
+which the kernel will not unmount until that service stops.
+The code refuses the removal and names the `systemctl --user stop` line.
+Two earlier answers bear on it:
+the answer of 2026-11-26T00:05-05:00 kept that refusal "until an arm watches the stop"
+(`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
+"The two refusals the built arm keeps"),
+and the answer of 2026-11-28 took as built that such a service "is stopped through that manager first"
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What the question stated as taken from \"Two force does everything.\"").
+The build plan's round E1 waited on the owner's word between the two.
+
+The options,
+as the owner saw them:
+
+- "Build the stop (Recommended)":
+  "How it works:
+  after every refusal the removal can make from a read,
+  the wrapper asks your own user service manager to stop that unit,
+  ends its processes only if the stop fails or the service comes back,
+  then removes the worktree;
+  the report names the unit so you can start it again.
+  It never stops the unit the command itself runs in (that case is refused by name,
+  per your answer of 2026-12-02)."
+- "Keep the refusal":
+  "How it works:
+  nothing new is built beyond wording and a test.
+  The removal stops with exit 1,
+  the worktree stays mounted,
+  and the wrapper prints the exact `systemctl --user stop <unit>` line for you to run before repeating the removal."
+
+The owner chose "Build the stop (Recommended)".
+
+What follows.
+Round E1 of the build plan builds the stop,
+with a guest arm on a rented machine that watches a real stop through a real user manager,
+which is what the answer of 2026-11-26 made the condition.
+It is briefed now and starts when round C4 has merged,
+because both place an act in the same arm.
+What it gives up,
+as the option said:
+a forced removal stops one of the person's services and leaves it stopped.

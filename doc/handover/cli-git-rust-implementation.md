@@ -8980,6 +8980,10 @@ and a copy that ended always leaves its record.
     it is briefed when C4 has merged,
     because both place an act in the same arm,
     and it needs a guest arm that watches the stop on a rented machine.
+    (Asked in the question tool,
+    the owner answered "Build the stop (Recommended)" at 2026-12-02T05:07:20-05:00,
+    written at 2026-12-02T05:08:15-05:00;
+    the round is briefed and held by a unit until C4's merge.)
     The repository has 5,185 open issues,
     of which 128 name the wrapper in their title:
     24 carry a `blockedBy` label,
@@ -8989,7 +8993,163 @@ and a copy that ended always leaves its record.
     one slice each,
     writing a table under their own scratch folder and changing nothing;
     the session acts on each table.
-    The next free order is 81 and the next free prefix is `uu`.
+    (Corrected at 2026-12-02T05:09:51-05:00:
+    order 81 and the prefix `uu` went to round E1,
+    which a hold unit named `hold-the-round-that-stops-a-locked-holders-service-until-the-own-shell-round-has-merged-2026-12-02`
+    releases when C4 has merged.
+    The next free order is 82 and the next free prefix is `uv`.)
+    What followed,
+    written at 2026-12-02T05:23:34-05:00.
+    The format round on issue 6877 merged as `21d0e26038` at 2026-12-02T05:16:59-05:00,
+    and on the merged tree the four format checks and the four clippy tasks exit 0
+    and the four whole suites pass
+    (cargo-shadow 1450 passed and 29 skipped,
+    mpm-shadow 1430 and 6,
+    pnpm-shadow 183 and 0,
+    search-shadow 328 and 0,
+    each list of passed names equal to the one before the reformat);
+    its closing line closed the issue,
+    and two comments on the issue say that its fifth "Done means" sentence was not met
+    for the rounds on issues 6891 and 6892,
+    which were started beside it.
+    A dry merge of each of those two against `main` conflicts in `package/cargo-shadow/cli/src/lean_mounts.rs` alone,
+    and each was sent a note at 2026-12-02T05:19:23-05:00 that says so
+    and how its brief's own step applies
+    (keep its own side of a file whose only change on `main` is the layout,
+    run `format:rust`,
+    read the diff against `main`).
+    Both merge owners passed 250,000 tokens of context and were replaced by fresh ones on Sonnet,
+    each from its predecessor's brief;
+    nothing was in hand at either handover.
+    Four more routing rounds are queued at orders 82 to 85
+    (folders that begin `routing-open-issues-that-carry-a-blocked-by-label-`),
+    over the 42 open issues of the session's packages that carry a `blockedBy` label:
+    most carry `blockedBy:zfs-route`,
+    and `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` ends with the reading of 2026-11-29,
+    open to the owner's veto,
+    that the hold no longer binds work outside the ZFS route,
+    so the label alone blocks nothing.
+    Sixteen labelled issues are not routed:
+    those labelled for the owner's focus on the wrapper,
+    which are of other packages,
+    and those the owner holds.
+    The next free order is 86 and the next free prefix is `uv`.
+    A gap in the brief of round E2 (`ut`) was found after it started and mended by a note at 2026-12-02T05:28:03-05:00
+    (written at 2026-12-02T05:28:27-05:00):
+    the brief named one of the two places that produce a `blocker-ended` line,
+    and the endings made before the plan would have reached no journal.
+    The plan's note says what the round was told;
+    the brief of round E1 (`uu`),
+    not yet started,
+    gained a step that files the unit it stops;
+    the wrapper's merge owner has both bars.
+    If the round on issue 6891 or the one on issue 6892 ends without `21d0e26038` in its branch,
+    it is resumed with the note kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    The routing tables are acted on by a script
+    (written at 2026-12-02T05:56:22-05:00).
+    `~/temp/agent/acting-on-the-routing-tables-of-the-open-issues-2026-12-02/act-on-one-routing-table.py`
+    checks that every file with its cited line,
+    every commit and every long function or test name a closing comment cites exists on `origin/main`,
+    posts the comment with a paragraph that says who sorted and what was checked,
+    and closes the issue;
+    a comment that fails the check is held and read by hand,
+    and every other verdict goes into `keep/left-open-after-routing.tsv` in that folder.
+    The first table was read whole and its six closings checked by hand before the script was trusted.
+    Five of the fifteen tables were in by 2026-12-02T05:55-05:00,
+    and the issues closed on them are listed by `gh issue list --state closed --search "closed:2026-12-02"`.
+    Three fix rounds came out of them,
+    queued at orders 86 to 88:
+    the owed-copy line for a worktree that is gone (issue 6557,
+    `uv`),
+    a test filter on the gate's container task (issue 6438,
+    `uw`),
+    and the prewarm's proof that its worktree still stands (issue 6298,
+    `ux`).
+    Owed when all fifteen are in:
+    the tables committed under `doc/planning/` as the routing's evidence,
+    one docs round for every sentence the tables state,
+    and one round that drafts the owner's dialog for the issues that wait on the owner
+    (6313,
+    6289 and 6286 so far).
+    The scratch cleaner removed `~/temp/agent/briefs-script-of-2026-11-28/` at about 05:50,
+    though a script there had been read at 05:09:
+    reading a file does not keep it,
+    only a change does.
+    The session's tool folders were touched at 2026-12-02T05:52:45-05:00 and are touched each day they are needed,
+    and wrapper briefs are now framed by
+    `~/temp/agent/briefs-script-of-2026-11-29/brief-a-wrapper-round-from-a-kept-prompt.py`,
+    which needs no older script.
+    The next free order is 89 and the next free prefix is `uy`.
+    The cleaner had taken more than that folder
+    (written at 2026-12-02T05:59:15-05:00).
+    Between 2026-12-02T05:20:55-05:00 and 2026-12-02T05:25:55-05:00 it removed the script that starts a batch,
+    and the unit that starts held batches went on logging "starting the held batch" for eleven batches and started none:
+    the routing rounds over the wrapper's issues that no merge names,
+    slices 3 to 6,
+    the four over labelled issues,
+    and the three fix rounds `uv`,
+    `uw` and `ux`.
+    Found at 05:56 by counting run folders against the log.
+    The launcher was restored from the session's transcript of the command that wrote it,
+    the eleven batch files were put back into `waiting/` at 2026-12-02T05:57:57-05:00,
+    and a user unit named `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`
+    changes the time of the tool files every four hours as a stopgap that ends after seven days.
+    Issue 6893 holds what a real run met and asks for the tools to live in the driver package.
+    Checked at 2026-12-02T06:22:03-05:00:
+    each of the eleven has a run folder.
+    The gate round merged as `38435caf03` at 2026-12-02T06:35:42-05:00
+    (written at 2026-12-02T06:39:57-05:00).
+    Its merge owner held it on one scan finding,
+    the placeholder `a::b::c` in a commit message,
+    which the session read and accepted;
+    the provider's listing failed three times for the merge owner and four times for the session,
+    answered the session at 06:35:10,
+    and no standing machine's name occurs in the branch (a count of 0 beside a control string counted 43 times).
+    Its own whole gate was red on three tests on a machine of another image and an older tree,
+    which the session's gate decides.
+    The whole gate of `main` at `38435caf03` for the release runs since 2026-12-02T06:38:04-05:00,
+    in the user unit `whole-gate-of-main-on-a-rented-machine-for-the-wrappers-alpha-60-second-start-2026-12-02`,
+    from the worktree `.claude/worktrees/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02`,
+    on a machine with the session's own prefix `uy`,
+    its log and exit code under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
+    The session destroys that machine through the task's own `destroy` when the gate has ended,
+    and removes the worktree after the release.
+    Its first start was refused in 18 seconds:
+    the README's command with `--backend ovh` and no `MVM_BACKEND` answers `no backend named`
+    (issue 6894,
+    and a fix round with the prefix `uz` queued at order 89).
+    Six of the fifteen routing tables are acted on and 34 issues are closed on them.
+    The next free order is 90 and the next free prefix is `xa`,
+    since the series before it are used up.
+    The release gate was red twice and nothing is released
+    (written at 2026-12-02T06:55:21-05:00).
+    Its first call,
+    on the machine it had just made from the gate's own image,
+    ended at the step the gate round built:
+    `PID NAMESPACE CONTROLS RAN: 0 of 4`,
+    each control a compile that failed,
+    two naming `permission denied when opening file` for a crate's source under the account's `.cargo/registry/src`.
+    Its second call on the same machine compiled and ended at the same step with 3 of 4:
+    `service_commit::a_commit_from_a_pid_namespace_lands` failed,
+    and the step's line holds none of the control's own words.
+    So the suite of `main` at `38435caf03` has not run in the gate.
+    The gate round had shown 4 of 4 on a machine it adopted,
+    of another image and an older kernel.
+    It is resumed for a third run (order 90) with both findings in two notes kept under
+    `~/temp/agent/notes-to-held-rounds-2026-12-01/`,
+    and its bar is a kept log of 4 of 4 from a machine its own gate call made from the gate's own image.
+    The package's lint,
+    red in that gate on two regular-expression literals and a module imported twice in one test file,
+    is green again since `2a3a320369`
+    (`lint:oxlint` for the whole package exits 0 with no warning and no error).
+    The session's machine was destroyed through the task's own `destroy` at 2026-12-02T06:54:52-05:00,
+    and the listing then showed no machine without a running round;
+    the gate's worktree stays until the release,
+    and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
+    The round on issue 6892 merged as `62fe449fb1`
+    (cargo-shadow's suite 1452 passed and 29 skipped);
+    the round on issue 6891 still runs and was told to merge `main` again.
+    The next free order is 91.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):

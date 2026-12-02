@@ -257,7 +257,11 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     // The same marker, handed on through a program this shadow's chain started: an `mpm` script that runs this shadow as a
     // child of its own is a process the marker does not name, so the count is what ends the ring it makes.
     if let Some(handed_on) = arrival_handed_on_at_its_cap() {
-        crate::notices::say(&arrival_line(SHADOWED_NAME, &handed_on, ArrivalStop::TooManyHopsThroughAnotherProcess));
+        crate::notices::say(&arrival_line(
+            SHADOWED_NAME,
+            &handed_on,
+            ArrivalStop::TooManyHopsThroughAnotherProcess,
+        ));
         return ARRIVAL_EXIT_CODE;
     }
     // What:     `env::var_os("PATH")` reads PATH as operating-system text (an `OsString`) and answers
@@ -305,10 +309,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     let depth: u32 = nesting_depth(env::var(NESTING_ENV).ok().as_deref());
     if must_refuse(depth) {
         crate::notices::say(&describe_nesting_refusal(
-            &arguments,
-            &program,
-            depth,
-            &lookup,
+            &arguments, &program, depth, &lookup,
         ));
         return EXEC_FAILED_EXIT_CODE;
     }

@@ -218,9 +218,7 @@ fn shipped_sources(
         // ```ts
         // const child = join(folder, entry.name)
         // ```
-        let child = entry
-            .expect("read a directory entry")
-            .path();
+        let child = entry.expect("read a directory entry").path();
         // What: `child.is_dir()` asks the file system whether this path is a folder, following links.
         // Why: A folder is walked and a file is read; the two cases are the whole of the walk.
         //
@@ -341,10 +339,7 @@ fn findings() -> (Vec<String>, Vec<PathBuf>) {
                         .unwrap_or(file.as_path())
                         .display()
                         .to_string();
-                    hits.push(format!(
-                        "{relative}:{}: `{pattern}` -- {why}",
-                        index + 1
-                    ));
+                    hits.push(format!("{relative}:{}: `{pattern}` -- {why}", index + 1));
                 }
             }
         }

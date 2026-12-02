@@ -52,7 +52,11 @@ impl World {
     /// the rustup home and the state home,
     /// which is the run's `HOME`.
     fn root(&self) -> PathBuf {
-        return self.cargo_home.parent().expect("the world root").to_path_buf();
+        return self
+            .cargo_home
+            .parent()
+            .expect("the world root")
+            .to_path_buf();
     }
 
     /// The folder this tool keeps its own records in,
@@ -548,8 +552,8 @@ fn dated_back(
     path: &Path,
     seconds: u64,
 ) {
-    let when: std::time::SystemTime = std::time::SystemTime::now()
-        - std::time::Duration::from_secs(seconds);
+    let when: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(seconds);
     std::fs::File::open(path)
         .expect("open for its times")
         .set_modified(when)
@@ -642,7 +646,8 @@ fn everything(output: &Output) -> String {
 /// the base folder is there and empty,
 /// and the same fixture with the base in place is the control that shows the nightly is otherwise kept.
 #[test]
-fn a_build_base_whose_file_system_is_not_mounted_retires_no_nightly_and_the_line_names_the_folder() {
+fn a_build_base_whose_file_system_is_not_mounted_retires_no_nightly_and_the_line_names_the_folder()
+{
     let world: World = make_mount_world();
     let nightly: PathBuf = add_installed_nightly(&world);
     let workspace: PathBuf = world.root().join("live").join("only-a-ledger-names-this");
@@ -694,7 +699,10 @@ fn a_build_base_whose_file_system_is_not_mounted_retires_no_nightly_and_the_line
             || after.contains("a file system that is not mounted there answers as this does"),
         "the line says what a person does about it: {after}"
     );
-    assert!(nightly.exists(), "the nightly is still installed after the dry run");
+    assert!(
+        nightly.exists(),
+        "the nightly is still installed after the dry run"
+    );
     assert!(
         !started(&world).contains("toolchain uninstall"),
         "no uninstall was started: {}",
@@ -833,7 +841,8 @@ fn record_mount_points(
 /// The line count of the record,
 /// and the folders it names.
 fn recorded_mount_points(world: &World) -> Vec<String> {
-    let text: String = std::fs::read_to_string(the_mount_record(world)).expect("the record a pass wrote");
+    let text: String =
+        std::fs::read_to_string(the_mount_record(world)).expect("the record a pass wrote");
     return text
         .lines()
         .filter_map(|line| {
@@ -891,7 +900,10 @@ fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_whose_workspace_lies_below_a_st
         "the mount point a pass saw keeps the tree that lies below a stray folder in it: {keeping}"
     );
     assert!(
-        keeping.contains(&format!("saw a file system mounted at {}", mount_point.display())),
+        keeping.contains(&format!(
+            "saw a file system mounted at {}",
+            mount_point.display()
+        )),
         "the line names the mount point whose file system is not mounted: {keeping}"
     );
     assert!(tree.exists(), "the tree is still there after the dry run");
@@ -1187,12 +1199,10 @@ fn record_the_clock(
     // What: `uptime` is this machine's own boot clock, read from the file the pass reads.
     // Why: the state the fixture builds is one in which the wall clock moved and the boot clock did not, so the fixture has to
     // state the boot clock this machine actually reports.
-    let text: String = std::fs::read_to_string("/proc/uptime").expect("this machine's own boot clock");
+    let text: String =
+        std::fs::read_to_string("/proc/uptime").expect("this machine's own boot clock");
     let first: &str = text.split_whitespace().next().expect("a first field");
-    let uptime: i64 = first
-        .parse::<f64>()
-        .expect("seconds of uptime")
-        .trunc() as i64;
+    let uptime: i64 = first.parse::<f64>().expect("seconds of uptime").trunc() as i64;
     std::fs::create_dir_all(world.state_directory()).expect("the state directory");
     std::fs::write(
         world.state_directory().join("lean-clock"),
@@ -1260,7 +1270,10 @@ fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_symbolic_link
         )),
         "the line names the mount point as the record spells it: {keeping}"
     );
-    assert!(kept_tree.exists(), "the tree is still there after the real pass");
+    assert!(
+        kept_tree.exists(),
+        "the tree is still there after the real pass"
+    );
 }
 
 /// The same link state one step on,
@@ -1280,7 +1293,8 @@ fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_below_it
     std::fs::create_dir_all(&stray).expect("what was written while the file system was away");
     std::fs::write(stray.join("cargo-cache"), "").expect("an entry of it");
     let link: PathBuf = world.root().join("link");
-    std::os::unix::fs::symlink(&stray, &link).expect("a symbolic link to a folder below the mount point");
+    std::os::unix::fs::symlink(&stray, &link)
+        .expect("a symbolic link to a folder below the mount point");
     let workspace: PathBuf = link.join("ws");
     let tree: PathBuf = add_keyed_tree(&world, &workspace);
     // What: no record names the mount point, so the fixture's own pass has no fact to keep the tree by.
@@ -1320,7 +1334,10 @@ fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_below_it
         )),
         "the line names the mount point as the record spells it: {keeping}"
     );
-    assert!(kept_tree.exists(), "the tree is still there after the real pass");
+    assert!(
+        kept_tree.exists(),
+        "the tree is still there after the real pass"
+    );
 }
 
 /// The wall clock set forward,
@@ -1377,7 +1394,10 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
         keeping.contains("the clock:") && keeping.contains("moved forward 2.0 days"),
         "one line says the wall clock moved forward and by how much: {keeping}"
     );
-    assert!(stepped_tree.exists(), "the tree is still there after the real pass");
+    assert!(
+        stepped_tree.exists(),
+        "the tree is still there after the real pass"
+    );
 }
 
 /// High 1 of the second-pass read of `0.1.5-alpha.29`:
@@ -1520,7 +1540,8 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     // What: a file at the record's name that is not this record: cut short by a power loss, or written by another version.
     // Why: a record the pass cannot parse is the same state as one it cannot open, and the direction of a guess is removal.
     std::fs::remove_dir(&clock_record).expect("the folder goes");
-    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n")
+        .expect("a record cut short");
     let cut: Output = run(
         &world,
         &world.repository,
@@ -1553,11 +1574,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     // What: a whole run, which takes all five mechanisms, with the same record at the name it cannot be read at.
     // Why: every mechanism weighs an age, so every one of their lines has to say it judged nothing; a mechanism that printed its own
     // counts here would read as one that looked and found nothing to remove.
-    let whole: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run"],
-    );
+    let whole: Output = run(&world, &world.repository, &["lean", "run", "--dry-run"]);
     let silence: String = everything(&whole);
     assert_eq!(whole.status.code(), Some(0), "{silence}");
     assert!(
@@ -1576,9 +1593,11 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         !silence.contains("would remove 1") && !silence.contains("would retire 1"),
         "no mechanism would remove or retire anything on an age it cannot weigh: {silence}"
     );
-    assert!(kept_tree.exists(), "the tree is still there after the whole run");
+    assert!(
+        kept_tree.exists(),
+        "the tree is still there after the whole run"
+    );
 }
-
 
 /// The records command of High 4's state:
 /// `lean records` sweeps a directory by age on its own,
@@ -1598,7 +1617,11 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
     let swept: Output = run(
         &world,
         &world.repository,
-        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+        &[
+            "lean",
+            "records",
+            verification.to_str().expect("a path of this fixture"),
+        ],
     );
     let removed: String = everything(&swept);
     assert_eq!(swept.status.code(), Some(0), "{removed}");
@@ -1617,7 +1640,11 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
     let withheld: Output = run(
         &world,
         &world.repository,
-        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+        &[
+            "lean",
+            "records",
+            verification.to_str().expect("a path of this fixture"),
+        ],
     );
     let keeping: String = everything(&withheld);
     assert_eq!(withheld.status.code(), Some(0), "{keeping}");
@@ -1629,7 +1656,10 @@ fn a_clock_record_that_cannot_be_read_keeps_the_run_records_the_command_would_sw
         keeping.contains("run records: nothing is judged and nothing is removed"),
         "the command says it judged nothing rather than that it found nothing to remove: {keeping}"
     );
-    assert!(kept.exists(), "the record is still there after a pass that could not tell the clock");
+    assert!(
+        kept.exists(),
+        "the record is still there after a pass that could not tell the clock"
+    );
 }
 
 /// The line an unreadable clock record prints,
@@ -1652,11 +1682,16 @@ fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_afte
     // Why: it is what the pass after the remedy removes, so the claim that the next pass trusts the clock is held by a removal.
     let record: PathBuf = add_run_record(&verification, "clippy-2Vt7Kd", THIRTY_DAYS);
     let clock_record: PathBuf = world.state_directory().join("lean-clock");
-    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
+    std::fs::write(&clock_record, "cargo-shadow lean clock 1\nwall 1\n")
+        .expect("a record cut short");
     let withheld: Output = run(
         &world,
         &world.repository,
-        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+        &[
+            "lean",
+            "records",
+            verification.to_str().expect("a path of this fixture"),
+        ],
     );
     let line: String = everything(&withheld);
     assert_eq!(withheld.status.code(), Some(0), "{line}");
@@ -1677,7 +1712,10 @@ fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_afte
         !line.contains("read that file") && !line.contains("where it can be read"),
         "the line does not point at a file there is nothing to read in: {line}"
     );
-    assert!(record.exists(), "the record is withheld while the clock record cannot be read");
+    assert!(
+        record.exists(),
+        "the record is withheld while the clock record cannot be read"
+    );
     assert_eq!(
         std::fs::read_to_string(&clock_record).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
@@ -1689,7 +1727,11 @@ fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_afte
     let after_remedy: Output = run(
         &world,
         &world.repository,
-        &["lean", "records", verification.to_str().expect("a path of this fixture")],
+        &[
+            "lean",
+            "records",
+            verification.to_str().expect("a path of this fixture"),
+        ],
     );
     let swept: String = everything(&after_remedy);
     assert_eq!(after_remedy.status.code(), Some(0), "{swept}");
@@ -1701,7 +1743,10 @@ fn the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_afte
         swept.contains("run records:") && swept.contains("removed 1"),
         "the pass after the remedy trusts the clock the machine reports and sweeps the record past its retention: {swept}"
     );
-    assert!(!record.exists(), "the record is gone after the pass that trusts the clock");
+    assert!(
+        !record.exists(),
+        "the record is gone after the pass that trusts the clock"
+    );
 }
 
 /// A run record of a producing task:

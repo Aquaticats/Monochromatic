@@ -307,7 +307,13 @@ fn the_staged_record_is_on_the_disk_before_it_takes_its_name() {
     let directory = scratch();
     let log: PathBuf = directory.path().join("strace.log");
     let status = std::process::Command::new("strace")
-        .args(["-f", "-y", "-e", "trace=write,fsync,rename,renameat,renameat2", "-o"])
+        .args([
+            "-f",
+            "-y",
+            "-e",
+            "trace=write,fsync,rename,renameat,renameat2",
+            "-o",
+        ])
         .arg(&log)
         .arg(std::env::current_exe().expect("this test executable"))
         .args([
@@ -345,14 +351,18 @@ fn the_staged_record_is_on_the_disk_before_it_takes_its_name() {
         // What: the rename that gives the record its name.
         // Why: it has to come after the sync, so the name never stands over bytes the disk does not hold.
         calls.iter().position(|line| {
-            return (line.contains("rename(") || line.contains("renameat(") || line.contains("renameat2("))
+            return (line.contains("rename(")
+                || line.contains("renameat(")
+                || line.contains("renameat2("))
                 && line.contains("= 0");
         }),
     );
     // What: `places` opened into the three numbers the assertions compare, or a panic naming the calls when one is absent.
     // Why: a missing call is the regression itself, and the kernel's own lines are the evidence of it.
     let (Some(written_at), Some(synced_at), Some(renamed_at)) = places else {
-        panic!("the kernel was not given a write, an fsync and a rename of the staged record: {calls:?}");
+        panic!(
+            "the kernel was not given a write, an fsync and a rename of the staged record: {calls:?}"
+        );
     };
     assert!(
         written_at < synced_at,
@@ -700,8 +710,11 @@ fn a_staging_file_left_by_a_process_that_is_gone_is_removed_and_one_a_live_proce
     // const retired = join(root, RETIRED_STAGING_FILE_NAME)
     // ```
     let retired: PathBuf = root.path().join(RETIRED_STAGING_FILE_NAME);
-    fs::write(&retired, "bytes a killed run of another version left at a staging name\n")
-        .expect("the name an older version staged under");
+    fs::write(
+        &retired,
+        "bytes a killed run of another version left at a staging name\n",
+    )
+    .expect("the name an older version staged under");
     // What: `progress` is a position this control asks to be saved.
     // Why: the save is the write a pass makes, and it is where a leftover is removed.
     //
@@ -882,18 +895,17 @@ fn a_staging_file_a_killed_pass_left_is_removed_by_a_later_pass() {
     // ```ts
     // const status = spawnSync(process.execPath, [__filename, '--ignored', '--exact', 'lean_progress::lean_progress_tests::staging_file_left_by_a_killed_pass_fixture', '--nocapture'], { env: { ...process.env, CARGO_SHADOW_FIXTURE_KILLED_DIRECTORY: directory } })
     // ```
-    let status: std::process::ExitStatus = std::process::Command::new(
-        std::env::current_exe().expect("this test executable"),
-    )
-    .args([
-        "--ignored",
-        "--exact",
-        "lean_progress::lean_progress_tests::staging_file_left_by_a_killed_pass_fixture",
-        "--nocapture",
-    ])
-    .env(FIXTURE_KILLED_DIRECTORY, directory.path())
-    .status()
-    .expect("the fixture runs");
+    let status: std::process::ExitStatus =
+        std::process::Command::new(std::env::current_exe().expect("this test executable"))
+            .args([
+                "--ignored",
+                "--exact",
+                "lean_progress::lean_progress_tests::staging_file_left_by_a_killed_pass_fixture",
+                "--nocapture",
+            ])
+            .env(FIXTURE_KILLED_DIRECTORY, directory.path())
+            .status()
+            .expect("the fixture runs");
     // What: `.signal()` is the number of the signal that ended the process, which `std::os::unix::process::ExitStatusExt`
     // offers on Unix.
     // Why: only a process a signal ended can be the state a killed pass leaves.

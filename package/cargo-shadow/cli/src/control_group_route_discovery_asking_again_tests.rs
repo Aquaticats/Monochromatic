@@ -866,7 +866,9 @@ fn a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_
     );
     assert!(
         refused.to_string().contains("cannot start app.slice")
-            && refused.to_string().contains("Transport endpoint is not connected"),
+            && refused
+                .to_string()
+                .contains("Transport endpoint is not connected"),
         "the refusal does not carry the start's own words: {refused}"
     );
     assert!(
@@ -903,9 +905,9 @@ fn a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route() {
     if reported.is_empty() {
         println!(
             "{NOT_RUN_PREFIX}{}]: {} has no control group on this host, so a stand-in here cannot report the path an empty job line stands beside",
-            std::thread::current().name().unwrap_or(
-                "a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route"
-            ),
+            std::thread::current()
+                .name()
+                .unwrap_or("a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route"),
             RouteSettings::default().slice
         );
         return;
@@ -1076,8 +1078,9 @@ fn a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again() 
     // let refused: GroupUnavailable
     // try { detectRoute(settings); throw new Error('the start answered') } catch (error) { refused = error }
     // ```
-    let refused = detect_route(&settings)
-        .expect_err("a start that spent its bound is a missing capability, whatever the ask after it said");
+    let refused = detect_route(&settings).expect_err(
+        "a start that spent its bound is a missing capability, whatever the ask after it said",
+    );
     assert!(
         !refused.stops_the_call,
         "a start that spent its bound beside no job takes the weaker path rather than stopping the call: {refused}"
@@ -1126,9 +1129,9 @@ fn a_path_beside_a_job_after_a_successful_start_is_taken_as_the_route() {
     if reported.is_empty() {
         println!(
             "{NOT_RUN_PREFIX}{}]: {} has no control group on this host, so a stand-in here cannot report the path a successful start leaves",
-            std::thread::current().name().unwrap_or(
-                "a_path_beside_a_job_after_a_successful_start_is_taken_as_the_route"
-            ),
+            std::thread::current()
+                .name()
+                .unwrap_or("a_path_beside_a_job_after_a_successful_start_is_taken_as_the_route"),
             RouteSettings::default().slice
         );
         return;
@@ -1290,9 +1293,14 @@ fn a_reported_group_is_the_slice_only_where_its_last_component_is_the_slice_s_na
         // ```
         let named: bool = super::names_the_slice(&reported, &slice);
         assert_eq!(
-            named, wanted,
+            named,
+            wanted,
             "the answer {reported:?} was read as {} own control group, where this control expects it {}",
-            if named { "the slice's" } else { "another unit's" },
+            if named {
+                "the slice's"
+            } else {
+                "another unit's"
+            },
             if wanted { "to be" } else { "not to be" }
         );
     }

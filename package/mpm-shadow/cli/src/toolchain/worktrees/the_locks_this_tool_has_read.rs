@@ -54,11 +54,11 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the write that publishes a text without a reader ever seeing half of it.
-use super::super::util::write_atomically;
 /// Imports the sentence a repair prints after a person has mended the record by hand,
 /// which names the command that records the machine-wide lock once more.
 use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
+/// Imports the write that publishes a text without a reader ever seeing half of it.
+use super::super::util::write_atomically;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -106,8 +106,7 @@ const HEADER: &str = "# the lock files a run of mpm-shadow has read or written, 
 /// ```ts
 /// const THE_HEADER_AN_EARLIER_RELEASE_WROTE = '# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again'
 /// ```
-const THE_HEADER_AN_EARLIER_RELEASE_WROTE: &str =
-    "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again";
+const THE_HEADER_AN_EARLIER_RELEASE_WROTE: &str = "# the lock files a run of mpm-shadow has read, one to a line; delete a line when no lock will be at that path again";
 
 /// What:
 /// The first field of a line that names a lock.
@@ -203,7 +202,10 @@ pub(in crate::toolchain::worktrees) fn read_apart(file: Option<&Path>) -> TheLoc
             return TheLocksThisToolHasRead::Names(BTreeSet::new());
         }
         Err(error) => {
-            return TheLocksThisToolHasRead::CouldNotBeRead(format!("{}: {error}", shown_in_a_sentence(at)));
+            return TheLocksThisToolHasRead::CouldNotBeRead(format!(
+                "{}: {error}",
+                shown_in_a_sentence(at)
+            ));
         }
     };
     return match the_locks_named(&text) {

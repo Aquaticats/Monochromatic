@@ -566,7 +566,8 @@ pub(crate) fn the_numbers_a_mark_may_be_given() -> std::ops::RangeInclusive<i32>
     // ```ts
     // return range(aboveTheThreeStreams, THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
     // ```
-    return above_the_three_streams..=crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
+    return above_the_three_streams
+        ..=crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
 }
 
 /// What:

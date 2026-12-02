@@ -221,7 +221,8 @@ fn a_run_that_could_not_read_the_host_tuple_prints_a_command_that_runs_where_it_
 }
 
 #[test]
-fn a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted() {
+fn a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_where_it_is_pasted()
+{
     let machine = Machine::new();
     let installed = machine.install_global();
     assert_eq!(
@@ -257,7 +258,8 @@ fn a_components_row_whose_toolchain_is_not_installed_prints_a_command_that_runs_
 }
 
 #[test]
-fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted() {
+fn a_machine_global_launcher_whose_record_leads_back_prints_a_command_that_runs_where_it_is_pasted()
+{
     let machine = Machine::new();
     let installed = machine.install_global();
     assert_eq!(

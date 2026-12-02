@@ -282,7 +282,10 @@ fn member_patterns(
     manifest: &Path,
 ) -> Result<Vec<String>, String> {
     let mut patterns: Vec<String> = Vec::new();
-    let Some(section) = document.get("workspace").and_then(toml_edit::Item::as_table_like) else {
+    let Some(section) = document
+        .get("workspace")
+        .and_then(toml_edit::Item::as_table_like)
+    else {
         return Ok(patterns);
     };
     for key in ["members", "default-members"] {

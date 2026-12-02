@@ -10,8 +10,8 @@ use std::path::{
 };
 
 use super::{
-    resolved,
     Spellings,
+    resolved,
 };
 use crate::test_scratch::scratch;
 
@@ -45,9 +45,14 @@ fn named(
 /// const naming = (points: string[]): Spellings => spellingsOf(points);
 /// ```
 fn naming(points: &[&Path]) -> Spellings {
-    return Spellings::of(&points.iter().map(|point| {
-        return (*point).to_path_buf();
-    }).collect::<Vec<PathBuf>>());
+    return Spellings::of(
+        &points
+            .iter()
+            .map(|point| {
+                return (*point).to_path_buf();
+            })
+            .collect::<Vec<PathBuf>>(),
+    );
 }
 
 #[test]

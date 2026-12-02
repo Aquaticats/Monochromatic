@@ -88,7 +88,8 @@ fn write_an_archive_copy(
     for name in bins {
         placed.push((*name).to_string());
     }
-    write_the_programs_the_install_placed(&directory, &placed).expect("write the record of the programs it placed");
+    write_the_programs_the_install_placed(&directory, &placed)
+        .expect("write the record of the programs it placed");
     write_complete_marker(&directory, id, version, SAMPLE_SHA256).expect("write the marker");
     return directory;
 }
@@ -150,12 +151,25 @@ fn write_an_android_copy(
     packages: &[(&str, &str)],
 ) -> PathBuf {
     let directory: PathBuf = version_directory(root, id, version);
-    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
-    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("android"));
+    write_executable(
+        &directory
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("sdkmanager"),
+    );
+    write_executable(
+        &directory
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("android"),
+    );
     for (where_it_sits, name) in packages {
         write_executable(&directory.join(where_it_sits).join(name));
     }
-    write_completion_marker_without_a_digest(&directory, id, version).expect("write the marker the package step's end writes");
+    write_completion_marker_without_a_digest(&directory, id, version)
+        .expect("write the marker the package step's end writes");
     return directory;
 }
 
@@ -185,7 +199,13 @@ fn write_an_unfinished_android_copy(
     packages: &[(&str, &str)],
 ) -> PathBuf {
     let directory: PathBuf = version_directory(root, id, version);
-    write_executable(&directory.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
+    write_executable(
+        &directory
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("sdkmanager"),
+    );
     for (where_it_sits, name) in packages {
         write_executable(&directory.join(where_it_sits).join(name));
     }
@@ -208,9 +228,7 @@ fn write_an_unfinished_android_copy(
 ///   return JSON.stringify({ tools: Object.fromEntries(rows.map(([id, route, version, bins]) => [id, { route, version, bins }])) });
 /// }
 /// ```
-fn a_lock_naming(
-    rows: &[(&str, &str, &str, &[&str])]
-) -> String {
+fn a_lock_naming(rows: &[(&str, &str, &str, &[&str])]) -> String {
     let mut tools: Vec<String> = Vec::new();
     for (id, route, version, bins) in rows {
         let mut declared: Vec<String> = Vec::new();
@@ -241,7 +259,8 @@ fn write_the_scopes_lock(
     rig: &Rig,
     lock_text: &str,
 ) {
-    fs::write(rig.scope.root.join("toolchain.lock.json"), lock_text).expect("write the scope's lock");
+    fs::write(rig.scope.root.join("toolchain.lock.json"), lock_text)
+        .expect("write the scope's lock");
 }
 
 /// What:
@@ -303,7 +322,8 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
         vec![
@@ -333,7 +353,8 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
         vec![format!("would delete {}", directory.display())],
@@ -361,10 +382,14 @@ fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
         "23.0",
         &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
     );
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
         vec![format!("would delete {}", directory.display())],
@@ -375,7 +400,10 @@ fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert_eq!(removed, vec![directory.clone()], "{removed:?}");
-    assert!(!directory.exists(), "the Android version no lock names went");
+    assert!(
+        !directory.exists(),
+        "the Android version no lock names went"
+    );
 }
 
 /// The other half of the same rule:
@@ -409,10 +437,14 @@ fn an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold() {
         "25.0",
         &[("platform-tools", "adb"), ("platforms", "android.jar")],
     );
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "{planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -441,10 +473,14 @@ fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone
         "23.0",
         &[("platform-tools", "adb"), ("cmdline-tools", "sdkmanager")],
     );
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]));
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("android-sdk", "android-sdk", "26.0", &["adb"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "{planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -461,14 +497,22 @@ fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone
 fn an_unmarked_android_copy_no_known_lock_names_is_left_alone() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let directory: PathBuf = write_an_unfinished_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    let directory: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "23.0",
+        &[("platform-tools", "adb")],
+    );
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(directory.is_dir(), "no marker shows an Android package step ended");
+    assert!(
+        directory.is_dir(),
+        "no marker shows an Android package step ended"
+    );
 }
 
 /// A copy an earlier release unpacked in place carries no completion marker,
@@ -496,7 +540,8 @@ fn an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged() {
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "{planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -518,7 +563,8 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
     let going_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
     let kept_go: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
-    let kept_android: PathBuf = write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
+    let kept_android: PathBuf =
+        write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
     write_the_scopes_lock(
         &rig,
         &a_lock_naming(&[
@@ -532,10 +578,19 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert_eq!(removed, vec![going_archive.clone()], "{removed:?}");
-    assert!(kept_archive.is_dir(), "the archive version this lock names stays");
+    assert!(
+        kept_archive.is_dir(),
+        "the archive version this lock names stays"
+    );
     assert!(kept_go.is_dir(), "the Go version this lock names stays");
-    assert!(kept_android.is_dir(), "the Android version this lock names stays");
-    assert!(!going_archive.exists(), "the archive version it does not name goes");
+    assert!(
+        kept_android.is_dir(),
+        "the Android version this lock names stays"
+    );
+    assert!(
+        !going_archive.exists(),
+        "the archive version it does not name goes"
+    );
 }
 
 /// What must stay,
@@ -567,9 +622,18 @@ fn a_version_another_worktree_lock_names_stays_on_every_route() {
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(kept_archive.is_dir(), "the version the other worktree names stays");
-    assert!(kept_go.is_dir(), "the version the other worktree names stays");
-    assert!(kept_android.is_dir(), "the version the other worktree names stays");
+    assert!(
+        kept_archive.is_dir(),
+        "the version the other worktree names stays"
+    );
+    assert!(
+        kept_go.is_dir(),
+        "the version the other worktree names stays"
+    );
+    assert!(
+        kept_android.is_dir(),
+        "the version the other worktree names stays"
+    );
 }
 
 /// What must stay,
@@ -607,9 +671,15 @@ fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
     )
     .expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(kept_archive.is_dir(), "the version the named lock names stays");
+    assert!(
+        kept_archive.is_dir(),
+        "the version the named lock names stays"
+    );
     assert!(kept_go.is_dir(), "the version the named lock names stays");
-    assert!(kept_android.is_dir(), "the version the named lock names stays");
+    assert!(
+        kept_android.is_dir(),
+        "the version the named lock names stays"
+    );
 }
 
 /// What must stay,
@@ -627,8 +697,8 @@ fn an_unreadable_known_lock_refuses_the_prune_before_any_route_directory_is_remo
     write_the_scopes_lock(&rig, "this is not json");
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let error: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
-        .expect_err("the lock cannot be read");
+    let error: super::error::ToolchainError =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("the lock cannot be read");
     assert!(error.message.contains("not JSON"), "{error}");
     assert!(archive.is_dir(), "nothing was deleted");
     assert!(go.is_dir(), "nothing was deleted");
@@ -664,7 +734,12 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     // writeExecutable(join(anAndroidUnpacking, '.cmdline-tools-staging', 'bin', 'android'));
     // ```
     let an_android_install_unpacking: PathBuf = version_directory(&root, "android-sdk", "24.0");
-    write_executable(&an_android_install_unpacking.join(".cmdline-tools-staging").join("bin").join("android"));
+    write_executable(
+        &an_android_install_unpacking
+            .join(".cmdline-tools-staging")
+            .join("bin")
+            .join("android"),
+    );
     // What: an Android copy whose tools are published and whose marker no install has written yet.
     // Why: the marker is the install's last write, so a copy without one is one an install may still be finishing;
     //  the lock below names a version that is not installed, so this copy is judged and not kept for being named.
@@ -673,8 +748,12 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     // ```ts
     // const anAndroidPackageStep = writeAnUnfinishedAndroidCopy(root, 'android-sdk', '25.0', [['platform-tools', 'adb']]);
     // ```
-    let an_android_package_step: PathBuf =
-        write_an_unfinished_android_copy(&root, "android-sdk", "25.0", &[("platform-tools", "adb")]);
+    let an_android_package_step: PathBuf = write_an_unfinished_android_copy(
+        &root,
+        "android-sdk",
+        "25.0",
+        &[("platform-tools", "adb")],
+    );
     // What: a version directory an archive route cut short left, with no marker and no program.
     // Why: nothing here can tell it from one an earlier release unpacked in place, so it stays.
     //
@@ -694,7 +773,10 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert!(removed.is_empty(), "{removed:?}");
-    assert!(a_go_install_that_started.is_dir(), "a Go install that started is another command's");
+    assert!(
+        a_go_install_that_started.is_dir(),
+        "a Go install that started is another command's"
+    );
     assert!(
         an_android_install_unpacking.is_dir(),
         "an Android install still unpacking is another command's"
@@ -703,7 +785,10 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
         an_android_package_step.is_dir(),
         "an Android copy no marker shows finished is one an install may be writing"
     );
-    assert!(a_cut_short_archive.is_dir(), "a copy with no marker and no program is not judged");
+    assert!(
+        a_cut_short_archive.is_dir(),
+        "a copy with no marker and no program is not judged"
+    );
 }
 
 /// Two tool ids that are not the same text can become one directory name,
@@ -753,7 +838,8 @@ fn a_directory_name_two_different_tool_ids_share_is_not_judged() {
 fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let copy: PathBuf = write_an_archive_copy(&root, "mpm-shadow", "0.2.7-alpha.28", &["mpm-shadow"]);
+    let copy: PathBuf =
+        write_an_archive_copy(&root, "mpm-shadow", "0.2.7-alpha.28", &["mpm-shadow"]);
     std::os::unix::fs::symlink("0.2.7-alpha.28", root.join("mpm-shadow").join("current"))
         .expect("point current");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
@@ -798,8 +884,12 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
 fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let superseded: PathBuf = write_an_archive_copy(&root, "conda-bubblewrap", "0.11.0", &["bwrap"]);
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("conda:bubblewrap", "archive", "0.12.0", &["bwrap"])]));
+    let superseded: PathBuf =
+        write_an_archive_copy(&root, "conda-bubblewrap", "0.11.0", &["bwrap"]);
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("conda:bubblewrap", "archive", "0.12.0", &["bwrap"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
@@ -850,7 +940,8 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
     );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(
         planned.is_empty(),
         "a copy whose finish arrived after the listing is not in the plan: {planned:?}"
@@ -948,15 +1039,27 @@ fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_diffe
         "0.5.2-alpha.31",
         ANOTHER_BOOT,
     );
-    write_a_finished_copy_under_the_hidden_name(&hidden, id, "0.5.2-alpha.31", "monochromatic-lint");
-    write_the_scopes_lock(&rig, &a_lock_naming(&[(id, "archive", "0.5.2-alpha.31", &["monochromatic-lint"])]));
+    write_a_finished_copy_under_the_hidden_name(
+        &hidden,
+        id,
+        "0.5.2-alpha.31",
+        "monochromatic-lint",
+    );
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[(id, "archive", "0.5.2-alpha.31", &["monochromatic-lint"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "a dry run removes nothing: {planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert!(removed.is_empty(), "a version a known lock names is not this run's to delete: {removed:?}");
+    assert!(
+        removed.is_empty(),
+        "a version a known lock names is not this run's to delete: {removed:?}"
+    );
     assert!(
         hidden.is_dir(),
         "the copy of a version a known lock names stays, and the lock spells the id with a colon"
@@ -973,11 +1076,17 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
     let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
     write_the_scopes_lock(
         &rig,
-        &a_lock_naming(&[("newroute-tool", "a-route-of-a-later-release", "2.0.0", &["newroute-tool"])]),
+        &a_lock_naming(&[(
+            "newroute-tool",
+            "a-route-of-a-later-release",
+            "2.0.0",
+            &["newroute-tool"],
+        )]),
     );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "{planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -1010,7 +1119,8 @@ fn a_row_whose_route_is_not_text_keeps_its_directory() {
     );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert!(planned.is_empty(), "{planned:?}");
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
@@ -1040,9 +1150,11 @@ fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_i
     // ```ts
     // chmodSync(root, 0o300);
     // ```
-    fs::set_permissions(&root, fs::Permissions::from_mode(0o300)).expect("take the root's read permission");
-    let failure: super::error::ToolchainError = prune_toolchain(&rig.scope, &rig.runner, &[], false)
-        .expect_err("the root cannot be listed");
+    fs::set_permissions(&root, fs::Permissions::from_mode(0o300))
+        .expect("take the root's read permission");
+    let failure: super::error::ToolchainError =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false)
+            .expect_err("the root cannot be listed");
     // What: the root's own permissions back, so the disposable directory is removed with everything in it.
     // Why: a folder this account cannot read is a folder the temporary directory's cleanup cannot empty.
     //
@@ -1057,7 +1169,9 @@ fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_i
         "a deletion command says nothing was deleted: {failure}"
     );
     assert!(
-        failure.message.contains("the version directories the other routes install into"),
+        failure
+            .message
+            .contains("the version directories the other routes install into"),
         "the failure names the pass that needed the listing: {failure}"
     );
     assert!(
@@ -1099,8 +1213,12 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
     );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
-    let planned: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
-    assert!(planned.is_empty(), "a copy that arrived after the listing: {planned:?}");
+    let planned: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
+    assert!(
+        planned.is_empty(),
+        "a copy that arrived after the listing: {planned:?}"
+    );
     let arriving: PathBuf = version_directory(&root, "uv", "0.14.0");
     assert!(arriving.is_dir(), "a dry run deletes nothing");
 }
@@ -1120,7 +1238,12 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
         &rig,
         &a_lock_naming(&[
             ("shared-tool", "archive", "2.0.0", &["tool"]),
-            ("shared-tool", "a-route-of-a-later-release", "2.0.0", &["tool"]),
+            (
+                "shared-tool",
+                "a-route-of-a-later-release",
+                "2.0.0",
+                &["tool"],
+            ),
         ]),
     );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
@@ -1208,7 +1331,8 @@ fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
     } else {
         held
     };
-    fs::set_permissions(&restore, fs::Permissions::from_mode(0o755)).expect("give the write bit back");
+    fs::set_permissions(&restore, fs::Permissions::from_mode(0o755))
+        .expect("give the write bit back");
     assert!(
         !victim.exists(),
         "the version's name holds no half-removed tree: {failure}"
@@ -1241,7 +1365,9 @@ fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_ju
         "the failure says which run removes the copy: {message}"
     );
     assert!(
-        message.contains("when its read of that run's record and of its own boot and process namespace answer"),
+        message.contains(
+            "when its read of that run's record and of its own boot and process namespace answer"
+        ),
         "and the failure names the reads that run makes first: {message}"
     );
 }
@@ -1308,12 +1434,18 @@ fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name
     );
     fs::create_dir_all(half.join("bin")).expect("make the half-removed copy's bin directory");
     fs::write(half.join("bin").join("uv"), "part").expect("leave one file of it");
-    write_the_scopes_lock(&rig, &a_lock_naming(&[("uv", "archive", "0.13.10", &["uv"])]));
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("uv", "archive", "0.13.10", &["uv"])]),
+    );
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert_eq!(removed.len(), 2, "both names went: {removed:?}");
-    assert!(!finished.exists(), "the finished copy a prune moved aside went");
+    assert!(
+        !finished.exists(),
+        "the finished copy a prune moved aside went"
+    );
     assert!(!half.exists(), "the half-removed copy a prune left went");
 }

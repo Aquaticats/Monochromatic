@@ -423,7 +423,9 @@ fn each_removal_logs_the_lock_and_process_proof() {
 fn what_an_earlier_stopped_run_left_in_the_trash_is_deleted_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("1234-1712345678901234567-1-unit");
+    let leftover: PathBuf = profile
+        .join(".cargo-shadow-trash")
+        .join("1234-1712345678901234567-1-unit");
     fs::create_dir_all(&leftover).expect("a claimed unit that was never deleted");
     fs::write(leftover.join("file"), b"claimed earlier").expect("file");
     sweep(&profile);
@@ -482,7 +484,9 @@ fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
 fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("1234-1712345678901234567-1-unit");
+    let leftover: PathBuf = profile
+        .join(".cargo-shadow-trash")
+        .join("1234-1712345678901234567-1-unit");
     let closed: PathBuf = leftover.join("build").join("closed");
     fs::create_dir_all(closed.join("inner")).expect("a claimed unit that was never deleted");
     fs::write(closed.join("inner").join("file"), b"claimed earlier").expect("file");

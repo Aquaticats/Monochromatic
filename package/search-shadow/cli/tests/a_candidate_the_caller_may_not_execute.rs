@@ -152,8 +152,11 @@ impl World {
         }
         std::os::unix::fs::symlink(SHADOW_EXECUTABLE, world.shadow_folder.join("grep"))
             .expect("make the shadow link");
-        fs::write(world.working_folder.join("a.txt"), "alpha needle here\nalpha nothing here\n")
-            .expect("write the file a search reads");
+        fs::write(
+            world.working_folder.join("a.txt"),
+            "alpha needle here\nalpha nothing here\n",
+        )
+        .expect("write the file a search reads");
         return world;
     }
 
@@ -311,7 +314,9 @@ fn runs_the_tool_behind_a_candidate_the_caller_may_not_execute() {
         // ```ts
         // throw new Error('run the suite as a user that is not root');
         // ```
-        panic!("root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root");
+        panic!(
+            "root may execute a file with any execute bit, so the mode-011 fixture this test needs denies root nothing: run the suite as a user that is not root"
+        );
     }
     let world: World = World::make();
     let cannot_run: PathBuf = write_candidate(&world.cannot_run_folder, "CANNOT RUN");
@@ -333,7 +338,11 @@ fn runs_the_tool_behind_a_candidate_the_caller_may_not_execute() {
         .stdin(Stdio::null())
         .output()
         .is_err();
-    assert!(refused_start, "the fixture did not refuse this caller: {}", cannot_run.display());
+    assert!(
+        refused_start,
+        "the fixture did not refuse this caller: {}",
+        cannot_run.display()
+    );
 
     let through_shadow: Output = world.run(&world.shadow_folder.join("grep"), &ARGUMENTS);
     let directly: Output = world.run(&real, &ARGUMENTS);
@@ -512,8 +521,9 @@ fn ends_at_a_candidate_whose_loader_is_missing() {
     // ```ts
     // const bytes = fs.readFileSync(process.execPath);
     // ```
-    let compiled: Vec<u8> = fs::read(std::env::current_exe().expect("name this test's own program"))
-        .expect("read this test's own program");
+    let compiled: Vec<u8> =
+        fs::read(std::env::current_exe().expect("name this test's own program"))
+            .expect("read this test's own program");
     let without_its_loader: Vec<u8> = with_a_missing_loader(compiled);
     crate::through_a_child_process::write_program(
         &world.cannot_run_folder.join("grep"),
@@ -609,8 +619,7 @@ fn with_a_missing_loader(mut program: Vec<u8>) -> Vec<u8> {
         // What:     `p_type` is the first field of a program header; the `if` above reads it as a little-endian
         // `u32` from the four bytes at `at`.
         // Why:      Only the `PT_INTERP` entry names the loader.
-        let kind: u32 =
-            u32::from_le_bytes(program[at..at + 4].try_into().expect("four bytes"));
+        let kind: u32 = u32::from_le_bytes(program[at..at + 4].try_into().expect("four bytes"));
         if kind != PT_INTERP {
             continue;
         }
@@ -619,13 +628,17 @@ fn with_a_missing_loader(mut program: Vec<u8>) -> Vec<u8> {
         // replacement has.
         let (text_start, text_length): (usize, usize) = if class == 2 {
             (
-                u64::from_le_bytes(program[at + 8..at + 16].try_into().expect("eight bytes")) as usize,
-                u64::from_le_bytes(program[at + 32..at + 40].try_into().expect("eight bytes")) as usize,
+                u64::from_le_bytes(program[at + 8..at + 16].try_into().expect("eight bytes"))
+                    as usize,
+                u64::from_le_bytes(program[at + 32..at + 40].try_into().expect("eight bytes"))
+                    as usize,
             )
         } else {
             (
-                u32::from_le_bytes(program[at + 4..at + 8].try_into().expect("four bytes")) as usize,
-                u32::from_le_bytes(program[at + 16..at + 20].try_into().expect("four bytes")) as usize,
+                u32::from_le_bytes(program[at + 4..at + 8].try_into().expect("four bytes"))
+                    as usize,
+                u32::from_le_bytes(program[at + 16..at + 20].try_into().expect("four bytes"))
+                    as usize,
             )
         };
         // What:     The path written in place of the real loader: a NUL-terminated string of no machine.
@@ -643,5 +656,7 @@ fn with_a_missing_loader(mut program: Vec<u8>) -> Vec<u8> {
         program[text_start..text_start + replacement.len()].copy_from_slice(replacement);
         return program;
     }
-    panic!("this test needs a compiled program with an interpreter and this test's own program has none");
+    panic!(
+        "this test needs a compiled program with an interpreter and this test's own program has none"
+    );
 }

@@ -240,8 +240,7 @@ fn escaped(argument: &std::ffi::OsStr) -> std::ffi::OsString {
 /// ```ts
 /// const LARGEST_RUNTIME_MAX_MICROSECONDS = 9223372036854775807;  // the manager's own parser ceiling
 /// ```
-const LARGEST_RUNTIME_MAX: std::time::Duration =
-    std::time::Duration::from_micros(i64::MAX as u64);
+const LARGEST_RUNTIME_MAX: std::time::Duration = std::time::Duration::from_micros(i64::MAX as u64);
 
 /// What:
 /// `pub(crate) const THE_DEADLINE_PROPERTY: &str = "RuntimeMaxSec";` is the name of the one scope option that carries a

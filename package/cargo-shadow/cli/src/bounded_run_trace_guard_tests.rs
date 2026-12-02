@@ -75,7 +75,10 @@ const SOURCES: [(&str, &str); 14] = [
         "journal_transaction.rs",
         include_str!("journal_transaction.rs"),
     ),
-    ("bounded_run_fallback.rs", include_str!("bounded_run_fallback.rs")),
+    (
+        "bounded_run_fallback.rs",
+        include_str!("bounded_run_fallback.rs"),
+    ),
 ];
 
 /// How many code lines before a computed trace text may carry the `#[cfg(test)]` that keeps it out of a production build:

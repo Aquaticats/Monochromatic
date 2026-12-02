@@ -73,7 +73,8 @@ const AWKWARD: [&str; 7] = [
 fn words_from_bash(quoted: &str) -> Vec<Vec<u8>> {
     // What: the script, whose loop writes each positional parameter and a NUL after it.
     // Why: a NUL is the one byte a path cannot hold, so it is the separator that cannot appear inside a word.
-    let script: String = format!("set -- {quoted}\nfor word in \"$@\"; do printf '%s\\0' \"$word\"; done");
+    let script: String =
+        format!("set -- {quoted}\nfor word in \"$@\"; do printf '%s\\0' \"$word\"; done");
     let ran = Command::new("bash")
         .arg("--norc")
         .arg("--noprofile")
@@ -107,7 +108,10 @@ fn words_from_bash(quoted: &str) -> Vec<Vec<u8>> {
 fn a_plain_path_is_one_bare_word() {
     let path: &Path = Path::new("/home/someone/.local/share/monochromatic-dev/toolchain-global");
     assert_eq!(quoted_for_a_shell(path), path.to_string_lossy().to_string());
-    assert_eq!(words_from_bash(&quoted_for_a_shell(path)), vec![path.as_os_str().as_bytes().to_vec()]);
+    assert_eq!(
+        words_from_bash(&quoted_for_a_shell(path)),
+        vec![path.as_os_str().as_bytes().to_vec()]
+    );
 }
 
 /// The empty path is one word a shell reads as the empty text,
@@ -162,10 +166,19 @@ fn a_path_of_bytes_that_are_no_text_keeps_every_byte() {
 fn an_awkward_path_is_shown_with_the_unseeable_escaped() {
     assert_eq!(shown_in_a_sentence(Path::new("a space")), "a space");
     assert_eq!(shown_in_a_sentence(Path::new("it's")), "it's");
-    assert_eq!(shown_in_a_sentence(Path::new("a \"double\" quote")), "a \"double\" quote");
+    assert_eq!(
+        shown_in_a_sentence(Path::new("a \"double\" quote")),
+        "a \"double\" quote"
+    );
     assert_eq!(shown_in_a_sentence(Path::new("a\nline")), "a\\nline");
-    assert_eq!(shown_in_a_sentence(Path::new("an\u{1b}[31mescape")), "an\\u{1b}[31mescape");
-    assert_eq!(shown_in_a_sentence(Path::new("a soft\u{00ad}hyphen")), "a soft\u{00ad}hyphen");
+    assert_eq!(
+        shown_in_a_sentence(Path::new("an\u{1b}[31mescape")),
+        "an\\u{1b}[31mescape"
+    );
+    assert_eq!(
+        shown_in_a_sentence(Path::new("a soft\u{00ad}hyphen")),
+        "a soft\u{00ad}hyphen"
+    );
     // What: a backslash of the text's own, which is shown as it is.
     // Why: a printed line carries commands whose `$'...'` spelling is made of backslashes, so a rule that doubled
     //  every backslash of a line would change the commands in it; the shown form is therefore not one a reader can read
@@ -186,7 +199,10 @@ fn an_awkward_path_is_shown_with_the_unseeable_escaped() {
 fn no_shown_path_holds_a_character_nobody_can_see() {
     for value in AWKWARD {
         let shown: String = shown_in_a_sentence(Path::new(value));
-        let unseeable: String = shown.chars().filter(|character| return character.is_control()).collect();
+        let unseeable: String = shown
+            .chars()
+            .filter(|character| return character.is_control())
+            .collect();
         assert!(
             unseeable.is_empty(),
             "the shown form {shown:?} of {value:?} holds no control character"

@@ -20,13 +20,6 @@
 //! // describe('the wait past the stop bound', () => { it('waits to the ceiling while every member is held', ...) })
 //! ```
 
-/// Reads the `cgroup.events` this control's stand-in wait watches,
-/// and gives the `EACCES` a real refusal carries.
-use std::fs;
-/// Holds the moment a control's stand-in clock reads.
-use std::cell::Cell;
-/// Holds the record a control's stand-in reading answers with.
-use std::cell::RefCell;
 /// Reads the trace the stop keeps in a test build,
 /// which is where a control finds the line a person was told.
 use crate::bounded_run::take_trace_for_test;
@@ -47,6 +40,9 @@ use crate::cgroup_test_support::{
 /// The clock,
 /// the member reading and the wait the stop is handed.
 use crate::control_group_stop::StopReading;
+/// The state of one member,
+/// which the question and the words of a refusal both read.
+use crate::control_group_stop::report::members::MemberStanding;
 /// What the stop found,
 /// what a listing read,
 /// the state of one member,
@@ -57,14 +53,43 @@ use crate::control_group_stop::report::{
     StopReport,
     standing_of_within,
 };
-/// The state of one member,
-/// which the question and the words of a refusal both read.
-use crate::control_group_stop::report::members::MemberStanding;
 /// The question the wait asks and the line it says.
 use crate::control_group_stop::stall::{
     members_the_kernel_alone_can_release,
     the_wait_goes_on,
 };
+/// The switch that makes the stop's own kill and signals miss its members,
+/// which is what a member in an uninterruptible disk wait does,
+/// and the switch itself.
+use crate::failpoints::{
+    Point,
+    arm,
+};
+/// The watcher and its flags and timeout,
+/// which the stand-in's wait uses to watch the real `cgroup.events`.
+use rustix::event::{
+    PollFd,
+    PollFlags,
+    Timespec,
+    poll,
+};
+/// Sends the signal a control's planted stop uses,
+/// by the process number its own start answered.
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
+/// Holds the moment a control's stand-in clock reads.
+use std::cell::Cell;
+/// Holds the record a control's stand-in reading answers with.
+use std::cell::RefCell;
+/// Reads the `cgroup.events` this control's stand-in wait watches,
+/// and gives the `EACCES` a real refusal carries.
+use std::fs;
+/// The error type a wait answers with,
+/// which the stand-in's wait reports through.
+use std::io;
 /// The programs these controls start and stop.
 use std::process::{
     Child,
@@ -75,31 +100,6 @@ use std::process::{
 use std::time::{
     Duration,
     Instant,
-};
-/// The error type a wait answers with,
-/// which the stand-in's wait reports through.
-use std::io;
-/// The watcher and its flags and timeout,
-/// which the stand-in's wait uses to watch the real `cgroup.events`.
-use rustix::event::{
-    PollFd,
-    PollFlags,
-    Timespec,
-    poll,
-};
-/// The switch that makes the stop's own kill and signals miss its members,
-/// which is what a member in an uninterruptible disk wait does,
-/// and the switch itself.
-use crate::failpoints::{
-    Point,
-    arm,
-};
-/// Sends the signal a control's planted stop uses,
-/// by the process number its own start answered.
-use rustix::process::{
-    Pid,
-    Signal,
-    kill_process,
 };
 
 /// How much of the stand-in clock one real wait passes.
@@ -477,8 +477,10 @@ fn a_stop_whose_every_member_is_held_waits_to_the_ceiling_and_then_refuses() {
     );
     for line in &lines {
         assert!(
-            line.contains(&format!("the stop of {}", scope.group.directory().display()))
-                && line.contains("has the stop pending in an uninterruptible disk wait")
+            line.contains(&format!(
+                "the stop of {}",
+                scope.group.directory().display()
+            )) && line.contains("has the stop pending in an uninterruptible disk wait")
                 && line.contains(&format!("to {STALL_CEILING:?} before it refuses"))
                 && line.contains(&format!("{member} (")),
             "a line of the wait does not say which stop, why it waits, how long it may wait and for what: {line}"
@@ -534,7 +536,8 @@ fn a_stop_with_one_member_that_is_alive_refuses_at_the_bound_it_already_had() {
     );
     let sentence: String = report.sentence(scope.group.directory());
     assert!(
-        sentence.contains(&format!("{member} (")) && sentence.contains("it is alive, so it can still write"),
+        sentence.contains(&format!("{member} ("))
+            && sentence.contains("it is alive, so it can still write"),
         "the refusal does not name the live member and its state: {sentence}"
     );
     assert!(
@@ -663,11 +666,8 @@ fn a_member_the_account_may_not_read_refuses_at_the_bound_and_says_why() {
     // ```
     let denied: std::io::Error = std::io::Error::from(rustix::io::Errno::ACCESS);
     let reason: String = format!("/proc/{member}/task cannot be read ({denied})");
-    let reading: StandInReading = StandInReading::holding(
-        MemberStanding::Unknown(reason.clone()),
-        member,
-        None,
-    );
+    let reading: StandInReading =
+        StandInReading::holding(MemberStanding::Unknown(reason.clone()), member, None);
     let _ = take_trace_for_test();
 
     // What:     `arm(Point::ContainmentUnkillableMember)` makes the stop's own kill and every signal it sends miss the members.

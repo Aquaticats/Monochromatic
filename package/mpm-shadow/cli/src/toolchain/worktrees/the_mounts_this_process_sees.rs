@@ -155,7 +155,11 @@ fn unescaped(field: &str) -> String {
         if bytes[index] == b'\\' && index + 4 <= bytes.len() {
             let digits: Option<&str> = std::str::from_utf8(&bytes[index + 1..index + 4]).ok();
             let octal: Option<u8> = digits
-                .filter(|three| return three.bytes().all(|digit| return (b'0'..=b'7').contains(&digit)))
+                .filter(|three| {
+                    return three
+                        .bytes()
+                        .all(|digit| return (b'0'..=b'7').contains(&digit));
+                })
                 .and_then(|three| return u8::from_str_radix(three, 8).ok());
             if let Some(byte) = octal {
                 out.push(byte);

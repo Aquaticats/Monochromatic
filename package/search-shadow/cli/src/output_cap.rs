@@ -118,31 +118,6 @@ use crate::shadow_identity::{
     vet,
 };
 
-/// The decision the cap turns on,
-/// re-exported because the shim asks it.
-pub use self::what_the_cap_applies_to::{
-    CappedStreams,
-    cap_applies,
-    cap_never_applies_to,
-    standard_error_is_terminal,
-    standard_output_is_terminal,
-    streams_to_cap,
-};
-/// The two streams,
-/// their names and the names of their caps,
-/// re-exported because the shim's tests and the crate's line builder ask for them.
-pub use self::the_two_streams_of_a_tool::{
-    OUTPUT_CAP_TOKEN,
-    STREAMS,
-    STANDARD_ERROR_CAP_TOKEN,
-    Stream,
-};
-/// The line a failed delivery prints.
-use self::what_a_stopped_or_failed_run_prints::could_not_pass_on;
-/// The line a run prints when the tool it killed did not go.
-use self::what_a_stopped_or_failed_run_prints::did_not_go_line;
-/// The line a stopped run prints.
-use self::what_a_stopped_or_failed_run_prints::stopped_line;
 /// The signals a caller sends to stop a search,
 /// carried to the tool.
 use self::carrying_a_stop_signal::{
@@ -150,15 +125,15 @@ use self::carrying_a_stop_signal::{
     listen_for_stop_signals,
     take_carried_signal,
 };
+/// The end of a run a caller's signal stopped,
+/// which is a death by that signal and not a status.
+use self::ending_by_the_callers_signal::end_by_the_signal;
 /// The stop of a tool the cap caught,
 /// and the three states it can leave the tool in.
 use self::stopping_the_tool::{
     HowTheToolEnded,
     stop,
 };
-/// The end of a run a caller's signal stopped,
-/// which is a death by that signal and not a status.
-use self::ending_by_the_callers_signal::end_by_the_signal;
 /// The loop that copies both streams,
 /// what one stream in flight is,
 /// the copy's answer,
@@ -168,6 +143,31 @@ use self::the_loop_that_waits_on_both_pipes::{
     InFlight,
     copy_until_a_cap_or_an_end,
     wait_on_pipes,
+};
+/// The two streams,
+/// their names and the names of their caps,
+/// re-exported because the shim's tests and the crate's line builder ask for them.
+pub use self::the_two_streams_of_a_tool::{
+    OUTPUT_CAP_TOKEN,
+    STANDARD_ERROR_CAP_TOKEN,
+    STREAMS,
+    Stream,
+};
+/// The line a failed delivery prints.
+use self::what_a_stopped_or_failed_run_prints::could_not_pass_on;
+/// The line a run prints when the tool it killed did not go.
+use self::what_a_stopped_or_failed_run_prints::did_not_go_line;
+/// The line a stopped run prints.
+use self::what_a_stopped_or_failed_run_prints::stopped_line;
+/// The decision the cap turns on,
+/// re-exported because the shim asks it.
+pub use self::what_the_cap_applies_to::{
+    CappedStreams,
+    cap_applies,
+    cap_never_applies_to,
+    standard_error_is_terminal,
+    standard_output_is_terminal,
+    streams_to_cap,
 };
 
 /// The signals a caller sends to stop a search,
@@ -368,7 +368,12 @@ pub fn run_capped(
             // const descriptor = pipe.fd;
             // ```
             let descriptor: std::os::unix::io::RawFd = pipe.as_raw_fd();
-            output_copy = Some(InFlight::new(pipe, &mut to_caller, MAX_OUTPUT_BYTES, descriptor));
+            output_copy = Some(InFlight::new(
+                pipe,
+                &mut to_caller,
+                MAX_OUTPUT_BYTES,
+                descriptor,
+            ));
         }
         let mut message_copy: Option<InFlight<'_>> = None;
         if let Some(pipe) = messages_from_tool.as_mut() {
@@ -380,7 +385,12 @@ pub fn run_capped(
             // const descriptor = pipe.fd;
             // ```
             let descriptor: std::os::unix::io::RawFd = pipe.as_raw_fd();
-            message_copy = Some(InFlight::new(pipe, &mut to_caller_messages, MAX_OUTPUT_BYTES, descriptor));
+            message_copy = Some(InFlight::new(
+                pipe,
+                &mut to_caller_messages,
+                MAX_OUTPUT_BYTES,
+                descriptor,
+            ));
         }
         loop {
             let found: Forwarding = copy_until_a_cap_or_an_end(
@@ -589,10 +599,15 @@ fn ending_code(
         // ```ts
         // if (outcome.error.code === 'EPIPE') { const status = stop(child); return status === undefined ? OUTPUT_FAILED_EXIT_CODE : shellExitCode(status); }
         // ```
-        Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe => match stop_and_say(name, real, child) {
-            HowTheToolEnded::ByItself(status) => shell_exit_code(status),
-            HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => OUTPUT_FAILED_EXIT_CODE,
-        },
+        Forwarding::Failed(error) if error.kind() == io::ErrorKind::BrokenPipe => {
+            match stop_and_say(name, real, child) {
+                HowTheToolEnded::ByItself(status) => shell_exit_code(status),
+                HowTheToolEnded::Killed
+                | HowTheToolEnded::DidNotGo {
+                    ..
+                } => OUTPUT_FAILED_EXIT_CODE,
+            }
+        }
         // What:     `Forwarding::Interrupted` cannot reach here, because the loop above carries every interruption and
         // asks the copy for more of both streams.
         // Why:      A silent answer would hide a defect in that loop, and the code below is the shortest honest one.
@@ -627,7 +642,10 @@ fn ending_code(
             // ```
             let tool_code: i32 = match stop_and_say(name, real, child) {
                 HowTheToolEnded::ByItself(status) => shell_exit_code(status),
-                HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => 0,
+                HowTheToolEnded::Killed
+                | HowTheToolEnded::DidNotGo {
+                    ..
+                } => 0,
             };
             if tool_code == 0 {
                 return OUTPUT_FAILED_EXIT_CODE;

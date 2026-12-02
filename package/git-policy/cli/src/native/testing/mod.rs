@@ -88,6 +88,20 @@ pub(crate) mod a_task_of_a_number_the_control_asks_for;
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod mounting_the_proc_of_this_pid_namespace;
 
+/// The four controls that mount a procfs of a PID namespace of their own,
+/// and the one statement that lets a run which cannot make that mount name where they ran instead;
+/// never part of the release executable,
+/// and included by path in the binary controls' crate,
+/// which cannot reach this one.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod pid_namespace_controls_that_ran_elsewhere;
+
+/// The controls of the statement above;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
+pub(crate) mod pid_namespace_controls_that_ran_elsewhere_tests;
+
 /// A writer a nested PID namespace gave the number the control asked for,
 /// and the window the control judges while that writer runs;
 /// never part of the release executable.

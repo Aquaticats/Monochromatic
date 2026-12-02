@@ -27,13 +27,13 @@ use serde_json::{
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports `Request` from `super::super::request`.
-use super::super::request::Request;
+/// Imports the OS family a row may be restricted to.
+use super::super::model::OsFamily;
 /// Imports the rule that says what package a lock row installs,
 /// so this reader and the decoded lock answer the same question.
 use super::super::observe::the_name_a_row_installs;
-/// Imports the OS family a row may be restricted to.
-use super::super::model::OsFamily;
+/// Imports `Request` from `super::super::request`.
+use super::super::request::Request;
 
 /// What:
 /// The OS families a row is restricted to,

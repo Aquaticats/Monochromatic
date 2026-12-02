@@ -35,11 +35,11 @@ use super::super::model_decode_support::{
     as_text_list,
     reject_unknown_keys,
 };
-/// Imports the check that a bin alias is one plain program name.
-use super::super::segment::check_bin_name;
 /// Imports `ScopeKind` from `super::super::scope`,
 /// the scope whose plan a refused alias names the repair for.
 use super::super::scope::ScopeKind;
+/// Imports the check that a bin alias is one plain program name.
+use super::super::segment::check_bin_name;
 
 /// Imports the postinstall step an entry may declare,
 /// and the check that a tag prefix may be the start of a release tag.

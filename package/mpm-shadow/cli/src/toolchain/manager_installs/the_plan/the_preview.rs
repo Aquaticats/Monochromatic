@@ -20,19 +20,11 @@ use std::path::Path;
 
 /// Imports `Context` from `super::super::super::context`.
 use super::super::super::context::Context;
+/// Imports `ToolchainError` from `super::super::super::error`.
+use super::super::super::error::ToolchainError;
 /// Imports `ScopeKind` from `super::super::super::scope`,
 /// the scope whose record a control reads back.
 use super::super::super::scope::ScopeKind;
-/// Imports `ToolchainError` from `super::super::super::error`.
-use super::super::super::error::ToolchainError;
-/// Imports the records a run reads,
-/// and the record a control reads back.
-use super::super::the_record::{
-    HeldRecord,
-    Record,
-    held_records,
-    read_record,
-};
 /// Imports the plan the preview is built from,
 /// which re-exports the preview type this file holds.
 use super::super::the_plan::{
@@ -40,6 +32,14 @@ use super::super::the_plan::{
     PlannedRemoval,
     RemovalBecause,
     plan_the_retirement,
+};
+/// Imports the records a run reads,
+/// and the record a control reads back.
+use super::super::the_record::{
+    HeldRecord,
+    Record,
+    held_records,
+    read_record,
 };
 /// Imports the sentences the lines are made of.
 use super::super::the_sentences::{

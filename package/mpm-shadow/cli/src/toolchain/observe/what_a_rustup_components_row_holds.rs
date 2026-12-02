@@ -78,15 +78,15 @@ use super::super::manager_installs::{
 /// Imports `LockedTool` from `super::super::model`,
 /// whose declaration names the channel and the parts.
 use super::super::model::LockedTool;
-/// Imports the builder of the command a remedy prints,
-/// so the sentence names the install of the scope the run belongs to.
-use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what a question is asked with and what came back,
 /// from `super::super::runner`.
 use super::super::runner::{
     RunOutcome,
     RunRequest,
 };
+/// Imports the builder of the command a remedy prints,
+/// so the sentence names the install of the scope the run belongs to.
+use super::super::the_command_a_remedy_prints::the_command;
 
 /// What:
 /// What one reading of a `rustup-components` row found:

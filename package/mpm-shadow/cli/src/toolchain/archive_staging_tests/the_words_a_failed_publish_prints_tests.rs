@@ -75,9 +75,9 @@ use super::{
     a_finished_copy_at_the_version_as_another_install,
     an_installer_of_another_boot,
     an_installer_that_no_longer_runs,
-    finish_archive,
     as_after_this_process_ended,
     context_of,
+    finish_archive,
     lock_at,
     names_of,
     release_digest,
@@ -412,7 +412,9 @@ fn a_failed_claim_says_what_a_later_install_does_with_the_finished_copy_it_named
     );
     assert_eq!(
         failed.what_a_later_install_does(),
-        format!("so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}"),
+        format!(
+            "so the run does not fail for it. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_SECOND_COPY}"
+        ),
         "the sentence about that copy is the one for the state this run put the version in: {failed:?}"
     );
     // What: the half of the sentence every failed publish ends with that cannot happen from here.
@@ -556,8 +558,7 @@ fn a_copy_under_a_name_from_an_earlier_boot_is_published_by_the_next_install() {
         STAGING_PURPOSE,
         an_installer_of_another_boot(),
     );
-    fs::rename(&kept, &after_a_reboot)
-        .expect("put the kept copy under a name of another boot");
+    fs::rename(&kept, &after_a_reboot).expect("put the kept copy under a name of another boot");
     let downloads_before: usize = rig.http.requests().len();
     the_next_install_publishes_the_copy(&rig, THE_VERSION, downloads_before);
 }
@@ -587,11 +588,8 @@ fn a_newer_version_installed_leaves_the_kept_copy_hidden() {
     );
     clear_the_plant();
     assert_eq!(report.failed.len(), 1, "{report:?}");
-    let kept: PathBuf = as_after_this_process_ended(
-        &staging_dir_of(&version_dir),
-        &version_dir,
-        STAGING_PURPOSE,
-    );
+    let kept: PathBuf =
+        as_after_this_process_ended(&staging_dir_of(&version_dir), &version_dir, STAGING_PURPOSE);
     // What: a newer version of this repository's tool, finished in the root the lock reads.
     // Why: the next install then finds a newer finished copy and, by the newest-only rule, never publishes the older
     //  one the failure kept.

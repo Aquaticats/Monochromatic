@@ -23,7 +23,12 @@ use super::paths_of;
 /// ```
 fn readings(listed: &[u8]) -> super::Prerequisite {
     let found: Vec<super::Prerequisite> = paths_of(listed);
-    assert_eq!(found.len(), 1, "one prerequisite is listed: {}", found.len());
+    assert_eq!(
+        found.len(),
+        1,
+        "one prerequisite is listed: {}",
+        found.len()
+    );
     return found
         .into_iter()
         .next()
@@ -94,9 +99,12 @@ fn a_c_compilers_doubled_backslash_before_a_space_names_the_path_it_wrote() {
     );
     // What: the bytes as written stay the first reading, so a rustc path that really holds those two backslashes is still named.
     // Why: the two producers write different bytes for the same name, and neither reading may be dropped.
-    assert_eq!(found.written, Some(PathBuf::from(OsString::from_vec(bytes(
-        "/src/a\\\\ b/src/lib.rs"
-    )))));
+    assert_eq!(
+        found.written,
+        Some(PathBuf::from(OsString::from_vec(bytes(
+            "/src/a\\\\ b/src/lib.rs"
+        ))))
+    );
 }
 
 #[test]
@@ -106,7 +114,9 @@ fn the_rustc_form_of_the_same_folder_is_the_path_the_producer_wrote() {
     let found: super::Prerequisite = readings(listed);
     assert_eq!(
         found.written,
-        Some(PathBuf::from(OsString::from_vec(bytes("/src/a\\ b/src/lib.rs")))),
+        Some(PathBuf::from(OsString::from_vec(bytes(
+            "/src/a\\ b/src/lib.rs"
+        )))),
         "the bytes rustc writes are the path itself"
     );
 }
@@ -119,7 +129,9 @@ fn a_c_compilers_doubled_backslash_before_a_tab_is_not_halved() {
     let found: super::Prerequisite = readings(listed);
     assert_eq!(
         found.written,
-        Some(PathBuf::from(OsString::from_vec(bytes("/src/a\tb/src/lib.rs"))))
+        Some(PathBuf::from(OsString::from_vec(bytes(
+            "/src/a\tb/src/lib.rs"
+        ))))
     );
     assert!(found.compiler_readings.is_empty());
 }
@@ -131,7 +143,9 @@ fn a_run_of_two_backslashes_that_no_space_follows_is_left_as_it_is() {
     let found: super::Prerequisite = readings(listed);
     assert_eq!(
         found.written,
-        Some(PathBuf::from(OsString::from_vec(bytes("/src/a\\b/src/lib.rs")))),
+        Some(PathBuf::from(OsString::from_vec(bytes(
+            "/src/a\\b/src/lib.rs"
+        )))),
     );
     assert!(
         found.compiler_readings.is_empty(),

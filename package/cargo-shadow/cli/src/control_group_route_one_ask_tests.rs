@@ -58,17 +58,6 @@ use std::path::{
 };
 
 /// What:
-/// `use crate::control_group::RouteSettings;` imports the settings one ask is made with.
-/// Why:
-/// A control replaces the program the ask starts,
-/// which is a field of those settings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RouteSettings } from 'crate/control_group'
-/// ```
-use crate::control_group::RouteSettings;
-/// What:
 /// `use super::{WhereTheSliceIs, ask_where_the_slice_is_once, the_manager_answered_a_start, what_the_manager_reported};`
 /// imports the three items under control from the module this file belongs to.
 /// Why:
@@ -86,6 +75,17 @@ use super::{
     the_manager_answered_a_start,
     what_the_manager_reported,
 };
+/// What:
+/// `use crate::control_group::RouteSettings;` imports the settings one ask is made with.
+/// Why:
+/// A control replaces the program the ask starts,
+/// which is a field of those settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RouteSettings } from 'crate/control_group'
+/// ```
+use crate::control_group::RouteSettings;
 /// What:
 /// `use crate::test_scratch::scratch;` imports the disposable directory of one control.
 /// Why:
@@ -362,7 +362,11 @@ fn what_the_manager_reported_reads_the_two_named_lines_and_one_value_alone() {
             true,
         ),
         ("ControlGroup=\nJob=\n", None, false),
-        ("/user.slice/app.slice", Some("/user.slice/app.slice"), false),
+        (
+            "/user.slice/app.slice",
+            Some("/user.slice/app.slice"),
+            false,
+        ),
         ("", None, false),
         ("not-a-path", None, false),
         ("/one/path\n/another/path", None, false),
@@ -404,7 +408,8 @@ fn what_the_manager_reported_reads_the_two_named_lines_and_one_value_alone() {
             read_path = read.0
         );
         assert_eq!(
-            read.1, wanted_job,
+            read.1,
+            wanted_job,
             "the answer {answered:?} was read as a queued job of {read_job}, where this control expects {wanted_job}",
             read_job = read.1
         );

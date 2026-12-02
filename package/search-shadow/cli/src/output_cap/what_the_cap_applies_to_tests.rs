@@ -95,7 +95,11 @@ fn ncdu_is_the_one_shadowed_name_the_cap_never_stops() {
         })
         .copied()
         .collect();
-    assert_eq!(exempted, vec!["ncdu"], "the cap never stops these shadowed names");
+    assert_eq!(
+        exempted,
+        vec!["ncdu"],
+        "the cap never stops these shadowed names"
+    );
     assert!(
         !cap_never_applies_to("definitely-not-a-shadow"),
         "a name this crate does not shadow cannot be exempt from a cap it never runs under"
@@ -189,9 +193,24 @@ fn a_run_caps_at_least_one_stream_unless_it_has_two_terminals() {
     // expect(ofStreams(false, true).any()).toBe(true);
     // expect(ofStreams(false, false).any()).toBe(true);
     // ```
-    assert!(!CappedStreams::of_streams(true, true, AN_ORDINARY_TOOL).any(), "two terminals cap nothing");
-    assert!(CappedStreams::of_streams(true, false, AN_ORDINARY_TOOL).any(), "a file on standard error is capped");
-    assert!(CappedStreams::of_streams(false, true, AN_ORDINARY_TOOL).any(), "a file on standard output is capped");
-    assert!(CappedStreams::of_streams(false, false, AN_ORDINARY_TOOL).any(), "two files are capped");
-    assert!(!CappedStreams::of_streams(false, false, "ncdu").any(), "the exempted name caps nothing");
+    assert!(
+        !CappedStreams::of_streams(true, true, AN_ORDINARY_TOOL).any(),
+        "two terminals cap nothing"
+    );
+    assert!(
+        CappedStreams::of_streams(true, false, AN_ORDINARY_TOOL).any(),
+        "a file on standard error is capped"
+    );
+    assert!(
+        CappedStreams::of_streams(false, true, AN_ORDINARY_TOOL).any(),
+        "a file on standard output is capped"
+    );
+    assert!(
+        CappedStreams::of_streams(false, false, AN_ORDINARY_TOOL).any(),
+        "two files are capped"
+    );
+    assert!(
+        !CappedStreams::of_streams(false, false, "ncdu").any(),
+        "the exempted name caps nothing"
+    );
 }

@@ -15,15 +15,15 @@ use std::path::{
 use crate::lean_age_record::{
     AccessRecord,
     ReadRecording,
+    mount_recording,
     next_record,
     parse_record,
-    mount_recording,
+    read_record,
     record_text,
     save_record,
-    read_record,
 };
-use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
 use crate::lean_policy::DAY_SECONDS;
+use crate::lean_policy::UNIT_AGE_BAR_SECONDS;
 use crate::lean_test_support::{
     DAY,
     HOUR,
@@ -78,9 +78,14 @@ fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
 #[test]
 fn the_longest_mount_point_that_holds_the_path_decides_whether_a_read_is_recorded() {
     let build: PathBuf = PathBuf::from("/home/user/.cargo/build/4b/04245fe6958e03/debug");
-    let (mount, recording) = mount_recording(MOUNTS, &build).expect("a mount holds the build folder");
+    let (mount, recording) =
+        mount_recording(MOUNTS, &build).expect("a mount holds the build folder");
     assert_eq!(mount, PathBuf::from("/home/user/.cargo/build"));
-    assert_eq!(recording, ReadRecording::Recorded, "the build dataset records reads");
+    assert_eq!(
+        recording,
+        ReadRecording::Recorded,
+        "the build dataset records reads"
+    );
     // What: a path below the `noatime` mount is decided by that mount rather than by the one above it.
     // Why: a build folder can hold a mount of its own, and the closer mount is the one whose options decide.
     //
@@ -158,7 +163,8 @@ fn the_wait_starts_at_the_first_pass_that_sees_reads_recorded() {
     // ```ts
     // const [second, movedAgain] = nextRecord(first, mount, 'recorded', NOW + HOUR);
     // ```
-    let (second, moved_again) = next_record(Some(&first), &mount, ReadRecording::Recorded, NOW + HOUR);
+    let (second, moved_again) =
+        next_record(Some(&first), &mount, ReadRecording::Recorded, NOW + HOUR);
     assert_eq!(second.since, Some(NOW));
     assert!(!moved_again);
     // What: a mount that stops recording drops the moment, and coming back starts the wait again.
@@ -169,10 +175,20 @@ fn the_wait_starts_at_the_first_pass_that_sees_reads_recorded() {
     // const [dropped, droppedChanged] = nextRecord(second, mount, 'not-recorded', NOW + 2 * HOUR);
     // const [back, backChanged] = next_record(dropped, mount, 'recorded', NOW + 3 * HOUR);
     // ```
-    let (dropped, dropped_changed) = next_record(Some(&second), &mount, ReadRecording::NotRecorded, NOW + 2 * HOUR);
+    let (dropped, dropped_changed) = next_record(
+        Some(&second),
+        &mount,
+        ReadRecording::NotRecorded,
+        NOW + 2 * HOUR,
+    );
     assert_eq!(dropped.since, None);
     assert!(dropped_changed);
-    let (back, back_changed) = next_record(Some(&dropped), &mount, ReadRecording::Recorded, NOW + 3 * HOUR);
+    let (back, back_changed) = next_record(
+        Some(&dropped),
+        &mount,
+        ReadRecording::Recorded,
+        NOW + 3 * HOUR,
+    );
     assert_eq!(back.since, Some(NOW + 3 * HOUR));
     assert!(back_changed);
 }
@@ -190,12 +206,7 @@ fn a_build_folder_on_another_mount_starts_its_wait_over() {
         mount: PathBuf::from("/old"),
         since: Some(NOW - 30 * DAY),
     };
-    let (moved, changed) = next_record(
-        Some(&old),
-        Path::new("/new"),
-        ReadRecording::Recorded,
-        NOW,
-    );
+    let (moved, changed) = next_record(Some(&old), Path::new("/new"), ReadRecording::Recorded, NOW);
     assert_eq!(moved.mount, PathBuf::from("/new"));
     assert_eq!(moved.since, Some(NOW));
     assert!(changed);

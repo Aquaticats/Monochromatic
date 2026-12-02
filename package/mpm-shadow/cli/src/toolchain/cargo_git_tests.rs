@@ -282,7 +282,11 @@ fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
     rig.runner
         .on("cargo install --git", a_build_that_finishes());
     let first: SyncReport = sync_tools(&rig.context(), None);
-    assert_eq!(first.installed, vec!["cargo:fd-find".to_string()], "{first:?}");
+    assert_eq!(
+        first.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{first:?}"
+    );
     let version_dir: PathBuf = the_versions_directory(&rig);
     fs::remove_file(version_dir.join("bin").join("fd"))
         .expect("delete the declared program the marker was written for");
@@ -301,7 +305,11 @@ fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
         version_dir.join("bin").join("fd").is_file(),
         "the fresh build replaced the copy that lost its program instead of being dropped as already there"
     );
-    assert_eq!(repairing.installed, vec!["cargo:fd-find".to_string()], "{repairing:?}");
+    assert_eq!(
+        repairing.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{repairing:?}"
+    );
     assert!(repairing.failed.is_empty(), "{repairing:?}");
     assert!(repairing.missing_bins.is_empty(), "{repairing:?}");
     assert_eq!(
@@ -327,14 +335,22 @@ fn two_installs_in_a_row_leave_list_reading_ok() {
     rig.runner
         .on("cargo install --git", a_build_that_finishes());
     let first: SyncReport = sync_tools(&rig.context(), None);
-    assert_eq!(first.installed, vec!["cargo:fd-find".to_string()], "{first:?}");
+    assert_eq!(
+        first.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{first:?}"
+    );
     let second: SyncReport = sync_tools(&rig.context(), None);
     assert_eq!(
         build_lines(&rig.runner).len(),
         1,
         "the second install found the version finished and started no build"
     );
-    assert_eq!(second.unchanged, vec!["cargo:fd-find".to_string()], "{second:?}");
+    assert_eq!(
+        second.unchanged,
+        vec!["cargo:fd-find".to_string()],
+        "{second:?}"
+    );
     assert!(second.failed.is_empty(), "{second:?}");
     assert!(second.missing_bins.is_empty(), "{second:?}");
     assert_eq!(
@@ -370,7 +386,11 @@ fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
         0,
         "the finished build was adopted instead of being built again"
     );
-    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{report:?}"
+    );
     assert!(report.failed.is_empty(), "{report:?}");
     assert!(
         version_dir.join(COMPLETE_MARKER).is_file(),
@@ -387,7 +407,11 @@ fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
         0,
         "a second install builds nothing either"
     );
-    assert_eq!(second.unchanged, vec!["cargo:fd-find".to_string()], "{second:?}");
+    assert_eq!(
+        second.unchanged,
+        vec!["cargo:fd-find".to_string()],
+        "{second:?}"
+    );
 }
 
 /// What:
@@ -415,7 +439,11 @@ fn a_killed_builds_empty_record_beside_its_programs_is_built_again() {
         1,
         "a record cargo created and never filled is what a kill leaves, so the build runs again"
     );
-    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{report:?}"
+    );
     assert_eq!(
         observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),
         Some("1.2.3".to_string()),
@@ -444,7 +472,11 @@ fn a_record_beside_a_lost_program_is_not_adopted() {
         1,
         "the lost program makes this a rebuild rather than an adoption"
     );
-    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{report:?}"
+    );
     assert!(version_dir.join("bin").join("fd").is_file());
     assert_eq!(
         observe_tool(&rig.context(), &rig.lock.tools[0]).expect("the observer answers"),

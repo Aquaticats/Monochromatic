@@ -422,7 +422,11 @@ pub fn refusal(
         format!(
             "run `{}` to resolve just those tools (it needs the network; every other row keeps its \
              version), or `{}` to resolve every tool",
-            the_command(scope, "update", &disagreement.ids_needing_update().join(" ")),
+            the_command(
+                scope,
+                "update",
+                &disagreement.ids_needing_update().join(" ")
+            ),
             the_command(scope, "update", "")
         )
     } else {

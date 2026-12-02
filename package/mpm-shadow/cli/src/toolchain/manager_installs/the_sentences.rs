@@ -24,17 +24,17 @@
 /// and the rustup host tuple that could not be read.
 mod about_a_question_that_went_unanswered;
 
-/// Imports the entry and the managers a sentence names.
-use super::the_record::{
-    Entry,
-    Manager,
-};
 /// Imports the row type a sentence about a replacement names.
 use super::super::model::LockedTool;
 /// Imports what a row's compared text is.
 use super::super::observe::compared_with_lock;
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
+/// Imports the entry and the managers a sentence names.
+use super::the_record::{
+    Entry,
+    Manager,
+};
 
 /// Imports the path type the naming lock is printed from.
 use std::path::Path;

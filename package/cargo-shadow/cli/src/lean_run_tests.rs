@@ -50,7 +50,6 @@ use crate::lean_progress::{
     Progress,
 };
 use crate::lean_run::retirement_of;
-use crate::lean_rustup_toolchains::Pins;
 use crate::lean_run::{
     Mechanism,
     MechanismReport,
@@ -70,6 +69,7 @@ use crate::lean_run_trees::{
     trees_in_order,
     trees_in_order_with_the_folders_not_listed,
 };
+use crate::lean_rustup_toolchains::Pins;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -109,12 +109,16 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retirement_of(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).names.is_empty(),
+        retirement_of(std::slice::from_ref(&folder), &Pins::from_names(&pinned))
+            .names
+            .is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
     assert!(
-        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned))
+            .names
+            .is_empty(),
         "the short spelling of a pinned nightly is not retired"
     );
     // The positive control: a dated nightly nobody pins is retired in either spelling.
@@ -466,7 +470,8 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
     );
     // A tree kept only because a pin file this pass could not read switched retirement off: its workspace is there, and its
     // toolchain is one no pin names.
-    let (frozen_shard, frozen_key) = crate::lean_keyed_folder::workspace_key(&root.path().join("live-workspace"));
+    let (frozen_shard, frozen_key) =
+        crate::lean_keyed_folder::workspace_key(&root.path().join("live-workspace"));
     let _frozen: PathBuf = make_tree(
         &base,
         &format!("toolchain/nightly-frozen/{frozen_shard}/{frozen_key}"),
@@ -579,7 +584,9 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let pinned: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
-        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).names.is_empty(),
+        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned))
+            .names
+            .is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
@@ -590,14 +597,19 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
         retirement_of(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
             &Pins::from_names(&other_triple)
-        ).names
+        )
+        .names
         .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
         "a pin of another triple leaves this folder unpinned"
     );
     // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
     assert!(
-        retirement_of(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new())).names
-            .contains("nightly-2026-11-16")
+        retirement_of(
+            &[keyed("nightly-2026-11-16")],
+            &Pins::from_names(&HashSet::new())
+        )
+        .names
+        .contains("nightly-2026-11-16")
     );
 }
 
@@ -1148,7 +1160,8 @@ fn the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative
     );
     assert!(
         without.lines.iter().any(|line| {
-            return line.contains("relative prerequisites") && line.contains(": 0 tree(s) judged on that evidence,");
+            return line.contains("relative prerequisites")
+                && line.contains(": 0 tree(s) judged on that evidence,");
         }),
         "{:?}",
         without.lines
@@ -1177,10 +1190,7 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
     for spelling in [
         link.join("ab").join("00000000000071"),
         real.join("ab").join("00000000000071"),
-        shard
-            .join("..")
-            .join("ab")
-            .join("00000000000071"),
+        shard.join("..").join("ab").join("00000000000071"),
         root.path()
             .join("base-link")
             .join("ab")
@@ -1201,7 +1211,11 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
     ));
     assert!(!crate::lean_run_trees::same_tree(
         &link.join("ab").join("00000000000071"),
-        &root.path().join("no-such-base").join("ab").join("00000000000071")
+        &root
+            .path()
+            .join("no-such-base")
+            .join("ab")
+            .join("00000000000071")
     ));
 }
 
@@ -1229,7 +1243,10 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_
     // ```
     let kept: PathBuf = make_tree(&base, "ab/00000000000001", Some(&alive));
     let hidden_tree: PathBuf = make_tree(&base, "cd/00000000000002", Some(&alive));
-    let shard: PathBuf = hidden_tree.parent().expect("the shard folder").to_path_buf();
+    let shard: PathBuf = hidden_tree
+        .parent()
+        .expect("the shard folder")
+        .to_path_buf();
     age_everything(&base, NOW);
     // The control: both shards are listable, so both trees are counted.
     let readable: Vec<String> = report(&base, Vec::new());
@@ -1263,7 +1280,8 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_
     );
     assert!(
         denied.iter().any(|line| {
-            return line.contains(&shard.display().to_string()) && line.contains("could not be listed");
+            return line.contains(&shard.display().to_string())
+                && line.contains("could not be listed");
         }),
         "a line names the folder whose trees were not judged: {denied:?}"
     );

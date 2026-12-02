@@ -182,18 +182,25 @@ pub fn rg_refusal_with_ripgrep_config(
     // };
     // ```
     let from_the_file: String = match configuration {
-        RipgrepConfig::Words { path, words } if !words.is_empty() => format!(
+        RipgrepConfig::Words {
+            path,
+            words,
+        } if !words.is_empty() => format!(
             " The file `{}`, named by {}, prepends `{}` to that command line.",
             rg_config::path_text(path),
             rg_config::CONFIG_PATH_VARIABLE,
             words.join(" "),
         ),
-        RipgrepConfig::Unreadable { path } => format!(
+        RipgrepConfig::Unreadable {
+            path,
+        } => format!(
             " The file `{}`, named by {}, could not be read, so ripgrep searches without a word of it.",
             rg_config::path_text(path),
             rg_config::CONFIG_PATH_VARIABLE,
         ),
-        RipgrepConfig::WordsCannotBeKnown { path } => format!(
+        RipgrepConfig::WordsCannotBeKnown {
+            path,
+        } => format!(
             " The file `{}`, named by {}, is not a regular file, so the words it holds are not known here.",
             rg_config::path_text(path),
             rg_config::CONFIG_PATH_VARIABLE,
@@ -253,7 +260,12 @@ pub fn rg_refusal_with_ripgrep_config(
 
     // A word this file cannot place makes the count of search paths a guess, and a guess is not grounds for refusing
     // (`rg_flags.rs`).
-    if walk.informational || !walk.widened || walk.path_count > 0 || walk.paths_from_a_flag || walk.unknown_flag_seen {
+    if walk.informational
+        || !walk.widened
+        || walk.path_count > 0
+        || walk.paths_from_a_flag
+        || walk.unknown_flag_seen
+    {
         return None;
     }
 
