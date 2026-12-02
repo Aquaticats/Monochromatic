@@ -2,7 +2,7 @@ Running as unit: run-p3920888-i45877393.scope; invocation ID: 170c61e857ab4c4496
 RED: 2026-12-02T19:10:20+00:00 starts the control with the gate removed   Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `test` profile [unoptimized + partial debuginfo] target(s) in 49.84s
 ────────────
- Nextest run ID e88d1939-ba78-4d0e-b667-adc54352ef68 with nextest profile: default
+ Nextest run ID <identifier> with nextest profile: default
     Starting 2 tests across 1 binary (12165 tests skipped)
         FAIL [   0.292s] (1/2) monochromatic-git-policy-cli index::index_reset_file::carried_stat_tests::a_change_list_short_of_the_figure_proves_and_one_at_it_carries
   stdout ───

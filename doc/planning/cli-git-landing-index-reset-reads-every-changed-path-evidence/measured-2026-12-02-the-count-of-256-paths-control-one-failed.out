@@ -274,7 +274,7 @@ RENTED-MACHINE: sources changed since the last unpack: every file, because this 
    Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `test` profile [unoptimized + partial debuginfo] target(s) in 2m 49s
 ────────────
- Nextest run ID 73428964-7578-4691-80a3-2cce7f7842a3 with nextest profile: default
+ Nextest run ID <identifier> with nextest profile: default
     Starting 322 tests across 1 binary (11845 tests skipped)
         FAIL [   0.156s] (  1/322) monochromatic-git-policy-cli index::index_reset_file::carried_stat_tests::a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read
   stdout ───
