@@ -1052,7 +1052,10 @@ so the record holds the entries that went wrong and not the size of the tree a c
 (`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs:63-81`).
 The stuck state needs thousands of failed entries,
 and no staging has been seen to write a record past the bound:
-the controls plant its bytes (`:82-87`).
+the merge `9215c94276` says not verified,
+"that a real staging writes a record past the bound (the controls plant the bytes)",
+and the doc beside the value names the refusal and leaves the question to the owner
+(`:82-87`).
 
 The choice:
 keep that,
