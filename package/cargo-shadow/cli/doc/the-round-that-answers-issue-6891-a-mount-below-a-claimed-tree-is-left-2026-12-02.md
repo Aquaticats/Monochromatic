@@ -152,8 +152,24 @@ the control lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tre
 
 On this workstation the control runs:
 this account may make an unprivileged user namespace,
-so the outer half re-executes the test and the inner half mounts inside its own namespace.
-Nothing on this workstation is mounted.
+so the outer half re-executes the test and the inner half mounts inside its own namespace,
+and the mount is seen by no other namespace.
+It is neither skipped here nor marked with `#[ignore]` as a test that needs a machine.
+The brief expected one of those two,
+and the round took the third way the crate already had:
+the control of the fixture root that must take a name which is not UTF-8 mounts a tmpfs the same way,
+and a control that quietly skipped on every machine would pass a run in which it never ran.
+What that costs:
+this suite now makes one mount inside a namespace of its own on any machine that allows one,
+including this workstation,
+which changes nothing outside that namespace and nothing that outlives the test.
+Where a host allows no unprivileged user namespace at all,
+the control ends with this package's line for a test that did not run,
+which is the line a degraded run leaves such a test out by and a run with a delegated scope reads as a failure.
+The round ran this control here twice,
+once against the walk as `main` had it and once against the mend,
+before it read that the brief expected a skip;
+both logs are kept and both mounts lived only inside the child's own namespace.
 
 On the rented machine the account was `ubuntu`,
 unprivileged,
@@ -635,6 +651,16 @@ and that machine was gone before the sentence naming it was written.
   The way not taken is the answer `is_a_file_system_mounted_there_now` gives a test build with nothing installed,
   which is "mounted",
   and that would have made every control of the removal keep every directory.
+- **How the control behaves where no mount may be made.**
+  It mounts inside a user and mount namespace of its own,
+  which the crate already did for the fixture root that must take a name which is not UTF-8,
+  and it is neither skipped nor marked with `#[ignore]`.
+  The ways not taken are the two the brief named:
+  a skip line,
+  which would pass a run in which the control never ran,
+  and an `#[ignore]`d test,
+  which no `mise` task of this crate runs unless a person asks for it by name,
+  so the state the issue is about would have no control that a suite runs at all.
 - **What the README says of the arms.**
   The list is two arms now and the automount point stands in a paragraph of its own.
   The way not taken is leaving the sentence that counted three arms and adding the automount paragraph after it,
