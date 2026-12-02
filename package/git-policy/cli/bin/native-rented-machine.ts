@@ -118,8 +118,13 @@ const BACKEND_WORD = '--backend';
 
 /**
  The action's log inside the machine's shared folder, which the follower reads and the script writes.
+
+ One name for the machine rather than one for each call: every action of every call on this machine writes this path, so
+ two calls run at once truncate each other's log and each may read the other's lines and status line as its own answer
+ (issue 6863). It is exported so the control of that, `bin/native-rented-machine-log-names.unit.test.ts`, asks for the
+ name the code gives rather than spelling it a second time.
  */
-const ACTION_LOG = 'rented-action.log';
+export const ACTION_LOG = 'rented-action.log';
 
 /**
  The preparation's log inside the machine's shared folder.
