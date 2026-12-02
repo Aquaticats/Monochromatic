@@ -8951,6 +8951,22 @@ and a copy that ended always leaves its record.
     with the machine prefix `up`;
     the next free prefix is `uq`,
     and the next free order of the held batches is 67.
+    (Later the same night,
+    written at 2026-12-02T04:28:31-05:00:
+    orders 67 and 68 went to the two `cargo-shadow` rounds on issues 6891 and 6892,
+    with the prefixes `ur` and `us`,
+    and the session's own rented check bore `uq`.
+    The next free order is 69 and the next free prefix is `ut`.)
+    A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
+    (issue 6890,
+    commits `e984765fbb` and `f2e05db225`):
+    `mvm exec` quotes each of several words since `b3116f58f8`,
+    and the log follower's page ask and the read of the memory samples were handed as several words.
+    One real `native:rented:check` from `f2e05db225` exited 0.
+    The rounds running then (prefixes `um`,
+    `uk`,
+    `uo` and `up`) have a note to merge `origin/main` before their next rented call.
+    The record is `doc/troubleshooting/a-rented-machines-log-page-is-never-read-once-mvm-hands-its-words-as-words.md`.
     The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
     The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
     four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
@@ -8963,10 +8979,27 @@ and a copy that ended always leaves its record.
     tag `monochromatic-cargo-shadow-v0.1.5-alpha.32` at `dbb4d3d9c6`.
     Both archives' checksums hold,
     and neither binary holds a test-only guard sentence while each holds the control sentence once.
-    Its release read runs as agent `a1e284a6de17b01a7`,
-    asked for the count of separate faults each finding needs;
-    it is read only after the agent returns,
-    and the cleanup timer waits for it.
+    Its release read came back at 2026-12-02T04:17:46-05:00 and does not meet the bar
+    (written at 2026-12-02T04:28:31-05:00):
+    no High,
+    one Medium and three Low,
+    kept for now at `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.32-2026-12-02/keep/review.md`.
+    Two findings each need one fault,
+    so the cleanup timer stays off.
+    The Medium is issue 6891:
+    the removal walk enters a mount of the same file system below a claimed tree.
+    Its round started at 2026-12-02T04:25:53-05:00 with the machine prefix `ur`,
+    and its first commit keeps the read in the crate's `doc/` folder.
+    The other is issue 6892:
+    an idle tree is removed when its workspace is below an automount point whose daemon is gone.
+    Its round is queued at order 68 with the prefix `us`.
+    Both touch one README sentence,
+    and whichever merges second brings it in line.
+    When both have merged,
+    the next release is 0.1.5-alpha.33 by the same recipe,
+    with one more read that counts faults.
+    Issue 6872 is closed as a stated limit with one README sentence (`d2207a3866`),
+    and issue 6875 has a comment that sizes it and gets no round.
     The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
     released by its hold when the round on issue 6873 merged.
     It is not held behind the mend,

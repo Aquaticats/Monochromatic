@@ -3706,6 +3706,29 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+- 2026-12-02T04:28:31-05:00,
+  what the read of `cargo-shadow` 0.1.5-alpha.32 found,
+  and two older issues.
+  The read does not meet the cleanup timer's bar,
+  so the timer stays off.
+  Its Medium (a mount of the same file system below a claimed tree is walked into,
+  issue 6891) could lose a person's own files and no run has met it,
+  so by rule `SZ2` it gets the smallest change that removes less and one control.
+  Its Low on an automount point whose daemon is gone (issue 6892) loses only a rebuild and no run has met it,
+  which rule `SZ1` would size as one sentence;
+  the session gave it a fix round all the same,
+  because the bar counts a wrong removal that needs one fault
+  and the owner's answer "Keep the bar,
+  ask less (Recommended)" sends every finding the bar counts to a fix round without a question.
+  That reading of two rules against each other is the session's.
+  Issue 6872 was closed as a stated limit with one README sentence,
+  and issue 6875 got a comment that sizes it and no round:
+  neither state has lost anything.
+- 2026-12-02T04:28:31-05:00,
+  issue 6890 was mended by the session itself and not by a round.
+  It stalled every rented check of the wrapper,
+  the change is two lines of TypeScript and their controls,
+  and every running round was waiting on it.
 - 2026-12-02T02:32:52-05:00,
   the page on which process carries the rest of a two-force removal.
   Its second gate read found it ready for one question only,
