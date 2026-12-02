@@ -6956,3 +6956,43 @@ from a clean linked worktree,
 as `git -C ../main reset --hard` is."
 The other option was to forward every `!` alias.
 So the answer of 2026-11-15 on shell aliases is narrowed by this one form and stands for every other shell alias.
+
+### Three more issues the session settled without a question, written at 2026-12-02T18:56:28-05:00
+
+Each is the coordinating session's own choice,
+made under the owner's word that the session picks the options that destroy nothing and that the owner would likely pick.
+Each stays open to the owner's veto.
+
+#### Issue 6386: the commit service that needs no service manager is rebuilt on `main` in rounds
+
+The decision itself is the owner's and older:
+"Remove systemd as a hard dependency."
+(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+What the session chose is the route.
+A read-only survey of 2026-12-02 found the unmerged branch 116 commits ahead of `main`,
+with 121 conflicted paths against it,
+and seven of its states already on `main` under other names;
+it counts twenty-four states,
+twelve of which `main` does not meet.
+So the branch is not merged:
+its states are rebuilt on `main` by rounds,
+laid out first on a plan page that a reader of another model family reads before any round starts.
+The branch stays where it is.
+What this gives up:
+the branch's own commits and its review history do not reach `main`.
+
+#### Issue 6377: the search for how many agents the new drive carries starts, and needs no further answer
+
+The owner's instruction stands,
+"Bisect up.",
+and the hold that delayed it ended with the owner's answer of 2026-12-02.
+No question is owed.
+What is owed is the measurement:
+a reading of the write-and-sync probe at each level real work reaches.
+
+#### Issue 6359: the pause on the wrapper's mutation campaigns stays
+
+Nothing records that the condition the owner set for lifting it is met,
+the pause costs knowledge only,
+and no merge or release waits for a campaign.
+The issue stays open.

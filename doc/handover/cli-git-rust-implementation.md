@@ -9668,6 +9668,44 @@ and a copy that ended always leaves its record.
       with its brief current,
       because no shadow round was running;
       a successor is started when the round on issue 6903 ends.
+    - Three surveys of the branches the old hold kept ended at about 18:50
+      (written at 2026-12-02T18:56:28-05:00;
+      their tables and reports are copied to `~/temp/agent/kept-survey-tables-2026-12-02/`,
+      which is scratch and expires a day after its last change).
+      Issue 6386:
+      twenty-four states,
+      twelve to build;
+      the session chose to rebuild them on `main` in rounds,
+      and a read-only round at order 138 lays that out as a plan page in its `keep/` folder,
+      which the session commits as an unapproved proposal and gives to a gate reader.
+      Issue 6440:
+      eighteen states,
+      four to build;
+      three of them are one mechanism that rests on answers of 2026-11-13 and 2026-11-15,
+      older than the unit-age removal `main` has since 2026-11-28,
+      so no round is briefed from them until the age of those answers against the code is settled;
+      the fourth,
+      a person's directory under the build base that a pass would remove after twenty-one idle days,
+      gets the cheapest safe change and one control.
+      Issue 6425:
+      thirty-five states,
+      ten to build;
+      four are one-line changes,
+      three are mechanisms,
+      and the bound for a worktree nobody claims waits for the owner's number.
+      None of these rounds is briefed yet except the plan round.
+    - A read-only round at order 137 drafts the owner's questions from the survey of issue 6381,
+      the merge of issue 6296 and entry 8 of the survey of issue 6428,
+      with a check of each answer's age against the code.
+      A gate reader on Claude Sonnet checks three questions drafted earlier (issues 6286,
+      574 and 492);
+      its file is `~/temp/agent/gate-read-of-three-drafted-owner-questions-issues-6286-574-492-2026-12-02/keep/review.md`.
+    - The wrapper's merge owner reaches its context bound after two or three rounds
+      (the tenth read 243,000 tokens after two merges and 14.5 million in all),
+      which is why merges are the slowest step.
+      The mend in hand:
+      two merge owners at once,
+      each with its own copy of the toolkit folder and its own list of rounds.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9717,7 +9755,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 137;
+    The next free order is 139;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
