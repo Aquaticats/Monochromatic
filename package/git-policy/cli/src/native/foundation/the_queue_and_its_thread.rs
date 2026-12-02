@@ -279,11 +279,16 @@ pub(crate) fn start_the_queue(policy: &'static QueuePolicy) -> SharedQueue {
     // ```ts
     // const spawned = spawn(policy.threadName, () => writeEveryLine(started));
     // ```
-    let spawned: std::io::Result<std::thread::JoinHandle<()>> = std::thread::Builder::new()
-        .name(String::from(policy.thread_name))
-        .spawn(move || {
-            write_every_line(started);
-        });
+    let spawned: std::io::Result<std::thread::JoinHandle<()>> =
+        crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some(policy.thread_name),
+                what: "write the lines this process says",
+            },
+            move || {
+                write_every_line(started);
+            },
+        );
     // What:     `if let Err(refusal) = spawned` keeps the refusal of the one thread that writes this queue,
     //           and builds the sentence that says which limit refused it,
     //           where the queue's own policy says the refusal at all.

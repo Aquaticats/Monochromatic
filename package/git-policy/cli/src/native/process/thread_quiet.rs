@@ -332,17 +332,22 @@ impl QuietMeasurement {
             };
         };
         let finished: Arc<AtomicBool> = Arc::clone(&done);
-        let sampler: Option<std::thread::JoinHandle<Duration>> = std::thread::Builder::new()
-            .name(String::from("cli-git-quiet-measure"))
-            .spawn(move || {
-                let mut clock: ThreadClock = ThreadClock::start(tid, Duration::MAX, true);
-                while !finished.load(Ordering::Acquire) {
-                    // The result is unused: this clock only measures, and its window is never reached.
-                    let _quiet = clock.quiet();
-                    std::thread::sleep(MEASURE_PAUSE);
-                }
-                return clock.longest_quiet();
-            })
+        let sampler: Option<std::thread::JoinHandle<Duration>> =
+            crate::the_room_a_thread_start_needs::start_a_thread(
+                crate::the_room_a_thread_start_needs::AThreadToStart {
+                    name: Some("cli-git-quiet-measure"),
+                    what: "measure the quiet of a wait",
+                },
+                move || {
+                    let mut clock: ThreadClock = ThreadClock::start(tid, Duration::MAX, true);
+                    while !finished.load(Ordering::Acquire) {
+                        // The result is unused: this clock only measures, and its window is never reached.
+                        let _quiet = clock.quiet();
+                        std::thread::sleep(MEASURE_PAUSE);
+                    }
+                    return clock.longest_quiet();
+                },
+            )
             .ok();
         return Self {
             step: step.to_string(),

@@ -171,9 +171,12 @@ where
 {
     let (ask, asked): (Sender<()>, Receiver<()>) = channel();
     let (answered, done): (oneshot::Sender<()>, oneshot::Receiver<()>) = oneshot::channel();
-    let spawned = std::thread::Builder::new()
-        .name(String::from(SWEEP_THREAD_NAME))
-        .spawn(move || {
+    let spawned = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(SWEEP_THREAD_NAME),
+            what: "sweep the markers at the stop",
+        },
+        move || {
             // A service whose stop never asks for the sweep leaves this thread waiting here until the process ends,
             //  and nothing else waits for it.
             if asked.recv().is_err() {
@@ -182,7 +185,8 @@ where
             remove();
             // A caller that stopped waiting is gone with its receiver, and the answer goes with the send.
             let _answered: Result<(), ()> = answered.send(());
-        });
+        },
+    );
     return TheSweepOfMarkersAtTheStop {
         ask,
         done: Some(done),

@@ -80,15 +80,19 @@ impl ScratchRenewal {
     ) -> Self {
         let (stop, waited): (Sender<()>, Receiver<()>) = channel();
         let renewed: PathBuf = path.to_path_buf();
-        let started = std::thread::Builder::new()
-            .name(String::from("scratch-renewal"))
-            .spawn(move || {
+        let started = crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some("scratch-renewal"),
+                what: "renew the scratch tree",
+            },
+            move || {
                 while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
                     waited.recv_timeout(every)
                 {
                     renew(renewed.as_path());
                 }
-            });
+            },
+        );
         if let Err(error) = started {
             crate::diagnostic_log::debug(
                 "monochromatic-git-policy-cli",

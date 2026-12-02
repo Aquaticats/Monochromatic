@@ -158,14 +158,18 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             tokio::sync::oneshot::Sender<Verdict>,
             tokio::sync::oneshot::Receiver<Verdict>,
         ) = tokio::sync::oneshot::channel::<Verdict>();
-        let started = std::thread::Builder::new()
-            .name(String::from(REMOVAL_THREAD_NAME))
-            .spawn(move || {
+        let started = crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some(REMOVAL_THREAD_NAME),
+                what: "remove a worktree's subvolume",
+            },
+            move || {
                 // A round that stopped waiting is gone with its receiver, and the verdict goes with the send.
                 let _sent = sender.send(
                     crate::worktree_remove_hand_over_service_removal::delete_subvolume_of(&held),
                 );
-            });
+            },
+        );
         if started.is_err() {
             return Verdict::Retry(format!(
                 "the system refused a thread for the removal of {}",

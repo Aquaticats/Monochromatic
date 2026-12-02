@@ -466,9 +466,12 @@ impl NativeCommitNotice {
         let watched: ChildNumber = step.clone();
         // The lines are written here and never on the thread that enforces the ceiling:
         // a reader that stopped reading then holds this thread, and the commit does not wait for it.
-        let writer = std::thread::Builder::new()
-            .name(String::from("native-commit-notice-writer"))
-            .spawn(move || {
+        let writer = crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some("native-commit-notice-writer"),
+                what: "write the lines of a commit's wait",
+            },
+            move || {
                 let mut to_write: Box<dyn Write + Send> = sink;
                 for line in waiting {
                     // The command is over: the line it was handed and every line behind it say nothing a reader can act on.
@@ -484,7 +487,8 @@ impl NativeCommitNotice {
                     *spent = spent.saturating_add(writing.elapsed());
                 }
                 let _told = told_written.send(());
-            });
+            },
+        );
         // What: A control refuses the notice thread here, as a process at its thread limit answers `pthread_create` with `EAGAIN`.
         // Why:  The refusal cannot be produced on demand,
         //       and a notice with no thread answers exactly what it answers when the system refuses one:
@@ -498,9 +502,12 @@ impl NativeCommitNotice {
             true
         } else {
             let sending: SyncSender<String> = lines.clone();
-            let spawned = std::thread::Builder::new()
-                .name(String::from("native-commit-notice"))
-                .spawn(move || {
+            let spawned = crate::the_room_a_thread_start_needs::start_a_thread(
+                crate::the_room_a_thread_start_needs::AThreadToStart {
+                    name: Some("native-commit-notice"),
+                    what: "watch a commit's step",
+                },
+                move || {
                     return watch_the_step(TheWatch {
                         cadence,
                         ceiling,
@@ -512,7 +519,8 @@ impl NativeCommitNotice {
                         the_stall: watching_the_stall,
                         began,
                     });
-                });
+                },
+            );
             spawned.is_err()
         };
         // The writer runs either way: the wait that keeps waiting says why through it, and a notice thread the system refused

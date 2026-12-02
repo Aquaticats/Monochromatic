@@ -195,9 +195,12 @@ pub fn remove_within(
     };
     // What the thread ended with; a thread that outlives the ceiling sends into a channel nobody reads, which is no error.
     let (ended, waited) = std::sync::mpsc::channel::<std::io::Result<()>>();
-    let started = std::thread::Builder::new()
-        .name(String::from("scratch-removal"))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("scratch-removal"),
+            what: "remove a scratch entry",
+        },
+        move || {
             // The place belongs to the removal's own work, so a removal its caller stopped waiting for keeps it until that work ends.
             let outcome: std::io::Result<()> = remove_entry(&target);
             // It goes back before the answer is sent, so a caller told a removal finished finds its place free: a sweep that
@@ -206,7 +209,8 @@ pub fn remove_within(
             //  in a gate of 2026-11-10).
             drop(place);
             let _sent = ended.send(outcome);
-        });
+        },
+    );
     let removal: Removal = match started {
         Err(error) => Removal::Failed(error),
         Ok(_thread) => match waited.recv_timeout(ceiling) {

@@ -374,12 +374,16 @@ pub fn begin_after(
     let ended: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopping: Arc<AtomicBool> = Arc::clone(&ended);
     let mut writing: Box<dyn FnMut(String) + Send> = announce;
-    let thread: Option<JoinHandle<()>> = std::thread::Builder::new()
-        .name(String::from(NOTICE_THREAD_NAME))
-        .spawn(move || {
+    let thread: Option<JoinHandle<()>> = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(NOTICE_THREAD_NAME),
+            what: "say the notice of a standing add",
+        },
+        move || {
             return notice_until_stopped(&mut writing, wait, &stopping);
-        })
-        .ok();
+        },
+    )
+    .ok();
     return StandingNotice {
         ended,
         thread,

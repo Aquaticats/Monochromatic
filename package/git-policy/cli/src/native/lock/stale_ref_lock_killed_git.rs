@@ -193,13 +193,20 @@ pub fn hold_transaction(
         .expect("send the transaction");
     input.flush().expect("flush the transaction");
     let (tell, hear) = std::sync::mpsc::channel::<()>();
-    std::thread::spawn(move || {
-        for line in BufReader::new(output).lines().map_while(Result::ok) {
-            if line == "prepare: ok" {
-                let _told = tell.send(());
-            }
-        }
-    });
+    let _reading: std::io::Result<std::thread::JoinHandle<()>> =
+        crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: None,
+                what: "read the answer of the transaction's Git",
+            },
+            move || {
+                for line in BufReader::new(output).lines().map_while(Result::ok) {
+                    if line == "prepare: ok" {
+                        let _told = tell.send(());
+                    }
+                }
+            },
+        );
     let held: Held = Held {
         child,
         _input: Some(input),

@@ -267,15 +267,19 @@ fn run_git_bytes_starting_with(
         Some(requests) => {
             let text: String = requests.to_owned();
             let mut writing_end = writer;
-            let started = std::thread::Builder::new()
-                .name(String::from("cli-git-range-input"))
-                .spawn(move || {
+            let started = crate::the_room_a_thread_start_needs::start_a_thread(
+                crate::the_room_a_thread_start_needs::AThreadToStart {
+                    name: Some("cli-git-range-input"),
+                    what: "write a request list to Git",
+                },
+                move || {
                     // A Git that exits before reading the whole list surfaces through its status, and one that never reads it has
                     //  its own ceiling: the write gives up when that passes rather than waiting for the reader's life.
                     let wrote_all: bool =
                         write_within(&mut writing_end, text.as_bytes(), RANGE_QUERY_CEILING);
                     let _reported = wrote.send(wrote_all);
-                });
+                },
+            );
             match started {
                 Ok(written) => {
                     command.stdin(Stdio::from(reader));

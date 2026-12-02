@@ -172,15 +172,19 @@ pub fn drain_the_registry() {
 /// ```
 pub fn reap_soon(child: Child) {
     let (hand_over, taken) = std::sync::mpsc::channel::<Child>();
-    let started = std::thread::Builder::new()
-        .name(String::from(REAPER_THREAD_NAME))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(REAPER_THREAD_NAME),
+            what: "reap a child the kernel has let go",
+        },
+        move || {
             // This reaper collects the child it was given, and then whatever a refused start left behind.
             if let Ok(mut first) = taken.recv() {
                 let _reaped = first.wait();
             }
             drain_the_registry();
-        });
+        },
+    );
     if started.is_err() {
         // No thread could be given the child, so the child that the closure would have owned is still here, in this process's
         //  hands: it waits for a reaper that the next call may start.
@@ -213,12 +217,16 @@ pub fn reap_soon(child: Child) {
 /// reapSoonPid(pid);
 /// ```
 pub fn reap_soon_pid(pid: libc::pid_t) {
-    let started = std::thread::Builder::new()
-        .name(String::from(REAPER_THREAD_NAME))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(REAPER_THREAD_NAME),
+            what: "reap a child the kernel has let go",
+        },
+        move || {
             collect_the_number(pid);
             drain_the_registry();
-        });
+        },
+    );
     if started.is_err() {
         keep(Nowait::Pid(pid));
     }

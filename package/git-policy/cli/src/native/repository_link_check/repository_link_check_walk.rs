@@ -316,12 +316,16 @@ pub fn check_repository_link_within(
     let (sender, receiver) = std::sync::mpsc::channel::<LinkAnswer>();
     let owned: LinkIdentity = identity.clone();
     let worker_probe: Arc<dyn LinkProbe + Send + Sync> = Arc::clone(&probe);
-    let spawned = std::thread::Builder::new()
-        .name(String::from("repository-link-check"))
-        .spawn(move || {
+    let spawned = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("repository-link-check"),
+            what: "check a repository link",
+        },
+        move || {
             let answer: LinkAnswer = check_repository_link(&owned, worker_probe.as_ref());
             let _sent = sender.send(answer);
-        });
+        },
+    );
     if spawned.is_err() {
         // No worker could be started: the check runs here, without a deadline.
         return check_repository_link(identity, probe.as_ref());

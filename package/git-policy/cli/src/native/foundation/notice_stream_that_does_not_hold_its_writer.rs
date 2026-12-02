@@ -100,11 +100,15 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
         let (sender, lines): (SyncSender<Vec<u8>>, Receiver<Vec<u8>>) =
             sync_channel::<Vec<u8>>(LINES_WAITING_FOR_THE_WRITER);
         let (told, finished): (std::sync::mpsc::Sender<()>, Receiver<()>) = channel::<()>();
-        let started = std::thread::Builder::new()
-            .name(String::from(WRITER_THREAD_NAME))
-            .spawn(move || {
+        let started = crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some(WRITER_THREAD_NAME),
+                what: "write the notice lines of a wait",
+            },
+            move || {
                 write_lines(sink, &lines, told);
-            });
+            },
+        );
         return match started {
             Ok(_detached) => Self {
                 lines: Some(sender),

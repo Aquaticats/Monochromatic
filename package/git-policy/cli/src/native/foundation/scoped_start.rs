@@ -149,18 +149,21 @@ where
             reason = "`Builder::spawn_scoped` accepts only a callable bounded by the scope, and it must carry the slot that holds the job; see package/git-policy/cli/doc/closure-lint-suppressions.md"
         )
     )]
-    let outcome: std::io::Result<ScopedJoinHandle<'scope, T>> = match starts() {
-        Ok(()) => std::thread::Builder::new().spawn_scoped(scope, move || {
-            let taken: Option<(S, fn(S) -> T)> = take_job(&theirs);
-            return match taken {
-                Some((their_state, their_work)) => their_work(their_state),
-                None => {
-                    panic!("the job of a started thread was taken by the thread that started it")
-                }
-            };
-        }),
-        Err(error) => Err(error),
-    };
+    let outcome: std::io::Result<ScopedJoinHandle<'scope, T>> =
+        match starts("run a job on a thread of its own") {
+            Ok(()) => std::thread::Builder::new().spawn_scoped(scope, move || {
+                let taken: Option<(S, fn(S) -> T)> = take_job(&theirs);
+                return match taken {
+                    Some((their_state, their_work)) => their_work(their_state),
+                    None => {
+                        panic!(
+                            "the job of a started thread was taken by the thread that started it"
+                        )
+                    }
+                };
+            }),
+            Err(error) => Err(error),
+        };
     return match outcome {
         Ok(handle) => Started::Thread(handle),
         Err(_refused) => {
@@ -197,7 +200,7 @@ where
     F: FnOnce() -> T + Send + 'static,
     T: Send + 'static,
 {
-    starts()?;
+    starts("start a thread that outlives the caller")?;
     return std::thread::Builder::new()
         .name(String::from(name))
         .spawn(work);
@@ -205,11 +208,18 @@ where
 
 /// Whether a thread may start now:
 /// always,
-/// except where a control made the start fail.
-fn starts() -> std::io::Result<()> {
+/// except where a control made the start fail,
+/// and except where the address space this process has left cannot hold one:
+/// a thread the kernel accepts whose alternate signal stack does not fit ends the process inside the standard library
+/// (`crate::the_room_a_thread_start_needs`),
+/// so the work is done here instead and the refusal says which limit it was.
+fn starts(what: &str) -> std::io::Result<()> {
     #[cfg(test)]
     if STARTS_FAIL_ON_THIS_THREAD.with(std::cell::Cell::get) {
         return Err(std::io::Error::from_raw_os_error(libc::EAGAIN));
+    }
+    if !crate::the_room_a_thread_start_needs::may_start_a_thread() {
+        return Err(crate::the_room_a_thread_start_needs::refused_thread(what));
     }
     return Ok(());
 }

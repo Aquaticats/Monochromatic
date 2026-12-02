@@ -251,9 +251,12 @@ pub fn run_contained_in<T: Send + 'static>(
         return Contained::Busy;
     };
     let (sender, receiver) = mpsc::channel::<T>();
-    let worker = std::thread::Builder::new()
-        .name(String::from("standards-review"))
-        .spawn(move || {
+    let worker = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("standards-review"),
+            what: "run a standards review",
+        },
+        move || {
             // Released when the job ends, before its value is sent, so a caller that has the value finds the runner free; and on
             // unwinding, so a job that panics after the caller gave up does not keep the runner closed.
             let release: Release<'static> = Release {
@@ -265,7 +268,8 @@ pub fn run_contained_in<T: Send + 'static>(
             #[cfg(test)]
             drop(runner.handoff_gate.lock());
             let _ = sender.send(value);
-        });
+        },
+    );
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
         return Contained::NoThread(crate::scoped_start::refused_thread_sentence(
@@ -320,9 +324,12 @@ pub async fn run_contained_in_awaiting<T: Send + 'static>(
         return Contained::Busy;
     };
     let (sender, mut receiver) = oneshot::channel::<T>();
-    let worker = std::thread::Builder::new()
-        .name(String::from("standards-review"))
-        .spawn(move || {
+    let worker = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("standards-review"),
+            what: "run a standards review",
+        },
+        move || {
             // Released when the job ends, before its value is sent, so a caller that has the value finds the runner free; and on
             //  unwinding, so a job that panics after the caller gave up does not keep the runner closed.
             let release: Release<'static> = Release {
@@ -335,7 +342,8 @@ pub async fn run_contained_in_awaiting<T: Send + 'static>(
             drop(runner.handoff_gate.lock());
             // A caller that stopped waiting has no receiver: the value is dropped.
             let _ = sender.send(value);
-        });
+        },
+    );
     if let Err(error) = worker {
         let _released: bool = runner.change(generation, RUNNING, IDLE);
         return Contained::NoThread(crate::scoped_start::refused_thread_sentence(

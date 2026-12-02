@@ -269,9 +269,12 @@ where
         });
     };
     let (sender, receiver) = std::sync::mpsc::channel::<std::io::Result<Runtime>>();
-    let started = std::thread::Builder::new()
-        .name(String::from("git-policy-runtime-build"))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("git-policy-runtime-build"),
+            what: "build the runtime",
+        },
+        move || {
             // A refused thread panics inside tokio's build; the panic is caught here and reported as a replaced runtime.
             let outcome: std::thread::Result<std::io::Result<Runtime>> =
                 crate::panic_notice::while_panics_are_expected(
@@ -307,7 +310,8 @@ where
                     std::mem::forget(unkept);
                 }
             }
-        });
+        },
+    );
     let flavor_when_replaced: BuiltFlavor = match started {
         Err(_no_thread) => BuiltFlavor::CurrentThreadAfterFailure,
         Ok(_helper) => match receiver.recv_timeout(deadline) {

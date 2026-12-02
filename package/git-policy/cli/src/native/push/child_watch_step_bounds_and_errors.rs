@@ -69,7 +69,7 @@ pub fn no_watcher_text(waiting_for: &str) -> String {
     return format!(
         "{waiting_for} has no watcher: the system refused a thread for it, so nothing announces this wait, nothing ends the step \
          for being quiet, and a step with a ceiling is ended at that ceiling by the wait itself. Hint: check the process limit \
-         (`ulimit -u`) and the control group's `pids.max`, free some, and run the command again."
+         (`ulimit -u`), the address-space limit (`ulimit -v`) and the control group's `pids.max`, free some, and run the command again."
     );
 }
 

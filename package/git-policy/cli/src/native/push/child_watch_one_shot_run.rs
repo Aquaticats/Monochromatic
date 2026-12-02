@@ -182,6 +182,16 @@ pub fn output_watched_within_for_a_stop(
     >,
     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
 ) -> std::io::Result<Output> {
+    // What: A step is not started at all where the address space this process has left cannot hold a thread's start.
+    // Why:  The wrapper starts threads for a step's watch, its notices and its blocking reads, and a thread the kernel accepts
+    //       whose alternate signal stack does not fit ends this process inside the standard library, where nothing of the
+    //       wrapper can catch it (`crate::the_room_a_thread_start_needs`). Nothing is started here, so nothing was changed,
+    //       and the command says which limit refused it instead of dying.
+    if !crate::the_room_a_thread_start_needs::may_start_a_thread() {
+        return Err(std::io::Error::other(
+            crate::the_room_a_thread_start_needs::the_refusal_text(waiting_for),
+        ));
+    }
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
     let ceiling: Option<Duration> = match bound {
@@ -306,16 +316,20 @@ pub fn output_watched_within_for_a_stop(
                     drop(taken);
                     Err(refusal)
                 }
-                None => std::thread::Builder::new()
-                    .name(String::from("cli-git-left-running-step"))
-                    .spawn(move || {
+                None => crate::the_room_a_thread_start_needs::start_a_thread(
+                    crate::the_room_a_thread_start_needs::AThreadToStart {
+                        name: Some("cli-git-left-running-step"),
+                        what: "wait for a step left running",
+                    },
+                    move || {
                         // A refused start drops this receiver with the closure, and the child is handed back to the caller below.
                         let Ok(mut leaving) = taken.recv() else {
                             return;
                         };
                         // The command may have stopped waiting; a closed channel is that case, and there is nobody to tell.
                         let _abandoned = sender.send(leaving.wait());
-                    }),
+                    },
+                ),
             };
             // A child dropped with a refused start would run on unreaped and stay a zombie of this process once it ended, so it is
             //  kept by whoever can still collect it: the thread above, or a reaper of its own where no thread could start.

@@ -322,9 +322,12 @@ pub fn schedule_trim(
     }
     let owned: PathBuf = target.to_path_buf();
     let kept: LogRetention = *retention;
-    let spawned = std::thread::Builder::new()
-        .name(String::from("log-trim"))
-        .spawn(move || {
+    let spawned = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some("log-trim"),
+            what: "trim the generations of a log",
+        },
+        move || {
             if let Err(error) = trim_generations(owned.as_path(), &kept) {
                 debug(
                     TAG,
@@ -335,7 +338,8 @@ pub fn schedule_trim(
                 );
             }
             pass_ended(owned.as_path());
-        });
+        },
+    );
     if let Err(error) = spawned {
         debug(
             TAG,

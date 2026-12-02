@@ -240,15 +240,19 @@ fn write_on_a_thread(
         Sender<Box<dyn Write + Send>>,
         Receiver<Box<dyn Write + Send>>,
     ) = channel();
-    let started = std::thread::Builder::new()
-        .name(String::from(NOTICE_THREAD_NAME))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(NOTICE_THREAD_NAME),
+            what: "write the notice of the markdown check",
+        },
+        move || {
             let mut writing: Box<dyn Write + Send> = sink;
             // Terminal output error: a notice is advisory; a failed write must not stop the wait.
             let _written = writeln!(writing, "{line}");
             // A waiter that answered already is gone, and then there is nothing to hand the sink to.
             let _handed_back = finished.send(writing);
-        });
+        },
+    );
     return match started {
         Ok(_thread) => Some(written),
         Err(_unstartable) => None,
@@ -433,6 +437,12 @@ pub fn run_guarded<T: Send + 'static>(
 ) -> Result<T, GuardFailure> {
     let (sender, receiver): (Sender<Result<T, String>>, Receiver<Result<T, String>>) = channel();
     let (numbers, thread_numbers): (Sender<i32>, Receiver<i32>) = channel();
+    // The linter's own builder names the stack its work needs, so the room is asked for here and the start is left to it.
+    if !crate::the_room_a_thread_start_needs::may_start_a_thread() {
+        return Err(GuardFailure::Start(
+            crate::the_room_a_thread_start_needs::the_refusal_text("run the markdown check"),
+        ));
+    }
     let spawned = lint_thread()
         .name(String::from("cli-git-markdown-lint"))
         .spawn(move || {

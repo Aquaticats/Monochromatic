@@ -113,6 +113,10 @@
 //!   `RLIMIT_NPROC` and `pids.max`.
 //! - `runtime_plan.rs`:
 //!   how many workers and blocking threads a runtime gets from the budget and the limits.
+//! - `the_room_a_thread_start_needs.rs`:
+//!   the address space left under this process's own limit,
+//!   whether that room holds another thread's start,
+//!   and the sentence a start the room refused says.
 //! - `scoped_start.rs`:
 //!   a scoped thread,
 //!   or the work done in turn where the system cannot start one.
@@ -655,6 +659,11 @@ pub mod what_a_built_runtime_is;
 /// The process's multi-thread runtime built on a helper thread under a deadline,
 /// and the runtime a build that missed that deadline keeps.
 pub mod the_build_of_the_process_runtime;
+
+/// The address space left under this process's own limit,
+/// whether that room holds another thread's start,
+/// and the sentence a start the room refused says.
+pub mod the_room_a_thread_start_needs;
 
 /// The process's one tokio runtime:
 /// built on the first need,

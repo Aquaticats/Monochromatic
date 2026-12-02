@@ -101,13 +101,17 @@ where
         return TheAnswerOfAThreadOfWork::NoThreadToStart;
     }
     let (sender, receiver): (std::sync::mpsc::Sender<Value>, Receiver<Value>) = channel::<Value>();
-    let started = std::thread::Builder::new()
-        .name(String::from(WORK_THREAD_NAME))
-        .spawn(move || {
+    let started = crate::the_room_a_thread_start_needs::start_a_thread(
+        crate::the_room_a_thread_start_needs::AThreadToStart {
+            name: Some(WORK_THREAD_NAME),
+            what: "run a job within a ceiling",
+        },
+        move || {
             let value: Value = work();
             // A caller that stopped waiting is gone with its receiver, and the value goes with the send.
             let _sent = sender.send(value);
-        });
+        },
+    );
     if started.is_err() {
         crate::diagnostic_log::debug(
             "workWithin",

@@ -110,17 +110,21 @@ impl SlowManagerNotice {
     pub(crate) fn arm_saying(saying: impl FnOnce() + Send + 'static) -> Self {
         let (stop, waiting): (Sender<()>, std::sync::mpsc::Receiver<()>) =
             std::sync::mpsc::channel();
-        let thread: Option<JoinHandle<()>> = std::thread::Builder::new()
-            .name(String::from("provision notice"))
-            .spawn(move || {
+        let thread: Option<JoinHandle<()>> = crate::the_room_a_thread_start_needs::start_a_thread(
+            crate::the_room_a_thread_start_needs::AThreadToStart {
+                name: Some("provision notice"),
+                what: "say the notice of a slow manager",
+            },
+            move || {
                 if matches!(
                     waiting.recv_timeout(SLOW_MANAGER_NOTICE_AFTER),
                     Err(RecvTimeoutError::Timeout)
                 ) {
                     saying();
                 }
-            })
-            .ok();
+            },
+        )
+        .ok();
         return Self {
             stop: Some(stop),
             thread,

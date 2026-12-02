@@ -113,6 +113,15 @@ where
     T: Send + 'static,
     J: FnOnce() -> T + Send + 'static,
 {
+    // The pool starts a thread for the job, and a thread whose alternate signal stack does not fit ends this process inside
+    //  the standard library, which no panic here can catch (`crate::the_room_a_thread_start_needs`). So the room is asked for
+    //  before the job is queued, and no job is queued where the answer is no.
+    if !crate::the_room_a_thread_start_needs::may_start_a_thread() {
+        let _said: std::io::Error = crate::the_room_a_thread_start_needs::refused_thread(
+            "run a blocking step of this command",
+        );
+        return Err(BlockingJobError::NoThreadToStart);
+    }
     // `spawn_blocking` panics where no thread can start, and the pool has already queued the closure at that point
     //  (`tokio-1.54.1/src/runtime/blocking/pool.rs`, `spawn_task`), so a refused job is still queued to run later. Nothing here
     //  can stop it, so the answer says it may still run and claims no state of the step's work.
