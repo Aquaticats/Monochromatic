@@ -175,7 +175,8 @@ fn what_the_folder_already_holds_is_compared_and_never_replaced() {
 ///   A copy cannot read what it cannot list either,
 /// so nothing below the directory can be judged.
 ///  The kernel refuses to rename a directory this user cannot search
-/// (measured: `rename(2)` of a mode-0000 directory answers `EACCES`,
+/// (measured:
+/// `rename(2)` of a mode-0000 directory answers `EACCES`,
 /// and so does one of mode 0111),
 /// so on this filesystem the outcome is the refusal,
 /// and the branch that moves the directory is there for a directory whose listing fails for another reason.

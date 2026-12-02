@@ -179,7 +179,8 @@ pub(crate) fn proved_to_stand(
 ///  read a block at a time through the plain-file open.
 /// Why:
 ///  The plain-file open refuses a name turned into a pipe or a device instead of waiting for a writer that may never
-///  come, which is the wait a program holding `.git/index.lock` may not enter;
+///  come,
+/// which is the wait a program holding `.git/index.lock` may not enter;
 /// and a file either side cannot read is not proved.
 ///
 /// In TS you'd write (pseudocode):

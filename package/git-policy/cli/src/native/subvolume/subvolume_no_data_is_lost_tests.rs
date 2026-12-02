@@ -112,7 +112,8 @@ fn set_seconds(
 ///  do the person's bytes still exist anywhere the command could have put them?
 ///  It is asked without knowing where the command keeps what it cannot place,
 ///  so the control passes only when the bytes survive and never because the answer was named in advance.
-///  A file this cannot read is skipped: a fixture's files are this user's own.
+///  A file this cannot read is skipped:
+/// a fixture's files are this user's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +155,8 @@ fn the_bytes_stand_below(
     return false;
 }
 
-/// A checkout migrated to the end, on the stand-in platform.
+/// A checkout migrated to the end,
+/// on the stand-in platform.
 fn migrated(
     name: &str,
     platform: &dyn Platform,
@@ -314,7 +316,9 @@ fn a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost() {
 }
 
 /// What:
-///  The bytes of a file with several names, written while the carry runs, are not lost.
+///  The bytes of a file with several names,
+/// written while the carry runs,
+/// are not lost.
 /// Why:
 ///   This is the third loss of issue 6420:
 /// the two names share one inode,
@@ -448,7 +452,9 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
 /// Why:
 ///   A lock left in `.git` makes real Git answer "Unable to create index.lock" for every index write
 ///   until a person removes a file this program made (issue 6420).
-///  The failure planted here is a real one, a directory the pass cannot list, and not a simulated kill.
+///  The failure planted here is a real one,
+/// a directory the pass cannot list,
+/// and not a simulated kill.
 #[test]
 fn a_failure_while_the_migration_holds_the_index_lock_gives_the_lock_back() {
     // A root account lists every directory, so the failure this control plants cannot be made by one.
