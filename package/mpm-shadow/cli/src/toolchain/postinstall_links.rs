@@ -59,6 +59,9 @@ use super::model::{
 use super::publish::write_atomically;
 /// Imports `ScopeKind` from `super::scope`.
 use super::scope::ScopeKind;
+/// Imports the rule a path inside a printed sentence obeys,
+/// so a link's path cannot add a line to the report its warning and its retirement line stand in.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// The file name of the record,
 /// inside the scope's launcher directory.
@@ -98,7 +101,7 @@ fn read_record(file: &Path) -> (BTreeMap<PathBuf, PathBuf>, Option<String>) {
                 BTreeMap::new(),
                 Some(format!(
                     "cannot read {}, so no stale postinstall link is retired: {error}",
-                    file.display()
+                    shown_in_a_sentence(file)
                 )),
             );
         }
@@ -114,7 +117,7 @@ fn read_record(file: &Path) -> (BTreeMap<PathBuf, PathBuf>, Option<String>) {
             links,
             Some(format!(
                 "{} is not a record of postinstall links, so no stale postinstall link is retired",
-                file.display()
+                shown_in_a_sentence(file)
             )),
         );
     };
@@ -245,7 +248,7 @@ fn inspect(
     }
     return match fs::read_link(path) {
         Ok(target) if target == recorded_target => Held::OwnLink,
-        Ok(target) => Held::Foreign(format!("it points at {}", target.display())),
+        Ok(target) => Held::Foreign(format!("it points at {}", shown_in_a_sentence(&target))),
         Err(error) => Held::Foreign(format!("its target cannot be read: {error}")),
     };
 }
@@ -288,18 +291,18 @@ fn reconcile(
             Held::OwnLink => match fs::remove_file(path) {
                 Ok(()) => notices.retired.push(format!(
                     "retired the postinstall link {} (it pointed at {}) because the lock no longer declares it",
-                    path.display(),
-                    target.display()
+                    shown_in_a_sentence(path),
+                    shown_in_a_sentence(target)
                 )),
                 Err(error) => {
-                    notices.warnings.push(format!("cannot remove the stale postinstall link {}: {error}", path.display()));
+                    notices.warnings.push(format!("cannot remove the stale postinstall link {}: {error}", shown_in_a_sentence(path)));
                     kept.insert(path.clone(), target.clone());
                 }
             },
             Held::Foreign(why) => notices.warnings.push(format!(
                 "left {} alone: the lock no longer declares a postinstall link there, but {why}, so mpm-shadow did not make what is there now; \
                  remove it yourself if it is stale",
-                path.display()
+                shown_in_a_sentence(path)
             )),
         }
     }

@@ -198,6 +198,16 @@ status and update reports interpolate none,
 and the two lines the shadow adds to mpm's `--version` and `--help` name the real mpm's path and
 show it themselves (`src/shadow_notice.rs`).
 
+A later round's correction of 2026-12-01T23:28:38-05:00.
+Nine lines did reach it with a path spelled by `Path::display`:
+seven in `src/toolchain/postinstall_links.rs`,
+one in `src/toolchain/old_copy_apply.rs`,
+and one in `src/toolchain/cargo_installs/the_older_lock_sentence.rs`,
+which the sync report and the status report both carry.
+They are routed through `shown_in_a_sentence` now,
+and the round that found them is
+`package/mpm-shadow/cli/doc/the-guard-that-no-printed-line-shows-a-path-without-the-rule-2026-12-01.md`.
+
 ## Step 3: the two functions and where they are called
 
 Both live in `src/a_path_in_a_printed_line.rs`,

@@ -46,6 +46,9 @@ use super::super::scope::{
 };
 /// Imports `is_repository_published` from this module's parent.
 use super::is_repository_published;
+/// Imports the rule a path inside a printed sentence obeys,
+/// so the lock this sentence names cannot add a line to the report it stands in.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// `shell_word(word)` gives `word` as one word that a POSIX shell reads back unchanged:
@@ -117,7 +120,7 @@ pub fn older_lock_message_for(
 ) -> String {
     // The tool id as one word the person can paste into a shell.
     let word: String = shell_word(tool_id);
-    let lock: String = lock_file.display().to_string();
+    let lock: String = shown_in_a_sentence(lock_file);
     return match kind {
         ScopeKind::Repo => format!(
             "{tool_id} is locked at {locked} in this tree's lock, {lock}, but {used} runs, because older repository tools are never kept \
