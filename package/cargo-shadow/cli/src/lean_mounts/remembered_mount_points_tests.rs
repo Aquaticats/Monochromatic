@@ -9,6 +9,7 @@ use std::path::{
 };
 
 use std::collections::BTreeSet;
+use std::os::unix::ffi::OsStringExt;
 use super::{
     MOUNT_RECORD_FILE_NAME,
     Record,
@@ -1106,8 +1107,24 @@ fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said
     ]);
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
-        notes[0].contains("mount record") && notes[0].contains("a\nb") && notes[0].contains("line feed"),
-        "the line names the record, the folder and why it is left out: {notes:?}"
+        notes[0].contains("mount record") && notes[0].contains("line feed"),
+        "the line names the record and why the folder is left out: {notes:?}"
+    );
+    // What: `path_in_the_note` is the folder as the line writes it, in Rust's own quoted form.
+    // Why: the line is one line, so the character the record cannot hold is written as an escape and not as itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathInTheNote = JSON.stringify(odd)
+    // ```
+    let path_in_the_note: String = format!("{odd:?}");
+    assert!(
+        notes[0].contains(&path_in_the_note),
+        "the line names the folder in a form a line can hold ({path_in_the_note}): {notes:?}"
+    );
+    assert!(
+        !notes[0].contains('\n') && !notes[0].contains('\r'),
+        "the line holds no line feed and no carriage return of its own: {notes:?}"
     );
     // What: `text` is the file the pass wrote, read back as a person would read it.
     // Why: the shape of the file is half of the finding: two lines for one mount point is the split.
@@ -1209,5 +1226,36 @@ fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said
     assert_eq!(
         release_read, wanted,
         "the reader of 0.1.5-alpha.29 names the same folder from the text this writer wrote: {text:?}"
+    );
+}
+
+/// A folder whose name is not valid UTF-8 cannot be written into a file of text at all,
+/// and a record that left it out without a word would drop a mount point no pass could be told about.
+/// The name is made here rather than on a file system,
+/// because this account's pool refuses such a name (`utf8only=on`,
+/// issue 6550),
+/// so the predicate is what the control holds.
+#[test]
+fn a_folder_whose_name_is_not_text_is_a_reason_of_its_own() {
+    // What: `bytes` is a name of the shape an operating system holds, with one byte that is not UTF-8.
+    // Why: the predicate reads a path and not a file, so the state needs no entry on a disk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = new Uint8Array([0x2f, 0x61, 0xff])
+    // ```
+    let bytes: Vec<u8> = vec![b'/', b'a', 0xff];
+    // What: `invalid` is that name as a path, made through the Unix extension that takes bytes.
+    // Why: a path with a name that is not text is exactly the state under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invalid = Buffer.from(bytes).toString('latin1')
+    // ```
+    let invalid: PathBuf = PathBuf::from(std::ffi::OsString::from_vec(bytes));
+    assert_eq!(
+        super::why_not_one_line(&invalid),
+        Some("is not valid UTF-8, so no line of text can hold it"),
+        "a name that is not text is a reason of its own, and not a silent leaving-out"
     );
 }

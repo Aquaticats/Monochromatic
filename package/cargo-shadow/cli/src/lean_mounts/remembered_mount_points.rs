@@ -587,9 +587,17 @@ pub(super) fn remember(
         // const why = whyNotOneLine(point); if (why !== undefined) { leftOut.push(`mount record: ${point} ${why}, ...`); continue }
         // ```
         if let Some(why) = why_not_one_line(point) {
+            // What: `{point:?}` is the path in Rust's own quoted form, which writes a line feed as `\n` and a carriage
+            // return as `\r` and a byte that is not UTF-8 as `\xNN`.
+            // Why: the note is one line, and a raw path would put the very character the record cannot hold into the line
+            // that says the record cannot hold it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // leftOut.push(`mount record: ${JSON.stringify(point)} ${why}, ...`)
+            // ```
             left_out.push(format!(
-                "mount record: {} {why}, so it is not written into the record; a file system unmounted from it later is a folder this tool will not know, and what lies under it will read as gone",
-                point.display()
+                "mount record: {point:?} {why}, so it is not written into the record; a file system unmounted from it later is a folder this tool will not know, and what lies under it will read as gone"
             ));
             continue;
         }
@@ -660,32 +668,38 @@ pub(super) fn remember(
 /// and nothing when it can.
 /// Why:
 /// One mount point is one line,
-/// and two characters of a path break that:
+/// and three shapes of a path break that:
 /// a line feed ends the line the path is on,
-/// so the reader keeps the part before it as another folder and drops the rest,
-/// and a carriage return before the line feed is what the reader of a line takes for the end of the line
+/// so the reader keeps the part before it as another folder and drops the rest;
+/// a carriage return before the line feed is what the reader of a line takes for the end of the line
 /// (`str::lines`),
-/// so a folder whose own last character is one loses it.
-/// Neither can be written as itself and read back,
+/// so a folder whose own last character is one loses it;
+/// and a name that is not valid UTF-8 cannot be written into a file of text at all,
+/// because a lossy copy would name a different folder.
+/// None can be written as itself and read back,
 /// and no escape is a folder `0.1.5-alpha.29` still reads:
 /// that release reads an escaped line as a folder whose name holds the escape,
 /// which is a folder no pass saw mounted.
 /// So such a folder is left out of the record,
-/// and the pass says so in one line.
+/// and the pass says so in one line,
+/// with the path written so that the very character it cannot hold is not in that line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const whyNotOneLine = (point: string): string | undefined => { if (point.includes('\n')) return 'holds a line feed'; if (point.endsWith('\r')) return 'ends with a carriage return'; return undefined }
 /// ```
 fn why_not_one_line(point: &Path) -> Option<&'static str> {
-    // What: `named` is the folder as text, or nothing when its name is not valid UTF-8, which the writer leaves out already.
-    // Why: a name that is not text cannot hold a line feed this writer could cut, and the writer's own filter reports that case.
+    // What: `named` is the folder as text, and a name that is not valid UTF-8 answers its own reason here.
+    // Why: a record of text cannot hold such a name,
+    // and the writer that left it out without a word would drop a mount point no pass could be told about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const named = point as string
+    // const named = point as string; if (named === undefined) return 'is not valid UTF-8, so no line of text can hold it'
     // ```
-    let named: &str = point.to_str()?;
+    let Some(named): Option<&str> = point.to_str() else {
+        return Some("is not valid UTF-8, so no line of text can hold it");
+    };
     // What: `named.contains('\n')` is whether the path holds a line feed anywhere.
     // Why: that character is where the reader ends the line, whatever stands after it.
     //

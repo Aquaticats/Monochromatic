@@ -397,16 +397,20 @@ and a `cd` into the worktree.
   nonzero,
   and the report of it is about the crate,
   not about this round:
-  it names 585 places,
+  it names 599 places,
   among them files this branch does not touch (`src/scope_start_mark.rs`,
   `src/shim.rs`,
   `tests/lean.rs`,
   and others:
   `git status --short` names none of them).
-  This round's own new files are not among them;
-  the whole check's output is in `keep/cargo-fmt-check-after-the-mends.txt`.
+  This round's two new source files are not among them;
+  the check's whole output is in `keep/cargo-fmt-check-after-the-mends.txt`.
 - `mise exec -- monochromatic-lint <file>` on every Markdown file this round touched,
-  with no finding on a line it wrote (see step 9 for the two that the crate's older files report on their own lines).
+  with no finding on a line it wrote.
+  The whole files still report findings on lines this round did not write,
+  and the one place where a line this round wrote was found
+  (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
+  a list whose comma had to end a line) was mended until it reported none.
 
 ## 9. What this round did not verify
 

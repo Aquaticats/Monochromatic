@@ -3332,14 +3332,20 @@ and each of the two long passes continues where it stopped:
   and no reader of a record opens one,
   so the next pass that writes a record removes every staging file of the four records whose process the kernel
   does not have any more (`/proc/<number>` is not there).
-  A file a process is still writing is never removed:
-  its own staging file exists only while its process runs,
-  and that process is there for the moment its file is.
+  A file a process is still writing is not removed:
+  a staging file is a name its writer created with `O_EXCL` and named after its own process number,
+  so the file a live writer holds is a name whose number the kernel has.
   What that leaves:
   a staging file whose number a live process has taken since its writer died,
-  which stays for ever because nothing here can tell a number that was taken from one that was kept,
-  and `lean-progress.new`,
-  which an older version staged the record under and which this version neither opens nor removes.
+  which stays for ever because nothing here can tell a number that was taken from one that was kept;
+  `lean-progress.new`,
+  which an older version staged the record under and which this version neither opens nor removes;
+  and one window the check cannot close,
+  between the kernel's answer about a number and the removal,
+  where a number given out in that moment belongs to a new process when the file goes.
+  That process cannot be writing the file the removal reaches,
+  because it only ever writes a name it created itself,
+  and a writer whose name went under it answers a failed rename and reports it as a record it could not write.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
   holding the mount points a pass of this tool has seen a file system mounted at:
@@ -3364,8 +3370,12 @@ and each of the two long passes continues where it stopped:
   and nothing is written over it.
   A folder that cannot stand on one line is left out of the record and named in one line instead:
   a path that holds a line feed,
-  and a path whose own last character is a carriage return,
-  which the reader of a line takes for part of the line's end.
+  a path whose own last character is a carriage return,
+  which the reader of a line takes for part of the line's end,
+  and a name that is not valid UTF-8,
+  which no file of text can hold.
+  The line about it writes the path in Rust's own quoted form,
+  so the very character the record cannot hold is not in the line that says the record cannot hold it.
   Leaving it out is the only shape that keeps every other line one this release and `0.1.5-alpha.29` read as the folder
   it was written for:
   a line holding an escape would name,

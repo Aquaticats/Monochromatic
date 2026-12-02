@@ -479,15 +479,22 @@ const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
 /// a file a process is still writing.
 /// Another copy of this tool,
 /// or another pass of this one,
-/// holds its own staging file open from the moment it creates it to the moment its rename publishes the record,
-/// so that file exists and its process is running.
-/// The number in the name is the number of the process that made it,
-/// and a name whose process the kernel does not have is a name no writer is holding.
+/// names its staging file after its own process number and creates that name with `O_EXCL`,
+/// and the name exists from that open to the rename that publishes the record,
+/// so a writer's file is always a name whose number the kernel has.
 /// What it leaves:
 /// a staging file whose number a live process has taken since the writer died,
-/// which is left for ever, because nothing here can tell a process that took a number from one that kept it,
-/// and the retired `lean-progress.new`,
-/// which an older version staged the record under and which this version neither opens nor removes.
+/// which is left for ever, because nothing here can tell a process that took a number from one that kept it;
+/// the retired `lean-progress.new`,
+/// which an older version staged the record under and which this version neither opens nor removes;
+/// and one window this check cannot close.
+/// Between the kernel's answer about a number and the removal there is a moment,
+/// and a number the kernel gives out inside that moment belongs to a new process when the file goes.
+/// That process cannot be writing the file the removal reaches:
+/// a staging file is a name its writer created with `O_EXCL`,
+/// so a process that did not create this name never opens it,
+/// and a writer whose own name went under it answers a failed rename,
+/// which it reports as a record it could not write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -175,27 +175,188 @@ fn the_variants_of_the_run_error() -> Vec<String> {
 }
 
 /// What:
+/// `fn lines_that_construct(text: &str, written: &str) -> Vec<usize>` is the number of every line of a source that writes
+/// `written` in code,
+/// counting from one.
+/// Why:
+/// A comment and a string literal can spell a constructor without making one,
+/// and a guard that counted either would certify a variant nothing ever builds.
+/// The walk keeps three states:
+/// whether it is inside a block comment (Rust's block comments nest, so they are counted),
+/// whether it is inside a string literal or a character literal,
+/// and whether the rest of the line after a `//` is prose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const linesThatConstruct = (text: string, written: string): number[] => { const found: number[] = []; let depth = 0; let quote: string | undefined; let line = 1; let standing = ''; for (let i = 0; i < text.length; i += 1) { const c = text[i]; const next = text[i + 1]; if (c === '\n') { if (standing.includes(written)) found.push(line); standing = ''; line += 1; continue } if (depth > 0) { if (c === '/' && next === '*') { depth += 1; i += 1 } else if (c === '*' && next === '/') { depth -= 1; i += 1 } continue } if (quote !== undefined) { if (c === '\\') { i += 1; continue } if (c === quote) { quote = undefined } continue } if (c === '/' && next === '/') { break } if (c === '/' && next === '*') { depth = 1; i += 1; continue } if (c === '"' || c === "'") { quote = c; continue } standing += c } if (standing.includes(written)) found.push(line); return found }
+/// ```
+fn lines_that_construct(
+    text: &str,
+    written: &str,
+) -> Vec<usize> {
+    // What: `found` is the line numbers this walk collects, counted from one.
+    // Why: a place is named by its line, and the walk visits the text once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found: number[] = []
+    // ```
+    let mut found: Vec<usize> = Vec::new();
+    // What: `depth` is how many block comments the walk is inside, since Rust's block comments nest.
+    // Why: a spelling inside one is prose, and a spelling between two of them is code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let depth = 0
+    // ```
+    let mut depth: usize = 0;
+    // What: `quote` is the character of the string or character literal the walk is inside, and nothing outside one.
+    // Why: `"RunError::Io"` is a text and not a constructor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let quote: string | undefined
+    // ```
+    let mut quote: Option<char> = None;
+    // What: `standing` is the part of the current line the compiler reads as code.
+    // Why: the spelling is looked for there and nowhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let standing = ''
+    // ```
+    let mut standing: String = String::new();
+    // What: `number` is the number of the line the walk is on, counted from one.
+    // Why: a finding names a line, and the walk has its bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let number = 1
+    // ```
+    let mut number: usize = 1;
+    // What: `characters` is the text as characters with their positions, so the walk can look one ahead.
+    // Why: two of the states are entered by a pair of characters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const characters = [...text]
+    // ```
+    let characters: Vec<(usize, char)> = text.char_indices().collect();
+    // What: `at` is the position of the walk in that list.
+    // Why: a pair of characters moves it twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let at = 0
+    // ```
+    let mut at: usize = 0;
+    while at < characters.len() {
+        // What: `next` is the character after this one, or nothing at the end of the text.
+        // Why: the pair `/*` and the pair `//` and an escape are read from two characters.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = characters[at + 1]?.[1]
+        // ```
+        let next: Option<char> = characters.get(at + 1).map(|pair| {
+            return pair.1;
+        });
+        // What: `character` is the character under the walk.
+        // Why: every state is entered and left by one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const character = characters[at][1]
+        // ```
+        let character: char = characters[at].1;
+        if character == '\n' {
+            if standing.contains(written) {
+                found.push(number);
+            }
+            standing.clear();
+            number += 1;
+            at += 1;
+            continue;
+        }
+        if depth > 0 {
+            if character == '/' && next == Some('*') {
+                depth += 1;
+                at += 2;
+                continue;
+            }
+            if character == '*' && next == Some('/') {
+                depth -= 1;
+                at += 2;
+                continue;
+            }
+            at += 1;
+            continue;
+        }
+        if let Some(open) = quote {
+            if character == '\\' {
+                at += 2;
+                continue;
+            }
+            if character == open {
+                quote = None;
+            }
+            at += 1;
+            continue;
+        }
+        if character == '/' && next == Some('/') {
+            // What: `while` moves the walk to the end of this line, which is where the comment it opened ends.
+            // Why: everything after `//` is prose, and the line's answer is decided at its line feed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // while (at < characters.length && characters[at][1] !== '\n') at += 1
+            // ```
+            while at < characters.len() && characters[at].1 != '\n' {
+                at += 1;
+            }
+            continue;
+        }
+        if character == '/' && next == Some('*') {
+            depth = 1;
+            at += 2;
+            continue;
+        }
+        if character == '"' || character == '\'' {
+            quote = Some(character);
+            at += 1;
+            continue;
+        }
+        standing.push(character);
+        at += 1;
+    }
+    if standing.contains(written) {
+        found.push(number);
+    }
+    return found;
+}
+
+/// What:
 /// `fn places_that_construct(variant: &str) -> Vec<String>` is one sentence per line of the crate's shipped code,
 /// outside the definition's own file,
-/// that writes `RunError::<variant>`.
+/// that writes `RunError::<variant>` in code.
 /// Why:
 /// A variant nothing constructs is a message about a state the code cannot reach,
 /// and the finding has to say where the constructor would go if there is one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const placesThatConstruct = (variant: string): string[] => { const written = `RunError::${variant}`; const findings: string[] = []; const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); for (const relative of sourceTreeFiles(directory)) { const name = `${SOURCE_FOLDER}/${relative}`; if (name === DEFINITION_FILE) continue; const lines = readFileSync(join(directory, relative), 'utf8').split('\n'); for (const [index, line] of lines.entries()) { if (new RegExp(`${written}\\b`).test(line)) findings.push(`${name}:${index + 1}`) } } return findings }
+/// const placesThatConstruct = (variant: string): string[] => { const written = `RunError::${variant}`; const findings: string[] = []; const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); for (const relative of sourceTreeFiles(directory)) { const name = `${SOURCE_FOLDER}/${relative}`; if (name === DEFINITION_FILE) continue; const text = readFileSync(join(directory, relative), 'utf8'); for (const line of linesThatConstruct(text, written)) findings.push(`${name}:${line}`) } return findings }
 /// ```
 fn places_that_construct(variant: &str) -> Vec<String> {
     // What: `written` is the path a constructor of this variant spells: the type's name, `::`, and the variant's own name.
-    // Why: the search is for that spelling and not for the variant's name alone, which a field or a doc comment could hold.
+    // Why: the search is for that spelling and not for the variant's name alone, which a field could hold.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const written = `RunError::${variant}`
     // ```
     let written: String = format!("RunError::{variant}");
-    // What: `found` is one place per line that spells it.
+    // What: `found` is one place per line that writes it in code.
     // Why: one is enough, and the guard reports none as the finding.
     //
     // In TS you'd write (pseudocode):
@@ -211,8 +372,9 @@ fn places_that_construct(variant: &str) -> Vec<String> {
     // const directory = join(crateFolder(), SOURCE_FOLDER)
     // ```
     let directory: PathBuf = crate_folder().join(SOURCE_FOLDER);
-    // What: `source_tree_files(&directory)` answers every regular file below that folder, sorted and never through a link.
-    // Why: the walk reads a folder rather than a list, so a file a later split adds is judged without this guard changing.
+    // What: `files` is every regular file below that folder, sorted and never through a link.
+    // Why: the walk reads a folder rather than a list, so a file a later split adds is judged without this guard
+    // changing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -233,44 +395,15 @@ fn places_that_construct(variant: &str) -> Vec<String> {
             continue;
         }
         // What: `text` is the file's whole text.
-        // Why: a constructor may stand on any of its lines.
+        // Why: the walk of comments and literals reads a file at once, because a block comment may span lines.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const text = readFileSync(join(directory, relative), 'utf8')
         // ```
         let text: String = fs::read_to_string(directory.join(&relative)).expect("read a source");
-        // What: `lines` is the file's lines, each paired with its index counted from zero.
-        // Why: a finding names a line counted from one, and the index is what the loop has.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const [index, line] of text.split('\n').entries())
-        // ```
-        for (index, line) in text.lines().enumerate() {
-            // What: `trimmed` is the line with no leading or trailing space.
-            // Why: the spelled path is looked for without regard to indentation.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const trimmed = line.trim()
-            // ```
-            let trimmed: &str = line.trim();
-            // What: a line that opens with `//` is a comment, which mentions a variant without ever making one.
-            // Why: only a line the compiler reads as code can construct a variant, so a comment that named one would
-            // otherwise be the false answer this guard must not give.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (trimmed.startsWith('//')) continue
-            // ```
-            if trimmed.starts_with("//") {
-                continue;
-            }
-            if !trimmed.contains(&written) {
-                continue;
-            }
-            found.push(format!("{name}:{}", index + 1));
+        for line in lines_that_construct(&text, &written) {
+            found.push(format!("{name}:{line}"));
         }
     }
     return found;
@@ -313,4 +446,54 @@ fn every_variant_of_the_runs_error_is_constructed_by_the_crates_own_code() {
         unconstructed.is_empty(),
         "these variants of RunError are written in no shipped line of the crate, so their messages describe a state no run reaches: {unconstructed:?} (the definition is {DEFINITION_FILE}, and every other file below {SOURCE_FOLDER}/ was read)"
     );
+}
+
+/// A comment and a string literal can spell a constructor without making one,
+/// and a guard that counted either would certify a variant no run can build.
+/// The walk keeps the three states that tell them apart:
+/// a block comment, which nests,
+/// a string or character literal,
+/// and the prose after a `//`.
+#[test]
+fn a_spelling_inside_a_comment_or_a_literal_is_no_constructor() {
+    // What: `written` is the spelling this control looks for in every fixture below.
+    // Why: it is the shape a real constructor has, so the fixture's other lines differ from it in one way each.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = 'RunError::Io'
+    // ```
+    let written: &str = "RunError::Io";
+    // What: `answers` is one fixture text and the line numbers a real constructor stands on in it.
+    // Why: each state of the walk has a fixture, and the line numbers say the walk found exactly the code's line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answers: [string, number[]][] = [...]
+    // ```
+    let answers: [(&str, Vec<usize>); 4] = [
+        (
+            "let error: RunError = RunError::Io(io::Error::other(\"x\"));\n",
+            vec![1],
+        ),
+        (
+            "// RunError::Io is built by the caller\nlet other: u8 = 1;\n",
+            Vec::new(),
+        ),
+        (
+            "/* RunError::Io\n   is built by the caller */\nlet other: u8 = 1;\n",
+            Vec::new(),
+        ),
+        (
+            "let text: &str = \"RunError::Io\";\nlet other: u8 = 1;\n",
+            Vec::new(),
+        ),
+    ];
+    for (text, wanted) in answers {
+        let found: Vec<usize> = lines_that_construct(text, written);
+        assert_eq!(
+            found, wanted,
+            "the walk names the code's line and no line of a comment or a literal: {text:?}"
+        );
+    }
 }
