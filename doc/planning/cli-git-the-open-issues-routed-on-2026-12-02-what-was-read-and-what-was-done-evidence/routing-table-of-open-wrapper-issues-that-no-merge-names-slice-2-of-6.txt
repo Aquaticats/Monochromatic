@@ -1,0 +1,409 @@
+# Routing of eleven open issues that name the Git wrapper
+
+UNAPPROVED and NON-FINAL.
+A routing round read `main`; the coordinating session acts on this table, and only the owner declares the work complete.
+
+Read at `main` = `30f73c28026809e07f6c61dfdb1f08072fd3ff2c` (2026-12-02T05:28:36-05:00, from `git rev-parse origin/main` at the end of the round's reading).
+Most of the reading was done at `a9daf51ff3e9272725ab346b2424679014c5709e`, the tree the round started on; the one commit between the two (`30f73c2802`) touched two files only (`doc/handover/cli-git-rust-implementation.md` and `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`), so every file and line below holds on both.
+The measuring and checking commands and their output are in `measurements.txt`, `quotations-check.txt` and `line-references-check.txt` beside this file.
+
+## Count by verdict
+
+- `DONE`: five (6653, 6516, 6442, 6437, 6424).
+- `PART`: four (6661, 6615, 6597, 6474).
+- `ROUND`: one (6648).
+- `UNREACHED`: one (6649).
+- `SENTENCE`: none.
+- `BLOCKED`: none as a whole issue; one leftover is blocked (inside 6597).
+- `GONE`: none.
+
+#6661 | PART | the miss now prints and the value cites a measurement; the guest-under-load timing is missing
+
+## 1. The issue
+
+Issue 6661 (opened 2026-11-28T12:20:58Z, no comments, no labels) reports one failing run of plan step 22's arm in a guest: the account companion answered past its 100 ms deadline and the add took the ordinary Git route.
+It asks for three things: the companion's answer times measured in a guest while the crate builds beside it, as a ratio to the same probe on an idle guest with its range; the source of the 100 ms value named beside it, or the value sized from that measurement; and what a person sees when the deadline is missed, since the report says the add silently becomes an ordinary worktree.
+It also asks that the arm that failed say which of the two routes it met.
+
+## 2. What main does
+
+`package/git-policy/cli/src/native/account_companion/companion_deadline.rs:46` ships `COMPANION_DEADLINE` at 100 ms, and the doc above it (lines 37 to 45) cites the measurement: five interleaved rounds of three samples, medians 1.62 to 1.79 ms for the companion, 1.123 to 1.144 of an add, with the 97 ms margin at line 58 on its own (`COMPANION_DEADLINE_MARGIN`).
+`doc/planning/cli-git-zfs-account-companion-cost.md` records the round and, at line 121, its own limit: "It ran on this host only", and the guest arm of that design point "reports the arm's own evidence ... not a second timing".
+A missed deadline is not silent: `account_companion/companion_lines.rs:230` builds "managed add refused: the account companion did not answer within its deadline (N ms); this slot takes the reflink or ordinary Git route", and `companion_parent.rs:69-72` (`the_managed_attach_may_go_ahead`) prints every line of the verdict on `stderr` before the add falls back.
+The add arm names the route it took: `binary/binary_zfs_add_guest_tests.rs:1593` fails with "the add at {name} took the ordinary worktree path instead of the clone route, so no record was written", and the step 22 arm requires the clone route's `filled` phase at `binary/binary_zfs_step_22_measurement_guest_tests.rs:1080-1086`.
+
+## 3. Met by a run
+
+Yes. The issue quotes its own run: of eleven runs of the step 22 arm in one guest on 2026-11-28, "the tenth built for 67 minutes and then failed in the existing add arm, before either new arm ran", with the host's load average above 80; the eleventh run, unchanged, passed.
+The cost measurement itself was a run, on this host on 2026-11-24, never in a guest.
+
+## 4. What is lost
+
+Time and the result asked for: a 67 minute build and then a fallback to the ordinary route, which is a different result from the managed clone the arm exists to measure; and the guest-side cost of the companion is unknown under the load that a guest shares with a building crate, so the deadline's margin rests on this host's samples alone.
+No work is lost: the fallback still makes a worktree.
+
+## 5. Verdict
+
+`PART`, and what is left is a `ROUND` of measurement, not a code change.
+The deadline's citation and the person-visible line both hold (points 2 and 3), so the first and third asks are met and the fourth is met by the arm's own assertion.
+What is left is the second ask's measurement: a guest arm that times `companion_parent::run_under` while the crate builds beside it, interleaved with the same probe on an idle guest, reported as a ratio with its range, and recorded in `doc/planning/cli-git-zfs-account-companion-cost.md`'s section "What this measurement does not cover".
+Files it would touch: a new arm in `package/git-policy/cli/src/native/binary/binary_zfs_step_22_measurement_guest_tests.rs` (or a sibling) plus that record page; the constant changes only if the ratio says it should.
+Controls: the arm's own `STEP22` ratio line, red first as an arm that reports no guest timing, and a second run on the same guest with the build idle.
+The controls need a guest (a rented machine): the companion's deadline is being measured against a real ZFS route, and no host fixture can stand for the guest's shared CPU.
+
+## 6. Closing comment
+
+None: the issue stays open with its second ask.
+
+#6653 | DONE | the next removal adopts a standing plan, and a control and both docs hold it
+
+## 1. The issue
+
+Issue 6653 (opened 2026-11-28T08:29:19Z, no comments, no labels) reports, from a probe on 2026-11-28, that a slot whose removal stopped part way answers `None` from `worktree_copying::worktree_removal_of_a_bound_clone::the_removal_with`, so the next `git worktree remove` of that slot goes to Git, which refuses the locked registration to one force and removes it with two, leaving the plan and the clone with no registration.
+It says the accepted design is the opposite, names `doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md` "Which resume path a removal takes", and says `SPEC.md` and `README.md` still say no command resumes a plan.
+It records two unknowns: whether a resumed removal after a kill has run in a guest, and what a removal should do at a clone mounted at the staging folder.
+
+## 2. What main does
+
+`worktree_copying/worktree_removal_of_a_bound_clone.rs:346-348` takes a slot in `SlotRouteState::PendingRemoval`, and line 388 answers it.
+`worktree_clone_removal_proof_and_plan/removal_resume.rs:110` (`start_the_removal`) and `:285` (`adopt_the_removal`) run the resume: the head-present path adopts the plan under this run's nonce, proves every name by its recorded GUID, sends no request for a name the plan records as destroyed, carries the loss forward and ends the plan.
+The fix is `7d6ecb2faa` (2026-11-28T04:42:42-05:00), about an hour after the issue was filed.
+The three sentences that warned a person off changed with it: `worktree_clone_slot_state/slot_state_next_actions.rs:208` now says a `git worktree remove` of this slot runs the wrapper's own removal; `health/doctor_zfs_route/removal_plan_checks.rs:230` says the removal that wrote the plan resumes from it; `SPEC.md:7608` and `README.md:3157` both say `git worktree remove <slot>` resumes the plan.
+The control is `worktree_copying/worktree_removal_of_a_bound_clone_tests.rs:489`, `a_slot_a_destruction_plan_names_is_the_removals_own`.
+
+## 3. Met by a run
+
+The state was met by the round's own probe on 2026-11-28, in the issue's words: "a healthy removal fixture, a destruction plan planted through the removal's own writer for the record's clone GUID, then `worktree_copying::worktree_removal_of_a_bound_clone::the_removal_with` called with unreadable reads. The answer was `None`."
+The two-force step Git takes was not run in that measurement.
+Since the fix, `removal_resume_guest_arm_tests.rs` (added `96e83fe5b5`, 2026-11-29T19:50:17-05:00) runs a resume in a guest for a plan that stands beside a bookmark.
+
+## 4. What is lost
+
+The registration and the clone, in the issue's words: "the plan and the clone would then stand with no registration, and no command of the wrapper resumes the order." Two forces in Git's own removal drop the registration while the clone and its plan stand, and the person is left to reconstruct it.
+
+## 5. Verdict
+
+`DONE`. Every sentence of what the issue asks for holds: the entry takes a pending removal (line 348), the order's own resume runs (`removal_resume.rs:110`), the control the issue's probe would have become exists, plants a plan through the removal's own writer, and requires the wrapper's own answer with the plan's file named, and the three warnings and both documents changed with the fix.
+The two unknowns the issue records are not asks, and both are unchanged: a clone mounted at the staging folder with no plan is still left to Git (`7d6ecb2faa`'s body and `SPEC.md:6817`), and no record decides what a removal should do there.
+
+## 6. Closing comment
+
+Written to `closing-comments/6653.md`.
+
+#6649 | UNREACHED | which run wrote `add_route` needs the four module runs this brief forbids
+
+## 1. The issue
+
+Issue 6649 (opened 2026-11-28T07:38:11Z, no comments, no labels) reports a 17 byte file `package/git-policy/cli/add_route` holding `==== invocation-` and a newline, found once on 2026-11-28 after runs of the package's library tests and of its `native_binary` target, and removed by the round.
+It asks for the four runs itself: "in a clean worktree, run the library's modules `invocation`, `worktree_clone_add_route` and `worktree_clone_binding_record` and the `native_binary` target's `management` module, each with the package guide's flags, and list the untracked files under `package/git-policy/cli` after each; say which run, if any, makes the file. If none does, say so here and close this as a shell slip of that round."
+
+## 2. What main does
+
+Nothing on `main` writes that path, as far as reading goes: `git grep -n '"add_route"'` over `package/git-policy/cli` finds no literal, and no source file names a relative write target of that shape.
+The class is already guarded and documented: `source_guard/no_test_changes_the_process_directory_tests.rs:24` refuses `set_current_dir(` anywhere in the crate's sources (issue 6454's cure, so tests pass their start directory instead), and the package guide's section "One fixture folder per test" (`doc/how-to-write-this-packages-code-and-tests.md:423`) says "Never write a fixed path outside the fixture root (no `/tmp`, no shared name under the build folder)."
+
+## 3. Met by a run
+
+Yes, once: the round of 2026-11-28 found the file after its own runs. No run since has reported it, and no run has yet listed the untracked files after each of the four runs the issue names.
+
+## 4. What is lost
+
+Nothing but a 17 byte untracked file in the package folder of whatever checkout runs the test, which a person notices and deletes; the harm the issue names is a test that writes a relative path, which would make two threads of one process share one path, and the crate's own guard already refuses the usual cause of that.
+
+## 5. Verdict
+
+`UNREACHED`, and I do not guess one.
+Which run made the file, or that none did, is settled only by the four runs the issue names; this brief forbids building and running a test, so the settlement is out of this round's reach.
+What reading settles: the crate forbids changing the process directory (`no_test_changes_the_process_directory_tests.rs:24`), the guide forbids a fixed path outside the fixture root, and no source names `add_route` as a write target.
+What would settle it: in a clean worktree, the four runs above with `git status --short -- package/git-policy/cli` after each, as the issue states. If one makes the file, that is a `ROUND` on that module's own write; if none does, the issue's own sentence closes it as a shell slip and needs no round.
+A candidate for the shell line, offered as a reading and not a finding: a command that listed module names with a `====` heading, stripped `worktree_clone_` from one of them to leave `add_route`, and redirected into the package folder. I could not tie that to any recorded command of the round, and the round's own logs are gone with its scratch.
+
+## 6. Closing comment
+
+None: no verdict to close on.
+
+#6648 | ROUND | the wrapper still hands a `git worktree remove` to Git while its own service removes that worktree
+
+## 1. The issue
+
+Issue 6648 (opened 2026-11-28T03:31:30Z, no comments, no labels) reports one `git worktree remove` in the main checkout on 2026-11-27 through the session wrapper (a build of `main` at `ee0cf2268b`, not a release): the command exited non-zero with the single line `fatal: '/home/user/Monochromatic/.claude/worktrees/lock-of-mpm-shadow-0.2.7-alpha.19-2026-11-27' is not a working tree`, and afterwards the folder was gone, `git worktree list` did not name it, and `.git/worktrees` held no entry for it.
+It reports the commit service's journal for those seconds: "still waiting for git worktree remove <that path> ... after 10 seconds", and again after 20, 30 and 40 seconds, the last at 22:30:08, with the merge reaching origin at 22:30:10.
+It asks for a reproduction on `main` (a removal slowed past the bulk step waiting notices), the cause read in the removal path, and a removal that exits 0 once and says what it removed.
+
+## 2. What main does
+
+Two removals of one worktree can be in flight, and the person's one is not reconciled with the other.
+The merge's landed-worktree sweep hands a removal it cannot make to the commit service (`worktree/worktree_landed_removal_one_candidate.rs:100-170`), which writes the record and returns; the service then runs the removal later (`worktree/worktree_remove_hand_over_service_removal.rs:295` reads the `removals-begun` record before it deletes anything), and the line a person reads for it is the standard wait notice (`binary/binary_support_observation.rs:118`, `WAIT_NOTICE_PREFIX`, 10 s for a bulk step).
+The person's own command decides separately: `worktree_copying/worktree_copy_forward.rs:439` answers `None` for `RemoveOutcome::LeftToGit`, which hands the whole command to Git, and that decision reads no queue record and no `removals-begun` record: the facts it decides on are `worktree/worktree_command_facts.rs:46`'s `CopyFacts`, whose fields are the identity, the common directory, and the add and remove plans, and none of them names a removal already in flight. `begun_identity` has one reader in the crate, the service's removal (`worktree_remove_hand_over_service_removal.rs:295`); no file under `src/native/worktree_copying` names it.
+So when the service's Git has removed the worktree, the person's forwarded Git starts or continues against a path with no `.git` file and answers Git's own `fatal: '<path>' is not a working tree` (Git's `validate_worktree`), which becomes the command's exit status and its only line.
+The code already knows the shape for the half it owns: `worktree_copy_forward.rs:399-401` says a removal that destroyed the files but could not remove the registration "fails the command with the repair steps and is never handed to Git, whose removal would find the worktree already gone".
+
+## 3. Met by a run
+
+Yes: the 2026-11-27 command is quoted with its path and its exact fatal line, the journal's four wait notices with their clock times, and the state afterwards (folder gone, no registration, no `git worktree list` entry).
+The cause is a reading of that evidence and this code, not a reproduction: the issue itself says "by the wrapper or by the Git it forwards to".
+
+## 4. What is lost
+
+Nothing that cannot be made again (the worktree held one pushed commit), and the length is a re-run of a command that has nothing left to remove.
+What is lost is the answer: a non-zero exit and Git's fatal line for a removal that succeeded, which sends the person to `git worktree repair`, to `git worktree prune` or to the wrapper's own settle command for a state that is already correct, and it can leave the service's own record for the same worktree to settle as a failed attempt.
+Two removals of one registration racing is also the window in which one of them reads files the other is deleting.
+
+## 5. Verdict
+
+`ROUND`.
+Smallest change: before answering `LeftToGit` for a `git worktree remove`, read whether a removal record or a `removals-begun` record stands for this registration (`worktree_remove_hand_over_begun_record.rs:46`'s `BEGUN_FOLDER` and `:118`'s `begun_identity`, and the queue reader `work_item.rs`), and when one does, either wait for the service's removal and report its ending, or refuse with one line naming the service; the second is cheaper and needs no wait.
+Files it would touch: `src/native/worktree_copying/worktree_copy_forward.rs` (the decision at line 439), `src/native/worktree/worktree_remove_hand_over_begun_record.rs` (make `begun_identity` readable there, or add a reader beside it), `src/native/worktree/worktree_remove_plan.rs` if the queue read belongs in the plan, and `SPEC.md`'s passage on the route served.
+Controls, red first: one that plants a `removals-begun` record through the removal's own writer for a fixture worktree, removes the worktree and its registration as the service does, then runs the wrapper's `git worktree remove` for that path and requires exit 0 with one line naming what went, or the refusal naming the service, and never Git's `is not a working tree`; and one that slows the forwarded Git past the 10 s notice (a stand-in whose own start is held) and requires the same ending once the service's removal wins.
+Both controls run on the crate's fixtures with a real Git: no ZFS, no mount, no guest.
+
+## 6. Closing comment
+
+None: the issue gets a round.
+
+#6615 | PART | both script defects are cured and held; the arm twice in one guest is not shown
+
+## 1. The issue
+
+Issue 6615 (opened 2026-11-27T17:27:15Z, one comment by Aquaticat on 2026-11-28T07:38:08Z, no labels) reports two defects in the adoption guest driver's arms, found by part 1 of issue 6581 in `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts` and its arm scripts.
+First: the holder-scan arm cannot run twice in one guest, because it begins by removing `/root/holder-scan-checkout` while its own previous run leaves a clone mounted there, and the second run ends 1 with `rm: cannot remove '/root/holder-scan-checkout': Device or resource busy` in guest `adoption-6581-p1`.
+Second: the snapdir arm's `grep --quiet "^\.zfs$"` was written in a JavaScript string whose `\.` never reached the shell, so the guest ran `grep --quiet "^.zfs$"`.
+It asks for the arm to leave the guest as it found it, or to begin by unmounting what a previous run left, "shown by running the arm twice in one guest", and for the pattern to match a literal dot, with what the arm asserted before and after stated.
+
+## 2. What main does
+
+The script texts moved into modules that a unit test holds without a guest.
+`e2e/adoption-guest-arms/holder-scan-arm-script-fixture.ts:66-68` begins with a loop that unmounts every target under the checkout, then unmounts the checkout itself, then removes the folder, which is the issue's second way.
+`e2e/adoption-guest-arms/snapdir-arm-script-fixture.ts:90` builds the pattern as `String.raw` with `^\.zfs$`, so the guest's `grep` receives an escaped dot.
+Two unit tests hold the texts: `holder-scan-arm-script-fixture.unit.test.ts:120` ("unmounts every mount under its checkout before it removes the folder") and `:137` ("unmounts the checkout itself before it removes the folder"); `snapdir-arm-script-fixture.unit.test.ts:107` finds `.zfs` in a listing and `:123` requires that each of `xzfs` and `.zfsx` is not found.
+The cure is `17cb8febaf` (inside the branch merged 2026-11-28), and the comment on the issue states it.
+
+## 3. Met by a run
+
+Yes for the second defect's harm: in guest `issue-6615-fault` on 2026-11-27, before the cure, the second run of the arm's own step file ended `rm: cannot remove '/root/holder-scan-checkout': Device or resource busy`.
+After the cure, four runs got past the `rm` and printed the arm's `SCAN` lines, and none of eight runs ended 0, for three reasons the comment measures and says are not in the cure: the arm's own thirty second wait failed four times at 127 to 142 s under a load average above 80; an orphaned holder (`sleep 900` in its own mount namespace) kept the clone dataset busy after a kill; and the driver's `run` step could not finish its build inside its own 2,340 s bound, the build taking 22 minutes at a load average of 4 and being killed at 39 minutes at 71 to 114.
+
+## 4. What is lost
+
+The guest evidence the arm exists for: with no pair of clean runs, the adoption guest half is unproven. Time: a guest, a build of 22 minutes at load 4, and a run bounded at 39 minutes; and in the failing evening, a whole guest, since a ZFS reference that no process, mount row or `zpool destroy -f` can name was cleared only by a fresh guest.
+
+## 5. Verdict
+
+`PART`, and what is left is a `ROUND` that is a run and no code change.
+Both defects the issue names are cured and held by two unit tests, so the first two asks hold.
+What is left is the issue's own words, "shown by running the arm twice in one guest, both ending 0": the cure was measured to get past the `rm`, and no pair of runs has ended 0 for the three reasons the comment measures, none of which the cure touches.
+Files it would touch: none if the three causes are answered by the run's own machine and bounds; `binary/binary_zfs_holder_scan_guest_tests.rs:1358` (the arm's wait) and `e2e/adoption-guest-arms/crate-build.ts` (`crateBuildTimeoutMilliseconds`) if the run shows the thirty second wait or the build bound still short.
+Controls: the arm's own exit status twice in one guest, and its `SKIPPED` line check, which the driver already reads as a failure.
+The controls need a guest: this is an arm whose whole subject is a ZFS pool and a mount namespace (a rented machine), and the issue's own guest is the shape.
+
+## 6. Closing comment
+
+None: the issue stays open for the second run.
+
+#6597 | PART | mpm-shadow states what stands beside five seconds; the wrapper's copy is bare, and the value waits on the owner
+
+## 1. The issue
+
+Issue 6597 (opened 2026-11-27T14:15:42Z, one comment by Aquaticat on 2026-11-27T14:42:46Z, no labels) reports that `START_RETRY_BUDGET` in `package/mpm-shadow/cli/src/start_retry.rs` and its sibling `package/git-policy/cli/src/native/push/start_retry.rs` are five seconds under a one line doc, and that rule `LQM` asks for a measurement or an owner decision beside every shipped limit.
+It asks for the record searched first and cited beside each value if it exists; if not, "a measurement on the host as found of how long a refused start stays refused (the kernel's own counters for the limit that refused, read when a refusal happens in ordinary work, never by making load), and the value or its doc changed to match"; and "the two copies kept in step, or one of them removed in favour of the other if they can share".
+The comment answers the search: the wrapper's constant arrived in `4cde4e16e3` (2026-10-29) and mpm-shadow's in `c57a652469` (2026-11-03), the design is `doc/planning/cli-git-spawn-and-sync-reduction.md:80` "Process-start retry (slice R)" ("10 ms backoff doubling to 500 ms, a 5 s total budget"), that section gives no measurement, and no decision record names it, so the value is a design choice and "goes to the owner as a choice: record five seconds as decided, or wait for a refusal in ordinary work and size it from that".
+
+## 2. What main does
+
+`package/mpm-shadow/cli/src/start_retry.rs:80-96` now carries the paragraph the issue asks for: "Neither a measurement nor an owner decision stands beside this figure", why no run could make that state, that it is the budget the released tool shipped and is kept unchanged, what stands beside it (the owner's rule that nothing waits without end), and what it gives up (`86617c7a9a`, 2026-11-30T21:26:21-05:00, with the control `every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_has_neither`).
+`package/git-policy/cli/src/native/push/start_retry.rs:40-42` is unchanged since 2026-11-27: "How long a refused start may wait in total, summed over its pauses", with no citation and no statement that none exists.
+`doc/planning/cli-git-shipped-limits-audit.md:1165` ("Refused-start retry, five seconds") records `Citation: none` and the delegated pick 4: "unchanged ... the 5 seconds stays uncited and is not a step's time limit", which is a coordinator's pick open to the owner's veto and not an owner decision.
+No owner answer names five seconds: `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` answers "Whether `mpm-shadow` repeats a start the kernel refuses as busy", which is the `ETXTBSY` cause and its separate 20 ms budget (`start_retry.rs:131`), not the `EAGAIN` budget.
+
+## 3. Met by a run
+
+No run has met the state: no recorded run here has seen a start refused for want of processes outlast the budget, and the issue's own route to a measurement (producing the state) is the load the repository bans.
+The `ETXTBSY` cause was measured (5 to 12 refusals in 20 starts with the forking thread, none in 20 without), and that measurement sizes the other budget, not this one.
+
+## 4. What is lost
+
+Nothing but a line that misleads and the person's time: a start refused by a host that stays at its limit longer than five seconds is explained after the budget, and the message cannot tell that host from one that would have answered a moment later (`mpm-shadow`'s own paragraph says so).
+No work is lost, since a refused start started nothing.
+
+## 5. Verdict
+
+`PART`, with two leftovers, and the binding one is `BLOCKED` on the owner.
+What a merge did: `mpm-shadow`'s copy now states, beside the value, that neither a measurement nor a decision stands there and what it gives up, which is the issue's "the value or its doc changed to match" and is held by a control.
+Left over, first: the wrapper's copy (`src/native/push/start_retry.rs:40`) still says nothing beside its value, and the same paragraph belongs there, which is one stated paragraph and no round (`SENTENCE`-sized; the file is the constant's own doc, and the audit's entry at `doc/planning/cli-git-shipped-limits-audit.md:1165` says why).
+Left over, second and binding: whether five seconds is recorded as decided or is replaced by a figure from a refusal met in ordinary work, which is the owner's choice the comment on the issue already puts to the owner, and which this issue cannot settle: `BLOCKED` on that answer, since no record under `doc/decision/` speaks of this value (searched: `grep -rln -i "start retry\|START_RETRY_BUDGET\|process-start retry" doc/decision doc/planning` finds the planning pages only, and `doc/decision/` holds none).
+Unblocked by: an owner answer naming the value or the wait for a refusal in ordinary work; the measurement is a reading of the kernel's own counters when a refusal happens in ordinary work, never a load the run makes.
+The "two copies kept in step" ask is answered in the negative by reading: they cannot share a crate (they are two packages, and the wrapper's copy has no busy-file cause at all), so each keeps its own value and its own paragraph.
+
+## 6. Closing comment
+
+None: the issue stays open for the owner's answer and the wrapper's paragraph.
+
+#6516 | DONE | every version-cache control writes its fixture Git in a child, and a guard keeps it
+
+## 1. The issue
+
+Issue 6516 (opened 2026-11-26T15:54:15Z, no comments, no labels) reports that `invocation::git_version_cache::` fails one control now and then with `Text file busy (os error 26)` and the wrapper's own refusal for a real Git it could not read.
+It measures twelve runs of the module alone, of which four failed, and nine runs of `invocation::`, of which three failed, and names the four controls that failed by name.
+Its reading of the cause, marked as a reading: each control writes a fixture `git` and then starts it, `execve` refuses an inode open for writing anywhere, and a `fork` by another thread duplicates that descriptor into a child that holds it until its own `exec`.
+It names the fix: run each body in a child of the test binary of its own, as issue 6493's and issue 6487's controls were moved.
+
+## 2. What main does
+
+Every control of `src/native/invocation/git_version_cache_tests.rs` that copies or rewrites a fixture Git now hands its body to `run_the_body_in_a_child_of_its_own` (`process_wide_state_child_test_support`), at lines 98, 117, 156, 184, 219, 245, 270, 322, 415, 440 and 471, the four the issue names among them (`the_cache_is_private` at 184, `an_executable_rewritten_with_other_size_is_noticed` at 245, `a_same_size_rewrite_with_the_old_mtime_is_noticed` at 270, `without_a_cache_or_an_identity_nothing_is_recorded` at 440).
+The two controls that stay in the run's own process write no executable: `the_cached_answer_equals_the_live_answer` (493) starts the host Git and fills a cache directory, and `the_location_follows_the_environment` (511) writes nothing.
+`src/native/source_guard/no_control_writes_a_fixture_git_in_the_run_tests.rs` fails a control that writes a fixture Git in the run's own process.
+
+## 3. Met by a run
+
+Yes: the issue's own counts (four of twelve module runs, three of nine `invocation::` runs, on 2026-11-26), and the fix's body adds a traced failing run that named the sibling child which inherited the descriptor as the holder (`45a3904554`, 2026-11-26T16:46:05-05:00).
+
+## 4. What is lost
+
+Time and trust in a red run: a control that fails for a cause outside its own code, in the module that decides whether a real Git's release was read, on a filter a round runs to prove a change.
+
+## 5. Verdict
+
+`DONE`. The fix is the one the issue describes, every control it names is moved, the two that remain in the run's own process write no executable, and a source guard holds the class.
+The fix's commit carries `Closes #6517`, not this number, which is why this issue stayed open beside it.
+
+## 6. Closing comment
+
+Written to `closing-comments/6516.md`.
+
+#6474 | PART | the sleep question is answered; 103 child starts over 57 files are still unowned
+
+## 1. The issue
+
+Issue 6474 (opened 2026-11-25T23:13:20Z, no comments, no labels) tracks what the round `test/git-policy-cli-test-children-owned-and-signalled-only-by-their-starter` did not finish.
+It names the control `src/native/source_guard/test_children_owned_tests.rs` and the ledger `src/native/source_guard/test_children_not_yet_owned.txt`, then 181 ledger lines over 100 files by folder.
+It says one site must stay (`transaction/transaction_git_tests.rs`, whose child outlives the test thread), and that the `/bin/sleep` question is not established: a child running the test binary and one running `/usr/bin/tail` end with the killed parent, while `/bin/sleep 600` stays alive, and "a later round should find it before trusting the mechanism for a stand-in".
+It closes "when the ledger is empty and the `/bin/sleep` question is answered".
+
+## 2. What main does
+
+The ledger holds 103 site lines over 57 files (`measurements.txt`), all under `binary` (101) plus one in `push` and one in `transaction`.
+Every other folder the issue lists carries no line at all (`lock`, `landing`, `process`, `commit`, `repair`, `merge`, `testing`, `worktree_copying`, `worktree_clone_unmount`, `worktree`, `worktree_clone_mount_handler`), and `push` is down from 15 to 1.
+The control `test_children_owned_tests.rs` still fails a test file that starts a child through neither `test_support::spawn_owned` nor `test_support::own_group`, and a line whose site the file no longer holds.
+The `/bin/sleep` question is answered: `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`, part "Why `/bin/sleep` outlived the parent-death signal here (2026-11-30T12:37:10-05:00)", finds the cause in AppArmor: `/bin/sleep` is `exec`ed into an enforced profile, an `exec` that enters a profile is a secure `exec`, and the kernel zeroes the parent-death signal, which the part quotes from `fs/exec.c` (`begin_new_exec()`); `doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md` carries the rules. The crate's answer is that nothing depends on the signal alone: a stand-in is in the group `spawn_owned` made, which `ThreadFixtures::drop` kills.
+
+## 3. Met by a run
+
+Yes, and the issue's own text says so for the unowned children: a `/usr/bin/sleep 3000` stayed alive after a run, and the package guide records a test's stand-in child that outlived its test and held the run's output open for 45 minutes.
+The `/bin/sleep` measurements are the four arms of the part above, taken on this host on 2026-11-25 and again on 2026-11-30, with the profile read from `/proc/<number>/attr/current` as `sleep (enforce)`.
+
+## 4. What is lost
+
+A leftover child holds a run's output open and keeps a worktree locked, which costs the round its end (45 minutes in the case the guide records); a child that signals its process group can reach the test binary, which the control now refuses; and the ledger's own lines say which sites still start a child nothing owns.
+
+## 5. Verdict
+
+`PART`, and what is left is a `ROUND` folder by folder.
+What landed: the ledger fell from the 181 site lines the issue counted to 103 (a net 78 fewer), eleven of the fourteen folders the issue lists no longer carry a line, the control still holds the class, and the `/bin/sleep` question is answered with its cause.
+`binary` did not fall: it rose from 86 to 101, so every folder outside `binary` fell by 93 lines and `binary` gained 15, and I did not find which change added the 15 (the ledger's history at `dc7a7a9284` and `39a6e6711e`, 2026-11-30, deletes 45 lines from other folders; the counts are in `measurements.txt`).
+What is left: the 103 site lines over 57 files, 101 of them under `binary`, one under `push` and the one the issue says must stay (`transaction/transaction_git_tests.rs`), so 102 sites to move and one to keep with its reason.
+Files: `src/native/source_guard/test_children_not_yet_owned.txt` shrinks as each folder's sites move onto `test_support::spawn_owned` or `own_group`, and the test files under `src/native/binary` (101 sites) and `src/native/push` (1) change.
+Controls: `source_guard/test_children_owned_tests.rs` is already the control and is red on any bare start and on a stale ledger line, so the moves need no new control; a moved folder's own module run is the second control.
+No mount, no ZFS; the crate's fixtures are enough.
+
+## 6. Closing comment
+
+None: the issue stays open for the ledger.
+
+#6442 | DONE | the word pass resolves the repository once from the command's own directory
+
+## 1. The issue
+
+Issue 6442 (opened 2026-11-24T01:44:51Z, no comments, labels `bug` and `needs-triage`) reports, from a review's reading on 2026-11-11, that the word pass in `src/native/landing/service_replay.rs` built its repository selection with `from_global_options(top, ...)`, where `top` is the worktree top Git printed, so a relative `-C` or `--git-dir` is applied a second time and names a repository that does not exist; the word pass then reports the file as a conflict and the word-level merge does not run.
+It says the sibling shape was reproduced in the dependent-version listing and fixed there, and that this site was not reproduced.
+It names what would settle it: a control that reaches the word pass through a landing in a `<holder>/cfg.git` beside `<holder>/wt` fixture with `git -C wt --git-dir=../cfg.git --work-tree=. merge`; reuse the selection computed for the top request; and "check the other callers of `from_global_options` with a directory that is not the command's own: `service_route.rs` lines 309 and 338, and the merge's own queries".
+
+## 2. What main does
+
+`src/native/landing/service_replay_the_word_pass.rs:120` now resolves the caller's global options once, from `site.cwd` (the directory the command ran in, before any `-C`), and hands that one selection to the top request (`:126`) and to both Git starts of the pass (`:143`, `:157`).
+The doc above it (`:99-101`) states the rule: the repository the command line named is resolved once from the directory the command ran in.
+The control is `src/native/landing/service_replay_tests.rs:1080`, `the_word_pass_reads_the_repository_the_command_line_named`, and the fix is `f5278f4a1f` (2026-11-30T12:43:35-05:00).
+The two named suspects take the directory as an argument rather than computing one: `src/native/landing/service_route.rs:523` and `:558` call `from_global_options(cwd, ...)` in `worktree_git_dir` and `worktree_git_dir_awaiting`, and `src/native/merge/merge_isolation.rs` names no `global_prefix` at all.
+
+## 3. Met by a run
+
+No run met it: it was found by reading, and the issue says so ("Nothing was built or run for this filing"). After the fix a control reaches the word pass in the fixture the issue asks for, and the fix's body quotes `test result: ok. 1 passed` for it.
+
+## 4. What is lost
+
+Nothing that cannot be made again, in the issue's words: "the person resolves the file by hand as for any conflict. Only the word-level merge is skipped". What is lost is the merge the pass exists for, on a command line with a relative `-C` or a relative `--git-dir`.
+
+## 5. Verdict
+
+`DONE`. The site is fixed as the issue prescribed, the control exists in exactly the `<holder>/cfg.git` beside `<holder>/wt` fixture the issue asks for, and it was committed before the fix; the fix's own body quotes `test result: ok. 1 passed` for it after the change.
+The sweep the issue asks for holds as far as reading goes: the two `service_route` callers take `cwd` from their callers, `merge_isolation.rs` names no `global_prefix`, and every call site of `from_global_options` in this crate hands it a `cwd` argument (`commit/capture_invocation.rs:185`, `commit/capture_invocation_git_questions.rs:78`, `commit/commit_worktree_records.rs:69` and `:139`, `commit/conclusion_copy.rs:156`, `commit/private_index_request.rs:70`, `commit/private_index_stage.rs:129` and `:189`, `shadow/replay_merge.rs:139`), never a directory Git discovered. I did not trace each `cwd` argument up to the invocation, so that sweep is a reading and not a control.
+
+## 6. Closing comment
+
+Written to `closing-comments/6442.md`.
+
+#6437 | DONE | a program that cannot load is named with the program and the limit, with a red-first control
+
+## 1. The issue
+
+Issue 6437 (opened 2026-11-24T01:44:13Z, no comments, labels `bug` and `needs-triage`) reports an author's measurement on 2026-11-14 that with `RLIMIT_NOFILE=3` the wrapper answers "This account has no user service manager", which misnames the cause.
+It notes that the title of a queued but never run follow-up is the only statement of the real cause, that `src/native/landing/service_messages_of_a_platform.rs` still produces the sentence (`platform_remedy`, line 40), and that a search of `src/native/landing` and `src/native/service` for `RLIMIT_NOFILE` and "cannot load" finds nothing.
+It says the harm is low but a person is sent to enable lingering for a manager they have, and names what would settle it: "A control that runs the wrapper under a low `RLIMIT_NOFILE` and shows the answer names the failing load (the program, the limit) and not the missing manager, failing before the change and passing after."
+
+## 2. What main does
+
+`src/native/landing/service_messages_of_no_service_and_no_manager.rs:79` builds the answer for a session whose program could not load: it opens with what the command saw (nothing listening, and no user service manager it could ask), then gives the account's own way to a manager, then says a manager this command could not reach can have started the program and seen it fail, then names the program and both limits with the command that reads each.
+`src/native/service/service_provision_instance_unloaded.rs` is the branch that tells a program which cannot load apart from a manager that is not there (its comment at line 418 says a line saying the account has no user service manager would be false there).
+The fix is `fdecbd65e3` (2026-11-30T11:31:18-05:00).
+The control is `src/native/binary/binary_fault_limits_tests.rs:1832`, `a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit`, which finds the limit by halving and proving with a probe (`:1792`) and requires the program, both limits, recovery, and the absence of `This account has no user service manager`.
+
+## 3. Met by a run
+
+Yes: the author's measurement on 2026-11-14 with `RLIMIT_NOFILE=3`, and the fix's body records it again on 2026-11-30 with the built wrapper, and says the control "failed before this change with the old sentence and passes after it".
+A later change of the same sentences (`51c923f060`, 2026-12-01T11:54:12-05:00) reorders them to lead with the way to a manager; the four clauses and the naming of the limit stay.
+
+## 4. What is lost
+
+A person's time on the wrong remedy: they are told to enable lingering for a manager they have instead of looking at the descriptor limit that refused the program. The commit is not lost.
+
+## 5. Verdict
+
+`DONE`. The sentence the issue names is gone from that state, the state has an answer of its own that names the program and both limits, and the control the issue asks for exists, was red before the change in the commit's own words, and passes after it.
+
+## 6. Closing comment
+
+Written to `closing-comments/6437.md`.
+
+#6424 | DONE | one look reads one walk of the process table, and a control counts the walks
+
+## 1. The issue
+
+Issue 6424 (opened 2026-11-24T00:47:03Z, no comments, labels `enhancement` and `needs-triage`) reports, from reading `main` at `ab4834e815`, that each look at an empty `index.lock` that a live process holds makes two walks of every readable process: `remove_if_unheld` calls `scan` once the lock is judged empty, unmarked and without a Git PID file, and `look_at_holder` calls `gather_with(index, host_pid_process, platform.scan)` in the same look.
+It measures the walk's cost as measured when the removal was built, on 2026-11-07: 313 to 398 ms over about 1,000 processes, so roughly 0.6 to 0.8 s of avoidable work per look.
+It says the size of the problem is small and names what would settle it: "Make one scan per look and give its result to both the evidence read and the unheld-lock judgement", or show by measurement that the second walk costs nothing worth removing; and "A control should count the scans per look for an empty lock that a live process holds."
+
+## 2. What main does
+
+`src/native/landing/service_index_attempts.rs:150-165` wraps the platform's scan in `keeping_the_walk`, which keeps the answer with the device and inode it was made for, and hands that same scan to `remove_if_unheld` (`:216`) and then to `look_at_holder` (`:250`).
+`src/native/landing/service_index_holder_look.rs:144-157` reads the kept walk through `gather_after_the_holders_walked` and walks again only when it is given none or the walk was made for another identity; its doc (`:137-143`) says one look costs one walk and that a walk of another file's identity is never used for this lock's line.
+The control is `src/native/landing/service_index_unheld_removal_tests.rs:728`, `one_look_at_a_held_lock_walks_the_process_table_once`, whose counting scan records each walk with the line it answered.
+
+## 3. Met by a run
+
+The double walk was read from the code, not met as a wrong answer; the cost it names was measured on 2026-11-07 (one whole walk, 313 to 398 ms over about 1,000 processes). The control counts walks in a run.
+
+## 4. What is lost
+
+Time on the path a commit waits on: about 0.6 to 0.8 s per look on a host with that many processes, at the first look and at each repeat of the waiting notice, and more on a busier host. Nothing is lost or misreported.
+
+## 5. Verdict
+
+`DONE`. The first way the issue names is the one built, the kept walk is given to both the judgement and the evidence read, the control counts the walks per look, and the doc beside the call states that one look costs one walk.
+
+## 6. Closing comment
+
+Written to `closing-comments/6424.md`.
+
+# Seen on the way
+
+- `package/git-policy/cli/src/native/shadow/replay_merge.rs:138-141`: the comment says "the repository the line named is carried here", while the selection is computed from `worktree_root`; the one production caller passes `site.cwd` today, so the same defect issue 6442 fixed returns if a caller ever passes a directory Git discovered.
+- The branch `test/git-policy-cli-every-test-child-start-names-its-owner-and-the-ledger-is-empty` (merged at `4046cfa2f0`, 2026-11-30T15:15:59-05:00) names a ledger that was not empty: the merge took the ledger from 98 to 102 site lines, and it reads 103 today, so its name states a result issue 6474 still waits on.
