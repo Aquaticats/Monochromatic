@@ -488,24 +488,24 @@ impl Drop for AChildHeldBeforeItsClaim {
     }
 }
 
-/// What:
-///  The file a control's reading of this process's threads at the fork is written into,
-///  or nothing.
-/// Why:
-///  `fork(2)` says that after a fork in a multithreaded program the child may call only async-signal-safe
-///  functions until it calls `execve(2)`,
-///  so how many threads this process has at the line of the fork is the whole fact that hazard is read from,
-///  and no release build answers it.
-///  One cell is what the fork reads and what a release build leaves empty,
-///  so the read costs a release nothing at all.
-///  The cell is a thread's own,
-///  because the fork is made on the thread that called `detach`
-///  and a control plants its reading there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let theFileAReadingGoesIn: string | undefined; // undefined in every build a person runs
-/// ```
+// What:
+//  The file a control's reading of this process's threads at the fork is written into,
+//  or nothing.
+// Why:
+//  `fork(2)` says that after a fork in a multithreaded program the child may call only async-signal-safe
+//  functions until it calls `execve(2)`,
+//  so how many threads this process has at the line of the fork is the whole fact that hazard is read from,
+//  and no release build answers it.
+//  One cell is what the fork reads and what a release build leaves empty,
+//  so the read costs a release nothing at all.
+//  The cell is a thread's own,
+//  because the fork is made on the thread that called `detach`
+//  and a control plants its reading there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let theFileAReadingGoesIn: string | undefined; // undefined in every build a person runs
+// ```
 #[cfg(test)]
 thread_local! {
     /// The file one control's reading of the threads at the fork goes into,
