@@ -607,6 +607,16 @@ fn make_a_launcher_from_wherever_it_runs(report: &Path) {
         Scope,
         repo_scope,
     };
+    // What: this child is told where to work through its own environment, which is this test's subject, so it says
+    // so before it reads the environment.
+    // Why: `EnvMap::from_process` refuses a test that never said that, because the environment of a test process
+    // names the account's own folders (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theEnvironmentIsThisTestsSubject();
+    // ```
+    crate::test_scratch::stated_process_environment::the_environment_is_this_tests_subject();
     let env: EnvMap = EnvMap::from_process();
     let root: PathBuf = PathBuf::from(
         env.get(INSTALLED_SHADOW_ROOT)
@@ -672,6 +682,21 @@ fn a_launcher_is_a_copy_of_the_newest_installed_mpm_shadow() {
             .env(INSTALLED_SHADOW_CHILD, &report)
             .env(INSTALLED_SHADOW_ROOT, &rig.scope.root)
             .env("HOME", &rig.scope.home)
+            // What: the account's own folder variables are taken out of the child's environment, so the child's
+            // scope is the rig's and no folder of the person's is read.
+            // Why: the rig's environment names `HOME` alone, and a variable this test process inherited would put
+            // the child's data home, config home or manager home outside the fixture (issue 6873).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const name of ['XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'CARGO_HOME', 'PNPM_HOME', 'UV_TOOL_BIN_DIR']) command.envRemove(name);
+            // ```
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_STATE_HOME")
+            .env_remove("CARGO_HOME")
+            .env_remove("PNPM_HOME")
+            .env_remove("UV_TOOL_BIN_DIR")
             .output()
             .expect("start the copy");
         assert!(
