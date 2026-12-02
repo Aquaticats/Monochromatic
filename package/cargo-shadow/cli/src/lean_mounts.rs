@@ -157,6 +157,21 @@ mod remembered_mount_points;
 /// import { notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
 /// ```
 mod the_walk_over_the_folders_above_a_path;
+/// Re-exports the question the deletion walk asks about a directory it would enter:
+/// whether a file system is mounted at that directory now,
+/// and so whether the walk must leave it and everything under it.
+/// Why:
+/// The walk's own boundary is the device number of each entry,
+/// and a mount of the same file system below a claimed tree (a bind mount) carries the tree's own device number,
+/// so the device alone would let the walk delete a person's folder through the mount point
+/// (M-1 of the second-pass read of `0.1.5-alpha.32`,
+/// issue 6891).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { aMountBeginsAt } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+pub(crate) use self::is_a_file_system_mounted_there_now::a_mount_begins_at;
 /// What each line of the mount table says about the folder inside its file system that it shows,
 /// and where a bind mount's line leads.
 /// Why:

@@ -194,6 +194,24 @@ fn delete_entry(
         return;
     }
     if metadata.is_dir() {
+        // What: `a_mount_begins_at(path)` asks the kernel whether a file system is mounted at this directory now.
+        // Why: the device test above stops at nothing when the mount is of the same file system as the claimed tree, which a
+        // bind mount of a folder of it is, so a walk that entered such a directory would delete a person's folder through the
+        // mount point (M-1 of the second-pass read of `0.1.5-alpha.32`, issue 6891).
+        // It is asked before the mode is widened below, so a mount point this walk leaves is left as it is.
+        // A kernel that cannot answer counts as a mount here and the directory stays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aMountBeginsAt(path)) { walk.deleted.remaining.push(`${path} is the root of a mount, so neither it nor anything under it was removed`); return; }
+        // ```
+        if crate::lean_mounts::a_mount_begins_at(path) {
+            walk.deleted.remaining.push(format!(
+                "{} is the root of a mount below the claimed tree, or the kernel could not say it is not one, so neither it nor anything under it was removed",
+                path.display()
+            ));
+            return;
+        }
         if let Some(reason) = open_directory(path, &metadata, walk) {
             // A directory the walk may not enter can still be removed when it holds nothing,
             // and only what stays behind is worth a reason.
