@@ -112,11 +112,13 @@ impl WorkingProcess {
     fn named(
         pid: u32,
         folder: WorkingFolder,
+        made_time_known: bool,
         name: &str,
     ) -> WorkingProcess {
         return WorkingProcess {
             pid,
             folder,
+            made_time_known,
             name: String::from(name),
         };
     }
@@ -264,6 +266,7 @@ fn a_process_working_in_the_folder_is_named_by_its_id() {
         Some(WorkingProcess::named(
             4242,
             WorkingFolder::Inside,
+            false,
             A_FIXTURE_PROGRAMS_NAME
         ))
     );
@@ -286,6 +289,7 @@ fn a_process_in_a_folder_below_the_worktree_counts() {
         Some(WorkingProcess::named(
             4343,
             WorkingFolder::Inside,
+            false,
             A_FIXTURE_PROGRAMS_NAME
         ))
     );
@@ -351,6 +355,7 @@ fn this_command_working_in_the_folder_keeps_it() {
         Some(WorkingProcess::named(
             own,
             WorkingFolder::Inside,
+            false,
             A_FIXTURE_PROGRAMS_NAME
         )),
         "the command itself works there"
@@ -442,6 +447,7 @@ fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
         Some(WorkingProcess::named(
             child.id(),
             WorkingFolder::Inside,
+            true,
             "sleep"
         )),
         "the helper is named by its own id"
@@ -533,6 +539,7 @@ fn a_process_whose_descriptor_table_cannot_be_read_keeps_the_worktree_only_befor
         Some(WorkingProcess::named(
             pid,
             WorkingFolder::OpenFilesUnreadable,
+            true,
             A_FIXTURE_PROGRAMS_NAME
         )),
         "a refused read of the files a process holds is never none"
@@ -597,9 +604,76 @@ fn a_process_of_this_account_whose_folder_cannot_be_read_keeps_the_folder() {
         Some(WorkingProcess::named(
             4545,
             WorkingFolder::Unreadable,
+            false,
             "kscreenlocker_greet"
         )),
         "nothing proves it is outside the folder"
+    );
+}
+
+/// What:
+///  A worktree whose made time no record names is kept,
+///  and the reason says that time is unknown instead of saying nothing shows the process started before it.
+/// Why:
+///   A file system that records no birth time for the worktree's registration says nothing about when the worktree
+///  existed,
+///  and the sentence about a start that nothing shows would then be about a worktree whose own records are what to
+///  look at,
+///  so a person reading it would look for a program instead.
+///  The process here started long before the worktree,
+///  which a made time the records named takes as outside it,
+///  and the second reading below is the same process and the same table with such a time,
+///  so the words are shown to follow the fact and not the table.
+#[test]
+fn a_worktree_whose_made_time_no_record_names_is_kept_and_the_reason_says_the_time_is_unknown() {
+    let root: PathBuf = fixture("process-made-time-unknown");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir(worktree.as_path()).expect("a folder a process may work in");
+    let pid: u32 = 5656;
+    // Up for a thousand seconds and started at the hundredth, so the process is younger than a worktree a made time
+    // of five thousand seconds puts before it, and older than one of five.
+    let table: PathBuf = saying_it_started(
+        a_table_with_a_process_whose_folder_cannot_be_read(pid),
+        pid,
+        1_000,
+        100,
+    );
+    let found: Option<WorkingProcess> = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        None,
+    );
+    assert_eq!(
+        found,
+        Some(WorkingProcess::named(
+            pid,
+            WorkingFolder::Unreadable,
+            false,
+            "kscreenlocker_greet"
+        )),
+        "a made time nothing names keeps the worktree"
+    );
+    let unknown: String = found.expect("the hidden process").why();
+    assert!(
+        unknown.contains("nothing shows when this worktree was made"),
+        "the reason says which fact is missing: {unknown}"
+    );
+    assert!(
+        !unknown.contains("started before this worktree was made"),
+        "the reason does not claim the process is young: {unknown}"
+    );
+    let known: String = process_working_inside(
+        worktree.as_path(),
+        &worktree.join(".git"),
+        table.as_path(),
+        Some(Duration::from_secs(5_000)),
+    )
+    .expect("a process younger than a worktree whose made time the records name may be inside it")
+    .why();
+    assert!(
+        known.contains("nothing shows it started before this worktree was made"),
+        "a made time the records name is the one the start is compared with: {known}"
     );
 }
 
@@ -725,6 +799,7 @@ fn a_hidden_process_in_a_copy_of_these_mounts_keeps_the_worktree() {
         Some(WorkingProcess::named(
             pid,
             WorkingFolder::Unreadable,
+            true,
             "kscreenlocker_greet"
         )),
         "the folder at this worktree's path in a copy of this command's mounts is this worktree"
@@ -778,6 +853,7 @@ fn a_process_without_its_descriptors_in_another_file_system_still_keeps_the_work
         Some(WorkingProcess::named(
             pid,
             WorkingFolder::OpenFilesUnreadable,
+            true,
             A_FIXTURE_PROGRAMS_NAME
         )),
         "the mount table is not read for a process whose descriptor table was refused"
@@ -808,7 +884,7 @@ fn a_process_that_ended_while_it_was_read_does_not_count() {
 #[test]
 fn a_process_whose_folder_was_read_elsewhere_says_so_in_its_own_words() {
     let inside: WorkingProcess =
-        WorkingProcess::named(4747, WorkingFolder::Inside, A_FIXTURE_PROGRAMS_NAME);
+        WorkingProcess::named(4747, WorkingFolder::Inside, false, A_FIXTURE_PROGRAMS_NAME);
     assert_eq!(inside.why(), "process 4747 is working in it");
 }
 
@@ -893,6 +969,7 @@ fn a_hidden_process_younger_than_the_worktree_keeps_it() {
         Some(WorkingProcess::named(
             4949,
             WorkingFolder::Unreadable,
+            true,
             "kscreenlocker_greet"
         )),
         "a process that started after the folder was made may be working in it"
@@ -933,6 +1010,7 @@ fn a_hidden_process_that_started_after_the_tables_uptime_may_be_inside() {
         Some(WorkingProcess::named(
             4747,
             WorkingFolder::Unreadable,
+            true,
             "kscreenlocker_greet"
         )),
         "a process whose start is not older than the folder may be inside it"
@@ -1017,6 +1095,7 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
         Some(WorkingProcess::named(
             5151,
             WorkingFolder::OpenFile,
+            false,
             A_FIXTURE_PROGRAMS_NAME
         )),
         "the descriptor into the worktree is found"
@@ -1083,6 +1162,7 @@ fn a_descriptor_whose_file_is_already_unlinked_counts() {
         Some(WorkingProcess::named(
             5252,
             WorkingFolder::OpenFile,
+            false,
             A_FIXTURE_PROGRAMS_NAME
         )),
         "the text the kernel adds after an unlinked target does not hide it"
@@ -1177,6 +1257,7 @@ fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
         Some(WorkingProcess::named(
             helper.id(),
             WorkingFolder::OpenFile,
+            true,
             "sh"
         )),
         "the helper's own descriptor is named"
@@ -1252,6 +1333,7 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         Some(WorkingProcess::named(
             helper.id(),
             WorkingFolder::OpenFile,
+            true,
             "sh"
         )),
         "the same walk names the helper once it holds the file"
@@ -1336,7 +1418,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         "nothing proves such a process is outside the worktree, so it keeps it"
     );
     let why: String =
-        WorkingProcess::named(child.id(), WorkingFolder::Unreadable, name.as_str()).why();
+        WorkingProcess::named(child.id(), WorkingFolder::Unreadable, true, name.as_str()).why();
     assert!(
         why.contains(&format!("process {} ({name})", child.id())),
         "the words name the program: {why}"
