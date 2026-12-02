@@ -438,9 +438,14 @@ the message's control,
 the guard's control and the two guards' own records.
 
 `tokei package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_test.rs' --exclude
-'tests'` after the change:
-335,220 lines of code in 2,643 files,
+'tests'` on the tree this page lands on:
+335,282 lines of code in 2,644 files,
 against the budget's ceiling of about 500,000.
+The count on `95233498af`,
+before this round's merge of `origin/main`,
+was 335,220 in 2,643 files;
+the growth is the merge's,
+and this round's own code outside test files is the 12 added and 2 removed above.
 
 Nothing was cut:
 no state's code was removed here,
@@ -535,13 +540,16 @@ and the one expression it adds is what makes a printed command survive a path wi
 
 No process,
 unit,
-container or guest of this round stands:
-the rented machine `yp-r1` was destroyed
-and its own task answered `nothing of it is left`,
-the listing of the round's prefix holds no machine,
-and no `systemd-run` scope of this round is active (`systemctl --user list-units --type=scope` was not asked;
-each scope ends with its call,
-and each call's exit status is in the logs above).
+container or guest of this round stands.
+The rented machine `yp-r1` was destroyed,
+and its own task answered `nothing of it is left`;
+the listing of the round's prefix holds no machine;
+`ps` of this account names no process of the machine;
+and `systemctl --user --no-ask-password list-units --type=scope --all` lists none of the nine scopes this round's calls ran in,
+each of which ended with its call and whose exit status is in the log above.
+Two failed scopes of another round's probe stand in that list and are not this round's:
+their process numbers are older than every call of this round,
+and each one names a `podman` probe of a different package.
 
 ## Files this round touched
 
@@ -567,7 +575,13 @@ and each call's exit status is in the logs above).
   `integrate_and_push_awaiting`.
 - `package/git-policy/cli/README.md`:
   the pool parameter's sentence.
-- This page.
+- This page,
+  and the sentences of it that the final tree's measurements brought up to date,
+  in a commit of its own after the checks:
+  it is Markdown under `doc/`,
+  the document-name guard reads `README.md` and `SPEC.md` alone,
+  and no Rust file is touched by it,
+  so it changes no check's subject.
 
 No file outside `package/git-policy/cli/` is changed by this round;
 the merge brought other rounds' files and this round touched none of them.
