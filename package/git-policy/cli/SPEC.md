@@ -7880,8 +7880,7 @@ Such a command writes one line naming the worktree whose files are missing,
 that the first command run in that worktree makes the copy,
 and that this command does not wait for it,
 while a registration of this repository still names that worktree:
-a worktree that is gone and that nothing registers has no command left to run in it,
-so no line speaks of a copy it was owed,
+no line speaks of a copy owed to a worktree that is gone and that nothing registers,
 and one command writes that line once for one worktree,
 however many of its records that command reads.
 The discards and the keeps stay open to every command,
