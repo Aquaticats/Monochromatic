@@ -325,6 +325,57 @@ await describe({
           },
         },),
         it({
+          name: 'hands the account its own tree, its dependencies and its registry, and keeps only the engine for root',
+          fn: async () => {
+            /**
+             Every piece of work the account's own builds and checks do on this machine, named by the words that begin it.
+             */
+            const theAccountsWork = [
+              'tar --extract --gzip --file',
+              'pnpm install --frozen-lockfile',
+              'cargo fetch --locked',
+              'cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml',
+              `'${CHECK_PROGRAM_WORDS.join("' '",)}'`,
+            ];
+            for (const work of theAccountsWork) {
+              /**
+               The script's own lines that hold this work.
+               */
+              const written = gateScript.split('\n',)
+                .filter(function holds(line: string,): boolean {
+                  return line.includes(work,);
+                },);
+              expect(written.length,).toBeGreaterThan(0,);
+              for (const line of written) {
+                /**
+                 Where the account's own words stand, and where the work stands, in that line.
+                 */
+                const accountAt = line.indexOf('runuser --user ubuntu -- ',);
+                expect(accountAt,).not.toBe(-1,);
+                expect(accountAt,).toBeLessThan(line.indexOf(work,),);
+              }
+            }
+            /**
+             The line that runs the gate's own program, which starts the container engine and stays root.
+             */
+            const theProgram = gateScript.split('\n',)
+              .filter(function runsTheProgram(line: string,): boolean {
+                return line.includes('bin/native-rented-gate-program.ts',);
+              },);
+            expect(theProgram,).toHaveLength(1,);
+            expect(theProgram[0],).not.toContain('runuser',);
+            /**
+             The tree's own folder is the account's before anything is unpacked into it, or the account cannot write there.
+             */
+            const ownership = gateScript.split('\n',)
+              .find(function namesTheFoldersOwner(line: string,): boolean {
+                return line.startsWith('chown ',) && line.includes(RENTED_REPOSITORY_DIR,);
+              },);
+            expect(ownership,).toBeDefined();
+            expect(ownership,).toContain('ubuntu:ubuntu',);
+          },
+        }),
+        it({
           name: 'stamps every line of the gate\'s log and flushes it',
           fn: async () => {
             expect(gateScript,).toContain(`awk '{ print systime(), $0; fflush() }'`,);

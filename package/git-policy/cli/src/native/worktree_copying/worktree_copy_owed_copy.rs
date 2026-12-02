@@ -43,6 +43,11 @@ use crate::worktree_copy_journal::{
 };
 use crate::worktree_copy_owed_copy_making_it::finish_one_owed_copy;
 use crate::worktree_copy_owed_copy_records::owed_add_of;
+use crate::worktree_copy_recovery_destinations::{
+    Registration,
+    destination_registration,
+    finishes_destination,
+};
 use crate::worktree_copy_selection::CopySelection;
 use crate::worktree_copy_stage_claim::claim_names;
 use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
@@ -172,11 +177,20 @@ pub fn finish_owed_worktree_copies(
         }
         // The copy fills one worktree, and the command that runs in it is the one that waits: a command in another
         // worktree does not pay for the source's ignored state, and is told which worktree does.
-        if !crate::worktree_copy_recovery_destinations::finishes_destination(
-            destinations,
-            add.destination.as_path(),
-        ) {
-            notices.push(owed_in_another_worktree_notice(add.destination.as_path()));
+        if !finishes_destination(destinations, add.destination.as_path()) {
+            // What: whether a registration of this repository still names the worktree the copy was owed to.
+            // Why: only a worktree a registration names can have the command run in it that makes the copy, so a line
+            // promising one for a worktree that is gone promises what no command can do (issue 6557).
+            if destination_registration(common_dir, add.destination.as_path())
+                != Registration::Unregistered
+            {
+                // What: the one line naming the worktree whose copy this command does not make.
+                // Why: the person learns which worktree waits for its ignored state, and that nothing here waits.
+                notices.push(owed_in_another_worktree_notice(add.destination.as_path()));
+            }
+            // What: the next claim, because this command neither copies into that worktree nor settles its claim.
+            // Why: the reaping that follows this pass decides the stage, and a claim settled here would lose the only
+            // record that names the folder a person is told to remove.
             continue;
         }
         let journaled_here: bool = journaled.contains(&add.container);

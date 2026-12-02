@@ -480,6 +480,26 @@ await describe({
       },
     },),
     it({
+      name: 'selectFlavor raises the error a create walks past when the region does not have the named size in stock',
+      fn: async () => {
+        const error = await errorFrom({
+          run: async function choose() {
+            selectFlavor({
+              flavors: FLAVORS,
+              override: 'out-of-stock',
+              region: 'bhs5',
+            },);
+          },
+        },);
+        /**
+         The class is read by its name: the package's index stands at its line limit and exports no further name, and
+         the walk that passes this error on is held by the lifecycle controls.
+         */
+        expect((error as Error).name,).toBe('NamedFlavorNotInStockError',);
+        expect(error,).not.toBeInstanceOf(NoFlavorInStockError,);
+      },
+    },),
+    it({
       name: 'selectFlavor raises the error a create walks past when the region has nothing in stock',
       fn: async () => {
         const error = await errorFrom({
