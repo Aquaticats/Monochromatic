@@ -37,27 +37,30 @@ and `monochromatic-lint` finds nothing in the file.
 ## Step 2: the trace of M-1, confirmed
 
 The read's trace holds on `main`.
-Every line number below is a line of `package/cargo-shadow/cli` of this branch
-unless it says it is the read's.
+Every line number below is a line of `package/cargo-shadow/cli` at commit `e3cc568fee`
+unless it says it is the read's,
+and each is named by the symbol the test or the call stands in,
+so a later reformat moves the number and not the sentence.
 
 - The walk tests one thing about each entry,
   and it is the device number:
   `src/lean_removal/deletion_walk.rs`,
   `delete_entry`,
-  the test `if metadata.dev() != walk.device {`.
+  the test `if metadata.dev() != walk.device {` at line 187.
   Its own doc,
   on the `Walk` struct's `device` field,
   says what that test means:
   "An entry on another device is a mount inside the claimed tree,
   and the walk leaves it and everything under it."
 - A mount of the same file system below the tree passes that test,
-  and the walk goes on to `if metadata.is_dir() {`,
-  `fs::read_dir(path)` and `delete_entry(&entry.path(), walk)` for each child.
+  and the walk goes on to `if metadata.is_dir() {` at line 196,
+  `fs::read_dir(path)` at line 230 and `delete_entry(&entry.path(), walk)` for each child.
   So the walk enters it.
 - The claim does not stop it:
   `src/lean_removal/claim_into_trash.rs`,
   `claim_into_trash_unless_a_file_system_left`,
-  renames the tree with `renameat_with(CWD, &item.path, CWD, &target, RenameFlags::NOREPLACE)`.
+  renames the tree with `renameat_with(CWD, &item.path, CWD, &target, RenameFlags::NOREPLACE)`,
+  at line 173.
   The kernel refuses that rename only when the renamed entry itself is a mount point.
   This round measured the other half on its rented machine,
   inside the control's private namespace:
@@ -80,7 +83,8 @@ unless it says it is the read's.
   `src/lean_proc_scan.rs` and `src/lean_lock_probe.rs` name a mount in a comment only,
   and a bind mount needs no process to hold it.
 - The README said the opposite of the state,
-  in the bullet that ends "so nothing outside the claimed entry is touched."
+  in the bullet that ended "so nothing outside the claimed entry is touched.",
+  at line 3919 of the merged README.
 
 One sentence of the read is corrected by this round's own measurement rather than by the source.
 The read's weakest link was that a directory holding a mount point can be renamed,
@@ -187,8 +191,10 @@ The first shape is this round's.
 It leans on what was already there:
 `src/lean_mounts/is_a_file_system_mounted_there_now.rs` asks the kernel the one question
 (`statx` with `AT_NO_AUTOMOUNT` and the attribute `STATX_ATTR_MOUNT_ROOT`),
-and the walk asks it through `a_mount_begins_at` in the same file,
-re-exported from `src/lean_mounts.rs`.
+and the walk asks it through `a_mount_begins_at` in the same file
+(line 205 of `src/lean_mounts/is_a_file_system_mounted_there_now.rs`),
+re-exported from `src/lean_mounts.rs` at line 162,
+and asked by the walk at line 208 of `src/lean_removal/deletion_walk.rs`.
 
 What changed,
 outside test files:
@@ -335,6 +341,110 @@ the tree's identity read and the rename,
 and the page now says that,
 with no figure of its own.
 
+## The three passages, as they now read
+
+Each quote below is copied from its file,
+and a script compared each with the file again with every run of whitespace read as one space.
+
+The arm the question about a mount cannot be asked on,
+and the automount point that is not one of them,
+in the README's bullet on the walk over the folders above a path:
+
+> An automount point is no arm of that kind:
+> the trigger is itself a mount,
+> so the kernel answers that a file system is mounted at the point,
+> which is the answer `AT_NO_AUTOMOUNT` keeps rather than following the trigger to what it would mount.
+> An automount point whose daemon is gone is the state that removes,
+> and it removes for another reason entirely:
+> the kernel makes the mount catatonic when the daemon's pipe goes,
+> every lookup below the point then answers that the path is not there,
+> so the pass reads the workspace as absent,
+> the mount table still names the point and the kernel still answers that a file system is mounted there,
+> and no fact keeps the absence open,
+> so a tree whose ledger names a workspace below the point,
+> idle past the seven-day bar,
+> is removed,
+> and what that loses is a rebuild.
+> The mend of that state is issue 6892's.
+
+An image's age,
+in the README's Podman section:
+
+> An image's age is its own creation time,
+> and `podman images --format json` reports that time in an image's `Created` field
+> (`src/lean_podman_real.rs`).
+> For an image built here that is when it was built,
+> and for an image pulled from a registry it is when that image was built upstream,
+> not when it arrived here:
+> an image pulled today that was built a month ago is past the grace period the moment it is pulled,
+> and is removed if no container holds it,
+> no current source names a tag of it,
+> and a newer image of its repository exists.
+
+A volume's contents,
+in the same section:
+
+> A removed volume takes its contents with it,
+> and nothing makes those again:
+> a volume is Podman's own record of a folder that holds whatever a container wrote into it,
+> so what it holds is the one thing of this pair whose loss a rebuild does not undo,
+> where an image is a build or a pull that a command makes again.
+> `podman volume rm` is given no `--force` (`src/lean_podman_real.rs`),
+> so only a volume no container mounts goes,
+> and what it goes for is its creation time and nothing else
+> (Low 2 of the second-pass read of `0.1.5-alpha.32`,
+> issue 6891).
+
+The state the page on the window of issue 6856 measured
+(`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`):
+
+> A file system unmounted inside that protocol was still read as mounted.
+> The state this page measured has a tree whose ledger names `<world>/data/ws`,
+> a workspace that was never inside the file system mounted at `<world>/data`,
+> so the pass read that workspace as gone before the unmount and after it,
+> and the tree that went was one this removal was right to remove.
+> What the page measured is that a file system can leave inside the protocol and the arm goes on answering `Gone`.
+> The wrong removal this page is about needs the workspace to be on that file system,
+> which no state here built.
+
+How long the hold lasts,
+in the same page's cost of the hold:
+
+> **Cost.**
+> One `open` and one `close` per mount point per removal,
+> and a file system held busy for as long as one removal's protocol runs,
+> which is from the hold to the claim's rename
+> (`src/lean_idle_trees/qualified_tree_removal.rs`,
+> `hold_the_mounts_at` to `drop(held_mounts)`):
+> the profile directories' locks,
+> the tree's activity read again,
+> the scan of every process,
+> the tree's identity read,
+> and the rename.
+> Its length is the length of those steps and no figure of its own,
+> and a person's own unmount in that span is refused for as long as it lasts
+> (measured:
+> on the mend the script's ordinary unmount answered 32,
+> `umount: <world>/data: target is busy`).
+
+## The rented machine
+
+The machine was `mvm-ur-6891-r1`,
+an OVHcloud `b3-8-flex` made by `mvm create` through the `ovh` backend,
+destroyed by this round with `mvm destroy ur-6891-r1`,
+which answered done only after the project's listing had let it go.
+The listing was then read again with `mvm list --prefix ur-`,
+which answered "no VM begins this round's prefix".
+This page names the machine only after that,
+because a commit is pushed the moment it is made,
+and a label pushed while its machine stands is a fault.
+
+The provider's listing answered `500 Internal server error` to eleven reads in a row
+while the first destroy attempts ran,
+so no destroy could be made for eleven minutes and the machine billed on;
+the fifth attempt found the listing and the machine went.
+Every attempt and its answer are in the round's own log of it.
+
 ## What this round did not decide
 
 Nothing of the automount state was decided here:
@@ -342,9 +452,64 @@ the round on issue 6892 holds its mend,
 and this branch changes no code for that arm.
 What this branch says about it is the README's paragraph and this page.
 
+## Step 7: the merge of `main` that brings the crate's layout
+
+The round on issue 6877 merged the pinned formatter's output for every Rust file of this crate into `main`
+(`21d0e26038`,
+whose cargo-shadow commit is `7a3f027ca7`),
+and this branch merged `origin/main` with plain `git merge origin/main`.
+That is the one commit `main` had made to `src/lean_mounts.rs` since this branch's base,
+so the conflict there was the layout alone and this round's side of the file was kept.
+`git diff origin/main` for each of the seven files this round changed shows this round's change and nothing else:
+
+```text
+  18  0  src/lean_removal/deletion_walk.rs
+  15  0  src/lean_mounts.rs
+  52  0  src/lean_mounts/is_a_file_system_mounted_there_now.rs
+ 193  0  src/lean_removal_tests.rs
+  18  0  src/test_scratch.rs
+ 320  0  src/test_scratch/in_a_private_mount_namespace.rs
+  20 297  src/test_scratch/fixture_root_taking_any_name.rs
+```
+
+`mise run //package/cargo-shadow/cli:format:rust` then wrote three of this round's test-support files into that layout
+(`af1b61ed52`).
+
+A second plain `git merge origin/main` brought `2154ea7809`,
+which touches no file of this crate,
+so nothing of this round changed for it.
+On that merged tree `mise run //package/cargo-shadow/cli:format:rust -- --check` exits 0,
+so the crate is laid out as the root `rustfmt.toml` asks,
+and the crate's check,
+clippy and test tasks answer 0 on that tree.
+
+## The branch
+
+The work rests on commit `30f73c2802` of `main`,
+which was `main`'s tip when this branch began,
+and it merged `main` twice by plain `git merge origin/main`:
+`30f73c2802` into `e50955a339`,
+and then `2154ea7809` into the last merge.
+The commits of this round,
+each pushed as it was made:
+
+- `1717c72b46` the read kept in the repository;
+- `d1e89d13ed` the control,
+  which is red;
+- `486a48a840` the mend,
+  which turns it green;
+- `12d5d6d40d` the README,
+  the two pages and this page;
+- `e50955a339` the first merge of `main`;
+- `af1b61ed52` the formatter's layout for this round's test-support files;
+- `e3cc568fee` the one line clippy refused;
+- the second merge of `main`,
+  and this page's own last commit.
+
 ## What was run
 
-On the rented machine (every command through `mise exec -- mvm`):
+On the rented machine,
+every command through `mise exec -- mvm`:
 
 - the script that prepared it:
   the packages this image's repository holds,
@@ -368,8 +533,102 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   0 failed;
 - `mise run //package/cargo-shadow/cli:lint` (`cargo check`):
   status 0;
-- `mise run //package/cargo-shadow/cli:lint:clippy`:
-  status 0;
-- `mise run //package/cargo-shadow/cli:test`:
-  the suite's own totals,
-  read below.
+- `mise run //package/cargo-shadow/cli:lint:clippy`
+  (`cargo clippy --release --all-targets -- --deny warnings`):
+  status 101 on the merged tree,
+  for one finding this round's control had written,
+  `needless_borrows_for_generic_args` at the `unmount` of the control's bind mount;
+  status 0 after that one `&` was dropped (`e3cc568fee`),
+  and 0 is what this branch's last commit answers;
+- `mise run //package/cargo-shadow/cli:test`,
+  on the merged tree:
+  `Summary [  35.105s] 1451 tests run: 1451 passed, 29 skipped`,
+  exit 0,
+  with this round's control among the passed lines,
+  `lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays`;
+- `monochromatic-lint` over the four Markdown files this round changed:
+  no finding in the kept read,
+  the round's page or the page on the window of issue 6856,
+  and in the README the findings it already had and none on a line this round wrote;
+- each of those four files rendered once with `pandoc --from=gfm --to=html5`.
+
+## What was not verified, and why
+
+- The automount state of step 6 was not built:
+  this round started no autofs daemon and killed none.
+  What the README says about it rests on the kernel's `fs/autofs/waitq.c` (fetched from `master`,
+  not the version on any machine here),
+  on the crate's own lines named in that step,
+  and on the read's finding.
+- Podman's own report of an image's `Created` field was not run:
+  this round ran no `podman`,
+  and what the README says rests on `src/lean_podman_real.rs`,
+  `parse_images`.
+- The hold's length was not measured:
+  the page on the window of issue 6856 now says what the hold spans and gives no figure,
+  because this round measured none.
+- The state M-1 loses was not measured beyond the control:
+  the control shows the two files of a bound folder deleted and then kept,
+  and no measurement was made of a real build tree with a mount inside it.
+- The `TaskMax`,
+  `MemoryMax` and `CPUQuota` of each scope were sized by the rules of this machine,
+  not by a measurement of this crate's suite,
+  which needs no more than the suite's own concurrency.
+
+## What this round chose that its brief did not decide
+
+- **The shape of the mend.**
+  The section on step 4 names the other one and what it would cost:
+  a walk of the whole tree before the claim,
+  a keep of every other directory in the tree,
+  and a change to the protocol in `src/lean_idle_trees/qualified_tree_removal.rs` instead of the walk.
+- **Where the shared re-execution lives.**
+  `src/test_scratch/in_a_private_mount_namespace.rs` now owns it and the control of the fixture root that must take a
+  name which is not UTF-8 calls it,
+  so that control's file lost its copy.
+  The way not taken is a second copy in the new control's own file,
+  which is about two hundred lines of the same code again.
+- **What a build of the tests answers when a control installed nothing.**
+  The walk's question answers "no mount here" then,
+  which keeps every older control of this crate independent of this machine's mounts and of whether a user namespace is
+  allowed.
+  The way not taken is the answer `is_a_file_system_mounted_there_now` gives a test build with nothing installed,
+  which is "mounted",
+  and that would have made every control of the removal keep every directory.
+- **What the README says of the arms.**
+  The list is two arms now and the automount point stands in a paragraph of its own.
+  The way not taken is leaving the sentence that counted three arms and adding the automount paragraph after it,
+  which would have said "three" beside a paragraph saying the third is not one,
+  and the round on issue 6892 rewrites that paragraph anyway.
+
+## What was not run, and why
+
+- `cargo-shadow lean run` in any form,
+  against this account's own build folders or any other.
+- `mise run toolchain:install` and `pnpm install`,
+  in this worktree or anywhere.
+- No mount and no unmount on this workstation outside the private mount namespace a control makes for itself,
+  and none outside that namespace anywhere.
+- No `podman`,
+  no release and no workflow.
+- No command of this round changed anything on this workstation:
+  no package was installed,
+  no unit was started,
+  stopped or enabled,
+  no `systemctl` verb named anything but `--user`,
+  and no `sudo` was called here.
+  `sudo` ran on the rented machine,
+  which is the machine's own throwaway setting for the preparation and the one `sysctl`.
+
+## What is left running
+
+Nothing.
+Every process,
+scope and machine this round started has ended:
+
+- the rented machine is destroyed,
+  and the provider's listing was read until no machine of this round's prefix stood in it,
+  whatever the destroy itself answered;
+- no `systemd-run` scope of this round stands,
+  and no process whose working folder is this worktree runs;
+- no container and no guest of this round is left.
