@@ -1268,6 +1268,14 @@ A record larger than the one mebibyte that command reads is refused with the bou
 (`src/native/worktree_copying/worktree_copy_stage_left_out.rs`,
 `LEFT_OUT_RECORD_LIMIT`),
 and the refusal ends that copy and names the line that leaves the next command to finish it without those sentences.
+That refusal is the owner's decision of 2026-12-02T00:06:48-05:00,
+"Keep the refusal (Recommended)",
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The bound of the list a cut-off copy keeps",
+which keeps a list past the bound refused by a line that names the bound,
+the record and the command that removes it,
+and gives up a copy that stays unfinished until that command runs,
+whose lines about what was left out are lost then.
 A directory of another file system fills that record as one path and never a walk below it,
 so the entries that fill it are the ones a copy could not read,
 could not hold,
@@ -4440,7 +4448,14 @@ A program of this wrapper writes into a new worktree after its add returned:
 the package state the commit service relinks or fills,
 and the ignored-state copy a later add makes.
 A write that makes its own directories again puts the folder back at the name the destroy or Git's own walk freed,
-so a removal that finished looks at that name once more through the descriptor of the directory that holds it.
+so a removal that finished looks at that name again,
+at most three times,
+through the descriptor of the directory that holds it.
+Three is the owner's decision of 2026-12-02T00:06:48-05:00,
+"Keep three looks (Recommended)",
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The count of looks a removal makes for a folder a writer put back",
+which keeps three looks and gives up chasing a writer that keeps putting the folder back.
 What stands there goes only when every name in it is one a record of this wrapper says one of its own writers writes at the
 top of that worktree,
 and it goes with the walk the trash uses:
@@ -4906,6 +4921,14 @@ and its words are the ones of the record the records together name:
 the earliest written of the records that give the answer every record of that worktree gives,
 by the moment each record's own file holds,
 because a record's name begins with a random identifier and so says nothing about which record a command wrote first.
+Two records whose files hold one moment are told apart by record-name order,
+so one worktree always has one answer,
+and a clock that was set back or a restore that rewrote file times can put a later record first.
+That reading is the owner's decision of 2026-12-02T00:06:48-05:00,
+"Keep the file's time (Recommended)",
+in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Which record's moment a line about an unfilled worktree shows",
+and what it gives up is a record that states its own moment.
 Those words are what a line says about a second attempt,
 so a line never promises an attempt no command makes and never hides one that comes.
 Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
