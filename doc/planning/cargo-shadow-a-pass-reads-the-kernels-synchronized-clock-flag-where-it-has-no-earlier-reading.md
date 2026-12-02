@@ -2694,17 +2694,17 @@ Not made.
 The review's finding holds,
 and the change this entry would claim is not in the page:
 two uses of 8 h 53 min still carry no label.
-They are the stopped-service state under "Way F:
+One is the second sentence of the stopped-service state under "Way F:
 read the kernel's own error bound instead of the bit",
-whose sentence reads "so this way names the stopped service after minutes rather than after the flag's 8 h 53 min",
-and the unreachable-source item under "What nobody measured",
-whose sentence reads "and the kernel's own growth sets it after 8 h 53 min".
-The other two the review named are as it asked:
+which gives the figure and does not call it arithmetic.
+The other is the second sentence of the unreachable-source item under "What nobody measured",
+which gives the kernel's own growth as setting the mark after that figure and does not call it arithmetic.
+The other two uses the review named are as it asked:
 Way K's example,
 under "Way K:
 read the time service's own report",
-says "only after 8 h 53 min of arithmetic",
-and the first-workload entry for Way G no longer carries the figure at all,
+carries the label,
+and the first-workload entry for Way G no longer gives the figure at all,
 so it has nothing to label.
 The stopped service and the running service with no reachable source are separated where both appear,
 which is the other half of the finding.
