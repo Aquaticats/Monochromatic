@@ -9644,6 +9644,21 @@ and a copy that ended always leaves its record.
       whose evidence process has moved away,
       now reads as not locked,
       so the removal refuses after the plan and ends nothing.
+    - The cargo-shadow round on issue 6895 merged as `d03b034dee`
+      (written at 2026-12-02T18:42:04-05:00),
+      and its new control is red on this workstation:
+      the whole suite on the merged tree ran 1457 tests,
+      passed 1456 and failed
+      `lean_size_caps_tests::a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure`.
+      The fixture measures the unit before it makes its two mount-point folders,
+      and on ZFS a directory's size follows its entries;
+      the mend of issue 6895 itself holds.
+      Issue 6903 is filed and a test-only round is queued at order 136 (prefix `za`).
+      The next cargo-shadow alpha waits for that round by the session's choice.
+      The shadow tools' merge owner ended by itself after the merge,
+      with its brief current,
+      because no shadow round was running;
+      a successor is started when the round on issue 6903 ends.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9693,7 +9708,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 136;
+    The next free order is 137;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
