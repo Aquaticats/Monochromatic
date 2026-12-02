@@ -1038,11 +1038,10 @@ await describe({
       name: samplesReadWordsOf.name,
       children: [
         it({
-          name: 'reads the samples with no other right than the account that wrote them has',
+          name: 'reads the samples with no other right than the account that wrote them has, in the one word the guest\'s shell reads',
           fn: async () => {
             expect(samplesReadWordsOf(),).toEqual([
-              'cat',
-              `'${RENTED_MEMORY_SAMPLES_FILE}'`,
+              `cat '${RENTED_MEMORY_SAMPLES_FILE}'`,
             ],);
           },
         },),
@@ -1057,19 +1056,13 @@ await describe({
       name: tailWordsOf.name,
       children: [
         it({
-          name: 'asks from the first line the caller has not printed',
+          name: 'asks from the first line the caller has not printed, in the one word the guest\'s shell reads',
           fn: async () => {
             expect(tailWordsOf({
               logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log',
               fromLine: 6,
             },),).toEqual([
-              'tail',
-              '--lines=+6',
-              "'/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log'",
-              ';',
-              'printf',
-              "'%s'",
-              `'${PAGE_END_MARKER}'`,
+              `tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' ; printf %s '${PAGE_END_MARKER}'`,
             ],);
           },
         },),
