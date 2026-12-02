@@ -19,32 +19,27 @@ which is the second parent of the merge `4444a343a9`.
 The branch holds these commits,
 oldest first:
 
-- `7307e189e7`:
-the report opens,
-with a section per step
-- `9ab1d02597`:
-the journal controls,
-the support that closes both roads,
-and the two TypeScript readers
-- `cc273da54d`:
-merge of `origin/main`
-- `5ef1bd8241`:
-the excuse's reason,
-the queue reader's states,
-and the README,
-SPEC and troubleshooting doc
-- `c06de1bd1b`:
-merge of `origin/main`
-- `e937c12d6d`:
-the service controls own their children and listen on an abstract name;
-the guide names both roads
-- `7acc31a5f6`:
-merge of `origin/main`
-- `78ca24b9c7`:
-the road's control reads the socket when the trigger is set,
-and the stream when it is not
-- `4444a343a9`:
-merge of `origin/main` at `9d6aeef2e9`
+- `7307e189e7` opens the report,
+  with a section per step
+- `9ab1d02597` adds the journal controls,
+  the support that closes both roads,
+  and the two TypeScript readers
+- `cc273da54d` merges `origin/main`
+- `5ef1bd8241` gives the excuse its reason,
+  names the queue's states,
+  and writes the README,
+  the SPEC,
+  and the troubleshooting doc
+- `c06de1bd1b` merges `origin/main`
+- `e937c12d6d` makes the service controls own their children and listen on an abstract name,
+  and the guide names both roads
+- `7acc31a5f6` merges `origin/main`
+- `78ca24b9c7` reads the socket when the trigger is set,
+  and the stream when it is not
+- `4444a343a9` merges `origin/main` at `9d6aeef2e9`
+- `7d87942f9b` writes this report whole,
+  with every check named
+
 
 ## Step 1: what stands on `main`, and where the quoted reading was right or wrong
 
@@ -301,8 +296,8 @@ its 1,224-line Rust reader of child starts,
 whose own review found it passing a start that sets no stream;
 the token scan plus the support's own control covers the same state far smaller.
 - Left:
-its 552-line troubleshooting doc;
-this round's doc keeps the shape and drops the unreproduced tables.
+  its 552-line troubleshooting doc;
+  this round's doc keeps the shape and drops the unreproduced tables.
 
 From `fix/git-policy-cli-gate-script-unit-test-builds-its-throwaway-checkout-without-the-installed-wrapper`:
 
@@ -317,7 +312,7 @@ and its 708-line unit test.
 From `fix/git-policy-cli-package-repair-controls-wait-for-the-work-record-and-not-for-an-empty-queue`:
 
 - Taken:
-`the_add_writes_the_record_it_hands_over_before_it_returns`.
+  `the_add_writes_the_record_it_hands_over_before_it_returns`.
 - Left:
 its `settle_service_work_read_with`,
 because that mend is on `main` in a stronger shape.
