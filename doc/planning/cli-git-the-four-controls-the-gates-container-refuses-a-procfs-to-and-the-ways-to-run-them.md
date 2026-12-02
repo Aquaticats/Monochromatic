@@ -3,10 +3,15 @@
 Unapproved and non-final:
  the owner declares completion.
 A planning page,
- written 2026-12-02 local time,
- from measurements made on rented machines on 2026-12-02 local time
- (the clock read `date --iso-8601=seconds` before and after each one),
- beside the records this page cites.
+ written on 2026-12-01 local time,
+ from measurements made on rented machines on 2026-12-01 local time.
+Every timestamp below is UTC and ends in `Z`,
+ and every bare date below is UTC's,
+ so the clock's `2026-12-01T22:03:53-05:00` at the page's first command and the `2026-12-02T03:17:22Z`
+ of the first measurement are the same evening.
+The clock's own reading was `date --iso-8601=seconds` before and after each measurement,
+ and the file names in the evidence folder carry the local time the shell wrote them at.
+Beside those measurements stand the records this page cites.
 It changes no source file,
  no task and no existing record.
 
