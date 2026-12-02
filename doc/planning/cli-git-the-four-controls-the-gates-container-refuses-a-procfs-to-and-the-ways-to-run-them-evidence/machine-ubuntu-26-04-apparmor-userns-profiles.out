@@ -1,0 +1,35 @@
+8:  userns,--- unprivileged_userns (first 40 lines) ---
+# Special profile transitioned to by unconfined when creating an unprivileged
+# user namespace.
+#
+abi <abi/5.0>,
+include <tunables/global>
+
+profile unprivileged_userns {
+     audit deny capability,
+     audit deny change_profile,
+
+     # allow block to be replaced by allow when x dominance test is fixed
+     #allow all,
+     allow network,
+     allow signal,
+     allow dbus,
+     allow file rwlkm /{,**},
+     allow unix,
+     allow mqueue,
+     allow ptrace,
+     allow userns,
+
+     # stack children to strip capabilities
+     allow pix /** -> &unprivileged_userns ,
+
+     # Site-specific additions and overrides. See local/README for details.
+     include if exists <local/unprivileged_userns>
+}--- bwrap-userns-restrict ---
+29:  allow userns,
+38:  # - there would be a transition at userns creation first. This would allow
+52:  # the local include should not be used without understanding the userns
+55:  include if exists <local/bwrap-userns-restrict>
+58:# The unpriv_bwrap profile is used to strip capabilities within the userns
+68:  allow userns,
+81:  # the local include should not be used without understanding the userns

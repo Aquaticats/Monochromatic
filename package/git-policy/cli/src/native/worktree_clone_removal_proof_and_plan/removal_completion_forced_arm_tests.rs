@@ -2484,3 +2484,467 @@ fn wait_for_own_child(number: i32) -> i32 {
     }
     panic!("the control's own child {number} outlasted the control's deadline");
 }
+
+//region the threads a removal has at the line of its hand-over fork
+
+/// What:
+///  The unmount seam a control answers with the release's own wait,
+///  which the live seam runs on the process's runtime.
+/// Why:
+///  The live seam files the `unmount` intent on a real clone through the pool's own property writer and then
+///  waits for the receipt on the process's runtime
+///  (`unmount_request.rs`, `LiveRemovalUnmount::request_the_unmount`).
+///  No control on a machine with no pool can file that intent,
+///  so this value makes the same runtime call and answers what the handler would have filed.
+///  The runtime call is the fact this control is about:
+///  the wait is the release's own (`wait_for_answer`) and the runtime is the release's own (`run_on_runtime`),
+///  and the folder is a control's, so the wait reads nothing of the machine and ends at its own deadline.
+///  What it does not do is the property write,
+///  which opens a real clone through `CloneIntentWriter` and starts no thread;
+///  the release's line it stands for is named at the call below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheUnmountWhoseWaitRunsOnTheRuntime { requestTheUnmount(intent, guid) { runOnRuntime(waitForAnswer(folder, request, deadline)); return aFiledAnswer(); } }
+/// ```
+struct TheUnmountWhoseWaitRunsOnTheRuntime {
+    /// The GUID the answer carries, which is the one the removal verifies against.
+    clone_guid: DatasetGuid,
+    /// The receipts folder the wait reads, which is a control's own.
+    folder: crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder,
+    /// The bound the wait runs under, which a control states.
+    deadline: std::time::Duration,
+}
+
+impl RemovalUnmount for TheUnmountWhoseWaitRunsOnTheRuntime {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        let request: crate::worktree_clone_mount_protocol::mount_request_wait::MountRequest =
+            crate::worktree_clone_mount_protocol::mount_request_wait::MountRequest {
+                dataset: the_pools_answer,
+                operation: intent.operation,
+                nonce: intent.nonce.clone(),
+                boot: String::from("a-boot-a-control-states"),
+            };
+        // What: the release's own line, which is the one call in this slot that starts threads: the wait runs on the
+        //       process's runtime, and that runtime is built by this call.
+        // Why:  a control cannot file the intent, and the intent starts no thread, so this is the whole of what the
+        //  live seam adds to the process before the removal's plan and its act.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const noReceipt = runOnRuntime(waitForAnswer(folder, request, deadline));
+        // ```
+        let _no_receipt = crate::lazy_runtime::run_on_runtime(
+            crate::worktree_clone_mount_protocol::mount_request_wait::wait_for_answer(
+                &self.folder,
+                &request,
+                self.deadline,
+            ),
+        );
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+        });
+    }
+}
+
+/// What:
+///  The names of the threads one reading of the fork's own file holds,
+///  or nothing when the fork wrote no reading at all.
+/// Why:
+///  The reading is the release's own answer about the moment the fork was made,
+///  so a control that reads it reads the fact rather than a count of threads this process happened to have
+///  around it.
+///  The first line is the count the reading's own listing held and the rest are the names it read,
+///  so a file that is missing is told from one that is empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamesInAReading(at: string): string[] { const lines = readLines(at); return lines.slice(1).filter((l) => l !== ''); }
+/// ```
+fn the_names_in_a_reading(at: &Path) -> Vec<String> {
+    let text: String =
+        std::fs::read_to_string(at).expect("the fork wrote its reading of the threads");
+    let mut lines = text.lines();
+    let counted: &str = lines.next().expect("the reading states its count first");
+    assert!(
+        counted.starts_with("count "),
+        "the reading states its count on its first line: {counted}"
+    );
+    let names: Vec<String> = lines
+        .filter(|line| return !line.is_empty())
+        .map(String::from)
+        .collect();
+    let count: usize = counted
+        .trim_start_matches("count ")
+        .parse()
+        .expect("the reading's count is a number");
+    assert_eq!(
+        count,
+        names.len(),
+        "the reading names every thread its count holds: {text}"
+    );
+    return names;
+}
+
+/// What:
+///  The threads one arm of this control saw, before the removal it drove and at the line of that removal's fork.
+/// Why:
+///  The two readings of one arm are what tells the threads the removal added from the threads the process already
+///  had,
+///  which in a control is the test harness's own,
+///  and the arm that never builds the runtime is the one that proves the probe can see no difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheThreadsOfOneArm = { before: string[]; atTheFork: string[] };
+/// ```
+struct TheThreadsOfOneArm {
+    /// The threads this process had the moment before the removal was asked.
+    before: Vec<String>,
+    /// The threads it had at the line of the removal's hand-over fork.
+    at_the_fork: Vec<String>,
+}
+
+/// What:
+///  Drive one whole two-force removal of a control's own fixture to its hand-over fork,
+///  with `unmount` answering the removal's unmount step,
+///  and answer the threads this process had before it and at the line of that fork.
+/// Why:
+///  The fork is made where the removal's own order asks the act,
+///  after the entry's unmount and plan and before the first destroy,
+///  so a control that drives the order reaches the fork the release reaches and not a stand-in of it.
+///  The order is the release's own (`complete_the_removal`),
+///  the arm is this build's own (`TheForcedArmThisBuildHas`),
+///  and the holder is a task of the removal's own control group,
+///  which is what makes the weighing ask for a child at all.
+///  Every process this starts is this control's:
+///  the holder is a child of this process and the fork's child is this process's own child,
+///  waited for by the number the removal's line names.
+/// Gotcha:
+///  The reason the fork is made is the one the control names:
+///  a stop of another kind means the removal never handed its act on,
+///  and a control that read a reading then would measure a fork that never happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theThreadsOfOneRemovalAtTheFork(name: string, readingAt: string, unmount: RemovalUnmount): TheThreadsOfOneArm {
+///   const held = aHolderHoldingTheClone(name); const whole = AWholeRemovalForTheArm.over(name, twoScansThenClear(held));
+///   const reading = aControlReadsTheThreadsAtTheFork(readingAt); const before = theThreadsThisProcessHas();
+///   const stop = whole.completedWithUnmount(ofCount(2), TheForcedArmThisBuildHas, unmount);
+///   reading.drop(); expect(waitFor(theChildTheLineNames(stop.said))).toBe(0);
+///   return { before, atTheFork: theNamesInAReading(readingAt) };
+/// }
+/// ```
+fn the_threads_of_one_removal_at_the_fork(
+    fixture_name: &str,
+    reading_at: &Path,
+    unmount: &dyn RemovalUnmount,
+) -> TheThreadsOfOneArm {
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(fixture_name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut child: Child = held.child;
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        fixture_name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+    );
+    // What: the reading the fork writes as it makes its child, planted before the removal that reaches it.
+    // Why:  the count is taken by the release's own fork, so a reading planted after the call would be a file nothing
+    //  wrote, and one planted for another thread would be read by no fork at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reading = aControlReadsTheThreadsAtTheFork(readingAt);
+    // ```
+    let reading = crate::worktree_clone_forced_removal::the_detached_child::a_control_reads_the_threads_at_the_fork(
+        reading_at,
+    );
+    // What: the threads this process had the moment before the removal was asked, which is what the removal's own
+    //       steps add to.
+    // Why:  a control's process is not a command's, so the threads it already has are the test harness's, and only the
+    //  difference between this reading and the fork's is the removal's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = theThreadsThisProcessHas();
+    // ```
+    let before: Vec<String> =
+        crate::worktree_clone_forced_removal::the_detached_child::the_threads_this_process_has();
+    let counted: Result<TheRemovalDone, RemovalStop> = whole.completed_with_unmount(
+        RemovalForce::of_count(2),
+        &TheForcedArmThisBuildHas,
+        unmount,
+    );
+    drop(reading);
+    let stop: RemovalStop =
+        counted.expect_err("a holder of the removal's own unit takes the detach");
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
+    };
+    let number: i32 = the_child_the_line_names(said.as_str());
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(status, 0, "the child ended as one that finished");
+    assert!(
+        child.try_wait().expect("the holder answers").is_some(),
+        "the child ended the holder the command's own group spared"
+    );
+    return TheThreadsOfOneArm {
+        before,
+        at_the_fork: the_names_in_a_reading(reading_at),
+    };
+}
+
+/// What:
+///  The names one reading holds that the other holds fewer of,
+///  each as often as the excess.
+/// Why:
+///  A thread's name is not unique in a process: the runtime gives every worker the same one.
+///  So the difference between two readings of one process is a count per name,
+///  and a name read as present or absent would miss a seventh worker beside eight.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamesOneReadingHasMoreOf(more: string[], fewer: string[]): string[] { ... }
+/// ```
+fn the_names_one_reading_has_more_of(
+    more: &[String],
+    fewer: &[String],
+) -> Vec<String> {
+    let mut left: Vec<String> = fewer.to_vec();
+    let mut excess: Vec<String> = Vec::new();
+    for name in more {
+        match left.iter().position(|held| return held == name) {
+            Some(at) => {
+                left.remove(at);
+            }
+            None => excess.push(name.clone()),
+        }
+    }
+    return excess;
+}
+
+/// What:
+///  The threads this process had at the line of the hand-over fork,
+///  in the two arms that differ in one thing: whether the removal's unmount ran on the process's runtime.
+///  The arm with no runtime comes first,
+///  because a process builds its runtime once and never drops it.
+/// Why:
+///  The fork of a two-force removal is the one the page puts a hazard on:
+///  a child forked from a process with several threads may call only a few functions until it starts a new program
+///  (`fork(2)`).
+///  The removal's live unmount seam waits for the handler's receipt on the process's runtime
+///  (`unmount_request.rs`),
+///  and the removal's order asks that seam before it asks the act whose fork this is,
+///  so the count at the fork is what tells whether the hazard is reachable at all on the path a person's removal
+///  takes.
+///  The two arms are one order over one shape of fixture,
+///  and the only difference between them is the seam's own runtime call,
+///  so the difference between the two readings is the threads that call adds and nothing else.
+///  They run in a child of this test binary's own,
+///  because a runtime belongs to the whole process and this crate's tests run as threads of one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [without, with_] = theTwoArms();
+/// expect(theNamesOneReadingHasMoreOf(with_.atTheFork, with_.before).length).toBeGreaterThan(0);
+/// expect(without.atTheFork).toEqual(without.before);
+/// ```
+fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOneArm) {
+    let here: PathBuf = crate::test_support::fixture("the-threads-at-the-hand-over-fork");
+    let reading_without: PathBuf = here.join("without-the-runtime.txt");
+    let reading_with: PathBuf = here.join("with-the-runtime.txt");
+    let without_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(
+        "threads-at-the-fork-before-the-runtime",
+        reading_without.as_path(),
+        &ADoneUnmount {
+            // What: the GUID this fixture's binding records, which is the one the removal named itself.
+            // Why:  the answer is verified against it, so a control that stated another would stop the removal
+            //  before its plan and never reach the fork.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ADoneUnmount { cloneGuid: guid(CLONE_GUID) }
+            // ```
+            clone_guid: guid(CLONE_GUID),
+        },
+    );
+    let folder: crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder =
+        crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder::at(
+            here.join("no-handler-files-here"),
+            // SAFETY: `getuid` takes no argument and reads one number of this process.
+            unsafe { libc::getuid() },
+        );
+    let with_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(
+        "threads-at-the-fork-after-the-runtime",
+        reading_with.as_path(),
+        &TheUnmountWhoseWaitRunsOnTheRuntime {
+            clone_guid: guid(CLONE_GUID),
+            folder,
+            deadline: std::time::Duration::from_millis(200),
+        },
+    );
+    return (without_the_runtime, with_the_runtime);
+}
+
+/// What:
+///  A fork made after the removal's own unmount is a fork of a process with threads the process did not have before
+///  that removal,
+///  and every one of them carries the one name the process's runtime gives its threads.
+/// Why:
+///  This is the fact the page's ranking reads from `fork(2)` alone and no one had counted:
+///  the removal's live unmount seam runs its wait on the process's runtime,
+///  and that runtime's workers exist by the time the act's fork is made.
+///  A reading that named no such thread would mean the removal reaches its fork with the threads it started with,
+///  which is the state in which `fork(2)`'s rule about several threads does not apply.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theNamesOneReadingHasMoreOf(with_.atTheFork, with_.before)).not.toEqual([]);
+/// ```
+#[test]
+fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads",
+        || {
+            let (_without, with_the_runtime): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
+                the_threads_at_the_fork_in_both_arms();
+            let added: Vec<String> = the_names_one_reading_has_more_of(
+                &with_the_runtime.at_the_fork,
+                &with_the_runtime.before,
+            );
+            assert!(
+                !added.is_empty(),
+                "the removal's own unmount builds the process's runtime before the fork, so the fork is made by a \
+                 process with threads it did not have before that removal: before {:?}, at the fork {:?}",
+                with_the_runtime.before,
+                with_the_runtime.at_the_fork
+            );
+            let mut distinct: Vec<&String> = added.iter().collect();
+            distinct.sort();
+            distinct.dedup();
+            assert_eq!(
+                distinct.len(),
+                1,
+                "the threads the removal's own unmount adds carry the one name its runtime gives its threads: {added:?}"
+            );
+        },
+    );
+}
+
+/// What:
+///  A removal whose unmount step answers without the process's runtime reaches its fork with exactly the threads
+///  the process had before that removal.
+/// Why:
+///  A reading proves what it is about only when the same control shows the other value (`AGENTS.md`'s `QPC`):
+///  the two arms differ in the seam's one runtime call,
+///  and the arm without it must add no thread at all.
+///  That is also the reading a command's process would give if nothing before the fork had needed a runtime,
+///  so the count the other arm shows is the runtime's and not the harness's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(without.atTheFork).toEqual(without.before);
+/// ```
+#[test]
+fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_fork_before_the_first_runtime_names_no_thread_the_removal_added",
+        || {
+            let (without_the_runtime, _with): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
+                the_threads_at_the_fork_in_both_arms();
+            assert_eq!(
+                without_the_runtime.at_the_fork, without_the_runtime.before,
+                "a removal whose unmount step answers without the process's runtime reaches its fork with the \
+                 threads the process already had: before {:?}, at the fork {:?}",
+                without_the_runtime.before, without_the_runtime.at_the_fork
+            );
+        },
+    );
+}
+
+/// What:
+///  The count and the names of the threads a two-force removal has at its hand-over fork,
+///  printed for the record,
+///  in both the arm that ran the removal's own unmount and the arm that did not.
+/// Why:
+///  The page's ranking reads its one reason for a fresh image from `fork(2)` and no one had counted the threads the
+///  command really has there,
+///  so the figures are a measurement the record carries rather than a claim a control asserts.
+///  It runs in a child process of its own,
+///  because a runtime belongs to the whole process and this crate's tests run as threads of one,
+///  and it prints what that child printed,
+///  so the figures reach the run that asked for them.
+///  What the runtime this process built says of itself is printed beside them,
+///  so a reader can tell the worker threads the plan named from any other thread the runtime started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mise run //package/git-policy/cli:native:test:host -- --run-ignored the_threads_at_the_hand_over_fork --success-output=final
+/// ```
+#[ignore = "a measurement for the record, not a control"]
+#[test]
+fn the_threads_at_the_hand_over_fork() {
+    crate::process_wide_state_child_test_support::run_the_measurement_in_a_child_of_its_own(
+        module_path!(),
+        "the_threads_at_the_hand_over_fork",
+        || {
+            let before_anything: Vec<String> =
+                crate::worktree_clone_forced_removal::the_detached_child::the_threads_this_process_has();
+            println!(
+                "the-threads-at-the-start-of-the-body count={} names={:?}",
+                before_anything.len(),
+                before_anything
+            );
+            let (without_the_runtime, with_the_runtime): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
+                the_threads_at_the_fork_in_both_arms();
+            println!(
+                "without-the-removals-unmount before count={} names={:?}",
+                without_the_runtime.before.len(),
+                without_the_runtime.before
+            );
+            println!(
+                "without-the-removals-unmount at-the-fork count={} names={:?}",
+                without_the_runtime.at_the_fork.len(),
+                without_the_runtime.at_the_fork
+            );
+            println!(
+                "with-the-removals-unmount before count={} names={:?}",
+                with_the_runtime.before.len(),
+                with_the_runtime.before
+            );
+            println!(
+                "with-the-removals-unmount at-the-fork count={} names={:?}",
+                with_the_runtime.at_the_fork.len(),
+                with_the_runtime.at_the_fork
+            );
+            let built: Option<crate::lazy_runtime::BuiltFlavor> =
+                crate::lazy_runtime::built_flavor();
+            println!(
+                "the-runtime-this-process-built {}",
+                match built {
+                    Some(flavor) => crate::lazy_runtime::flavor_words(flavor),
+                    None => String::from("no runtime at all"),
+                }
+            );
+        },
+    );
+}
+
+//endregion

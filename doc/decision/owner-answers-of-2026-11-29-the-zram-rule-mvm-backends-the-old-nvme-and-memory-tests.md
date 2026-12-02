@@ -6255,3 +6255,98 @@ Gate reads stay whole reads on Sonnet.
 At about 17 million tokens of context each they were 2% of the draw,
 and a narrower read would cost findings:
 the second read of the clock-flag page found eighteen things the first had not.
+
+## Four answers of 2026-12-02T00:06:48-05:00: a record's moment, the run a clone limit is judged against, a list's bound and a count of looks
+
+Each question was put to the project's owner through the question tool.
+Each came from a section of `doc/handover/questions-for-the-owner.md` recorded on 2026-12-01T16:56:12-05:00,
+after a sorting read of those sections by Claude Sonnet and a correction round on it
+(merge `8a95fab216`;
+the read is kept under `doc/handover/questions-for-the-owner-evidence/`).
+The five sections these answers settle left that file with this record.
+Written at 2026-12-02T00:10:07-05:00.
+
+### Which record's moment a line about an unfilled worktree shows
+
+A worktree copy that is killed part-way leaves a record saying the worktree was left unfilled.
+One worktree can hold several such records,
+and the one line a command prints quotes the reason of the record written first.
+The round on issue 6810 reads "written first" from each record file's own modification time
+(merge `9e0dee2c61`).
+The ways offered were that file's own time,
+a field added to the record that holds the moment,
+and name order with the doc saying so.
+The owner chose "Keep the file's time (Recommended)".
+What that keeps:
+one `stat` of each record of one worktree per command,
+and the limits of a file system's time that `package/git-policy/cli/SPEC.md` states for that line:
+two records of one moment are told apart by name order,
+and a clock stepped backwards or a restore that rewrites file times can put a later record first.
+What it gives up:
+a record that states its own moment,
+which issue 6810's wording asked for and read as the file's time.
+Nothing is built for this answer,
+and the record keeps its shape.
+
+### The run a clone limit is judged against
+
+When adding a worktree as a file-system clone would be slower than a checkout,
+the wrapper declines the clone and Git checks the files out.
+The limits that decide this are set from measurements against a comparison run.
+The page `doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md` measured,
+for a tree of ten thousand small files with three changed paths on XFS,
+that the clone took 0.630 of the time of the machine's plain Git (0.614 to 0.692)
+and 1.521 of the time of the checkout a declined add runs (1.404 to 1.805),
+which is Git with the wrapper's own configuration and so checks out in parallel.
+The ways offered were to judge limits by the declined add's checkout,
+to report both ratios and judge by the first,
+and to stay with plain Git.
+The owner chose the option labelled `Both, judged by the first` and wrote:
+
+> Both,
+> and the wrapper shouldn't look to the user as if the op didn't succeed,
+> the wrapper should say what it did and still successfully do what the user asked.
+
+The reading taken,
+which is the session's and not the owner's words:
+every limit is judged by the ratio to the checkout a declined add runs,
+and every page that measures a limit reports the ratio to plain Git beside it;
+and an add whose clone is declined is an add that succeeded,
+so what the wrapper prints then says what it did and does not read as a failure.
+What follows:
+one round measures the limits again against that run with both ratios reported,
+and one round reads what a person sees when a clone is declined and makes it read as what was done.
+
+### The bound of the list a cut-off copy keeps
+
+A copy that is killed part-way keeps a private list of the ignored entries it left out.
+Its write has no bound and its read has one mebibyte
+(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs`),
+and a list past the bound is refused by a line that names the bound,
+the file and the command that removes it.
+The ways offered were to keep that refusal,
+to cap the list when it is written,
+to do that and also read a longer file as damaged,
+and to read a longer file as damaged alone.
+The owner chose "Keep the refusal (Recommended)".
+This is the owner's decision beside that value,
+which the rule on shipped limits asks for and issue 6808 was open for.
+What it gives up:
+a copy whose list is past the bound stays unfinished until that command is run,
+and the lines about what was left out are lost then.
+
+### The count of looks a removal makes for a folder a writer put back
+
+When a removal takes a name Git freed and a folder stands at it again,
+it looks three times before it reports the folder
+(`LOOKS` in `package/git-policy/cli/src/native/worktree/worktree_removal_the_folder_a_removal_left.rs`).
+Nothing measured sets the count.
+The ways offered were three looks,
+looks until the name stays free within a deadline,
+and one look.
+The owner chose "Keep three looks (Recommended)".
+This is the owner's decision beside that value.
+What it gives up:
+a writer that keeps putting the folder back is reported and not chased.
+What follows for both values:
+one round writes the decision beside each value in the source and closes the open point of issue 6808.

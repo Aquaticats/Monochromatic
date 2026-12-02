@@ -372,7 +372,9 @@ fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so() {
 /// Why:
 /// A mark is evidence only while the command cannot write it,
 /// so the marker closes the descriptor before it becomes the command;
-/// a descriptor left open would hand the command the channel the tool reads its evidence from.
+/// a descriptor left open would hand the command the channel the tool reads its evidence from,
+/// and a command that read the byte off it first would leave the run reading a channel that ended with no byte,
+/// which is a start shown not to have run a command that did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -381,19 +383,32 @@ fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so() {
 #[test]
 fn the_command_does_not_hold_the_mark_channel() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
-    let directory = scratch();
-    let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
-    let script: String = format!("ls -l /proc/self/fd > '{listing}'\n", listing = listing.display());
-    let ran = output_within(Command::new("sh").args(["-c", &script]), None, &a_bound())
+    // What:     `script` lists the descriptors of the program that runs it, on the run's own standard output.
+    // Why:      The listing is read back from the run's output, so the command's standard output stays the pipe a run gives it and
+    //           the count below is about the run's descriptors and not about a file the script opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = 'ls -l /proc/self/fd'
+    // ```
+    let script: &str = "ls -l /proc/self/fd";
+    let ran = output_within(Command::new("sh").args(["-c", script]), None, &a_bound())
         .expect("the command of a scope start runs");
     assert!(
         ran.status.success(),
         "the command of a scope start failed: {ran:?}"
     );
-    let text: String = std::fs::read_to_string(&listing).expect("the descriptors of the command");
+    // What:     `text` is that listing, as the run's standard output.
+    // Why:      It is the command's own report of the descriptors it held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = ran.stdout.toString()
+    // ```
+    let text: String = String::from_utf8_lossy(&ran.stdout).into_owned();
     // What:     `pipes` holds the command's descriptors that are pipes: its standard output and its standard error, since its
     //           standard input is the null device.
-    // Why:      The mark's channel is a pipe too, so one more pipe is one more channel the command could write the mark on.
+    // Why:      The mark's channel is a pipe too, so one more pipe is one more channel the command could read the mark off.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -414,80 +429,367 @@ fn the_command_does_not_hold_the_mark_channel() {
 }
 
 /// What:
-/// `fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number()` is the measurement beside
-/// `THE_MARKERS_FIRST_DESCRIPTOR_NUMBER`:
-/// it lists the descriptors a command holds in the moment the marker has closed its own and become that command,
-/// prints the listing,
-/// and fails when any of the numbers sits at or above the number the mark is given.
+/// `fn the_number_the_mark_takes_is_one_this_process_does_not_hold()` is the control of how the mark's number is chosen:
+/// with the two ends of the range already held by this process, the channel it makes is given a number of the range that is
+/// neither of them, and the marker's line names that number.
 /// Why:
-/// That number is a pick,
-/// and the reason written beside it is that the mark is moved above every number a program reaches on its own.
-/// A reason nothing checks is a sentence beside a constant,
-/// so this control makes it a fact of the suite:
-/// if the number were ever lowered under a number a command holds,
-/// the marker's own line would write on a descriptor the command already had,
-/// and the byte that is the evidence of a start would go somewhere else.
+/// The number was 9 alone, and a caller that holds 9 left the start with no mark at all (issue 6879).
+/// What must hold instead is that the number comes from the numbers this process does not hold,
+/// and that the line names the number the run itself took,
+/// since a line naming any other number writes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the numbers a command holds at its first moment are below the markers number', () => {
-///   const listing = runInAScope("ls -l /proc/self/fd > '" + path + "'")
-///   const numbers = listing.split('\n').filter((line) => line.includes(' -> ')).map((line) => Number(line.split(' -> ')[0].trim().split(/\s+/).pop()))
-///   assert(Math.max(...numbers) < THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
+/// test('the number the mark takes is one this process does not hold', () => {
+///   const held = [3, 9].map((n) => holdDescriptor(holder, n))
+///   const [mark, writing] = aChannel(cancel)
+///   expect(writing.fd).toBeGreaterThan(3)
+///   expect(writing.fd).toBeLessThan(9)
+///   expect(theMarkerScript(writing.fd)).toContain(`1>&${writing.fd}`)
 /// })
 /// ```
 #[test]
-fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number() {
+fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
+    // What:     `lowest` and `highest` are the two ends of the range a mark may be given, taken from the crate's own constants.
+    // Why:      The control holds those two numbers, so it must name them the way the run names them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lowest = THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER
+    // const highest = THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER
+    // ```
+    let lowest: i32 = super::THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER;
+    let highest: i32 = super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
+    // What:     `holder` is the descriptor every held number is taken from, above the range a mark may be given.
+    // Why:      The source of the held numbers must not itself sit in the range, or holding the lowest would take the number the
+    //           control is trying to leave free.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holder = aHolderAboveTheNumbersAShellMayName()
+    // ```
+    let holder: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    // What:     `held_lowest` and `held_highest` are the two ends of the range, held for as long as this control lives.
+    // Why:      A run that still answered a number of the range has to answer one neither of these, which is what this control
+    //           reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heldLowest = holdDescriptor(holder, lowest)
+    // const heldHighest = holdDescriptor(holder, highest)
+    // ```
+    let _held_lowest: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::hold_descriptor(&holder, lowest);
+    let _held_highest: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::hold_descriptor(&holder, highest);
+    // What:     `(mark, made)` is the pair the run makes: the reading end with its worker, and the write end at the number the line
+    //           names.
+    // Why:      The control asks the code that chooses the number, never a number typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [mark, made] = aChannel(cancel)
+    // ```
+    let (mark, made) = super::a_channel(std::sync::Arc::new(
+        std::sync::atomic::AtomicBool::new(false),
+    ));
+    // What:     `writing` is the write end, or a failure of the control where no channel was made.
+    // Why:      Two numbers of seven held leaves five free, so this host always has one for the mark, and a control that got none
+    //           would be asserting about a state it never made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writing = made ?? (() => { throw new Error('no channel') })()
+    // ```
+    let writing: std::os::fd::OwnedFd = made.unwrap_or_else(|| {
+        panic!("the run made no channel where five numbers of the range are free");
+    });
+    // What:     `number` is the number the kernel gave the write end.
+    // Why:      It is compared with the two held ends and read by the line the control builds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = writing.fd
+    // ```
+    let number: i32 =
+        <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&writing);
+    assert!(
+        number > lowest && number < highest,
+        "the mark was given descriptor {number}, which is one this process holds ({lowest} and {highest} are held), so the number is not one taken from the free ones"
+    );
+    // What:     `line` is the marker's own line for that number.
+    // Why:      The line is what the shell reads, so it has to name the number the run chose in both halves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theMarkerScript(number)
+    // ```
+    let line: String = super::the_marker_script(number);
+    assert!(
+        line.contains(&format!("1>&{number}")) && line.contains(&format!("{number}>&-")),
+        "the marker's line does not name the number the mark was given ({number}): {line}"
+    );
+    // What:     the statement ends the channel's write end, and the one after it ends the reading end with its worker.
+    // Why:      Nothing wrote a byte on this channel, and a control may not leave a worker reading a pipe it opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writing.close()
+    // mark.channel?.close()
+    // ```
+    drop(writing);
+    drop(mark);
+}
+
+/// What:
+/// `fn a_file_handed_at(directory, number, content) -> OwnedFd` is a file holding `content`, open at `number` in this process and
+/// still open across an `exec`.
+/// Why:
+/// A control of what the command inherits must hand it descriptors the caller really opened,
+/// and a descriptor opens at the lowest free number and closes on exec,
+/// so both of those have to be undone here: moved to the number wanted, then told to stay open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFileHandedAt(directory: string, number: number, content: string): FileHandle {
+///   const opened = openSync(join(directory, `number-${number}`), 'r')
+///   const above = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
+///   opened.close()
+///   const at = fcntlDupFdCloexec(above, number)
+///   above.close()
+///   clearCloseOnExec(at)
+///   return at
+/// }
+/// ```
+fn a_file_handed_at(
+    directory: &std::path::Path,
+    number: i32,
+    content: &str,
+) -> std::os::fd::OwnedFd {
+    // What:     `path` is the file this descriptor reads, named for its number so a failure names one file.
+    // Why:      Each handed number has to answer a content of its own, or a descriptor replaced by another handed one would read the
+    //           same line and the control would not see it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = join(directory, `number-${number}`)
+    // ```
+    let path: std::path::PathBuf = directory.join(format!("number-{number}"));
+    std::fs::write(&path, content).expect("the file a handed descriptor reads");
+    // What:     `opened` is that file at the lowest number this process does not hold.
+    // Why:      A file opens where the kernel puts it, which may be inside the range under test; the steps below move it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = openSync(path, 'r')
+    // ```
+    let opened: std::fs::File = std::fs::File::open(&path).expect("the file a handed descriptor reads opens");
+    // What:     `above` is the same file at a number above the range a mark may be given.
+    // Why:      The number the file landed on has to be given up before the wanted one can be taken, and the file has to stay open
+    //           meanwhile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const above = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
+    // ```
+    let above: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(
+        &opened,
+        super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1,
+    )
+    .expect("a descriptor above the range a mark may be given can be had");
+    // What:     the statement ends the file's first descriptor, giving up the number it landed on.
+    // Why:      That number is wanted for the handed descriptor itself, and a control that kept it would hand a different one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // opened.close()
+    // ```
+    drop(opened);
+    // What:     `at` is the file at the number the command is to be handed.
+    // Why:      The `fcntl` call answers the number asked for here, and the `assert` below is what holds it to that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = fcntlDupFdCloexec(above, number)
+    // ```
+    let at: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(&above, number)
+        .expect("the number a command is to be handed can be taken");
+    // What:     the statement ends the copy above the range, whose work is done.
+    // Why:      The number it held is not needed and is not one the command should inherit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // above.close()
+    // ```
+    drop(above);
+    // What:     `taken` is the number the kernel answered, and the `assert` holds it to the one asked for.
+    // Why:      A control that handed another number would read a descriptor the command never got.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const taken = at.fd
+    // ```
+    let taken: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&at);
+    assert_eq!(
+        taken, number,
+        "this control could not hand descriptor {number}: the kernel answered {taken}"
+    );
+    // What:     `cleared` is the descriptor's close-on-exec flag, emptied so that a program this process starts inherits it.
+    // Why:      Rust opens every file closing on exec, and a descriptor that closed there would never reach the command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fcntlSetFd(at, [])
+    // ```
+    rustix::io::fcntl_setfd(&at, rustix::io::FdFlags::empty())
+        .expect("the handed descriptor can be made inheritable");
+    // What:     `at` is the answer, and the tail expression is the return value.
+    // Why:      The caller keeps it alive: dropping it would close the number the command is to be handed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return at
+    // ```
+    return at;
+}
+
+/// What:
+/// `fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks()` is the control of what a scope start changes
+/// about the command's own descriptors:
+/// the caller hands the command six numbers of the range the mark may be given, and inside the command every one of them is open and
+/// reads its own content, while the seventh — the number the mark took — is closed.
+/// Why:
+/// The mark is written on a descriptor this tool made, and the one thing a mend of that descriptor may not do is disturb the
+/// descriptors the caller handed down:
+/// closing one, replacing it, or leaving the mark's channel open into the command would each make a program behave differently
+/// under this tool than without it.
+/// The mark's own number is read here as closed, which is the other half: a command holding the channel could write the byte that
+/// is the evidence of its own start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a command holds every descriptor the caller handed it and not the marks', () => {
+///   const handed = [3, 4, 5, 6, 7, 8].map((n) => aFileHandedAt(dir, n, `number-${n}`))
+///   const run = outputWithin(sh(['-c', reportScript]))
+///   expect(readReport()).toEqual({ 3: 'number-3', ..., 8: 'number-8', 9: 'closed' })
+/// })
+/// ```
+#[test]
+fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory: tempfile::TempDir = scratch();
-    let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
-    let script: String = format!("ls -l /proc/self/fd > '{listing}'\n", listing = listing.display());
+    // What:     `report` is the file the command writes what it read to, which the control reads after the run.
+    // Why:      The command's own words are read from a file, so a stream the run also reads cannot mix with them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = join(dir, 'what-the-command-read')
+    // ```
+    let report: PathBuf = directory.path().join("what-the-command-read");
+    // What:     `the_marks_number` is the highest number of the range, which is the one the run takes when every other is held.
+    // Why:      The control hands every number below it, so the free number is the top one and the assertion about the mark's own
+    //           number has a number to name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theMarksNumber = THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER
+    // ```
+    let the_marks_number: i32 = super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
+    // What:     `handed` is every number of the range below that one, each a file of its own content, held for as long as this
+    //           control lives.
+    // Why:      Those are the caller's own descriptors, and the command must find every one of them unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handed = theNumbersAMarkMayBeGiven().filter((n) => n !== theMarksNumber).map((n) => aFileHandedAt(dir, n, `number-${n}`))
+    // ```
+    let _handed: Vec<std::os::fd::OwnedFd> = crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
+        .filter(|wanted| {
+            return *wanted != the_marks_number;
+        })
+        .map(|wanted| {
+            return a_file_handed_at(directory.path(), wanted, &format!("number-{wanted}\n"));
+        })
+        .collect();
+    // What:     `body` is one block of shell per number of the range: it says whether the number is open, and what it reads when it
+    //           is.
+    // Why:      `true <&<number>` performs the redirection and nothing else, so it says whether the number is open at all, and the
+    //           `read` after it says which file answers there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const body = theNumbersAMarkMayBeGiven().map((n) => `if true <&${n}; then if read -r line <&${n}; then printf '${n}=%s\\n' "$line"; else printf '${n}=open-without-a-line\\n'; fi; else printf '${n}=closed\\n'; fi`).join('\n')
+    // ```
+    let mut body: String = String::new();
+    for number in crate::cgroup_test_support::the_numbers_a_mark_may_be_given() {
+        body.push_str(&format!(
+            "if true <&{number} 2>/dev/null\nthen\n  if read -r line <&{number} 2>/dev/null\n  then\n    printf '{number}=%s\\n' \"$line\"\n  else\n    printf '{number}=open-without-a-line\\n'\n  fi\nelse\n  printf '{number}=closed\\n'\nfi\n"
+        ));
+    }
+    // What:     `script` is that body run as one block whose output goes to the report file.
+    // Why:      One redirection around the whole block keeps every line together and leaves the shell's own work outside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `{\n${body}\n} > '${report}'`
+    // ```
+    let script: String = format!("{{\n{body}}} > '{report}'\n", report = report.display());
     let ran = output_within(Command::new("sh").args(["-c", &script]), None, &a_bound())
         .expect("the command of a scope start runs");
     assert!(
         ran.status.success(),
         "the command of a scope start failed: {ran:?}"
     );
-    let text: String = std::fs::read_to_string(&listing).expect("the descriptors of the command");
-    // What:     `numbers` is the number of every descriptor the command holds.
-    // Why:      `ls -l` writes a link's name before the arrow and what it names after it,
-    //           and `" -> "` is that separator in `ls`'s own output,
-    //           so the last word before it is the descriptor's number.
+    // What:     `text` is what the command read at each number of the range, one line per number.
+    // Why:      It is compared below with what the caller handed down, number by number.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const numbers = text.split('\n').flatMap((line) => { const [before] = line.split(' -> '); return before === undefined ? [] : [Number(before.trim().split(/\s+/).pop())].filter(Number.isFinite) })
+    // const text = readFileSync(report, 'utf8')
     // ```
-    let numbers: Vec<i32> = text
+    let text: String = std::fs::read_to_string(&report).expect("the file the command wrote what it read to");
+    // What:     `read_at` is that text as number and value, in the order the command wrote it.
+    // Why:      The comparison below is about a number and a value, so the two are split once and not searched for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readAt = new Map(text.trim().split('\n').map((one) => { const [n, v] = one.split('='); return [Number(n), v] }))
+    // ```
+    let read_at: Vec<(i32, String)> = text
         .lines()
-        .filter_map(|line| {
-            return line.split_once(" -> ").map(|(before, _names)| {
-                return before;
+        .filter_map(|one| {
+            return one.split_once('=').and_then(|(number, value)| {
+                return number.parse::<i32>().ok().map(|parsed| {
+                    return (parsed, value.to_string());
+                });
             });
         })
-        .filter_map(|before| return before.split_whitespace().last())
-        .filter_map(|number| return number.parse::<i32>().ok())
         .collect();
-    assert!(
-        !numbers.is_empty(),
-        "the listing of the command's descriptors named no number: {text}"
+    assert_eq!(
+        read_at.len(),
+        crate::cgroup_test_support::the_numbers_a_mark_may_be_given().count(),
+        "the command did not report one line for every number of the range: {text}"
     );
-    // What:     `highest` is the largest number the command holds.
-    // Why:      one number at or above the mark's own is what the reason beside the constant denies.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const highest = Math.max(...numbers)
-    // ```
-    let highest: i32 = numbers.iter().copied().max().expect("a listing with a number has a largest");
-    eprintln!(
-        "the descriptors a command holds at its first moment, as `ls -l /proc/self/fd` printed them:\n{text}"
-    );
-    assert!(
-        highest < super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER,
-        "a command holds descriptor {highest}, at or above the number the mark is given ({}), so the marker's line would write on a descriptor the command already had: {text}",
-        super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER
-    );
+    for (number, value) in &read_at {
+        // What:     `expected` is what the command must read at that number: its own content where the caller handed it, and closed
+        //           where the mark took it.
+        // Why:      The two halves of the claim are one comparison per number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expected = number === theMarksNumber ? 'closed' : `number-${number}`
+        // ```
+        let expected: String = if *number == the_marks_number {
+            "closed".to_string()
+        } else {
+            format!("number-{number}")
+        };
+        assert_eq!(
+            value, &expected,
+            "the command read {value:?} at descriptor {number}, where it must read {expected:?}: the caller handed every number of the range but {the_marks_number}, and the mark's own number must be closed before the command starts: {text}"
+        );
+    }
 }
 
 /// What:
@@ -718,7 +1020,8 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
 /// `fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name()` is the control that needs no dash:
 /// it reads the marker's line as text,
 /// takes every descriptor number the line writes to or closes,
-/// and fails when one of them is above 9.
+/// and fails when one of them is above 9,
+/// and then builds the line for every number the run may give the mark and holds each to the same grammar.
 /// Why:
 /// dash refuses a redirection to a descriptor above 9,
 /// and its refusal is a syntax error at parse time:
@@ -734,7 +1037,7 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('every descriptor the marker line names is one a POSIX shell may name', () => {
-///   const line = theMarkerScript(THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
+///   const line = theMarkerScript(THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
 ///   const named = [...line.matchAll(/(?:1>&|<n>&-)/g)]
 ///   assert(named.every((n) => n <= 9))
 /// })
@@ -745,9 +1048,9 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
     // Why:      The control is about the text a `/bin/sh` is handed, so it reads the text and nothing else.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const line = theMarkerScript(THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
+    // const line = theMarkerScript(THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
     // ```
-    let line: String = super::the_marker_script(super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER);
+    let line: String = super::the_marker_script(super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER);
     // What:     `written_to` is the number in the line's write redirection `1>&<number>`, and `closed` the two numbers of
     // `<number>&-`.
     // Why:      Those are the two places the line names a descriptor, and dash refuses both above 9.
@@ -796,22 +1099,42 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
             "the marker's line names descriptor {number}, and a POSIX shell accepts a redirection only up to 9: dash answers `Syntax error: Bad fd number` and runs nothing (issue 6849): {line}"
         );
     }
-    assert!(
-        (0..=9).contains(&super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER),
-        "the number the mark is given is {}, above the 9 a POSIX shell's redirection may name: {line}",
-        super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER
-    );
+    for number in crate::cgroup_test_support::the_numbers_a_mark_may_be_given() {
+        // What:     the first assertion is that the number itself is one a shell's redirection may name.
+        // Why:      The range the run chooses from is the claim: every number of it must be a single digit a shell reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // assert(number >= 0 && number <= 9)
+        // ```
+        assert!(
+            (0..=9).contains(&number),
+            "the number the mark may be given is {number}, above the 9 a POSIX shell's redirection may name, so the line would be one dash refuses (issue 6849)"
+        );
+        // What:     `one` is the marker's line built for that number, which names it in the write and in the close.
+        // Why:      A line that named another number would write the byte somewhere the run does not read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const one = theMarkerScript(number)
+        // ```
+        let one: String = super::the_marker_script(number);
+        assert!(
+            one.contains(&format!("1>&{number}")) && one.contains(&format!("exec {number}>&-")),
+            "the marker's line does not name the number the mark may be given ({number}) in both halves: {one}"
+        );
+    }
 }
 
 /// What:
 /// `fn a_start_without_a_channel_runs_the_command_once()` is the control of the first way a mark cannot be written:
-/// a channel that cannot be given the number the marker's line names at all.
-/// The test takes descriptor 9 in its own process,
-/// so the run's own `a_channel` cannot put the mark there,
+/// a channel that cannot be given a number the marker's line names at all.
+/// The test takes every number of the range the mark may be given in its own process,
+/// so the run's own `a_channel` has no number of that range to put the mark on,
 /// and then asks what the run does with a command whose start it can tell nothing about.
 /// Why:
-/// The number is low on purpose,
-/// and a process that already holds it is the case that low number costs (issue 6849).
+/// The range is low on purpose,
+/// and a process that already holds all of it is the state the low numbers cost (issue 6879).
 /// What must hold is that the command still runs,
 /// once:
 /// a start that cannot be marked loses the evidence and not the command,
@@ -820,7 +1143,7 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('a start without a channel runs the command once', () => {
-///   const held = dup2(devNull, 9)
+///   const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
 ///   assert(aChannel(cancel)[1] === undefined)
 ///   assert(aChannel(cancel)[0].theVerdict() === 'unknown')
 /// })
@@ -829,30 +1152,29 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
 fn a_start_without_a_channel_runs_the_command_once() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory: tempfile::TempDir = scratch();
-    // What:     `held` is a file this test opens so that descriptor 9 is taken when the run asks for it.
-    // Why:      `F_DUPFD` answers the lowest free number at or above the one asked for, so a process that holds 9 makes the run's
-    //           request answer 10, which is the state this control is about.
+    // What:     `holder` is the descriptor every held number is taken from, above the range a mark may be given.
+    // Why:      The state is this process's own table, and the source of the held numbers must not sit in it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const held = openSync('/dev/null', 'r')
-    // dup2Sync(held, 9)
+    // const holder = aHolderAboveTheNumbersAShellMayName()
     // ```
-    let held: std::fs::File = std::fs::File::open("/dev/null").expect("/dev/null opens");
-    // What:     `taken` is the descriptor 9 itself, which this test keeps open for as long as it lives.
-    // Why:      Keeping it open is the whole state under test: while this process holds 9, the run's own request for 9 answers a
-    //           higher number.
+    let holder: std::os::fd::OwnedFd =
+        crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
+    // What:     `held` is every number the mark may be given, held for as long as this control lives.
+    // Why:      Keeping all of them open is the whole state under test: while this process holds them, the run's own request for a
+    //           number of the range answers one above it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const taken = fcntlDupFdCloexec(held, 9)
+    // const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
     // ```
-    let taken: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(&held, 9).expect("this test can take descriptor 9");
-    assert_eq!(
-        <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&taken),
-        9,
-        "this test did not manage to take descriptor 9, so it cannot ask what the run does when that number is gone"
-    );
+    let _held: Vec<std::os::fd::OwnedFd> =
+        crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
+            .map(|wanted| {
+                return crate::cgroup_test_support::hold_descriptor(&holder, wanted);
+            })
+            .collect();
     // What:     `cancel` is the flag the channel's worker reads, and this control never asks it to stop early.
     // Why:      `a_channel` is the run's own maker of the mark, so the control asks the code the run asks.
     //
@@ -874,7 +1196,7 @@ fn a_start_without_a_channel_runs_the_command_once() {
     let (mark, writing) = super::a_channel(std::sync::Arc::clone(&cancel));
     assert!(
         writing.is_none(),
-        "the run gave the mark a descriptor where this process already holds descriptor 9, which is the number the line names"
+        "the run gave the mark a descriptor where this process already holds every number of the range the line names, so the start is not one with no mark"
     );
     // What:     `verdict` is what the run can tell about a start that had no channel.
     // Why:      The answer must be the open question and not `DidNotRun`, because a verdict of `DidNotRun` is the one that lets a

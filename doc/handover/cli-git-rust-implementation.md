@@ -8818,6 +8818,53 @@ and a copy that ended always leaves its record.
     the descriptor of the scope start's mark with what issue 6879 builds,
     the lookup below an automount point,
     and the pass on a kernel that cannot answer the question about a mount.
+    The owner answered four questions at 2026-12-02T00:06:48-05:00
+    (written at 2026-12-02T00:10:07-05:00),
+    and the decision record's section of that time holds them:
+    the line about an unfilled worktree keeps the record file's own time;
+    a clone limit is judged by the checkout a declined add runs,
+    with the ratio to plain Git reported beside it,
+    and an add whose clone is declined must read as an add that succeeded;
+    the one-mebibyte bound of the left-out list keeps its refusal;
+    and a removal keeps three looks.
+    Five sections left the questions file with those answers.
+    Rounds owed for them:
+    the clone limits measured again against the declined add's checkout,
+    what a person sees when a clone is declined,
+    and the two decisions written beside their values with issue 6808's open point closed.
+    While the dialog stood open these merged:
+    issue 6831 as `88c4b70e2f`,
+    issue 6869 as `b773bb11a2`,
+    issue 6870 as `b4eee4febc`,
+    issue 6871 as `ab82abd5a6`,
+    the gate's four-controls page as `1d3f8d07b9`,
+    the threads at the hand-over fork as `bbf7cec743`,
+    and the clock-flag page's second and third runs as `002d87fb5e` and `317641da9c`.
+    Two gate reads on Claude Sonnet started at about that time:
+    the third read of the clock-flag page (agent `aad75d3ebabb136fc`,
+    review to `~/temp/agent/third-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-02/keep/review.md`)
+    and the read of the gate's four-controls page (agent `a42980ec52a3c6b08`,
+    review to `~/temp/agent/gate-read-of-the-page-on-the-four-controls-the-gates-container-refuses-2026-12-02/keep/review.md`).
+    Each is read only after its reader has returned.
+    The rounds on issues 6878 and 6879 ended with their bars met and were accepted for merge,
+    6878 first.
+    The round on issue 6862 was accepted for merge with its page.
+    The round on issue 6861 stays held:
+    its logs do not show the command line of each call after the mend,
+    and no kept log shows `main` refusing the flag,
+    so the session resumes it with a note.
+    Two question sections are not ready as worded and go back to a round:
+    the two on what a forced act leaves in `forced-acts`.
+    The owner chose on 2026-11-22 that the journal's lines are the record of who a forced removal ended,
+    and this build writes no journal,
+    so the lines file is where that record stands
+    (`package/git-policy/cli/README.md`,
+    "and this build writes no journal for either").
+    Neither section says so,
+    and it changes both choices.
+    The section on the record that answers whether a copy still runs is a defect and not a question:
+    the function takes one standing record by name order,
+    where a copy still runs when any standing record's owner is alive.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
