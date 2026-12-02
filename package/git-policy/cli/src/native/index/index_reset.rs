@@ -219,7 +219,7 @@ impl Edit<'_> {
         //  (`worktree/worktree_completion.rs`'s `install_added_worktree_files`), after this proof read the file,
         //  so a path a fixer rewrote is written with no stat data at all and the next command that asks hashes it once
         //  (`doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
-        //  "the a-fixer shape"):
+        //  the `a-fixer` measurement, where 0 of 16 paths matched and 16 carried no stat data):
         //  the bytes are not hidden, because a zero-size entry is always read,
         //  and what the shape costs is a handful of milliseconds a path.
         let stat: StatData = match self.stat {
