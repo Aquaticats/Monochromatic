@@ -472,7 +472,9 @@ pub fn recover_pending_worktree_copies(
         recover_judged_transactions(common_dir, &verdicts, &destinations, &ceiling)?;
     settled.append(&mut finished);
     settled.append(&mut report.notices);
-    report.notices = settled;
+    // What: the lines this command says, each once, whichever of its passes built one.
+    // Why: one kill can leave one worktree's claim and its copy's journal, and the person then reads one line about it.
+    report.notices = crate::worktree_copy_recovery_lines_said_once::said_once(settled);
     return report_recovered(&report, stderr);
 }
 

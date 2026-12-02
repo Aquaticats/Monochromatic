@@ -7894,7 +7894,11 @@ staging or installing a source's ignored state costs what that tree costs,
 so a command in another worktree never pays for it and never waits while another worktree is filled.
 Such a command writes one line naming the worktree whose files are missing,
 that the first command run in that worktree makes the copy,
-and that this command does not wait for it.
+and that this command does not wait for it,
+while a registration of this repository still names that worktree:
+no line speaks of a copy owed to a worktree that is gone and that nothing registers,
+and one command writes that line once for one worktree,
+however many of its records that command reads.
 The discards and the keeps stay open to every command,
 because they read a few records and remove the files of a transaction nothing may resume;
 a worktree that is gone has no command left to run in it.

@@ -1,0 +1,74 @@
+#6566 | no comment file (closed by other means)
+#6891 | no comment file (closed by other means)
+#6892 | no comment file (closed by other means)
+#82 | GONE | filed 2026-05-14 | cited: 2 | later than the filing: 2 | later commit cited | refactor: extract Translations/RootTranslation/TranslationFunctions ty
+#1382 | GONE | filed 2026-10-17 | cited: 4 | later than the filing: 4 | later commit cited | Lint and fuzz bin scripts wrap their top-level logic in an async funct
+#2327 | DONE | filed 2026-10-31 | cited: 3 | later than the filing: 2 | later commit cited | mise.toml header: names gradle 9.5.1 while the committed wrapper pins 
+#2651 | DONE | filed 2026-11-01 | cited: 2 | later than the filing: 2 | later commit cited | README: How-it-works documents the retired broken PIPESTATUS wrapper, 
+#2723 | DONE | filed 2026-11-01 | cited: 2 | later than the filing: 2 | later commit cited | task-detail-autofill: raw fetch bypasses the shared api() wrapper and 
+#3424 | DONE | filed 2026-11-01 | cited: 3 | later than the filing: 3 | later commit cited | command tests: signal-termination test has zero assertions and kills t
+#3612 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | format-time-context: formatTimeContext is a non-async wrapper whose TS
+#4044 | DONE | filed 2026-11-02 | cited: 5 | later than the filing: 3 | later commit cited | corpus-deny-list decision: cites git-policy/forbidden-strings path tha
+#4134 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | the wrapper-PATH record appends a second unrelated LFS incident after 
+#4253 | DONE | filed 2026-11-02 | cited: 2 | later than the filing: 2 | later commit cited | README completeness: task-oxlint section omits the --fix convergence l
+#4354 | DONE | filed 2026-11-02 | cited: 3 | later than the filing: 1 | later commit cited | stale TypeScript git-policy adapter path in the committed-rules decisi
+#4673 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | src/provider-wrapper.ts: wrapProvider's getAllModels branch is never e
+#4893 | DONE | filed 2026-11-02 | cited: 3 | later than the filing: 3 | later commit cited | the wrapper instability is shown on a slice that run 9 declined to con
+#5827 | DONE | filed 2026-11-02 | cited: 2 | later than the filing: 2 | later commit cited | entry scripts: uniform main() wrapper contradicts the top-level script
+#5860 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | verify script: main() wrapper despite top-level await already present
+#5880 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | README.md:32 documents a PIPESTATUS wrapper that the code does not emi
+#6140 | DONE | filed 2026-11-02 | cited: 1 | later than the filing: 1 | later commit cited | peakcache_handle.rs: three comments predate the Write wrapper the writ
+#6183 | DONE | filed 2026-11-02 | cited: 3 | later than the filing: 2 | later commit cited | the source trace cites a wrapper path that is not in the tree, so the 
+#6277 | DONE | filed 2026-11-10 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: unattended fork push blocks on LFS askpass while authe
+#6290 | DONE | filed 2026-11-13 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: a refused commit prints Git's summary line for a new c
+#6320 | DONE | filed 2026-11-19 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: a commit in a clone with push URL DISABLED leaves an a
+#6324 | DONE | filed 2026-11-20 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli tests: a death by the bounded line's own timeout is rea
+#6325 | DONE | filed 2026-11-20 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli tests: an entry the shadow-pool test wrote into .git is
+#6332 | DONE | filed 2026-11-21 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: a merge's push can be claimed before the wake that car
+#6333 | DONE | filed 2026-11-21 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: the process CPU counters reader can go down when a thr
+#6348 | DONE | filed 2026-11-23 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: control package_filling_guard::a_filling_the_queue_hol
+#6349 | DONE | filed 2026-11-23 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: test start_probe a_process_group_is_made_and_its_kill_
+#6350 | DONE | filed 2026-11-23 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: control push_wait a_wait_ends_when_the_connection_clos
+#6351 | DONE | filed 2026-11-23 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the doctor control that asserts nothing was written fa
+#6352 | DONE | filed 2026-11-23 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: the_hashed_bytes_are_the_bytes_of_the_one_file_that_wa
+#6373 | DONE | filed 2026-11-23 | cited: 0 | later than the filing: 0 | no commit on main cited beyond the opening line | 
+#6376 | DONE | filed 2026-11-23 | cited: 0 | later than the filing: 0 | no commit on main cited beyond the opening line | 
+#6379 | GONE | filed 2026-11-23 | cited: 4 | later than the filing: 4 | later commit cited | 
+#6381 | DONE | filed 2026-11-23 | cited: 1 | later than the filing: 0 | EVERY CITED COMMIT IS OLDER THAN THE ISSUE | 
+#6382 | DONE | filed 2026-11-23 | cited: 3 | later than the filing: 3 | later commit cited | The service-stop tests of the Git wrapper's gate fail in some runs: fi
+#6383 | DONE | filed 2026-11-23 | cited: 1 | later than the filing: 1 | later commit cited | 
+#6384 | DONE | filed 2026-11-23 | cited: 0 | later than the filing: 0 | no commit on main cited beyond the opening line | 
+#6388 | GONE | filed 2026-11-23 | cited: 5 | later than the filing: 4 | later commit cited | Review the two files of commit 293de6dae5, which a run made into main 
+#6390 | DONE | filed 2026-11-23 | cited: 3 | later than the filing: 3 | later commit cited | cargo-shadow leaves empty systemd scopes behind
+#6396 | DONE | filed 2026-11-23 | cited: 0 | later than the filing: 0 | no commit on main cited beyond the opening line | git-policy-cli: a worktree add or removal under a replacement base onl
+#6397 | DONE | filed 2026-11-23 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: fault_trace::a_merge_killed_at_each_pwrite64_leaves_a_
+#6404 | DONE | filed 2026-11-24 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: the process-limit fault control failed once in a conta
+#6405 | DONE | filed 2026-11-24 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: a standards review control still asserts a wall clock 
+#6411 | DONE | filed 2026-11-24 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: readers of a linked worktree's .git file trim spaces f
+#6414 | DONE | filed 2026-11-24 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: a killed Git's lock is never cleared where the lock an
+#6424 | DONE | filed 2026-11-24 | cited: 0 | later than the filing: 0 | no commit on main cited beyond the opening line | git-policy-cli: the waiting commit service scans every process twice a
+#6430 | DONE | filed 2026-11-24 | cited: 4 | later than the filing: 3 | later commit cited | git-policy-cli: remove the copy-saving code that nothing calls since t
+#6436 | DONE | filed 2026-11-24 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: no source guard refuses a process start with no bound 
+#6437 | DONE | filed 2026-11-24 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: when the service program cannot load under a low descr
+#6442 | DONE | filed 2026-11-24 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: a landing's word-level merge pass may name its reposit
+#6479 | DONE | filed 2026-11-26 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: four binary controls fail on wall-clock bounds when th
+#6516 | DONE | filed 2026-11-26 | cited: 1 | later than the filing: 1 | later commit cited | git-policy-cli: the version-cache controls start a fixture Git another
+#6571 | DONE | filed 2026-11-27 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: a passing control whose service runs in the test proce
+#6584 | DONE | filed 2026-11-27 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: nothing runs the package's TypeScript unit tests or it
+#6653 | DONE | filed 2026-11-28 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: a removal stopped part way is not resumed, and the nex
+#6677 | DONE | filed 2026-11-28 | cited: 10 | later than the filing: 4 | later commit cited | git-policy-cli: the push after a commit sends a branch made from origi
+#6679 | DONE | filed 2026-11-28 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: plan step 15's guest arm is red on main, on the clone 
+#6680 | DONE | filed 2026-11-28 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the ZFS add route declined one add after its gate and 
+#6709 | DONE | filed 2026-11-29 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the removal's refusal guest arm reads its first refusa
+#6710 | DONE | filed 2026-11-29 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the removal-lineage guest driver's library run hides e
+#6711 | DONE | filed 2026-11-29 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the slot-state guest driver's marker list still names 
+#6728 | DONE | filed 2026-11-30 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: two mvm-guest unit test files fail inside the package'
+#6731 | DONE | filed 2026-11-30 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: the forced-act guest driver's expected markers name ne
+#6732 | DONE | filed 2026-11-30 | cited: 5 | later than the filing: 5 | later commit cited | git-policy-cli: the forced act's guest arm stops at phase 11 system-un
+#6806 | DONE | filed 2026-12-01 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the push address text says a name below the worktree c
+#6810 | DONE | filed 2026-12-01 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: the record a line about a second attempt shows is chos
+#6819 | DONE | filed 2026-12-01 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: three bounds of the forced act cite no measurement or 
+#6832 | DONE | filed 2026-12-01 | cited: 3 | later than the filing: 3 | later commit cited | git-policy-cli: a printed command's operand that begins with a dash is
+#6886 | DONE | filed 2026-12-02 | cited: 2 | later than the filing: 2 | later commit cited | git-policy-cli: an add whose clone is declined reads as an add that su
+#6888 | DONE | filed 2026-12-02 | cited: 3 | later than the filing: 2 | later commit cited | package/git-policy/cli: lint:clippy fails after the daily update (fail
+issues with a comment file: 70 | to read by hand: 6
