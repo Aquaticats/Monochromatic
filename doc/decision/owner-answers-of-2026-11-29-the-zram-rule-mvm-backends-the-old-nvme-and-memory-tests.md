@@ -6198,11 +6198,11 @@ that half needs a credential in Pi,
 and the owner adds none.
 Nothing is built for it and nothing waits for it.
 A round the pool cuts therefore still ends and is started again by the resume loop.
-The session's reading,
-open to the owner's correction:
-the choice of both routes means the member may be added without another question on the day
-`pi auth check --provider anthropic` answers `ready`,
-and not before.
+Should Pi ever hold a Claude credential,
+the member is asked of the owner again before it is added:
+the owner wrote "No" to signing in,
+and wrote within the half hour that Sonnet draws far more quota,
+and such a member would send every refused request to Sonnet by itself.
 
 ### The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred, and the answer on who merges
 

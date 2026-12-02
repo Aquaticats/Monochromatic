@@ -8645,6 +8645,40 @@ and a copy that ended always leaves its record.
     The round on issue 6816 merged as `fdd5066663`,
     the first merge of the wrapper's new merge owner.
     The holders-in-place round of the unmount plan ended at about 22:01 and is held for the session's acceptance.
+  - What the session accepted and filed between 22:05 and 22:20 on 2026-12-01
+    (written at 2026-12-01T22:09:22-05:00).
+    The holders-in-place round of the unmount plan was accepted for merge with three things in its note.
+    Its branch scan exits 1 on one commit message that quotes a made-up fixture value of an identifier's shape,
+    which the session checked against this workstation's boot and machine ids without printing it:
+    it is neither.
+    Its choice where the plan is silent,
+    that a holder this account may not read stops the act,
+    is against the recorded choice on issue 6821 and is not accepted as the behaviour:
+    issue 6874 asks for the mend before round C4 composes the arm,
+    and its round is not briefed yet.
+    Its report leaves out two failures of its controls' first run.
+    The round on issue 6849 merged as `d3b3e0d611` with no closing line:
+    the mark is written on descriptor 9,
+    and that choice,
+    with no channel when 9 is already held,
+    is the owner's to keep or change.
+    It goes into the questions file as a veto-open section once the sorting read of that file has returned,
+    because the read cites the file by line.
+    Issue 6875 holds the gaps in what that round showed.
+    The release of `cargo-shadow` `0.1.5-alpha.31` is the session's:
+    its dry run on GitHub was dispatched at about 22:12,
+    with logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.31-2026-12-01/keep/`.
+    After a green dry run:
+    the same command without `--dry-run`,
+    then `release:wait`,
+    then the dry run of `lean run` on the real build folder in its own unit,
+    then the shadow tools' merge owner counts the guard's message in the release binary beside a positive control,
+    then a second-pass read on Claude Sonnet.
+    Issue 6876 asks for a place in the repository for the script that reads a long-lived subagent's context.
+    A subagent's foreground command is handed back after 180 seconds
+    (the shadow tools' merge owner tried one of 1,560 seconds),
+    so a merge owner waits in loops of 175 seconds,
+    each a read of its context.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
