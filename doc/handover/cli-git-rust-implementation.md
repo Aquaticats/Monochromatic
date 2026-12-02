@@ -8998,6 +8998,42 @@ and a copy that ended always leaves its record.
     which a hold unit named `hold-the-round-that-stops-a-locked-holders-service-until-the-own-shell-round-has-merged-2026-12-02`
     releases when C4 has merged.
     The next free order is 82 and the next free prefix is `uv`.)
+    What followed,
+    written at 2026-12-02T05:23:34-05:00.
+    The format round on issue 6877 merged as `21d0e26038` at 2026-12-02T05:16:59-05:00,
+    and on the merged tree the four format checks and the four clippy tasks exit 0
+    and the four whole suites pass
+    (cargo-shadow 1450 passed and 29 skipped,
+    mpm-shadow 1430 and 6,
+    pnpm-shadow 183 and 0,
+    search-shadow 328 and 0,
+    each list of passed names equal to the one before the reformat);
+    its closing line closed the issue,
+    and two comments on the issue say that its fifth "Done means" sentence was not met
+    for the rounds on issues 6891 and 6892,
+    which were started beside it.
+    A dry merge of each of those two against `main` conflicts in `package/cargo-shadow/cli/src/lean_mounts.rs` alone,
+    and each was sent a note at 2026-12-02T05:19:23-05:00 that says so
+    and how its brief's own step applies
+    (keep its own side of a file whose only change on `main` is the layout,
+    run `format:rust`,
+    read the diff against `main`).
+    Both merge owners passed 250,000 tokens of context and were replaced by fresh ones on Sonnet,
+    each from its predecessor's brief;
+    nothing was in hand at either handover.
+    Four more routing rounds are queued at orders 82 to 85
+    (folders that begin `routing-open-issues-that-carry-a-blocked-by-label-`),
+    over the 42 open issues of the session's packages that carry a `blockedBy` label:
+    most carry `blockedBy:zfs-route`,
+    and `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` ends with the reading of 2026-11-29,
+    open to the owner's veto,
+    that the hold no longer binds work outside the ZFS route,
+    so the label alone blocks nothing.
+    Sixteen labelled issues are not routed:
+    those labelled for the owner's focus on the wrapper,
+    which are of other packages,
+    and those the owner holds.
+    The next free order is 86 and the next free prefix is `uv`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
