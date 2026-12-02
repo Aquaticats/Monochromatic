@@ -9121,6 +9121,112 @@ and a copy that ended always leaves its record.
     Six of the fifteen routing tables are acted on and 34 issues are closed on them.
     The next free order is 90 and the next free prefix is `xa`,
     since the series before it are used up.
+    The release gate was red twice and nothing is released
+    (written at 2026-12-02T06:55:21-05:00).
+    Its first call,
+    on the machine it had just made from the gate's own image,
+    ended at the step the gate round built:
+    `PID NAMESPACE CONTROLS RAN: 0 of 4`,
+    each control a compile that failed,
+    two naming `permission denied when opening file` for a crate's source under the account's `.cargo/registry/src`.
+    Its second call on the same machine compiled and ended at the same step with 3 of 4:
+    `service_commit::a_commit_from_a_pid_namespace_lands` failed,
+    and the step's line holds none of the control's own words.
+    So the suite of `main` at `38435caf03` has not run in the gate.
+    The gate round had shown 4 of 4 on a machine it adopted,
+    of another image and an older kernel.
+    It is resumed for a third run (order 90) with both findings in two notes kept under
+    `~/temp/agent/notes-to-held-rounds-2026-12-01/`,
+    and its bar is a kept log of 4 of 4 from a machine its own gate call made from the gate's own image.
+    The package's lint,
+    red in that gate on two regular-expression literals and a module imported twice in one test file,
+    is green again since `2a3a320369`
+    (`lint:oxlint` for the whole package exits 0 with no warning and no error).
+    The session's machine was destroyed through the task's own `destroy` at 2026-12-02T06:54:52-05:00,
+    and the listing then showed no machine without a running round;
+    the gate's worktree stays until the release,
+    and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
+    Both cargo-shadow fix rounds on the read of 0.1.5-alpha.32 are merged,
+    issue 6892 as `62fe449fb1` and issue 6891 as `6ded959952`
+    (the crate's suite on the merged tree:
+    1453 passed and 29 skipped),
+    and both issues are closed.
+    `monochromatic-cargo-shadow` 0.1.5-alpha.33 is released at `256951ca2c`
+    (written at 2026-12-02T07:35:13-05:00):
+    in both published archives the two guard sentences count 0 and the control sentence counts 1.
+    Its one release read,
+    by Claude Sonnet,
+    is running,
+    and its output is `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
+    the cleanup timer stays off until that read says the bar is met.
+    No merge owner of the shadow tools runs now:
+    the last one ended with its brief rewritten for a successor,
+    and a fresh one is started with the next shadow round.
+    Thirteen of the fifteen routing tables are acted on
+    (written at 2026-12-02T07:18:05-05:00):
+    63 issues closed on them,
+    and 56 left open with a verdict in the ledger beside the tool
+    (14 that wait on the owner or on another issue,
+    24 partly done,
+    9 sized as fixes,
+    8 that get one stated sentence,
+    1 with no verdict reached).
+    Five more fix rounds are queued at orders 91 to 95 with the prefixes `xa` to `xe`,
+    for issues 6420 (the checkout migration loses a person's data in four ways),
+    6380,
+    6648,
+    6665 and 6296;
+    each brief quotes its routing table's section whole as a reading to confirm.
+    Six closing comments that cite commits of unmerged branches were read by hand
+    (written at 2026-12-02T07:35:13-05:00),
+    and four of the six verdicts did not stand.
+    Issue 6384 is closed:
+    its fix came to `main` with issue 6795's round on 2026-11-30,
+    red first.
+    Issues 6373 (a landed worktree's removal can destroy work) and 6383 (the guard against discarding work) are not closed:
+    every control the routing round named was on `main` before the issue or its branches existed,
+    so two read-only survey rounds at orders 96 and 97 compare the unmerged branches with `main` state by state,
+    and a fix round follows each table.
+    Issue 6379 waits on 6373;
+    issue 6381 is not closed,
+    because the prune command the round named predates the issue;
+    issue 6376 waits for one timed dry run.
+    An audit of every issue closed on a routing table today,
+    by whether its comment cites a commit later than the issue's filing,
+    is kept beside the tool as `keep/audit-of-todays-closings-by-date-of-the-cited-commits.txt`:
+    two closed issues cite none,
+    6396 (a limit the project decided to record) and 6424 (its fix is of 2026-11-30,
+    named without a hash),
+    and both closings stand.
+    Four of the five new fix rounds were sent the project records that bear on their subjects,
+    kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    Three more rounds are queued
+    (written at 2026-12-02T07:40:46-05:00).
+    At order 98,
+    the round on issue 6893 that makes the session's tools for starting,
+    holding and waiting for rounds into tested commands of `package/pi-shared/subagent-driver`;
+    it switches nothing over,
+    and the session switches its units after the merge.
+    At order 99 with the prefix `xf`,
+    a fix round on issue 6385
+    (the gate's throwaway checkout is built by a fixture Git,
+    and no control hands its service the machine's journal).
+    At order 100,
+    a third read-only survey,
+    on issue 6381:
+    which of the rules the project decided on 2026-11-15 for removing old tool versions `mpm-shadow` applies on `main`,
+    where removals run,
+    and where the measured cost of the unmerged branch came from.
+    Round E2 of the unmount build plan merged as `ed1e6867ff`
+    (written at 2026-12-02T07:47:18-05:00):
+    every ending a forced removal makes is also filed as one journal entry.
+    Round C4 still runs,
+    and round E1 stays held until it merges;
+    E1's brief gained a step for the two things E2 left,
+    which the plan's hand notes name.
+    The merge owner of the shadow tools was told to end,
+    since no shadow round runs.
+    The next free order is 101 and the next free prefix is `xg`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
