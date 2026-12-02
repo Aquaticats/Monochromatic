@@ -8615,6 +8615,36 @@ and a copy that ended always leaves its record.
     a merge owner that cannot be resumed is started fresh from its brief.
     A message to a merge owner costs it one read of its whole context:
     send few.
+  - What the merges of 21:43 to 22:00 on 2026-12-01 left,
+    and what was started on it
+    (written at 2026-12-01T22:02:51-05:00).
+    The round on issue 6854 merged as `d368523830`:
+    a whole run of `cargo-shadow`'s suite no longer writes the account's records.
+    Before that merge every such run did.
+    The account's clock record was read after it,
+    at about 22:00:
+    its wall second and its boot second both agree with the file's own age to the second,
+    and the step it counts is 0,
+    so no test's clock is left in it and nothing was changed there.
+    The sibling crates were not measured by that round:
+    issue 6873 asks it of `mpm-shadow`,
+    `pnpm-shadow` and `search-shadow`,
+    and its round is held by the unit
+    `hold-the-round-on-issue-6873-until-the-round-on-issue-6871-has-merged-2026-12-01`
+    because both change `mpm-shadow` widely.
+    The round on issue 6855 merged as `b93ecb2a58`:
+    the gate's machine is now made from the catalogue's `Ubuntu 26.04`,
+    and four controls still fail there at one kernel rule,
+    so every gate on `main` reads red on those four by name until the owner has chosen a way.
+    The page that lays the ways out and ranks them,
+    with a machine of each candidate image measured,
+    is a round queued on the Pi writer
+    (`planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner`,
+    rented-machine prefix `ue`);
+    a Sonnet gate read follows it before the question.
+    The round on issue 6816 merged as `fdd5066663`,
+    the first merge of the wrapper's new merge owner.
+    The holders-in-place round of the unmount plan ended at about 22:01 and is held for the session's acceptance.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
