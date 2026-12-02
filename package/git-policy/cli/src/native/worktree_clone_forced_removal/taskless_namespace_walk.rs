@@ -19,7 +19,8 @@
 //!  which is the design's own route for this kind.
 //!  The two refusals are the design's:
 //!  a kernel without `listns` answers the first call `ENOSYS`,
-//!  and this kind is `holder-unendable` there;
+//!  and a kernel that gives namespaces no ids answers the `NS_GET_ID` ioctl `ENOTTY`,
+//!  so this kind is `holder-unendable` on both;
 //!  a read the walk could not make is `holder-blind`,
 //!  and no act follows it.
 //!  Nothing here changes a namespace:
@@ -68,12 +69,29 @@ use std::path::{
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TasklessWalkRefusal {
-    /// The kernel has no `listns`,
-    /// which is every guest of `6.8` and older the arms ran on.
-    TheKernelHasNoListns {
-        /// The errno the call answered,
-        /// which is `ENOSYS`.
-        errno: i32,
+    /// What:
+    ///  A call this walk makes to find mount namespaces has no such call on this kernel,
+    ///  so a namespace no task holds cannot be listed here.
+    /// Why:
+    ///  It is the design's `holder-unendable`,
+    ///  which is every guest of `6.8` and older the arms ran on.
+    ///  The call and the errno travel with the refusal,
+    ///  so the sentence a person reads names the call that answered rather than one that never ran.
+    ///  Two arms build it:
+    ///  `listns` answering `ENOSYS` when the kernel has no such syscall,
+    ///  and the `NS_GET_ID` ioctl answering `ENOTTY` or `ENOSYS` when the kernel gives namespaces no ids.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type TasklessWalkRefusal = { kind: 'no-namespace-call'; refusal: TheCallsRefusal } | ...;
+    /// ```
+    TheKernelHasNoNamespaceCall {
+        /// What:
+        ///  The call that answered and the errno it answered with.
+        /// Why:
+        ///  The sentence names both,
+        ///  so no reader guesses which of the walk's calls failed.
+        refusal: TheCallsRefusal,
     },
     /// The listing itself was refused.
     TheListingWasRefused {
@@ -118,7 +136,7 @@ impl TasklessWalkRefusal {
     /// ```
     pub fn word(&self) -> RefusalWord {
         return match self {
-            TasklessWalkRefusal::TheKernelHasNoListns {
+            TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
                 ..
             } => RefusalWord::HolderUnendable,
             TasklessWalkRefusal::TheListingWasRefused {
@@ -144,11 +162,12 @@ impl std::fmt::Display for TasklessWalkRefusal {
         formatter: &mut std::fmt::Formatter<'_>,
     ) -> std::fmt::Result {
         return match self {
-            TasklessWalkRefusal::TheKernelHasNoListns {
-                errno,
+            TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+                refusal,
             } => write!(
                 formatter,
-                "the kernel answered errno {errno} to listns, so this kernel has no such call and a namespace no task holds cannot be listed here"
+                "the kernel answered errno {} to {}, so this kernel has no such call and a namespace no task holds cannot be listed here",
+                refusal.errno, refusal.calling
             ),
             TasklessWalkRefusal::TheListingWasRefused {
                 errno,
@@ -180,6 +199,19 @@ impl std::fmt::Display for TasklessWalkRefusal {
 }
 
 /// What:
+///  The name a person reads for the ioctl that gives one namespace its id,
+///  which is the spelling `the_namespace_listing.rs`'s `TheCallsRefusal` doc gives it.
+/// Why:
+///  The call the walk makes and the sentence a person reads name that call the same way,
+///  so one constant is what both read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ID_CALL = 'ioctl NS_GET_ID';
+/// ```
+const THE_ID_CALL: &str = "ioctl NS_GET_ID";
+
+/// What:
 ///  The walk's own refusal for a namespace call the kernel refused.
 /// Why:
 ///  `ENOSYS` is the kernel having no such call,
@@ -193,11 +225,45 @@ impl std::fmt::Display for TasklessWalkRefusal {
 /// ```
 fn the_walks_refusal_of_the_call(refusal: TheCallsRefusal) -> TasklessWalkRefusal {
     if refusal.errno == libc::ENOSYS {
-        return TasklessWalkRefusal::TheKernelHasNoListns {
-            errno: refusal.errno,
+        return TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+            refusal,
         };
     }
     return TasklessWalkRefusal::TheListingWasRefused {
+        errno: refusal.errno,
+    };
+}
+
+/// What:
+///  The walk's own refusal for the `NS_GET_ID` ioctl one task's namespace answered.
+/// Why:
+///  `ENOTTY` and `ENOSYS` out of that ioctl are the kernel giving namespaces no ids,
+///  which is the design's `holder-unendable`,
+///  and every other errno is one task's namespace the walk could not read,
+///  which is `holder-blind`.
+///  The decision stands here rather than inside the loop,
+///  so a control can ask it on a kernel that answers ids.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = refusal.errno === ENOTTY || refusal.errno === ENOSYS ? { kind: 'no-ids' } : { kind: 'task-unreadable', task };
+/// ```
+fn the_walks_refusal_of_the_id_call(
+    task: PathBuf,
+    refusal: TheCallsRefusal,
+) -> TasklessWalkRefusal {
+    // What: whether the ioctl answered the errno that says this kernel gives namespaces no ids.
+    // Why: `ENOTTY` is that ioctl not being there at all and `ENOSYS` is the same answer from a kernel that says so, and
+    // every other errno is this task's namespace being one the walk could not read.
+    let the_kernel_has_no_ids: bool =
+        refusal.errno == libc::ENOTTY || refusal.errno == libc::ENOSYS;
+    if the_kernel_has_no_ids {
+        return TasklessWalkRefusal::TheKernelHasNoNamespaceCall {
+            refusal,
+        };
+    }
+    return TasklessWalkRefusal::ATasksNamespaceWasNotReadable {
+        task,
         errno: refusal.errno,
     };
 }
@@ -302,16 +368,16 @@ pub fn the_ids_this_machines_tasks_hold(
             let errno: i32 = std::io::Error::last_os_error()
                 .raw_os_error()
                 .unwrap_or(libc::EINVAL);
-            // `ENOTTY` is the kernel having no namespace ids at all, which is the same answer as no `listns`.
-            if errno == libc::ENOTTY || errno == libc::ENOSYS {
-                return Err(TasklessWalkRefusal::TheKernelHasNoListns {
-                    errno,
-                });
-            }
-            return Err(TasklessWalkRefusal::ATasksNamespaceWasNotReadable {
+            // What: the ioctl's refusal as the pair of the call that answered and the errno it answered with.
+            // Why: the walk's sentence names both, and the decision over the errno is the seam below so a control can ask
+            // it without a kernel.
+            return Err(the_walks_refusal_of_the_id_call(
                 task,
-                errno,
-            });
+                TheCallsRefusal {
+                    calling: THE_ID_CALL,
+                    errno,
+                },
+            ));
         }
         held.insert(id);
     }

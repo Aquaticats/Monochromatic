@@ -9,6 +9,7 @@ use std::path::{
 };
 
 use std::collections::BTreeSet;
+use std::os::unix::ffi::OsStringExt;
 use super::{
     MOUNT_RECORD_FILE_NAME,
     Record,
@@ -899,5 +900,362 @@ fn the_parser_of_0_1_5_alpha_30_reads_every_folder_this_writer_wrote_and_ignores
     assert!(
         !stamped,
         "no line of the plain shape carries a second, so that reader writes the file again for no reason here"
+    );
+}
+
+/// A link at the record's name is not the record this tool wrote.
+/// The record of the progress of the long passes,
+/// the record of the clock,
+/// and the record of the access times are all read with the reader that refuses a link
+/// (`crate::lean_text::read_unlinked_small_text`),
+/// and this record is the one that was read by a plain read of the file,
+/// which follows the link.
+/// Two states are held here,
+/// a link to a file that is there,
+/// whose lines name folders no pass of this tool saw,
+/// and a link to a file that is not there,
+/// which a plain read answers as a name nothing is at,
+/// so the pass then writes the record through the link's name and the link is gone.
+#[test]
+fn a_link_at_the_records_name_is_refused_and_the_record_is_not_written_over() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `elsewhere` is a file of the user's beside the state directory, holding a whole record of this version's shape.
+    // Why: a link at the record's name to a file of the user's is the state in which following the link reads a record no pass wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elsewhere = join(root, 'a-file-of-the-user')
+    // ```
+    let elsewhere: PathBuf = root.path().join("a-file-of-the-user");
+    // What: `target` is that file's text: the header, one line naming a folder no pass saw a file system mounted at, and the mark.
+    // Why: a record of this version's shape is read as this record, so a link to it is what a plain read answers with folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = `${theHeader()}\nmount /data/w\n${theMark()}\n`
+    // ```
+    let target: String = format!("{}\nmount /data/w\n{}\n", the_header(), the_mark());
+    fs::write(&elsewhere, &target).expect("a record-shaped file of the user's");
+    // What: `link` is the record's own name inside the state directory.
+    // Why: the answer says which file a person has to look at, so the control holds the name the pass reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const link = theRecord(root)
+    // ```
+    let link: PathBuf = the_record(root.path());
+    // What: `std::os::unix::fs::symlink` makes a symbolic link at the second path that names the first, and `.expect` panics with the
+    // kernel's reason when it cannot.
+    // Why: the link is the state under test, and there is no other way to make one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(elsewhere, link)
+    // ```
+    std::os::unix::fs::symlink(&elsewhere, &link).expect("a link at the record's name");
+    // What: `record` is what this version's reader makes of that name.
+    // Why: a folder read through a link is a folder no pass of this tool saw mounted, and its absence would be weighed as one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = readApart(root)
+    // ```
+    let record: Record = read_apart(Some(root.path()));
+    assert!(
+        record.points.is_empty(),
+        "a link at the record's name names no folder this tool saw a file system mounted at: {:?}",
+        record.points
+    );
+    assert!(
+        record.unread.is_some(),
+        "the answer says the record could not be read, so the rule rests on nothing the file holds"
+    );
+    // What: `mounted` is a folder this pass is told the mount table names now.
+    // Why: a pass that has a mount point to remember writes the record, which is the write that would go through the link's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounted = join(root, 'mounted-now'); mkdirSync(mounted)
+    // ```
+    let mounted: PathBuf = root.path().join("mounted-now");
+    fs::create_dir(&mounted).expect("a folder the mount table would name");
+    // What: `notes` is what the pass says about the record it read.
+    // Why: a record that cannot be read is a silence a reader must not take for a finding, so one line has to say it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notes = remember(root, [mounted])
+    // ```
+    let notes: Vec<String> = remember(Some(root.path()), &[mounted]);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("mount record"),
+        "the line names the record: {notes:?}"
+    );
+    // What: `.file_type().is_symlink()` is the kernel's own answer about the entry at the record's name, read without following it.
+    // Why: the record is published by a rename onto that name, which replaces a link, so this is the assertion that the pass wrote
+    // nothing there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(lstatSync(link).isSymbolicLink())
+    // ```
+    assert!(
+        fs::symlink_metadata(&link)
+            .expect("the entry at the record's name")
+            .file_type()
+            .is_symlink(),
+        "a pass writes nothing through a link at the record's name"
+    );
+    assert_eq!(
+        fs::read_to_string(&elsewhere).expect("the file the link names"),
+        target,
+        "the file the link names is left exactly as it was"
+    );
+    // What: `fs::remove_file(&link)` takes the link away, leaving the state directory with the file it names and nothing else.
+    // Why: the second state is a link that names nothing, and a link beside the first one would be read as that state already.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlinkSync(link)
+    // ```
+    fs::remove_file(&link).expect("the link goes");
+    // What: `dangling` names a file this control does not create, so the link below names nothing.
+    // Why: a dangling link is the state a plain read answers as "no record", which is the state in which the next write replaces it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dangling = join(root, 'a-file-that-is-not-there')
+    // ```
+    let dangling: PathBuf = root.path().join("a-file-that-is-not-there");
+    // What: `symlink` makes the second link, and `.expect` panics with the kernel's reason when it cannot.
+    // Why: this is the arm the finding names, where a link at the record's name reads as no record at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(dangling, link)
+    // ```
+    std::os::unix::fs::symlink(&dangling, &link).expect("a link that names nothing");
+    // What: `dangling_record` is what the reader answers for that name.
+    // Why: a link that names nothing is still a name this tool never wrote, so it is not the first pass either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const danglingRecord = readApart(root)
+    // ```
+    let dangling_record: Record = read_apart(Some(root.path()));
+    assert!(
+        dangling_record.unread.is_some(),
+        "a link that names nothing is refused as a link, not read as a name nothing is at"
+    );
+    assert!(
+        fs::symlink_metadata(&link)
+            .expect("the entry at the record's name")
+            .file_type()
+            .is_symlink(),
+        "a pass writes nothing through a link that names nothing, so the link is still there"
+    );
+}
+
+/// One mount point is one line of the record,
+/// and a folder this pass saw a file system mounted at has to come back from the reader as the folder it was given.
+/// A path may hold a line feed,
+/// and the mount table writes it as `\012` and the reader of the table makes it a line feed again
+/// (`src/lean_mounts/declared_and_mounted.rs`),
+/// so a writer that put such a folder on one line would write two lines,
+/// and the reader would keep the first part as another folder and drop the rest.
+/// This writer leaves such a folder out of the record and says so in one line,
+/// because no escape this record could carry is a line `0.1.5-alpha.29` still reads as that folder:
+/// the line it would read is a folder no pass saw mounted,
+/// and a record is shared with the copies of the releases a person has installed.
+#[test]
+fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `ordinary` is a folder of this control's own whose name holds nothing odd.
+    // Why: the record has to hold it, so the control can show what the writer does with a folder it can write.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ordinary = join(root, 'mounted-now'); mkdirSync(ordinary)
+    // ```
+    let ordinary: PathBuf = root.path().join("mounted-now");
+    fs::create_dir(&ordinary).expect("a folder the mount table would name");
+    // What: `odd` is a folder whose own name holds a line feed, made under the scratch folder.
+    // Why: the mount table can name such a folder, so the record's writer has to meet one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const odd = join(root, 'a\nb'); mkdirSync(odd)
+    // ```
+    let odd: PathBuf = root.path().join("a\nb");
+    fs::create_dir(&odd).expect("a folder whose name holds a line feed");
+    // What: `notes` is what the pass says about the record it wrote.
+    // Why: a folder the record cannot hold is a silence a reader must not take for a record that holds it, so one line has to
+    // say it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notes = remember(root, [ordinary, odd])
+    // ```
+    let notes: Vec<String> = remember(Some(root.path()), &[
+        ordinary.clone(),
+        odd.clone(),
+    ]);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].contains("mount record") && notes[0].contains("line feed"),
+        "the line names the record and why the folder is left out: {notes:?}"
+    );
+    // What: `path_in_the_note` is the folder as the line writes it, in Rust's own quoted form.
+    // Why: the line is one line, so the character the record cannot hold is written as an escape and not as itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pathInTheNote = JSON.stringify(odd)
+    // ```
+    let path_in_the_note: String = format!("{odd:?}");
+    assert!(
+        notes[0].contains(&path_in_the_note),
+        "the line names the folder in a form a line can hold ({path_in_the_note}): {notes:?}"
+    );
+    assert!(
+        !notes[0].contains('\n') && !notes[0].contains('\r'),
+        "the line holds no line feed and no carriage return of its own: {notes:?}"
+    );
+    // What: `text` is the file the pass wrote, read back as a person would read it.
+    // Why: the shape of the file is half of the finding: two lines for one mount point is the split.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readFileSync(theRecord(root), 'utf8')
+    // ```
+    let text: String = fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
+    // What: `mount_lines` is the file's lines that name a mount point, in the order it holds them.
+    // Why: one mount point is one line, and the folder the writer cannot hold must not appear as a line of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mountLines = text.split('\n').filter((line) => line.startsWith('mount '))
+    // ```
+    let mount_lines: Vec<&str> = text
+        .lines()
+        .filter(|line| {
+            return line.starts_with("mount ");
+        })
+        .collect();
+    // What: `wanted_line` is the one line a record holding this folder's mount point is.
+    // Why: the assertion compares a line the control built with the lines the writer wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wantedLine = `mount ${ordinary}`
+    // ```
+    let wanted_line: String = format!("mount {}", ordinary.display());
+    assert_eq!(
+        mount_lines,
+        vec![wanted_line.as_str()],
+        "the record holds one line per mount point, and the folder a line cannot hold is left out: {text:?}"
+    );
+    // What: `read` is what this version's reader makes of that text.
+    // Why: the reader has to name the folders the file holds and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = readApart(root)
+    // ```
+    let read: Record = read_apart(Some(root.path()));
+    // What: `wanted` is the one folder the record can hold.
+    // Why: the comparison is between the writer's own input and the reader's answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = new Set([ordinary])
+    // ```
+    let wanted: BTreeSet<PathBuf> = [ordinary.clone()].into_iter().collect();
+    assert_eq!(
+        read.points, wanted,
+        "the reader names the folder the record holds and no half of the one it cannot: {text:?}"
+    );
+    // What: `carriage` is a folder whose own last character is a carriage return, made under the scratch folder.
+    // Why: the reader of a line takes that character for part of the line's end, so a writer that wrote it would lose it and
+    // name another folder silently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carriage = join(root, 'c\r'); mkdirSync(carriage)
+    // ```
+    let carriage: PathBuf = root.path().join("c\r");
+    fs::create_dir(&carriage).expect("a folder whose name ends with a carriage return");
+    // What: `more_notes` is what a second pass says about the folder it cannot write either.
+    // Why: the two characters are one rule with two reasons, and each reason has to be said.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moreNotes = remember(root, [carriage])
+    // ```
+    let more_notes: Vec<String> = remember(Some(root.path()), &[carriage]);
+    assert_eq!(more_notes.len(), 1, "{more_notes:?}");
+    assert!(
+        more_notes[0].contains("carriage return"),
+        "the line names the character the record cannot hold: {more_notes:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(the_record(root.path()))
+            .expect("the record")
+            .lines()
+            .filter(|line| {
+                return line.starts_with("mount ");
+            })
+            .count(),
+        1,
+        "the record still holds the one folder it can write, and not the one whose last character a line cannot keep"
+    );
+    // What: `release_read` is what the reader of `0.1.5-alpha.29` makes of the same text.
+    // Why: the record is shared with the copies of the releases a person has installed, and a line this writer writes has to
+    // be a folder that release reads, whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const releaseRead = theParserOf0_1_5Alpha29.mountPointsNamed(text)
+    // ```
+    let release_read: BTreeSet<PathBuf> = the_parser_of_0_1_5_alpha_29::mount_points_named(&text);
+    assert_eq!(
+        release_read, wanted,
+        "the reader of 0.1.5-alpha.29 names the same folder from the text this writer wrote: {text:?}"
+    );
+}
+
+/// A folder whose name is not valid UTF-8 cannot be written into a file of text at all,
+/// and a record that left it out without a word would drop a mount point no pass could be told about.
+/// The name is made here rather than on a file system,
+/// because this account's pool refuses such a name (`utf8only=on`,
+/// issue 6550),
+/// so the predicate is what the control holds.
+#[test]
+fn a_folder_whose_name_is_not_text_is_a_reason_of_its_own() {
+    // What: `bytes` is a name of the shape an operating system holds, with one byte that is not UTF-8.
+    // Why: the predicate reads a path and not a file, so the state needs no entry on a disk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = new Uint8Array([0x2f, 0x61, 0xff])
+    // ```
+    let bytes: Vec<u8> = vec![b'/', b'a', 0xff];
+    // What: `invalid` is that name as a path, made through the Unix extension that takes bytes.
+    // Why: a path with a name that is not text is exactly the state under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invalid = Buffer.from(bytes).toString('latin1')
+    // ```
+    let invalid: PathBuf = PathBuf::from(std::ffi::OsString::from_vec(bytes));
+    assert_eq!(
+        super::why_not_one_line(&invalid),
+        Some("is not valid UTF-8, so no line of text can hold it"),
+        "a name that is not text is a reason of its own, and not a silent leaving-out"
     );
 }

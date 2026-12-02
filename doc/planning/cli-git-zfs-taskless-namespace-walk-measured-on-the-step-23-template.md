@@ -310,7 +310,10 @@ That control found a defect in the phase and not in the walk:
 its first run in that guest failed,
 because the phase counted the holders with the walk before it asked whether the kernel lists namespaces at all,
 and a kernel of `6.8` panicked at that count
-(`the walk answers on this kernel: TheKernelHasNoListns { errno: 38 }`).
+(`the walk answers on this kernel: TheKernelHasNoListns { errno: 38 }`,
+the variant named `TheKernelHasNoNamespaceCall { refusal: TheCallsRefusal }` since `7beb92eaa4` on 2026-12-01,
+whose sentence for that refusal reads
+`the kernel answered errno 38 to listns, so this kernel has no such call and a namespace no task holds cannot be listed here`).
 The phase now asks the listing first,
 and the fix is commit `43b005f57e`.
 The run quoted above is the one after it.

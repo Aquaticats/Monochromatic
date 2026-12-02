@@ -525,7 +525,10 @@ on the merged tree `20c90565c4`:
   into `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`,
   and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
   which run on a rented machine since issue 6835),
-  whose own text is `TheKernelHasNoListns { errno: 25 }`:
+  whose own text is `TheKernelHasNoListns { errno: 25 }`
+  (the variant is named `TheKernelHasNoNamespaceCall { refusal: TheCallsRefusal }` since `7beb92eaa4` on 2026-12-01,
+  and the sentence it prints for that refusal is
+  `the kernel answered errno 25 to ioctl NS_GET_ID, so this kernel has no such call and a namespace no task holds cannot be listed here`):
   the guide names exactly this control as one a rented machine cannot run
   (`doc/how-to-write-this-packages-code-and-tests.md`,
   "What cannot run there"),

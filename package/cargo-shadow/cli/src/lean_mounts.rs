@@ -176,6 +176,18 @@ pub use self::absence::Absence;
 /// export { WhyNotConfirmed } from './lean_mounts/the_walk_over_the_folders_above_a_path.ts'
 /// ```
 pub use self::the_walk_over_the_folders_above_a_path::WhyNotConfirmed;
+/// What:
+/// `pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;` is the record's own name inside the state directory,
+/// offered to the one place that has to know every name a pass stages a record under.
+/// Why:
+/// `lean_progress::remove_the_staging_files_of_processes_that_are_gone` reads a staging name by the record it is for,
+/// and this record's name is one of the four.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MOUNT_RECORD_FILE_NAME } from './lean_mounts/remembered_mount_points.ts'
+/// ```
+pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;
 /// Imports the one rule the three answers are made by.
 /// Why:
 /// The table holds the readings and the rule decides,

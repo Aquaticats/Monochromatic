@@ -46,7 +46,8 @@
 //!   the owner record of one commit-transaction directory and its liveness rule.
 //! - `transaction_phase.rs`:
 //!   test-only transaction phase markers,
-//!   compiled into the release executable and armed only by an environment variable.
+//!   whose call stands in the release executable and the read of the variable does not
+//!   (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
 //! - `transaction_git_awaiting.rs`:
 //!   running real Git for a caller that is itself a task of the runtime.
 //!
@@ -105,5 +106,6 @@ pub mod git_step_arguments;
 pub mod recovery_files;
 
 /// Test-only transaction phase markers,
-/// compiled into the release executable and armed only by an environment variable.
+/// whose call stands in the release executable and the read of the variable does not
+/// (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
 pub mod transaction_phase;
