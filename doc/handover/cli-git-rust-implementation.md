@@ -9148,15 +9148,16 @@ and a copy that ended always leaves its record.
     and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
     Both cargo-shadow fix rounds on the read of 0.1.5-alpha.32 are merged,
     issue 6892 as `62fe449fb1` and issue 6891 as `6ded959952`
-    (the crate's suite on the merged tree: 1453 passed and 29 skipped),
+    (the crate's suite on the merged tree:
+    1453 passed and 29 skipped),
     and both issues are closed.
     `monochromatic-cargo-shadow` 0.1.5-alpha.33 is released at `256951ca2c`
     (written at 2026-12-02T07:35:13-05:00):
     in both published archives the two guard sentences count 0 and the control sentence counts 1.
     Its one release read,
     by Claude Sonnet,
-    is running and writes
-    `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
+    is running,
+    and its output is `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
     the cleanup timer stays off until that read says the bar is met.
     No merge owner of the shadow tools runs now:
     the last one ended with its brief rewritten for a successor,
@@ -9194,7 +9195,8 @@ and a copy that ended always leaves its record.
     by whether its comment cites a commit later than the issue's filing,
     is kept beside the tool as `keep/audit-of-todays-closings-by-date-of-the-cited-commits.txt`:
     two closed issues cite none,
-    6396 (a limit the project decided to record) and 6424 (its fix is of 2026-11-30, named without a hash),
+    6396 (a limit the project decided to record) and 6424 (its fix is of 2026-11-30,
+    named without a hash),
     and both closings stand.
     Four of the five new fix rounds were sent the project records that bear on their subjects,
     kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
