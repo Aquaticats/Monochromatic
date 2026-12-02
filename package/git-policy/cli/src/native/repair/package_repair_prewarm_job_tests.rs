@@ -1540,3 +1540,184 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
     );
     remove(root.as_path());
 }
+
+/// A repository with one linked worktree, and the prewarm record the add of that worktree queues.
+struct APrewarmedWorktree {
+    /// The fixture root,
+    /// removed at the end.
+    root: PathBuf,
+    /// The checkout that registered the worktree,
+    /// which is where the command that removes it runs.
+    repository: PathBuf,
+    /// The linked worktree the record names.
+    worktree: PathBuf,
+    /// The one workspace the record fills.
+    entry: PrewarmEntry,
+    /// The record, as the add queues it.
+    item: WorkItem,
+}
+
+/// What:
+///  Build the scene the two controls below share:
+///  a fixture repository with one linked worktree,
+///  a stand-in Cargo on the service's own search path,
+///  and the prewarm record the add of that worktree queues.
+/// Why:
+///   The proof this job makes is about a registration Git itself wrote,
+///  so the worktree is added by real Git rather than by a hand-written registration file,
+///  and the record is the one `item_of` writes for it.
+///  The destination sits inside the worktree,
+///  which is where a worktree's own build directory stands under the default layout,
+///  so the folder a removal frees is the folder a filling would make again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = (name) => { const root = fixture(name); const repository = repositoryAt(root, 'repository'); git(repository, ['worktree', 'add', '--quiet', '--detach', '../worktree']); const entry = { root: join(worktree, 'package/example'), from: join(root, 'source-build'), to: join(worktree, 'target'), members: ['own'], stagedIn: undefined }; return { root, repository, worktree, entry, item: itemOf(join(repository, '.git'), worktree, [entry]) }; };
+/// ```
+fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
+    let root: PathBuf = fixture(name);
+    let repository: PathBuf = crate::test_support::repository(root.as_path(), "repository");
+    crate::test_support::git(
+        repository.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../worktree"],
+    );
+    let worktree: PathBuf = std::fs::canonicalize(root.join("worktree"))
+        .expect("the worktree Git registered");
+    let entry: PrewarmEntry = PrewarmEntry {
+        root: worktree.join("package/example"),
+        from: Some(root.join("source-build")),
+        to: worktree.join("target"),
+        members: vec![String::from(MEMBER)],
+        staged_in: None,
+    };
+    let source: &Path = entry.from.as_deref().expect("the source's build directory");
+    std::fs::create_dir_all(source.join("debug/deps")).expect("the source's dependency build");
+    std::fs::write(source.join("debug/deps/libserde.rlib"), b"a dependency build")
+        .expect("the dependency");
+    std::fs::create_dir_all(entry.root.as_path()).expect("the workspace the clean runs in");
+    // The stand-in Cargo the service's own search path holds, so a refusal this control reads is the proof's and never
+    //  a program the service could not find.
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("the service's own search path");
+    crate::test_support::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
+    let item: WorkItem = crate::package_repair_prewarm::item_of(
+        repository.join(".git").as_path(),
+        worktree.as_path(),
+        std::slice::from_ref(&entry),
+    )
+    .expect("the record");
+    return APrewarmedWorktree {
+        root,
+        repository,
+        worktree,
+        entry,
+        item,
+    };
+}
+
+/// What:
+///  The environment the service runs this job in:
+///  its own search path with the stand-in Cargo on it,
+///  and bounds short enough that a control never waits.
+/// Why:
+///   A service is a user unit of another session,
+///  so the program is the one its own path holds and not the worktree's link,
+///  and the bounds are the control's rather than the service's hours.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = (root) => ({ searchPath: join(root, 'bin'), quietWindow: 200, ceiling: 5000, workers: 1, startDirectory: root });
+/// ```
+fn the_services_environment(root: &Path) -> RepairEnvironment {
+    return RepairEnvironment {
+        search_path: Some(root.join("bin").into_os_string()),
+        quiet_window: std::time::Duration::from_millis(200),
+        ceiling: std::time::Duration::from_secs(5),
+        workers: 1,
+        start_directory: crate::start_directory::StartDirectory::at(root),
+    };
+}
+
+/// What:
+///  A prewarm whose worktree was removed between the queue and the drain writes nothing under that path:
+///  the build directory the record names is absent afterwards,
+///  and so is the worktree folder the removal freed.
+/// Why:
+///   A record outlives the worktree it was written for,
+///  and the filling made the destination's own directory before it read anything about the worktree,
+///  which put the folder back at the name a removal had freed (issue 6298).
+///  The name is read from the filesystem and not from the job's own answer,
+///  because an answer that filled nothing would pass every assertion about what the job said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = aPrewarmedWorktree('prewarm-worktree-removed'); git(scene.repository, ['worktree', 'remove', '--force', scene.worktree]); const verdict = prewarmAwaitingWith(scene.item, environment); expect(verdict.skipped).toBeTruthy(); expect(existsSync(scene.entry.to)).toBe(false); expect(existsSync(scene.worktree)).toBe(false);
+/// ```
+#[test]
+fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent() {
+    let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-removed");
+    let named: String = scene.worktree.display().to_string();
+    crate::test_support::git(
+        scene.repository.as_path(),
+        &["worktree", "remove", "--force", named.as_str()],
+    );
+    assert!(
+        !scene.worktree.exists(),
+        "the removal took the worktree and its build directory"
+    );
+    let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
+    .expect("the job answers");
+    assert!(
+        !scene.entry.to.exists(),
+        "nothing is published under the name the record carries: {verdict:?}"
+    );
+    assert!(
+        !scene.worktree.exists(),
+        "and the folder the removal freed is not made again: {verdict:?}"
+    );
+    let Verdict::Skipped(reason) = verdict else {
+        panic!("a worktree this repository no longer registers is refused: {verdict:?}");
+    };
+    assert!(
+        reason.contains(named.as_str()),
+        "the refusal names the worktree the record carries: {reason}"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A prewarm whose worktree still stands fills it:
+///  the copy of the source's build directory is published under the worktree's build directory name.
+/// Why:
+///   The control above cannot pass by filling nothing only if the same record fills a worktree that stands,
+///  so this is its other arm,
+///  and the proof it passes is the one a real add's record passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = aPrewarmedWorktree('prewarm-worktree-standing'); const verdict = prewarmAwaitingWith(scene.item, environment); expect(verdict).toBe('done'); expect(readFileSync(join(scene.entry.to, 'debug/deps/libserde.rlib'))).toEqual('a dependency build');
+/// ```
+#[test]
+fn a_prewarm_whose_worktree_still_stands_fills_it() {
+    let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
+    let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
+        &scene.item,
+        &the_services_environment(scene.root.as_path()),
+    ))
+    .expect("the job answers");
+    assert_eq!(
+        verdict,
+        Verdict::Done,
+        "the worktree a registration names is filled"
+    );
+    assert_eq!(
+        std::fs::read(scene.entry.to.join("debug/deps/libserde.rlib"))
+            .expect("the published copy"),
+        b"a dependency build",
+        "the copy of the source's build directory stands under the worktree's name"
+    );
+    remove(scene.root.as_path());
+}
