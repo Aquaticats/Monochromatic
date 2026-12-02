@@ -86,7 +86,8 @@ const THE_PROCESS_TABLE: &str = "/proc";
 
 ///  The number of a process folder this control's table holds and will not answer for,
 ///  which is one no child of this control is:
-///  the arm asks a folder's `status` first, so the number names no process the read reaches.
+///  the arm asks a folder's `status` first,
+///  so the number names no process the read reaches.
 const A_NUMBER_THE_TABLE_CANNOT_ANSWER_FOR: i32 = 4242;
 
 /// How long a control waits for a holder the arm ended.
