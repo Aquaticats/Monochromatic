@@ -152,7 +152,10 @@ pub fn mount_recording(
         {
             continue;
         }
-        let recording: ReadRecording = if fields[5].split(',').any(|option| return option == "noatime") {
+        let recording: ReadRecording = if fields[5]
+            .split(',')
+            .any(|option| return option == "noatime")
+        {
             ReadRecording::NotRecorded
         } else {
             ReadRecording::Recorded
@@ -308,7 +311,11 @@ fn record_text(record: &AccessRecord) -> String {
 /// const readRecord = (directory: string): AccessRecord | undefined => { try { return parseRecord(readFileSync(join(directory, NAME), 'utf8')); } catch { return undefined; } };
 /// ```
 pub fn read_record(directory: &Path) -> Option<AccessRecord> {
-    let text: String = read_unlinked_small_text(&directory.join(ACCESS_RECORD_FILE_NAME), ACCESS_RECORD_BYTES).ok()?;
+    let text: String = read_unlinked_small_text(
+        &directory.join(ACCESS_RECORD_FILE_NAME),
+        ACCESS_RECORD_BYTES,
+    )
+    .ok()?;
     return parse_record(&text);
 }
 
@@ -380,9 +387,7 @@ pub fn record_for(
     let (record, changed) = next_record(previous.as_ref(), &mount, recording, now);
     let mut lines: Vec<String> = Vec::new();
     if let Some(found) = directory {
-        if changed
-            && let Err(error) = save_record(found, &record)
-        {
+        if changed && let Err(error) = save_record(found, &record) {
             lines.push(format!(
                 "age by access time: the moment reads were first seen recorded could not be kept in {}: {error}, so the wait starts again next pass",
                 found.display()

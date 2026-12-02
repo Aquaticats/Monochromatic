@@ -881,7 +881,8 @@ impl VerbTree {
         let unsigned = format!(
             "{{\"schemaVersion\":1,\"tools\":{{\"{TOOL_ID}\":{{\"request\":\"cargo:monochromatic-demo-tool@{locked}\",\"version\":\"{locked}\",\"route\":\"cargo-binstall\",\"bins\":[\"tool\"],\"env\":{{}},\"options\":{{}},\"artifacts\":{{}}}}}}}}"
         );
-        let parsed = parse_lock(ScopeKind::Repo, &unsigned, "fixture").expect("the fixture lock parses");
+        let parsed =
+            parse_lock(ScopeKind::Repo, &unsigned, "fixture").expect("the fixture lock parses");
         fs::write(work.join("toolchain.lock.json"), render_lock(&parsed.lock))
             .expect("write the lock");
         let root = directory

@@ -27,19 +27,19 @@ use std::path::PathBuf;
 use super::super::super::context::Context;
 /// Imports `LockedTool` from `super::super::super::model`.
 use super::super::super::model::LockedTool;
-/// Imports the entry type,
-/// the scope test,
-/// and why an entry is judged.
-use super::super::the_record::{
-    Entry,
-    this_scope,
-};
 /// Imports the plan whose records an entry is put back into,
 /// and why an entry is judged.
 use super::super::the_plan::{
     Plan,
     RemovalBecause,
     ThisRun,
+};
+/// Imports the entry type,
+/// the scope test,
+/// and why an entry is judged.
+use super::super::the_record::{
+    Entry,
+    this_scope,
 };
 
 /// What:

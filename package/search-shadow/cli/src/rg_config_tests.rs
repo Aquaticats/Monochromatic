@@ -226,7 +226,9 @@ fn a_missing_file_is_unreadable() {
 
     assert_eq!(
         read(Some(path.clone().into_os_string()), &nothing()),
-        RipgrepConfig::Unreadable { path }
+        RipgrepConfig::Unreadable {
+            path
+        }
     );
 }
 
@@ -240,7 +242,9 @@ fn a_directory_is_unreadable() {
 
     assert_eq!(
         read(Some(path.clone().into_os_string()), &nothing()),
-        RipgrepConfig::Unreadable { path }
+        RipgrepConfig::Unreadable {
+            path
+        }
     );
 }
 
@@ -261,7 +265,8 @@ fn a_pipe_is_a_path_whose_words_cannot_be_known() {
     // ```ts
     // const name = Buffer.concat([Buffer.from(path), Buffer.from([0])]);
     // ```
-    let name: std::ffi::CString = std::ffi::CString::new(path.as_os_str().as_bytes()).expect("a path holds no zero byte");
+    let name: std::ffi::CString =
+        std::ffi::CString::new(path.as_os_str().as_bytes()).expect("a path holds no zero byte");
     // What:     `libc::mkfifo(name.as_ptr(), 0o600)` asks the kernel to make a pipe in the file system at that path,
     // with read and write for this user alone (`0o600` is the mode).
     // The `unsafe` block is needed because the call is C.
@@ -279,7 +284,9 @@ fn a_pipe_is_a_path_whose_words_cannot_be_known() {
 
     assert_eq!(
         read(Some(path.clone().into_os_string()), &nothing()),
-        RipgrepConfig::WordsCannotBeKnown { path }
+        RipgrepConfig::WordsCannotBeKnown {
+            path
+        }
     );
 }
 

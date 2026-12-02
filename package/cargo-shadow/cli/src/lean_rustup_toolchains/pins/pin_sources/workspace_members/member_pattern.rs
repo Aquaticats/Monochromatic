@@ -194,7 +194,9 @@ impl ComponentPattern {
             tokens.push(Token::Exactly(character));
             at += 1;
         }
-        return Ok(Self { tokens });
+        return Ok(Self {
+            tokens,
+        });
     }
 
     /// What:
@@ -328,7 +330,9 @@ fn holds(
     for set in sets {
         match set {
             CharSet::Single(one) if *one == character => return true,
-            CharSet::Between(first, last) if character >= *first && character <= *last => return true,
+            CharSet::Between(first, last) if character >= *first && character <= *last => {
+                return true;
+            }
             _ => {}
         }
     }

@@ -23,8 +23,6 @@
 //! export function theHostTupleHeldItSentence(entry: Entry, why: string): string;
 //! ```
 
-/// Imports the entry a sentence names.
-use super::super::the_record::Entry;
 /// Imports `ScopeKind` from `super::super::super::scope`,
 /// the scope whose plan and record the sentence names the repair for.
 use super::super::super::scope::ScopeKind;
@@ -32,11 +30,13 @@ use super::super::super::scope::ScopeKind;
 use super::super::super::the_command_a_remedy_prints::the_command;
 /// Imports the shape of a lock the run could not read.
 use super::super::super::worktrees::UnreadableLock;
+/// Imports the entry a sentence names.
+use super::super::the_record::Entry;
+/// Imports the command that takes an install away by hand.
+use super::the_command_of;
 /// Imports the thing a sentence names and the version it was installed at,
 /// so every sentence that names both spells them the same way.
 use super::the_name_and_version;
-/// Imports the command that takes an install away by hand.
-use super::the_command_of;
 
 /// What:
 /// The facts a removal prints when the manager could not be asked afterwards whether the install went:

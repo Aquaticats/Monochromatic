@@ -29,7 +29,6 @@
 /// ```
 use crate::rg_flags::IgnoreSource;
 
-
 /// What:
 /// `fn ignore_slot(source: IgnoreSource) -> usize` answers which switch of the walk reader's six holds this ignore
 /// source.

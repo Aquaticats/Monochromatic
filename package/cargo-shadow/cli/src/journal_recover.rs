@@ -355,7 +355,8 @@ fn recover_messages(
     // ```ts
     // const stopDeadline = performance.now() + ABANDONED_SCOPE_TOTAL_BOUND
     // ```
-    let stop_deadline: Instant = Instant::now() + crate::journal_abandoned_scope::ABANDONED_SCOPE_TOTAL_BOUND;
+    let stop_deadline: Instant =
+        Instant::now() + crate::journal_abandoned_scope::ABANDONED_SCOPE_TOTAL_BOUND;
     for directory in open {
         // What:     `stop_abandoned_scopes(&directory, &mut messages, stop_deadline)` asks the manager to stop a scope unit the
         //           earlier run recorded and left loaded with nothing in it, and adds the one line each answer needs.

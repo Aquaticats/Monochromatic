@@ -53,10 +53,10 @@ use crate::lean_build_trees::{
 use crate::lean_guard::GuardEnvironment;
 /// The run's deadline.
 use crate::lean_identity::Deadline;
+use crate::lean_identity::missing;
 /// The check that an entry's absence is confirmed,
 /// both as the operating system answers it and as the mount table qualifies it.
 use crate::lean_mounts::confirmed_gone;
-use crate::lean_identity::missing;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
@@ -257,9 +257,7 @@ pub fn collect_idle_trees(
         // ```ts
         // if (deadline.passed() && 'unread' in found) { judged += 1; outcomes.push({ tree, verdict: { keep: unreadReason(found) } }); break; }
         // ```
-        if deadline.passed()
-            && matters(&found)
-        {
+        if deadline.passed() && matters(&found) {
             collection.judged += 1;
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
@@ -340,7 +338,9 @@ pub fn collect_idle_trees(
         // const held = 'keyed' in tree.kind && wouldBeRetired.has(tree.kind.keyed);
         // ```
         let held_by_the_freeze: Option<&str> = match &tree.kind {
-            crate::lean_build_trees::TreeKind::Keyed(name) if would_be_retired.contains(name) => Some(name),
+            crate::lean_build_trees::TreeKind::Keyed(name) if would_be_retired.contains(name) => {
+                Some(name)
+            }
             _ => None,
         };
         // What: `judged_on_a_gone_lead` says this tree's own judgement came from the gone-lead arm, whether it goes or is kept inside

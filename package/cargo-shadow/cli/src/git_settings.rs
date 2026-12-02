@@ -132,7 +132,9 @@ fn rejected_entry(
         .unwrap_or_else(|| {
             return "a configuration text with no file behind it ".to_string();
         });
-    return format!("{where_from}sets {name}, which is {why}, and Git rejects it or this reader cannot judge it");
+    return format!(
+        "{where_from}sets {name}, which is {why}, and Git rejects it or this reader cannot judge it"
+    );
 }
 
 /// What:
@@ -186,7 +188,13 @@ pub(crate) fn check_remote_and_branch_settings(config: &ParsedConfig) -> Result<
                 Some(spec) => check_refspec(spec)?,
                 // `Err(...)`: builds the success or the failure variant of a `Result`.
                 // `None`: the present or the absent value of an `Option`.
-                None => return Err(rejected_entry(&entry.name, "written without a value", entry.origin.as_deref())),
+                None => {
+                    return Err(rejected_entry(
+                        &entry.name,
+                        "written without a value",
+                        entry.origin.as_deref(),
+                    ));
+                }
             },
             // Borrow `&key`: lends the value without copying or giving it away.
             ("remote", true) if REMOTE_BOOLEAN_KEYS.contains(&key) => {
@@ -194,27 +202,43 @@ pub(crate) fn check_remote_and_branch_settings(config: &ParsedConfig) -> Result<
                 // Closure `|_|`: an anonymous function, like a TS arrow function.
                 // `.map_err(...)`: converts the callee's error into this function's error type.
                 if parse_bool(value).is_err() {
-                    return Err(rejected_entry(&entry.name, "not a boolean", entry.origin.as_deref()));
+                    return Err(rejected_entry(
+                        &entry.name,
+                        "not a boolean",
+                        entry.origin.as_deref(),
+                    ));
                 }
             }
             // Borrow `&key`: lends the value without copying or giving it away.
             ("remote", true) if REMOTE_STRING_KEYS.contains(&key) => {
                 if value.is_none() {
                     // `Err(...)`: builds the success or the failure variant of a `Result`.
-                    return Err(rejected_entry(&entry.name, "written without a value", entry.origin.as_deref()));
+                    return Err(rejected_entry(
+                        &entry.name,
+                        "written without a value",
+                        entry.origin.as_deref(),
+                    ));
                 }
             }
             ("remote", false) if key == "pushdefault" => {
                 if value.is_none() {
                     // `Err(...)`: builds the success or the failure variant of a `Result`.
-                    return Err(rejected_entry(&entry.name, "written without a value", entry.origin.as_deref()));
+                    return Err(rejected_entry(
+                        &entry.name,
+                        "written without a value",
+                        entry.origin.as_deref(),
+                    ));
                 }
             }
             // Borrow `&key`: lends the value without copying or giving it away.
             ("branch", true) if BRANCH_STRING_KEYS.contains(&key) => {
                 if value.is_none() {
                     // `Err(...)`: builds the success or the failure variant of a `Result`.
-                    return Err(rejected_entry(&entry.name, "written without a value", entry.origin.as_deref()));
+                    return Err(rejected_entry(
+                        &entry.name,
+                        "written without a value",
+                        entry.origin.as_deref(),
+                    ));
                 }
             }
             ("branch", true) if key == "rebase" => {

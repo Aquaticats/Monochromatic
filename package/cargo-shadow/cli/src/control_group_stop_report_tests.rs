@@ -548,9 +548,7 @@ fn what_a_group_still_lists(group: &Path) -> String {
     let listed: String = match fs::read_to_string(group.join("cgroup.procs")) {
         Ok(text) => text,
         Err(error) => {
-            return format!(
-                "nothing, because its cgroup.procs could not be read ({error})"
-            );
+            return format!("nothing, because its cgroup.procs could not be read ({error})");
         }
     };
     // Every process the message names, one entry each.
@@ -559,7 +557,8 @@ fn what_a_group_still_lists(group: &Path) -> String {
         named.push(what_a_process_shows(pid));
     }
     if named.is_empty() {
-        return "no process at all, so the bound passed on a group that was already empty".to_string();
+        return "no process at all, so the bound passed on a group that was already empty"
+            .to_string();
     }
     return named.join("; ");
 }
@@ -606,9 +605,7 @@ fn what_a_process_shows(pid: &str) -> String {
     let after_name: &str = match stat.rsplit_once(')') {
         Some((_, rest)) => rest,
         None => {
-            return format!(
-                "{pid} is listed and its stat file has no command name: {stat:?}"
-            );
+            return format!("{pid} is listed and its stat file has no command name: {stat:?}");
         }
     };
     // What:     `state` is the letter the kernel gives that process: `R` running, `S` sleeping, `D` in an uninterruptible sleep, `T`
@@ -1387,7 +1384,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // ```ts
     // mkdirSync(path.join(group, 'cgroup.kill'))
     // ```
-    fs::create_dir(group.join("cgroup.kill")).expect("make a directory where the kernel's kill file would be");
+    fs::create_dir(group.join("cgroup.kill"))
+        .expect("make a directory where the kernel's kill file would be");
     // What:     `live` is a member that is alive: this test's own process, whose state the message must read as able to write.
     // Why:      A kill that did not take a member is the case the message exists for.
     //
@@ -1460,7 +1458,8 @@ fn a_nested_group_that_did_not_empty_names_the_kill_s_answer_and_each_member_lef
     // ```ts
     // const failed = outcome ?? panic('the clean-up did not fail on a group that lists a live process')
     // ```
-    let failed = outcome.expect_err("the clean-up did not fail on a group that lists a live process");
+    let failed =
+        outcome.expect_err("the clean-up did not fail on a group that lists a live process");
     // What:     `said` is the message that payload carries.
     // Why:      Every assertion below is about the words a reader of a failing run would see.
     //

@@ -8951,6 +8951,110 @@ and a copy that ended always leaves its record.
     with the machine prefix `up`;
     the next free prefix is `uq`,
     and the next free order of the held batches is 67.
+    (Later the same night,
+    written at 2026-12-02T04:28:31-05:00:
+    orders 67 and 68 went to the two `cargo-shadow` rounds on issues 6891 and 6892,
+    with the prefixes `ur` and `us`,
+    and the session's own rented check bore `uq`.
+    The next free order is 69 and the next free prefix is `ut`.)
+    Asked by the owner at about 2026-12-02T04:55-05:00 how the wrapper is overall and whether the work can be spread wider,
+    the session measured and started more
+    (written at 2026-12-02T05:05:48-05:00).
+    The machine has no cap on agents on this drive,
+    six rounds were running,
+    and what bounded the work was the briefs the session writes one after another.
+    Of the unmount build plan's twenty live rounds,
+    ten have merged (A1,
+    B1 to B6,
+    C1 to C3),
+    C4 runs,
+    and round E2 (the journal entry of who a forced removal ended) was ready by the plan's own table and unstarted:
+    it is queued at order 69 with the prefix `ut`.
+    Round C7 is not ready as written:
+    its subject is a removal handed on before its plan,
+    which the owner's answer cancelled,
+    and what stands of it needs a hand note before a brief.
+    Round E1 (a locked holder that is a unit of the account's own manager) is decided by two records,
+    the answer of 2026-11-26T00:05-05:00 that keeps the refusal "until an arm watches the stop"
+    and the answer of 2026-11-28 that the service is stopped through that manager first;
+    it is briefed when C4 has merged,
+    because both place an act in the same arm,
+    and it needs a guest arm that watches the stop on a rented machine.
+    (Asked in the question tool,
+    the owner answered "Build the stop (Recommended)" at 2026-12-02T05:07:20-05:00,
+    written at 2026-12-02T05:08:15-05:00;
+    the round is briefed and held by a unit until C4's merge.)
+    The repository has 5,185 open issues,
+    of which 128 name the wrapper in their title:
+    24 carry a `blockedBy` label,
+    43 are named by a merge on `main` and are still open,
+    and 61 by none.
+    Eleven routing rounds are queued at orders 70 to 80 (folders that begin `routing-open-wrapper-issues-`),
+    one slice each,
+    writing a table under their own scratch folder and changing nothing;
+    the session acts on each table.
+    (Corrected at 2026-12-02T05:09:51-05:00:
+    order 81 and the prefix `uu` went to round E1,
+    which a hold unit named `hold-the-round-that-stops-a-locked-holders-service-until-the-own-shell-round-has-merged-2026-12-02`
+    releases when C4 has merged.
+    The next free order is 82 and the next free prefix is `uv`.)
+    What followed,
+    written at 2026-12-02T05:23:34-05:00.
+    The format round on issue 6877 merged as `21d0e26038` at 2026-12-02T05:16:59-05:00,
+    and on the merged tree the four format checks and the four clippy tasks exit 0
+    and the four whole suites pass
+    (cargo-shadow 1450 passed and 29 skipped,
+    mpm-shadow 1430 and 6,
+    pnpm-shadow 183 and 0,
+    search-shadow 328 and 0,
+    each list of passed names equal to the one before the reformat);
+    its closing line closed the issue,
+    and two comments on the issue say that its fifth "Done means" sentence was not met
+    for the rounds on issues 6891 and 6892,
+    which were started beside it.
+    A dry merge of each of those two against `main` conflicts in `package/cargo-shadow/cli/src/lean_mounts.rs` alone,
+    and each was sent a note at 2026-12-02T05:19:23-05:00 that says so
+    and how its brief's own step applies
+    (keep its own side of a file whose only change on `main` is the layout,
+    run `format:rust`,
+    read the diff against `main`).
+    Both merge owners passed 250,000 tokens of context and were replaced by fresh ones on Sonnet,
+    each from its predecessor's brief;
+    nothing was in hand at either handover.
+    Four more routing rounds are queued at orders 82 to 85
+    (folders that begin `routing-open-issues-that-carry-a-blocked-by-label-`),
+    over the 42 open issues of the session's packages that carry a `blockedBy` label:
+    most carry `blockedBy:zfs-route`,
+    and `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` ends with the reading of 2026-11-29,
+    open to the owner's veto,
+    that the hold no longer binds work outside the ZFS route,
+    so the label alone blocks nothing.
+    Sixteen labelled issues are not routed:
+    those labelled for the owner's focus on the wrapper,
+    which are of other packages,
+    and those the owner holds.
+    The next free order is 86 and the next free prefix is `uv`.
+    A gap in the brief of round E2 (`ut`) was found after it started and mended by a note at 2026-12-02T05:28:03-05:00
+    (written at 2026-12-02T05:28:27-05:00):
+    the brief named one of the two places that produce a `blocker-ended` line,
+    and the endings made before the plan would have reached no journal.
+    The plan's note says what the round was told;
+    the brief of round E1 (`uu`),
+    not yet started,
+    gained a step that files the unit it stops;
+    the wrapper's merge owner has both bars.
+    If the round on issue 6891 or the one on issue 6892 ends without `21d0e26038` in its branch,
+    it is resumed with the note kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
+    (issue 6890,
+    commits `e984765fbb` and `f2e05db225`):
+    `mvm exec` quotes each of several words since `b3116f58f8`,
+    and the log follower's page ask and the read of the memory samples were handed as several words.
+    One real `native:rented:check` from `f2e05db225` exited 0.
+    The rounds running then (prefixes `um`,
+    `uk`,
+    `uo` and `up`) have a note to merge `origin/main` before their next rented call.
+    The record is `doc/troubleshooting/a-rented-machines-log-page-is-never-read-once-mvm-hands-its-words-as-words.md`.
     The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
     The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
     four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
@@ -8963,10 +9067,27 @@ and a copy that ended always leaves its record.
     tag `monochromatic-cargo-shadow-v0.1.5-alpha.32` at `dbb4d3d9c6`.
     Both archives' checksums hold,
     and neither binary holds a test-only guard sentence while each holds the control sentence once.
-    Its release read runs as agent `a1e284a6de17b01a7`,
-    asked for the count of separate faults each finding needs;
-    it is read only after the agent returns,
-    and the cleanup timer waits for it.
+    Its release read came back at 2026-12-02T04:17:46-05:00 and does not meet the bar
+    (written at 2026-12-02T04:28:31-05:00):
+    no High,
+    one Medium and three Low,
+    kept for now at `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.32-2026-12-02/keep/review.md`.
+    Two findings each need one fault,
+    so the cleanup timer stays off.
+    The Medium is issue 6891:
+    the removal walk enters a mount of the same file system below a claimed tree.
+    Its round started at 2026-12-02T04:25:53-05:00 with the machine prefix `ur`,
+    and its first commit keeps the read in the crate's `doc/` folder.
+    The other is issue 6892:
+    an idle tree is removed when its workspace is below an automount point whose daemon is gone.
+    Its round is queued at order 68 with the prefix `us`.
+    Both touch one README sentence,
+    and whichever merges second brings it in line.
+    When both have merged,
+    the next release is 0.1.5-alpha.33 by the same recipe,
+    with one more read that counts faults.
+    Issue 6872 is closed as a stated limit with one README sentence (`d2207a3866`),
+    and issue 6875 has a comment that sizes it and gets no round.
     The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
     released by its hold when the round on issue 6873 merged.
     It is not held behind the mend,
@@ -8982,7 +9103,11 @@ and a copy that ended always leaves its record.
     the rounds' model requests failed from about 03:00 to 03:18:18,
     two rounds had ended on provider errors at 02:33 and were resumed by the resume loop at 02:56,
     and nothing was lost.
-    The owner's VPN has been down since 01:38:02 and a reconnect on the owner's word did not bring it up;
+    The owner's VPN was down from 01:38:02 to 03:40:54
+    (corrected at 2026-12-02T04:53:10-05:00:
+    this line said a reconnect on the owner's word did not bring it up,
+    from a reading taken in the reconnect's first minute;
+    the client connected thirteen minutes after that reconnect and has stayed connected);
     `doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md` has the measurements.
     The session's traffic and the rounds' do not use the tunnel.
     The format round on issue 6877 had its own checker script loop for 48 minutes on one core;

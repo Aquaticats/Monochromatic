@@ -135,15 +135,18 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
     //  and writes nothing else: the record has to be missing the lock's own line for the write to happen at all.
     let lock: PathBuf = machine.global_lock_file();
     let record: PathBuf = machine.record_file();
-    fs::create_dir_all(record.parent().expect("the record's folder")).expect("make the record's folder");
+    fs::create_dir_all(record.parent().expect("the record's folder"))
+        .expect("make the record's folder");
     fs::write(
         &record,
         "# the lock files a run of mpm-shadow has read or written, one to a line; delete a line when no lock will be at that path again\nlock /a/folder/other.lock.json\n",
     )
     .expect("plant a record that names another lock");
-    fs::set_permissions(&record, fs::Permissions::from_mode(0o000)).expect("make the record unreadable");
+    fs::set_permissions(&record, fs::Permissions::from_mode(0o000))
+        .expect("make the record unreadable");
 
-    let refused: Output = machine.shell("mpm-shadow install --global --lockfile-only", Place::Global);
+    let refused: Output =
+        machine.shell("mpm-shadow install --global --lockfile-only", Place::Global);
     let printed: String = both_streams(&refused);
     assert_ne!(
         refused.status.code(),
@@ -154,7 +157,10 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
     // Why: a sentence that named the file and not what is wrong with it leaves a person guessing at the mend, and the
     //  answer is the kernel's.
     assert!(
-        printed.contains(&format!("{}: Permission denied (os error 13)", record.display())),
+        printed.contains(&format!(
+            "{}: Permission denied (os error 13)",
+            record.display()
+        )),
         "the sentence carries the record's path and the system's own words: {printed}"
     );
     // What: the mend the sentence puts first, which names the record and what to do to it.
@@ -174,7 +180,8 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
         both_streams(&before_the_mend)
     );
     assert!(
-        both_streams(&before_the_mend).contains(&format!("{}: Permission denied", record.display())),
+        both_streams(&before_the_mend)
+            .contains(&format!("{}: Permission denied", record.display())),
         "and it stops at the same record the sentence named: {}",
         both_streams(&before_the_mend)
     );
@@ -182,7 +189,8 @@ fn the_record_repair_runs_as_printed_once_the_record_is_mended_and_not_before() 
     // What: the one step the sentence asks for first, done by hand as a person would do it.
     // Why: the arm below is only about the command if the state it runs in is the state the sentence leaves a person
     //  in, which is the record mended and nothing else changed.
-    fs::set_permissions(&record, fs::Permissions::from_mode(0o600)).expect("make the record readable again");
+    fs::set_permissions(&record, fs::Permissions::from_mode(0o600))
+        .expect("make the record readable again");
     let after_the_mend: Output = machine.shell(&command, Place::Global);
     assert_eq!(
         after_the_mend.status.code(),
@@ -252,7 +260,9 @@ fn the_keep_line_names_the_plan_before_the_command_that_needs_it() {
     );
     let printed: String = both_streams(&pruned);
     assert!(
-        printed.contains("is empty, which is what a mount point whose file system is not mounted leaves"),
+        printed.contains(
+            "is empty, which is what a mount point whose file system is not mounted leaves"
+        ),
         "the run prints the keep line for the empty folder: {printed}"
     );
     let command: String = the_printed_command(&printed);

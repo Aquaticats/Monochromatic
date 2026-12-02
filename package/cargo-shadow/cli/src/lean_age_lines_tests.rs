@@ -94,8 +94,13 @@ fn by_age_reporting(
 /// in the old layout.
 fn one_old_unit(root: &Path) -> (PathBuf, Vec<PathBuf>) {
     let profile: PathBuf = make_profile(root, "debug");
-    let paths: Vec<PathBuf> =
-        add_old_unit(&profile, "alpha", "00000000000000aa", COMPILER, NOW - 9 * DAY);
+    let paths: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     state_the_times(
         &profile
             .join(".fingerprint")
@@ -152,7 +157,10 @@ fn one_removal_line_says_the_unit_the_deciding_time_its_age_and_what_would_have_
     // ```ts
     // expect(line).toContain('would have kept unit alpha-00000000000000aa');
     // ```
-    assert!(line.contains("would have kept unit alpha-00000000000000aa"), "{line}");
+    assert!(
+        line.contains("would have kept unit alpha-00000000000000aa"),
+        "{line}"
+    );
 }
 
 #[test]
@@ -176,7 +184,10 @@ fn a_dry_run_would_remove_line_names_the_same_unit_and_leaves_the_times_it_judge
     // ```ts
     // expect(line).toContain('would have kept unit alpha-00000000000000aa');
     // ```
-    assert!(line.contains("would have kept unit alpha-00000000000000aa"), "{line}");
+    assert!(
+        line.contains("would have kept unit alpha-00000000000000aa"),
+        "{line}"
+    );
     assert!(paths.iter().all(|path| return path.exists()), "{paths:?}");
     // What: the dry run read every file of the unit and left the two times the rule judged exactly where they were.
     // Why: the pass's own read must not be the use the rule reads,
@@ -187,8 +198,14 @@ fn a_dry_run_would_remove_line_names_the_same_unit_and_leaves_the_times_it_judge
     // expect(fileTimes(judged)).toEqual(before);
     // ```
     let after: FileTimes = crate::lean_identity::file_times(&judged).expect("its times");
-    assert_eq!(after.accessed, before.accessed, "the access time of {judged:?}");
-    assert_eq!(after.changed, before.changed, "the status-change time of {judged:?}");
+    assert_eq!(
+        after.accessed, before.accessed,
+        "the access time of {judged:?}"
+    );
+    assert_eq!(
+        after.changed, before.changed,
+        "the status-change time of {judged:?}"
+    );
 }
 
 #[test]
@@ -211,7 +228,13 @@ fn no_pass_opens_the_file_the_age_rule_reads() {
     // ```
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "piped", "00000000000000ff", COMPILER, NOW - 9 * DAY);
+    add_old_unit(
+        &profile,
+        "piped",
+        "00000000000000ff",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     let judged: PathBuf = profile
         .join(".fingerprint")
         .join("piped-00000000000000ff")
@@ -233,8 +256,13 @@ fn no_pass_opens_the_file_the_age_rule_reads() {
     // ```
     let root_again = scratch();
     let profile_again: PathBuf = make_profile(root_again.path(), "debug");
-    let again: Vec<PathBuf> =
-        add_old_unit(&profile_again, "piped", "00000000000000ff", COMPILER, NOW - 9 * DAY);
+    let again: Vec<PathBuf> = add_old_unit(
+        &profile_again,
+        "piped",
+        "00000000000000ff",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     let judged_again: PathBuf = profile_again
         .join(".fingerprint")
         .join("piped-00000000000000ff")
@@ -263,8 +291,13 @@ fn the_status_change_floor_reads_on_the_older_compiler_sweep() {
     // stateTheTimes(join(profile, '.fingerprint', 'alpha-00000000000000aa', 'invoked.timestamp'), { accessed: NOW - 30 * DAY, modified: NOW - 30 * DAY, changed: NOW - HOUR });
     // addOldUnit(profile, 'beta', '00000000000000bb', A_LATER_COMPILER, NOW - HOUR);
     // ```
-    let stale: Vec<PathBuf> =
-        add_old_unit(&profile, "alpha", "00000000000000aa", COMPILER, NOW - 30 * DAY);
+    let stale: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000aa",
+        COMPILER,
+        NOW - 30 * DAY,
+    );
     state_the_times(
         &profile
             .join(".fingerprint")
@@ -311,8 +344,13 @@ fn the_status_change_floor_reads_on_the_older_compiler_sweep() {
 fn the_status_change_floor_reads_on_the_size_cap() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let copied: Vec<PathBuf> =
-        add_old_unit(&profile, "alpha", "00000000000000cc", COMPILER, NOW - 9 * DAY);
+    let copied: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "alpha",
+        "00000000000000cc",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     // What: a unit whose modification time is nine days old and whose status-change time is an hour old.
     // Why: the cap evicts oldest first and never evicts an entry touched within the grace period,
     // and the floor makes the status-change time the one it reads.
@@ -392,7 +430,11 @@ fn the_reader_reads_the_floor_of_a_real_file() {
     // ```ts
     // expect(unit.invoked).toBe(Math.max(written.modified, written.changed));
     // ```
-    assert_eq!(unit.invoked, written.modified.max(written.changed), "{unit:?}");
+    assert_eq!(
+        unit.invoked,
+        written.modified.max(written.changed),
+        "{unit:?}"
+    );
     assert_eq!(unit.invoked, written.changed, "{unit:?}");
 }
 
@@ -405,7 +447,10 @@ fn a_unit_note_names_the_file_and_the_age_of_the_deciding_time() {
         crate::lean_unit_reader::ProfileRead::Unknown(why) => panic!("known layout: {why}"),
     };
     let unit: &Unit = units.units.first().expect("one unit");
-    let use_file = unit.last_use.as_ref().expect("a file a reusing build reads");
+    let use_file = unit
+        .last_use
+        .as_ref()
+        .expect("a file a reusing build reads");
     let note: String = removal_note(unit, use_file, NOW);
     assert!(note.contains("lib-alpha"), "{note}");
     // What: four days is the later of the two stated times, and the note says so in days.
@@ -422,7 +467,13 @@ fn a_unit_note_names_the_file_and_the_age_of_the_deciding_time() {
 fn the_plan_keeps_a_unit_the_bar_does_not_reach_and_says_nothing_about_it() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    add_old_unit(&profile, "fresh", "00000000000000ee", COMPILER, NOW - 9 * DAY);
+    add_old_unit(
+        &profile,
+        "fresh",
+        "00000000000000ee",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     state_the_times(
         &profile
             .join(".fingerprint")

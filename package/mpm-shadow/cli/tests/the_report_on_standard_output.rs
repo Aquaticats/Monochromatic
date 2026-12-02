@@ -40,13 +40,13 @@ use rustix::pipe::{
 
 /// Imports the status a verb ends with when its only product did not reach its stream.
 use mpm_shadow::constants::THE_REPORT_WAS_LOST_EXIT_CODE;
-/// Imports the lock reader and writer,
-/// so an arm that needs a lock the program accepts writes it the way the program would.
-use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
 };
+/// Imports the lock reader and writer,
+/// so an arm that needs a lock the program accepts writes it the way the program would.
+use mpm_shadow::toolchain::scope::ScopeKind;
 /// Imports the plan and lock file names the root search reads.
 use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
@@ -138,7 +138,10 @@ impl Fixture {
                 fs::create_dir_all(registry.join("cache").join(index))
                     .expect("make the cache folder");
                 fs::write(
-                    registry.join("cache").join(index).join(format!("{name}.crate")),
+                    registry
+                        .join("cache")
+                        .join(index)
+                        .join(format!("{name}.crate")),
                     b"x",
                 )
                 .expect("write a cached archive");
@@ -201,7 +204,10 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .status()
             .expect("start git init in the fixture's work tree");
-        assert!(status.success(), "the fixture's work tree became a git repository");
+        assert!(
+            status.success(),
+            "the fixture's work tree became a git repository"
+        );
     }
 
     /// What:
@@ -233,13 +239,10 @@ impl Fixture {
     /// `list` needs a lock it can read as this program's own,
     /// and a lock without a digest is refused before any report is printed.
     fn sign_lock(&self) {
-        let path: PathBuf = self
-            .directory
-            .path()
-            .join("work")
-            .join(LOCK_FILE_NAME);
+        let path: PathBuf = self.directory.path().join("work").join(LOCK_FILE_NAME);
         let text: String = fs::read_to_string(&path).expect("read the fixture's lock");
-        let parsed = parse_lock(ScopeKind::Repo, &text, "the fixture's lock").expect("the fixture's lock parses");
+        let parsed = parse_lock(ScopeKind::Repo, &text, "the fixture's lock")
+            .expect("the fixture's lock parses");
         fs::write(&path, render_lock(&parsed.lock)).expect("write the signed lock");
     }
 }
@@ -638,7 +641,10 @@ fn a_pipe_with_room_for(room: usize) -> (std::fs::File, std::fs::File) {
     //  because the kernel then answers "not now" to a write that would fit in it (measured 2026-11-28
     //  on this machine's 64 KiB pipe: 275 bytes drained from a full pipe, and a 257-byte write refused).
     let capacity: usize = fcntl_getpipe_size(&writing).expect("ask the pipe how much it holds");
-    assert!(room <= capacity, "the room this arm asks for is less than the pipe holds");
+    assert!(
+        room <= capacity,
+        "the room this arm asks for is less than the pipe holds"
+    );
     fcntl_setfl(&writing, OFlags::NONBLOCK).expect("leave the writing end non-blocking");
     let mut the_write_end: std::fs::File = std::fs::File::from(writing);
     let filler: Vec<u8> = vec![b'f'; capacity - room];
@@ -666,14 +672,8 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
         ("monochromatic-tool-with-a-long-name", "0.1.0"),
         ("tool-b", "0.2.0"),
     ] {
-        fs::create_dir_all(
-            fixture
-                .toolchain()
-                .join("cargo")
-                .join(tool)
-                .join(version),
-        )
-        .expect("plant a version directory no lock names");
+        fs::create_dir_all(fixture.toolchain().join("cargo").join(tool).join(version))
+            .expect("plant a version directory no lock names");
     }
     fixture.git_init();
     let output = fixture

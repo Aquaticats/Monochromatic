@@ -390,7 +390,10 @@ fn run_with_a_reader_that_leaves(
     // standard error now that standard output was dropped.
     let output: Output = child.wait_with_output().expect("wait for the program");
     // The tail is the two facts every arm of this case is compared on.
-    return (output.status, String::from_utf8_lossy(&output.stderr).to_string());
+    return (
+        output.status,
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    );
 }
 
 /// A start that replaces the process hands the real tool the pipe signal a direct start gives it:
@@ -478,8 +481,12 @@ fn an_inherited_ignored_signal_stays_ignored_through_the_cap() {
     let shadow_marker: PathBuf = root.path().join("shadow-started");
 
     // The control: the same stand-in, started with `SIGHUP` ignored, and the hangup sent to it.
-    let mut direct: Child =
-        start_with_a_signal_ignored(&real_directory.join("rg"), root.path(), &path_variable, &direct_marker);
+    let mut direct: Child = start_with_a_signal_ignored(
+        &real_directory.join("rg"),
+        root.path(),
+        &path_variable,
+        &direct_marker,
+    );
     let through_shadow: Output = start_the_same_and_hang_it_up(
         &shadow_directory.join("rg"),
         root.path(),
@@ -538,7 +545,8 @@ fn start_the_same_and_hang_it_up(
     direct: &mut Child,
 ) -> Output {
     let (marker, direct_marker) = markers;
-    let mut through_shadow: Child = start_with_a_signal_ignored(program, root, path_variable, marker);
+    let mut through_shadow: Child =
+        start_with_a_signal_ignored(program, root, path_variable, marker);
     // What:     `wait_for(marker)` answers whether the stand-in reached the line that writes its marker.
     // Why:      A hangup sent before then would reach a search that has not started its tool.
     //
@@ -547,14 +555,18 @@ fn start_the_same_and_hang_it_up(
     // if (!waitFor(marker)) { child.kill(); throw new Error('the stand-in never started'); }
     // ```
     if !wait_for(marker) || !wait_for(direct_marker) {
-        through_shadow.kill().expect("end a shadowed arm that never started");
+        through_shadow
+            .kill()
+            .expect("end a shadowed arm that never started");
         panic!("a stand-in never wrote its marker");
     }
     // `child.id() as i32` renames the unsigned process number `spawn` returned as the signed number a signal
     // is sent to.
     send(libc::SIGHUP, through_shadow.id() as i32);
     send(libc::SIGHUP, direct.id() as i32);
-    return through_shadow.wait_with_output().expect("wait for the shadowed arm");
+    return through_shadow
+        .wait_with_output()
+        .expect("wait for the shadowed arm");
 }
 
 /// A stop sent to the search alone ends the shadow by the same signal a direct run ends by:
@@ -574,21 +586,39 @@ fn a_stop_sent_to_the_search_alone_ends_the_shadow_by_that_signal() {
     // ```ts
     // writeScript(realDirectory, 'rg', 'printf "%s\n" started > "$MARKER"\nexec sleep 30');
     // ```
-    write_script(&real_directory, "rg", "printf '%s\\n' started > \"$MARKER\"\nexec sleep 30");
+    write_script(
+        &real_directory,
+        "rg",
+        "printf '%s\\n' started > \"$MARKER\"\nexec sleep 30",
+    );
     let direct_marker: PathBuf = root.path().join("direct-started");
     let shadow_marker: PathBuf = root.path().join("shadow-started");
 
     // The control: the same stand-in run alone, stopped by the same signal.
-    let mut direct: Child =
-        start_a_search(&real_directory.join("rg"), root.path(), &path_variable, &direct_marker);
-    assert!(wait_for(&direct_marker), "the direct arm's stand-in never wrote its marker");
+    let mut direct: Child = start_a_search(
+        &real_directory.join("rg"),
+        root.path(),
+        &path_variable,
+        &direct_marker,
+    );
+    assert!(
+        wait_for(&direct_marker),
+        "the direct arm's stand-in never wrote its marker"
+    );
     send(libc::SIGINT, direct.id() as i32);
     let direct_status: ExitStatus = direct.wait().expect("wait for the direct arm");
 
     // The shadowed arm.
-    let mut through_shadow: Child =
-        start_a_search(&shadow_directory.join("rg"), root.path(), &path_variable, &shadow_marker);
-    assert!(wait_for(&shadow_marker), "the shadowed arm's stand-in never wrote its marker");
+    let mut through_shadow: Child = start_a_search(
+        &shadow_directory.join("rg"),
+        root.path(),
+        &path_variable,
+        &shadow_marker,
+    );
+    assert!(
+        wait_for(&shadow_marker),
+        "the shadowed arm's stand-in never wrote its marker"
+    );
     send(libc::SIGINT, through_shadow.id() as i32);
     let shadow_status: ExitStatus = through_shadow.wait().expect("wait for the shadowed arm");
 
@@ -645,7 +675,11 @@ fn a_script_stops_at_a_ctrl_c_as_it_does_without_the_shadow() {
     let (root, path_variable) = world();
     let real_directory: PathBuf = root.path().join("real");
     let shadow_directory: PathBuf = root.path().join("shadow");
-    write_script(&real_directory, "rg", "printf '%s\\n' started > \"$MARKER\"\nexec sleep 30");
+    write_script(
+        &real_directory,
+        "rg",
+        "printf '%s\\n' started > \"$MARKER\"\nexec sleep 30",
+    );
     // What:     The script is one search whose answer goes to a file and one line after it that writes a marker
     // of its own, and `SEARCH` and `OUT` come from the environment so the same file serves both arms.
     // Why:      A shell that read the search's end as a death by `SIGINT` does not run the line after it.
@@ -739,8 +773,12 @@ fn run_the_script_in_its_own_group(
     if !wait_for(marker) {
         // The child's own standard error says why it never reached its search, so it is read before the case
         // fails.
-        shell.kill().expect("end a script that never reached its search");
-        let failed: Output = shell.wait_with_output().expect("collect the script that never started");
+        shell
+            .kill()
+            .expect("end a script that never reached its search");
+        let failed: Output = shell
+            .wait_with_output()
+            .expect("collect the script that never started");
         panic!(
             "the script's search never started (search {}, output {}, marker {}): {}",
             program.display(),

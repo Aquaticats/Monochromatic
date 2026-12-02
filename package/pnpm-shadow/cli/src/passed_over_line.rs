@@ -342,7 +342,8 @@ pub fn passed_over_line(
 /// ```ts
 /// const LEFT_OUT = 'a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`';
 /// ```
-const LEFT_OUT: &str = "a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`";
+const LEFT_OUT: &str =
+    "a folder that holds no `pnpm` at all is left out of this list: it holds nothing named `pnpm`";
 
 /// What:
 /// `const PREFIX: &str = "pnpm-shadow:";` is the words every line of this crate's own messages starts with.

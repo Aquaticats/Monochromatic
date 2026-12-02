@@ -16,11 +16,11 @@ use std::os::unix::fs::{
     PermissionsExt,
     symlink,
 };
+/// Imports the owned path type.
+use std::path::PathBuf;
 /// Imports the child-process builder,
 /// which makes the pipe a test needs.
 use std::process::Command;
-/// Imports the owned path type.
-use std::path::PathBuf;
 
 /// The program name every fixture uses,
 /// which is the name the lookup searches for.
@@ -178,7 +178,8 @@ fn a_link_that_leads_to_itself_is_passed_over_with_the_systems_own_answer() {
     // ```
     let sentence: &str = match &reason {
         Some(SkipReason::Undescribed {
-            system_text, ..
+            system_text,
+            ..
         }) => system_text.as_str(),
         _ => "",
     };

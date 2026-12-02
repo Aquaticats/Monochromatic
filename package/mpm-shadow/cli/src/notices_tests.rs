@@ -431,7 +431,9 @@ fn wrote_exactly(
             // ```ts
             // throw error;
             // ```
-            Err(error) => panic!("the pipe refused filler before the control reached its count: {error}"),
+            Err(error) => {
+                panic!("the pipe refused filler before the control reached its count: {error}")
+            }
         }
     }
     // What: the filler, whose length is the count the control asked for.
@@ -894,7 +896,11 @@ fn a_write_no_reader_takes_gives_up_within_the_bound() {
     // ```ts
     // sayOn(writing, 'a line nobody reads');
     // ```
-    say_on(&mut writing, "a line nobody reads", &TheBoundAStreamRanOut::not_yet());
+    say_on(
+        &mut writing,
+        "a line nobody reads",
+        &TheBoundAStreamRanOut::not_yet(),
+    );
     // What: how long it waited.
     // Why: shorter than the bound would mean it gave up early, longer would mean the bound is not held.
     //
@@ -1149,7 +1155,11 @@ fn a_wait_for_room_makes_few_attempts_because_it_pauses() {
     let mut stream = AStreamThatTakesNothingAndSaysNotNow {
         attempts: 0,
     };
-    say_on(&mut stream, "a line nobody reads", &TheBoundAStreamRanOut::not_yet());
+    say_on(
+        &mut stream,
+        "a line nobody reads",
+        &TheBoundAStreamRanOut::not_yet(),
+    );
     // What: the attempts that one wait made.
     // Why: the count is the finding, and a spinning loop cannot stay under the ceiling.
     //
@@ -1357,11 +1367,7 @@ fn a_stream_that_takes_nothing_and_answers_nothing_is_a_loss() {
     // const words = 'a report the stream will not take\n'; const left = writeTheWords(stream, words, notYet());
     // ```
     let words: &[u8] = "a report the stream will not take\n".as_bytes();
-    let left_behind = super::write_the_words(
-        &mut stream,
-        words,
-        &TheBoundAStreamRanOut::not_yet(),
-    );
+    let left_behind = super::write_the_words(&mut stream, words, &TheBoundAStreamRanOut::not_yet());
     let Some(left) = left_behind else {
         panic!("a stream that took nothing still left the words behind");
     };
@@ -1816,9 +1822,8 @@ fn source_files_under(
         // ```ts
         // const entry = entries.next().value;
         // ```
-        let listed_entry = entry.unwrap_or_else(|error| {
-            panic!("read an entry of {}: {error}", directory.display())
-        });
+        let listed_entry = entry
+            .unwrap_or_else(|error| panic!("read an entry of {}: {error}", directory.display()));
         // What: where the entry is.
         // Why: a folder is walked into and a file is kept when it is Rust source.
         //
@@ -1831,7 +1836,11 @@ fn source_files_under(
             source_files_under(&path, found);
             continue;
         }
-        if path.extension().and_then(|extension| return extension.to_str()) == Some("rs") {
+        if path
+            .extension()
+            .and_then(|extension| return extension.to_str())
+            == Some("rs")
+        {
             found.push(path);
         }
     }
@@ -1943,12 +1952,7 @@ fn every_word_this_crate_says_leaves_through_this_module() {
             let code: &str = line.split("//").next().unwrap_or(line);
             for macro_name in macros {
                 if code.contains(macro_name) {
-                    findings.push(format!(
-                        "{}:{}: {}",
-                        file.display(),
-                        index + 1,
-                        macro_name
-                    ));
+                    findings.push(format!("{}:{}: {}", file.display(), index + 1, macro_name));
                     break;
                 }
             }
@@ -1965,12 +1969,7 @@ fn every_word_this_crate_says_leaves_through_this_module() {
             }
             for stream in streams {
                 if code.contains(stream) {
-                    findings.push(format!(
-                        "{}:{}: {}",
-                        file.display(),
-                        index + 1,
-                        stream
-                    ));
+                    findings.push(format!("{}:{}: {}", file.display(), index + 1, stream));
                     break;
                 }
             }
@@ -2194,7 +2193,11 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
     // const stream = new CapturedStream();
     // ```
     let mut said: Vec<u8> = Vec::new();
-    say_on(&mut said, "a home named a\nline and an \u{1b}[31m escape", &TheBoundAStreamRanOut::not_yet());
+    say_on(
+        &mut said,
+        "a home named a\nline and an \u{1b}[31m escape",
+        &TheBoundAStreamRanOut::not_yet(),
+    );
     assert_eq!(
         String::from_utf8_lossy(said.as_slice()),
         "a home named a\\nline and an \\u{1b}[31m escape\n",
@@ -2203,8 +2206,11 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
     // What: the line a report of one line writes, which is the other writer a sentence leaves by.
     // Why: the two writers are the whole rule's reach, so a control for one of them leaves the other unheld.
     let mut reported: Vec<u8> = Vec::new();
-    let reached: TheReportReachedTheStream =
-        report_line_on(&mut reported, "a home named a\nline", &TheBoundAStreamRanOut::not_yet());
+    let reached: TheReportReachedTheStream = report_line_on(
+        &mut reported,
+        "a home named a\nline",
+        &TheBoundAStreamRanOut::not_yet(),
+    );
     assert_eq!(reached, TheReportReachedTheStream::Whole);
     assert_eq!(
         String::from_utf8_lossy(reported.as_slice()),

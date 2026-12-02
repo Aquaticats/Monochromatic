@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use crate::start_retry::{
     BUSY_FILE_TERMS,
+    EVERY_CAUSE_RETRIED,
     PROCESS_LIMIT_TERMS,
     RefusalCause,
     RetriedCauses,
@@ -20,7 +21,6 @@ use crate::start_retry::{
     RetryTally,
     RetryTerms,
     cause_of,
-    EVERY_CAUSE_RETRIED,
     retry_line,
     retry_refused_start_with,
 };
@@ -306,7 +306,9 @@ fn a_start_that_stays_busy_gives_up_after_the_busy_budget_and_not_before() {
         "{total:?} is more than the budget {:?}",
         BUSY_FILE_TERMS.budget
     );
-    let last: Duration = *pauses.last().expect("the start was tried again at least once");
+    let last: Duration = *pauses
+        .last()
+        .expect("the start was tried again at least once");
     let next_pause: Duration = (last * 2).min(BUSY_FILE_TERMS.longest_pause);
     assert!(
         total + next_pause > BUSY_FILE_TERMS.budget,
@@ -397,7 +399,10 @@ fn a_cause_left_out_is_reported_at_once_with_no_pause() {
             return Err(refusal());
         },
     );
-    assert_eq!(outcome.expect_err("not retried").kind(), ErrorKind::WouldBlock);
+    assert_eq!(
+        outcome.expect_err("not retried").kind(),
+        ErrorKind::WouldBlock
+    );
     assert_eq!(attempts, 1);
     assert!(pauses.is_empty(), "{pauses:?}");
     assert_eq!(report, RetryReport::default());
@@ -420,7 +425,8 @@ fn a_start_that_a_later_try_worked_says_so_for_each_cause_and_nothing_without_a_
     // ```ts
     // const measuredWait = THE_PAUSES_ASKED_FOR + 3;
     // ```
-    let measured_wait: Duration = PROCESS_LIMIT_TERMS.first_pause * refusals + Duration::from_millis(3);
+    let measured_wait: Duration =
+        PROCESS_LIMIT_TERMS.first_pause * refusals + Duration::from_millis(3);
     let no_process: RetryTally = RetryTally {
         refusals,
         paused: PROCESS_LIMIT_TERMS.first_pause * refusals,
@@ -542,8 +548,8 @@ fn the_line_states_the_wait_that_happened_and_not_the_pauses_it_asked_for() {
     // expect(line).toContain(`${report.fileBusy.waited} ms after the first refusal, of which ${report.fileBusy.paused} ms were the pauses it asked for`);
     // ```
     let program: &Path = Path::new("/repo/.cache/mpm-shadow-bin/mpm");
-    let line: String =
-        retry_line(program, RefusalCause::FileBusy, &report.file_busy).expect("a line for the refusal");
+    let line: String = retry_line(program, RefusalCause::FileBusy, &report.file_busy)
+        .expect("a line for the refusal");
     let expected: String = format!(
         "it started {} ms after the first refusal, of which {} ms were the pauses it asked for",
         report.file_busy.waited.as_millis(),

@@ -380,9 +380,12 @@ fn no_lean_source_weighs_an_age_against_the_raw_wall_clock() {
             if !text.contains(reader) {
                 continue;
             }
-            if WALL_CLOCK_READERS_ALLOWED.iter().any(|(allowed, allowed_reader, _why)| {
-                return *allowed == name && *allowed_reader == reader;
-            }) {
+            if WALL_CLOCK_READERS_ALLOWED
+                .iter()
+                .any(|(allowed, allowed_reader, _why)| {
+                    return *allowed == name && *allowed_reader == reader;
+                })
+            {
                 continue;
             }
             reading.push(format!("{} names {reader}: {why}", path.display()));

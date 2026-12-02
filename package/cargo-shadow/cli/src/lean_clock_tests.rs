@@ -48,11 +48,7 @@ fn a_pass_whose_two_clocks_moved_together_weighs_the_wall_clock_and_says_nothing
         uptime: 1_000,
         skew: 0,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 60,
-        Some(1_060),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 60, Some(1_060));
     assert_eq!(answer.now, WALL + 60);
     assert_eq!(answer.skew, 0);
     assert_eq!(answer.lines, Vec::<String>::new());
@@ -72,11 +68,7 @@ fn a_wall_clock_set_two_days_forward_weighs_the_clock_the_files_were_written_on(
         uptime: 1_000,
         skew: 0,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 2 * DAY + 60,
-        Some(1_060),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 2 * DAY + 60, Some(1_060));
     assert_eq!(
         answer.now,
         WALL + 60,
@@ -85,7 +77,8 @@ fn a_wall_clock_set_two_days_forward_weighs_the_clock_the_files_were_written_on(
     assert_eq!(answer.skew, 2 * DAY);
     assert_eq!(answer.lines.len(), 1, "{:?}", answer.lines);
     assert!(
-        answer.lines[0].contains("moved forward 2.0 days") && answer.lines[0].contains("lean-clock"),
+        answer.lines[0].contains("moved forward 2.0 days")
+            && answer.lines[0].contains("lean-clock"),
         "the line says how far the clock moved and where the step is kept: {}",
         answer.lines[0]
     );
@@ -106,11 +99,7 @@ fn a_step_found_once_stays_counted_while_the_clock_stays_where_it_was() {
         uptime: 1_060,
         skew: 2 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 2 * DAY + 120,
-        Some(1_120),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 2 * DAY + 120, Some(1_120));
     assert_eq!(answer.now, WALL + 120);
     assert_eq!(answer.skew, 2 * DAY);
     assert!(
@@ -137,11 +126,7 @@ fn a_wall_clock_put_back_forgets_the_step() {
         uptime: 1_060,
         skew: 2 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 120,
-        Some(1_120),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 120, Some(1_120));
     assert_eq!(answer.now, WALL + 120);
     assert_eq!(answer.skew, 0);
     assert!(
@@ -168,11 +153,7 @@ fn a_machine_that_booted_since_the_last_pass_compares_nothing_and_forgets_the_st
         uptime: 100_000,
         skew: 2 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 60,
-        Some(60),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 60, Some(60));
     assert_eq!(answer.now, WALL + 60);
     assert_eq!(answer.skew, 0);
     assert!(
@@ -194,11 +175,7 @@ fn a_first_pass_trusts_the_clock_and_says_nothing() {
     // ```ts
     // const answer = judge(undefined, WALL, 1000); assert(answer.now === WALL); assert(answer.skew === 0); assert(answer.lines.length === 0);
     // ```
-    let answer: Judgement = judge(
-        None,
-        WALL,
-        Some(1_000),
-    );
+    let answer: Judgement = judge(None, WALL, Some(1_000));
     assert_eq!(answer.now, WALL);
     assert_eq!(answer.skew, 0);
     assert_eq!(answer.lines, Vec::<String>::new());
@@ -219,11 +196,7 @@ fn a_boot_clock_that_could_not_be_read_keeps_the_step_it_was_counting() {
         uptime: 1_000,
         skew: 2 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 60,
-        None,
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 60, None);
     assert_eq!(answer.now, WALL + 60 - 2 * DAY);
     assert_eq!(answer.skew, 2 * DAY);
     assert!(
@@ -307,7 +280,10 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
     // Why: that is a first pass, which trusts the clock and says nothing, and it is the arm the other two may not join.
     let absent: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
     assert_eq!(absent.now, WALL);
-    assert!(!absent.keeps_everything, "a name nothing is at is an ordinary first pass");
+    assert!(
+        !absent.keeps_everything,
+        "a name nothing is at is an ordinary first pass"
+    );
     assert_eq!(absent.lines, Vec::<String>::new());
     // What: a folder at the record's name, so the name is there and the read of it fails, after the file the first pass wrote is
     // taken away.
@@ -326,10 +302,19 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
         unreadable.keeps_everything,
         "a record that is there and cannot be read keeps everything the pass would have judged by age"
     );
-    assert_eq!(unreadable.skew, 0, "no step is claimed on a reading that could not be made");
-    assert_eq!(unreadable.lines.len(), 1, "one line says what could not be read: {:?}", unreadable.lines);
+    assert_eq!(
+        unreadable.skew, 0,
+        "no step is claimed on a reading that could not be made"
+    );
+    assert_eq!(
+        unreadable.lines.len(),
+        1,
+        "one line says what could not be read: {:?}",
+        unreadable.lines
+    );
     assert!(
-        unreadable.lines[0].contains("lean-clock") && unreadable.lines[0].contains("could not be read"),
+        unreadable.lines[0].contains("lean-clock")
+            && unreadable.lines[0].contains("could not be read"),
         "the line names the file and the state: {}",
         unreadable.lines[0]
     );
@@ -345,17 +330,24 @@ fn a_clock_record_that_is_there_and_cannot_be_read_keeps_everything_and_is_left_
         unreadable.lines[0]
     );
     assert!(
-        !unreadable.lines[0].contains("read that file") && !unreadable.lines[0].contains("where it can be read"),
+        !unreadable.lines[0].contains("read that file")
+            && !unreadable.lines[0].contains("where it can be read"),
         "the line does not send a person to a repair that cannot happen: {}",
         unreadable.lines[0]
     );
-    assert!(path.is_dir(), "the folder the record's name is at is left as it was");
+    assert!(
+        path.is_dir(),
+        "the folder the record's name is at is left as it was"
+    );
     // What: a file of another kind at the name, read whole and not this record: the row a record cut short by a power loss leaves.
     // Why: the step it may hold is unreadable either way, so the pass keeps everything and leaves the bytes for a person to see.
     fs::remove_dir(&path).expect("the folder goes");
     fs::write(&path, "cargo-shadow lean clock 1\nwall 1\n").expect("a record cut short");
     let cut: Judgement = judge_this_pass(Some(root.path()), WALL, Some(1_000));
-    assert!(cut.keeps_everything, "a record that could not be parsed keeps everything too");
+    assert!(
+        cut.keeps_everything,
+        "a record that could not be parsed keeps everything too"
+    );
     assert_eq!(
         fs::read_to_string(&path).expect("the record"),
         "cargo-shadow lean clock 1\nwall 1\n",
@@ -440,11 +432,7 @@ fn a_wall_clock_put_back_by_less_than_the_step_still_hides_the_rest_of_it() {
         uptime: 1_000,
         skew: 3 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL + 3 * DAY - 3_600 + 60,
-        Some(1_060),
-    );
+    let answer: Judgement = judge(Some(&before), WALL + 3 * DAY - 3_600 + 60, Some(1_060));
     assert_eq!(
         answer.skew,
         3 * DAY - 3_600,
@@ -486,13 +474,13 @@ fn a_wall_clock_put_back_past_the_whole_step_forgets_it() {
         uptime: 1_000,
         skew: 3 * DAY,
     };
-    let answer: Judgement = judge(
-        Some(&before),
-        WALL - 60,
-        Some(1_060),
-    );
+    let answer: Judgement = judge(Some(&before), WALL - 60, Some(1_060));
     assert_eq!(answer.skew, 0, "no step is left to count");
-    assert_eq!(answer.now, WALL - 60, "every age is weighed against the clock the machine reports");
+    assert_eq!(
+        answer.now,
+        WALL - 60,
+        "every age is weighed against the clock the machine reports"
+    );
 }
 
 #[test]
@@ -650,17 +638,16 @@ fn the_releases_that_are_out_read_every_line_of_the_clock_record_this_writer_wri
         ],
         "the record is a header and three lines, one for each number the rule reads"
     );
-    let read: ClockRecord =
-        the_parser_of_the_last_two_releases::parse_record(&text).expect("a record both releases read");
+    let read: ClockRecord = the_parser_of_the_last_two_releases::parse_record(&text)
+        .expect("a record both releases read");
     assert_eq!(
         (read.wall, read.uptime, read.skew),
         (WALL, 1_000, 259_200),
         "the releases read every number this writer wrote"
     );
-    let later: ClockRecord = the_parser_of_the_last_two_releases::parse_record(&format!(
-        "{text}note {WALL}\n"
-    ))
-    .expect("a line those readers do not know is skipped, not read as a fault");
+    let later: ClockRecord =
+        the_parser_of_the_last_two_releases::parse_record(&format!("{text}note {WALL}\n"))
+            .expect("a line those readers do not know is skipped, not read as a fault");
     assert_eq!(
         (later.wall, later.uptime, later.skew),
         (WALL, 1_000, 259_200),

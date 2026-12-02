@@ -185,7 +185,10 @@ fn the_leading_flags_are_the_ones_bfs_help_names() {
 
     // `bfs -help` must have listed something in every shape, or the parse above read the wrong text.
     assert!(!flags.switches.is_empty(), "no switches in the help text");
-    assert!(!flags.separate.is_empty(), "no value flags in the help text");
+    assert!(
+        !flags.separate.is_empty(),
+        "no value flags in the help text"
+    );
     assert!(!flags.glued.is_empty(), "no glued flags in the help text");
 
     // The either-way flag is written in the separate form in the help; the glued form rests on a measured run.
@@ -217,7 +220,6 @@ fn the_leading_flags_are_the_ones_bfs_help_names() {
         sorted(flags.glued),
         "the parser's glued-value flags and `bfs -help` disagree"
     );
-
 }
 
 /// What:

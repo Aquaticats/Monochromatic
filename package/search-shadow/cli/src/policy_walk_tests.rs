@@ -662,7 +662,10 @@ fn refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point() {
     );
 
     // GNU find reads the same two leading options, so the same spellings are refused under its name.
-    for arguments in [&["-D", "tree", "/", "-name", "x"][..], &["-O2", "/", "-name", "x"]] {
+    for arguments in [
+        &["-D", "tree", "/", "-name", "x"][..],
+        &["-O2", "/", "-name", "x"],
+    ] {
         assert!(
             find_refusal("find", &texts(arguments), false, plain.path(), home.path()).is_some(),
             "{arguments:?} must be refused"

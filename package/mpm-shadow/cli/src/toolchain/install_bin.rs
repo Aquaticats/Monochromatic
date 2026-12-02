@@ -46,9 +46,9 @@ use super::install_support::{
 use super::model::LockedTool;
 /// Imports what this module uses from `super::runner`.
 use super::runner::{
-    TheEndOfAProgram,
     RunOutcome,
     RunRequest,
+    TheEndOfAProgram,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,

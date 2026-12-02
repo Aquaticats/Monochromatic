@@ -42,13 +42,13 @@ use crate::cgroup_test_support::{
     STATE_WAIT,
     TestScope,
     assert_ran_in_recorded_scope,
-    start_in_scope_without_waiting,
-    wait_up_to,
     assert_scope_record,
     group_of,
     scope_directory_of,
+    start_in_scope_without_waiting,
     v2_path_of_cgroup_file,
     wait_until,
+    wait_up_to,
 };
 use crate::control_group::{
     RouteSettings,
@@ -410,7 +410,9 @@ fn the_arm_these_words_are_about(
         // ```ts
         // return `the run with nothing armed, whose iteration arm${fault}`
         // ```
-        TheArm::WithoutAFault => format!("the run with nothing armed (this iteration arm{fault:?})"),
+        TheArm::WithoutAFault => {
+            format!("the run with nothing armed (this iteration arm{fault:?})")
+        }
         // What:     `TheArm::WithTheArmedFault` is the run that armed the iteration's fault, and its words say that the fault was
         //           armed.
         // Why:      A refusal of this run is the fault's own answer, and a reader has to know that before reading it as a
@@ -450,7 +452,8 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         Point::ContainmentStopStuck,
     ] {
         // The control: no fault armed, the same program and writer.
-        let words_of_the_run_without_a_fault: String = the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
+        let words_of_the_run_without_a_fault: String =
+            the_arm_these_words_are_about(fault, TheArm::WithoutAFault);
         let control_root = repository();
         let control_transaction = begin(control_root.path(), &[snapshot()], false).expect("begin");
         let control_ready: PathBuf = control_root.path().join("writer-ready");
@@ -501,7 +504,8 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
             .into_iter()
             .next()
             .expect("a journal");
-        let words_of_the_fault_arm: String = the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
+        let words_of_the_fault_arm: String =
+            the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
         let ready: PathBuf = root.path().join("writer-ready");
         arm(fault);
 
@@ -642,7 +646,8 @@ fn the_words_of_one_arm_name_which_run_of_the_iteration_printed_them() {
 /// // it('a scope directory the kernel has taken the group's file out of is read as a scope with no member', ...)
 /// ```
 #[test]
-fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it() {
+fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it()
+ {
     // What:     `let root: tempfile::TempDir = scratch()` is a disposable directory of this test's own, and
     //           `root.path().join("cargo-shadow-the-stand-in.scope")` is the stand-in for a scope's directory.
     // Why:      The kernel removes a dying group's files one at a time and its directory after the last of them, so a reader
@@ -675,10 +680,9 @@ fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_m
     // const theKeptTreesAnswer = !existsSync(scope) || readProcs(scope).trim() === ''
     // ```
     let the_kept_trees_answer: bool = !scope.exists()
-        || fs::read_to_string(scope.join("cgroup.procs"))
-            .is_ok_and(|text| {
-                return text.trim().is_empty();
-            });
+        || fs::read_to_string(scope.join("cgroup.procs")).is_ok_and(|text| {
+            return text.trim().is_empty();
+        });
     assert!(
         !the_kept_trees_answer,
         "the assertion of the tree the kept run was made on answered an emptiness for a directory whose `cgroup.procs` the \
@@ -720,7 +724,8 @@ fn the_read_of_a_scope_that_still_holds_a_member_names_it_and_the_group_below_th
     // const arranged = aScopeWithALiveWriterInAGroupBelowIt()
     // const member = arranged.member
     // ```
-    let arranged: AScopeWithALiveWriterInAGroupBelowIt = a_scope_with_a_live_writer_in_a_group_below_it();
+    let arranged: AScopeWithALiveWriterInAGroupBelowIt =
+        a_scope_with_a_live_writer_in_a_group_below_it();
     let scope: &TestScope = &arranged.scope;
     let member: &String = &arranged.member;
     // What:     `said` is what the read a red run prints answers about this scope, which is the sentence this control judges.
@@ -764,7 +769,8 @@ fn the_read_that_judges_a_returned_run_answers_a_member_of_a_group_below_the_sco
     // ```ts
     // const arranged = aScopeWithALiveWriterInAGroupBelowIt()
     // ```
-    let arranged: AScopeWithALiveWriterInAGroupBelowIt = a_scope_with_a_live_writer_in_a_group_below_it();
+    let arranged: AScopeWithALiveWriterInAGroupBelowIt =
+        a_scope_with_a_live_writer_in_a_group_below_it();
     let scope: &TestScope = &arranged.scope;
     let member: &String = &arranged.member;
     // What:     `let said` is the sentence a red run prints about this state.
@@ -878,11 +884,14 @@ fn a_scope_with_a_live_writer_in_a_group_below_it() -> AScopeWithALiveWriterInAG
     let held: AGroupBelowTheScopeHoldingAMember = AGroupBelowTheScopeHoldingAMember {
         group: below.clone(),
     };
-    wait_until("the writer this control moved into a group below the scope", &|| {
-        return fs::read_to_string(below.join("cgroup.procs")).is_ok_and(|text| {
-            return !text.trim().is_empty();
-        });
-    });
+    wait_until(
+        "the writer this control moved into a group below the scope",
+        &|| {
+            return fs::read_to_string(below.join("cgroup.procs")).is_ok_and(|text| {
+                return !text.trim().is_empty();
+            });
+        },
+    );
     // What:     `let member: String` is the writer's number as the program wrote it.
     // Why:      The wordings of both controls name it, and a number taken from the group's own file would be the file's answer
     //           and not the program's.

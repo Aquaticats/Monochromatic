@@ -51,11 +51,6 @@ use std::process::{
 /// which a planted refusal is given as one.
 use rustix::io::Errno;
 
-/// Imports the hidden name a killed install leaves its finished copy under,
-/// the owner pair such a name carries,
-/// the read of a process's start time that pair is built from,
-/// and the marker an install writes last.
-use super::scope::ScopeKind;
 use super::archive_staging::{
     Owner,
     Plant,
@@ -154,6 +149,11 @@ use super::published_archive_tests::{
 };
 /// Imports the request a fake `tar` answers.
 use super::runner::RunRequest;
+/// Imports the hidden name a killed install leaves its finished copy under,
+/// the owner pair such a name carries,
+/// the read of a process's start time that pair is built from,
+/// and the marker an install writes last.
+use super::scope::ScopeKind;
 /// Imports the scope of a tree,
 /// its environment,
 /// and the scope one tree's root gives.
@@ -717,7 +717,7 @@ fn the_run_a_control_kills_between_the_two_steps() {
     let host: Host = Host {
         platform: "linux-x64".to_string(),
         family: Some(OsFamily::Linux),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
     let context: Context = Context {
         scope: &scope,

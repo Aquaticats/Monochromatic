@@ -61,12 +61,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The record of the earlier cargo-shadow and how it started this one,
-/// which decide the wording of the message.
-use crate::guard::{
-    Guard,
-    GuardKind,
-};
 /// What:
 /// `use crate::constants::PATH_VARIABLE;` imports the name of the environment variable that holds the list of folders a program is
 /// looked for in.
@@ -79,6 +73,12 @@ use crate::guard::{
 /// import { PATH_VARIABLE } from 'crate/constants';
 /// ```
 use crate::constants::PATH_VARIABLE;
+/// The record of the earlier cargo-shadow and how it started this one,
+/// which decide the wording of the message.
+use crate::guard::{
+    Guard,
+    GuardKind,
+};
 /// The suffix of the `.launch` record that marks a real cargo,
 /// and this process's device and inode,
 /// to tell a `PATH` entry that leads back here.

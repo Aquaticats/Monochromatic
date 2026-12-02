@@ -183,7 +183,12 @@ pub fn remove_version(
     match fs::remove_dir_all(directory) {
         Ok(()) => {}
         Err(error) if error.kind() == ErrorKind::NotFound => {}
-        Err(error) => return Err(format!("cannot remove {}: {error}", shown_in_a_sentence(directory))),
+        Err(error) => {
+            return Err(format!(
+                "cannot remove {}: {error}",
+                shown_in_a_sentence(directory)
+            ));
+        }
     }
     if plan.archive
         && let Err(error) = remove_downloads(&plan.root, &plan.tool_id, version)

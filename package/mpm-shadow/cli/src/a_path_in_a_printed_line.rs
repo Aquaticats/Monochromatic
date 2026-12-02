@@ -125,9 +125,7 @@ fn escaped_in_a_shell(byte: u8) -> String {
 /// const needsAnEscape = (character: string): boolean => /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(character);
 /// ```
 fn needs_an_escape(character: char) -> bool {
-    return character.is_control()
-        || character == '\u{2028}'
-        || character == '\u{2029}';
+    return character.is_control() || character == '\u{2028}' || character == '\u{2029}';
 }
 
 /// What:
@@ -231,7 +229,9 @@ pub fn quoted_for_a_shell(path: &Path) -> String {
     // const holdsNoUnseeableByte = isWellFormedText(bytes) && ![...bytes].some((byte) => byte < 0x20 || byte === 0x7f);
     // ```
     let readable: bool = std::str::from_utf8(bytes).is_ok()
-        && !bytes.iter().any(|byte| return *byte < 0x20 || *byte == 0x7f);
+        && !bytes
+            .iter()
+            .any(|byte| return *byte < 0x20 || *byte == 0x7f);
     if readable {
         // What: the path inside single quotes, with each single quote closed, escaped and opened again.
         // Why: inside single quotes a shell reads every byte literally, so only the quote itself needs this.

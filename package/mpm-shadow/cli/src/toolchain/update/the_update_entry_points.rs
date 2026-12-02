@@ -30,14 +30,19 @@ use super::super::load::{
     Loaded,
     load,
 };
+/// Imports `parse_plan` from `super::super::plan`,
+/// which reads a rewritten plan back before it is used.
+use super::super::plan::parse_plan;
+/// Imports the write of one entry's request into the plan's text.
+use super::super::plan_request_rewrite::plan_with_the_request_of;
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
-use super::super::the_command_a_remedy_prints::the_command;
 /// Imports what this file uses from `super::super::scope`.
 use super::super::scope::{
     EnvMap,
     Scope,
 };
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the argument reader,
 /// the selection a command line makes,
 /// and the refusal a version whose tool the plan does not hold answers with.
@@ -45,11 +50,6 @@ use super::super::update_select::{
     read_names,
     select_with_versions,
 };
-/// Imports the write of one entry's request into the plan's text.
-use super::super::plan_request_rewrite::plan_with_the_request_of;
-/// Imports `parse_plan` from `super::super::plan`,
-/// which reads a rewritten plan back before it is used.
-use super::super::plan::parse_plan;
 
 /// Imports the update over files that are already read.
 use super::the_update_itself::update_loaded;
@@ -137,11 +137,7 @@ pub fn run_update_for(
     // ```
     let mut loadable: Loaded = loaded;
     if let Some(text) = &rewritten {
-        loadable.plan = parse_plan(
-            scope.kind,
-            text,
-            &scope.plan_file.display().to_string(),
-        )?;
+        loadable.plan = parse_plan(scope.kind, text, &scope.plan_file.display().to_string())?;
         loadable.plan_text = text.clone();
     }
     return update_loaded(
@@ -185,10 +181,12 @@ fn the_plan_with_the_named_requests(
                 "{label} holds no tool named {id}"
             )));
         };
-        requests.push((id.clone(), format!("{}@{range}", declaration.request.source)));
+        requests.push((
+            id.clone(),
+            format!("{}@{range}", declaration.request.source),
+        ));
     }
-    let text: String =
-        plan_with_the_request_of(scope.kind, &loaded.plan_text, &label, &requests)?;
+    let text: String = plan_with_the_request_of(scope.kind, &loaded.plan_text, &label, &requests)?;
     if text == loaded.plan_text {
         return Ok(None);
     }

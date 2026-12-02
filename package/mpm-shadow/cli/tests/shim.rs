@@ -91,7 +91,6 @@ fn write_fake_mpm(
     through_a_child_process::write_program(&directory.join("mpm"), script.as_bytes());
 }
 
-
 /// What:
 /// `fn start_shadow(root: &Path, arguments: &[&str]) -> Output` declares a helper that links the built binary
 ///           as `mpm` and runs it with a PATH holding the link directory then the fake mpm's directory.

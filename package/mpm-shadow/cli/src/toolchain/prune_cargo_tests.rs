@@ -242,12 +242,21 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
     //  the words are the ones the other three verbs print.
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    finish_install(&version_directory(&root, "fd-find", "1.1.0"), "fd-find", "1.1.0", &["fd"]);
+    finish_install(
+        &version_directory(&root, "fd-find", "1.1.0"),
+        "fd-find",
+        "1.1.0",
+        &["fd"],
+    );
     fs::remove_file(&rig.scope.lock_file).expect("the checkout's lock is gone");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains(&rig.scope.lock_file.display().to_string())
-            && error.message.contains("does not exist; run `mpm-shadow update`"),
+        error
+            .message
+            .contains(&rig.scope.lock_file.display().to_string())
+            && error
+                .message
+                .contains("does not exist; run `mpm-shadow update`"),
         "the refusal is the one the other verbs print for the same state: {error}"
     );
     assert!(
@@ -256,8 +265,8 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
     );
     // The control: the lock written back names nothing, which is its own answer, so the version goes.
     fs::write(&rig.scope.lock_file, "{\"tools\":{}}").expect("write the lock");
-    let removed: Vec<PathBuf> =
-        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("a lock that names nothing is read");
+    let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
+        .expect("a lock that names nothing is read");
     assert_eq!(
         removed,
         vec![version_directory(&root, "fd-find", "1.1.0")],
@@ -274,8 +283,17 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     //  left its reader with nothing to do.
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    finish_install(&version_directory(&root, "fd-find", "1.1.0"), "fd-find", "1.1.0", &["fd"]);
-    fs::write(&rig.scope.lock_file, "{\"schemaVersion\": 1, \"tools\": {\"carg").expect("write a cut-short lock");
+    finish_install(
+        &version_directory(&root, "fd-find", "1.1.0"),
+        "fd-find",
+        "1.1.0",
+        &["fd"],
+    );
+    fs::write(
+        &rig.scope.lock_file,
+        "{\"schemaVersion\": 1, \"tools\": {\"carg",
+    )
+    .expect("write a cut-short lock");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
         error.message.contains("is not JSON")
@@ -294,7 +312,9 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     fs::create_dir_all(&rig.scope.lock_file).expect("a folder stands where the lock belongs");
     let in_the_way = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        in_the_way.message.contains("the path is a folder and not a lock file"),
+        in_the_way
+            .message
+            .contains("the path is a folder and not a lock file"),
         "the refusal names the state and what to do about it: {in_the_way}"
     );
 }
@@ -310,7 +330,11 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
         &["fd"],
     );
     fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
-    let link: PathBuf = rig.scope.root.join("other-worktree").join("toolchain.lock.json");
+    let link: PathBuf = rig
+        .scope
+        .root
+        .join("other-worktree")
+        .join("toolchain.lock.json");
     fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
     // The worktree list names both checkouts, so the other one's lock is one this run reads.
     rig.runner.answer(
@@ -373,7 +397,11 @@ fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_th
     fs::write(rig.scope.root.join("toolchain.lock.json"), "{\"tools\":{}}").expect("write");
     let directory: PathBuf = rig._directory.path().join("linked-directory");
     fs::create_dir_all(&directory).expect("make the directory");
-    let link: PathBuf = rig.scope.root.join("other-worktree").join("toolchain.lock.json");
+    let link: PathBuf = rig
+        .scope
+        .root
+        .join("other-worktree")
+        .join("toolchain.lock.json");
     fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
     rig.runner.answer(
         "git -C",
@@ -387,7 +415,8 @@ fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_th
     std::os::unix::fs::symlink(&directory, &link).expect("link a directory");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains(&link.display().to_string()) && error.message.contains("nothing was deleted"),
+        error.message.contains(&link.display().to_string())
+            && error.message.contains("nothing was deleted"),
         "a link to a directory is a lock that cannot be read: {error}"
     );
     fs::remove_file(&link).expect("take the link away");

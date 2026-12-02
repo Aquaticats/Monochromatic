@@ -28,9 +28,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the scratch folder the crate's unit tests make,
-/// which is beside the build output and never under `/tmp`.
-use crate::test_scratch::scratch;
 /// Imports the marker the Android route writes last,
 /// which is the one form this file's cases need:
 /// the form without an archive's digest.
@@ -53,6 +50,9 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     NamedCopies,
 };
+/// Imports the scratch folder the crate's unit tests make,
+/// which is beside the build output and never under `/tmp`.
+use crate::test_scratch::scratch;
 
 /// What:
 /// Writes one executable file at `path`,
@@ -75,7 +75,9 @@ fn a_program(path: &Path) {
     // ```ts
     // chmodSync(path, 0o755);
     // ```
-    let mut permissions = fs::metadata(path).expect("read the program's mode").permissions();
+    let mut permissions = fs::metadata(path)
+        .expect("read the program's mode")
+        .permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
     fs::set_permissions(path, permissions).expect("make the program executable");
 }
@@ -98,7 +100,13 @@ fn an_unmarked_android_copy(
     version: &str,
 ) -> PathBuf {
     let directory: PathBuf = root.join("android-sdk").join(version);
-    a_program(&directory.join("cmdline-tools").join(version).join("bin").join("android"));
+    a_program(
+        &directory
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("android"),
+    );
     a_program(&directory.join("platform-tools").join("adb"));
     fs::write(
         directory.join("platform-tools").join("package.xml"),
@@ -194,7 +202,11 @@ fn an_unmarked_copy_a_known_lock_names_is_not_named() {
     let root: tempfile::TempDir = scratch();
     an_unmarked_android_copy(root.path(), "23.0");
     assert!(
-        the_kept_copies(root.path(), &a_lock_naming(Some("android-sdk"), "23.0", "android")).is_empty(),
+        the_kept_copies(
+            root.path(),
+            &a_lock_naming(Some("android-sdk"), "23.0", "android")
+        )
+        .is_empty(),
         "a version a known lock names stays by the rule this command already had, so no line is owed for it"
     );
 }
@@ -204,7 +216,10 @@ fn an_unmarked_copy_in_a_folder_a_known_lock_names_at_another_version_is_named()
     let root: tempfile::TempDir = scratch();
     let copy: PathBuf = an_unmarked_android_copy(root.path(), "23.0");
     assert_eq!(
-        the_kept_copies(root.path(), &a_lock_naming(Some("android-sdk"), "26.0", "android")),
+        the_kept_copies(
+            root.path(),
+            &a_lock_naming(Some("android-sdk"), "26.0", "android")
+        ),
         vec![copy],
         "a lock that names the folder at another version names this copy at no version, so it is kept and named"
     );
@@ -214,7 +229,13 @@ fn an_unmarked_copy_in_a_folder_a_known_lock_names_at_another_version_is_named()
 fn a_copy_that_carries_the_completion_marker_is_not_named() {
     let root: tempfile::TempDir = scratch();
     let copy: PathBuf = root.path().join("android-sdk").join("23.0");
-    a_program(&copy.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    a_program(
+        &copy
+            .join("cmdline-tools")
+            .join("23.0")
+            .join("bin")
+            .join("android"),
+    );
     write_completion_marker_without_a_digest(&copy, "android-sdk", "23.0")
         .expect("write the marker the Android route writes last");
     assert!(
@@ -298,7 +319,11 @@ fn a_marked_copy_missing_a_program_its_lock_declares_is_not_named() {
     // ```
     fs::remove_file(copy.join("bin").join("android")).expect("take the program away");
     assert!(
-        the_kept_copies(root.path(), &a_lock_naming(Some("android-sdk"), "26.0", "android")).is_empty(),
+        the_kept_copies(
+            root.path(),
+            &a_lock_naming(Some("android-sdk"), "26.0", "android")
+        )
+        .is_empty(),
         "a copy that carries the marker is no copy this line is about, whatever its programs show"
     );
 }

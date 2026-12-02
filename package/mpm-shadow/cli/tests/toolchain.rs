@@ -12,23 +12,15 @@ use mpm_shadow::cli::{
 };
 use mpm_shadow::constants::USAGE_EXIT_CODE;
 use mpm_shadow::toolchain::archive_staging::COMPLETE_MARKER;
-use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
 };
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::scope::{
     EXPOSURE_DIR_RELATIVE,
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
-};
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::process::{
-    Command,
-    Output,
 };
 /// Imports the operating-system text types,
 /// whose text-only cousins are `&str` and `String`,
@@ -39,6 +31,14 @@ use std::ffi::{
 };
 /// Imports the trait that reads a byte list as operating-system text.
 use std::os::unix::ffi::OsStrExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Command,
+    Output,
+};
 
 /// The plan the tests write:
 /// two tools,
@@ -96,8 +96,12 @@ impl Fixture {
         directory: &Path,
     ) {
         let path = directory.join(LOCK_FILE_NAME);
-        let parsed = parse_lock(ScopeKind::Repo, &fs::read_to_string(&path).expect("read the lock"), "lock")
-            .expect("the fixture lock parses");
+        let parsed = parse_lock(
+            ScopeKind::Repo,
+            &fs::read_to_string(&path).expect("read the lock"),
+            "lock",
+        )
+        .expect("the fixture lock parses");
         fs::write(&path, render_lock(&parsed.lock)).expect("write the signed lock");
     }
 
@@ -261,7 +265,6 @@ const ANDROID_LOCK: &str = r#"{
   }
 }
 "#;
-
 
 fn text(bytes: &[u8]) -> String {
     return String::from_utf8_lossy(bytes).to_string();
@@ -857,8 +860,11 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     // ```ts
     // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), JSON.stringify({ tools: {} }));
     // ```
-    fs::write(global_config(&fixture).join(LOCK_FILE_NAME), "{\"tools\":{}}")
-        .expect("write the machine-global lock");
+    fs::write(
+        global_config(&fixture).join(LOCK_FILE_NAME),
+        "{\"tools\":{}}",
+    )
+    .expect("write the machine-global lock");
     let root = global_toolchain_root(&fixture);
     // What: a copy an `archive` install of a third-party release leaves: the program and the completion marker.
     // Why: the marker is what that route writes last, and its text is the form
@@ -902,7 +908,13 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     // writeFileSync(join(android, COMPLETE_MARKER), 'android-sdk 23.0\n');
     // ```
     let android: PathBuf = root.join("android-sdk").join("23.0");
-    write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    write_program(
+        &android
+            .join("cmdline-tools")
+            .join("23.0")
+            .join("bin")
+            .join("android"),
+    );
     write_program(&android.join("platform-tools").join("adb"));
     fs::write(android.join(COMPLETE_MARKER), "android-sdk 23.0\n")
         .expect("write the Android copy's completion marker");
@@ -942,7 +954,9 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
         "the marked Android copy no lock names went, as the other routes' finished copies do"
     );
     assert!(
-        root.join("uv").is_dir() && root.join("goserve").is_dir() && root.join("android-sdk").is_dir(),
+        root.join("uv").is_dir()
+            && root.join("goserve").is_dir()
+            && root.join("android-sdk").is_dir(),
         "each tool's own directory stays, for the hidden names an install may have left in it"
     );
 }
@@ -997,7 +1011,13 @@ fn an_empty_prune_result_names_the_copies_it_may_not_judge() {
     // writeProgram(join(android, 'platform-tools', 'adb'));
     // ```
     let android: PathBuf = root.join("android-sdk").join("23.0");
-    write_program(&android.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    write_program(
+        &android
+            .join("cmdline-tools")
+            .join("23.0")
+            .join("bin")
+            .join("android"),
+    );
     write_program(&android.join("platform-tools").join("adb"));
 
     let empty = fixture.run(&["prune", "--toolchain", "--global", "--dry-run"]);
@@ -1009,7 +1029,8 @@ fn an_empty_prune_result_names_the_copies_it_may_not_judge() {
         "the line no longer claims that every version is named by a lock: {stdout}"
     );
     assert!(
-        stdout.contains("a copy whose finish does not show") && stdout.contains("a directory this run does not judge"),
+        stdout.contains("a copy whose finish does not show")
+            && stdout.contains("a directory this run does not judge"),
         "the line names the copies the run may not judge: {stdout}"
     );
     assert!(named.is_dir(), "a dry run deletes nothing");
@@ -1185,14 +1206,35 @@ fn an_unmarked_android_copy(
     // const copy = join(root, 'android-sdk', version);
     // ```
     let copy: PathBuf = root.join("android-sdk").join(version);
-    write_program(&copy.join("cmdline-tools").join(version).join("bin").join("android"));
-    write_program(&copy.join("cmdline-tools").join(version).join("bin").join("sdkmanager"));
+    write_program(
+        &copy
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("android"),
+    );
+    write_program(
+        &copy
+            .join("cmdline-tools")
+            .join(version)
+            .join("bin")
+            .join("sdkmanager"),
+    );
     write_program(&copy.join("platform-tools").join("adb"));
     write_program(&copy.join("platform-tools").join("fastboot"));
     write_the_sdks_record_of_a_package(&copy.join("platform-tools"), "platform-tools");
-    write_the_sdks_record_of_a_package(&copy.join("platforms").join("android-37.0"), "platforms;android-37.0");
-    write_the_sdks_record_of_a_package(&copy.join("build-tools").join("37.0.0"), "build-tools;37.0.0");
-    write_the_sdks_record_of_a_package(&copy.join("ndk").join("29.0.13846066"), "ndk;29.0.13846066");
+    write_the_sdks_record_of_a_package(
+        &copy.join("platforms").join("android-37.0"),
+        "platforms;android-37.0",
+    );
+    write_the_sdks_record_of_a_package(
+        &copy.join("build-tools").join("37.0.0"),
+        "build-tools;37.0.0",
+    );
+    write_the_sdks_record_of_a_package(
+        &copy.join("ndk").join("29.0.13846066"),
+        "ndk;29.0.13846066",
+    );
     return copy;
 }
 
@@ -1317,7 +1359,13 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
     // writeFileSync(join(marked, COMPLETE_MARKER), 'android-sdk 24.0\n');
     // ```
     let marked: PathBuf = root.join("android-sdk").join("24.0");
-    write_program(&marked.join("cmdline-tools").join("24.0").join("bin").join("android"));
+    write_program(
+        &marked
+            .join("cmdline-tools")
+            .join("24.0")
+            .join("bin")
+            .join("android"),
+    );
     fs::write(marked.join(COMPLETE_MARKER), "android-sdk 24.0\n")
         .expect("write the marked copy's completion marker");
 
@@ -1513,9 +1561,7 @@ fn this_boot() -> String {
 fn this_namespace() -> u64 {
     let target: PathBuf = fs::read_link("/proc/self/ns/pid").expect("this process namespace");
     let text: String = target.display().to_string();
-    let inside: &str = text
-        .trim_start_matches("pid:[")
-        .trim_end_matches(']');
+    let inside: &str = text.trim_start_matches("pid:[").trim_end_matches(']');
     return inside.parse().expect("a namespace inode number");
 }
 
@@ -1984,12 +2030,16 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     // writeFileSync(join(globalConfig(fixture), LOCK_FILE_NAME), THE_LOCK_OF_THE_REGION);
     // ```
     fs::create_dir_all(global_config(&fixture)).expect("make the machine-wide config folder");
-    fs::write(global_config(&fixture).join(LOCK_FILE_NAME), THE_LOCK_OF_THE_REGION)
-        .expect("write the machine-wide lock");
+    fs::write(
+        global_config(&fixture).join(LOCK_FILE_NAME),
+        THE_LOCK_OF_THE_REGION,
+    )
+    .expect("write the machine-wide lock");
     // The copy the lock names, in the folder it names: kept, and no line about the folder.
     let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
     // A finished copy of a folder the lock names at another version: this version goes, and the folder earns no line.
-    let older_of_a_named_folder: PathBuf = a_finished_archive_copy(&root, "conda-bubblewrap", "0.11.0", "bwrap");
+    let older_of_a_named_folder: PathBuf =
+        a_finished_archive_copy(&root, "conda-bubblewrap", "0.11.0", "bwrap");
     // A Go copy: the executables `go install` wrote and nothing else.
     let go: PathBuf = root.join("goserve").join("1.0.0");
     write_program(&go.join("bin").join("goserve"));
@@ -2009,7 +2059,13 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     // An Android copy this run may not judge, beside a finished one in the same folder:
     // the unfinished one stays and the finished one goes, and the folder is named once.
     let android_unfinished: PathBuf = root.join("android-sdk").join("23.0");
-    write_program(&android_unfinished.join("cmdline-tools").join("23.0").join("bin").join("android"));
+    write_program(
+        &android_unfinished
+            .join("cmdline-tools")
+            .join("23.0")
+            .join("bin")
+            .join("android"),
+    );
     let android_finished: PathBuf =
         a_finished_archive_copy(&root, "android-sdk", "24.0", "android");
 
@@ -2045,7 +2101,14 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
         &go,
     ];
 
-    let dry_run = fixture.run(&["prune", "--toolchain", "--global", "--dry-run", "--lock", lock_of_the_region(&fixture).to_str().expect("utf-8")]);
+    let dry_run = fixture.run(&[
+        "prune",
+        "--toolchain",
+        "--global",
+        "--dry-run",
+        "--lock",
+        lock_of_the_region(&fixture).to_str().expect("utf-8"),
+    ]);
     assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
     let stdout = text(&dry_run.stdout);
     let mut would_delete: Vec<String> = Vec::new();
@@ -2058,7 +2121,11 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
         "a dry run deletes the same copies it deleted before the line existed"
     );
     let lines = the_unnamed_folder_lines(&text(&dry_run.stderr));
-    assert_eq!(lines.len(), named_folders.len(), "one line per folder: {lines:?}");
+    assert_eq!(
+        lines.len(),
+        named_folders.len(),
+        "one line per folder: {lines:?}"
+    );
     for (line, folder) in lines.iter().zip(named_folders.iter()) {
         assert!(
             line.starts_with(&format!("{THE_UNNAMED_FOLDER_LINE}{},", folder.display())),
@@ -2074,14 +2141,25 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
         "the folder the lock names at the version it holds earns no line"
     );
     assert!(
-        !text(&dry_run.stderr)
-            .contains(&format!("{THE_UNNAMED_FOLDER_LINE}{},", older_of_a_named_folder.parent().expect("a folder").display())),
+        !text(&dry_run.stderr).contains(&format!(
+            "{THE_UNNAMED_FOLDER_LINE}{},",
+            older_of_a_named_folder
+                .parent()
+                .expect("a folder")
+                .display()
+        )),
         "a folder the lock names at another version earns no line, and a copy it does not name still goes"
     );
     assert!(named.is_dir(), "a dry run deletes nothing");
     assert!(android_unfinished.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run(&["prune", "--toolchain", "--global", "--lock", lock_of_the_region(&fixture).to_str().expect("utf-8")]);
+    let real = fixture.run(&[
+        "prune",
+        "--toolchain",
+        "--global",
+        "--lock",
+        lock_of_the_region(&fixture).to_str().expect("utf-8"),
+    ]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     let real_stdout = text(&real.stdout);
     let mut deleted_lines: Vec<String> = Vec::new();
@@ -2152,10 +2230,13 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     // ```
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
     let folder: PathBuf = root.join("goserve");
-    let writable = fs::metadata(&folder).expect("the folder's metadata").permissions();
+    let writable = fs::metadata(&folder)
+        .expect("the folder's metadata")
+        .permissions();
     let mut read_only = writable.clone();
     std::os::unix::fs::PermissionsExt::set_mode(&mut read_only, 0o555);
-    fs::set_permissions(&folder, read_only).expect("make the folder one this account may not write in");
+    fs::set_permissions(&folder, read_only)
+        .expect("make the folder one this account may not write in");
     a_global_lock_naming_nothing(&fixture);
     let output = fixture.run(&["prune", "--toolchain", "--global"]);
     // What: the mode put back, so the fixture's own removal can clean up after the test.
@@ -2175,7 +2256,11 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     );
     let stderr = text(&output.stderr);
     let lines = the_unnamed_folder_lines(&stderr);
-    assert_eq!(lines.len(), 1, "the folder is named before the deletion: {stderr}");
+    assert_eq!(
+        lines.len(),
+        1,
+        "the folder is named before the deletion: {stderr}"
+    );
     assert!(
         lines[0].starts_with(&format!("{THE_UNNAMED_FOLDER_LINE}{},", folder.display())),
         "the line names the folder it could not empty: {stderr}"
@@ -2184,7 +2269,10 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
         stderr.contains("nothing was deleted"),
         "the refusal says the copy is still there: {stderr}"
     );
-    assert!(go.is_dir(), "the copy a run could not delete is still there");
+    assert!(
+        go.is_dir(),
+        "the copy a run could not delete is still there"
+    );
 }
 
 /// The machine-wide lock of the region's first case,
@@ -2445,9 +2533,17 @@ fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds
 /// }
 /// ```
 fn a_copy_a_failed_package_step_left(fixture: &Fixture) -> PathBuf {
-    let version_dir: PathBuf = worktree_toolchain_root(fixture).join("android-sdk").join("23.0");
+    let version_dir: PathBuf = worktree_toolchain_root(fixture)
+        .join("android-sdk")
+        .join("23.0");
     for name in ["android", "sdkmanager", "avdmanager"] {
-        write_program(&version_dir.join("cmdline-tools").join("23.0").join("bin").join(name));
+        write_program(
+            &version_dir
+                .join("cmdline-tools")
+                .join("23.0")
+                .join("bin")
+                .join(name),
+        );
     }
     for name in ["adb", "fastboot"] {
         write_program(&version_dir.join("platform-tools").join(name));

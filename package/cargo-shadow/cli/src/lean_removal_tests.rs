@@ -96,14 +96,19 @@ fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
     // const anotherDevice = lstatSync('/proc').dev;
     // ```
     let another_device: u64 = fs::metadata("/proc").expect("the procfs").dev();
-    assert_ne!(another_device, item.identity.device, "the fixture is not on the procfs");
+    assert_ne!(
+        another_device, item.identity.device,
+        "the fixture is not on the procfs"
+    );
     let outcome = delete_within(&claimed, another_device, geteuid().as_raw(), length_bytes);
     let deleted: Deleted = match outcome {
         Err(Refusal::PartlyRemoved {
             deleted,
             ..
         }) => deleted,
-        other => panic!("a claimed tree on another device than the walk's is a partial removal: {other:?}"),
+        other => panic!(
+            "a claimed tree on another device than the walk's is a partial removal: {other:?}"
+        ),
     };
     assert!(
         claimed.join("inner").join("file").exists(),
@@ -122,10 +127,17 @@ fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
     // ```ts
     // const removed = deleteWithin(claimed, item.identity.device, uid, lengthBytes);
     // ```
-    let own_device: Result<Deleted, Refusal> =
-        delete_within(&claimed, item.identity.device, geteuid().as_raw(), length_bytes);
+    let own_device: Result<Deleted, Refusal> = delete_within(
+        &claimed,
+        item.identity.device,
+        geteuid().as_raw(),
+        length_bytes,
+    );
     assert!(own_device.is_ok(), "{own_device:?}");
-    assert!(!claimed.exists(), "the claimed tree goes when the device is its own");
+    assert!(
+        !claimed.exists(),
+        "the claimed tree goes when the device is its own"
+    );
 }
 
 #[test]

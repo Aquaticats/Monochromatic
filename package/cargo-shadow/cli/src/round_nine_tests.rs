@@ -148,8 +148,13 @@ fn a_launcher_that_has_not_made_its_scope_yet_is_not_read_as_a_run_that_ended() 
     let root = repository();
     let planned: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
     let journal: PathBuf = journal_with_records(root.path(), &format!("{}\n", planned.record()));
-    let launch: Command =
-        planned.launcher(&route, Command::new("sleep").arg("600"), false, TEST_SCOPE_RUNTIME_MAX, None);
+    let launch: Command = planned.launcher(
+        &route,
+        Command::new("sleep").arg("600"),
+        false,
+        TEST_SCOPE_RUNTIME_MAX,
+        None,
+    );
     // The launcher is held at a gate before it asks the manager for anything: a shell waits for a file and then becomes the launcher.
     // `spawn` returns at once (the shell has exec'd), and the scope is absent until the test opens the gate.
     let gate: PathBuf = root.path().join("gate");
@@ -560,8 +565,8 @@ fn the_route_cache_keeps_a_refusal_that_stops_the_call() {
     let later: Result<Route, GroupUnavailable> = CACHE.get_or_discover(&|| {
         return Ok(some_route());
     });
-    let refusal: GroupUnavailable =
-        later.expect_err("a later caller of the process was not stopped by the refusal the cache kept");
+    let refusal: GroupUnavailable = later
+        .expect_err("a later caller of the process was not stopped by the refusal the cache kept");
     assert!(
         refusal.stops_the_call,
         "the refusal the cache kept lost the flag that stops a call, so a later run of the process takes the weaker path: {refusal}"
@@ -1078,8 +1083,13 @@ fn the_boot_discharge_keeps_every_other_check_and_a_scope_with_a_member() {
     let planned: ControlGroup = ControlGroup::plan(&route).expect("a scope name");
     let scoped: PathBuf =
         journal_with_records(contradiction.path(), &format!("{}\n", planned.record()));
-    let mut launch: Command =
-        planned.launcher(&route, Command::new("sleep").arg("600"), false, TEST_SCOPE_RUNTIME_MAX, None);
+    let mut launch: Command = planned.launcher(
+        &route,
+        Command::new("sleep").arg("600"),
+        false,
+        TEST_SCOPE_RUNTIME_MAX,
+        None,
+    );
     launch
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

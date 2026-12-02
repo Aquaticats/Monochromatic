@@ -60,7 +60,8 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
     let answered: TheEndOfAProgram =
         TheEndOfAProgram::StoppedAtTheDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
     let unanswered: TheEndOfAProgram = TheEndOfAProgram::StillRunningAfterTheStop {
-        at_the_deadline_after: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM,
+        at_the_deadline_after: THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS
+            + THE_BOUND_ON_ENDING_A_PROGRAM,
         stopped_for: THE_BOUND_ON_ENDING_A_PROGRAM,
     };
     // What:
@@ -79,8 +80,10 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
         "{:.1} s",
         (THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM).as_secs_f64()
     );
-    let quiet: String = super::super::install_support::the_deadline_failure(&request, &answered).message;
-    let loud: String = super::super::install_support::the_deadline_failure(&request, &unanswered).message;
+    let quiet: String =
+        super::super::install_support::the_deadline_failure(&request, &answered).message;
+    let loud: String =
+        super::super::install_support::the_deadline_failure(&request, &unanswered).message;
     assert!(
         !quiet.contains("still there"),
         "a stop the system answered says nothing about a program still running: {quiet}"
@@ -140,7 +143,8 @@ fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
     .with_deadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
     let end: TheEndOfAProgram =
         TheEndOfAProgram::StoppedAtTheDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
-    let message: String = super::super::install_support::the_deadline_failure(&request, &end).message;
+    let message: String =
+        super::super::install_support::the_deadline_failure(&request, &end).message;
     // What:
     // the README's own text,
     // compiled into the test binary so the control reads the file this crate ships.

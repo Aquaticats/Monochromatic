@@ -219,13 +219,7 @@ pub fn stop(child: &mut Child) -> HowTheToolEnded {
     // ```ts
     // return stopWithin(child, STOP_GRACE, STOP_POLL, STOP_KILL_BOUND, () => Instant.now());
     // ```
-    return stop_within(
-        child,
-        STOP_GRACE,
-        STOP_POLL,
-        STOP_KILL_BOUND,
-        &Instant::now,
-    );
+    return stop_within(child, STOP_GRACE, STOP_POLL, STOP_KILL_BOUND, &Instant::now);
 }
 
 /// What:

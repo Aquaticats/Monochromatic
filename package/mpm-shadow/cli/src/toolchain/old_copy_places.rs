@@ -145,9 +145,10 @@ fn add_checkout_directories(
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return,
         Err(error) => {
-            places
-                .incomplete
-                .push(format!("{} cannot be listed: {error}", shown_in_a_sentence(&cache)));
+            places.incomplete.push(format!(
+                "{} cannot be listed: {error}",
+                shown_in_a_sentence(&cache)
+            ));
             return;
         }
     };

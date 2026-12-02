@@ -21,7 +21,13 @@ use std::{
     time::Duration,
 };
 
+use crate::lean_build_trees::{
+    Tree,
+    TreeKind,
+};
 use crate::lean_identity::Deadline;
+use crate::lean_keyed_folder::workspace_key;
+use crate::lean_run::retirement_of;
 use crate::lean_rustup_toolchains::{
     Installed,
     Pins,
@@ -32,12 +38,6 @@ use crate::lean_rustup_toolchains::{
     pinned_by,
     retire_nightlies,
 };
-use crate::lean_build_trees::{
-    Tree,
-    TreeKind,
-};
-use crate::lean_keyed_folder::workspace_key;
-use crate::lean_run::retirement_of;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -213,7 +213,12 @@ fn pins_of(
     let directory: PathBuf = root.join(checkout);
     fs::create_dir_all(&directory).expect("the checkout");
     fs::write(directory.join(file), text).expect("the pin file");
-    return pinned_by(&[directory], &root.join("no-settings.toml"), None, &no_fallback(root));
+    return pinned_by(
+        &[directory],
+        &root.join("no-settings.toml"),
+        None,
+        &no_fallback(root),
+    );
 }
 
 /// What:
@@ -310,7 +315,11 @@ fn only_dated_nightlies_are_candidates() {
             // ```
             "+" => assert_eq!(
                 dated_nightly_name(name),
-                Some(name.get(..18).expect("a dated name is long enough").to_string()),
+                Some(
+                    name.get(..18)
+                        .expect("a dated name is long enough")
+                        .to_string()
+                ),
                 "{name} is a dated nightly lean retires"
             ),
             "-" => assert_eq!(dated_nightly_name(name), None, "{name} is not"),
@@ -536,7 +545,8 @@ fn a_nightly_rustups_fallback_settings_names_is_kept() {
     // writeFileSync(fallback, 'default_toolchain = "nightly-2026-11-02"\n'); const pins = pinnedBy([], settings, undefined, fallback);
     // ```
     let fallback: PathBuf = root.path().join("fallback.toml");
-    fs::write(&fallback, "default_toolchain = \"nightly-2026-11-02\"\n").expect("the fallback settings file");
+    fs::write(&fallback, "default_toolchain = \"nightly-2026-11-02\"\n")
+        .expect("the fallback settings file");
     let pinned: Pins = pinned_by(&[], &settings, None, &fallback);
     assert!(
         pinned.names.contains("nightly-2026-11-02"),
@@ -619,11 +629,7 @@ fn every_form_rustup_reads_pins_its_nightly_including_the_toml_form_of_rust_tool
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let forms: [(&str, &str, &str); 6] = [
-        (
-            "legacy-one-line",
-            "rust-toolchain",
-            "nightly-2026-11-04\n",
-        ),
+        ("legacy-one-line", "rust-toolchain", "nightly-2026-11-04\n"),
         (
             "toml-extension-less",
             "rust-toolchain",
@@ -964,7 +970,9 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
             pins.names
         );
         assert!(
-            retirement_of(std::slice::from_ref(&tree), &pins).names.is_empty(),
+            retirement_of(std::slice::from_ref(&tree), &pins)
+                .names
+                .is_empty(),
             "{shape}: a nightly rustup reads a pin for is not retired"
         );
         // What: the controls live in a tree of their own, because a folder above the case's checkout is above every workspace of
@@ -982,7 +990,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         // Why: the rule keeps what it cannot tell apart, and this test is about where a pin is read.
         let control_checkout: PathBuf = control_root.join("repo");
         fs::create_dir_all(control_checkout.join("src")).expect("the control's checkout");
-        fs::write(control_checkout.join("src").join("lib.rs"), "").expect("a source in the control's checkout");
+        fs::write(control_checkout.join("src").join("lib.rs"), "")
+            .expect("a source in the control's checkout");
         // What: the workspace is a folder with a source in it, which is what a workspace with no pin of its own looks like.
         // Why: a folder that holds nothing is a mount point of a file system that is not mounted as much as it is a workspace, and
         // the pass keeps what it cannot tell apart (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
@@ -993,7 +1002,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         // ```
         let quiet: PathBuf = control_root.join("workspace-with-no-pin");
         fs::create_dir_all(quiet.join("src")).expect("a workspace with no pin");
-        let (quiet_base, quiet_tree) = keyed_folder_of(&control_root.join("records"), pinned, &quiet);
+        let (quiet_base, quiet_tree) =
+            keyed_folder_of(&control_root.join("records"), pinned, &quiet);
         assert_eq!(
             retirement_of(
                 std::slice::from_ref(&quiet_tree),
@@ -1003,7 +1013,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
                     Some(&quiet_base),
                     &no_fallback(&root),
                 )
-            ).names,
+            )
+            .names,
             HashSet::from([String::from(pinned)]),
             "{shape}: with no pin naming it, the nightly is retired"
         );
@@ -1014,7 +1025,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
             "[toolchain]\nchannel = \"nightly-2026-11-97\"\n",
         )
         .expect("a pin naming another nightly");
-        let (other_base, other_tree) = keyed_folder_of(&control_root.join("records-2"), pinned, &other);
+        let (other_base, other_tree) =
+            keyed_folder_of(&control_root.join("records-2"), pinned, &other);
         assert_eq!(
             retirement_of(
                 std::slice::from_ref(&other_tree),
@@ -1024,7 +1036,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
                     Some(&other_base),
                     &no_fallback(&root),
                 )
-            ).names,
+            )
+            .names,
             HashSet::from([String::from(pinned)]),
             "{shape}: a pin naming another nightly leaves this one retired"
         );
@@ -1065,7 +1078,9 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
         pins.names
     );
     assert!(
-        retirement_of(std::slice::from_ref(&tree), &pins).names.is_empty(),
+        retirement_of(std::slice::from_ref(&tree), &pins)
+            .names
+            .is_empty(),
         "an override rustup reads keeps its nightly"
     );
     // The control: the same file with no `=` in the key pins the same nightly, and a file naming another nightly leaves this one
@@ -1077,7 +1092,9 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
     )
     .expect("an override with a plain key");
     assert!(
-        pinned_by(&[], &plain, Some(&base), &no_fallback(root.path())).names.contains(pinned),
+        pinned_by(&[], &plain, Some(&base), &no_fallback(root.path()))
+            .names
+            .contains(pinned),
         "the control pins the same nightly"
     );
     let other: PathBuf = root.path().join("other.toml");
@@ -1090,7 +1107,8 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
         retirement_of(
             std::slice::from_ref(&tree),
             &pinned_by(&[], &other, Some(&base), &no_fallback(root.path()))
-        ).names,
+        )
+        .names,
         HashSet::from([String::from(pinned)]),
         "a file naming another nightly leaves this one retired"
     );
@@ -1122,8 +1140,7 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     // const lockOf = (size: number): string => { const text = `{"tools":{"rust":{"version":"${pinned}"}}}`; return text + ' '.repeat(size - text.length); };
     // ```
     let lock_of = |size: usize| -> String {
-        let mut text: String =
-            format!("{{\"tools\":{{\"rust\":{{\"version\":\"{pinned}\"}}}}}}");
+        let mut text: String = format!("{{\"tools\":{{\"rust\":{{\"version\":\"{pinned}\"}}}}}}");
         text.push_str(&" ".repeat(size - text.len()));
         return text;
     };
@@ -1141,7 +1158,12 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     // ```
     for size in [65_049_usize, 65_537, 1_048_576] {
         fs::write(&lock, lock_of(size)).expect("the lock");
-        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None, &no_fallback(root.path()));
+        let pins: Pins = pinned_by(
+            std::slice::from_ref(&checkout),
+            &settings,
+            None,
+            &no_fallback(root.path()),
+        );
         assert!(
             pins.files_not_read.is_empty(),
             "a lock of {size} bytes is a lock this pass reads: {:?}",
@@ -1155,7 +1177,12 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     }
     // The control: one byte past the bound is refused, and the line a person reads names the file, its size and the bound.
     fs::write(&lock, lock_of(1_048_577)).expect("the lock past the bound");
-    let past: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None, &no_fallback(root.path()));
+    let past: Pins = pinned_by(
+        std::slice::from_ref(&checkout),
+        &settings,
+        None,
+        &no_fallback(root.path()),
+    );
     assert_eq!(
         past.files_not_read.len(),
         1,
@@ -1190,11 +1217,7 @@ fn keyed_for(
     let tree: PathBuf = base.join("toolchain").join(toolchain).join(shard).join(key);
     fs::create_dir_all(tree.join("debug")).expect("the keyed folder");
     if let Some(text) = ledger {
-        fs::write(
-            tree.join(".cargo-shadow-workspace"),
-            format!("{text}\n"),
-        )
-        .expect("the record");
+        fs::write(tree.join(".cargo-shadow-workspace"), format!("{text}\n")).expect("the record");
     }
     return tree;
 }
@@ -1222,7 +1245,12 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
     )
     .expect("the lock");
-    keyed_for(&base, "nightly-2026-11-60", &locked, Some(&locked.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-60",
+        &locked,
+        Some(&locked.display().to_string()),
+    );
     let recorded: PathBuf = root.path().join("clone-env");
     fs::create_dir_all(recorded.join(".cache")).expect("the clone");
     fs::write(
@@ -1230,7 +1258,12 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
     )
     .expect("the environment record");
-    keyed_for(&base, "nightly-2026-11-61", &recorded, Some(&recorded.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-61",
+        &recorded,
+        Some(&recorded.display().to_string()),
+    );
     let pins: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
@@ -1239,7 +1272,10 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
     );
     assert!(pins.names.contains(LOCKED), "{:?}", pins.names);
     assert!(pins.names.contains(FROM_ENVIRONMENT), "{:?}", pins.names);
-    assert_eq!(pins.named_by(LOCKED), vec![locked.join("toolchain.lock.json")]);
+    assert_eq!(
+        pins.named_by(LOCKED),
+        vec![locked.join("toolchain.lock.json")]
+    );
     assert_eq!(
         pins.named_by(FROM_ENVIRONMENT),
         vec![recorded.join(".cache").join("toolchain.env.json")]
@@ -1252,7 +1288,12 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
         format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
     )
     .expect("the pin file");
-    keyed_for(&base, "nightly-2026-11-62", &named, Some(&named.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-62",
+        &named,
+        Some(&named.display().to_string()),
+    );
     let second: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
@@ -1284,13 +1325,19 @@ fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_re
         "[workspace]\nmembers = [\"crates/*\"]\n",
     )
     .expect("the manifest");
-    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n")
+        .expect("the member's manifest");
     fs::write(
         member.join("rust-toolchain.toml"),
         format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
     )
     .expect("the pin file");
-    keyed_for(&base, "nightly-2026-11-63", &workspace, Some(&workspace.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-63",
+        &workspace,
+        Some(&workspace.display().to_string()),
+    );
     let pins: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
@@ -1298,7 +1345,10 @@ fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_re
         &no_fallback(root.path()),
     );
     assert!(pins.names.contains(FROM_FILE), "{:?}", pins.names);
-    assert_eq!(pins.named_by(FROM_FILE), vec![member.join("rust-toolchain.toml")]);
+    assert_eq!(
+        pins.named_by(FROM_FILE),
+        vec![member.join("rust-toolchain.toml")]
+    );
     // The control: a directory the manifest does not name is not read, so the reader follows the manifest rather than the tree.
     let outside: PathBuf = workspace.join("vendor").join("x");
     fs::create_dir_all(&outside).expect("the directory outside the member list");
@@ -1313,17 +1363,27 @@ fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_re
         Some(&base),
         &no_fallback(root.path()),
     );
-    assert!(!second.names.contains(OUTSIDE_THE_MEMBERS), "{:?}", second.names);
+    assert!(
+        !second.names.contains(OUTSIDE_THE_MEMBERS),
+        "{:?}",
+        second.names
+    );
     // A manifest that cannot be read names no member, so every dated nightly is kept and the line names it.
-    fs::write(workspace.join("Cargo.toml"), "this is not toml [").expect("a manifest that is not TOML");
+    fs::write(workspace.join("Cargo.toml"), "this is not toml [")
+        .expect("a manifest that is not TOML");
     let third: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
         Some(&base),
         &no_fallback(root.path()),
     );
-    let why: String = third.unread_reason().expect("a manifest nothing could read");
-    assert!(why.contains(&workspace.join("Cargo.toml").display().to_string()), "{why}");
+    let why: String = third
+        .unread_reason()
+        .expect("a manifest nothing could read");
+    assert!(
+        why.contains(&workspace.join("Cargo.toml").display().to_string()),
+        "{why}"
+    );
 }
 
 #[test]
@@ -1347,7 +1407,12 @@ fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it(
         format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
     )
     .expect("the pin file");
-    let tree: PathBuf = keyed_for(&base, "nightly-2026-11-64", &workspace, Some(&workspace.display().to_string()));
+    let tree: PathBuf = keyed_for(
+        &base,
+        "nightly-2026-11-64",
+        &workspace,
+        Some(&workspace.display().to_string()),
+    );
     let ledger: PathBuf = tree.join(".cargo-shadow-workspace");
     fs::set_permissions(&ledger, fs::Permissions::from_mode(0o000)).expect("mode");
     let pins: Pins = pinned_by(
@@ -1466,7 +1531,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
     // ```ts
     // const locked = keyedFor(base, LOCKED_ABOVE_THE_LEDGER, package, package);
     // ```
-    let locked: PathBuf = keyed_for(&base, LOCKED_ABOVE_THE_LEDGER, &package, Some(&package.display().to_string()));
+    let locked: PathBuf = keyed_for(
+        &base,
+        LOCKED_ABOVE_THE_LEDGER,
+        &package,
+        Some(&package.display().to_string()),
+    );
     let pins: Pins = pinned_by(&[], &settings, Some(&base), &no_fallback(root.path()));
     assert!(
         pins.names.contains(LOCKED_ABOVE_THE_LEDGER),
@@ -1485,7 +1555,8 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
                 kind: TreeKind::Keyed(String::from(LOCKED_ABOVE_THE_LEDGER)),
             }],
             &pins
-        ).names
+        )
+        .names
         .is_empty(),
         "a nightly the copy's own lock names is not retired"
     );
@@ -1531,7 +1602,8 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
                 kind: TreeKind::Keyed(String::from(RECORDED_ABOVE_THE_LEDGER)),
             }],
             &second
-        ).names
+        )
+        .names
         .is_empty(),
         "a nightly the copy's own environment record names is not retired"
     );
@@ -1562,7 +1634,12 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
         format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED_ABOVE_THE_LEDGER}\"}}}}}}"),
     )
     .expect("the third copy's lock");
-    keyed_for(&base, "nightly-2026-11-72", &at_the_root, Some(&at_the_root.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-72",
+        &at_the_root,
+        Some(&at_the_root.display().to_string()),
+    );
     // The second control: a `rust-toolchain.toml` at the copy's root, which both releases read.
     let in_a_file: PathBuf = root.path().join("copy-in-a-file");
     let in_a_file_package: PathBuf = in_a_file.join("package").join("cat").join("name");
@@ -1636,7 +1713,8 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
                 kind: TreeKind::Keyed(String::from("nightly-2026-11-79")),
             }],
             &fifth
-        ).names,
+        )
+        .names,
         HashSet::from([String::from("nightly-2026-11-79")]),
         "a nightly no lock above the ledger names is retired: {:?}",
         fifth.names
@@ -1674,7 +1752,12 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
         format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
     )
     .expect("the workspace's pin file");
-    let behind: PathBuf = keyed_for(&base, "nightly-2026-11-80", &hidden, Some(&hidden.display().to_string()));
+    let behind: PathBuf = keyed_for(
+        &base,
+        "nightly-2026-11-80",
+        &hidden,
+        Some(&hidden.display().to_string()),
+    );
     let shard: PathBuf = behind.parent().expect("the shard folder").to_path_buf();
     // What: a second live workspace with a tree under a nightly nothing pins, in a shard the pass can list.
     // Why: it is the nightly the release retires, and the finding is that it went while the pass could not read the pin above.
@@ -1685,7 +1768,8 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
     // ```
     let victim_workspace: PathBuf = root.path().join("victim-workspace");
     fs::create_dir_all(victim_workspace.join("src")).expect("the second workspace");
-    fs::write(victim_workspace.join("src").join("lib.rs"), "").expect("a source in the second workspace");
+    fs::write(victim_workspace.join("src").join("lib.rs"), "")
+        .expect("a source in the second workspace");
     let victim: PathBuf = keyed_for(
         &base,
         "nightly-2026-11-81",
@@ -1726,7 +1810,10 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
         "no nightly is retired while a folder of the base could hide the pin file of its workspace: {:?}",
         denied.1
     );
-    let why: String = denied.0.unread_reason().expect("a folder of the base that could not be listed");
+    let why: String = denied
+        .0
+        .unread_reason()
+        .expect("a folder of the base that could not be listed");
     assert!(
         why.contains(&shard.display().to_string()),
         "the line names the folder it could not list: {why}"
@@ -1734,7 +1821,8 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
     // The second control: a folder of the base that is not there is an empty answer, not a folder that could not be read, while
     // the base itself holds something that shows it is there.
     let without: PathBuf = root.path().join("base-without-toolchains");
-    fs::create_dir_all(without.join("0a")).expect("a base with a tree of the older layout and no keyed folders");
+    fs::create_dir_all(without.join("0a"))
+        .expect("a base with a tree of the older layout and no keyed folders");
     let nothing: Pins = pinned_by(&[], &settings, Some(&without), &no_fallback(root.path()));
     assert!(
         nothing.files_not_read.is_empty(),
@@ -1778,7 +1866,8 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
         "[workspace]\nmembers = [\"crates/*\"]\n",
     )
     .expect("the manifest");
-    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n")
+        .expect("the member's manifest");
     let lock: PathBuf = member.join("toolchain.lock.json");
     fs::write(
         &lock,
@@ -1791,7 +1880,12 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
         format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
     )
     .expect("the member's environment record");
-    keyed_for(&base, "nightly-2026-11-65", &workspace, Some(&workspace.display().to_string()));
+    keyed_for(
+        &base,
+        "nightly-2026-11-65",
+        &workspace,
+        Some(&workspace.display().to_string()),
+    );
     let pins: Pins = pinned_by(
         &[],
         &root.path().join("no-settings.toml"),
@@ -1803,7 +1897,11 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
         "a member's own lock names its nightly: {:?}",
         pins.names
     );
-    assert_eq!(pins.named_by(LOCKED), vec![lock], "the line names the member's lock");
+    assert_eq!(
+        pins.named_by(LOCKED),
+        vec![lock],
+        "the line names the member's lock"
+    );
     assert!(
         pins.names.contains(FROM_ENVIRONMENT),
         "a member's own environment record names its nightly: {:?}",
@@ -1837,7 +1935,8 @@ fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
         "[workspace]\nmembers = [\"crates/m\"]\n",
     )
     .expect("the manifest");
-    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n")
+        .expect("the member's manifest");
     let pin: PathBuf = member.join("rust-toolchain.toml");
     fs::write(&pin, format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n")).expect("the pin file");
     let pins: Pins = pinned_by(
@@ -1851,7 +1950,11 @@ fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
         "a registered checkout's member directory is read: {:?}",
         pins.names
     );
-    assert_eq!(pins.named_by(FROM_FILE), vec![pin], "the line names the member's pin file");
+    assert_eq!(
+        pins.named_by(FROM_FILE),
+        vec![pin],
+        "the line names the member's pin file"
+    );
     // The control: the same checkout, with the pin in a folder its manifest does not name.
     let outside: PathBuf = checkout.join("vendor").join("x");
     fs::create_dir_all(&outside).expect("the folder outside the members");
@@ -1943,7 +2046,8 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 fn a_build_base_whose_record_could_not_be_read_keeps_every_dated_nightly() {
     let root = scratch();
     let base: PathBuf = root.path().join("a-build-base");
-    fs::create_dir_all(base.join("toolchain")).expect("what a build wrote into the bare mount point");
+    fs::create_dir_all(base.join("toolchain"))
+        .expect("what a build wrote into the bare mount point");
     crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
         crate::lean_test_support::named(&[]),
         crate::lean_test_support::named(&[]),

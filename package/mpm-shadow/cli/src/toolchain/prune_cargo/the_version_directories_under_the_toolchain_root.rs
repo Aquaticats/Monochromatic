@@ -94,18 +94,18 @@ use super::super::published_archive::{
     is_finished,
     version_names,
 };
-/// Imports what the known locks say about one tool's copies,
-/// and everything the passes of this command read them into.
-use super::what_the_known_locks_name::{
-    NamedByTheLocks,
-    NamedCopies,
-};
 /// Imports what a failed run says it removed,
 /// and the sentence a removal that cannot finish leaves about the name it holds the copy at,
 /// chosen by what this run can say about itself.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
     what_a_later_prune_does_with_a_copy_it_moved_aside,
+};
+/// Imports what the known locks say about one tool's copies,
+/// and everything the passes of this command read them into.
+use super::what_the_known_locks_name::{
+    NamedByTheLocks,
+    NamedCopies,
 };
 
 /// Imports every tool directory under the toolchain root,
@@ -342,9 +342,7 @@ pub(super) struct WhatTheCopyShows {
 ///   };
 /// }
 /// ```
-pub(super) fn what_the_copy_shows(
-    directory: &Path,
-) -> WhatTheCopyShows {
+pub(super) fn what_the_copy_shows(directory: &Path) -> WhatTheCopyShows {
     // What: the marker the archive, Git and Android routes write last, inside the copy they publish.
     // Why: the marker is written after the unpacking or the build finished, so a copy with no marker is one an earlier
     //  release unpacked in place or one that was cut short.
@@ -534,7 +532,12 @@ pub(super) fn the_copies_the_walk_judges(
         // ```ts
         // if (lstatSync(join(tool.directory, CURRENT_LINK_NAME), { throwIfNoEntry: false })) continue;
         // ```
-        if tool.directory.join(CURRENT_LINK_NAME).symlink_metadata().is_ok() {
+        if tool
+            .directory
+            .join(CURRENT_LINK_NAME)
+            .symlink_metadata()
+            .is_ok()
+        {
             continue;
         }
         // What: a directory name that more than one tool id becomes.
@@ -731,9 +734,7 @@ pub(super) fn prune_version_directories(
 /// ```ts
 /// function theCopiesKeptForWantOfAMarker(copies: ACopyTheWalkJudges[]): string[]
 /// ```
-pub(super) fn the_copies_kept_for_want_of_a_marker(
-    copies: &[ACopyTheWalkJudges],
-) -> Vec<PathBuf> {
+pub(super) fn the_copies_kept_for_want_of_a_marker(copies: &[ACopyTheWalkJudges]) -> Vec<PathBuf> {
     // What: the copies to name, one per version directory kept for want of a marker.
     // Why: the caller prints one line for each of them before it deletes anything.
     //

@@ -21,8 +21,8 @@ use std::{
     collections::HashSet,
     fs,
     os::unix::{
-        fs::symlink,
         fs::PermissionsExt,
+        fs::symlink,
     },
     path::{
         Path,
@@ -1698,14 +1698,20 @@ fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder
         let gone_file: PathBuf = deps_file(&profile, "alpha");
         written(
             &gone_file,
-            &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+            &rule(
+                &format!("{}/alpha.d", tree.display()),
+                &[&gone.display().to_string()],
+            ),
         );
         let closed: PathBuf = match *which {
             "deps" => {
                 let file: PathBuf = deps_file(&profile, "beta");
                 written(
                     &file,
-                    &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+                    &rule(
+                        &format!("{}/beta.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
                 );
                 profile.join("deps")
             }
@@ -1747,11 +1753,12 @@ fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder
                 folder,
                 ..
             } => assert_eq!(
-                folder,
-                closed,
+                folder, closed,
                 "{which}: the answer names the folder it could not list"
             ),
-            other => panic!("{which}: a folder that cannot be listed is not an empty one: {other:?}"),
+            other => {
+                panic!("{which}: a folder that cannot be listed is not an empty one: {other:?}")
+            }
         }
     }
 }
@@ -1778,28 +1785,42 @@ fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
     let gone_file: PathBuf = deps_file(&profile, "alpha");
     written(
         &gone_file,
-        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
     );
     let alive_file: PathBuf = deps_file(&profile, "beta");
     written(
         &alive_file,
-        &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+        &rule(
+            &format!("{}/beta.d", tree.display()),
+            &[&alive.display().to_string()],
+        ),
     );
     let deps: PathBuf = profile.join("deps");
-    crate::failpoints::idle_tree_reads::arm_listing_that_fails_at(&deps, std::ffi::OsStr::new("beta.d"));
+    crate::failpoints::idle_tree_reads::arm_listing_that_fails_at(
+        &deps,
+        std::ffi::OsStr::new("beta.d"),
+    );
     let answer: Workspace = workspace_at(&base, &tree);
     match answer {
         Workspace::UnreadFolder {
             folder,
             why,
         } => {
-            assert_eq!(folder, deps, "the answer names the folder whose listing failed");
+            assert_eq!(
+                folder, deps,
+                "the answer names the folder whose listing failed"
+            );
             assert!(
                 why.contains("beta.d"),
                 "the answer names the entry the listing refused: {why}"
             );
         }
-        other => panic!("a listing that failed part of the way leaves files nobody read: {other:?}"),
+        other => {
+            panic!("a listing that failed part of the way leaves files nobody read: {other:?}")
+        }
     }
 }
 
@@ -1833,7 +1854,10 @@ fn a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree() {
     let shallow_file: PathBuf = deps_file(&shallow_profile, "alpha");
     written(
         &shallow_file,
-        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
     );
     match workspace_at(&base, &tree) {
         Workspace::UnreadFolder {
@@ -1869,7 +1893,10 @@ fn a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree() {
         Workspace::Lead {
             source,
             ..
-        } => assert_eq!(source, alive, "a profile directory three levels down is read"),
+        } => assert_eq!(
+            source, alive,
+            "a profile directory three levels down is read"
+        ),
         other => panic!("{other:?}"),
     }
 }
@@ -1935,7 +1962,10 @@ fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
     let file: PathBuf = dependency_file(&tree, "alpha");
     written(
         &file,
-        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
     );
     crate::failpoints::idle_tree_reads::arm_a_file_that_changes_while_it_is_read(&file);
     match workspace_at(&base, &tree) {
@@ -1983,7 +2013,10 @@ fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
             _ => {
                 written(
                     &file,
-                    &rule(&format!("{}/alpha.d", tree.display()), &[&alive.display().to_string()]),
+                    &rule(
+                        &format!("{}/alpha.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
                 );
                 fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("mode");
             }
@@ -2149,7 +2182,8 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() 
     let kept_tree: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
     ledger(&kept_tree, &live);
     age_everything(&kept_tree, NOW - 5 * DAY);
-    let gone_tree: PathBuf = keyed_folder(&base, "nightly-2026-11-17", &root.path().join("was-here"));
+    let gone_tree: PathBuf =
+        keyed_folder(&base, "nightly-2026-11-17", &root.path().join("was-here"));
     ledger(&gone_tree, &root.path().join("was-here"));
     age_everything(&gone_tree, NOW - 5 * DAY);
     assert_eq!(workspace_at(&base, &kept_tree), Workspace::Known(live));
@@ -2163,7 +2197,10 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() 
         other => panic!("a live workspace's tree is kept: {other:?}"),
     }
     assert!(
-        matches!(verdict_for(&outcomes, &gone_tree), TreeVerdict::Removed { .. }),
+        matches!(
+            verdict_for(&outcomes, &gone_tree),
+            TreeVerdict::Removed { .. }
+        ),
         "{outcomes:?}"
     );
 }
@@ -2200,10 +2237,7 @@ fn the_leading_fragment_of_an_escaped_space_path_names_no_lead() {
     let from_home: PathBuf = make_tree(&base, "ab/00000000000201", None);
     written(
         &dependency_file(&from_home, "alpha"),
-        &rule(
-            &format!("{}/alpha.d", from_home.display()),
-            &[&escaped],
-        ),
+        &rule(&format!("{}/alpha.d", from_home.display()), &[&escaped]),
     );
     age_everything(&from_home, NOW - 5 * DAY);
     let (outcomes, log) = collected(&base);
@@ -2272,7 +2306,10 @@ fn a_live_file_whose_name_ends_in_a_backslash_is_the_last_tokens_reading() {
     let file: PathBuf = dependency_file(&tree, "alpha");
     written(
         &file,
-        &rule(&format!("{}/alpha.d", tree.display()), &[&live.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&live.display().to_string()],
+        ),
     );
     age_everything(&tree, NOW - 5 * DAY);
     let (outcomes, log) = collected(&base);
@@ -2347,10 +2384,7 @@ fn the_leading_fragment_of_a_path_inside_a_build_base_with_a_space_names_no_lead
     let copy: PathBuf = make_tree(&base, "cd/00000000000203", None);
     written(
         &dependency_file(&copy, "alpha"),
-        &rule(
-            &format!("{}/alpha.d", copy.display()),
-            &[&escaped],
-        ),
+        &rule(&format!("{}/alpha.d", copy.display()), &[&escaped]),
     );
     age_everything(&copy, NOW - 5 * DAY);
     let (outcomes, log) = collected(&base);
@@ -2393,10 +2427,7 @@ fn the_first_lead_that_is_not_confirmed_gone_is_the_workspace_the_tree_is_judged
         &dependency_file(&tree, "alpha"),
         &rule(
             &format!("{}/alpha.d", tree.display()),
-            &[
-                &hidden.display().to_string(),
-                &there.display().to_string(),
-            ],
+            &[&hidden.display().to_string(), &there.display().to_string()],
         ),
     );
     age_everything(&tree, NOW - 5 * DAY);

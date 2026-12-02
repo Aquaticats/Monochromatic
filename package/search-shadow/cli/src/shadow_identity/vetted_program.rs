@@ -17,21 +17,21 @@
 //! type Vetted = { file: FileHandle; spelled: string; throughDescriptor: boolean };
 //! function vet(program: string): Vetted { /* refuse a shadow, open O_PATH when unreadable */ }
 //! ```
-/// Imports the file-system module that opens and reads the chosen program.
-use std::fs;
+/// Imports the borrowed operating-system text type,
+/// which carries the name the caller used when that name is not valid UTF-8
+/// (its sibling `String` only holds valid UTF-8).
+use std::ffi::OsStr;
 /// Imports the owned operating-system text type,
 /// which the path handed to the kernel is built as.
 use std::ffi::OsString;
+/// Imports the file-system module that opens and reads the chosen program.
+use std::fs;
 /// Imports the error type and its kinds,
 /// which the start's message is chosen by.
 use std::io::{
     Error,
     ErrorKind,
 };
-/// Imports the borrowed operating-system text type,
-/// which carries the name the caller used when that name is not valid UTF-8
-/// (its sibling `String` only holds valid UTF-8).
-use std::ffi::OsStr;
 /// Imports the positioned-read trait for the open file.
 use std::os::unix::fs::FileExt;
 /// Imports the borrowed and owned path types.

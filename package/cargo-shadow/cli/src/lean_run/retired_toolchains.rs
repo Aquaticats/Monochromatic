@@ -13,13 +13,13 @@ use crate::lean_build_trees::{
     Tree,
     TreeKind,
 };
+/// Imports the pinned names and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
 /// Imports the check that a keyed folder names a dated nightly and the answer a pin of either spelling gives.
 use crate::lean_rustup_toolchains::{
     dated_nightly_name,
     pinned_name_naming,
 };
-/// Imports the pinned names and the pin files that could not be read.
-use crate::lean_rustup_toolchains::Pins;
 /// Imports the set the retired names are answered with.
 use std::collections::HashSet;
 /// What:
