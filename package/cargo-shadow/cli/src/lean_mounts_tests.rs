@@ -385,7 +385,7 @@ fn a_path_whose_parent_is_a_regular_file_is_the_operating_system_s_own_answer_an
 
 #[test]
 fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does() {
-    // What: each of the five facts has its own sentence, and every one of them names the folder and a thing to do.
+    // What: each fact has its own sentence, and every one of them names the folder and a thing to do.
     // Why: a reader who is told only "kept" cannot tell a dataset that is not mounted from a file deleted out of a mounted folder,
     // and the two ask different things of a person.
     //
@@ -397,6 +397,7 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
     for why in [
         WhyNotConfirmed::ARegisterNamesIt,
         WhyNotConfirmed::APassSawItMounted,
+        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver,
         WhyNotConfirmed::TheFolderHoldsNothing,
         WhyNotConfirmed::ALinkLeadsNowhere,
         WhyNotConfirmed::TheFolderIsNotThere,
@@ -420,6 +421,7 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
         assert!(
             sentence.contains("mount it and run again")
                 || sentence.contains("mount the file system and run again")
+                || sentence.contains("start the daemon that answers for that point and run again")
                 || sentence.contains("the next pass reads"),
             "{why:?} says what a person does: {sentence}"
         );
@@ -1842,35 +1844,24 @@ fn a_workspace_below_an_automount_point_nothing_is_mounted_over_is_kept() {
     // const workspace = join(point, 'ws')
     // ```
     let workspace: PathBuf = automount_point.join("ws");
-    let absence: Absence = super::absence_of(&workspace);
-    assert!(
-        !super::confirmed_gone(&workspace),
-        "a workspace below an automount point nothing is mounted over may be out of reach, and the tree must stay: {absence:?}"
-    );
-    // What: `folder` is the folder the line names, which is the automount point a person mounts, and `why` is the fact that keeps the
-    // absence open.
-    // Why: a keep that named no folder would leave a person nothing to look at, and an absence kept for another fact would send them to a
-    // register or a record the trigger's line says nothing about.
+    // What: `absence` is the answer the rule gives the workspace, which must keep the tree and name the point a person mounts.
+    // Why: the mechanised form of the state above, so a change that answered `Gone` again, or that kept the tree for another reason at
+    // another folder, fails here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const { folder, why } = absence as { folder: string; why: string };
+    // const absence = absenceOf(workspace)
     // ```
-    let Absence::MaybeNotMounted {
-        folder,
-        why,
-    } = &absence
-    else {
-        panic!("an absence below an automount point nothing is mounted over is kept open, not {absence:?}");
-    };
+    let absence: Absence = super::absence_of(&workspace);
     assert_eq!(
-        folder, &automount_point,
-        "the line names the automount point a person mounts, not the workspace"
+        absence,
+        Absence::MaybeNotMounted {
+            folder: automount_point.clone(),
+            why: WhyNotConfirmed::AnAutomountPointNothingIsMountedOver,
+        },
+        "a workspace below an automount point nothing is mounted over may be out of reach, and the line names the point a person mounts"
     );
-    assert!(
-        absence.may_be_an_unmounted_file_system(),
-        "the answer says that what is missing below the point may be a file system that is not mounted: {why:?}"
-    );
+    assert!(!super::confirmed_gone(&workspace));
     assert!(
         absence
             .why_not_confirmed()

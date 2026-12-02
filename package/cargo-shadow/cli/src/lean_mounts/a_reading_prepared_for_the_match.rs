@@ -1,7 +1,8 @@
 //! What:
 //! One reading of mount points,
 //! with the lookups its lines answer built once,
-//! and, for the mount table's own reading, the folders its bind mounts lead into.
+//! and, for the mount table's own reading, the folders its bind mounts lead into and the points that are automount triggers nothing is
+//! mounted over.
 //! Why:
 //! The three readings of a pass are read once,
 //! and each of them is asked about the folders above every path,
@@ -11,15 +12,17 @@
 //! 43 µs a question at the record this account holds and 1.55 ms at a record of 4,000
 //! (`doc/the-cost-of-the-mount-match-measured-2026-12-01.md`).
 //! The reading and the lookups travel together,
-//! so a caller cannot hand in a reading and the prepared copy of a different one.
+//! so a caller cannot hand in a reading and the prepared copy of a different one,
+//! and the two answers only the kernel's own table gives are asked of it here for the same reason.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type Reading = { reading: DeclaredMounts; spellings: Spellings; leads: WhereTheBindsLead }
+//! export type Reading = { reading: DeclaredMounts; spellings: Spellings; leads: WhereTheBindsLead; automounts: AutomountPointsNothingIsMountedOver }
 //! export const readingOf = (reading: DeclaredMounts): Reading
 //! export const readingOfReading = (r: Reading): DeclaredMounts
 //! export const spellingsOfReading = (r: Reading): Spellings
 //! export const leadsOfReading = (r: Reading): WhereTheBindsLead
+//! export const automountsOfReading = (r: Reading): AutomountPointsNothingIsMountedOver
 //! ```
 
 /// What:
@@ -58,6 +61,19 @@ use super::one_folder_in_two_spellings::Spellings;
 /// import { WhereTheBindsLead } from './where_a_bind_mount_leads.ts'
 /// ```
 use super::where_a_bind_mount_leads::WhereTheBindsLead;
+/// What:
+/// `use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;` imports the mount points of the table
+/// whose own line is an automount trigger that nothing is mounted over.
+/// Why:
+/// The kernel calls such a point the root of a mount while the daemon that answers for it may be gone,
+/// so the reading that names it is the one place that can say an absence below it is no deletion
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AutomountPointsNothingIsMountedOver } from './an_automount_point_nothing_is_mounted_over.ts'
+/// ```
+use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
 
 /// What:
 /// `pub(super) struct Reading` is one reading of mount points,
@@ -68,7 +84,7 @@ use super::where_a_bind_mount_leads::WhereTheBindsLead;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Reading = { reading: DeclaredMounts; spellings: Spellings; leads: WhereTheBindsLead }
+/// type Reading = { reading: DeclaredMounts; spellings: Spellings; leads: WhereTheBindsLead; automounts: AutomountPointsNothingIsMountedOver }
 /// ```
 #[derive(Clone, Debug)]
 pub(super) struct Reading {
@@ -83,6 +99,10 @@ pub(super) struct Reading {
     /// which is no folder for the register's rows and for the record's lines:
     /// neither of those files is the kernel's table of what a mount shows.
     leads: WhereTheBindsLead,
+    /// The mount points whose own line is an automount trigger that nothing is mounted over,
+    /// which is no folder for the register's rows and for the record's lines:
+    /// neither of those files is the kernel's table of what a mount is.
+    automounts: AutomountPointsNothingIsMountedOver,
 }
 
 /// What:
@@ -94,38 +114,46 @@ pub(super) struct Reading {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const of = (reading: DeclaredMounts): Reading => ({ reading, spellings: reading.kind === 'names' ? spellingsOf(reading.names) : NONE });
+/// const of = (reading: DeclaredMounts): Reading => ({ reading, spellings: reading.kind === 'names' ? spellingsOf(reading.names) : NONE, automounts: none() });
 /// ```
 impl Reading {
     /// What:
-    /// `pub(super) fn of(reading: DeclaredMounts) -> Reading` is one reading with the lookups its lines answer and the answer
-    /// that no mount point of it leads into another file system.
+    /// `pub(super) fn of(reading: DeclaredMounts) -> Reading` is one reading of a file that names mount points and says nothing else of
+    /// them.
     /// Why:
-    /// A file that names mount points says nothing about where a bind mount leads,
-    /// so the answer for every reading but the mount table's is that none does.
+    /// The register of mounts and this tool's own record name folders and no line of the kernel's table,
+    /// so neither of them says where a bind mount leads or which folder is an automount trigger.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const of = (reading: DeclaredMounts): Reading => ofWithLeads(reading, none())
+    /// const of = (reading: DeclaredMounts): Reading => ofTheMountTable(reading, none(), none())
     /// ```
     pub(super) fn of(reading: DeclaredMounts) -> Reading {
-        return Reading::of_with_leads(reading, WhereTheBindsLead::none());
+        return Reading::of_the_mount_table(
+            reading,
+            WhereTheBindsLead::none(),
+            AutomountPointsNothingIsMountedOver::none(),
+        );
     }
 
     /// What:
-    /// `pub(super) fn of_with_leads(reading: DeclaredMounts, leads: WhereTheBindsLead) -> Reading` is one reading with the
-    /// lookups its lines answer and where its bind mounts lead.
+    /// `pub(super) fn of_the_mount_table(reading: DeclaredMounts, leads: WhereTheBindsLead, automounts: AutomountPointsNothingIsMountedOver) -> Reading`
+    /// is one reading with the lookups its lines answer,
+    /// where its bind mounts lead,
+    /// and which of its points are automount triggers nothing is mounted over.
     /// Why:
     /// The mount table's own reading is the one that can say a mount point shows a folder of another file system,
+    /// and the one that can say a point is a trigger whose daemon answers for the folders below it,
     /// and the rule asks it about the folders above every path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ofWithLeads = (reading: DeclaredMounts, leads: WhereTheBindsLead): Reading => ({ reading, spellings: reading.kind === 'names' ? spellingsOf(reading.names) : NONE, leads });
+    /// const ofTheMountTable = (reading: DeclaredMounts, leads: WhereTheBindsLead, automounts: AutomountPointsNothingIsMountedOver): Reading => ({ reading, spellings: reading.kind === 'names' ? spellingsOf(reading.names) : NONE, leads, automounts });
     /// ```
-    pub(super) fn of_with_leads(
+    pub(super) fn of_the_mount_table(
         reading: DeclaredMounts,
         leads: WhereTheBindsLead,
+        automounts: AutomountPointsNothingIsMountedOver,
     ) -> Reading {
         // What: `spellings` is the lines of a reading that was read, and the empty set for one that could not be.
         // Why: the walk asks about the same mount points thousands of times, and an `Option` unwrapped at each ask is state the
@@ -143,6 +171,7 @@ impl Reading {
             reading,
             spellings,
             leads,
+            automounts,
         };
     }
 
@@ -173,6 +202,21 @@ impl Reading {
     /// ```
     pub(super) fn spellings(&self) -> &Spellings {
         return &self.spellings;
+    }
+
+    /// What:
+    /// `pub(super) fn automount_points(&self) -> &AutomountPointsNothingIsMountedOver` is which of this reading's mount points are
+    /// automount triggers nothing is mounted over.
+    /// Why:
+    /// The rule asks it about a folder the table names and the kernel says a file system is mounted at now,
+    /// because a trigger is a mount of its own and the daemon that answers for the folders below it may be gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const automountPoints = (r: Reading): AutomountPointsNothingIsMountedOver => r.automounts
+    /// ```
+    pub(super) fn automount_points(&self) -> &AutomountPointsNothingIsMountedOver {
+        return &self.automounts;
     }
 
     /// What:

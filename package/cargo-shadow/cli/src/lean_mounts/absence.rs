@@ -258,6 +258,14 @@ impl Absence {
                     "mount the file system and run again, or remove that link if nothing will be behind it again, and the next pass then reads the file it held as absent",
                 ),
             ),
+            WhyNotConfirmed::AnAutomountPointNothingIsMountedOver => (
+                format!(
+                    "the folder {named} is the mount point of an automount trigger and no file system is mounted over it, and an automount whose daemon is gone answers as an absent folder does"
+                ),
+                String::from(
+                    "start the daemon that answers for that point and run again, or remove that folder if nothing will be mounted there again, and the next pass then reads the file it held as absent",
+                ),
+            ),
             WhyNotConfirmed::TheFolderIsNotThere => (
                 format!(
                     "the folder {named} is not there at all, so the file system it is meant to hold may be away and every ledger and pin file of it is out of reach"
@@ -450,6 +458,25 @@ pub(super) fn absence_of_the_path(
                 return Absence::MaybeNotMounted {
                     folder,
                     why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+                };
+            }
+            // What: `readings.mounted.automount_points().names(named)` says the folder is the mount point of an automount trigger that no
+            // line of the table is mounted over, and the absence below it is then kept.
+            // Why: a trigger is a mount of its own, so the kernel answers that the point is the root of a mount whether or not anything is
+            // mounted over it, while the daemon that answers for every lookup below it may be gone;
+            // the kernel then answers `ENOENT` below the point, and the arm answered `Gone` and removed a tree whose workspace was only
+            // out of reach (L-1 of the second-pass read of `0.1.5-alpha.32`, issue 6892).
+            // A file system mounted over the trigger names the point a second time, so the folders below it are that file system's and an
+            // absence there is the deletion this arm exists for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (readings.mounted.automountPoints().names(named)) return { kind: 'maybe-not-mounted', folder: named, why: 'an-automount-point-nothing-is-mounted-over' };
+            // ```
+            if readings.mounted.automount_points().names(named) {
+                return Absence::MaybeNotMounted {
+                    folder: named.to_path_buf(),
+                    why: WhyNotConfirmed::AnAutomountPointNothingIsMountedOver,
                 };
             }
             // What: `Absence::Gone` is the answer for a file system that is mounted at the folder and whose folders come from no file
