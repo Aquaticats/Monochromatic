@@ -8031,8 +8031,10 @@ never a slow commit.
 A tree no request ever named,
 because its command was killed before it submitted,
 goes once nothing has written it for two hours,
-and its command renews it every hour while it lives,
-so a running command never loses it;
+and its command marks it as its own the moment it holds it
+and renews it every hour while it lives,
+so a running command never loses it,
+except when a wall clock steps forward past that age;
 the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
  and by at most eight removed per command sweep;
  other entries of the directory go once they are a day old.
