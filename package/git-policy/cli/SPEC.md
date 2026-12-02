@@ -6897,6 +6897,22 @@ What no force count ends in the command and in the child alike is that own half:
   so it names a group the namespace does not hold,
   and a holder there is refused by the half no force count ends rather than handed to the child:
   by its text such a group cannot be told from the account's own user manager's.
+- `--force` is refused when that line could not be read
+  and it names no unit either,
+  whether the account's service manager started the command or not
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Four Low findings of the forced removal:
+  what the session takes after a gate read,
+  with the owner's veto open",
+  issue 6816):
+  the set's own-group half spares the group that line prints,
+  and its above-the-command half measures every other group against it,
+  so a removal that cannot read it cannot tell which groups stand above the command;
+  the sentence names the file,
+  what the kernel answered,
+  and the state the removal is in,
+  and a failed read beside a unit that was named stops nothing,
+  because that unit's own group is the half the above-the-command test measures from.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
@@ -7197,6 +7213,7 @@ by the removal's read-only steps and before the entry asks the root handler for 
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
+a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
@@ -7308,7 +7325,8 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   because a task whose group is unknown could be one the removal spares.
   A read of either of those two files that this account is refused is no refusal of the act:
   the removal passes that task over and signals nothing to it,
-  and the report prints a line naming the task, the file the read was made of and the kernel's answer,
+  and the report prints a line naming the task,
+  the file the read was made of and the kernel's answer,
   because a task the removal could not weigh may be the one that still holds the clone
   (issue 6821 of the two reads of `0.6.1-alpha.59`,
   and the answer under "Four Low findings of the forced removal" of
