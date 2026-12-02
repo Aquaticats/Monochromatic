@@ -205,6 +205,12 @@ pub(crate) mod descriptor_limit_child_test_support;
 #[cfg(test)]
 pub(crate) mod process_wide_state_child_test_support;
 
+/// The journal socket one control binds to read back the entry a shipped call sends,
+/// and the readers that turn one entry and one line of an act into their pairs;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_journal_socket_of_a_control;
+
 /// The action in place for a signal,
 /// which belongs to the whole process and which a control reads before and after the body it judges;
 /// never part of the release executable.

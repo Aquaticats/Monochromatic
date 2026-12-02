@@ -2,8 +2,10 @@
 //!  The controls of the two lines one ending made before the plan leaves:
 //!  the act's own sentence,
 //!  the act's own `blocker-ended` line,
-//!  and the two facts that make them one record of one ending:
-//!  the read that found the holder and what became of it are in both.
+//!  the two facts that make them one record of one ending:
+//!  the read that found the holder and what became of it are in both,
+//!  and the one journal entry that ending files,
+//!  whose fields are that line's.
 //! Why:
 //!  The words of an ending are the session's take from the act and not a round's choice,
 //!  so a control here pins the act's own text rather than a copy of it:
@@ -12,7 +14,10 @@
 //!  Nothing here signals,
 //!  starts a child or reads this machine's processes:
 //!  the holder is stated,
-//!  and every value the two lines carry is the control's own.
+//!  and every value the two lines carry is the control's own,
+//!  except the one control that reads an entry back from a socket of its own,
+//!  whose body runs in a child of the test binary because a socket's name reaches a shipped call
+//!  through this process's environment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,12 +29,27 @@
 use super::AnEndingBeforeThePlan;
 use super::the_lines_of_the_endings_before_the_plan;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount;
+use crate::journald_native::{
+    CLIENT_IDENTIFIER,
+    TEST_SOCKET_VARIABLE,
+};
+use crate::testing::a_journal_socket_of_a_control::{
+    THE_PROTOCOLS_OWN_FIELDS,
+    a_socket_name,
+    nothing_more_arrived,
+    the_one_entry,
+    the_pairs_of_a_blocker_line,
+    the_socket_of_the_entry,
+};
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::worktree_clone_forced_removal::blocker_end::EndResult;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::path::PathBuf;
 
 ///  The clone's own name in these controls.
@@ -176,5 +196,116 @@ fn a_holder_that_had_gone_says_no_signal_was_sent() {
         lines[1].contains("signals='' result=gone"),
         "a holder that had gone was sent nothing: {}",
         lines[1]
+    );
+}
+
+/// What:
+///  The field the journal entry carries each fact of the `blocker-ended` line under,
+///  one line of this list per fact.
+/// Why:
+///  The project's answer is that the account's journal is the record of who a forced removal ended,
+///  and an ending made before the plan is an ending like any other,
+///  so the entry and the line a person reads have to say the same thing about it;
+///  one list names both of every fact,
+///  and the control below compares the two by it,
+///  so a fact the line prints and the entry does not carry fails here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIELDS_THE_LINE_HAS: [string, string][] = [['dataset', 'CLI_GIT_FORCED_DATASET'], /* … */];
+/// ```
+const THE_FIELDS_THE_LINE_HAS: &[(&str, &str)] = &[
+    ("dataset", "CLI_GIT_FORCED_DATASET"),
+    ("nonce", "CLI_GIT_FORCED_NONCE"),
+    ("namespace", "CLI_GIT_FORCED_NAMESPACE"),
+    ("mount", "CLI_GIT_FORCED_MOUNT"),
+    ("pid", "CLI_GIT_FORCED_PID"),
+    ("started", "CLI_GIT_FORCED_STARTED"),
+    ("session", "CLI_GIT_FORCED_SESSION"),
+    ("found-by", "CLI_GIT_FORCED_FOUND_BY"),
+    ("signals", "CLI_GIT_FORCED_SIGNALS"),
+    ("result", "CLI_GIT_FORCED_RESULT"),
+];
+
+/// What:
+///  An ending made before the plan files exactly one journal entry under the wrapper's own identifier,
+///  its message is the `blocker-ended` line the report prints,
+///  and every fact that line has is a field of the entry with that line's value.
+/// Why:
+///  The two acts of a removal that ends holders build the same line,
+///  and the one that runs before the plan is the one a two-force removal reaches first,
+///  so an ending it made has to be in the record the project chose just as an ending after the plan is;
+///  a member of this act that printed the line and filed nothing would leave the record with a hole.
+///  The body runs in a child of this test binary because the socket's name reaches a shipped call through
+///  this process's environment,
+///  which no control of a threaded run may set in the run's own process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheBodyWithAnEnvironmentOfItsOwn(module, 'an_ending_before_the_plan_files_one_entry_of_its_line', [[SOCKET_SWITCH, '@name']], [], () => {
+///   const socket = bind(name);
+///   const lines = theLinesOfTheEndingsBeforeThePlan({ holder, result, dataset, nonce });
+///   const entry = theOneEntry(socket);
+///   expect(entry.get('MESSAGE')).toBe(lines[1]);
+/// });
+/// ```
+#[test]
+fn an_ending_before_the_plan_files_one_entry_of_its_line() {
+    let named: String = a_socket_name("one-ending-before-the-plan");
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "an_ending_before_the_plan_files_one_entry_of_its_line",
+        &[(TEST_SOCKET_VARIABLE, OsStr::new(named.as_str()))],
+        &[],
+        || {
+            let socket = the_socket_of_the_entry();
+            let holder: AHolderTheActWeighed = a_holder(HowItHolds::OpenFile);
+            let lines: Vec<String> = the_lines_of_the_endings_before_the_plan(&AnEndingBeforeThePlan {
+                holder: &holder,
+                result: EndResult::Killed,
+                dataset: A_DATASET,
+                nonce: &the_nonce(),
+            });
+            let entry: BTreeMap<String, String> = the_one_entry(&socket);
+            assert!(
+                nothing_more_arrived(&socket),
+                "one ending files one entry and no second one: {entry:?}"
+            );
+            assert_eq!(
+                entry.get("SYSLOG_IDENTIFIER").map(String::as_str),
+                Some(CLIENT_IDENTIFIER),
+                "the entry is the wrapper's own, and a person finds it under that identifier: {entry:?}"
+            );
+            assert_eq!(
+                entry.get("MESSAGE").map(String::as_str),
+                Some(lines[1].as_str()),
+                "the entry's message is the line the report prints: {entry:?} against {}",
+                lines[1]
+            );
+            let printed: BTreeMap<String, String> = the_pairs_of_a_blocker_line(lines[1].as_str());
+            assert_eq!(
+                printed.len(),
+                THE_FIELDS_THE_LINE_HAS.len(),
+                "the line prints one fact per entry of the list: {printed:?}"
+            );
+            assert_eq!(
+                entry.len(),
+                THE_FIELDS_THE_LINE_HAS.len() + THE_PROTOCOLS_OWN_FIELDS,
+                "the entry carries one field per fact of the line and the protocol's own three: {entry:?}"
+            );
+            for (key, field) in THE_FIELDS_THE_LINE_HAS {
+                assert_eq!(
+                    entry.get(*field),
+                    printed.get(*key),
+                    "the entry's {field} is the line's own {key}, and the line reads {}",
+                    lines[1]
+                );
+            }
+            assert_eq!(
+                printed.get("result").map(String::as_str),
+                Some("killed"),
+                "the entry and the line name the ending the act made: {printed:?}"
+            );
+        },
     );
 }
