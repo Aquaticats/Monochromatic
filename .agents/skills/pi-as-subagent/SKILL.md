@@ -276,9 +276,12 @@ and no read on Sonnet stands in for a paused short review.
 Pi's virtual writer stays a writer's first home,
 and a round the pool cut stays with the loop that resumes it,
 so no branch has two writers.
-Until Pi has a Claude provider
+Pi has no Claude provider
 (`pi auth check --provider anthropic` answered `not_ready` on 2026-12-01),
-an overflow writer is a Claude Code subagent on Sonnet that the coordinating session starts:
+and the owner,
+asked on 2026-12-01 whether Sonnet also becomes the last member of Pi's virtual writer,
+wrote "No, I don't plan to sign in..".
+So an overflow writer is a Claude Code subagent on Sonnet that the coordinating session starts:
 in a worktree made for it under `.claude/worktrees/`,
 with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 renting no machine,

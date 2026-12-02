@@ -6178,8 +6178,26 @@ the pause is the state of a day,
 written in the skill `pi-as-subagent` and in the handover,
 and it leaves both when the owner lifts it.
 
-Open with the owner,
-asked through the question tool on 2026-12-01:
-whether Sonnet also becomes the last member of Pi's virtual writer,
-which would move a single request on by itself and keep the driver's guards,
-and needs that credential.
+### The owner's answer of 2026-12-01T21:47:46-05:00 on the route
+
+Asked through the question tool by which route an overflow writer reaches Sonnet,
+with three options
+(both routes with the subagents first,
+Sonnet as the last member of Pi's virtual writer alone,
+the subagents alone),
+the owner chose `Both, subagents first (Recommended)` and wrote beside it:
+
+> No, I don't plan to sign in..
+
+The option's text said that the Pi member comes "once you sign Pi in".
+So the subagent route stands as described in this section,
+and Sonnet does not become a member of Pi's virtual writer:
+that half needs a credential in Pi,
+and the owner adds none.
+Nothing is built for it and nothing waits for it.
+A round the pool cuts therefore still ends and is started again by the resume loop.
+The session's reading,
+open to the owner's correction:
+the choice of both routes means the member may be added without another question on the day
+`pi auth check --provider anthropic` answers `ready`,
+and not before.
