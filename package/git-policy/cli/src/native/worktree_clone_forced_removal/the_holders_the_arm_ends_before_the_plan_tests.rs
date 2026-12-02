@@ -51,10 +51,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_reads_of_one_process_of_the_commands_namespace::this_accounts_user;
-use crate::worktree_clone_forced_removal::the_requesters_unit::{
-    NoGroupNamesThisCommand,
-    TheRequestersUnit,
-};
+use crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
@@ -175,9 +172,17 @@ fn a_group_outside_the_set() -> AStatedGroupLine {
 
 ///  One stated task's group above the unit the command's line names,
 ///  which is the half no force count ends.
+///  Why:
+///   `runs_above_the_unit` reads a path that is a proper part of the requester's own,
+///   so the enclosing slice is the shape that names a group above the unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return { line: '0::/a-slice' };
+/// ```
 fn a_group_above_the_unit() -> AStatedGroupLine {
     return AStatedGroupLine {
-        line: String::from("0::/a-slice/a-manager.service/init.scope"),
+        line: String::from("0::/a-slice"),
     };
 }
 
@@ -579,7 +584,7 @@ fn a_holder_of_the_accounts_manager_group_is_refused_by_the_arm() {
     .expect_err("a holder above the unit that asked stops the arm");
     for part in [
         "no force count ends it",
-        "this account's own user manager",
+        "a process of a control group above",
         "nothing was ended",
         "no destruction plan was written",
     ] {

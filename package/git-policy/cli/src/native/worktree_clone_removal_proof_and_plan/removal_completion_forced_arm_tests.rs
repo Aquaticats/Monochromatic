@@ -1906,6 +1906,64 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_act() {
 }
 
 /// What:
+///  The last refusal a removal can make from a read comes before the arm that ends holders in place,
+///  so a removal whose preparation refuses leaves the holder alive and asks the arm nothing.
+/// Why:
+///  The owner's order of 2026-11-30 puts every refusal a read can make before every ending:
+///  "Before the removal asks for the unmount it makes the refusals it can make from reads,
+///  and stops with the worktree still mounted,
+///  no plan and no process ended"
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "The order of a two-force removal (issue 6793)").
+///  The endings this arm makes before the plan sit at the entry's own call,
+///  and the entry's preparation holds refusals that come after it in the source but before it in this order,
+///  which is what this control pins:
+///  a clone whose history the snapshot rule refuses at two forces stops the removal before the arm is asked,
+///  so no process is ended for a removal that changes nothing,
+///  and the stop's sentence names no ending.
+///  Red first:
+///  with the entry's call to the arm placed before `prepare_the_removal_over_a_plan`,
+///  the arm is asked once and this control fails on that count.
+#[test]
+fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_make() {
+    let (mut holder, task) = a_holder_of_this_control();
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
+        "forced-act-refusal-before-the-endings",
+        ScriptedHolders::in_order(vec![a_scan_of_one_holder(task), a_clear_scan()]),
+    );
+    whole.pool.lists.borrow_mut()[0].1.push(LiveObject {
+        kind: EntryKind::Snapshot,
+        name: format!("{ORIGIN_OWN_NAME}-inherited-before-the-endings"),
+        guid: guid(ORIGIN_SNAPSHOT_GUID),
+        createtxg: ORIGIN_CREATETXG,
+        owning_dataset: String::from(CLONE),
+        owning_dataset_guid: guid(CLONE_GUID),
+    });
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &arm)
+        .expect_err("inherited history refuses at two forces");
+    assert!(
+        matches!(stop, RemovalStop::TransferredHistory { .. }),
+        "the inherited history is the refusal, not {stop:?}"
+    );
+    assert_eq!(
+        arm.times_asked_before_the_unmount(),
+        0,
+        "the arm that ends holders in place is not asked before the last refusal a read can make"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder of a removal that refused"
+    );
+    assert!(
+        !stop.message().contains("two forces were given, so this removal ended process"),
+        "the stop names no ending: {}",
+        stop.message()
+    );
+}
+
+/// What:
 ///  A scan that saw no holder asks the act nothing and lets the removal finish.
 /// Why:
 ///  Every removal at two forces without a holder goes on as it always did,

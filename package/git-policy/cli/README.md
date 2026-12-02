@@ -2974,6 +2974,16 @@ no never-end set,
 no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
+A holder the removal may not end is not handed to a program of its own:
+the command names that process by its number and its command word,
+says which of the four kinds it is,
+which are this command's own process,
+the shell this command was started from,
+a process above it,
+and a job of the unit that asked,
+says the worktree still stands mounted at its slot with no plan written,
+and prints `git worktree remove --force --force <slot>`
+to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
 and one printed after the plan says the clone has left its slot and that the

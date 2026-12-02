@@ -74,7 +74,6 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
 use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::{
     TheCommandOwnRead,
     TheReadBeforeTheUnmount,
-    the_refusal_before_the_unmount,
     the_refusals_of_one_read,
 };
 use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::a_holder_could_not_be_weighed;

@@ -102,10 +102,15 @@ const A_MOUNT_POINT: &str = "/srv/slot";
 ///  The clone's mounts in the command's own namespace,
 ///  as one scan read them.
 fn the_mounts() -> &'static [AHeldMount] {
-    return &[AHeldMount {
-        mount_id: A_MOUNT,
-        mount_point: PathBuf::from(A_MOUNT_POINT),
-    }];
+    static THE_MOUNTS: std::sync::OnceLock<Vec<AHeldMount>> = std::sync::OnceLock::new();
+    return THE_MOUNTS
+        .get_or_init(|| {
+            return vec![AHeldMount {
+                mount_id: A_MOUNT,
+                mount_point: PathBuf::from(A_MOUNT_POINT),
+            }];
+        })
+        .as_slice();
 }
 
 ///  The request the act answers,
