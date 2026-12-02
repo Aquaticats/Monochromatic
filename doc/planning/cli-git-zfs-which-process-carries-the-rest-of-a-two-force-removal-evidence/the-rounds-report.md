@@ -633,9 +633,10 @@ code block or table broke.
 
 ## What changed, and nothing else
 
-Four commits,
-all pushed;
-the branch's tip is `b5e620baaf`:
+Four commits carried the work before this report,
+and the commit that adds this report is the fifth and last;
+the branch's own log names the tip.
+All of them are pushed.
 
 - `aeae63ea5a`,
   the review kept beside the page:
@@ -648,9 +649,11 @@ the branch's tip is `b5e620baaf`:
 - `b5e620baaf`,
   the checkers re-run at the merged tree:
   1 file of the evidence folder.
+- the commit that adds this report:
+  1 file of the evidence folder.
 
 Nothing but the page and its evidence folder changed:
-`git show --stat` on each of the three commits lists nothing else,
+`git show --stat` on each commit of this round lists nothing else,
 the merge changed neither,
 and the working tree is clean.
 
