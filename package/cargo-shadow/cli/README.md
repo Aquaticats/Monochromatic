@@ -2638,25 +2638,25 @@ Six mechanisms
   so the reading of the table stands on that arm:
   a refusal other than `ENOENT`,
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
-  and a kernel or a file system whose mask does not report the mount-root attribute.
+  a kernel or a file system whose mask does not report the mount-root attribute.
   On such a host the mend of issue 6842 does not reach:
   a file system that left during a pass is not seen to have left.
   An automount point is no arm of that kind:
-  the trigger is itself a mount,
-  so the kernel answers that a file system is mounted at the point,
-  which is the answer `AT_NO_AUTOMOUNT` keeps rather than following the trigger to what it would mount.
-  An automount point whose daemon is gone is the state that removes,
-  and it removes for another reason entirely:
-  the kernel makes the mount catatonic when the daemon's pipe goes,
-  every lookup below the point then answers that the path is not there,
-  so the pass reads the workspace as absent,
-  the mount table still names the point and the kernel still answers that a file system is mounted there,
-  and no fact keeps the absence open,
-  so a tree whose ledger names a workspace below the point,
-  idle past the seven-day bar,
-  is removed,
-  and what that loses is a rebuild.
-  The mend of that state is issue 6892's.
+  the kernel does answer about it,
+  and the answer is that a file system is mounted there,
+  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
+  and which is the root of a mount whether or not anything is mounted over it,
+  because the trigger is a mount of its own.
+  The folders below such a point are the daemon's and not a mounted file system's,
+  so an absence below a point the table names once,
+  whose own line is an `autofs` mount,
+  is kept,
+  and its line says that an automount whose daemon is gone answers as an absent folder does
+  (`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`;
+  L-1 of the second-pass read of `0.1.5-alpha.32`,
+  issue 6892);
+  a file system the trigger mounted over its own point names that point a second time,
+  and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
   A mount point the table names answers `Mounted` there whatever became of its file system,
   the folders where a bind mount of it leads are asked of the register and of the record,
   and when the register names no folder there and the record can be read and names none either,

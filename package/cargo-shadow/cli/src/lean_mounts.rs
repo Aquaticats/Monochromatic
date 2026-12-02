@@ -105,6 +105,18 @@ mod a_reading_prepared_for_the_match;
 /// the three answers it gives,
 /// and the two questions it asks of the folder above a missing path.
 mod absence;
+/// The mount points of the mount table whose own line is an automount trigger and over which no second line of the table is mounted.
+/// Why:
+/// The kernel answers that such a point is the root of a mount while the daemon that answers for every lookup below it may be gone,
+/// so an absence below one is no evidence that a workspace was deleted
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`,
+/// issue 6892).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
+/// ```
+mod an_automount_point_nothing_is_mounted_over;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
 /// Whether a file system is mounted at a folder now,
@@ -242,6 +254,16 @@ use self::absence::absence_of_the_path;
 /// import { fileSystemNotMountedAt } from './lean_mounts/absence.ts'
 /// ```
 use self::absence::file_system_not_mounted_at;
+/// Imports the points of the mount table that are automount triggers nothing is mounted over.
+/// Why:
+/// The mount table's reading is the one that carries them,
+/// and the same reading of its text is what tells them from a trigger a file system was mounted over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
+/// ```
+use self::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
 /// Why:
@@ -333,6 +355,7 @@ pub use self::the_walk_over_the_folders_above_a_path::WhyNotConfirmed;
 /// import { WhereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
 /// ```
 use self::where_a_bind_mount_leads::{
+    MountLine,
     WhereTheBindsLead,
     mount_table_lines,
     where_the_binds_lead,
@@ -438,17 +461,22 @@ impl MountTable {
     /// const real = (): MountTable => ...;
     /// ```
     pub fn real() -> MountTable {
-        // What: `mounted` and `leads` are one reading of this process's mount table: the folders it names, and where its bind mounts lead.
-        // Why: the file is read once and its two answers are taken together, so the folders the rule asks the record about are the
-        // ones the same reading named.
+        // What: `mounted`, `leads` and `automounts` are one reading of this process's mount table: the folders it names, where its bind
+        // mounts lead, and which of its points are triggers nothing is mounted over.
+        // Why: the file is read once and its three answers are taken together, so the folders the rule asks the record about and the
+        // points it calls triggers are the ones the same reading named.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [mounted, leads] = readMounted()
+        // const [mounted, leads, automounts] = readMounted()
         // ```
-        let (mounted, leads): (DeclaredMounts, WhereTheBindsLead) = read_mounted();
+        let (mounted, leads, automounts): (
+            DeclaredMounts,
+            WhereTheBindsLead,
+            AutomountPointsNothingIsMountedOver,
+        ) = read_mounted();
         return MountTable {
-            mounted: Reading::of_with_leads(mounted, leads),
+            mounted: Reading::of_the_mount_table(mounted, leads, automounts),
             declared: Reading::of(read_declared()),
             remembered: Reading::of(read_remembered()),
         };
@@ -464,17 +492,27 @@ impl MountTable {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const fromTheTextOfTheMountTable = (text: string, declared: DeclaredMounts, remembered: DeclaredMounts): MountTable => ({ mounted: ofWithLeads(mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))), declared: of(declared), remembered: of(remembered) });
+    /// const fromTheTextOfTheMountTable = (text: string, declared: DeclaredMounts, remembered: DeclaredMounts): MountTable => { const lines = mountTableLines(text); return { mounted: ofTheMountTable(mountedMountPoints(text), whereTheBindsLead(lines), automountPointsNothingIsMountedOver(lines)), declared: of(declared), remembered: of(remembered) }; };
     /// ```
     pub fn from_the_text_of_the_mount_table(
         text: &str,
         declared: DeclaredMounts,
         remembered: DeclaredMounts,
     ) -> MountTable {
+        // What: `lines` is the table's every line, read once for the two questions that are asked of a line rather than of a mount point.
+        // Why: the folders a bind mount leads into and the points that are triggers nothing is mounted over are two answers of the same
+        // lines, and a control hands in the text that writes both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = mountTableLines(text)
+        // ```
+        let lines: Vec<MountLine> = mount_table_lines(text);
         return MountTable {
-            mounted: Reading::of_with_leads(
+            mounted: Reading::of_the_mount_table(
                 mounted_mount_points(text),
-                where_the_binds_lead(&mount_table_lines(text)),
+                where_the_binds_lead(&lines),
+                AutomountPointsNothingIsMountedOver::of(&lines),
             ),
             declared: Reading::of(declared),
             remembered: Reading::of(remembered),
@@ -722,41 +760,64 @@ fn read_mounted_points() -> DeclaredMounts {
 }
 
 /// What:
-/// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead)` is this process's mount table: the mount points it names, or the reason
-/// it could not be read,
-/// and where the bind mounts among them lead.
+/// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead, AutomountPointsNothingIsMountedOver)` is this process's mount table:
+/// the mount points it names,
+/// or the reason it could not be read,
+/// where the bind mounts among them lead,
+/// and which of those points are triggers nothing is mounted over.
 /// Why:
-/// The table every question is asked of needs both answers,
+/// The table every question is asked of needs all three answers,
 /// and it needs them taken from one reading of one text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { const text = mountTableText(); return typeof text === 'string' ? [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))] : [text, none()] };
+/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead, AutomountPointsNothingIsMountedOver] => { const text = mountTableText(); if (typeof text !== 'string') return [text, none(), none()]; const lines = mountTableLines(text); return [mountedMountPoints(text), whereTheBindsLead(lines), automountPointsNothingIsMountedOver(lines)]; };
 /// ```
-fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
+fn read_mounted() -> (
+    DeclaredMounts,
+    WhereTheBindsLead,
+    AutomountPointsNothingIsMountedOver,
+) {
     return match mount_table_text() {
-        // What: the file's text is read twice by two readers: the one that answers which folders it names and the one that answers
-        // where each mount of a subtree leads.
-        // Why: the two are different questions about the same lines, and each reader keeps the lines it can read and skips the rest
+        // What: the file's text is read once and asked three questions: which folders it names, where each mount of a subtree leads, and
+        // which points are triggers nothing is mounted over.
+        // Why: the three are different questions about the same lines, and each reader keeps the lines it can read and skips the rest
         // the same way.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Ok: (text) => [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))]
+        // Ok: (text) => { const lines = mountTableLines(text); return [mountedMountPoints(text), whereTheBindsLead(lines), automountPointsNothingIsMountedOver(lines)] }
         // ```
-        Ok(text) => (
-            mounted_mount_points(&text),
-            where_the_binds_lead(&mount_table_lines(&text)),
-        ),
-        // What: a table that could not be read names no folder and leads nowhere, and the reason is the line a person reads.
+        Ok(text) => {
+            // What: `lines` is the table's lines, read once for the two questions asked of a line.
+            // Why: a mount point is one field of a line, so the reader that answers the folders leads and automount points is the
+            // reader of the lines rather than of the fields.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lines = mountTableLines(text)
+            // ```
+            let lines: Vec<MountLine> = mount_table_lines(&text);
+            return (
+                mounted_mount_points(&text),
+                where_the_binds_lead(&lines),
+                AutomountPointsNothingIsMountedOver::of(&lines),
+            );
+        }
+        // What: a table that could not be read names no folder, leads nowhere and calls no point a trigger, and the reason is the line a
+        // person reads.
         // Why: the rule answers every absence under a table it could not read with that reason, and no folder of it may be
         // matched with the record.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Err: (unread) => [unread, none()]
+        // Err: (unread) => [unread, none(), none()]
         // ```
-        Err(unread) => (unread, WhereTheBindsLead::none()),
+        Err(unread) => (
+            unread,
+            WhereTheBindsLead::none(),
+            AutomountPointsNothingIsMountedOver::none(),
+        ),
     };
 }
 

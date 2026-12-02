@@ -9153,6 +9153,22 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   so the controls that need one print a line naming themselves and pass.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
+- The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
+  outside the containers,
+  as the gate's first step
+  (`bin/native-rented-gate-pid-namespace-controls.ts`):
+  four `cargo nextest` calls,
+  each with one control's own name as its only filter,
+  run as the machine's ordinary account in the tree the call pushed.
+  The suite's container cannot make that mount,
+  because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
+  so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`
+  and each of the four prints one line naming the place it ran and passes.
+  Only those four names are covered,
+  so a fifth control that asks is never acknowledged and runs as it would anywhere else,
+  and a gate whose log holds no `PID NAMESPACE CONTROLS RAN: 4 of 4` line,
+  or one whose count is below four,
+  cannot read as green.
 
 ### The checks and the install
 

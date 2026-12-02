@@ -9095,7 +9095,32 @@ and a copy that ended always leaves its record.
     and a user unit named `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`
     changes the time of the tool files every four hours as a stopgap that ends after seven days.
     Issue 6893 holds what a real run met and asks for the tools to live in the driver package.
-    Check after 06:16 that each of the eleven has a run folder.
+    Checked at 2026-12-02T06:22:03-05:00:
+    each of the eleven has a run folder.
+    The gate round merged as `38435caf03` at 2026-12-02T06:35:42-05:00
+    (written at 2026-12-02T06:39:57-05:00).
+    Its merge owner held it on one scan finding,
+    the placeholder `a::b::c` in a commit message,
+    which the session read and accepted;
+    the provider's listing failed three times for the merge owner and four times for the session,
+    answered the session at 06:35:10,
+    and no standing machine's name occurs in the branch (a count of 0 beside a control string counted 43 times).
+    Its own whole gate was red on three tests on a machine of another image and an older tree,
+    which the session's gate decides.
+    The whole gate of `main` at `38435caf03` for the release runs since 2026-12-02T06:38:04-05:00,
+    in the user unit `whole-gate-of-main-on-a-rented-machine-for-the-wrappers-alpha-60-second-start-2026-12-02`,
+    from the worktree `.claude/worktrees/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02`,
+    on a machine with the session's own prefix `uy`,
+    its log and exit code under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
+    The session destroys that machine through the task's own `destroy` when the gate has ended,
+    and removes the worktree after the release.
+    Its first start was refused in 18 seconds:
+    the README's command with `--backend ovh` and no `MVM_BACKEND` answers `no backend named`
+    (issue 6894,
+    and a fix round with the prefix `uz` queued at order 89).
+    Six of the fifteen routing tables are acted on and 34 issues are closed on them.
+    The next free order is 90 and the next free prefix is `xa`,
+    since the series before it are used up.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
