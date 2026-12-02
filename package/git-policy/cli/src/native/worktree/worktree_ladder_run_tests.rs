@@ -745,8 +745,8 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
     let route: &SlowRoute = ladder.slow.as_ref().expect("the sentence that says why");
     assert_eq!(route.word(), "declines", "{route:?}");
     assert!(
-        route.line().contains("would copy"),
-        "the sentence names the bytes the clones would carry: {}",
+        route.line().contains("come to"),
+        "the sentence names the bytes the tracked files come to: {}",
         route.line()
     );
     assert!(
@@ -872,7 +872,7 @@ fn a_source_below_the_size_limit_is_cloned_where_the_filesystem_has_no_whole_tre
     );
     if let Some(route) = ladder.slow.as_ref() {
         assert!(
-            !route.line().contains("would copy"),
+            !route.line().contains("come to"),
             "the whole-tree rule says nothing here: {}",
             route.line()
         );

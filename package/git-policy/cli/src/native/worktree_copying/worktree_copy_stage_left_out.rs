@@ -82,9 +82,20 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 ///  A record past this bound is refused with the bound and its own path named,
 /// and that refusal ends the copy it belongs to
 /// (`left_out_of`).
-/// Whether a record that large should cost a copy at all is the owner's to decide,
-/// and issue 6808 holds the question:
-/// the refusal could instead finish the copy with the words those lists would have printed left out.
+///  That refusal is the owner's answer of 2026-12-02T00:06:48-05:00,
+/// "Keep the refusal (Recommended)",
+/// in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// "The bound of the list a cut-off copy keeps",
+/// which issue 6808 was open for.
+///  What it keeps,
+/// in the record's own words:
+/// "a list past the bound is refused by a line that names the bound,
+/// the file and the command that removes it",
+/// rather than a list capped when it is written.
+///  What it gives up,
+/// in the record's own words:
+/// "a copy whose list is past the bound stays unfinished until that command is run,
+/// and the lines about what was left out are lost then."
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

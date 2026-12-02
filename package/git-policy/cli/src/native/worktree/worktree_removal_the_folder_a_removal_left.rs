@@ -163,11 +163,18 @@ use std::path::{
 ///  and the one count of a writer putting the folder back is two of eight runs,
 ///  whose own runs are not recorded
 ///  (`worktree_removal_the_folder_a_removal_left_tests.rs`).
-///  Whether three is the count to ship,
-///  and whether the look should keep taking the name until it stays free or a deadline passes,
-///  is the owner's to decide,
-///  and issue 6808 holds the question;
-///  no record of this repository decides it.
+///  The count is the owner's answer of 2026-12-02T00:06:48-05:00,
+///  "Keep three looks (Recommended)",
+///  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "The count of looks a removal makes for a folder a writer put back",
+///  which issue 6808 was open for.
+///  What it keeps:
+///  three looks,
+///  taken before the removal reports the folder,
+///  rather than looks until the name stays free within a deadline.
+///  What it gives up,
+///  in the record's own words:
+///  "a writer that keeps putting the folder back is reported and not chased."
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
