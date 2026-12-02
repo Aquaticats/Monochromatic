@@ -112,9 +112,8 @@ pub(crate) const DELETED_SUFFIX: &str = " (deleted)";
 ///  and each answer names the one read that showed it,
 ///  which is what the design's holder table calls a path holder.
 ///  The seven reads the design names are spoken here:
-///  the last two were added by the round that ends a path holder of the command's
-///  own namespace,
-///  because the read that finds one answers a running program and a bound socket
+///  the last two were added by the round that ends a path holder of the command's own namespace,
+///  because the read that finds one answers a running program and a bound socket,
 ///  and no word of this table named either
 ///  (`the_path_holders_the_command_ends.rs`).
 ///

@@ -1,30 +1,23 @@
 //! What:
 //!  The two lines one ending made before the plan leaves for the removal's report:
 //!  the sentence a person reads,
-//!  and the `blocker-ended` line the design makes the record of who a forced
-//!  removal ended.
+//!  and the `blocker-ended` line the design makes the record of who a forced removal ended.
 //! Why:
-//!  A two-force removal ends the path holders of the command's own namespace
-//!  before it asks for the clone's unmount,
+//!  A two-force removal ends the path holders of the command's own namespace before it asks for the clone's unmount,
 //!  and those endings print exactly what an ending after the plan prints:
 //!  the act's own sentence and the act's own `blocker-ended` line.
 //!  The session took those words from the act,
 //!  with the owner's veto open,
-//!  and left no round to choose them
-//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  and left no round to choose them (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The four points the unmount answer left open:
 //!  what the session takes,
 //!  with the owner's veto open").
-//!  So this file builds them by calling the act's own two builders
-//!  (`the_line_of_one_ending`)
-//!  and its `blocker-ended` line's `TheActsJournal::a_blocker_ended`,
+//!  So this file builds them by calling the act's own two builders (`the_line_of_one_ending`) and its `blocker-ended` line's `TheActsJournal::a_blocker_ended`,
 //!  and copies neither:
-//!  a second copy of a sentence is the drift the second point of that record
-//!  exists to avoid.
+//!  a second copy of a sentence is the drift the second point of that record exists to avoid.
 //!  Nothing here ends anything and nothing here writes a file:
 //!  the value is text,
-//!  and the act that ended the holder answers both lines from one read of that
-//!  holder.
+//!  and the act that ended the holder answers both lines from one read of that holder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,26 +44,25 @@ use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 /// Why:
 ///  The sentence names the holder,
 ///  the read that found it and what became of it,
-///  and the `blocker-ended` line repeats the request and the clone
-///  every line of one act carries,
-///  so one value holds every field the two readers need and neither can be
-///  paired with another clone's request.
+///  and the `blocker-ended` line repeats the request and the clone every line of one act carries,
+///  so one value holds every field the two readers need and neither can be paired with another clone's request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type AnEndingBeforeThePlan = { holder; result; dataset; nonce };
 /// ```
 pub struct AnEndingBeforeThePlan<'a> {
-    /// The holder the act ended,
-    /// with the read that showed it held the clone and the pair that proves its number.
+    ///  The holder the act ended,
+    ///  with the read that showed it held the clone and the pair that proves its number.
     pub(super) holder: &'a AHolderTheActWeighed,
-    /// What became of it after the ask, the kill or its own end.
+    ///  What became of it after the ask,
+    ///  the kill or its own end.
     pub(super) result: EndResult,
-    /// The clone's dataset name,
-    /// which the `blocker-ended` line repeats.
+    ///  The clone's dataset name,
+    ///  which the `blocker-ended` line repeats.
     pub(super) dataset: &'a str,
-    /// The request the act answers,
-    /// which the `blocker-ended` line repeats so a reader can tie it to what asked for it.
+    ///  The request the act answers,
+    ///  which the `blocker-ended` line repeats so a reader can tie it to what asked for it.
     pub(super) nonce: &'a RequestNonce,
 }
 
@@ -82,8 +74,7 @@ pub struct AnEndingBeforeThePlan<'a> {
 ///  The order is the act's own:
 ///  its report prints the sentence and then the line,
 ///  so a person reads what happened before the record of it,
-///  and the same order here makes one removal's report read the same
-///  whichever side of the plan an ending fell on.
+///  and the same order here makes one removal's report read the same whichever side of the plan an ending fell on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,7 +123,7 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
     return lines;
 }
 
-/// Controls stay out of the release executable.
+///  Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "the_lines_of_the_endings_before_the_plan_tests.rs"]
 mod tests;

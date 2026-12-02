@@ -278,8 +278,7 @@
 //!   the two lines one ending made before the plan leaves,
 //!   built from the act's own sentence and its own `blocker-ended` line.
 //! - `the_path_holders_the_command_ends.rs`:
-//!   the path holders of the command's own namespace that a two-force removal
-//!   ends before its plan,
+//!   the path holders of the command's own namespace that a two-force removal ends before its plan,
 //!   weighed against the never-end set,
 //!   refused in the act's own sentence when it may not end one,
 //!   and answered with the act's own two lines for each ending it makes.

@@ -1,6 +1,5 @@
 //! What:
-//!  The path holders of the command's own mount namespace a two-force removal
-//!  ends before it asks for the clone's unmount:
+//!  The path holders of the command's own mount namespace a two-force removal ends before it asks for the clone's unmount:
 //!  each one weighed against the two halves of the never-end set,
 //!  refused in the act's own sentence when the removal may not end it,
 //!  and ended through the pin,
@@ -9,36 +8,28 @@
 //!  `SIGKILL` and the wait of the signal stage when it may,
 //!  with the act's own two lines for each ending.
 //! Why:
-//!  A shell standing in a clone keeps that clone's unmount refused with
-//!  `EBUSY`,
-//!  and the owner's answer of 2026-11-30 puts the ending of such a holder
-//!  before the plan:
-//!  "the removal ends a process that holds the clone through its working
-//!  directory,
+//!  A shell standing in a clone keeps that clone's unmount refused with `EBUSY`,
+//!  and the owner's answer of 2026-11-30 puts the ending of such a holder before the plan:
+//!  "the removal ends a process that holds the clone through its working directory,
 //!  an open file,
 //!  its executable or a mapped file,
-//!  so that the unmount can succeed"
-//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  so that the unmount can succeed" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "The order of a two-force removal (issue 6793)").
-//!  The read that finds those holders is round C1's
-//!  (`the_path_holders_the_commands_namespace_has.rs`),
+//!  The read that finds those holders is round C1's (`the_path_holders_the_commands_namespace_has.rs`),
 //!  and this is the ending that read's rows are weighed for.
 //!  Nothing here chooses an ending:
 //!  every signal travels through the stage's own pin,
 //!  the set's two halves decide what may be ended,
-//!  and a holder this removal may not end stops the act with the act's own
-//!  sentence and the state the removal is still in,
+//!  and a holder this removal may not end stops the act with the act's own sentence and the state the removal is still in,
 //!  before anything is signalled:
 //!  the worktree stands mounted at its slot,
 //!  with no plan written and no process ended.
 //!  One answer leaves a holder alone without a word:
 //!  a process that has ended,
 //!  which is churn and holds nothing.
-//!  A holder whose own record or control-group line this account may not read
-//!  now is no such answer:
+//!  A holder whose own record or control-group line this account may not read now is no such answer:
 //!  it is no proof that the removal may end it and no proof that it ended,
-//!  so the act stops and names it with the line the removal prints for a task it
-//!  could not weigh (issue 6821).
+//!  so the act stops and names it with the line the removal prints for a task it could not weigh (issue 6821).
 //!  Leaving it alone would meet it again at the unmount,
 //!  where the person learns nothing about which process keeps the clone.
 //!  No claim of this file rests on a stand-in:
@@ -119,54 +110,51 @@ use std::path::PathBuf;
 ///  the stage's authority is the requester's own pin,
 ///  the set is read from the command's own record and unit,
 ///  and the reads are the kernel's,
-///  so one value carries the whole question and no caller can pair one clone's
-///  sentence with another clone's holders.
+///  so one value carries the whole question and no caller can pair one clone's sentence with another clone's holders.
 ///  The namespace and the mount are the command's own:
 ///  it is the copy whose unmount those holders refuse,
-///  so its identity and its mount number are stated by the caller rather than
-///  found again here.
+///  so its identity and its mount number are stated by the caller rather than found again here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TheHoldersTheCommandEndsBeforeThePlan = { slot; dataset; namespace; mountId; holders; requester; recordsRoot; window; read; namespaces; chain; set };
 /// ```
 pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
-    /// The slot the removal is about,
-    /// which every sentence names.
+    ///  The slot the removal is about,
+    ///  which every sentence names.
     pub(super) slot: &'a str,
-    /// The clone's dataset name,
-    /// which the `blocker-ended` line repeats.
+    ///  The clone's dataset name,
+    ///  which the `blocker-ended` line repeats.
     pub(super) dataset: &'a str,
-    /// The command's own mount namespace's kernel identity,
-    /// such as `mnt:[4026532001]`,
-    /// which every line about an ending names.
+    ///  The command's own mount namespace's kernel identity,
+    ///  such as `mnt:[4026532001]`,
+    ///  which every line about an ending names.
     pub(super) namespace: &'a str,
-    /// The mount the command's own namespace keeps the clone at,
-    /// as the caller read it,
-    /// which the `blocker-ended` line carries.
+    ///  The mount the command's own namespace keeps the clone at,
+    ///  as the caller read it,
+    ///  which the `blocker-ended` line carries.
     pub(super) mount_id: u64,
-    /// One row per holder round C1's read answered for this clone.
+    ///  One row per holder round C1's read answered for this clone.
     pub(super) holders: &'a [APathHolderTheCommandsNamespaceHas],
-    /// The process that asks,
-    /// whose pin is the authority of every signal.
+    ///  The process that asks,
+    ///  whose pin is the authority of every signal.
     pub(super) requester: &'a CallerIdentity,
-    /// The tree the kernel's process records are read under,
-    /// which a release names as `/proc` and a control states.
+    ///  The tree the kernel's process records are read under,
+    ///  which a release names as `/proc` and a control states.
     pub(super) records_root: &'a std::path::Path,
-    /// The wait the stage keeps between a signal and its look.
+    ///  The wait the stage keeps between a signal and its look.
     pub(super) window: TimeoutWindow,
-    /// One reader of the machine's process records,
-    /// which a control plants and a release answers from the kernel.
+    ///  One reader of the machine's process records,
+    ///  which a control plants and a release answers from the kernel.
     pub(super) read: &'a dyn Fn(i32) -> ReadOutcome,
-    /// The reads of one task's own control-group line,
-    /// which is the only read that says whether the set spares a holder by
-    /// the group it runs in.
+    ///  The reads of one task's own control-group line,
+    ///  which is the only read that says whether the set spares a holder by the group it runs in.
     pub(super) namespaces: &'a dyn AHolderNamespacesTasks,
-    /// The walk from the command to the first process,
-    /// which proves whether a holder is one this command may not end in place.
+    ///  The walk from the command to the first process,
+    ///  which proves whether a holder is one this command may not end in place.
     pub(super) chain: &'a CallerChain,
-    /// The two halves of the processes a removal spares,
-    /// read from the command's own record and unit.
+    ///  The two halves of the processes a removal spares,
+    ///  read from the command's own record and unit.
     pub(super) set: &'a TheNeverEndSet,
 }
 
@@ -175,29 +163,24 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
 ///  or refuse with the act's own sentence and the state the removal is in,
 ///  and answer the act's own two lines for each holder it ended.
 /// Why:
-///  The holder a person's own shell leaves in the clone refuses the clone's
-///  unmount,
-///  so a removal with two forces ends it before it asks for that unmount and
-///  before its plan,
+///  The holder a person's own shell leaves in the clone refuses the clone's unmount,
+///  so a removal with two forces ends it before it asks for that unmount and before its plan,
 ///  with every refusal this removal can make still ahead of it.
 ///  Every holder is weighed first and every signal comes after the last weight,
-///  so a holder this removal may not end stops the act while nothing has been
-///  signalled:
+///  so a holder this removal may not end stops the act while nothing has been signalled:
 ///  the set's halves are the account's manager,
 ///  the machine's first process,
 ///  the group above the requester's unit and the requester's own unit,
-///  and the command's own session and ancestors are the ones it may not end in
-///  place.
+///  and the command's own session and ancestors are the ones it may not end in place.
 ///  A holder that outlasts the kill,
 ///  or one the kernel stops answering for,
 ///  stops the act too,
 ///  and the sentence says what it ended before it stopped.
 ///
-/// # Throws
-/// The act's sentence for a holder the set spares or the command may not end,
-/// and the sentence for an ending that did not finish,
-/// each with the state the removal is still in,
-/// which is a worktree mounted at its slot with no plan written.
+/// # Throws The act's sentence for a holder the set spares or the command may not end,
+///  and the sentence for an ending that did not finish,
+///  each with the state the removal is still in,
+///  which is a worktree mounted at its slot with no plan written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,18 +300,15 @@ pub fn the_path_holders_the_command_ends(
 ///  A process that ended holds nothing and is left without a word,
 ///  and a read this account may not make now is neither an ending nor a holder:
 ///  the act stops on it and names it,
-///  because the group this act could not read could be one the removal never
-///  ends.
+///  because the group this act could not read could be one the removal never ends.
 ///  A holder the removal may not end is refused here,
 ///  before any signal,
 ///  with the act's own sentence and the state the removal is still in,
-///  and the set's halves are asked before the command's protected set because
-///  they are the answer a person can act on by leaving the folder.
+///  and the set's halves are asked before the command's protected set because they are the answer a person can act on by leaving the folder.
 ///
-/// # Throws
-/// The act's sentence for a holder the set spares,
-/// the act's sentence for one the command may not end in place,
-/// and the removal's line for a task it could not weigh.
+/// # Throws The act's sentence for a holder the set spares,
+///  the act's sentence for one the command may not end in place,
+///  and the removal's line for a task it could not weigh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,14 +423,11 @@ fn the_one_holder_weighed(
 ///  The act's answer for a row round C1's read wrote,
 ///  in the word this act's own sentence and line use for that read.
 /// Why:
-///  The read that finds a path holder of the command's own namespace spells
-///  seven reads in its own words,
-///  and two of them have no word in this table until the round that prints a
-///  line for them adds one:
+///  The read that finds a path holder of the command's own namespace spells seven reads in its own words,
+///  and two of them have no word in this table until the round that prints a line for them adds one:
 ///  a running program and a bound socket.
 ///  Every arm is spelled out rather than answered by a catch-all,
-///  so a read a later round adds to the other table stops this build compiling
-///  instead of being reported as a word that would be false of it.
+///  so a read a later round adds to the other table stops this build compiling instead of being reported as a word that would be false of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,18 +485,14 @@ fn the_refusal_of_a_task_the_act_could_not_weigh(
 }
 
 /// What:
-///  The sentence a person reads when the act could not finish the endings it
-///  began,
+///  The sentence a person reads when the act could not finish the endings it began,
 ///  with the state the removal is still in.
 /// Why:
 ///  A holder that outlasted the kill,
 ///  one whose pin could not be proved,
-///  and a requester that went mid-act
-///  are three causes a person meets with two different next acts,
-///  and the lines of what the act already ended are the part no later command
-///  restores.
-///  The reason line is the removal's own sentence for an ending it could not
-///  finish,
+///  and a requester that went mid-act are three causes a person meets with two different next acts,
+///  and the lines of what the act already ended are the part no later command restores.
+///  The reason line is the removal's own sentence for an ending it could not finish,
 ///  and the state is the pre-plan one:
 ///  the clone is still mounted at its slot and no plan was written.
 ///
@@ -576,8 +549,7 @@ fn the_refusal_of_an_ending_that_did_not_finish(
 /// Why:
 ///  The stage refuses a request whole,
 ///  so nothing was sent and the sentence says why,
-///  and a person's next act depends on the clone still standing at its slot
-///  with no plan written.
+///  and a person's next act depends on the clone still standing at its slot with no plan written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -596,7 +568,7 @@ fn the_refusal_before_the_plan(
     };
 }
 
-/// Controls stay out of the release executable.
+///  Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "the_path_holders_the_command_ends_tests.rs"]
 mod tests;
