@@ -32,6 +32,7 @@ use crate::test_support::{
     git_output,
     remove,
     repository,
+    spawn_owned_quiet,
 };
 use crate::worktree_clean::check_clean;
 // What:     `use crate::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
@@ -2180,6 +2181,49 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
     assert!(
         marked.get(),
         "the record says the files leave the path before the call starts, but it did not: {outcome:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree a process is working in is refused by the removal a person typed,
+///  and the words name that process.
+/// Why:
+///  A program that stood in the worktree keeps running with a folder that is gone,
+/// and the program fails the moment it opens a file,
+/// so the removal asks the table before it deletes anything
+///  (`worktree_process_inside.rs`).
+///  The helper is a `sleep` the control owns and ends,
+///  so the answer is one process of this control's own and no program of this machine's.
+#[test]
+fn a_process_working_in_the_worktree_is_refused_by_its_number() {
+    let root: PathBuf = fixture("remove-guard-a-process-is-working-in-it");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let mut helper: std::process::Command = std::process::Command::new("sleep");
+    helper.arg("60").current_dir(worktree.as_path());
+    let child: std::process::Child =
+        spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree");
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    let RemoveOutcome::Refused(said) = outcome else {
+        panic!("a removal a process is working in is refused, and this one answered {outcome:?}");
+    };
+    assert!(
+        said.contains(format!("process {} is working in it", child.id()).as_str()),
+        "the refusal names the process working in the worktree: {said}"
+    );
+    assert!(
+        said.contains("Nothing was removed"),
+        "the refusal says nothing was removed: {said}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree stands with its files: {said}"
     );
     remove(root.as_path());
 }
