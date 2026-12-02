@@ -184,8 +184,14 @@
 //!   the lines the design gives the handler's journal,
 //!   which the records record makes the record of
 //!   who a forced removal ended,
-//!   and which this build puts in the report or the child's lines file
-//!   because its act writes no journal.
+//!   and which this build puts in the report or the child's lines file,
+//!   and files as one journal entry through `the_journal_entry_of_one_ending.rs`.
+//! - `the_journal_entry_of_one_ending.rs`:
+//!   the one journal entry an ending owes:
+//!   the `blocker-ended` line as its message,
+//!   one field per fact of that line,
+//!   and the send that fails nothing,
+//!   which both acts that print the line ask for it.
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints.
 //! - `the_recorded_set_a_forced_act_may_end.rs`:
@@ -411,6 +417,10 @@ pub mod forced_receipt;
 /// The lines the design gives the handler's journal,
 /// which this build prints.
 pub mod the_acts_journal_lines;
+
+/// The one journal entry an ending owes,
+/// which both acts that print the `blocker-ended` line file.
+pub mod the_journal_entry_of_one_ending;
 
 /// The sentences a forced removal prints.
 pub mod the_refusal_sentences;
