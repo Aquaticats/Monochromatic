@@ -223,15 +223,14 @@ outside test files:
   15 lines,
   14 of them comment and 1 code,
   and nothing removed.
-
-Counted by `git diff d1e89d13ed 486a48a840 --numstat`,
-and the comment lines by asking that diff for the lines
-whose first characters are `//`.
-- nothing else.
-  No other line of the removal path changed,
+- nothing else:
+  no other line of the removal path changed,
   and the four callers of `delete_claimed` (`src/lean_removal/trash_sweep.rs`,
   `src/lean_idle_trees/qualified_tree_removal.rs`,
   `src/lean_unit_removal.rs` and `src/lean_run_records.rs`) needed nothing.
+
+Counted by `git diff d1e89d13ed 486a48a840 --numstat`,
+and the comment lines by asking that diff for the lines whose first characters are `//`.
 
 What it costs:
 one `statx` of each directory the walk enters,
