@@ -183,10 +183,12 @@ A record this pass cannot read is not overwritten:
 it is named in one line,
 and every absence it would have qualified stays open.
 It is read as a regular file and never through a link,
-as the progress, clock and access records are,
+as the progress,
+clock and access records are,
 so a link at `lean-mount-points` is refused and named in that one line,
-and a folder whose path holds a line feed is left out of the record and named in a line of its own,
-because one mount point is one line and no escape is a folder `0.1.5-alpha.29` reads.
+and a folder whose path holds a line feed is left out of the record and named in a line of its own:
+one mount point is one line,
+and no escape is a folder `0.1.5-alpha.29` reads.
 The record's last line says the file is whole,
 so a text a write stopped inside its last line is refused;
 
