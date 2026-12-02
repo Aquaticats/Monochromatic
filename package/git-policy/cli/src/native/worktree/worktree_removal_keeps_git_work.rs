@@ -94,7 +94,7 @@ use std::path::{
 /// ```ts
 /// const PER_WORKTREE_PREFIXES = ['refs/worktree/', 'refs/bisect/', 'refs/rewritten/'];
 /// ```
-const PER_WORKTREE_PREFIXES: [&str; 3] = ["refs/worktree/", "refs/bisect/", "refs/rewritten/"];
+const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs/rewritten/"];
 
 /// How many digits of an object a sentence shows.
 /// Why:
@@ -166,7 +166,7 @@ const NAME_RECORD_LIMIT: u64 = 8 << 20;
 /// ```ts
 /// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START', 'FETCH_HEAD'];
 /// ```
-const NAMING_RECORDS: [&str; 10] = [
+const NAMING_RECORDS: &[&str] = &[
     "ORIG_HEAD",
     "MERGE_HEAD",
     "CHERRY_PICK_HEAD",
@@ -193,7 +193,7 @@ const NAMING_RECORDS: [&str; 10] = [
 /// ```ts
 /// const NAMING_RECORD_FILES = [['rebase-merge', 'onto'], ['rebase-merge', 'orig-head'], ...];
 /// ```
-const NAMING_RECORD_FILES: [(&str, &str); 16] = [
+const NAMING_RECORD_FILES: &[(&str, &str)] = &[
     ("rebase-merge", "onto"),
     ("rebase-merge", "orig-head"),
     ("rebase-merge", "stopped-sha"),
@@ -653,7 +653,7 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
         let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
     }
-    for (directory, name) in NAMING_RECORD_FILES {
+    for &(directory, name) in NAMING_RECORD_FILES {
         let holder: String = format!("the record `{directory}/{name}`");
         let text: Vec<u8> =
             read_a_record_or_nothing(admin.join(directory).join(name).as_path(), holder.as_str())?;
