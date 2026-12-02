@@ -424,12 +424,31 @@ fn a_stage_folder_a_person_put_a_file_into(
     // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
     let object =
         crate::worktree_add_binding::path_identity(container).expect("the folder's identity");
-    crate::worktree_copy_stage_made_object::record_made(common, container, object)
-        .expect("the record of the object the creation made");
+    crate::worktree_copy_stage_made_object::record_made_at(
+        common,
+        container,
+        object,
+        std::time::SystemTime::now() - THE_CUT_OFF_BEFORE_THE_PERSONS_FILE,
+    )
+    .expect("the record of the object the creation made");
     let person: PathBuf = container.join("person-keep.txt");
     std::fs::write(person.as_path(), b"what a person wrote").expect("the person's file");
     return person;
 }
+
+/// What:
+///  How far before the person's file this control records the instant after which nothing of the wrapper's is written
+///  into the folder.
+/// Why:
+///  A filesystem writes a file's birth time from a clock that lags the one a record's instant is read from,
+///  so a file made in the same tick as the record can look older than it and the reaping would account for it;
+///  a second is wider than any such lag and costs the control nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CUT_OFF_BEFORE_THE_PERSONS_FILE = 1000; // milliseconds
+/// ```
+const THE_CUT_OFF_BEFORE_THE_PERSONS_FILE: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// A release whose stage folder still stands removes nothing of the claim,
 /// so the folder, its records and the person's file are all there for the next command,
