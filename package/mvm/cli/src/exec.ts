@@ -21,6 +21,21 @@ export type { ExecResult, } from './guest-exec.ts';
  @internal
  */
 export { shellLineFromWords, } from './exec-shell.ts';
+/**
+ The two ssh exec functions, exposed for built-artifact verification: the input
+ a guest command reads and the words it is given are read there, and a test of
+ them needs no machine. They live here rather than in the package entry,
+ because that file is over its line budget already.
+
+ @internal
+ */
+export { sshExec as hetznerSshExec, } from './backend/hetzner/ssh.ts';
+/**
+ The OVHcloud ssh exec function, exposed for the same reason as the Hetzner one.
+
+ @internal
+ */
+export { sshExec as ovhSshExec, } from './backend/ovh/ssh.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
