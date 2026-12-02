@@ -7722,9 +7722,11 @@ and `native:perf` enforces both:
   alternating with it,
   in the same repository and under the same conditions,
   and never compares a wrapper time with a read-only native Git query.
-  The `native:perf` judge still fails a commit whose paired delta reaches `5,000 ms`,
-  which is stricter than this requirement for any commit whose real Git time is over 2.5 s;
-  its judge is to be changed to this rule.
+  The `native:perf` judge holds each round to that round's own bound:
+  it fails a commit round whose added time reaches `max(5,000 ms, 2 x native time)`,
+  names the round and what real Git took in it,
+  and leaves a round real Git needed 3 seconds for alone until it adds 6 seconds,
+  so the printed figures and the judged ones are the same rule.
 
 No wrapped command is required to finish within a fixed time,
 and there is no 5-second bound on wrapped commands.
@@ -7736,6 +7738,20 @@ which the rule above replaced as the measure of a commit:
 
 The rule's size changed on 2026-11-12 to `max(5,000 ms, 2 x native time)`;
 the measure stayed the paired one.
+
+A pass that corrects many files is the shape that was over the rule for the longest:
+every corrected file cost four Git starts (an original blob name,
+a settled index-entry listing,
+a `hash-object` and an `update-index`),
+and a pass of a thousand files was measured at 12,181 ms against real Git's 136 ms on 2026-11-16
+(issue 6358).
+A pass now costs one `git ls-files --stage` listing for every settled entry it asks about,
+`ITEMS_BYTES_LIMIT` of pathspecs per start,
+one `git hash-object -w --no-filters --stdin-paths` for every corrected blob,
+and one `git update-index --add -z --index-info` for their entries,
+with the original blob names computed in process under the repository's object format.
+A pass Git refuses is written one correction at a time, which names the path it refused.
+`correction_pass::*` in the executable's own tests holds the corrected tree of one file and of a thousand.
 
 The 5-second `timeout --signal=KILL` of the binary tests is a hang guard of the test harness
 (`TIME_BOUND_SECONDS` in `src/native/binary/binary_support.rs`),
@@ -8778,14 +8794,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   p95 and maximum of the paired deltas (the wrapped time minus the direct time of the
   same round).
   It fails when a forwarded command's added p95 reaches the 2,000 ms bound,
-  when any commit's paired delta reaches the 5,000 ms bound (the owner's measure,
+  when any commit round's added time reaches `max(5,000 ms, 2 x native time)` of that round (the owner's measure,
   see "Latency requirements"),
   or when any sample fails.
+  A broken commit round is named with its round number and what real Git took in it,
+  so the line says which round and against which bound.
   The reasons are the text of a thrown error (`bin/native-perf-verdict.ts`),
   so a failed run needs no separately assigned exit status.
   `-- --output <file>` stores the raw samples (baselines live in `perf/`;
   `schemaVersion` 2 adds the paired deltas and
-  names each scenario's `kind`).
+  names each scenario's `kind`,
+  and `schemaVersion` 3 adds each scenario's `pairedRounds`,
+  the two times of every round the commit requirement is judged on).
   The judging lives in `bin/native-perf-judge.ts`,
   and `bin/native-perf-judge.unit.test.ts` runs it on the recorded
   baseline,
