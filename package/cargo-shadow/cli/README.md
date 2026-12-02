@@ -3435,6 +3435,24 @@ and each of the two long passes continues where it stopped:
   it is named in that one line,
   its lines are no folder a pass saw a file system mounted at,
   and nothing is written over it.
+  That line also says what a person can do about the state the pass met,
+  because the states are not one and no later pass reads any of them differently
+  (`src/lean_mounts/remembered_mount_points.rs`):
+  a link may lead to a file the person can read,
+  and then its text is copied into a file at the record's name and the link is taken away;
+  a folder,
+  a pipe,
+  a device,
+  a socket or a file whose bytes are not text is not a record,
+  so it is moved away or removed and the next pass writes a new record from the mount table it reads;
+  a file this user may not read is made readable or moved away;
+  and a read that failed for a moment,
+  with no descriptor left or an input error,
+  is read again by the next pass,
+  which asks nothing of a person.
+  A text a write cut short is the one state whose repair the line has always named:
+  the last line is removed if the record should not hold it,
+  and the mark of a whole record is added at the end of the file.
   A folder that cannot stand on one line is left out of the record and named in one line instead:
   a path that holds a line feed,
   a path whose own last character is a carriage return,
