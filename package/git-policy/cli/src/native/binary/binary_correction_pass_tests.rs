@@ -89,7 +89,7 @@ fn a_correction_pass_of(
     let landed = run_commit(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--message=corrected"],
+        &["commit", "--no-only", "--quiet", "--message=corrected"],
     );
     assert_eq!(
         landed.code,
