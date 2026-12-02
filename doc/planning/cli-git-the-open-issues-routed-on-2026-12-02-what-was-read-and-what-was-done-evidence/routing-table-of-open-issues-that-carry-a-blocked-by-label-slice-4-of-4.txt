@@ -1,0 +1,829 @@
+# Routing table for nine open `blockedBy:` issues, read against `main`
+
+Unapproved and non-final.
+Written by a reading round on 2026-12-02 in the worktree `.claude/worktrees/pi-routing-open-issues-that-carry-a-blocked-by-label-slice-4-of-4-each-sized-by-whether-a-run-met-it-and-what-is-lost`,
+branch `docs/routing-open-issues-that-carry-a-blocked-by-label-slice-4-of-4-each-sized-by-whether-a-run-met-it-and-what-is-lost`.
+Every claim about `main` was read at `origin/main` = `84ef9ad7174375feaf98bb64ddf3b8cf98b82053`
+(commit date 2026-12-02T06:55:22-05:00);
+the wrapper fetches on every command,
+so the counts below are as measured in this round and the behind counts grew while it ran.
+Nothing was built,
+no test ran,
+no command of the round changed a repository of this account.
+The evidence files this table rests on are in `keep/evidence/`.
+
+## Counts by verdict
+
+- `BLOCKED` 3 (`#6360` `#6359` `#6357`).
+- `ROUND` 4 (`#6358` `#6355` `#6353` `#6316`).
+- `PART` 1 (`#6261`) and what is left of it is a `ROUND` of verification only.
+- `DONE` 1 (`#6347`).
+- `SENTENCE` none.
+- `GONE` none.
+
+## What the `blockedBy:zfs-route` label means today
+
+Six of the nine carry it.
+The record `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`
+ends with the coordinator's reading of 2026-11-29
+("the hold no longer binds work outside the ZFS route (veto open)"):
+an owner who orders rounds outside the ZFS route is not holding them back,
+so the label alone is not a reason for `BLOCKED`.
+None of the six waits on the ZFS route for a reason its own text gives,
+and no section below uses the label as its block.
+
+## What this round could not settle by reading
+
+- `#6261`'s two build-time acceptance lines above.
+  A rented machine with `cargo nextest list` at `a2105f0ab1` and at `main`,
+  plus the crate's check,
+  clippy and lint tasks,
+  settles both.
+- `#6358`'s question of which shapes are outside the rule on `main` now.
+  Interleaved paired rounds on a rented machine settle it;
+  the repository's last such numbers are issue 6744's,
+  for one shape only.
+- `#6357`'s and `#6261`'s dependence on 6364.
+  Both read as waiting on it,
+  and the coordinating session's reading of whether 6364's substance has already landed decides the first and
+  confirms the second.
+
+## #6360 | BLOCKED | the port plan's eleven owner choices are recorded nowhere
+
+### What the issue asks
+
+The TypeScript left in `package/git-policy/cli` is ported to Rust,
+each part deleted once its Rust equal is proven,
+following `doc/planning/git-policy-cli-typescript-to-rust.md` and the proof it names for each step,
+and the plan's status is changed by the owner.
+
+### What `main` does today
+
+- 421 tracked TypeScript files under the package:
+  `git ls-files package/git-policy/cli | grep --count --extended-regexp '\.(ts|mts|cts)$'` answers `421`,
+  against the 230 the issue counted on 2026-11-23 and the 145 the plan measured on 2026-11-07.
+- The plan's own status is unchanged:
+  `doc/planning/git-policy-cli-typescript-to-rust.md` lines 3 to 6 read "proposal only.
+  No port code is written,
+  no TypeScript file is deleted,
+  no mise task is changed."
+- No port module exists:
+  a search for the plan's file name under `doc/decision/` and `package/` finds it
+  only in a linter survey of line breaks
+  (`package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt:1264`).
+
+### Has a real run met it
+
+No. There is no port to meet anything with,
+and the round found no record of a port attempt on `main`.
+
+### What is lost
+
+Nothing is lost by the port not existing.
+What grows is the work the port would delete:
+the package gained 191 TypeScript files in the nine days between the issue's count and this reading.
+
+### Verdict
+
+`BLOCKED` on the owner's answers to the plan's eleven choices.
+The plan states the block itself:
+"Each choice is a decision only the owner can make" (lines 3877 to 3881),
+and its Status says "proposal only" (lines 3 to 6).
+No record under `doc/decision/` and no section of `doc/handover/questions-for-the-owner.md` answers them,
+and no question about them is open there either.
+What unblocks it:
+one line per choice,
+or "all recommended",
+recorded in the plan or in a decision record,
+then a port round.
+
+The other blocker the issue names,
+6261,
+no longer binds:
+its layout move has landed (see #6261 below),
+so nothing of the port's order waits on it.
+
+### Branch names
+
+`#6360`'s text and its comments name no branch,
+so there is nothing here to judge as held.
+
+## #6359 | BLOCKED | the owner's mutation pause stands and no record lifts it
+
+### What the issue asks
+
+The wrapper's paused mutation campaigns are rerun when the owner lifts the pause:
+the auto-push timeouts at a larger limit,
+the signals and automatic-maintenance scope,
+the convergence slice's rerun,
+and the post-cutover campaigns of the non-core modules.
+Each survivor is named with a test that kills it or a stated reason it cannot be killed.
+
+### What `main` does today
+
+- The pause is a live instruction of the repository,
+  not a note of the past:
+  `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:506` says
+  "and mutation campaigns are paused:
+  run none".
+- The owner's answer of 2026-11-15 is recorded:
+  `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:401` to `:402` reads
+  "The wrapper's mutation pause stays:
+  the condition the owner set for lifting it (the commit protocol comparison) is not met."
+- Nothing on `main` records a lifting.
+  A search of `doc/` for the pause and for a lifting finds the 2026-11-15 record,
+  the rules file,
+  and rounds' statements that the campaigns stay paused
+  (`doc/handover/cli-git-native-replay-core.md:396`),
+  and no answer of the owner's since.
+
+### Has a real run met it
+
+No defect is at stake:
+the pause is the owner's choice.
+The issue records the opposite of a run meeting a defect:
+a campaign labelled `tokio-062` was started against the pause and stopped on 2026-11-07T23:40-05:00.
+
+### What is lost
+
+Nothing is lost while the pause holds.
+What waits is knowledge:
+the survivors of the four listed campaigns are unknown,
+and the issue records why that matters for the timeout and signals records it names.
+
+### Verdict
+
+`BLOCKED` on the owner lifting the pause.
+What unblocks it:
+the owner's sentence that the pause is lifted,
+recorded in `doc/decision/` or in `doc/handover/questions-for-the-owner.md`,
+which is where an owner's answer lands before it moves to its record.
+Nothing else stands in the way:
+the planted-control fix the issue names is on `main` (`3248a86254`).
+
+### Branch names
+
+`test/git-policy-cli-tokio-mutants`,
+the campaign's branch,
+is not on `origin`
+(`git branch --remotes --list 'origin/test/git-policy-cli-tokio-mutants'` answers nothing),
+so its tip `85e6d2ab99` (last commit 2026-11-07T10:34:08-05:00) is in no remote branch and is not on `main`.
+
+## #6358 | ROUND | real runs lost minutes and one correction pass is the smallest mend
+
+### What the issue asks
+
+A commit through the wrapper costs no more than the larger of five seconds and twice what real Git takes,
+measured as interleaved paired rounds against a same-binary control and against real Git,
+with any shape outside the rule split by logged steps and its cause named,
+and reported as ratios and not absolute times.
+
+### What `main` does today
+
+- The rule is stated in `package/git-policy/cli/SPEC.md:28546` to `:28552`,
+  read as the extra over real Git:
+  "at most the larger of `5,000 ms` and twice native Git's own time for it".
+- The only control that judges a commit against it still uses the flat bound:
+  `package/git-policy/cli/mise.toml:243` says `native:perf` measures "commits (every paired delta under 5,000 ms)",
+  and the SPEC says beside its own rule that this judge "is to be changed to this rule" (`SPEC.md:28568`).
+- The split by logged steps exists:
+  `package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs:621`
+  (`the_phases_account_for_the_whole_of_a_wrapped_commit`) and `:964`
+  (`the_record_names_every_stretch_of_the_build_phase`).
+- The shape the issue's own comments put outside the rule is still built one Git start per file:
+  `package/git-policy/cli/src/native/commit/commit_worktree_records.rs:173`
+  (`selected_worktree_records`) calls `blob_id` at `:185` and `settled_entry` at `:187` inside its loop over
+  corrected files.
+
+### Has a real run met it
+
+Yes,
+twice over.
+
+- The issue quotes slow commits of release 0.6.1-alpha.13 and alpha.14 on 2026-11-12:
+  one `git for-each-ref` child at 13,909 ms (alpha.13) and at 26,357,
+  14,898,
+  3,786 and 13,906 ms (alpha.14),
+  one commit at 99,371 ms with `submitMs` 58,950,
+  where the same command run alone answered 1,991 references in 15 and 37 ms.
+  The issue says the record files of those runs are not in the repository,
+  so what survives is its own quotation.
+- The issue's comment of 2026-11-24T00:51:45Z gives interleaved medians from a review the repository does not hold,
+  not rerun since:
+  10,000 final-newline corrections took 7.53 s against real Git's 0.049 s,
+  20,000 new files 5.23 s against 0.095 s.
+
+### What is lost
+
+Time only,
+and minutes of it per commit:
+no work is lost,
+but a commit of corrected files waits seconds where real Git waits tens of milliseconds,
+and the issue's own watch item asks for commit timings by hour on the installed release.
+
+### Verdict
+
+`ROUND`.
+The smallest change has two parts,
+both read off `main`:
+
+- `package/git-policy/cli/mise.toml:243` and the judge in `bin/native-perf.ts` compare each pair against
+  `max(5_000, 2 * native)` instead of the flat bound,
+  which the SPEC already asks for at `:28568`.
+- The correction pass takes the branch's own second commit:
+  one `hash-object --stdin-paths` for the corrected bytes,
+  one `update-index -z --index-info` for the entries,
+  and one `ls-files --stage` listing per batch instead of per file,
+  in `commit_worktree_records.rs` beside a new batch module and its control.
+
+Controls that would be red first:
+
+- a pair whose native commit takes 3 s,
+  where a 5,500 ms wrapper delta passes the rule and fails today's judge;
+- the branch's binary control for 1,000 files missing their final newline
+  (`a thousand files missing their final newline land the corrected tree in the commit and in the worktree`),
+  which the branch measured from 12,181 ms to 1,047 to 1,066 ms against real Git's 141 to 142 ms.
+
+Both need a rented machine:
+the project decides that a round changing this crate runs its check,
+clippy and tests there and compiles nothing of it on this workstation.
+Neither control needs a mount or a real file system of its own;
+the crate's fixtures serve.
+
+What the round must also settle:
+which of the listed shapes are outside the rule on `main` now.
+The last measurement in the repository is issue 6744's merge `d9d3599ea8` (2026-12-01),
+which put `git commit -a` with 4,096 names inside the rule in four of four passes,
+and no measurement of the correction shape on `main` is recorded.
+
+### Branch names
+
+Two branches the issue names are still on `origin`.
+
+- `perf/git-policy-cli-commit-of-many-changed-files-is-made-within-five-seconds-of-real-git`,
+  tip `a13faa0d55`,
+  last commit 2026-11-16T10:49:17-05:00,
+  2 commits `main` lacks,
+  14,494 that it has,
+  dry merge not clean:
+  `git merge-tree --write-tree --name-only --no-messages origin/main origin/<branch>` exits 1 and names nine paths,
+  among them `commit_worktree_records.rs`,
+  `index_reset_tree.rs` and `repo_read_tree.rs`.
+  Of its two commits the first,
+  "a landing of many paths reads each tree once and looks a name up",
+  was done another way on `main` by issue 6744 (`d9d3599ea8`,
+  2026-12-01);
+  the second,
+  the corrections in two Git starts,
+  is absent from `main`.
+  Rebuilding it on `main` is smaller than bringing the branch up:
+  a rebase would re-derive it across the nine conflicted paths,
+  four of which issue 6744 rewrote.
+- `fix/git-policy-cli-commit-does-not-wait-behind-the-services-writes-to-another-drive`,
+  tip `85e5e20476`,
+  last commit 2026-11-16T16:52:25-05:00,
+  32 commits `main` lacks,
+  14,402 that it has,
+  dry merge not clean:
+  exit 1 with nineteen conflicted paths.
+  Its work is absent from `main` and the issue's comment of 2026-11-24T00:50:33Z gives its cost against `main`
+  as a median ratio of 0.951 over eight interleaved rounds.
+  It is the larger of the two,
+  38 files and 4,944 added lines,
+  and the round should keep it only if a shape outside the rule is one of its shapes.
+- `perf/git-policy-cli-commit-does-not-list-every-reference-on-the-path-it-waits-on` is on `main` as `974f681c98`
+  and is gone from `origin`;
+  the branch for a commit that does not land is merged and gone too.
+
+## #6355 | ROUND | a run met it and the failing arm writes no kept worktree notice
+
+### What the issue asks
+
+A removal record whose worktree registration cannot be read ends as `failed` with no notice,
+though the function's doc and the merge's line promise one.
+Either the arm writes a kept-worktree notice,
+or the doc and the merge's line say the state is named in the service's journal only.
+
+### What `main` does today
+
+- `package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_service_removal.rs:212` to `:216` is the arm:
+  `registered_worktree` answers `Err(reason)` and the function returns
+  `Verdict::Failed(format!("nothing was removed: {reason}"))` without calling the notice writer.
+- The doc promises the opposite at `:172` to `:174`:
+  "A worktree that stays is named in the repository's kept-worktree notices,
+  which the next command of any worktree shows,
+  so nothing is kept in silence."
+- The writer is `keep_the_worktree`
+  (`package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_kept_worktree_notice.rs:42`),
+  which calls `record_kept_worktree` (`worktree_kept_notices.rs:172`).
+  That writer needs only the work item's `git_dir`,
+  the target and a branch name,
+  and not the registration the failing arm could not read,
+  so the arm can write the notice it promises.
+
+### Has a real run met it
+
+Yes,
+on 2026-11-22,
+in the issue's own words:
+a hand-over was made,
+then a real `git worktree remove --force` of that worktree ran where a directory Git could not empty (exit 255,
+"Permission denied"),
+a commit woke the service,
+the record settled in `failed`,
+the kept-notice directory was empty,
+and `git status` run twice and `git worktree list` printed nothing.
+The same happened with the registration directory removed by hand.
+
+### What is lost
+
+No work:
+the worktree is already half gone and,
+in the first case,
+Git printed its own error.
+What is lost is the notice the person is promised,
+so the one line that would tell them why their worktree stayed is absent while two documents say it is there.
+
+### Verdict
+
+`ROUND`,
+because a run met it.
+Smallest change:
+in the `Err(reason)` arm,
+write the notice before the same `Failed` is returned,
+through `record_kept_worktree(item.git_dir.as_path(), target.as_path(), branch, reason)`,
+with the branch from `branch_of_registration` or its "a head with no branch" fallback,
+and keep the verdict's words.
+
+Files:
+`worktree_remove_hand_over_service_removal.rs`,
+and a control beside `worktree_remove_hand_over_tests.rs`.
+
+Control,
+red first:
+make a hand-over,
+remove the registration directory,
+run the service,
+and assert that the kept-notice directory holds a record for the worktree and that the next command prints it.
+On `main` the directory is empty and nothing is printed.
+It needs no mount and no real file system of its own,
+only the crate's fixtures,
+and the crate's build means a rented machine.
+
+## #6353 | ROUND | a run met it and one doc paragraph plus a control settles it
+
+### What the issue asks
+
+`removal_key` keys a landed worktree's removal record by the path and the registration's device,
+inode and change time,
+so a Git command in the worktree between two landings gives the second landing another id and a second
+`pending` record for one worktree.
+The issue offers two ways out:
+key on the identity the hand-over already writes and leave the change time out,
+or keep the key and say in the doc that a second landing after a Git command is a second removal.
+
+### What `main` does today
+
+- `package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_records_beside_the_registration.rs:74`
+  to `:88` is `removal_key`,
+  and it still extends the path bytes with `dev`,
+  `ino`,
+  `ctime` and `ctime_nsec`
+  (line 84 is the nanoseconds).
+- Its doc at `:52` to `:70` says the bytes are kept on purpose:
+  "exactly as the release before this one computed them:
+  a record queued while that release ran is still the record this one finds under its id,
+  and a change of the name here would have left it queued for a worktree nothing removes."
+- The doc does not say that a second landing after a Git command is a second removal,
+  which is the issue's second way out.
+
+### Has a real run met it
+
+Yes,
+on 2026-11-22,
+in the issue's own words:
+`git merge` of a branch whose worktree stands,
+`git status --short` in that worktree,
+`git reset --hard HEAD~1` in the main checkout,
+then the same merge again,
+gave two `pending` records for one worktree;
+without the `git status` the second merge added nothing.
+A service woken by a commit ran all three in turn,
+and the first removed the worktree while the others ended `done` on "is gone already".
+
+### What is lost
+
+Nothing but work:
+no data,
+in the issue's words,
+"No lost data seen".
+One look and one `done` record per extra id is the whole cost,
+because the identity file beside the registration decides which worktree a record may remove.
+
+### Verdict
+
+`ROUND`,
+because a run met it.
+Smallest change:
+the issue's cheaper way,
+one paragraph in `removal_key`'s doc saying that a second landing after a
+Git command in the worktree is a second removal,
+with the control that builds the issue's sequence and asserts two records so the documented behaviour cannot drift.
+Not the key change:
+dropping the change time strands a record queued by the previous release (the doc's own reason at
+`:63` to `:66`) and needs a read of the earlier release's records under the old name.
+
+Files:
+`worktree_remove_hand_over_records_beside_the_registration.rs`,
+and a control beside `worktree_remove_hand_over_tests.rs:900`
+(`a_worktree_removal_record_is_keyed_by_its_path_and_registration_and_names_git`).
+
+Control,
+red first:
+a hand-over,
+`git status` in the worktree,
+a second hand-over,
+and a read of the queue that counts `pending` records for that path.
+It needs only the crate's fixtures and a real `git` in a fixture repository,
+no mount,
+and the crate's build means a rented machine.
+
+## #6347 | DONE | the project recorded the limit and the record is on main
+
+### What the issue asks
+
+A commit under a history setting only the command holds lands as the commit service reads,
+not as Git reads under that setting:
+an amend with `GIT_REPLACE_REF_BASE` naming a base whose replacement of the tip stands on no parent
+lands one parent where Git reads none.
+The issue names the four variables,
+the measured rows,
+the refusal that was tried and withdrawn,
+and says what a fix needs,
+ending that it "wants a design first".
+
+### What `main` does today
+
+- `package/git-policy/cli/README.md:7642` to `:7649` records exactly this class as what `main` does:
+  "A `git commit` is not refused for any of these variables ...
+  An effective replacement base the command alone holds lands on one parent where Git reads none ...
+  and issue 6347 covers that class".
+- The package's doc carries the measured row and the reason:
+  `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md:826`,
+  "An effective setting the command alone holds",
+  and `:843` beside it for the worktree-add case.
+- The service-side half is not a limit but a control:
+  `history_is_plain` (`package/git-policy/cli/src/native/landing/service_built_checks.rs:209`)
+  and its variable list at `:112` send the landing's checks to Git whenever the service's own environment or overlay
+  names one of the variables.
+
+### Has a real run met it
+
+Yes,
+and the issue says how:
+"On release builds of `main`,
+one fresh repository and one fresh commit service per row,
+with `git status`,
+`git fsck` and the parents of `HEAD` read after each row",
+measured on 2026-11-22:
+the replacement-base row lands with one parent and Git reads none,
+the same setting held by the service lands with no parent,
+and every harmless value lands correctly.
+No record in the repository holds those rows,
+so the issue's quotation is what survives.
+
+### What is lost
+
+Nothing.
+The issue's own likelihood is low:
+one of four rarely exported variables,
+with an effective value,
+in the shell that runs the commit.
+
+### Verdict
+
+`DONE`,
+on the project's answer rather than on a change of behaviour.
+On 2026-11-23 the owner chose "A:
+record the limit (Recommended)" for this class,
+at `doc/decision/cli-git-object-reader-named-replacement-base-is-a-recorded-limit.md:34` to `:46`:
+"record the limit,
+do not judge whether the setting is in effect".
+Each thing the issue's text asks for,
+read one by one:
+
+- the wrong landing is recorded as what `main` does,
+  at `README.md:7642` to `:7649`;
+- the class is named beside the worktree-add case the same answer filed separately,
+  at `doc/object-database-and-a-reftable-ref-store.md:826` and `:843`;
+- the refusal the issue describes stays out,
+  which is what the answer decided;
+- the rows a service-side setting covers are held by controls:
+  `a_setting_only_the_service_sees_lands_as_git_reads_it`
+  (`src/native/binary/binary_service_commit_tests.rs:1540`),
+  `a_graft_file_the_service_names_lands_as_git_reads_it` (`:2093`),
+  `a_replace_ref_keeps_the_amendment_on_the_parents_git_reads` (`:2187`) and
+  `an_amend_of_a_replaced_commit_lands_with_gits_parents` (`:1262`) for the default replacement base.
+
+The issue's closing want,
+"a design first",
+is answered by that record:
+the design was decided to be none.
+
+### Closing comment
+
+The comment is `keep/closing-comments/6347.md`,
+written against `origin/main` = `84ef9ad7174375feaf98bb64ddf3b8cf98b82053` on 2026-12-02.
+It carries the repository's own line breaks,
+one clause per line,
+because the markdown rule refuses anything else;
+the coordinating session's posting script joins each paragraph with `one_line_a_paragraph`,
+and the joined paragraph is the form GitHub needs.
+The session's own checker reads the comment as passing on the tip it ran at
+(`keep/evidence/coordinator-checker-read-of-the-table.log`).
+
+## #6316 | ROUND | ordered by the owner and absent from main with nothing preferring a distro tool
+
+### What the issue asks
+
+`mpm-shadow` prefers the distribution's own toolchain on non-atomic distributions such as CachyOS,
+exercised on a system with a suitable distro-supplied tool beside a competing managed copy,
+with the choices about locked versions and unavailable packages recorded as part of implementing it.
+
+### What `main` does today
+
+- The preference is a decision of the project and its implementation is owed:
+  `doc/decision/mpm-toolchain-adoption.md:509` to `:513`,
+  "The maintainer directed `mpm-shadow` to prefer distro package managers on non-atomic distributions.
+  Implementation is pending.
+  The preference's interaction with locked versions and unavailable distro packages remains open."
+- No selection code exists in the shadow:
+  a search of `package/mpm-shadow` for `pacman`,
+  `distro`,
+  `os-release` and `atomic` finds only atomic writes of links and configuration files.
+- The tool plan carries no field for it:
+  `toolchain.plan.jsonc` names a request and a route for each tool and nothing about the distribution's own copy.
+
+### Has a real run met it
+
+Not as a defect of its own,
+but a real install met the state it guards against.
+The issue's comment of 2026-11-28T23:54:25Z records that two names the install wrote that day,
+`copilot` through pnpm's global folder and `yt-dlp` through `uv`,
+stand ahead of a system program of the same name,
+and that whatever this issue builds "has to cover that route as well as the exposure folder".
+
+### What is lost
+
+Nothing is lost today.
+What waits is work of other rounds:
+`mise run toolchain:install` may not be run anywhere until this is built
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:329`),
+and the manager-linked names route above is uncovered.
+
+### Verdict
+
+`ROUND`,
+not `BLOCKED`.
+The owner's order of 2026-11-23 puts the design talk after the ZFS route's but says this change "is done first"
+(the issue's own comment),
+and the reading of 2026-11-29 in
+`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` says the hold does not bind work outside the ZFS route,
+so the label is not a block.
+The two open choices are the round's to record,
+as the issue says,
+and the issue's own sentence is "Record those choices as part of implementing the preference".
+
+Smallest change:
+
+- choose the distribution's program when its version equals the lock's,
+  and install the lock's own copy where the distribution has none,
+  in the selection code under `package/mpm-shadow/cli/src/toolchain/`;
+- cover the manager-linked names route as well as the exposure folder,
+  which is the second half of the 2026-11-28 comment;
+- write the two choices into the package's README and the decision's amendment.
+
+Controls,
+red first:
+
+- a fixture whose distribution supplies a tool of the locked version beside a managed copy of the same name,
+  asserting the distribution's program is the one the run reports and leaves in place;
+- a fixture whose distribution lacks the package,
+  asserting the lock's copy is installed and named.
+
+Both need only the crate's fixtures,
+no mount and no rented machine.
+
+## #6357 | BLOCKED | waits on issue 6364 whose slices move the loops the audit measures
+
+### What the issue asks
+
+Every loop over independent items in `package/git-policy/cli/src/native` is either run side by side,
+with its measured gain,
+or recorded as serial with the measured reason,
+and the list is written into the package's docs.
+
+### What `main` does today
+
+- The first round is on `main`:
+  `df4e08bf9b` (release 0.5.25,
+  2026-11-03) and `fd4a547318`.
+- The commit service's side is on `main`:
+  the branch merged as `c004d07cce`,
+  and the owner's question it answers is quoted at
+  `package/git-policy/cli/src/native/landing/service_work_items_side_by_side.rs:11`.
+- The audit's list of loops is in no record:
+  a search of `doc/` for "parallelism audit" finds nothing,
+  which is what the issue itself says.
+
+### Has a real run met it
+
+No. This is an audit,
+not a defect,
+and the issue records that its remaining findings were never written down,
+so the audit starts from the loops again.
+
+### What is lost
+
+Nothing.
+No run met a defect,
+and no work is lost by the audit's absence.
+
+### Verdict
+
+`BLOCKED` on 6364.
+6364 is open (`gh issue view 6364`:
+`state=OPEN`,
+labelled `blockedBy:zfs-route`) and its own text names the slices
+that are unmerged:
+four branches are still on `origin`,
+each conflicting with `main` today,
+with tips `7ed062b33a` (8 commits ahead,
+17,164 behind),
+`d45106ed1d` (6 ahead,
+17,164 behind),
+`3a1de3fd9e` (28 ahead,
+16,457 behind) and `dd78289ee1` (6 ahead,
+16,598 behind).
+The audit's own plan was to run after step T12 of that move,
+and T12's slices are those branches.
+
+What would unblock it:
+6364's T12 slices landing,
+so the loops the audit measures are the loops `main` keeps.
+Its T13 guards are already on `main` (`src/native/source_guard/blocking_code_off_the_runtime_tests.rs`
+and the two rules files beside it),
+so if the coordinating session reads 6364's substance as landed,
+this issue becomes a `ROUND`:
+the audit itself,
+on a rented machine,
+since the gains are measured against the crate's own binary.
+
+## #6261 | PART | the layout landed and only the build time proof of two acceptance lines is left
+
+### What the issue asks
+
+Small production files,
+their sidecar tests and their subsystem support are grouped into cohesive subsystem directories in one crate,
+the crate root becomes a map of those subsystems,
+a short navigation guide says where a new file belongs,
+and eight acceptance lines hold,
+from discoverable groups to unchanged interfaces.
+
+### What `main` does today
+
+- `src/native` holds 2 immediate `.rs` files and 67 immediate folders
+  (`find package/git-policy/cli/src/native -maxdepth 1 -type f` and `-mindepth 1 -type d`),
+  4,714 tracked files under it,
+  and 162 `uses/` link files.
+  The issue's baseline was 1,013 immediate files.
+- 30 of the 67 folders hold a `uses/` folder,
+  and the two layout allow lists hold 1,125 folder-rule lines and 22 file-rule lines,
+  which is the untangling the owner accepted on 2026-11-25 to run over time.
+- `lib.rs:13` to `:19` is the map:
+  "Every folder below is one subsystem,
+  and its `mod.rs` declares the modules inside it",
+  with one `pub mod` and one glob re-export per folder.
+- `package/git-policy/cli/README.md:10359` is the navigation guide,
+  "Source layout",
+  with "How a module is reached" at `:10375`,
+  "Who depends on whom" at `:10395` (which names the two allow lists
+  that only shrink) and "Subsystems" at `:10447`.
+- The crate's targets follow:
+  `Cargo.toml:38` and `:54` name `src/native/lib.rs` and `src/native/main.rs`,
+  and the fuzz crate consumes the library by name and version
+  (`package/git-policy/cli.fuzz/Cargo.toml:23`,
+  pinned `=0.6.1-alpha.59`,
+  the crate's own version).
+- The layout rules are on for the crate since 2026-11-25,
+  accepted by the owner
+  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md:3` to `:4`,
+  merged `44e8ef805e`).
+- The `native` layer the issue asks to evaluate was decided:
+  "Removing the `native` layer is deferred (issue 6261 option A,
+  the coordinator's pick under the delegation,
+  veto open)" (`doc/planning/git-policy-cli-old-branches-judged-2026-11-11.md:497`).
+
+### Has a real run met it
+
+The issue describes a layout problem,
+not a defect,
+and no run met a defect.
+A real scan met the tree,
+twice:
+the rescan of 2026-11-26 counts 3,221 `.rs` files,
+1,480 sidecars,
+64 index files
+and 121 `cfg(test)` modules (`doc/planning/cli-git-source-layout-target-tree.md:722`,
+commits `6798037cb8` and `2ce8a89207`).
+
+### What is lost
+
+Nothing.
+What remains is a proof,
+not a repair.
+
+### Verdict
+
+`PART`,
+and what is left is a `ROUND` of verification only.
+
+Holds,
+read on `main` against the issue's acceptance lines:
+
+- groups instead of one flat directory:
+  line 1 above;
+- small files and the file-size rule:
+  each folder holds many small modules with one sidecar test each
+  (`README.md:10368` to `:10372`),
+  and the layout rules' lists hold what remains;
+- a home for production files,
+  sidecars and support:
+  1,480 sidecars and three test-support folders
+  (`doc/planning/cli-git-source-layout-target-tree.md:722` to `:735`);
+- declarations,
+  imports,
+  `#[path]` uses,
+  cargo targets,
+  scripts and fuzz consumers updated:
+  `Cargo.toml:38`,
+  `:54` and the fuzz pin above;
+- interfaces kept:
+  the glob re-export keeps every module at its old path (`README.md:10375` to `:10390`);
+- the subsystem map and placement guidance:
+  `README.md:10359` to `:10447` and `lib.rs:13`.
+
+Does not hold by reading:
+
+- "Test discovery is compared before and after;
+  any name/path changes are accounted for and no tests disappear accidentally":
+  no recorded comparison of test discovery exists in the package's records.
+  The tree classification fails on a source file no declaration reaches
+  (`src/native/source_guard/mod.rs:487`),
+  which covers a file left behind and not a test dropped from a file that is still declared.
+- "Library,
+  binary,
+  integration,
+  and relevant fuzz consumers still compile;
+  existing applicable tests,
+  lints,
+  and source-boundary controls pass":
+  a build,
+  which this round did not run.
+
+Smallest round,
+no code change:
+on a rented machine,
+run `cargo nextest list` at the commit the issue itself reviewed
+(`a2105f0ab13594d3c01c650db56c0424ef60fdcb`,
+1,013 flat files,
+on `main`) and at `main`,
+diff the test names,
+and run the crate's `check`,
+`clippy` and `lint:monochromatic-lint` tasks.
+Control that would be red first:
+the diff itself,
+with any name that disappeared and no line in the README accounting
+for it.
+
+### Branch names
+
+`fix/git-policy-cli-issues-6261-6261`,
+the branch the issue's comment of 2026-11-10 names,
+is not on `origin`
+(`git branch --remotes --list` answers nothing).
+What it carried landed on `main` another way,
+through the reformat (`aba76005c3`) and the layout-rules branch
+(`44e8ef805e`),
+so the branch is not owed.
+
+## Seen on the way
+
+- `package/git-policy/cli/SPEC.md:28546` states the commit bound as the extra over real Git,
+  while issue 6358's title and body state it as the whole time of a wrapped commit,
+  so the two readings differ by real Git's own time on every shape.
+- `doc/planning/cli-git-source-layout-target-tree.md:3` still says "proposal only,
+  nothing moved",
+  though the tree it describes has moved,
+  and `doc/planning/git-policy-cli-full-tokio.md:9435` still says T13's guards are not begun
+  though they are on `main`.

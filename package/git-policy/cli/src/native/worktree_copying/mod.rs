@@ -361,6 +361,9 @@
 //! - `worktree_copy_owed_copy.rs`:
 //!   the ignored-state copy an interrupted `git worktree add` still owes,
 //!   made by a command in the worktree it fills.
+//! - `worktree_copy_recovery_lines_said_once.rs`:
+//!   the lines one recovery pass says to the person,
+//!   each said once however many records of one worktree built it.
 //! - `worktree_copy_recovery.rs`:
 //!   recovery of interrupted copies:
 //!   discards with notices,
@@ -881,6 +884,11 @@ pub mod worktree_removal_of_a_bound_clone;
 /// and whether a destination is still a registered worktree of the repository.
 #[cfg(unix)]
 pub mod worktree_copy_recovery_destinations;
+
+/// The lines one recovery pass says to the person,
+/// each said once however many records of one worktree built it.
+#[cfg(unix)]
+pub mod worktree_copy_recovery_lines_said_once;
 
 /// Recovery of interrupted copies:
 /// registration checks,
