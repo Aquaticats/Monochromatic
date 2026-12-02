@@ -1316,7 +1316,7 @@ fn sentence(
         return format!(
             "{} names the commit {short}, and no name that outlives the worktree reaches it, so a removal would delete \
              the only name it has and `git gc --prune=now` would take it. Give it a name of your own first, with `git \
-             -C {quoted} branch <a name you choose> {short}`, then remove the worktree again",
+             -C {quoted} branch -- <a name you choose> {short}`, then remove the worktree again",
             held.holder
         );
     }
@@ -1330,7 +1330,7 @@ fn sentence(
     // ```
     return format!(
         "{} names the {kind} {short}, which is no commit and which nothing proves outlives the removal. Give it a name \
-         of your own first, with `git -C {quoted} tag <a name you choose> {short}` (a tag may name an object of that \
+         of your own first, with `git -C {quoted} tag -- <a name you choose> {short}` (a tag may name an object of that \
          kind), then remove the worktree again",
         held.holder,
         kind = held.kind,

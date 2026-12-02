@@ -148,7 +148,7 @@ pub(crate) fn typed_refusal(
     let quoted: String = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
     return format!(
         "{PREFIX}{} keeps Git work that a removal would destroy, so nothing was removed: {reason}. If it must go \
-         anyway, `git worktree remove --force {quoted}` runs as real Git runs it and deletes all of it.",
+         anyway, `git worktree remove --force -- {quoted}` runs as real Git runs it and deletes all of it.",
         target.display()
     );
 }
