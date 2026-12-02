@@ -619,11 +619,11 @@ the run of `git diff --ignore-all-space --ignore-blank-lines` over those files h
 a moved whole item,
 which is a `use` item or a `mod` declaration rustfmt sorts,
 or a re-wrap of the same bytes onto other lines.
-The first class is 317 of the 338 files.
+The first class is 306 of the 338 files.
 The second class is a body the formatter bracketed,
 which is a match arm or an `if` guard whose body moves onto its own lines and gains `{` and `}`.
-So the whole of what is not a move and not a re-wrap is that second class.
-That is 21 files in all:
+So the whole of what is not a move and not a re-wrap is that second class,
+which is 32 files:
 
 - 17 of `cargo-shadow`'s 118 files and 101 without it;
 - 10 of `mpm-shadow`'s 168 and 158 without it;
