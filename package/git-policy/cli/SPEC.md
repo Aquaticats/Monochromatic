@@ -12210,6 +12210,16 @@ how to fix it,
 and that the
 service will push by itself once the key is known"),
 which the refusal's own words above carry.
+A `git-lfs` a push cannot find,
+and an upload plan it cannot work out,
+are no stop either:
+the service keeps its usual retry schedule for both,
+the refusal's own words say what was missing and where the push searched,
+and the record adds that the push goes by itself at a later try once the program is found or the plan can be worked out,
+so no new commit is needed
+(`retried_failure_record` in `src/native/push/push_retry_failure.rs`;
+the coordinating session's choice of 2026-12-02 under the owner's standing word,
+open to the owner's veto).
 No command the wrapper runs or forwards asks a person for a credential
 (owner decision,
 2026-11-19T16:58:00-05:00:
@@ -21829,6 +21839,12 @@ A path's file proves it when all of these hold:
   and a same-size rewrite whose modification time is put back inside that second leaves every field the proof compares
   unchanged,
   so such a file keeps the zero stat data and costs a refresh.
+
+A read is bounded in bytes and not in time:
+one landing reads at most `CONTENT_LIMIT` (32 MiB) in all,
+and a mount that stalls under a worktree holds that worktree's landing,
+and the commits queued behind it,
+until the client's `ANSWER_CEILING` (20 minutes) ends the wait.
 
 A path whose entry the index the commit was staged through can vouch for records that index's stat data,
 and the landing opens,

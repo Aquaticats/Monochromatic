@@ -26,9 +26,13 @@ use crate::auto_push_single_flight::PushAttempt;
 /// and the opening words that say the sentence is already there.
 use crate::lfs_pre_push::{
     HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
+    PLAN_NOT_WORKED_OUT,
     host_key_not_known_sentence,
     reads_as_unknown_host_key,
 };
+/// The words of the LFS step's refusal that say `git-lfs` was not found,
+/// which the record below reads to tell that refusal from every other.
+use crate::lfs_program_search::LFS_PROGRAM_NOT_FOUND;
 /// The pause schedule of the plan,
 /// which the words of a counted failure measure their span with.
 use crate::push_retry::pause_before;
@@ -339,11 +343,34 @@ pub(crate) fn record_words(
 }
 
 /// What:
+///  Whether a failed push's words are the LFS step refusing because `git-lfs` is not in the folders the push
+///  searches, or because the upload plan could not be worked out.
+/// Why:
+///   Neither cause is final (the session's choice of 2026-12-02,
+///  open to the owner's veto),
+///  and the person clears both without a commit,
+///  so the record must say what is missing and that the service keeps its schedule.
+/// The two readings are the words the two refusals write,
+/// taken from the constants that write them,
+/// so a program that was found and would not start is not read as a missing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// output.includes(LFS_PROGRAM_NOT_FOUND) || output.includes(PLAN_NOT_WORKED_OUT)
+/// ```
+fn lfs_step_could_not_run(output: &str) -> bool {
+    return output.contains(LFS_PROGRAM_NOT_FOUND) || output.contains(PLAN_NOT_WORKED_OUT);
+}
+
+/// What:
 ///  The record the person reads for a push the service keeps retrying:
 ///  the program's own words,
 ///  and,
 ///  when this machine does not know the remote's SSH host key,
-///  the way to add it above those words with the promise the retry plan keeps.
+///  the way to add it above those words with the promise the retry plan keeps,
+///  or,
+///  when the LFS step refused because `git-lfs` was not found or its upload plan could not be worked out,
+///  that promise alone above those words.
 /// Why:
 ///   No retry adds a host key,
 ///  so the failure is one the service cannot mend by itself,
@@ -351,6 +378,10 @@ pub(crate) fn record_words(
 ///  a person who adds the key later gets the push with no new commit.
 ///  Saying only that the push failed would send the person to a push by hand the service is about to make;
 ///  saying that the service stopped would be false.
+///  A missing program or an upload plan that cannot be worked out is the same shape,
+///  and the session's choice of 2026-12-02 is that it keeps the same schedule;
+///  the refusal below our sentence already names what is missing and where it was searched,
+///  so only the promise is new.
 ///  `hosts_in` names the host a person's `ssh` should connect to when the words name one;
 ///  the remote is written as `ssh <host>` only when they name none.
 ///  A push's own words for this refusal name no host
@@ -365,9 +396,12 @@ pub(crate) fn record_words(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// readsAsUnknownHostKey(output) ? saidAlready(output) ? `${SERVICE_KEEPS_RETRYING}\n${output}` : `${hostKeyNotKnownSentence(undefined)} ${SERVICE_KEEPS_RETRYING}\n${output}` : output
+/// lfsStepCouldNotRun(output) ? `${LFS_STEP_KEEPS_RETRYING}\n${output}` : readsAsUnknownHostKey(output) ? saidAlready(output) ? `${SERVICE_KEEPS_RETRYING}\n${output}` : `${hostKeyNotKnownSentence(undefined)} ${SERVICE_KEEPS_RETRYING}\n${output}` : output
 /// ```
 pub fn retried_failure_record(output: &str) -> String {
+    if lfs_step_could_not_run(output) {
+        return format!("{LFS_STEP_KEEPS_RETRYING_SENTENCE}\n{output}");
+    }
     if !reads_as_unknown_host_key(output) {
         return output.to_string();
     }
@@ -386,6 +420,25 @@ pub fn retried_failure_record(output: &str) -> String {
 /// which is what the plan does with the failure the program's words describe.
 const SERVICE_KEEPS_RETRYING_SENTENCE: &str = "The commit service keeps its usual retry schedule, so it pushes this branch \
  by itself once this machine knows the key: no new commit is needed, and adding the key is enough.";
+
+/// What:
+///  The promise the service's record adds for a push the LFS step refused because what it needs was not there.
+/// Why:
+///   No retry installs a program or works out a plan that cannot be worked out,
+///  so the failure is one the service cannot mend by itself;
+///  the session's choice of 2026-12-02 is that the service keeps its usual retry schedule rather
+///  than stopping (the shape of the host key's answer of 2026-11-20,
+///  "Keep retrying"),
+///  and this sentence is what tells the person that a commit already made publishes itself.
+/// It names both causes the one sentence covers,
+/// because the refusal above it already names the one that happened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LFS_STEP_KEEPS_RETRYING_SENTENCE = 'The commit service keeps its usual retry schedule, ...';
+/// ```
+const LFS_STEP_KEEPS_RETRYING_SENTENCE: &str = "The commit service keeps its usual retry schedule, so it pushes this branch \
+ by itself at a later try once `git-lfs` is found or the upload plan can be worked out: no new commit is needed.";
 
 /// What:
 ///  Whether the push that failed with these words has used up every try the service gives it,
