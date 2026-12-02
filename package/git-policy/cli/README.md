@@ -1757,6 +1757,15 @@ The record names one worktree and not a path:
  and the service recomputes that name before it removes anything.
 A worktree you removed by hand and added again at the same path is therefore a different worktree,
  and the record of the earlier one leaves it exactly as it is.
+A Git command you run in a handed-over worktree between two landings of its branch
+ writes that worktree's own index inside the registration,
+ which moves the registration's change time,
+ so the second landing is keyed by another name and queues a second record for the same worktree.
+That second record is a second removal and not a repeat of the first:
+ whichever record the service takes first removes the worktree,
+ and every later one finds the path gone and settles `done`.
+So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
+ and no worktree is removed twice and no other worktree is touched.
 
 **What goes with the worktree.**
 The files Git ignores in it go too,
