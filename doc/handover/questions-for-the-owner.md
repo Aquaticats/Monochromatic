@@ -919,9 +919,10 @@ Under the order it replaced you would read the program's two numbers first,
 and learn about the manager last.
 
 The round gave no ranking of the two orders.
-The limit's part of the choice is the one the record forbids:
-dropping it first changes the same specification lines,
-and no record says whether it should stay.
+The limit is the other part,
+and it is not the round's to move:
+dropping it would first change those specification lines,
+and no record decides whether it should stay.
 
 If you write nothing,
 the new order stands.
