@@ -3917,6 +3917,21 @@ with the same force:
   what stands in that folder is treated as this program's,
   and a volume beside it is refused.
 
+One state this route meets without serving the removal and without handing it to Git is a worktree and registration that
+are both gone by the time it would start Git:
+the command answers success and one line that says nothing was removed here and names the worktree,
+because the removal the person asked for is the state.
+The worktree a removal was planned for can be gone that way before Git starts,
+since the commit service removes a landed worktree in its own round and another command of the repository can remove one
+sooner,
+and Git's own answer for a name no registration holds,
+`fatal: '<path>' is not a working tree`,
+is the failure of a removal that happened (issue 6648).
+A registration that still stands is not that state:
+Git empties it and answers zero,
+so that removal stays Git's,
+as does one whose folder still stands and one whose spelling this route does not serve.
+
 Accepted risk,
 stated to the person who runs the command:
 the check and the destroy are not one step,
