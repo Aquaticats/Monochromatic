@@ -1836,9 +1836,21 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     let claim_files: String = the_claim_files_of_a_slot(home.as_path(), prefix.as_os_str());
     let owner: Option<BusyOwner> = live_owner_of(home.as_path(), prefix.as_os_str())
         .expect("the claim answers as a second command on the slot reads it");
+    // What: the birth identity the kernel gives the held child now, which a claim that names it must carry.
+    // Why:  a second command judges the claim's owner alive only where the record's birth equals this reading,
+    //  so the message prints the reading beside the file's own `birth=` line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birthNow = processBirthIdentity(number);
+    // ```
+    let birth_now: String = format!(
+        "{:?}",
+        crate::process_identity::process_birth_identity(i64::from(number))
+    );
     assert!(
         matches!(&owner, Some(busy) if busy.pid == i64::from(number) && busy.forced_act_since.is_some()),
-        "after the command returned, the slot's claim names the child {number} that took it over and still works, and a second command is refused with its process: the owner read is {owner:?}\nthe claim files:\n{claim_files}\nthe command printed:\n{sentence}"
+        "after the command returned, the slot's claim names the child {number} that took it over and still works, and a second command is refused with its process: the owner read is {owner:?}, and the kernel's birth identity of that child now is {birth_now}\nthe claim files:\n{claim_files}\nthe command printed:\n{sentence}"
     );
     assert!(
         sentence.contains(THE_SENTENCE_SAYS_THE_ACT_MAY_BE_RUNNING)
