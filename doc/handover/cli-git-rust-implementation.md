@@ -8597,12 +8597,12 @@ and a copy that ended always leaves its record.
     The script that reads that from a transcript,
     with a mode that waits for the mark:
     `~/temp/agent/records-script-of-2026-12-01/context-a-claude-subagent-reads-with-each-answer.py`.
-    The shadow tools' merge owner was replaced at 21:57 on 2026-12-01:
+    The shadow tools' merge owner was replaced at 21:55:39 on 2026-12-01:
     the old agent `a916da8e56c6c48db` is stopped,
     and the new one is agent `a3b876f4df5d33792`,
     started from
     `~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/keep/brief-for-the-next-merge-owner-2026-12-01.md`.
-    The wrapper's merge owner was replaced at 2026-12-01T21:57:46-05:00:
+    The wrapper's merge owner was replaced at 2026-12-01T21:57:28-05:00:
     the old agent `adf56361bc98e29fc` wrote its brief and ended with nothing in hand
     (its last merge was `b93ecb2a58`),
     and the new one is agent `aa4b7d19300ac98c0`,
@@ -8615,14 +8615,15 @@ and a copy that ended always leaves its record.
     a merge owner that cannot be resumed is started fresh from its brief.
     A message to a merge owner costs it one read of its whole context:
     send few.
-  - What the merges of 21:43 to 22:00 on 2026-12-01 left,
+  - What the merges of issues 6854,
+    6855 and 6816 on the evening of 2026-12-01 left,
     and what was started on it
     (written at 2026-12-01T22:02:51-05:00).
     The round on issue 6854 merged as `d368523830`:
     a whole run of `cargo-shadow`'s suite no longer writes the account's records.
     Before that merge every such run did.
     The account's clock record was read after it,
-    at about 22:00:
+    at 21:59:00:
     its wall second and its boot second both agree with the file's own age to the second,
     and the step it counts is 0,
     so no test's clock is left in it and nothing was changed there.
@@ -8645,6 +8646,97 @@ and a copy that ended always leaves its record.
     The round on issue 6816 merged as `fdd5066663`,
     the first merge of the wrapper's new merge owner.
     The holders-in-place round of the unmount plan ended at about 22:01 and is held for the session's acceptance.
+  - What the session accepted and filed on the holders-in-place round and on the merge of issue 6849
+    (written at 2026-12-01T22:09:22-05:00).
+    The holders-in-place round of the unmount plan was accepted for merge with three things in its note.
+    Its branch scan exits 1 on one commit message that quotes a made-up fixture value of an identifier's shape,
+    which the session checked against this workstation's boot and machine ids without printing it:
+    it is neither.
+    Its choice where the plan is silent,
+    that a holder this account may not read stops the act,
+    is against the recorded choice on issue 6821 and is not accepted as the behaviour:
+    issue 6874 asks for the mend before round C4 composes the arm,
+    and its round is not briefed yet.
+    Its report leaves out two failures of its controls' first run.
+    The round on issue 6849 merged as `d3b3e0d611` with no closing line:
+    the mark is written on descriptor 9,
+    and that choice,
+    with no channel when 9 is already held,
+    is the owner's to keep or change.
+    It goes into the questions file as a veto-open section once the sorting read of that file has returned,
+    because the read cites the file by line.
+    Issue 6875 holds the gaps in what that round showed.
+    The release of `cargo-shadow` `0.1.5-alpha.31` is the session's:
+    its dry run on GitHub was dispatched at 22:08:33 and ended green at 22:09:38
+    (run 46800351704),
+    with logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.31-2026-12-01/keep/`.
+    After a green dry run:
+    the same command without `--dry-run`,
+    then `release:wait`,
+    then the dry run of `lean run` on the real build folder in its own unit,
+    then the shadow tools' merge owner counts the guard's message in the release binary beside a positive control,
+    then a second-pass read on Claude Sonnet.
+    Issue 6876 asks for a place in the repository for the script that reads a long-lived subagent's context.
+    A subagent's foreground command is handed back after 180 seconds
+    (the shadow tools' merge owner tried one of 1,560 seconds),
+    so a merge owner waits in loops of 175 seconds,
+    each a read of its context.
+  - Rounds queued and a release dispatched after the sorting read returned
+    (written at 2026-12-01T22:12:04-05:00).
+    The holders-in-place round merged as `e3881c836b`;
+    the merged tree was not built or tested by the merge,
+    and the round on issue 6874 builds it on a rented machine
+    (prefix `uf`;
+    the next prefix handed out is `ug`,
+    and the wrapper's merge owner widened its masks to every prefix that begins with `u`).
+    The correction round on the questions file and the round on issue 6874 are queued on the Pi writer,
+    at orders 42 and 43 of the held batches.
+    The release of `cargo-shadow` `0.1.5-alpha.31` was dispatched at 22:10:33 after the green dry run
+    (run 46800598840);
+    a background command of the session follows it through `release:wait`,
+    and a restart of Claude Code stops that command and not the release:
+    read `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.31` and the kept logs before repeating anything.
+    It is published:
+    `monochromatic-cargo-shadow-v0.1.5-alpha.31`,
+    at 2026-12-01T22:14:34-05:00,
+    with logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.31-2026-12-01/keep/`
+    (written at 2026-12-01T22:16:04-05:00).
+    Its second-pass read runs on Claude Sonnet as agent `a9bb8a09894e2c5e0`;
+    the review goes to `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`
+    and is read only after the agent has returned.
+    The test-only guard's message is in no release binary,
+    counted twice:
+    by the shadow tools' merge owner in its own release build at the tag
+    (the message 0 times,
+    a line the release prints 1 time),
+    and by the session at 22:17:43 in the published `x86_64-unknown-linux-gnu` archive,
+    whose sha256 matches the published sums
+    (the message 0 times,
+    the same line 1 time,
+    and the message 1 time in the source at the tag,
+    so the pattern can match).
+    The published `aarch64-unknown-linux-gnu` archive was read the same way at 22:18:12:
+    its sha256 matches the published sums,
+    the message is in it 0 times and the same line 1 time.
+    Those two archives and the sums file are every asset of the release.
+    Still owed:
+    the nightly update installs the release,
+    then the dry run of `lean run` on the real build folder in a unit of its own;
+    the read's findings go to rounds;
+    the round on issue 6875;
+    and the veto-open section on descriptor 9 in the questions file.
+    The round on issue 6857 merged as `edefcdce04` after the release
+    (written at 2026-12-01T22:21:37-05:00):
+    each arm of the question a pass puts to the kernel about a mount is held by a control,
+    and no arm answers differently.
+    It states one limit and does not close it:
+    a lookup below an automount point still triggers the automount,
+    which the crate's `README.md` now says.
+    That limit goes into the questions file beside descriptor 9,
+    as a stated limit the owner may keep or have mended.
+    Its merge released the round on issue 6856,
+    held at order 38 of the held batches at 22:18:56;
+    that round is held for the session's acceptance when it ends.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8679,13 +8771,14 @@ and a copy that ended always leaves its record.
     a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
     each when its correction round has merged;
     the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
-    a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
-    (fourteen of the twenty were not read sentence by sentence against their sources),
-    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
-    its review goes to
-    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
-    it is read only after the agent has returned,
-    and after a restart of Claude Code a message to that agent id resumes it;
+    the questions the sorting read made ready,
+    put to the owner through the question tool once the correction round on the questions file has merged
+    (the read returned at 22:09:16 on 2026-12-01:
+    8 sections can be asked as worded,
+    8 need correcting first,
+    3 are not the owner's and 1 was overtaken;
+    its review is `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    scratch until that round commits it under `doc/handover/questions-for-the-owner-evidence/`);
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),

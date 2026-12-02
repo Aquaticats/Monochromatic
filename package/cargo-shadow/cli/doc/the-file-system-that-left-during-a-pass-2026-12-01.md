@@ -228,15 +228,30 @@ and the tree control's run prints the pass's own line:
 `removed tree ... its workspace ... is gone`.
 The red state is commit `4ee2588f2a` and the mend is commit `fd537377ca`.
 
-The witness the question itself rests on has four controls of its own
+The witness the question itself rests on has eleven controls of its own
 (`is_a_file_system_mounted_there_now_tests`):
+four this round added,
+and seven the round of issue 6857 added,
+which holds the three arms no control reached before it.
 `/proc` answers mounted,
 an ordinary folder under the crate's scratch folder answers not mounted,
 a folder that is not there answers not mounted,
 and a control can hand in the folders a file system is mounted at now.
 The first three ask the real kernel,
-so they are the only controls here that depend on this machine,
+so they are the controls here that depend on the mounts of the machine they run on,
 and `/proc` is a mount root on every Linux the suite runs on.
+The seven the round of issue 6857 added hand the decision a value and need no kernel of another age:
+an `ENOSYS` refusal and an `EACCES` refusal answer mounted,
+a missing folder answers not mounted,
+an answer whose mask reports no mount-root attribute answers mounted,
+an ordinary folder on this machine's kernel answers not mounted,
+and the flags of the lookup are `AT_NO_AUTOMOUNT`,
+which is what keeps the question from following an automount point.
+The seventh asks about a real folder of mode 0o000 below which this account may not search,
+and it takes the crate's skip where the account it runs as may search such a folder,
+which root does.
+The round's page says which arm each control holds and what the measurement of the automount arm rests on
+(`doc/the-round-that-holds-three-arms-of-the-question-about-a-mount-2026-12-01.md`).
 
 ## Step 4: the ways, what each costs, and the way built
 
@@ -594,18 +609,21 @@ Not verified:
 - that a real pass on a workstation of this account ever meets the state:
   the counts in issue 6842's comment are the coordinator's,
   and this round built the state rather than waiting for one;
-- the mend on a kernel before Linux 5.8,
-  where `STATX_ATTR_MOUNT_ROOT` is not reported:
-  the file reads the mask and leaves the reading standing,
-  which is asserted by no control here,
-  because this machine's and the rented machine's kernels both report it;
+- a kernel before Linux 5.8 was not run:
+  the arm is held by a control over an answer of this machine's kernel with its mask cleared,
+  which is what such a kernel reports,
+  and by `fs/stat.c` of v5.7 and v5.8,
+  not by a kernel of that age;
 - the exact length of the window between the last look at the kernel and the rename:
   the protocol's steps were read,
   not timed;
-- what a pass does when the folder the table names is an automount point:
-  the lookup passes `AT_NO_AUTOMOUNT`,
-  so nothing is mounted by the question,
-  and that arm has no control;
+- the answer at an automount point rests on a real automount point on a rented machine and on the source of the kernel it ran,
+  not on a control,
+  because a control may not mount anything:
+  the flag the lookup passes is held by a control,
+  and a lookup below an automount point still triggers it
+  (`doc/the-round-that-holds-three-arms-of-the-question-about-a-mount-2026-12-01.md`,
+  step 5);
 - the whole suite twice in a row as a stability check:
   the two runs above are one before and one after the merge of `origin/main`,
   not a repetition of one tree.

@@ -308,7 +308,8 @@ The owner chose `Sonnet, small context` for them,
 so such an agent keeps a brief of at most 1,500 words that a successor can work from,
 and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
 (`~/temp/agent/records-script-of-2026-12-01/context-a-claude-subagent-reads-with-each-answer.py` reads it from a transcript;
-its logic belongs in the driver package if it is kept).
+that folder is scratch,
+and issue 6876 holds the script's text and asks for its place in the repository).
 The record,
 with what the pools were doing that evening:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
