@@ -23,8 +23,14 @@ the tree's activity read again,
 a scan of every process,
 the tree's identity read,
 and the rename into the trash.
-A file system unmounted inside that protocol was still read as mounted,
-and the tree was removed although its workspace only went away with its file system.
+A file system unmounted inside that protocol was still read as mounted.
+The state this page measured has a tree whose ledger names `<world>/data/ws`,
+a workspace that was never inside the file system mounted at `<world>/data`,
+so the pass read that workspace as gone before the unmount and after it,
+and the tree that went was one this removal was right to remove.
+What the page measured is that a file system can leave inside the protocol and the arm goes on answering `Gone`.
+The wrong removal this page is about needs the workspace to be on that file system,
+which no state here built.
 
 The bar this counts against is the project's own
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -209,8 +215,17 @@ and nothing W-A covers.
 
 **Cost.**
 One `open` and one `close` per mount point per removal,
-and a file system held busy for the microseconds of one removal,
-which a person's own unmount in that span is refused for
+and a file system held busy for as long as one removal's protocol runs,
+which is from the hold to the claim's rename
+(`src/lean_idle_trees/qualified_tree_removal.rs`,
+`hold_the_mounts_at` to `drop(held_mounts)`):
+the profile directories' locks,
+the tree's activity read again,
+the scan of every process,
+the tree's identity read,
+and the rename.
+Its length is the length of those steps and no figure of its own,
+and a person's own unmount in that span is refused for as long as it lasts
 (measured:
 on the mend the script's ordinary unmount answered 32,
 `umount: <world>/data: target is busy`).
