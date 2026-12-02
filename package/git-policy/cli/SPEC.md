@@ -3603,7 +3603,9 @@ the one owner of that spelling,
 `src/native/worktree/shell_quote.rs`):
 bare when every byte is one a shell leaves alone,
 single quotes around the rest,
-and the `$'...'` form for a control byte or a byte that is not UTF-8.
+and `"$(printf '\ooo…')"` for a control byte or a byte that is not UTF-8,
+with a line break printed as the line break itself
+(the four shells that form is measured in are named in the module's own doc).
 A path holding `$`,
 a backquote,
 a quote,
@@ -17744,8 +17746,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 Every line starts with `monochromatic-git-policy-cli: `,
 and every path is quoted for a shell (a plain name as it is,
 other printable names in single
-quotes with `'\''` for a quote,
-names with a control character or a byte that is not UTF-8 as `$'...'`),
+quotes with `\'` for a quote and `\\` for a backslash, spelled outside them,
+names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
 so the command can be
 pasted and a terminal escape in a file name is never printed raw.
 
@@ -20566,7 +20568,7 @@ so a commit on a branch whose name is not text leaves none:
 a spelling with replacement characters would push another branch.
 The commit lands as any other,
 and the command says once that the automatic push was not queued,
-naming the branch in the `$'...'` form and saying that a push the person makes sends it
+naming the branch in the escaped run the crate's quoter writes and saying that a push the person makes sends it
 (`src/native/landing/service_handoff.rs`,
 `src/native/service/service_server_land_group_owed_pushes.rs`).
 
@@ -21964,7 +21966,7 @@ the symbolic `HEAD` and its target are read from Git's answer unchanged,
 so a branch whose name holds a byte that is not UTF-8 is captured,
 recorded,
 prepared and moved as that name,
-and every message shows it in the `$'...'` form a shell reads back
+and every message shows it in the word the crate's one quoter spells for a shell
 (`src/native/foundation/ref_name.rs`).
 The same holds for the arguments of the command:
 a message,

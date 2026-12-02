@@ -175,10 +175,16 @@ Rounds:
 the plan names no file of the service folder,
 so no round holds it.
 
-### L4 at line 144: the shell form for a control character, which is the owner's to decide
+### L4 at line 144: the shell form for a control character, which the round on 6833 answered
 
 State:
-the owner's to decide.
+settled by a round, on the coordinating session's pick under the owner's standing word on choices that destroy
+nothing;
+no decision of the owner's own, and the owner's veto stays open
+(`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
+fish").
+The round measured the form in fish, found it broke there, and built one that bash, zsh, ksh and fish all read
+(`doc/printed-words-read-the-same-by-four-shells-2026-12-01.md`).
 
 The read,
 quoted whole:
@@ -199,25 +205,26 @@ quoted whole:
 > so this is a limit.
 > No red needed beyond running a pasted `$'a\nb'` in fish.
 
-Why this is a choice and not a defect:
-the module doc states the shells its form is for (`src/native/worktree/shell_quote.rs:17-18`,
-`:89-90`),
-so the code and its own doc agree;
-what is undecided is whether the wrapper's printed commands must work in the shell this workstation's account uses,
-or whether they may be for the three shells the doc names.
-The two ways and their costs stand under the heading "The choice this page leaves to the owner".
+Why that was a choice when the page was written, and is a defect now:
+the module doc stated the shells its form was for,
+so the code and its own doc agreed,
+and what was undecided was whether the wrapper's printed commands must work in the shell this workstation's account
+uses or may be for the three the doc named.
+The two ways and their costs stood under the heading "The choice this page leaves to the owner",
+and the round on 6833 ran the word in fish,
+which is what turned the undecided reading into a defect of the printed command.
 
-Checked at `main`:
-the module is unchanged since the tag,
-and its doc still names bash,
+Checked at `0.6.1-alpha.59`:
+the module was unchanged since the tag,
+and its doc still named bash,
 zsh and ksh.
 
 Search terms:
 `shell_quote ANSI-C fish` (nothing).
 
 Rounds:
-the plan changes no file of the `worktree` folder,
-so no round holds it.
+the plan changed no file of the `worktree` folder;
+the round on 6833 holds `worktree/shell_quote.rs` and settled this section.
 
 ### L5 at line 150: three limits with no measurement or decision, and one name that misreads
 
