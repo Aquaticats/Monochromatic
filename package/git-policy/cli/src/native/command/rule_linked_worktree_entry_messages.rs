@@ -44,7 +44,7 @@ use std::ffi::OsStr;
 /// ```ts
 /// function untrackedFileMessage({ command, revision, paths }): string;
 /// ```
-pub fn untracked_file_message(
+pub(crate) fn untracked_file_message(
     command: GuardedCommand,
     revision: Option<&OsStr>,
     paths: &[String],
@@ -74,7 +74,7 @@ pub fn untracked_file_message(
 /// ```ts
 /// function entryInTheWayMessage({ command, paths }): string;
 /// ```
-pub fn entry_in_the_way_message(
+pub(crate) fn entry_in_the_way_message(
     command: GuardedCommand,
     paths: &[String],
 ) -> String {

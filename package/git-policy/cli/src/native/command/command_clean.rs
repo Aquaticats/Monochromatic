@@ -155,7 +155,7 @@ pub struct CleanRegion {
     pub ignored_only: bool,
     /// The clean names both `-x` and `-X`,
     ///  which is the one region Git refuses itself.
-    pub both_ignored_modes: bool,
+    pub(crate) both_ignored_modes: bool,
     /// The clean descends into untracked directories (`-d`).
     pub descends: bool,
     /// How many `-f`/`--force` were written;

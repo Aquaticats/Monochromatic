@@ -103,7 +103,7 @@ pub struct GuardedForwarded {
     ///  only when the word on the command line is the word Git runs:
     ///  behind a `!` alias the caller's own words stand after the alias name,
     ///  so a table read of them sees global options the form has no row for.
-    pub decided_region: Vec<OsString>,
+    pub(crate) decided_region: Vec<OsString>,
     /// What:
     ///  The directory Git runs the shell of a `!` alias in,
     ///  when the decision is about the command that shell runs;

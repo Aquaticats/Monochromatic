@@ -118,7 +118,7 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
 /// ```ts
 /// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[]): Buffer[] | undefined;
 /// ```
-pub fn checkout_index_written_paths(
+pub(crate) fn checkout_index_written_paths(
     region: &[OsString],
     index_paths: &[Vec<u8>],
 ) -> Option<Vec<Vec<u8>>> {
@@ -169,7 +169,7 @@ pub fn checkout_index_written_paths(
 /// ```ts
 /// function moveWrittenPaths(region: string[]): Buffer[];
 /// ```
-pub fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
+pub(crate) fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut positional: bool = false;
     for token in region {

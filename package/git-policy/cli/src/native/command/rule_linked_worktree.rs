@@ -70,7 +70,7 @@ use crate::command_stash::{
 use crate::command_worktree::worktree_removal;
 use crate::effective_target::EffectiveTarget;
 use crate::global_arguments::command_tokens;
-pub use crate::rule_linked_worktree_entry_messages::{
+pub(crate) use crate::rule_linked_worktree_entry_messages::{
     entry_in_the_way_message,
     untracked_file_message,
 };

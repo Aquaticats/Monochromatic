@@ -42,7 +42,7 @@ use crate::command_checkout_table::{
     SWITCH_TABLE,
 };
 use crate::command_discard_written_paths::argument_from;
-pub use crate::command_discard_written_paths::{
+pub(crate) use crate::command_discard_written_paths::{
     checkout_index_written_paths,
     move_written_paths,
 };
@@ -370,7 +370,7 @@ pub fn restores_index_only(region: &[OsString]) -> bool {
 /// ```ts
 /// function restoreSource(region: string[]): string | undefined;
 /// ```
-pub fn restore_source(region: &[OsString]) -> Option<OsString> {
+pub(crate) fn restore_source(region: &[OsString]) -> Option<OsString> {
     let mut at: usize = 0;
     while at < region.len() {
         let token: &[u8] = region[at].as_encoded_bytes();
