@@ -9045,6 +9045,41 @@ and a copy that ended always leaves its record.
     the wrapper's merge owner has both bars.
     If the round on issue 6891 or the one on issue 6892 ends without `21d0e26038` in its branch,
     it is resumed with the note kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    The routing tables are acted on by a script
+    (written at 2026-12-02T05:56:22-05:00).
+    `~/temp/agent/acting-on-the-routing-tables-of-the-open-issues-2026-12-02/act-on-one-routing-table.py`
+    checks that every file with its cited line,
+    every commit and every long function or test name a closing comment cites exists on `origin/main`,
+    posts the comment with a paragraph that says who sorted and what was checked,
+    and closes the issue;
+    a comment that fails the check is held and read by hand,
+    and every other verdict goes into `keep/left-open-after-routing.tsv` in that folder.
+    The first table was read whole and its six closings checked by hand before the script was trusted.
+    Five of the fifteen tables were in by 2026-12-02T05:55-05:00,
+    and the issues closed on them are listed by `gh issue list --state closed --search "closed:2026-12-02"`.
+    Three fix rounds came out of them,
+    queued at orders 86 to 88:
+    the owed-copy line for a worktree that is gone (issue 6557,
+    `uv`),
+    a test filter on the gate's container task (issue 6438,
+    `uw`),
+    and the prewarm's proof that its worktree still stands (issue 6298,
+    `ux`).
+    Owed when all fifteen are in:
+    the tables committed under `doc/planning/` as the routing's evidence,
+    one docs round for every sentence the tables state,
+    and one round that drafts the owner's dialog for the issues that wait on the owner
+    (6313,
+    6289 and 6286 so far).
+    The scratch cleaner removed `~/temp/agent/briefs-script-of-2026-11-28/` at about 05:50,
+    though a script there had been read at 05:09:
+    reading a file does not keep it,
+    only a change does.
+    The session's tool folders were touched at 2026-12-02T05:52:45-05:00 and are touched each day they are needed,
+    and wrapper briefs are now framed by
+    `~/temp/agent/briefs-script-of-2026-11-29/brief-a-wrapper-round-from-a-kept-prompt.py`,
+    which needs no older script.
+    The next free order is 89 and the next free prefix is `uy`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
