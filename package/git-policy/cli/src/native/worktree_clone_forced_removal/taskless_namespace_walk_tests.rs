@@ -49,6 +49,117 @@ fn a_refused_listing_is_a_blind_read() {
     );
 }
 
+/// What:
+///  The sentence a person reads for the listing's own refusal,
+///  which names `listns` and the errno it answered with.
+/// Why:
+///  `ENOSYS` out of `listns` is the design's `holder-unendable`,
+///  and a sentence that named the errno without the call would leave a person
+///  guessing which of the walk's two calls answered.
+///  No kernel is asked:
+///  the seam is handed the refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theWalksRefusalOfTheCall({ calling: 'listns', errno: ENOSYS }).toString();
+/// expect(said).toContain('listns');
+/// expect(said).toContain(`errno ${ENOSYS}`);
+/// ```
+#[test]
+fn the_listings_refusal_names_the_call_and_the_errno_it_answered_with() {
+    // What: the call name `the_namespace_listing.rs` gives the listing, which is the input the sentence must name.
+    // Why: the sentence's claim is about this call and no other.
+    let listing_call: &str = "listns";
+    // What: the refusal `listns` answers on a kernel that has no such syscall.
+    // Why: it is the refusal the design files as `holder-unendable`.
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_call(TheCallsRefusal {
+        calling: listing_call,
+        errno: libc::ENOSYS,
+    });
+    // What: the sentence a person reads, which is the refusal's own display.
+    // Why: it is what the control is about, and it is printed whole when an assertion fails.
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderUnendable, "{sentence}");
+    assert!(
+        sentence.contains(listing_call),
+        "the sentence names the call that answered: {sentence}"
+    );
+    assert!(
+        sentence.contains(format!("errno {}", libc::ENOSYS).as_str()),
+        "the sentence names the errno the call answered with: {sentence}"
+    );
+}
+
+/// What:
+///  The sentence a person reads for the `NS_GET_ID` ioctl's own refusal,
+///  which names that ioctl and the errno it answered with.
+/// Why:
+///  `ENOTTY` out of the ioctl is the design's `holder-unendable` on every kernel of `6.8` and older,
+///  and that arm builds the same refusal as a kernel without `listns`,
+///  so a sentence naming `listns` there would name a call that never ran.
+///  No kernel is asked:
+///  the seam is handed the refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theWalksRefusalOfTheIdCall('/proc/4242', { calling: THE_ID_CALL, errno: ENOTTY }).toString();
+/// expect(said).toContain(THE_ID_CALL);
+/// expect(said).toContain(`errno ${ENOTTY}`);
+/// ```
+#[test]
+fn the_ioctls_refusal_names_the_call_and_the_errno_it_answered_with() {
+    // What: a task path the control carries into the refusal and no read ever uses, fabricated here because no
+    // folder is read.
+    // Why: the seam takes the task whose namespace was asked, and the sentence does not print it on this arm.
+    let task: PathBuf = PathBuf::from("/proc/4242");
+    // What: the refusal the `NS_GET_ID` ioctl answers on a kernel that gives namespaces no ids.
+    // Why: it is the arm the walk reached on `6.8.0-136-generic` and the one the sentence named wrongly.
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_id_call(
+        task,
+        TheCallsRefusal {
+            calling: THE_ID_CALL,
+            errno: libc::ENOTTY,
+        },
+    );
+    // What: the sentence a person reads, which is the refusal's own display.
+    // Why: it is what the control is about, and it is printed whole when an assertion fails.
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderUnendable, "{sentence}");
+    assert!(
+        sentence.contains(THE_ID_CALL),
+        "the sentence names the call that answered: {sentence}"
+    );
+    assert!(
+        sentence.contains(format!("errno {}", libc::ENOTTY).as_str()),
+        "the sentence names the errno the call answered with: {sentence}"
+    );
+}
+
+/// The ioctl answering any other errno is one task's namespace the walk could not read,
+/// which is blind and names the task it asked about.
+#[test]
+fn an_ioctl_refusal_that_is_not_the_kernel_having_no_ids_is_a_blind_read() {
+    // What: a task path the control carries into the refusal and no read ever uses, fabricated as above.
+    // Why: the blind arm's sentence names the task, so the control can hold that it does.
+    let task: PathBuf = PathBuf::from("/proc/4242");
+    // What: the task's own spelling, taken before the path is handed over.
+    // Why: the blind sentence must name the task it asked about, and this is that name derived from the input.
+    let task_named: String = task.display().to_string();
+    let refusal: TasklessWalkRefusal = the_walks_refusal_of_the_id_call(
+        task,
+        TheCallsRefusal {
+            calling: THE_ID_CALL,
+            errno: libc::EACCES,
+        },
+    );
+    let sentence: String = refusal.to_string();
+    assert_eq!(refusal.word(), RefusalWord::HolderBlind, "{sentence}");
+    assert!(
+        sentence.contains(task_named.as_str()),
+        "the sentence names the task whose namespace was asked: {sentence}"
+    );
+}
+
 /// The ids one task holds are not taskless,
 /// and every listed id no task holds is.
 #[test]
@@ -130,7 +241,7 @@ fn a_process_table_holding_this_process() -> PathBuf {
 /// Why:
 ///  The id is the kernel's own answer and not every kernel gives one:
 ///  a kernel older than `listns` answers `NS_GET_ID` with `ENOTTY`,
-///  which the walk refuses as `TheKernelHasNoListns`,
+///  which the walk refuses as `TheKernelHasNoNamespaceCall`,
 ///  and a control that demanded an id failed there on every run
 ///  (issue 6835,
 ///  the rented machine of 2026-12-01).
