@@ -13,8 +13,11 @@
 //!  and leaves the act going on with the holder it could read,
 //!  a removal whose only holder is one of those,
 //!  which answers that line and ends nothing,
-//!  and a refused act,
-//!  which keeps the lines of the tasks it could not weigh beside the sentence that says where it stopped.
+//!  and three refused acts,
+//!  which keep the lines of the tasks they could not weigh beside the sentence that says where they stopped:
+//!  a holder that outlasted the kill,
+//!  a holder a half of the never-end set spares,
+//!  and a request the signal stage refuses whole.
 //! Why:
 //!  Every holder here is a child this control started,
 //!  ended by the thread's own fixtures however the control ends,
