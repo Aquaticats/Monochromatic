@@ -481,6 +481,8 @@ whose coarse stamps and stepped clocks the round names;
 a field added to the record changes the record's shape for every release that reads it,
 and it is the owner's to want.
 The round ranks neither way.
+This question does not arise if the line reads a record's moment in name order instead,
+because no record would then have to state its own moment.
 
 One example.
 A record file is written at 10:00 and renamed into place at 10:00.
@@ -572,6 +574,10 @@ The choice:
 keep the windowed walk as a second reading beside `repo_read_index::parse_index`,
 as it stands,
 or one of the three ways the round did not take.
+One of the three is a decision of another kind:
+lowering the bound changes what the specification promises a person whose index is larger,
+and it can be taken with the read left whole or with the walk
+(`package/git-policy/cli/SPEC.md:2790-2792`).
 What the walk buys,
 measured on a rented machine:
 for a 67,108,856-byte index of 932,067 entries the call held 184,037,376 bytes at the peak on `main`
