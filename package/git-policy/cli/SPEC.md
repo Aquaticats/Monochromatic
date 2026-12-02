@@ -7766,12 +7766,19 @@ the owner chose "Skip own parent chain".
   (`~/temp/agent/notes-to-send/note-for-the-author-of-the-removal-that-refuses-a-busy-worktree-the-owners-decision-on-the-commands-own-parents-2026-11-14T1822.md`),
   who writes it into the guard's own doc.
 
-### A process that hid its working folder before the worktree was made
+### A process older than the worktree, and the gap that is accepted
 
 A process of this account whose working folder cannot be read is judged by its mount table and by when it started:
-one that started before the worktree was made is taken to work outside it,
-and the removal goes on,
-so a file that process opens in the worktree later can be removed under it.
+one that started before the worktree was made is taken to hold nothing in it,
+and the removal goes on.
+The rule "a process older than the worktree directory cannot be inside it" holds for the working folder a process had when the worktree was made,
+and for nothing a process does afterwards:
+a hidden process older than the worktree can open a file in it later,
+or change its working folder into it,
+and the removal does not see either,
+which is the gap the owner accepted on 2026-11-15
+(`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`,
+"Accept the gap").
 
 ### The records an add writes for itself
 
@@ -15561,9 +15568,11 @@ and the upstream a push follows comes from that one read.
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
   This push is the one after a landed commit:
-  a `git merge` that moves a branch with no upstream is not handed over,
+  a `git merge` that moves a branch whose settings name no upstream is not handed over,
   because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
-  so such a merge's commits reach the remote at that branch's next landed commit.
+  so such a merge's commits reach the remote at that branch's next landed commit,
+  and the answer above asks for that merge case too,
+  which no run has built (issue 6389).
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
