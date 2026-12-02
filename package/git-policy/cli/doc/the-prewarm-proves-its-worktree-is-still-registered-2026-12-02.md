@@ -101,6 +101,12 @@ and again after the last merge of `origin/main`:
   exit 0.
 - `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
 
+The three checks ran again on a second machine of the round's prefix after the last merge,
+because that merge brought another round's Rust files:
+each passed,
+exit 0,
+and that machine was destroyed too.
+
 The calls before those failed only on the provider's own answers:
 its instance listing answered 500 while the machine stood,
 and each such call was run again.
