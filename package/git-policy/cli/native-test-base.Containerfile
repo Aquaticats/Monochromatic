@@ -23,7 +23,8 @@
 #        takes the installer and none of those packages; nothing else here installed the distribution's Rust.
 # Signatures: pacman checks package signatures (`SigLevel = Required DatabaseOptional` in the CachyOS image's
 #        /etc/pacman.conf); nothing below turns that off. rustup checks each component against the manifest it
-#        downloads, whose signature it verifies with the rust-lang key its own installation carries.
+#        downloads, whose signature it verifies with the rust-lang key its own installation carries, and pacman's
+#        `rustup` package leaves shims in `/usr/bin`, which this image points at the lock's toolchain too.
 # Build context: any directory; nothing is copied from it.
 # Build arguments: CACHYOS_IMAGE (the base, resolved by package/test-harness/core-matrix); RUST_TOOLCHAIN (the dated
 #        nightly .tools.rust.version records, required and never defaulted here); BROWSERSLIST_DATA_LOCK (the text of
@@ -79,9 +80,13 @@ RUN ["sh", "-c", "rustup run \"$RUST_TOOLCHAIN\" rustc --print sysroot > /opt/ru
 RUN ["sh", "-c", "ln --symbolic \"$(cat /opt/rustup/sysroot)\" /opt/rustup/toolchain"]
 
 # What:  the toolchain's own programs first on PATH, so `cargo`, `rustc`, `rustdoc` and `cargo clippy` are this night's
-#        compiler for every stage and every user of the image.
-# Why:   no step then names a toolchain or a path, and a program the image starts cannot reach a different compiler.
+#        compiler for every stage and every user of the image; and the toolchain's name in RUSTUP_TOOLCHAIN, so the
+#        shims pacman's `rustup` leaves in `/usr/bin` resolve to the same toolchain rather than to a default this image
+#        never sets.
+# Why:   no step then names a toolchain or a path, and a program the image starts cannot reach a different compiler,
+#        whether it is started by a bare name or by `/usr/bin/cargo`.
 ENV PATH=/opt/rustup/toolchain/bin:$PATH
+ENV RUSTUP_TOOLCHAIN=$RUST_TOOLCHAIN
 
 # The x86-64 CachyOS image is a slimmed copy: most of its packages lost their manual pages, translations, info pages
 # and docs while the image's pacman database still lists every file. `pacman --query --check git` there names 240
