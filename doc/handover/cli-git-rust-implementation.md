@@ -9217,6 +9217,15 @@ and a copy that ended always leaves its record.
     which of the rules the project decided on 2026-11-15 for removing old tool versions `mpm-shadow` applies on `main`,
     where removals run,
     and where the measured cost of the unmerged branch came from.
+    Round E2 of the unmount build plan merged as `ed1e6867ff`
+    (written at 2026-12-02T07:47:18-05:00):
+    every ending a forced removal makes is also filed as one journal entry.
+    Round C4 still runs,
+    and round E1 stays held until it merges;
+    E1's brief gained a step for the two things E2 left,
+    which the plan's hand notes name.
+    The merge owner of the shadow tools was told to end,
+    since no shadow round runs.
     The next free order is 101 and the next free prefix is `xg`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
