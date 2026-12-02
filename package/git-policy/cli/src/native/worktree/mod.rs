@@ -501,6 +501,10 @@
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
+//! - `worktree_removal_keeps_git_work.rs`:
+//!   the Git work a removal would leave named by nothing:
+//!   an object only the worktree's own state names,
+//!   and the worktrees whose state that removal takes with the one it names.
 //! - `worktree_removal_only_deletions.rs`:
 //!   whether everything Git reports about a worktree is an entry missing from it,
 //!   which is the state a removal that was killed in the middle leaves.
@@ -817,6 +821,11 @@ pub mod worktree_removal_held_commits_unreadable_record;
 /// What becomes of the commit a reference lock holds in a linked worktree that Git removes:
 /// the service of every linked worktree and the answer the sweep reads.
 pub mod worktree_removal_held_commits;
+
+/// The Git work a removal would leave named by nothing:
+/// an object only the worktree's own state names,
+/// and the worktrees whose state that removal takes with the one it names.
+pub mod worktree_removal_keeps_git_work;
 
 /// The option table of `git worktree add`,
 /// and the rules that read a long word,

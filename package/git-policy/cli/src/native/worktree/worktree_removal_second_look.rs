@@ -38,6 +38,11 @@ use crate::worktree_landed_registrations::{
     registrations_of,
 };
 use crate::worktree_process_inside::process_working_inside;
+use crate::worktree_removal_keeps_git_work::{
+    Taken,
+    git_work_a_removal_would_strand,
+    the_worktrees_it_takes,
+};
 use crate::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
 use std::time::{
@@ -155,6 +160,18 @@ pub(crate) fn why_the_worktree_stays(
         return Some(format!(
             "a bisect is unfinished there, and its {mark} is still in the worktree"
         ));
+    }
+    // A commit only this worktree's own state names dies with it, and that is Git work no removal may destroy:
+    // the question is Git's own reachability reading, made over every name the removal deletes.
+    let taken: Vec<Taken> = the_worktrees_it_takes(worktree, admin);
+    match git_work_a_removal_would_strand(look.context, look.common_dir, taken.as_slice()) {
+        Ok(stranded) if stranded.is_empty() => {}
+        Ok(stranded) => return Some(stranded.join("; ")),
+        Err(reason) => {
+            return Some(format!(
+                "nothing proves no commit of this worktree is named by nothing: {reason}"
+            ));
+        }
     }
     // How long the worktree has existed, which is what tells a process that hides its working folder whether it could be
     // inside at all: a process older than the directory cannot have changed into it.
