@@ -8338,6 +8338,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+  The program at that path is the one this build compiled from this checkout's sources,
+  or the task fails naming the path,
+  and it leaves no older program there.
+  It removes the program standing at the path,
+  and this crate's own build units,
+  then builds,
+  because Cargo calls a unit fresh when none of its sources is newer than the state a build recorded,
+  and a worktree or a build directory can arrive holding another checkout's state
+  (`doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`).
+  `native:build:release` does the same for `target/release/monochromatic-git-policy-cli`.
+  Both refuse a target directory Cargo resolves outside this package's own `target/`,
+  because a program built elsewhere would leave the path its tasks name holding an earlier build's.
 - The five `native:rented:*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,
