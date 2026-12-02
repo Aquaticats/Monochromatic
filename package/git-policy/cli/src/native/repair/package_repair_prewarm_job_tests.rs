@@ -50,6 +50,41 @@ fn entry_of(root: &Path) -> PrewarmEntry {
 }
 
 /// What:
+///  Write the three records `git worktree add` leaves for one linked worktree:
+///  the worktree's `.git` pointer,
+///  the registration's back-link to it,
+///  and the registration's common directory.
+/// Why:
+///  The service's filling proves the directory its record names is a registration of this repository before it writes
+///  there, so a control whose record names a worktree has to give it one,
+///  and this is the shape the relink's own controls write (`package_repair_relink_job_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const registerTheWorktree = (common, worktree, name) => { const admin = join(common, 'worktrees', name); mkdirSync(admin, { recursive: true }); writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`); writeFileSync(join(admin, 'gitdir'), `${join(worktree, '.git')}\n`); writeFileSync(join(admin, 'commondir'), '../..\n'); };
+/// ```
+fn register_the_worktree(
+    common: &Path,
+    worktree: &Path,
+    name: &str,
+) {
+    let admin: PathBuf = common.join("worktrees").join(name);
+    std::fs::create_dir_all(admin.as_path()).expect("the worktree's administrative directory");
+    std::fs::write(
+        worktree.join(".git"),
+        format!("gitdir: {}\n", admin.display()),
+    )
+    .expect("the worktree's pointer");
+    std::fs::write(
+        admin.join("gitdir"),
+        format!("{}\n", worktree.join(".git").display()),
+    )
+    .expect("the registration's back-link");
+    std::fs::write(admin.join("commondir"), b"../..\n")
+        .expect("the registration's common directory");
+}
+
+/// What:
 ///  The staging directory sits beside the build directory it fills,
 /// so publishing it is one rename,
 /// and its name is that directory's plus a suffix of this job's own.
@@ -671,6 +706,8 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             members: vec![String::from(MEMBER)],
             staged_in: None,
         };
+        // The record names a worktree this repository registers, as the add's own record does.
+        register_the_worktree(root.as_path(), workspace.as_path(), "own-ws");
         let item: WorkItem = crate::package_repair_prewarm::item_of(
             root.as_path(),
             workspace.as_path(),
@@ -822,6 +859,8 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
             std::fs::remove_file(lock.as_path()).expect("a worktree with no lock");
             None
         };
+        // The record names a worktree this repository registers, as the add's own record does.
+        register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
         let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
             .expect("the filling runs");
@@ -1321,6 +1360,8 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
         members: vec![String::from(MEMBER)],
         staged_in: None,
     };
+    // The record names a worktree this repository registers, as the add's own record does.
+    register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
     let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
         &item,
