@@ -8655,9 +8655,12 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   It changes no other step,
   so Clippy still runs and still fails the gate,
   and a control that failed once in a gate is rerun in that gate's image
-  rather than against the host's Git (issue 6438, entry 1).
-  Without the option the task gives the suite's container exactly the arguments it gave before, and the whole gate runs.
-  A filter with no value, an empty one, and an option the task does not know are refused with the option named.
+  rather than against the host's Git (see issue 6438 entry 1).
+  Without the option the task gives the suite's container exactly the arguments it gave before,
+  and the whole gate runs.
+  A filter with no value,
+  an empty one,
+  and an option the task does not know are refused with the option named.
   The image build is layered so that a rebuild reuses everything the change did not reach,
   with no network and
   `--locked` throughout (`bin/native-layered-build.ts`,
