@@ -17,6 +17,8 @@
 //! The tree root is renamed into the trash while the locks are held,
 //! the locks are released,
 //! and the trash is deleted.
+//! The mount points the reason for a removal rests on are asked of the kernel once more just before that rename,
+//! so a file system that left since the rule asked keeps the tree (issue 6856).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
