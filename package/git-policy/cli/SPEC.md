@@ -22084,6 +22084,11 @@ It uses:
   removes it
   (see "The commit's scratch directory",
   below);
+  a command that finds that file gone refuses the commit and changes nothing,
+  because `git write-tree` answers with the empty tree for an index that is gone
+  and a listing against it names every path of the base as deleted,
+  which would land a commit that deletes the whole checkout and report success
+  (`the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`);
 - the real object store.
   Every monochromatic-git-policy-cli Git command that writes or reads the private index's objects
   (`read-tree`,
@@ -24756,6 +24761,10 @@ and a tree whose removal never ran is collected by the age sweep of the reposito
 Before the capture reads the index it checks that the file is there:
 `git write-tree` answers with the empty tree for an index that is gone,
 which would rebuild the commit as a deletion of every file and report a conflict naming paths it never changed.
+The preparation a commit makes before it hands that change over reads its private index the same way,
+and refuses the commit when the file went while the command waited,
+with the same sentence a person reads for a capture that is gone.
+Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
 while the time since its first build is under the ceiling;
