@@ -480,8 +480,12 @@ and `monochromatic-search-shadow::shadow_identity_copies`.
 
 ## Step 6: the closing line
 
-`Closes #6871` stands in the body of the last commit of this branch,
-and in no other commit.
+`Closes #6871` stands in the body of `31d7fd4318`,
+and in no other commit,
+and a later commit of this branch adds measurements to this report and closes nothing.
+The issue stays open until the branch lands on `main`:
+`gh issue view 6871 --json state` answered `OPEN` after that commit was pushed,
+which is what a closing word on a branch other than the default one does.
 Each sentence of the issue's "Done means" is answered here:
 
 - The test walks the shipped source folder rather than a list of names,
@@ -564,6 +568,15 @@ and the suite and test names are read from its output.
   and from a file of another package (`package/linter/monochromatic-lint/src/lib.rs`),
   so the closure rule could not check any package in this environment,
   and its log is `linter-closure-check-failed-2026-12-02T0005.txt`.
+- `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <an empty file>`:
+  `branch-scan: 1676 added lines, 3 new file names, 162 commit message lines of origin/main...HEAD`,
+  `branch-scan: 0 machines alive in the listing it read`,
+  `branch-scan: nothing of a refusing class`,
+  exit 0.
+  The listing is an empty file rather than `--backend ovh`,
+  because this round rented no machine and the brief forbids a call to that provider's API;
+  `package/mvm/cli/src/branch-scan-main.ts` is what makes a listing when no file is handed,
+  so the file keeps the scan off the network.
 - `pandoc --from=gfm --to=html5` on this report,
   rendered once and read.
 
