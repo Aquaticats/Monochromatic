@@ -9382,11 +9382,57 @@ and a copy that ended always leaves its record.
     a round on issue 6897:
     the unit run of `package/mvm/cli` takes about half an hour,
     because one file sits idle after its cases pass.
-    Issue 6896's mend is shown by three controls,
-    the package's type check,
-    and one real create that walked past a region without the size;
-    the package's whole unit run has not answered yet,
-    and the issue closes when it has.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
+    The wrapper's `0.6.1-alpha.60` is published
+    (written at 2026-12-02T09:25:23-05:00):
+    dry run 46900108769,
+    release run 46900425015,
+    publish run 46900693971,
+    tag `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
+    with an archive for each of the two Linux targets and a checksum file;
+    an alpha is not sent to crates.io.
+    Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
+    the same on `main` and at the tag.
+    Two second-pass reads of the release run on Sonnet subagents,
+    split as the reads of `0.6.1-alpha.59` were:
+    the removal and what ends processes,
+    and commits,
+    pushes,
+    merges and the rest.
+    Each writes `keep/review.md` in a scratch folder whose name begins
+    `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
+    the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
+    The session still runs wrapper `0.6.1-alpha.57`,
+    the release `toolchain.lock.json` names.
     The next free order is 116;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
