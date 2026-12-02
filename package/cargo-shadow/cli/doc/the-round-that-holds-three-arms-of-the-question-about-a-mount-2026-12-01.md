@@ -66,7 +66,8 @@ each copied from that file at the merge this round started from:
   (`:237` to `:242`),
   `if !found.stx_attributes_mask.contains(StatxAttributes::MOUNT_ROOT) { return MountedNow::Mounted; }`:
   a kernel or a file system that does not report the attribute at all answers `Mounted`,
-  because a kernel that cannot say "not a mount root" must not be read as having said it.
+  because a kernel that does not report the attribute never says no,
+  and that may not be read as no.
 - the automount arm
   (`:202`),
   the lookup's `AT_NO_AUTOMOUNT`:
@@ -89,7 +90,7 @@ read from the source:
   so the folder counts as a mounted file system and the walk goes on above it.
 - `Absence::Gone` is the qualification
   (`src/lean_idle_trees/tree_qualification.rs:219` to `:221`),
-  whose reason reads "its workspace <path> is gone",
+  whose reason is the format string "its workspace {} is gone",
   and the tree goes when its last activity is older than `TREE_IDLE_SECONDS`,
   seven days
   (`src/lean_policy.rs:81`),
@@ -216,6 +217,11 @@ A second green run of the same eleven,
 after the mend of step 4,
 is `keep/rented-machine-green-after-the-skip-return.log`:
 `11 tests run: 11 passed`.
+A third,
+on the tree merged with `origin/main` in step 7,
+is `keep/rented-machine-green-after-the-merge.log`:
+`11 tests run: 11 passed`,
+with the crate compiled in that run too.
 The eleven before the red state,
 which is the tree of step 2 with its controls,
 is `keep/rented-machine-module-debug-1.log`.
@@ -267,9 +273,11 @@ an automount point answers that a file system is mounted at it,
 so the table's reading stands there and a pass decides nothing on that arm's account.
 
 What that rests on:
-a real automount point on the rented machine this round made,
+a real automount point on the machine this round rented,
 and the kernel's own source at the version that machine ran.
-The machine ran `7.0.0-28-generic`,
+The machine is `vu-6857-r1`,
+destroyed at 2026-12-02T02:54:17.860Z once the listing showed it gone,
+and it ran `7.0.0-28-generic`,
 an Ubuntu 26.04 image on an OVHcloud `b3-8-flex`,
 and the automount point is a systemd `.automount` unit over a 32 MiB ext4 image.
 It is made and taken down by `keep/the-automount-probe.sh`,
@@ -373,26 +381,59 @@ not on a control.
   which is what `fs/stat.c` of v5.7 and v5.8 show,
   and the bullet now says 5.8.
 
-## What was run
+## What ran on the rented machine
 
-On the rented machine,
-whose name is `<the machine this round made>`:
+The machine is `vu-6857-r1`,
+an OVHcloud `b3-8-flex` the round made and destroyed:
+an Ubuntu 26.04 image of two virtual processors and 7,932,648 kB of memory,
+running `7.0.0-28-generic`.
+It carries the toolchain the repository's `toolchain.lock.json` names,
+`rustc 1.102.0-nightly (2be539647 2026-11-29)` and `cargo-nextest 0.9.152`,
+and `gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0` for the probe
+(`keep/rented-machine-the-preparation.log`,
+whose script is `keep/prepare-the-rented-machine.sh`).
 
-- `cargo check` of the crate,
-  which is the package's `lint` task's own words
-  (`keep/rented-machine-check-1.log`,
-  status 0);
-- `cargo check --all-targets`
-  (`keep/rented-machine-check-2.log` and `keep/rented-machine-check-3.log`,
-  the first of which failed on a fixture file the tree did not carry and is kept whole for that);
-- `cargo nextest run --no-fail-fast is_a_file_system_mounted_there_now` five times,
-  which are the module runs of step 3 and step 4;
-- `keep/the-automount-probe.sh` and `keep/statx-probe.c`,
-  which are step 5;
+What the round pushed is the crate,
+its path dependency `package/dependency-catalog/core-native`,
+the one file the crate's tests read out of another package
+(`package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
+which an `include_str!` of `src/shadow_identity_tests.rs` names),
+and the root `rustfmt.toml`.
+Each unpack used `tar --extract --touch`,
+so every file carries the time of its unpack,
+and the crate is compiled in the run that follows rather than read from a stale build;
+each log's own `Compiling monochromatic-cargo-shadow` line is the proof,
+and it is in every log this page reports a run of.
+
+The commands,
+each in its own log under the name this page gives:
+
+- `cargo check`,
+   the package's `lint` task's own words,
+   `keep/rented-machine-check-1.log`,
+   status 0;
+- `cargo check --all-targets`,
+   `keep/rented-machine-check-2.log`,
+   which failed because the tree did not carry a Markdown file one test reads with `include_str!`,
+   and is kept whole for that,
+   then `keep/rented-machine-check-3.log`,
+   status 0,
+   after the file was pushed;
+- the five module runs of steps 3 and 4;
+- `keep/the-automount-probe.sh` with `keep/statx-probe.c`,
+   which is step 5;
 - `keep/run-the-refusal-control-as-root.sh`,
-  which is step 4's root runs.
+   which is step 4's two root runs.
 
-On the workstation,
+## Step 7: the gate, and the merge
+
+The branch is merged with `origin/main` at `b17a8f45f2`,
+whose merge commit is `1838abd086`,
+made at 2026-12-01T21:51:51-05:00.
+The merge changed no file of this round (its 54 files are other rounds'),
+and the gate ran again on the merged tree.
+
+Before the merge,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with a memory cap,
 a CPU quota,
 `TasksMax`,
@@ -400,46 +441,102 @@ a CPU quota,
 
 - `mise run //package/cargo-shadow/cli:lint`
   (`cargo check`),
-  `Finished` in 6.10 s,
+  `Finished` in 6.10s,
   status 0;
 - `mise run //package/cargo-shadow/cli:lint:clippy`
   (`cargo clippy --release --all-targets -- --deny warnings`),
-  `Finished` in 11.58 s,
+  `Finished` in 11.58s,
   status 0;
 - `mise run //package/cargo-shadow/cli:test`
-  (`cargo nextest run --release`),
-  whose totals and names are the lines below.
+  (`cargo nextest run --release`):
+  `1427 tests run: 1427 passed, 29 skipped` in 60.006 s,
+  status 0,
+  the whole output in `keep/workstation-the-whole-suite-of-the-branch.log`,
+  and the eleven tests of this module are among them,
+  each named there.
+
+On the merged tree,
+the same three commands:
+
+- `lint`,
+  `Finished` in 1.28s,
+  status 0,
+  `keep/workstation-lint-after-the-merge.log`;
+- `lint:clippy`,
+  `Finished` in 3.70s,
+  status 0,
+  `keep/workstation-clippy-after-the-merge.log`;
+- `test`:
+  `1431 tests run: 1431 passed, 29 skipped` in 60.708 s,
+  status 0,
+  the whole output in `keep/workstation-the-whole-suite-after-the-merge.log`,
+  with the eleven tests of this module counted in it
+  (`grep -c is_a_file_system_mounted_there_now_tests` of that log prints `11`).
+
+The output of the two `lint` runs carries the shadow's own line,
+`lockfile already satisfies its manifests`,
+so no lockfile of this crate moved.
+
+Two passing checks before the merge,
+the two `lint` tasks,
+were not kept in a file:
+their output went to the terminal,
+and this page reports them from it.
+Every run that failed is kept whole,
+and named where this page reports it.
+
+## What this round got wrong
+
+- A failing log was written over.
+  The round's rules forbid it.
+  The first run named `green-the-arms-back` asked the re-extracted source while the build in the machine was newer,
+  so the crate was not rebuilt and the run ended `11 tests run: 6 passed, 5 failed`.
+  The re-run under the same name,
+  which extracted the tree with `--touch`,
+  wrote over it and ended green.
+  The failed run's whole output is gone;
+  the line above is what this round read from it.
+  Every run after it is kept under a name of its own.
+- The control of the real folder ran its assertion after the crate's own skip,
+  which is step 4,
+  and commit `5d892c7344` mends it.
 
 ## What was not verified, what the brief did not decide, and what was not run
 
 Not verified:
 
 - a real pass meeting any of the three arms on this account's own build folders:
-  the states are built in the suite and on the rented machine,
+  every state is built in the suite or on the rented machine,
   and no `cargo-shadow lean run` was pointed at this account's folders;
 - what a kernel before Linux 5.8 answers:
   no such kernel was run,
-  and the arm is shown by a control over a handed-in answer and by the source of v5.7 and v5.8;
+  and the arm is held by a control over a handed-in answer and by the source of v5.7 and v5.8;
 - a lookup below an automount point as this crate makes it:
   the probe shows it triggers the automount,
   and this round states that limit rather than closing it;
 - the whole suite twice as a stability check:
-  the two full runs are one before and one after the last merge of `origin/main`,
+  the two full runs are one before and one after the merge of `origin/main`,
   not a repetition of one tree.
 
 Chosen by this round,
 with the way not taken:
 
-- the decision is split into two functions over a whole return value and over the two attributes,
-  rather than one function that takes a small struct the control fills.
+- the decision is split into two functions,
+  one over a whole return value and one over the two attributes,
+  rather than one function over a small struct the control fills.
   The way not taken costs one more concept,
   a type of this file that stands for part of another crate's answer,
-  and it buys nothing the rustix answer does not already carry,
-  because the two fields a control changes are `pub`.
-- the automount arm is held by a control over the flags rather than by a control that builds an automount point.
-  The way not taken is a control that mounts nothing but asks a real automount point,
-  which no control may build,
-  since a control of this crate mounts nothing and this machine mounts nothing at all.
+  and it buys nothing this one does not,
+  because the two fields a control changes are `pub` in the answer `statx` gives.
+- the automount arm is held by a control over the flags,
+  not by a control that asks a real automount point.
+  The way not taken is impossible for a control of this crate:
+  a control of this crate mounts nothing,
+  and the automount point of step 5 was built on a rented machine,
+  which is what the round's rules allow and what the crate's own suite may not do.
+  The price is that this arm's answer rests on a measurement and the kernel's source,
+  not on a run inside the suite,
+  and step 5 says so where the sentence stands.
 
 Not run:
 
@@ -452,3 +549,20 @@ Not run:
   no `sudo` on the workstation;
 - no release of this crate,
   and the owner declares completion.
+
+## What is left running
+
+Nothing:
+the machine `vu-6857-r1` was destroyed,
+the destroy's own last line reading
+`VM vu-6857-r1 destroyed: the project's listing has let it go and its own record answers no machine`,
+and the listing of this round's prefix answers `no VM begins this round's prefix`
+(`keep/rented-machine-the-destroy-and-the-listing.log`),
+so its label stands here after that listing showed it gone.
+No container was started,
+and every `systemd-run --user --scope` ended with its command:
+`systemctl --user list-units --all 'run-p*.scope'` names none whose command line carries this round's worktree,
+and the `failed` scopes it does print name other rounds' worktrees.
+`ps` names two processes of this round,
+which are the driver of the run itself and the shell that ran this check,
+and neither is work this round started.
