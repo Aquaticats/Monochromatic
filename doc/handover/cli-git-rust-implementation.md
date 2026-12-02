@@ -9630,6 +9630,20 @@ and a copy that ended always leaves its record.
       The shadow tools have a merge owner again,
       agent `ae4d0ffd92b046680`,
       started when the fourth run of the round on issue 6895 ended idle.
+    - The round on issue 6900 merged as `f80b731579`
+      (written at 2026-12-02T18:36:59-05:00),
+      so both High findings of the read of `0.6.1-alpha.60` are mended on `main`.
+      Issues 6899 and 6900 stay open on purpose:
+      neither merged tree was rebuilt after `main` moved,
+      and no guest or threaded run was made.
+      Each is closed by the session,
+      with the evidence in its closing comment,
+      when a whole gate on `main` that holds both merges has been read green.
+      One visible change to state when they close:
+      a namespace that is locked,
+      whose evidence process has moved away,
+      now reads as not locked,
+      so the removal refuses after the plan and ends nothing.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
