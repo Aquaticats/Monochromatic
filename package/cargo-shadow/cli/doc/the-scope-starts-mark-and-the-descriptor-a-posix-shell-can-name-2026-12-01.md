@@ -350,3 +350,38 @@ no dash) only.
 `cargo dylint` failed with `environment variable not found: RUSTUP_TOOLCHAIN` in `dylint-link`.
   Every other rule ran,
 and the two files this round changed carry no finding of their own.
+
+## What changed on 2026-12-02: the number is taken from the free ones, 3 to 9
+
+Recorded 2026-12-02T04:27:29Z.
+
+The way built here gave the mark descriptor 9 and nothing else.
+Issue 6879 is what that costs:
+a caller that holds descriptor 9 (the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom) left the start
+with no mark at all,
+and on a host whose manager refuses `RuntimeMaxSec=` the run then printed the line about a start it did not repeat and
+gave the launcher's failure back,
+so the command ran no time where this page's own section on the two ways a mark cannot be written says it runs once.
+
+The mend keeps this page's grammar and changes the choice of number:
+`a_channel` moves the channel's reading end above 9 and then asks `F_DUPFD_CLOEXEC` for the lowest number at or above 3,
+which is the lowest number of 3 to 9 that the process does not hold,
+and a number above 9 is still answered as a start with no mark.
+The run's own standard-stream pipes are made after that call,
+so they take no number the mark could use.
+
+Two things this page said that the mend changes:
+
+- the largest number a command holds at its first moment no longer has to sit below the mark's number,
+  and the control that measured it (`the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number`) is
+  gone;
+- `rustix::pipe::pipe()` sets no close-on-exec on this architecture,
+  so the reading end of the channel leaked into every command a scope start ran,
+  and the control that counted two pipes was counting that leak.
+  The reading end is now a `F_DUPFD_CLOEXEC` duplicate,
+  and the command holds only its two streams.
+
+The one state left,
+every number from 3 to 9 held,
+and what a bounded call does there,
+is `doc/the-mark-takes-a-descriptor-the-process-does-not-hold-2026-12-02.md`.
