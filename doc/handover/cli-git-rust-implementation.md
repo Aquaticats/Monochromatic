@@ -8526,7 +8526,13 @@ and a copy that ended always leaves its record.
     (written at 2026-12-01T21:04:05-05:00).
     Its second gate read answered "not ready" and called the revision a real improvement:
     fourteen of the first read's corrections are made and seven partly,
-    and it adds seventeen findings.
+    and it adds eighteen findings and four replacement questions.
+    The session read that review while its reader was still writing,
+    at seventeen findings and three questions;
+    the reader's file was last changed at 21:06:12,
+    and the correction round's brief was written again from the finished file before the round started.
+    A review counts as finished when its reader has returned,
+    not when its file exists.
     The gravest:
     a question's stem says this workstation's flag read synchronized,
     and the one reading behind it was a property built from the kernel's error bound,
