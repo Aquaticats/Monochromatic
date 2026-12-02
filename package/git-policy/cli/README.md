@@ -2944,6 +2944,7 @@ Before it asks the root handler for the unmount it makes the refusals a read can
 (`before_the_clone_leaves_its_slot`,
 over the holders its own fresh scan named):
 a command the service manager started whose control-group line names no unit,
+a command whose own control-group line could not be read,
 a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
@@ -2988,8 +2989,10 @@ and a task of a locked namespace counts with no such read at all,
 and its own control-group line is read.
 A read of a task's mount-namespace link or of its control-group line that this account is refused
 is no refusal of the removal:
-it passes that task over, signals nothing to it,
-and prints a line naming the task, the file and the kernel's answer,
+it passes that task over,
+signals nothing to it,
+and prints a line naming the task,
+the file and the kernel's answer,
 because a task it could not weigh may be the one that still holds the clone
 (issue 6821 of the two reads of `0.6.1-alpha.59`,
 and the answer under "Four Low findings of the forced removal" of
@@ -3076,7 +3079,10 @@ which the command hands to its child rather than ending itself,
 and every process above that unit is one no force count ends.
 A line whose last component names no unit refuses only where the account's service manager started the command,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own;
-a command no manager started,
+a line that could not be read at all refuses a command no manager started too,
+because the set's own-group and above-the-command halves are both measured from the group it prints,
+so a removal that cannot read it cannot tell what no force count ends and refuses the whole act rather than sparing less;
+and a command no manager started,
 such as one inside a container that reads `0::/`,
 keeps its removal and spares the control group its own line printed,
 which that container's own cgroup namespace makes the root of the container,

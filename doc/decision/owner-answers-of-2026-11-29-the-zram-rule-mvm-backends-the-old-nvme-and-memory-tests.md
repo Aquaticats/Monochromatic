@@ -6154,6 +6154,8 @@ The test for overflow is one a command can run:
 a held batch that still waits 400 seconds after it was held,
 which is one pass of the unit that starts held batches and the time that pass takes,
 whether that unit's test refused it or the pass was full.
+This test was narrowed the same evening to a refusal by the pool:
+the subsection "The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred" gives the test in force.
 A round the pool cut stays with the resume loop,
 so no branch ever has two writers.
 
@@ -6201,3 +6203,55 @@ open to the owner's correction:
 the choice of both routes means the member may be added without another question on the day
 `pi auth check --provider anthropic` answers `ready`,
 and not before.
+
+### The owner's word of 2026-12-01T21:49:17-05:00 on which runtime is preferred, and the answer on who merges
+
+The owner typed:
+
+> Prefer Pi vs Claude Code native subagents,
+> because Sonnet draws way more quota.
+
+Where the Sonnet draw of the session was,
+measured from the subagents' transcripts at about 21:50 on 2026-12-01
+(token counts only).
+The two merge owners had read about 2,360 million tokens of context over 4,531 answers since 2026-11-30:
+1,561 million over 3,018 answers for the wrapper's,
+and 800 million over 1,513 answers for the shadow tools'.
+The three gate reads had read about 45 million.
+So about 98% of the draw was merging,
+and no overflow writer had run.
+The cause was the size of a merge owner's context and not its work:
+the context climbed to about 915,000 tokens before each compaction and fell only to about 175,000.
+Had no answer read more than 250,000 tokens,
+the context read would have been 45% to 47% of what it was;
+at 150,000 tokens,
+28% to 29%.
+
+What changed at once,
+without a question:
+the test for an overflow writer.
+A held batch is a candidate for Sonnet only when it has waited 400 seconds
+and the test of the unit that starts held batches says the pool refuses it
+(the pool cut a run in the last quarter of an hour,
+or a cut round waits).
+A batch that waited because a pass was full starts on Pi at the next pass.
+
+Asked through the question tool who merges from here,
+with three options
+(Sonnet merge owners with a small context,
+merging moved to Pi rounds on the DeepSeek writer,
+as now),
+the owner chose `Sonnet, small context (Recommended)` at 2026-12-01T21:54:11-05:00.
+So each merge owner writes a brief of at most 1,500 words for a successor,
+the session starts a fresh Sonnet agent from it,
+and the session replaces that agent again whenever the context it reads with an answer passes 250,000 tokens,
+which a script reads from the agent's transcript.
+The read before `main` stays with a model of another vendor than the writer.
+What it gives up:
+a hand-over at each mark,
+with the risk that a bar lives only in the old owner's context and not in its brief.
+
+Gate reads stay whole reads on Sonnet.
+At about 17 million tokens of context each they were 2% of the draw,
+and a narrower read would cost findings:
+the second read of the clock-flag page found eighteen things the first had not.
