@@ -73,11 +73,11 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     let starts: Vec<String> = recorded_starts(log.as_path());
     let blobs: Vec<&String> = starts
         .iter()
-        .filter(|start| start.starts_with("hash-object"))
+        .filter(|start| return start.starts_with("hash-object"))
         .collect();
     let entries: Vec<&String> = starts
         .iter()
-        .filter(|start| start.starts_with("update-index"))
+        .filter(|start| return start.starts_with("update-index"))
         .collect();
     assert_eq!(
         (blobs.len(), entries.len()),
