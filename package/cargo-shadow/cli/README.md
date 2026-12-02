@@ -1555,37 +1555,57 @@ because such an entry is searched like any other (issue 6802).
   and the command never holds the descriptor it is written on,
   so no output of the command can stand where that byte does
   (`the_command_does_not_hold_the_mark_channel` is the control of that).
-  The line is `printf x 1>&200 || exit 1; exec 200>&-; exec "$@"`,
-  run by `/bin/sh` (`src/scope_start_mark.rs`,
-  `the_marker_script` and `THE_MARKERS_PROGRAM`),
-  and what it needs of the host is a shell that accepts a redirection to a descriptor above 9.
-  Measured 2026-12-01 on rented machines,
-  one at a time,
-  with that exact line through a real `systemd-run --user --scope`:
-  systemd 239 (AlmaLinux 8.10,
-  kernel 4.18.0-553),
-  systemd 255 (Ubuntu 24.04.4,
-  kernel 6.8.0-136),
-  systemd 259 (Fedora 44,
-  kernel 7.1.5-201) and systemd 259 (Ubuntu 26.04,
-  kernel 7.0.0-28) each kept descriptor 200 open into the marker,
-  and on each of those managers a bash given that line wrote its one byte and answered 0 inside the scope.
-  No manager measured closes an inherited descriptor.
-  The shell is what fails:
-  `/bin/sh` is dash on both Ubuntu images,
-  and dash answers `sh: 1: Syntax error: Bad fd number` and exits 2 before the byte is written,
-  so on those hosts every bounded call this tool makes fails before its program
-  starts and the install step reports that failure and adds `--locked`
-  (issue 6849 holds the measurements and the choices a repair has;
-  nothing was repaired in the round that measured it).
-  The same binary,
-  built on the AlmaLinux machine and run through shadow mode on Fedora 44,
-  ran the install step's bounded call inside the scope this tool's own launcher
-  made (`cargo-shadow-<token>.scope`) with status 0,
-  so descriptor 200 reaches the marker through a real scope start on a host
-  whose `/bin/sh` is bash.
-  The same page holds the marker's readings,
-  the four managers they were taken on and the kernel's lines for a control group.
+The line is `printf x 1>&9 || exit 1; exec 9>&-; exec "$@"`,
+run by `/bin/sh` (`src/scope_start_mark.rs`,
+`the_marker_script` and `THE_MARKERS_PROGRAM`),
+and what it needs of the host is a shell that accepts a redirection to descriptor 9.
+  That limit is the shell's,
+and it is why the number is 9:
+a POSIX shell names a descriptor in a redirection with one digit,
+bash reads a longer number and dash refuses it,
+and dash is `/bin/sh` on Debian and Ubuntu.
+Measured 2026-12-01 on a rented Ubuntu 26.04 machine
+(systemd 259,
+kernel 7.0.0-28,
+`/bin/sh` a link to dash),
+with the line at descriptor 200:
+dash answered `sh: 1: Syntax error: Bad fd number` and exited 2,
+the mark's pipe received no byte,
+and the crate's own binary,
+built there from the same sources,
+ran the install step over a stale `Cargo.lock` and printed `the install step did not complete, so --locked is added to your cargo command`
+under that shell's error,
+so on such a host every bounded call failed before its program started.
+The same line at descriptor 9 writes its byte under dash and under bash,
+and the manager passes it through:
+measured 2026-12-01 on rented machines,
+one at a time,
+with a marker line through a real `systemd-run --user --scope`,
+systemd 239 (AlmaLinux 8.10,
+kernel 4.18.0-553),
+systemd 255 (Ubuntu 24.04.4,
+kernel 6.8.0-136),
+systemd 259 (Fedora 44,
+kernel 7.1.5-201) and systemd 259 (Ubuntu 26.04,
+kernel 7.0.0-28) each kept the calling shell's inherited descriptor open into the marker,
+and on each of those managers a bash given the line wrote its one byte and answered 0 inside the scope.
+No manager measured closes an inherited descriptor.
+The number is held to that grammar by a control that needs no dash
+(`every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name`),
+and the line is run under a real dash by a control where the host has one
+(`the_line_runs_under_dash_and_writes_the_byte`,
+  which says in its output that it did not run,
+ and why,
+where none is installed).
+What the low number costs:
+it is a number this process may already hold,
+and a start whose mark cannot be given that number is a start with no mark at all,
+which is `Unknown` and runs the command once.
+The page that holds the marker's readings,
+the four managers they were taken on and the kernel's lines for a control group is
+`doc/what-enodev-on-a-control-group-file-says-and-whether-descriptor-200-survives-a-scope-start-2026-12-01.md`,
+and the mend this paragraph describes is
+`doc/the-scope-starts-mark-and-the-descriptor-a-posix-shell-can-name-2026-12-01.md`.
   A channel that ends without a byte is a launcher that never reached the marker:
   the program did not run,
   so the run keeps the refusal for the rest of the process,
@@ -2578,6 +2598,32 @@ Six mechanisms
   measured on a rented machine
   (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
   section "Step 4").
+  Three arms of that question cannot be asked at all,
+  and each of them answers that a file system is mounted there,
+  so the reading of the table stands and nothing is removed on that arm's account:
+  a refusal other than `ENOENT`,
+  which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
+  a kernel or a file system whose mask does not report the mount-root attribute;
+  and an automount point,
+  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  The decision over what `statx` returned stands in two functions of that file,
+  one over a whole return value and one over the two attributes,
+  so a control hands in an answer and needs no kernel of another age:
+  the refusals and the missing folder by an error code,
+  the mask by clearing the mask of a real answer,
+  and the automount point by holding the flag the one lookup is made with
+  (`src/lean_mounts/is_a_file_system_mounted_there_now.rs`,
+  and its tests beside it).
+  A further control asks about a real folder of mode `0o000` below which this account may not search,
+  and it is the one control of them that depends on the account it runs as:
+  root holds `CAP_DAC_OVERRIDE`,
+  so the fixture is a folder root may search,
+  and the control takes the crate's skip there rather than asserting
+  (`doc/the-round-that-holds-three-arms-of-the-question-about-a-mount-2026-12-01.md`).
+  A lookup below an automount point does trigger it,
+  because the flag covers the last component only;
+  this question is asked about folders the mount table names and never about a folder below one,
+  and a read of a workspace below such a point is such a lookup.
   What is left open is the window between that question and the removal:
   the locks,
   the second activity read,

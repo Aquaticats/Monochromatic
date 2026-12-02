@@ -1,6 +1,9 @@
 //! What:
-//!  The unit a two-force removal spares,
-//!  the refusal a command the service manager started answers when its own line names none,
+//!  The two halves a two-force removal reads from the command's own control-group file:
+//!  the unit that file names,
+//!  the control group it prints,
+//!  the refusals a command the service manager started answers,
+//!  when the line names none,
 //!  and the read that tells the manager's own children from a command a shell started.
 //! Why:
 //!  Decision 6 names the requester by its own unit,
@@ -18,10 +21,24 @@
 //!  and the control-group line's own manager is the only evidence of who started it:
 //!  a command the manager started has the manager as its parent,
 //!  whose command word the kernel prints.
+//!  The set's other two halves are measured from the group the same line prints,
+//!  so a command no manager started whose own group could not be read is refused
+//!  as well:
+//!  a removal that cannot read that group cannot tell what stands above the command,
+//!  and the account's manager is a process no force count ends
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "Four Low findings of the forced removal:
+//!  what the session takes after a gate read,
+//!  with the owner's veto open").
+//!  The file's two answers are read once into `TheCommandOwnLine`,
+//!  so both placements of the removal ask the same two reads,
+//!  and a control states them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const unit = theUnitsATwoForceRemovalKeeps(slot, readTheRequestersUnit(), theManagerStartedThisCommand('/proc', getpid()));
+//! const line = theCommandOwnLine();
+//! const unit = theUnitsATwoForceRemovalKeeps(slot, line.unit, theManagerStartedThisCommand('/proc', getpid()), changed);
+//! const own = theCommandsOwnGroupATwoForceRemovalKeeps(slot, line.ownGroup, unit === undefined, changed);
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
@@ -31,13 +48,17 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 };
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
+    the_refusal_of_a_line_this_removal_cannot_read,
     the_refusal_text,
 };
 use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    NoGroupNamesThisCommand,
     NoUnitNamesThisCommand,
     THE_LINE_LIMIT,
     THE_UNIT_ENDINGS,
     TheRequestersUnit,
+    read_the_command_own_cgroup_path,
+    read_the_requesters_unit,
     the_path_the_line_prints,
 };
 use std::path::Path;
@@ -172,6 +193,146 @@ pub(crate) fn the_units_a_two_force_removal_keeps(
         });
     }
     return Ok(None);
+}
+
+/// What:
+///  The two answers one read of the command's own control-group file gives:
+///  the unit its line names,
+///  and the control group the line prints.
+/// Why:
+///  Both halves of the never-end set are measured from one file,
+///  so the two answers travel together,
+///  and no caller can pair the unit of one read with the group of another;
+///  and the removal asks them at two placements,
+///  so a control states one value rather than reaching the kernel's own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCommandOwnLine = { unit: Result<TheRequestersUnit, NoUnitNamesThisCommand>; ownGroup: Result<string, NoGroupNamesThisCommand> };
+/// ```
+pub(crate) struct TheCommandOwnLine {
+    /// The unit the line names,
+    /// or why it names none.
+    pub(crate) unit: Result<TheRequestersUnit, NoUnitNamesThisCommand>,
+    /// The control group the line prints,
+    /// or why it printed no path.
+    pub(crate) own_group: Result<String, NoGroupNamesThisCommand>,
+}
+
+/// What:
+///  Both answers of this process's own control-group file,
+///  read once.
+/// Why:
+///  One value says where the removal's two reads come from,
+///  so a placement asks neither read on its own and a control states both.
+///  The reads are the kernel's own texts,
+///  and nothing here decides what they mean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = { unit: readTheRequestersUnit(), ownGroup: readTheCommandOwnCgroupPath() };
+/// ```
+pub(crate) fn the_command_own_line() -> TheCommandOwnLine {
+    // What: `TheCommandOwnLine` is one value holding the two answers of the command's own file,
+    //       each of which is itself a `Result` that may carry a refusal.
+    // Why:  one call answers both halves, so a placement asks the kernel twice in one place and a control
+    //  states one value in place of the machine's own file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { unit: readTheRequestersUnit(), ownGroup: readTheCommandOwnCgroupPath() };
+    // ```
+    return TheCommandOwnLine {
+        unit: read_the_requesters_unit(),
+        own_group: read_the_command_own_cgroup_path(),
+    };
+}
+
+/// What:
+///  The control group a two-force removal spares,
+///  nothing where a unit was named and this read failed as well,
+///  or the sentence that stops it,
+///  where no unit was named and the group could not be read.
+/// Why:
+///  The own-group half spares the group the command's line prints,
+///  and the above-the-unit half measures every other group against it,
+///  so a set built with neither a unit nor an own group spares the manager and
+///  every slice above the command by nothing at all;
+///  the README promises a person that no force count ends those
+///  (`README.md`,
+///  "Commands",
+///  the paragraph on `git worktree remove --force --force`),
+///  and the answer under "Four Low findings of the forced removal" refuses the whole act instead.
+///  A unit that was named is the half the above-the-unit test measures from,
+///  and its own group holds every group below it,
+///  so a failed own-group read beside a unit costs no half and stops nothing.
+///  Both placements call this one function,
+///  so the check is written once:
+///  the arm before the unmount states `NothingYet`,
+///  and the act after the plan states the clone has left its slot
+///  and the plan stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const own = theCommandsOwnGroupATwoForceRemovalKeeps(slot, read, noUnitIsNamed, changed);   // throws AHolderItCannotEnd
+/// ```
+pub(crate) fn the_commands_own_group_a_two_force_removal_keeps(
+    slot: &str,
+    read: Result<String, NoGroupNamesThisCommand>,
+    no_unit_is_named: bool,
+    changed: WhatTheRemovalHasChanged,
+) -> Result<Option<String>, AHolderItCannotEnd> {
+    // What: the group the read answered, or the refusal it answered, taken apart once so the two questions below
+    //       read one value.
+    // Why:  a read that succeeded is the group the set spares and measures from, and nothing else in this function
+    //  has anything to decide.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = read;
+    // if (!(answered instanceof Error)) return answered;
+    // ```
+    let refusal: NoGroupNamesThisCommand = match read {
+        // What: the group itself, wrapped so the caller can tell "read" from "the read failed".
+        // Why:  a group the line printed is the set's own-group half and needs no further question.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return group;
+        // ```
+        Ok(group) => return Ok(Some(group)),
+        // What: the refusal, kept rather than discarded.
+        // Why:  the sentence below is built from what the kernel answered.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refusal = answered;
+        // ```
+        Err(refusal) => refusal,
+    };
+    // What: whether a unit was named, which is the one other fact that decides this question.
+    // Why:  a unit's own group is the half the above-the-command test measures from, so a failed read beside one
+    //  costs the set nothing and the removal goes on with no own group.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!noUnitIsNamed) return undefined;
+    // ```
+    if !no_unit_is_named {
+        return Ok(None);
+    }
+    // What: `Err(AHolderItCannotEnd { said })` is the failure variant of this function's `Result`, whose text is the
+    //       sentence a person reads.
+    // Why:  a command no manager started whose own group could not be read cannot tell what stands above it, and the
+    //  account's manager is a process no force count ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // throw new Refusal(theRefusalOfALineThisRemovalCannotRead(slot, refusal, changed));
+    // ```
+    return Err(AHolderItCannotEnd {
+        said: the_refusal_of_a_line_this_removal_cannot_read(slot, &refusal, changed),
+    });
 }
 
 /// Controls stay out of the release executable.

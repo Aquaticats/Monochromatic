@@ -1,8 +1,10 @@
 //! What:
 //!  The unit the removal's own control-group line names,
 //!  the tasks the kernel lists in that unit's control group,
-//!  and the refusal a line that names no such unit answers,
-//!  whose sentence is `the_refusal_sentences.rs`'s.
+//!  the control-group path the same line prints,
+//!  and the refusals a line that names no such unit answers,
+//!  and one a file that could not be read answers,
+//!  whose sentences are `the_refusal_sentences.rs`'s.
 //! Why:
 //!  The owner's fourth answer accepts a removal the service manager started,
 //!  when its control group names its unit,
@@ -32,9 +34,15 @@
 //!  and a dash inside a service or scope name is part of that name,
 //!  while the escape text stays exactly as the kernel wrote it,
 //!  because a manager asked for a unit by another spelling holds no unit.
+//!  The group the line prints is the set's other two halves,
+//!  so a file that cannot be read answers a refusal and never an empty half:
+//!  a removal that cannot read it cannot tell which groups stand above the command,
+//!  and the account's manager is one no force count ends
+//!  (issue 6816).
 //!  Nothing here signals,
 //!  stops or ends any task:
-//!  the answer is a name and a list of process numbers.
+//!  the answer is a name,
+//!  a path and a list of process numbers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -390,24 +398,122 @@ pub(crate) fn the_path_the_line_prints(text: &str) -> Option<String> {
 }
 
 /// What:
+///  Why the control group this command's own line prints could not be named.
+/// Why:
+///  The own-group half of the never-end set spares the group this path names,
+///  and the above-the-unit half measures every other group against it,
+///  so a command whose path was not read has nothing to measure "above this
+///  command" from and would leave the account's manager endable.
+///  A file the kernel refused and a text that holds no unified line are the two states the file can be in,
+///  and each names what the read answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NoGroupNamesThisCommand = { kind: 'the-line-could-not-be-read'; said: string } | { kind: 'no-unified-line' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum NoGroupNamesThisCommand {
+    /// This process's own control-group file could not be read,
+    /// which is also the answer to a file larger than `THE_LINE_LIMIT`.
+    TheLineCouldNotBeRead {
+        /// What the read answered.
+        said: String,
+    },
+    /// The file held no line of the form `0::<path>`.
+    NoUnifiedLine,
+}
+
+/// What:
 ///  The control-group path this command's own line printed,
-///  whether or not it names a unit.
+///  or why the line printed no path.
 /// Why:
 ///  The processes a removal never ends are the command's own group and the
 ///  tasks of the unit that group names,
 ///  and a command inside a harness's bare group has no unit to take tasks
 ///  from,
-///  so the group is read on its own and a read that fails leaves the set
-///  without that half rather than stopping the removal.
+///  so the group is read on its own.
+///  A read that fails answers a refusal and never an empty half:
+///  the set's two other halves are measured from this path,
+///  and a removal that cannot read it cannot tell what stands above the command
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "Four Low findings of the forced removal").
+///
+/// # Errors
+/// The file could not be read,
+/// or it held no unified line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const own = readTheCommandOwnCgroupPath(); // undefined when the read failed
+/// const own = readTheCommandOwnCgroupPath(); // throws NoGroupNamesThisCommand
 /// ```
-pub(crate) fn read_the_command_own_cgroup_path() -> Option<String> {
-    let text: String =
-        read_plain_text_at(Path::new(OWN_CONTROL_GROUP_LINE), THE_LINE_LIMIT).ok()?;
-    return the_path_the_line_prints(text.as_str());
+pub(crate) fn read_the_command_own_cgroup_path() -> Result<String, NoGroupNamesThisCommand> {
+    // What: the read of the kernel's own file, through the one body a control also reads a text of its own with.
+    // Why:  the release names the kernel's path and a control names a file it wrote,
+    //  so the bound and the refusals are decided in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theCommandOwnGroupAt(OWN_CONTROL_GROUP_LINE);
+    // ```
+    return the_command_own_group_at(Path::new(OWN_CONTROL_GROUP_LINE));
+}
+
+/// What:
+///  The control-group path one control-group file prints,
+///  or why that file printed no path.
+/// Why:
+///  The release reads the kernel's own file and a control reads a text it wrote,
+///  so the path is the caller's,
+///  and the bound,
+///  the message and the two refusals are decided here once.
+///
+/// # Errors
+/// The file could not be read,
+/// or it held no unified line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const own = theCommandOwnGroupAt(path); // throws NoGroupNamesThisCommand
+/// ```
+pub(crate) fn the_command_own_group_at(path: &Path) -> Result<String, NoGroupNamesThisCommand> {
+    // What: the file's own text, or the refusal that names what the kernel answered.
+    // Why:  the message a person reads is the operating system's own words for the failure,
+    //  so a matched `match` is used rather than a `?` that would drop them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string;
+    // try { text = readPlainTextAt(OWN_CONTROL_GROUP_LINE, THE_LINE_LIMIT); }
+    // catch (error) { return { kind: 'the-line-could-not-be-read', said: String(error) }; }
+    // ```
+    let text: String = match read_plain_text_at(path, THE_LINE_LIMIT) {
+        Ok(text) => text,
+        // What: `Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead { said })` is the failure variant of this
+        //       function's `Result`, carrying the operating system's text.
+        // Why:  a read that failed names no group, and the caller turns that into the sentence a person reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'the-line-could-not-be-read', said: error.message };
+        // ```
+        Err(error) => {
+            return Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+                said: error.to_string(),
+            });
+        }
+    };
+    // What: the path the unified line printed, or the refusal of a text that holds no such line.
+    // Why:  only a text with a `0::<path>` line names the group the rest of the set is measured from.
+    // Gotcha: `.ok_or(...)` turns the `Option` into this function's `Result` and drops nothing, because the
+    //       substituted value is a refusal and not a default.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = thePathTheLinePrints(text);
+    // if (path === undefined) return { kind: 'no-unified-line' };
+    // return path;
+    // ```
+    return the_path_the_line_prints(text.as_str()).ok_or(NoGroupNamesThisCommand::NoUnifiedLine);
 }
 
 /// What:
