@@ -10,7 +10,11 @@
 //!  a holder whose own record or control-group line this account may not read,
 //!  which is never signalled,
 //!  is named in the removal's own line for a task it could not weigh,
-//!  and leaves the act going on with the holder it could read.
+//!  and leaves the act going on with the holder it could read,
+//!  a removal whose only holder is one of those,
+//!  which answers that line and ends nothing,
+//!  and a refused act,
+//!  which keeps the lines of the tasks it could not weigh beside the sentence that says where it stopped.
 //! Why:
 //!  Every holder here is a child this control started,
 //!  ended by the thread's own fixtures however the control ends,
