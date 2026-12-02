@@ -223,8 +223,9 @@ pub(crate) fn repositories_beneath(
     }
     let mut pending: Vec<(PathBuf, Vec<OsString>)> = vec![(start_path, start.to_vec())];
     while let Some((directory, names)) = pending.pop() {
-        // `.git` is read as the entry itself, so a file (a worktree's or a submodule's) counts as much as a directory.
-        if std::fs::symlink_metadata(directory.join(".git")).is_ok() {
+        // `.git` is read as the entry itself, so a file (a worktree's or a submodule's) counts as much as a directory,
+        //  and a bare repository, which has no `.git` entry at all, is read by the three entries Git itself asks for.
+        if std::fs::symlink_metadata(directory.join(".git")).is_ok() || is_bare_repository(&directory) {
             found.push(names);
             continue;
         }
@@ -252,6 +253,39 @@ pub(crate) fn repositories_beneath(
         }
     }
     return Ok(found);
+}
+
+/// What:
+///  Whether a directory is a bare repository:
+///  a `HEAD` that names a ref or an object,
+///  and `objects` and `refs` directories beside it.
+/// Why:
+///  A bare repository has no `.git` entry of its own, so the one shape the walk knew found none,
+///  and `git clean -ffdX` deletes every object and ref it holds.
+///  These are the three entries `is_git_directory` asks about (`setup.c`),
+///  and `HEAD` is read as a file whose first bytes are `ref: ` or a hexadecimal object name,
+///  which is the test Git makes there (`validate_headref`):
+///  a plain directory that happens to hold a file named `HEAD` is no repository
+///  and is not named to the person as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isBareRepository(directory: string): boolean;
+/// ```
+fn is_bare_repository(directory: &Path) -> bool {
+    if !directory.join("objects").is_dir() || !directory.join("refs").is_dir() {
+        return false;
+    }
+    let Ok(head) = std::fs::read(directory.join("HEAD")) else {
+        return false;
+    };
+    if head.starts_with(b"ref: ") {
+        return true;
+    }
+    return head
+        .iter()
+        .all(|byte| return byte.is_ascii_hexdigit())
+        && matches!(head.len(), 40 | 64);
 }
 
 /// What:
