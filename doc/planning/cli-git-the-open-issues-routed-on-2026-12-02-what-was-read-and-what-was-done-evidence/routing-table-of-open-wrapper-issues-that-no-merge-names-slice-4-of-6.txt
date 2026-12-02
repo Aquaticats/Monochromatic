@@ -1,0 +1,794 @@
+# Routing of eleven open issues that name the Git wrapper
+
+Unapproved and non-final:
+the owner declares completion (`AGENTS.md` rule `SGO`).
+Read against `origin/main` at `1fa27a3f5b` on 2026-12-02,
+and re-checked against `7fc95be9ec`,
+which `origin/main` became during the run:
+none of the seventeen paths this table cites changed between them (`git diff --stat 1fa27a3f5b origin/main` over them is empty),
+so every verdict holds at the newer commit too.
+The branch was made from `main`;
+nothing of the repository was changed and nothing was committed.
+
+## Count of issues by verdict
+
+- `DONE`:
+  9 (issues 6333,
+  6277,
+  6183,
+  6140,
+  5880,
+  5860,
+  5827,
+  4893,
+  4673)
+- `ROUND`:
+  1 (issue 6296)
+- `BLOCKED`:
+  1 (issue 6276)
+- `PART`:
+  0
+- `SENTENCE`:
+  0
+- `GONE`:
+  0
+
+Nine of the eleven were mended on `main` without a merge naming them,
+so the issue stayed open.
+The commits that did it are named in each section;
+none of the eleven appears in a `Closes` line (`git log origin/main --oneline --grep "#<number>"` finds none that closes one).
+
+## #6333 | DONE | the shipped reader is the process-wide number and the control saturates
+
+### What the issue says
+
+`binary_support_process_cpu_counters.rs` sums `utime` and `stime` over the threads that are live,
+and a thread that ends takes its own ticks out of that sum (`kernel/exit.c` folds them into the process).
+The consumer `binary_a_record_nothing_announced_is_found_tests.rs` computes `after - before` on `u64`.
+Narrowest directions:
+read the process-wide `/proc/<pid>/stat` for the pair,
+or saturate and state the limit.
+Found by reading,
+not measured.
+Review `~/temp/agent/integration-pass-.../keep/review.md`,
+F8.
+
+### What `main` does today
+
+`package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters.rs:123` is `pub fn cpu_ticks(pid: u32)`,
+and it reads `/proc/{pid}/stat` (`:124`),
+the pair the kernel keeps for the whole thread group.
+The module doc (`:2-18`) names `thread_group_cputime_adjusted` and the non-decreasing promise the kernel's own adjustment makes.
+The summing reader survives as `ticks_of_threads` (`:194`),
+and the file says at `:183` that nothing shipped reads it:
+it exists for the plant,
+and `:70` states the limit that a thread that ends takes its own ticks out of that sum.
+The idle-service control reads `cpu_ticks` for both readings (`binary_a_record_nothing_announced_is_found_tests.rs:521`,
+`:527`) and subtracts with `after.saturating_sub(before)` (`:536`);
+its doc at `:509-516` says why.
+
+### What a real run met
+
+No run met it,
+and the issue says so:
+"Found by the integration pass of issue 6330 (2026-11-21),
+from reading,
+not measured.
+Not measured whether a real service run meets it."
+The state is now built by a control instead:
+`a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller` (`binary_support_process_cpu_counters_tests.rs:366`) starts a helper process,
+holds one listing of its threads,
+shows the sum over the held listing fell when a thread ended,
+and shows the process-wide number did not fall.
+
+### What is lost
+
+Nothing today.
+Before the fix,
+a decrease answered a debug build's panic or a release build's huge count on an idle-service control,
+so a green run of that control could be lost.
+
+### Verdict
+
+`DONE`.
+Each thing the issue asks for:
+
+- "the process CPU counters reader can go down when a thread ends" does not hold for the shipped reader:
+  `cpu_ticks` reads the process-wide fields,
+  which the kernel never lowers while the process lives.
+  It still holds for `ticks_of_threads`,
+  which no shipped path calls and whose limit is stated at `binary_support_process_cpu_counters.rs:70` and `:183`.
+- "the idle-service control subtracts on `u64`" does not hold:
+  `:536` saturates.
+
+Both narrowest directions the issue names were taken:
+the process-wide pair,
+and a stated limit.
+Landed in `9d48ea815e` (2026-11-30T10:50:40-05:00),
+an ancestor of `origin/main`;
+the commit message says the plant "was committed red".
+
+### Closing comment
+
+`keep/closing-comments/6333.md`.
+
+## #6296 | ROUND | a kill in the release leaves a claim the reaping reads as a copy's
+
+### What the issue says
+
+A forwarded command in a linked worktree deletes a folder beside the repository with every file in it,
+when the records hold a stage claim of an owner that is gone and neither the `.made` nor the `.add` record of that claim,
+and it prints `removed the stage "<…>/.cli-git-worktree-copy-…" that an interrupted ignored-state copy left behind.` A file a person wrote inside that folder goes with it.
+Seen on 0.6.1-alpha.16,
+and the "Next" section asks the branch's author to close the kill window with a control that kills at the instruction the review names.
+
+### What `main` does today
+
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_reaping_of_a_claim.rs:146` decides `of_an_add` from the presence of the claim's `.add` record alone.
+When that record is absent the reaping takes the copy's-stage arm (`:244-253`):
+`assert_private_path(container, Role::PrivateStage)` then `remove_stage(container)`,
+with `removed_copy_stage_words` at `:248`,
+the exact line of the report.
+`assert_private_path` (`worktree_copy_private_path.rs:84-110`) judges shape,
+mode,
+owner and canonical path,
+never what the folder holds.
+The release still removes the records the reaping reads,
+and the claim last:
+`release_unsynced` (`worktree_copy_stage_claim_held_by_a_command.rs:208-224`) and `release` (`:379-397`) run `remove_made`,
+`remove_maker`,
+the destination record,
+the completion marker,
+then the claim.
+A kill between the destination record and the claim leaves a claim with no `.made` and no `.add`,
+which is the state the report starts from.
+The folder can still stand at that moment:
+`record_made_of_the_stage` (`worktree/worktree_ladder_finish_snapshot.rs:272`) writes the `.made` record,
+`settle_displaced` (`worktree/worktree_snapshot_place.rs:303`) renames every entry of Git's displaced directory into the new worktree and leaves one it could not move with a note,
+and the stage directory then cannot be removed.
+
+### What a real run met
+
+Yes.
+The issue's own run:
+2026-11-13 between 13:45:04 and 13:46:42 (UTC-5),
+against the released binary `0.6.1-alpha.16` (`x86_64-unknown-linux-gnu`),
+in a disposable repository with a `HOME` and an `XDG_RUNTIME_DIR` of its own,
+and it reported `before: person's file present = true`,
+`wrapper add exit = 0`,
+`after: stage present = false, person's file present = false`.
+That run builds the state on disk (the claim,
+the folder with one file,
+no `.made` and no `.add`) rather than reaching it from a real `git worktree add` and a kill,
+and the issue says so.
+The reachability from a real add is established by reading the release order,
+which `main` still has.
+
+### What is lost
+
+A file a person wrote into that folder,
+and the folder with it:
+work that cannot be made again.
+The command ends 0 and does not fail,
+so nothing warns the person before the folder goes.
+
+### Verdict
+
+`ROUND`.
+Smallest change:
+`release` and `release_unsynced` remove nothing while the claim's container still stands.
+A standing stage after the swap is a folder `settle_displaced` could not empty,
+which is somebody's entry,
+so the claim and its `.made` and `.add` records stay;
+the next command's reaping then reaches `Provenance::Unproved` through `unaccounted_entry` (`worktree_copy_stage_reaping_proof_and_words.rs:165-171`) and names the person's file instead of removing the folder.
+With the folder gone the release runs as it does now,
+so no kill can leave a claim whose folder is unproved.
+
+Files it would touch:
+
+- `package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_held_by_a_command.rs` (`release`,
+  `release_unsynced`,
+  and the comment above each,
+  which now claims more than the order gives)
+- `package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_of_a_filled_stage_tests.rs` for the control
+
+One control,
+red first on `main`:
+
+`a_release_whose_stage_still_stands_keeps_the_claim_and_the_person_s_file`.
+Plant an add's claim with its `.add` record and a `.made` record whose instant is before a file a person wrote into the container (the helpers of `worktree_copy_stage_claim_tests.rs` build a claim for a dead owner,
+and `scene("claim-reap")` builds the folders),
+call `release_unsynced`,
+then `reap_abandoned_stages`,
+and assert two facts:
+the claim and both records still stand after the release,
+and the folder with the person's file still stands after the reaping with a notice that quotes the file's name.
+It is red on `main` at the first assertion,
+because the release removes all three.
+
+A second control,
+if the reaping's copy arm is ever changed rather than the release:
+plant the post-kill state itself (claim alone,
+folder with a person's file) and assert the reaping keeps the folder.
+That one is red on `main` and stays red under the release guard alone,
+which is why the guard is the smaller fix:
+it makes the state unreachable rather than teaching the copy arm to read a folder it cannot prove.
+
+Only the crate's fixtures are needed:
+plain directories,
+plain files,
+no mount,
+no btrfs.
+The snapshot-origin proof (`worktree_copy_stage_snapshot_origin.rs`) needs a real btrfs subvolume and is not on this control's path.
+
+## #6277 | DONE | no command the wrapper runs or forwards asks for a credential
+
+### What the issue says
+
+An unattended,
+explicitly invoked push from an agent session blocked in the wrapper's LFS pre-push step:
+`git push https://github.com/bfs2021/Monochromatic HEAD:refs/heads/fix/range-events-linear-minmax` reached `git credential fill` and then `/usr/bin/ksshaskpass` asking for the LFS server's username,
+while 1,790 bytes of authentication errors waited in the LFS child's private stderr file and reached the caller only after the run was stopped with `SIGTERM` (exit 143).
+The "Outcome to verify":
+establish why a noninteractive invocation can wait on askpass,
+make the unattended path either complete or return an actionable authentication failure,
+keep the owner's intended behavior for interactive foreground commands,
+cover it with a recording askpass substitute,
+and verify process cleanup and the remote ref outcome as well as the diagnostic.
+
+### What `main` does today
+
+`package/git-policy/cli/src/native/invocation/child_environment.rs:485-493` builds the pair `GIT_ASKPASS=` and `GIT_TERMINAL_PROMPT=0`,
+and `:588-592` adds the OpenSSH pair of `ssh_no_answer_overlay` (`:555`,
+`SSH_ASKPASS=false`,
+`SSH_ASKPASS_REQUIRE=force`) to it as `no_prompt_overlay`.
+`invocation_overlay` (`:640-648`) appends that to every command the caller typed and every Git or git-lfs child of it,
+last,
+so a caller's own variable cannot reopen a prompt;
+its doc at `:620-638` says the controlling terminal decides nothing any more.
+`service_child_overlay` (`:612`) gives the commit service's children the same pair.
+The LFS upload relays the child's masked standard error with its status and an explanation (`lfs/lfs_upload.rs:205-250`),
+and the child's run is bounded (`lfs/lfs_upload_child_run.rs:170-210`,
+`UploadEnd::Stopped` with a cause),
+so a child that hangs is ended by the wrapper rather than waited on.
+
+### What a real run met
+
+Yes,
+and the issue is its report:
+the process chain of 2026-11-10 (wrapper 10:25,
+LFS 09:29,
+the credential/askpass pair 07:24;
+the dialog and the buffered errors at 2026-11-10T11:33:36+00:00),
+stopped with `SIGTERM` at the end.
+The wrapper's own doc names the incident:
+`child_environment.rs:632-634`,
+"The push of 2026-11-10 is why a terminal-less command was covered first:
+its dialog sat open for seven minutes while its errors waited in a private file".
+The control the report asked for exists:
+`an_unattended_push_without_a_controlling_terminal_never_opens_the_password_dialog` (`binary/binary_lfs_server_tests.rs:1831`) pushes an explicit URL destination and a bare refspec (`URL_FORM_DESTINATION` at `:1797`) with no controlling terminal and a recording askpass,
+and asserts that the recorder was never started,
+that the push failed,
+that the destination ref did not advance (`published_url_form` answers `absent`),
+that nothing was uploaded,
+that no program was left behind (`processes_under` is empty),
+and that the refusal names the server and the credential helper.
+`a_push_with_a_controlling_terminal_never_opens_the_password_dialog` (`:1902`) covers the same at a terminal.
+
+### What is lost
+
+Nothing today.
+Before the fix:
+a push that never ends,
+an askpass dialog on the desktop with nobody to answer it,
+and the authentication errors withheld from the caller for as long as the child lived.
+The run measured that wait at 07:24 on the askpass pair alone.
+
+### Verdict
+
+`DONE`.
+Each thing the issue asks for:
+
+- "Establish why this noninteractive invocation can wait on desktop askpass" holds:
+  `doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md:38-183` gives the root cause (Git and git-lfs try `GIT_ASKPASS`,
+  `core.askPass` and `SSH_ASKPASS` before they read `GIT_TERMINAL_PROMPT`),
+  and the same file's "What this repository does about it" (`:342`) records the fixes.
+- "The unattended path should either complete with configured credentials or return an actionable authentication failure to its caller" holds:
+  the control above asserts a failure that names the server and the way to give it a login,
+  and the child's own status is kept.
+- "Preserve the owner's intended behavior for genuinely interactive foreground commands" does not hold as written,
+  and that is the owner's own later choice:
+  the answer of 2026-11-19T16:58:00-05:00 widened the rule to every command the wrapper runs or forwards,
+  and the wrapper's doc at `child_environment.rs:620-630` says the earlier answer is superseded.
+  The issue's own goal (no unattended wait,
+  an actionable failure) holds.
+- "A regression should cover the explicit URL/refspec and unattended stdin/environment with a recording askpass substitute" holds:
+  `binary_lfs_server_tests.rs:1831`,
+  with the recorder at `:1587`.
+- "Verify process cleanup and the remote ref outcome as well as the diagnostic" holds,
+  in the same control.
+
+Landed in `90991fa86e` (2026-11-10T07:47:34-05:00),
+`9ec2a9980b` (2026-11-19T19:08:41-05:00) and `5262e37f50` (2026-11-20T05:49:32-05:00),
+all ancestors of `origin/main`.
+
+### Closing comment
+
+`keep/closing-comments/6277.md`.
+
+## #6276 | BLOCKED | the owner has to pick one of the three options the issue offers
+
+### What the issue says
+
+Claude Code sessions can bypass the Git wrapper with real Git,
+and no hook stops them.
+A commit through `/usr/bin/git` in a throwaway repository succeeded from a Claude Code session on 2026-11-08 (`doc/handover/pi-agents-blocked-from-real-git.md`,
+"Claude Code sessions are not covered").
+`package/claude-code-plugin/bash-output-filter` is the only Bash `PreToolUse` hook the settings load,
+and it has no rule about real Git;
+`package/claude-code-plugin/guardrail` holds the rule and no setting loads it.
+Three options:
+fold the rule into `bash-output-filter` (code work,
+one package doing two jobs),
+register the guardrail as a second hook in `~/.claude/settings.json` (no code,
+a second process on every Bash call,
+and a guard bug could block a session until the entry is removed),
+or leave Claude Code uncovered.
+The cost per command of either arm "has not been measured".
+
+### What `main` does today
+
+The rule is in the tree:
+`package/agent-harness-shared/shell-command-analyzer` decides it and `package/claude-code-plugin/guardrail/src/index.ts` applies it to a Bash call (`package/claude-code-plugin/guardrail/README.md:57`,
+"Mutating real-Git path blocking").
+The condition the issue names is the settings,
+and it still holds:
+the owner's settings file has exactly one `PreToolUse` entry,
+its matcher is `Bash`,
+and its command runs `package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs` (`jq '.hooks.PreToolUse[] | .hooks[] | .command' ~/.claude/settings.json`).
+That package's handler has no deny path at all:
+`package/claude-code-plugin/source/src/handler/bash-output-filter/index.ts` filters output and rewrites the command (`:152`) and decides nothing else.
+So a Claude Code session still runs `/usr/bin/git commit` and the wrapper never sees it.
+
+### What a real run met
+
+Yes.
+`doc/handover/pi-agents-blocked-from-real-git.md:49`:
+"At 2026-11-08T17:53:25-05:00 a commit through `/usr/bin/git` in a throwaway repository succeeded from the coordinator's Claude Code session."
+The same file records that feeding the guardrail the same PreToolUse payload denies the command,
+so the rule works and only the wiring is missing.
+
+### What is lost
+
+A mutation made outside the wrapper:
+the guards that refuse bulk staging,
+a literal-`rm`-free path and a non-wrapper Git path,
+and the records the wrapper writes for every command.
+No work is lost and no file is destroyed,
+so nothing here is a ROUND by loss.
+The owner's decision of 2026-11-24T06:40:00-05:00 (`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`) also asks Claude Code to refuse `rm` with a non-literal path,
+which the same unloaded hook is the only carrier of.
+
+### Verdict
+
+`BLOCKED`,
+on the owner's choice among the issue's three options.
+The record that leaves it open is `doc/decision/cli-git-wrapper-owner-answers-2026-11-05-to-2026-11-14.md:74-81`,
+which quotes the owner's words of 2026-11-10T05:40:16-05:00 verbatim:
+"Focus on the wrapper itself.
+Open a gh issue about this instead.",
+and names this issue.
+No record under `doc/decision/` picks one of the three.
+
+What would unblock it:
+the owner naming an option.
+Registering the bundle is a change to the owner's Claude Code settings,
+which no round may make;
+folding the rule into `bash-output-filter` needs the per-command cost the issue says was never measured,
+and a run would have to measure it first.
+Until then a round cannot settle it.
+
+## #6183 | DONE | the trace now names the package and the command that wrote the shim
+
+### What the issue says
+
+The source trace opens by locating the failure in the repository Git shim under `node_modules/.bin` at line 40 and prints that shim's lines 42 to 49,
+but the tree has no such shim,
+so the one in-repo excerpt cannot be checked.
+Ask:
+"Name the workspace package that emits the shim and the command that writes it,
+or quote the shim from a retained copy."
+Evidence lines:
+`:22`,
+`:27`,
+`:48` of `doc/troubleshooting/node-lookup-in-agent-command-context.md`.
+
+### What `main` does today
+
+`doc/troubleshooting/node-lookup-in-agent-command-context.md` keeps the quoted shim and adds two dated notes.
+`:26-32` names what wrote it:
+`node_modules/.bin/git` was pnpm's launcher for the workspace package `@monochromatic-dev/git-policy-cli`,
+whose manifest declared `"bin": {"git": "dist/final/node/index.mjs"}`,
+and the path exists nowhere since.
+`:51-59` says `node_modules/.bin/git` is out of the tree and that the package was `package/git-policy/cli`,
+deleted with the TypeScript wrapper on 2026-10-13 in `642b6d72cb`.
+`:53` names the command that writes such a shim:
+"`pnpm install` writes every shim in that directory from a workspace package's `bin` field".
+`:60-70` says the printed line numbers belong to the deleted shim and that installed pnpm 12.18.0 still writes the same node-resolution chain in a newer template,
+listing its branches.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met;
+the record is the 2026-09-12 failure that this document investigates.
+The issue itself was filed from reading the document against the tree.
+
+### What is lost
+
+Nothing but a reader's time:
+a citation that cannot be opened leaves the record's only in-repo excerpt unverifiable.
+
+### Verdict
+
+`DONE`.
+Each thing the issue asks for holds:
+the workspace package is named (`:26-32`,
+`:55`),
+the command that writes the shim is named (`:53`),
+and the shim is quoted from the deleted template with the deletion commit given (`:51-70`),
+which is the "retained copy" arm of the ask.
+Landed in `e775eb43f3` (2026-11-10T13:22:43-05:00) and `4c836ebeb8` (2026-11-10T13:32:59-05:00),
+both ancestors of `origin/main`.
+Of the issue's three cited lines,
+`:22` still holds the same sentence,
+`:27` is now `:40` (the fence comment) and `:48` is still `:48` (the bare `exec node` line),
+both now preceded by the note that names what wrote the shim.
+
+### Closing comment
+
+`keep/closing-comments/6183.md`.
+
+## #6140 | DONE | the three comments now name the Write wrapper the sender takes
+
+### What the issue says
+
+The import doc quotes `use super::service::{self, Read, Upsert}` and calls it two request types,
+the real import is `{self, Read, Upsert, Write}`.
+The `write_tx` field doc says `UnboundedSender<Upsert>` and pseudocode `Sender<Upsert>` while the field is `UnboundedSender<Write>` and `upsert` sends `Write::Put`.
+"A reader following the doc comments sends an `Upsert` where the sender takes a `Write`."
+Evidence:
+`package/music-player/desktop-app/src/peakcache_handle.rs:83`,
+`:85`,
+`:93`,
+`:126`,
+`:135`.
+
+### What `main` does today
+
+`package/music-player/desktop-app/src/peakcache_handle.rs:83` quotes `use super::service::{self, Read, Upsert, Write};` and `:85` says "three request types".
+The field doc at `:132` quotes `write_tx: UnboundedSender<Write>`,
+`:136` says "`upsert` sends one `Write::Put` wrapping the `Upsert`",
+and the field at `:142` is `UnboundedSender<Write>`.
+The sender call at `:339` is `self.write_tx.send(Write::Put(Upsert { ... }))`.
+No comment in the file names `Upsert` as the sender's type any more (`rg --line-number 'Upsert' package/music-player/desktop-app/src/peakcache_handle.rs`).
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the file.
+
+### What is lost
+
+Nothing but a reader's time:
+a doc comment that sends a contributor to the wrong type.
+
+### Verdict
+
+`DONE`.
+Each of the three comments the issue names holds as asked:
+the import doc and its count (`:83`,
+`:85`),
+the field doc (`:132`,
+`:136`) and the field itself (`:142`) now agree.
+Landed in `ffd32bda79` (2026-11-10T13:22:31-05:00),
+an ancestor of `origin/main`.
+
+### Closing comment
+
+`keep/closing-comments/6140.md`.
+
+## #5880 | DONE | the README shows the pipeline the hook builds and calls the old one retired
+
+### What the issue says
+
+The README "How it works" section shows the rewrite as a `PIPESTATUS`-based wrapper and lists capturing `PIPESTATUS[0]` as a key design decision,
+while the handler emits the `set -o pipefail` and-`true` form,
+and the package `TROUBLESHOOTING.md` lists the `PIPESTATUS` form as constraint 2,
+a failure the working approach replaced.
+The example also names `ccbof-filter.mjs`,
+a file that does not exist;
+the built entry is `filter.mjs`.
+
+### What `main` does today
+
+`package/claude-code-plugin/bash-output-filter/README.md:33` shows `set -o pipefail && original_command 2>&1 | node filter.mjs && true`,
+and `:48` lists "`set -o pipefail` makes the pipeline report the original command's status" as the key decision.
+`:56-58` says "The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead" and links `TROUBLESHOOTING.md`'s "Constraint 2".
+The file the hook builds is named `filter.mjs` (`:33`,
+`:98`),
+and the handler emits the same form:
+`package/claude-code-plugin/source/src/handler/bash-output-filter/index.ts:152`,
+`set -o pipefail && ${bashInput.command} 2>&1 | node ${filterPath} && true`.
+`rg --line-number 'PIPESTATUS' package/claude-code-plugin/bash-output-filter/README.md` finds one line,
+the retrospection at `:56`.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the README against the handler.
+
+### What is lost
+
+Nothing but a reader's time:
+a reimplementation from the README would have built the form the package itself records as broken.
+
+### Verdict
+
+`DONE`.
+Each thing the issue asks for holds:
+the shown wrapper is the emitted one (`README.md:33` against `index.ts:152`),
+`PIPESTATUS[0]` is no longer a design decision (`README.md:48`),
+the retired form is named as retired and points at constraint 2 (`README.md:56-58`),
+and the example names the file that exists.
+Landed in `7fe21069e6` (2026-11-10T13:15:10-05:00),
+an ancestor of `origin/main`.
+The batch that filed this issue also lists candidate #2656,
+"pipefail described as returning the leftmost non-zero exit;
+bash returns the rightmost".
+That sentence is still wrong at `TROUBLESHOOTING.md:175-177`,
+and it is the subject of its own open issue #2656,
+not of this one;
+the README does not repeat it.
+
+### Closing comment
+
+`keep/closing-comments/5880.md`.
+
+## #5860 | DONE | verify.ts runs its body at top level and declares no main
+
+### What the issue says
+
+`package/figma/kiwi/src/verify.ts` wraps all its logic in `async function main()` and then calls it at `:360-365`,
+which contradicts the script convention of top-level code without a `main()` wrapper.
+Evidence:
+`verify.ts:65`,
+`:360`,
+`:361`.
+
+### What `main` does today
+
+`rg --line-number 'async function main|await main\(\)' package/figma/kiwi/src/verify.ts` finds nothing in the file.
+Its work is a top-level `try` at `:316` whose body awaits the fixture runs (`await Promise.all(FIGMA_FILE_TYPES.map(...))`),
+with the `catch` below it that prints the message and throws.
+The file is 7,564 bytes,
+and the wrapper the issue quoted at `:65` is gone.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the file.
+
+### What is lost
+
+Nothing but a reader's time:
+a wrapper that adds indirection a linear script does not need.
+
+### Verdict
+
+`DONE`.
+The thing the issue asks for holds:
+no `main()` wrapper and no `await main()` remain,
+and the body runs as top-level code with top-level await.
+Landed in `6456cf24ba` (2026-11-10T10:52:35-05:00),
+"refactor(*):
+drop the main() wrapper from the seventeen scripts that still called one at file level",
+an ancestor of `origin/main`.
+
+### Closing comment
+
+`keep/closing-comments/5860.md`.
+
+## #5827 | DONE | the seven scripts named lost their wrappers, and the rule holds the rest
+
+### What the issue says
+
+Every entry-point script wraps its body in `async function main()` plus a trailing `await main()`:
+`src/mise.port-betterleaks.ts:679/809`,
+`bin/test-container.ts:150`,
+`bin/guard-container.ts:258`,
+`bin/verify-evidence.ts:537`,
+`bin/mutate-container.ts`,
+`bin/observe-guards-container.ts` and `bin/render-docs.ts`,
+seven scripts by `rg`.
+The project script convention is top-level code with top-level await and no `main()` wrapper,
+and "No file states a reason for the deviation".
+Ask:
+"Either document the deliberate choice once where the convention lives,
+or drop the wrappers."
+
+### What `main` does today
+
+Of the seven named files,
+six exist at the paths the issue gives and none declares `main`:
+`package/forbidden-strings/cli/bin/test-container.ts`,
+`guard-container.ts`,
+`verify-evidence.ts`,
+`mutate-container.ts`,
+`observe-guards-container.ts` and `render-docs.ts` (`grep --count 'function main' <each>` answers 0,
+and so does `grep --count 'main()'`).
+The seventh,
+`package/forbidden-strings/cli/src/mise.port-betterleaks.ts`,
+moved to `package/forbidden-strings/cli/bin/port-betterleaks.ts` on 2026-11-08 in `077679fa00`,
+which says why:
+the porter is a package bin and not a `mise.<action>.ts` task script,
+and its new home declares no `main` either.
+The convention now has a rule where it lives:
+`.agents/skills/project-code-review/SKILL.md:1353-1376` states "Top-level code,
+no `main()` wrapper" and names `no-restricted-syntax/no-main-wrapper`,
+which `package/config/oxlint/src/rule/restriction.ts:63` sets to `error`.
+Measured:
+44 files under `package/` still declare a `main` at file level (`rg --files-with-matches '^async function main\(' --glob '*.ts' package | wc --lines`,
+list in `keep/main-declaring-files.txt`),
+and the repository's linter reports nothing on any of them (`monochromatic-lint $(cat keep/main-declaring-files.txt)`,
+exit 0,
+output in `keep/lint-on-main-declaring-files.out`).
+Each is a shape the rule accepts:
+`main` exported,
+`main` guarded by `if (import.meta.main)`,
+or `main` called by a named error-handling wrapper such as `runMain`.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the seven scripts.
+
+### What is lost
+
+Nothing but a reader's time:
+a wrapper that adds indirection a linear script does not need.
+
+### Verdict
+
+`DONE`.
+The thing the issue asks for holds for the scripts it names:
+the wrappers are dropped (`6456cf24ba`,
+2026-11-10T10:52:35-05:00,
+an ancestor of `origin/main`,
+which names seventeen scripts),
+and the one whose path changed declares none at its new path either.
+The other arm of the issue's ask,
+"document the deliberate choice once where the convention lives",
+is answered by the lint rule rather than by prose:
+a file-level `main()` call is an error,
+so the deviation cannot happen silently,
+and the shapes that remain are the ones the rule accepts.
+The 44 remaining `main` declarations are not entry-point wrapper calls:
+each is exported,
+guarded,
+or called by a named wrapper,
+and the linter measured above shows the rule's own reading of them.
+
+### Closing comment
+
+`keep/closing-comments/5827.md`.
+
+## #4893 | DONE | the pair's own text now says the slice proves nothing about wrapping
+
+### What the issue says
+
+The wrapper section offers Weideriche slice 1 as proof that wrapping is unstable between runs,
+saying it lost the wrapping in run 8 and kept it in run 9 on identical inputs,
+while the same file records `declined-indecision` at that slice in run 9.
+A declined gate keeps the standing text,
+so the pair contrasts a consolidation with an untouched standing text and cannot show the wrapper's effect varying.
+Ask:
+"choosing a slice that consolidated in both runs,
+or saying that run 9 shipped the standing text and so says nothing about wrap stability."
+
+### What `main` does today
+
+`doc/planning/the-third-rendering-band-pair-runs-8-and-9-and-wiring-blockers.md:329-336` says exactly the second:
+"`Weideriche_#1` lost the wrapping in run 8 and kept it in run 9,
+but run 9 recorded `declined-indecision` at that slice,
+and a declined gate ships the standing text,
+which is lane output and already wrapped.
+Those two runs contrast a consolidation with an untouched standing text,
+so they say nothing about the wrapping varying between runs,
+and the seven-of-eleven and seven-of-twelve counts carry the regression."
+The three-declines passage the issue cites at `:119-121` still reads the same and is not contradicted.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the planning record.
+
+### What is lost
+
+Nothing but a reader's time:
+an example that does not exhibit the difference it claims.
+
+### Verdict
+
+`DONE`.
+The thing the issue asks for holds in the second of the two forms it offers:
+the record now says run 9 shipped the standing text and that the pair says nothing about wrap stability,
+and it rests the conclusion on the counts instead.
+Landed in `f69b612fa4` and `14032ca8e7` (2026-11-10T13:33:38-05:00),
+with the line breaks of `4c836ebeb8`,
+all ancestors of `origin/main`.
+
+### Closing comment
+
+`keep/closing-comments/4893.md`.
+
+## #4673 | DONE | three controls now exercise both getAllModels branches
+
+### What the issue says
+
+`wrapProvider` conditionally declares a filtered `getAllModels` when the composed provider lists every model type,
+but no fixture supplies a composed provider carrying `getAllModels`,
+so both the true branch and the `provider.getAllModels?.() ?? []` fallback are unexercised,
+and a regression in the all-models listing filter would pass every test.
+Evidence:
+`provider-wrapper.ts:103`,
+`:112`.
+
+### What `main` does today
+
+`package/pi-plugin/model-retirement/src/provider-wrapper.ts:103` is `const listsAllModels = 'getAllModels' in provider;` and `:108-116` is the conditional member with the fallback at `:113`.
+`package/pi-plugin/model-retirement/src/provider-filter.unit.test.ts` now holds three controls in that region:
+
+- `:615` asserts `'getAllModels' in wrapped` is false for a provider without one,
+  the branch that must not add the member.
+- `:619` is `filters every model type through getAllModels`,
+  with a provider carrying `getAllModels` (`:646`) and the assertion on the filtered ids at `:668`.
+- `:672` is `lists nothing when the provider carries the all-model member without a function`,
+  with `getAllModels: undefined` (`:689`),
+  `'getAllModels' in original` true (`:691`) and the wrapper's listing empty (`:700`):
+  the fallback.
+
+### What a real run met
+
+Nothing is lost or spent when the state is met.
+The issue was filed from a reading of the tests against the wrapper.
+
+### What is lost
+
+Nothing but a false green:
+a regression in the all-models filter would pass every test and both verification tasks.
+
+### Verdict
+
+`DONE`.
+Both branches the issue names are exercised,
+and the branch that must not add the member is asserted as well.
+Landed in `da813f0162` (2026-11-10T13:17:56-05:00),
+"test(pi-plugin-model-retirement):
+exercise both getAllModels branches of wrapProvider",
+an ancestor of `origin/main`.
+
+### Closing comment
+
+`keep/closing-comments/4673.md`
+
+## Seen on the way
+
+- `package/claude-code-plugin/bash-output-filter/TROUBLESHOOTING.md:175-177` says `set -o pipefail` returns the leftmost non-zero status;
+  bash returns the rightmost.
+  A probe of 2026-12-02 answered 5 for the pipeline `(exit 3) | (exit 5) | (exit 0)`.
+  That is open issue #2656 and is not this list's.
+- Issue #2651,
+  "README:
+  How-it-works documents the retired broken PIPESTATUS wrapper",
+  is still open though `7fe21069e6` made its body true;
+  #5880 carried the same subject from the batch queue.

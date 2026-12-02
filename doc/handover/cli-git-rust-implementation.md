@@ -9337,7 +9337,103 @@ and a copy that ended always leaves its record.
     Two follow-up rounds of the routing are queued:
     at order 113 a docs round that writes every stated sentence where its table names,
     and at order 114 a read-only round that drafts the questions for the issues waiting on the owner.
-    The next free order is 115;
+    A correction to that sentence,
+    written at 2026-12-02T09:05:07-05:00:
+    when it was first written the two were not queued,
+    because the brief script had stopped on one of its own checks and the session had not read its output;
+    they were queued at 2026-12-02T09:03 after the check was corrected.
+    The gate's first call of that morning made no machine:
+    `mvm` refused its create in 28 seconds,
+    because a create that names a size ended at the first region that does not have it in stock
+    (issue 6896;
+    the first region of the list had no room and the second did not have the size).
+    The session mended `mvm` on `main`,
+    its three controls red first:
+    a named size now asks each region of the list in turn,
+    and the refusal lists what a region has in stock by name.
+    The gate runs again on a machine made with two regions named in `MVM_OVH_REGIONS`,
+    a workaround that the next gate call drops.
+    A note tells each running round that has no machine yet to merge `origin/main` before its next create.
+    The round on issue 6894 merged as `595e71d447`,
+    so the gate takes its backend from the flag alone.
+    The round on issue 6895 ended once when every writer route was held,
+    and the resume loop started its second run within a minute.
+    The wrapper's `0.6.1-alpha.60` no longer waits for a gate
+    (written at 2026-12-02T09:18:29-05:00):
+    the session had held it for a green whole gate,
+    and no record supports that hold.
+    The project's answer is "Gate after release."
+    (`package/git-policy/cli/README.md`,
+    "The wrapper's full gate runs after each release"):
+    a release is dispatched and awaited,
+    the gate then runs on `main`,
+    and a failure the known red list does not explain becomes a finding for a round and holds no release.
+    The release runs in the user unit `wrapper-release-of-0.6.1-alpha.60-dry-run-then-release-then-wait-2026-12-02`,
+    its dry run first;
+    its steps write under `~/temp/agent/wrapper-release-of-0.6.1-alpha.60-2026-12-02/keep/`.
+    The gate of `c35cd2adce` goes on beside it;
+    between that tree and `main` the wrapper package changed only under `bin/`.
+    The writer pool refuses new rounds for now
+    (it ended a run about every ten minutes from 08:46,
+    each resumed by the loop),
+    so by the owner's overflow rule the question-drafting round left the queue for a Sonnet subagent,
+    and the docs round (order 113) waits for the pool.
+    Beside it waits order 115,
+    a round on issue 6897:
+    the unit run of `package/mvm/cli` takes about half an hour,
+    because one file sits idle after its cases pass.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
+    The wrapper's `0.6.1-alpha.60` is published
+    (written at 2026-12-02T09:25:23-05:00):
+    dry run 46900108769,
+    release run 46900425015,
+    publish run 46900693971,
+    tag `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
+    with an archive for each of the two Linux targets and a checksum file;
+    an alpha is not sent to crates.io.
+    Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
+    the same on `main` and at the tag.
+    Two second-pass reads of the release run on Sonnet subagents,
+    split as the reads of `0.6.1-alpha.59` were:
+    the removal and what ends processes,
+    and commits,
+    pushes,
+    merges and the rest.
+    Each writes `keep/review.md` in a scratch folder whose name begins
+    `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
+    the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
+    The session still runs wrapper `0.6.1-alpha.57`,
+    the release `toolchain.lock.json` names.
+    The next free order is 116;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
