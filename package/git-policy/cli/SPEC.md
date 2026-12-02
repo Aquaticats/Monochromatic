@@ -170,6 +170,11 @@ and no command of this release changes them:
   (the owner's answer of 2026-11-12T10:32:10-05:00,
   "Fail with a clear message").
 
+No scan of this crate reads the discarding guard's own files for a storage call with no ceiling,
+or for an argument whose bytes went through a lossy conversion:
+the guard's bounds are held by the controls that name each one and by review,
+never by a scan over its sources.
+
 ## Module seams
 
 The executable has these external seams:
@@ -631,6 +636,12 @@ or ambiguous form loads config.
 Short-circuit global version and help forms preserve real Git behavior and do not load config.
 Management dispatch occurs only when the parsed subcommand is exactly `monochromatic-git-policy-cli`.
 A pathspec named `monochromatic-git-policy-cli` does not dispatch management.
+
+`decide_guarded_word` passes a region to Git unguarded when its tables cannot read it
+(`src/native/command/rule_linked_worktree.rs`),
+so a region a Git newer than those tables accepts,
+or one a table with a mistake in it does not describe,
+is a hole in the guard until the comparison controls that hold each table to Git's own list run.
 
 ## Management grammar
 
