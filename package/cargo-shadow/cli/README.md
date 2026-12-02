@@ -584,6 +584,12 @@ cargo-shadow update --dry-run              # report what would change, then rest
 The commands that were the mise tasks `rust:install`,
 `rust:update` and `rust:verify` are `install` and `update`;
 the third task is folded in.
+The crate roots those commands work on are the folders exactly two and three levels below `package/`
+that hold a `Cargo.lock` (`CRATE_ROOT_DEPTHS` in `src/crates.rs`),
+found by a walk that enters a folder a file system is mounted at below `package/` as it enters any other,
+so a crate root such a mount shows is checked like the repository's own and nothing is removed by that reading
+(`src/crates.rs`,
+`collect_at_depth`).
 There is no `--reconcile` and no `verify` command,
 because pnpm has neither.
 pnpm 12.16.1 checks every entry already in the lockfile against `minimumReleaseAge` and `trustPolicy` whenever it installs,
@@ -1797,6 +1803,16 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   open to the owner's veto).
   A removal that stopped partway is finished by the next recovery,
   which syncs the parent before it deletes anything.
+  The removal itself is the standard library's `remove_dir_all` over the journal folder,
+  which asks no question about devices or mounts,
+  so a file system mounted inside a journal folder is removed through as any folder's contents are;
+  the folder is this tool's own,
+  written by its own `begin` and renamed to `.done` by the same run a few instructions before this removal,
+  so a mount inside it needs a run ended between the rename and the removal and a mount then made there,
+  which is two faults,
+  and it is a stated limit rather than a control
+  (`src/journal_done_marker.rs`,
+  `remove_done`).
   Data is synced before it is relied on:
   the displaced file (a failed data barrier is an error,
   never a settled outcome),
@@ -1941,6 +1957,17 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   are said to have done so,
   and the members read before that are still named,
   rather than read as a scope whose members can write nothing.
+  The listing reads the cgroup file system and enters a folder mounted below one of the scope's groups as it enters
+  any other,
+  where it reads a `cgroup.procs` file and a list of subfolders and no other kind of entry,
+  so the processes such a file names are signalled with the rest;
+  nothing of that reading removes a file,
+  and making that state needs a mount inside this machine's own cgroup tree,
+  which this account cannot make
+  (`src/control_group_stop_listing.rs`,
+  `listings`;
+  `src/control_group_stop.rs`,
+  `signal_members`).
   A member that has exited is never what refuses a command:
   the `populated` line of a group's `cgroup.events` counts no process whose last thread has ended,
   and `cgroup.procs` does not list one (measured on this host 2026-11-27,
@@ -2724,6 +2751,13 @@ Six mechanisms
   measured on a rented machine:
   `doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
   step 2).
+  No state built reaches a wrong removal through that instant:
+  the state the page measured has a workspace that was never inside the file system mounted above it,
+  so the pass read that workspace as gone before the unmount and after it,
+  and the wrong removal the instant is about needs the workspace to be on that file system,
+  which no state built
+  (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
+  "What this round answers").
   A workspace that is gone from inside a file system that stays mounted is still removed,
   and the control of that is `a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed`.
   A path whose entry is there is asked about the same way,
@@ -2853,6 +2887,23 @@ Six mechanisms
   that nothing names as a mount point,
   and the owner chose `B: keep the rule, accept the limit`.
   What it can cost is a build tree a build makes again.
+  Two further states need two faults each and are stated here as limits,
+  and neither is mended:
+  a file system mounted over an automount trigger when the pass read the mount table,
+  whose file system then expires during the pass and whose daemon is then killed;
+  and a mount point this account may search and not list (mode `0o111`) that no reading names,
+  whose file system is away.
+  On the first the table's line still names the point as a mount,
+  the kernel answers that a file system is mounted there because a trigger is a mount of its own,
+  and the arm answers `Gone` for a workspace below it;
+  on the second the folder that held the path holds something,
+  and a listing this account may not make cannot tell that from a file system that is away,
+  so the arm answers `Gone` there too
+  (`src/lean_mounts/absence.rs`,
+  `holds_nothing`;
+  `doc/every-answer-of-gone-and-what-makes-each-certain-2026-12-01.md`).
+  A tree below either goes at its seven-day bar,
+  and a build makes it again.
   Every other wrong removal still counts against the bar for turning the cleanup service on.
   Each of the four states the second-pass read of `0.1.5-alpha.29` names is answered by a branch and none is accepted.
   Three are answered by the round whose record is
@@ -2972,6 +3023,14 @@ Six mechanisms
 - E,
   size caps per profile directory with oldest-first eviction.
   Entries touched within the grace period are never evicted.
+  The figure is the profile directory's own:
+  the walk that measures enters nothing a mount shows and nothing on another device than the entry it was given,
+  and where the kernel cannot say whether a directory is the root of a mount it counts as one,
+  so a cap weighs only bytes its own removals can free
+  (`src/lean_sizes.rs`,
+  `add_tree_bytes`;
+  L-1 of the second-pass read of `0.1.5-alpha.33`,
+  issue 6895).
 - F,
   a systemd user service that runs the cleanups continuously.
   The owner,
@@ -3167,6 +3226,35 @@ so only a volume no container mounts goes,
 and what it goes for is its creation time and nothing else
 (Low 2 of the second-pass read of `0.1.5-alpha.32`,
 issue 6891).
+The names that protect a volume or an image are read from the main checkout and from no other folder:
+every file below it whose name ends in `toml`,
+`ts`,
+`rs`,
+`sh`,
+`yml` or `yaml`,
+and every file whose name begins `Containerfile` or `Dockerfile`,
+none larger than 512 KiB,
+and none inside a folder named `node_modules`,
+`target`,
+`.git`,
+`dist`,
+`.claude`,
+`.cache`,
+`doc`,
+`.pnpm-store` or `LICENSES`
+(`src/lean_container_references.rs`,
+`collect_references`,
+`READ_EXTENSIONS`,
+`LARGEST_FILE_BYTES` and `SKIPPED_DIRECTORIES`;
+`src/lean_run_steps.rs`,
+`run_podman`).
+A file a symbolic link names is not read at all,
+because the scan asks each entry what kind of entry it is and follows no link,
+so a name a Markdown page,
+a JSON file or a script under `doc` spells out protects nothing,
+and a volume nothing else names goes once its creation time is past the grace period
+(Low 2 of the second-pass read of `0.1.5-alpha.33`,
+issue 6895).
 Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
 and only the references that still name the judged id are asked for:
 the listing a judgement is made from may be up to `LIST_LIMIT` old,
@@ -3934,6 +4022,53 @@ recorded in the log line of every removal:
   or an answer whose mask does not report that attribute),
   the walk leaves the directory too,
   because leaving a directory removes less than entering one.
+  The first directory it asks about is the claimed entry's own folder,
+  so on such a host every claim stays where it is:
+  a tree the pass judged removable is already in the trash,
+  nothing of it is freed,
+  the removal's line names the one part that stayed,
+  and every later pass's sweep leaves it again for the same reason
+  (`src/lean_removal/deletion_walk.rs`,
+  `delete_entry`;
+  `src/lean_removal/trash_sweep.rs`,
+  `empty_trash`;
+  L-3 of the second-pass read of `0.1.5-alpha.33`,
+  issue 6895).
+  The other walks of `lean run` that enter a build tree ask that question of nothing and lose nothing by it,
+  because each of them only keeps more or reads a tree's own files:
+  the scan for the names that protect a Podman volume or an image reads what a mount shows as well,
+  which keeps more of them and costs a slower pass
+  (`src/lean_container_references.rs`,
+  `collect_references`);
+  the walk that finds a tree's profile directories enters a mount below the tree,
+  so a tree whose profile directory is reached through one is judged on that directory's own locks and files
+  (`src/lean_build_trees/profile_directories.rs`,
+  `profile_dirs_read`);
+  the listing of a build base enters a mount at a shard or a toolchain folder,
+  where a tree is claimed by a rename that refuses a mount point and a file system of another device,
+  and then removed by the walk above,
+  which leaves every mount inside it
+  (`src/lean_build_trees/list_trees.rs`,
+  `list_trees_with_the_folders_not_listed`);
+  the walk over the keyed layout that reads pin files enters a mount the same way,
+  and a workspace it finds there pins its nightly,
+  which keeps that nightly
+  (`src/lean_rustup_toolchains/pins/pin_sources.rs`,
+  `folders_read`);
+  and the activity read asks one folder and its children,
+  so a mount there can only raise the newest write and keep the tree
+  (`src/lean_build_trees.rs`,
+  `newest_in`).
+  The pin reading's own two walks cross a mount the same way and lose nothing by it:
+  a `**` member pattern descends into a folder a mount shows below a workspace,
+  and every folder it adds is one whose pin files are read,
+  which keeps its nightly
+  (`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs`,
+  `descend`);
+  and the walk over the folders a `path` dependency names reads that folder's `Cargo.toml`,
+  whose dependencies name more members to read the pins of
+  (`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/implicit_members.rs`,
+  `implicit_member_directories`).
 
 Nothing waits without end:
 every walk obeys the run's deadline and every `podman`,
