@@ -2480,6 +2480,56 @@ for a round that wants to mend one TypeScript check.
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
 
+The machine is made from the provider's catalogue image `Ubuntu 26.04`,
+and that is a choice the gate makes for what its controls ask of a kernel
+(`bin/native-rented-gate-machine-image.ts`).
+A gate's suite runs in containers on the machine's own kernel,
+so the image decides what a control can ask of a kernel at all,
+and six controls read three calls of it:
+`NS_GET_ID` on a namespace's own entry,
+a procfs of a PID namespace's own,
+and `statmount(2)`'s source of a mount.
+Measured on 2026-12-02,
+one small machine per image,
+with one probe script of three reads
+(`three-kernel-reads.py`, whose lines are in the round's own log):
+
+- `Ubuntu 22.04.5` booted `5.15.0-186-generic`,
+  which answered `ENOTTY` to `NS_GET_ID`
+  and reported no unique mount number to `statx(2)`,
+  so `statmount(2)` could not even be asked;
+- `Ubuntu 24.04.4`, which is the ZFS guest recipe's own default
+  and what the four everyday actions' machines boot,
+  booted `6.8.0-136-generic`,
+  which answered `ENOTTY` to `NS_GET_ID`
+  and answered `statmount(2)` without the mount's source
+  (mask `0x8`, where the newer kernel answers `0x208`);
+- `Ubuntu 26.04 LTS` booted `7.0.0-28-generic`,
+  which answered the namespace entry's own id
+  and answered `statmount(2)` with the mount's root and its own source.
+
+The four everyday actions keep the recipe's default image.
+Their controls read none of the three calls,
+so their preparation stays what a round measured it to be,
+and a machine of that image prints `CONTROL NOT RUN` for the one control that asks
+(a kernel without `listns` answers `NS_GET_ID` with `ENOTTY`,
+which the walk refuses as the design's `holder-unendable`).
+
+OVHcloud moves a catalogue image without asking,
+so the image's name is what a call chooses
+and the machine's kernel is what it measures.
+Every call prints one line for each:
+
+```text
+git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID, a procfs of a namespace's own and statmount(2)'s source (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
+git-policy rented gate: the machine boots kernel <release>, which is the kernel its containers run on and the one the gate's controls ask
+```
+
+The second line is `uname --kernel-release` asked of the machine through `mvm exec`
+after the preparation,
+so a reader of one run knows what its containers ran on
+rather than what the image's name promised.
+
 `doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
 a `checks` call as the first call on a fresh machine,
 its timeline's four marks,
