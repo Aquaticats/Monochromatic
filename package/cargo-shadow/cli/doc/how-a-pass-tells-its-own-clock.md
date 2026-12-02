@@ -86,8 +86,16 @@ with every reading in [the-drift-of-the-two-clocks-2026-12-01.tsv](the-drift-of-
 That reading replaces one of 2026-11-30 that gave two spans for one measurement and reconciled with neither
 (the Low 4 of the second-pass read of `0.1.5-alpha.29`,
 and the sentence 8 of issue 6846).
-It is at least six thousand times that drift,
-and 2880 times smaller than the two days of the bar it protects.
+The tolerance is what the two clocks must move apart by before the move is counted as a step,
+and the measurement spans 600 s,
+so the tolerance is more than six thousand times the drift that span saw.
+The span the tolerance is used for is the time between two passes,
+which is usually hours and may be days,
+and the drift over a span that long was not measured:
+at the rate the reading saw,
+which is at most 0.01 s in 600 s,
+the drift would reach the tolerance in about six weeks.
+The tolerance is also 2880 times smaller than the two days of the bar it protects.
 
 `pass_now()` is what every mechanism that removes by age reads:
 the age rule and the older-compiler sweep,

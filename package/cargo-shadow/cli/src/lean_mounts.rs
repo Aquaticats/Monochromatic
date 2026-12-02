@@ -506,7 +506,7 @@ impl MountTable {
         // reading the file again would be false of the first five.
         if let DeclaredMounts::NotRead(why) = self.remembered.reading() {
             notes.push(format!(
-                "mount record: {why}, so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from"
+                "mount record: {why}, so no folder is read as one a file system was mounted at, and every absence the record could have qualified is kept open: nothing is removed or retired on one"
             ));
         }
         return notes;

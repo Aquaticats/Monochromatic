@@ -2635,12 +2635,23 @@ Six mechanisms
   section "Step 4").
   Three arms of that question cannot be asked at all,
   and each of them answers that a file system is mounted there,
-  so the reading of the table stands and nothing is removed on that arm's account:
+  so the reading of the table stands on that arm:
   a refusal other than `ENOENT`,
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
   a kernel or a file system whose mask does not report the mount-root attribute;
   and an automount point,
   which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  On such a host the mend of issue 6842 does not reach:
+  a file system that left during a pass is not seen to have left.
+  A mount point the table names answers `Mounted` there whatever became of its file system,
+  the folders where a bind mount of it leads are asked of the register and of the record,
+  and when the register names no folder there and the record can be read and names none either,
+  the arm answers `Gone`:
+  a tree whose ledger names a workspace under that mount point,
+  idle past the seven-day bar,
+  is removed on that arm's account,
+  which is what `0.1.5-alpha.30` did with it,
+  while the same state on a kernel that reports the attribute answers `MaybeNotMounted` and keeps the tree.
   The decision over what `statx` returned stands in two functions of that file,
   one over a whole return value and one over the two attributes,
   so a control hands in an answer and needs no kernel of another age:

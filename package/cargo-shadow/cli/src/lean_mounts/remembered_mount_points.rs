@@ -39,9 +39,14 @@
 //! The two shapes a text without the mark can have are told apart by nothing inside it,
 //! so what this version does with them is the one choice in `a_record_that_carries_no_mark_is_read_as_whole`.
 //! The record is read the way the three records beside it are:
-//! as a regular file this user alone wrote,
-//! so a link at its name is refused rather than followed,
+//! with an open that refuses to follow a link,
+//! and an answer that what it reached is a regular file,
+//! so a link, a folder, a pipe, a device or a socket at the name is refused rather than opened,
 //! and the pass says one line about the file it could not read.
+//! The read checks neither who owns the file nor what its mode is:
+//! the record is whatever regular file of text stands at that name,
+//! and the mode of the state directory around it is all that keeps another account's file out
+//! (L-3 of the second-pass read of `0.1.5-alpha.31`).
 //! That line carries the reason and what a person can do about it,
 //! because the kinds are not one:
 //! a link,
