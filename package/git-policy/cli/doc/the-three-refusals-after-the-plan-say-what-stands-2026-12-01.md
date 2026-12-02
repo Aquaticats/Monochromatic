@@ -399,6 +399,94 @@ the three scans' own modification times are 2026-12-01T18:14:15-05:00,
 Every time this record states is a commit's own,
 through `git log --format=%cI`.
 
+## Step 7b: the merge into `main`, and what stood in the way
+
+`main` moved on while this round ran,
+and three of its paths hold both sides' work.
+Each was read against `git log origin/main -- <path>`,
+and each side's commits say what that side is for.
+
+- `the_weighing_the_act_makes_tests.rs`.
+  `main` took issue 6821's round (`cef899f746`,
+  `853708cd60`,
+  merged in `b04484280c`),
+  which gives the act a second answer for a task a refused read kept it from weighing.
+  That round added three controls here (a refused mount-namespace link,
+  a refused control-group line,
+  and a task that ended with no line) and three fields to `AStatedNamespaces`
+  (`refused_namespace`,
+  `refused_control_group`,
+  `ended`).
+  This round added one control:
+  the refusal of a namespace nothing shows to hold the clone names the slot,
+  the standing plan and `cancel-worktree-removal`.
+  The two are about different things,
+  so both are kept:
+  `main`'s three controls and its fields stand,
+  this round's control stands after them,
+  and the module's doc lists both.
+  The one line this round wrote inside `main`'s text is its own control's `AStatedNamespaces`,
+  which now states the three fields empty because it weighs a namespace whose only task holds nothing.
+- `the_acts_shapes_and_endings_tests.rs`.
+  The same round of `main` added two controls,
+  one that a task the act could not weigh is named before the endings and one that it is named when no holder is ended,
+  and the module doc's line about it.
+  This round added one control,
+  the child's refusal of a half no force count ends says the reason before the state of the slot.
+  Both stand,
+  and the module's doc lists both.
+  `end_here` gained `main`'s list of tasks the act could not weigh as its third argument,
+  so this round's control hands it an empty list beside the holder it refuses.
+- `the_weighing_the_act_makes.rs`.
+  Git recorded a word-level resolution here instead of stopping.
+  The merged file keeps `main`'s answer,
+  `TheWeighingTheActMade`,
+  and `proved.weighed`,
+  and this round's `map_err` through `the_refusal_after_the_plan`,
+  which is the only change this side made.
+  No function of either side was dropped:
+  `the_weighing_the_act_makes` returns `main`'s type with this round's state clause on its refusals,
+  and `the_refusal_after_the_plan` is new on this side and stands whole.
+
+Nothing else of this round's files conflicted.
+`the_tasks_the_act_weighs.rs` and `the_act_the_removal_asks_for.rs` took `main`'s changes and this round's
+sentences in one pass,
+and their own controls pass.
+
+The checks on the merged tree,
+on a machine rented for this merge (`vf-r2`,
+destroyed):
+
+- `native:rented:check`,
+  exit 0,
+  `Finished dev profile` after a compile of the crate
+  (`merge-check-on-the-merged-tree-2026-12-01T20-10-00.txt`);
+- `native:rented:clippy`,
+  exit 0,
+  `Finished dev profile in 1m 35s`
+  (`merge-clippy-on-the-merged-tree-2026-12-01T20-25-00.txt`);
+- `native:rented:test` over the six modules both sides touch,
+  `--no-fail-fast`:
+  59 tests run,
+  59 passed,
+  of which this round's three controls and `main`'s five are among them
+  (`merge-test-the-modules-both-sides-touch-2026-12-01T20-30-00.txt`);
+- `native:rented:test` over the whole `source_guard` module,
+  `--no-fail-fast`:
+  263 run,
+  262 passed,
+  1 failed (`merge-test-source-guard-2026-12-01T20-45-00.txt`).
+  The failure is `every_test_wait_is_bounded`,
+  and its own words name a site on neither side of this merge:
+  `worktree/worktree_process_mount_namespace_tests.rs:379` holds an unbounded `.wait(` in
+  `a_real_process_in_a_copied_mount_namespace_is_not_outside`,
+  and the ledger names that wait under `a_real_process_in_another_mount_namespace_is_outside`.
+  That is `main`'s own two crossed merges (`6824`'s rename and `6809`'s ledger),
+  it fails there too,
+  and no line of it is this round's or this merge's.
+- `format:rust -- --check`,
+  exit 0 and no file printed (`merge-format-check-2026-12-01T20-48-00.txt`).
+
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
 Not verified:
