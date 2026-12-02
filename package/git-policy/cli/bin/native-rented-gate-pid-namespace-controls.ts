@@ -414,44 +414,149 @@ const FAILED_CALL_REASON_LIMIT = 400;
 const FAILED_CALL_TAIL_LINES = 4;
 
 /**
- The last lines a failed call printed, as one line a reader can follow.
+ How many of a failing control's own words a reader is given: the line naming where it panicked and the sentence under it.
+ */
+const FAILED_CALL_PANIC_LINES = 3;
 
- A step that says only `the call exited 1` leaves a person with no reason, and the reason is the child's own last words:
- `runuser`'s refusal, cargo's first error, or nextest's sentence about a test.
+/**
+ The mark nextest prints in front of a failed test's own captured output.
+ */
+const CAPTURED_STDERR_MARK = 'stderr ───';
+
+/**
+ The mark nextest prints in front of its whole run's summary, which ends a failed test's own output.
+ */
+const SUMMARY_MARK = 'Summary [';
+
+/**
+ The words a line holds when it is where a control panicked, which is where its own reason stands.
+ */
+const PANICKED_MARK = 'panicked at';
+
+/**
+ The failing control's own words, as one line a reader can follow.
+
+ A step that says only `the call exited 101: … Summary … error: test run failed` leaves the reason out: the reason is
+ what the control itself printed before the runner summed the run up. Nextest puts a failed test's captured streams
+ between its status line and the run's summary, and the panic's own line is where the control said what it found, so that
+ line and the sentence under it are what this reads first. A call that printed no panic (a refused compile, a runner that
+ never started a test) falls back to the last lines the call wrote.
 
  @param output - the call's two streams, as one text
 
- @returns the last few non-empty lines, joined, and cut to a length one line holds
+ @returns the failing control's own words, or the call's last lines when it printed no panic, cut to one line's length
 
  @example
  ```ts
- const reason = theCallsOwnReason({ output: 'runuser: may not be used by non-root users\n' });
+ const reason = theCallsOwnReason({ output: "thread 'a::b' (7) panicked at src/a_tests.rs:225:10:\nsocket directory: Os { code: 13 … }\n" });
  ```
  */
 export function theCallsOwnReason({ output }: { readonly output: string; }): string {
   /**
-   The lines that hold something, in the order the call wrote them.
+   Every line of the call's output, in the order it wrote them.
    */
-  const held = output.split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
+  const lines = output.split('\n',);
+  /**
+   Where the control said it panicked, which is `-1` for a call that printed no panic at all.
+   */
+  const panickedAt = lines.findIndex(function panicked(line: string,): boolean {
+    return line.includes(PANICKED_MARK,);
+  },);
+  /**
+   Where the captured output ends, which is the run's summary when the call reached one.
+   */
+  const summaryAt = lines.findIndex(function summedUp(line: string,): boolean {
+    return line.includes(SUMMARY_MARK,);
+  },);
+  /**
+   The last line a failed test's own output can reach, which is the summary or the end of the call's output.
+   */
+  const ownOutputEnds = summaryAt === (-1) ? lines.length : summaryAt;
+  /**
+   The control's own words: its panic and the sentence under it, or the captured stream when it printed no panic.
+   */
+  const own = panickedAt === (-1)
+    ? capturedSinceStderr({
+      lines,
+      ownOutputEnds,
     },)
+    : lines.slice(
+      panickedAt,
+      panickedAt + FAILED_CALL_PANIC_LINES,
+    );
+  /**
+   Those words with the empty lines and the runner's indent taken off.
+   */
+  const held = own.map(function trimmed(line: string,): string {
+    return line.trim();
+  },)
     .filter(function hasText(line: string,): boolean {
       return line.length > 0;
     },);
+  if (held.length > 0) {
+    /**
+     The panic's own words as one line.
+     */
+    const said = held.join(' | ',);
+    return said.slice(
+      0,
+      FAILED_CALL_REASON_LIMIT,
+    );
+  }
   /**
-   The last few of them, which is where a refusal or an error stands.
+   The last lines the call wrote, for a call that printed neither a panic nor a captured stream.
    */
-  const tail = held.slice(-FAILED_CALL_TAIL_LINES,);
+  const tail = lines.map(function trimmed(line: string,): string {
+    return line.trim();
+  },)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },)
+    .slice(-FAILED_CALL_TAIL_LINES,);
   if (tail.length === 0)
     return 'it printed nothing at all';
   /**
-   The tail as one line, cut to the length a control's own line holds.
+   Those last lines as one line, cut to the length a control's own line holds.
    */
   const said = tail.join(' | ',);
   return said.slice(
     0,
     FAILED_CALL_REASON_LIMIT,
+  );
+}
+
+/**
+ The lines a failing control's last captured stream holds, from the mark that opens it to the end of its own output.
+
+ @param lines - the call's lines
+
+ @param ownOutputEnds - the first line that is the run's summary rather than the control's own output
+
+ @returns the lines of the last captured stream, or none when the call printed no such mark
+
+@example
+ ```ts
+ const words = capturedSinceStderr({ lines: ['  stderr ───', '    refusal'], ownOutputEnds: 2 }); // ['    refusal']
+ ```
+ */
+function capturedSinceStderr({
+  lines,
+  ownOutputEnds,
+}: {
+  readonly lines: readonly string[];
+  readonly ownOutputEnds: number;
+},): readonly string[] {
+  /**
+   Where the last captured stream opens, which is `-1` for a call that printed none.
+   */
+  const openedAt = lines.findIndex(function opens(line: string,): boolean {
+    return line.includes(CAPTURED_STDERR_MARK,);
+  },);
+  if (openedAt === (-1))
+    return [];
+  return lines.slice(
+    openedAt + 1,
+    ownOutputEnds,
   );
 }
 
