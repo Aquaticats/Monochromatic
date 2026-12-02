@@ -496,6 +496,15 @@ answered `no VM begins this round's prefix`,
 and the clock last wrote its file at 2026-12-01T18:08:39-05:00,
 which is the last thing this round asked the provider.
 
+The resumed round rented one more machine,
+`wc-r2`,
+made by its first `native:rented:check`,
+and destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- wc-r2`,
+which answered `'wc-r2' is destroyed and nothing of it is left`.
+The listing of the round's prefix answered `no VM begins this round's prefix` again at 2026-12-01T23:12:00-05:00,
+and the branch scan of the resumed round read the branch's whole tree with eight machines alive in the listing and
+answered `nothing of a refusing class`.
+
 No container was started,
 and no unit of this round's stands:
 every call ran as `systemd-run --user --scope --slice=agent-work.slice` with its own caps,
@@ -737,6 +746,26 @@ and from 61,
 18 and 16 ms on shape `c`,
 which is the same direction as the scan and not this round's claim:
 the rest of that update is the proof and the write.
+
+### The resumed round's own checks, by name
+
+- `native:rented:test` with the `index_reset` filter on `wc-r2`:
+  `104 tests run: 104 passed, 12005 skipped`,
+  which holds the three selection controls,
+  the landing control against `git reset`,
+  and the whole `index_reset` family.
+- `native:rented:clippy` on the same tree:
+  `Finished dev profile` in 1m 33s,
+  clean under `-D warnings`.
+- `native:rented:test` with the `source_guard` filter:
+  `267 tests run: 267 passed, 11842 skipped`.
+- `mise run //package/git-policy/cli:format:rust -- --check`:
+  printed nothing after its own command line,
+  exit 0.
+- The linter on every file this resume changed:
+  no finding on a line it wrote
+  (the package's pre-existing `rust/folder-uses-links` findings and the `rust/avoidable-closure` rule that cannot
+  build are untouched by it).
 
 ### What this resume did not verify
 
