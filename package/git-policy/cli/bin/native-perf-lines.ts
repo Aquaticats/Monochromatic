@@ -76,7 +76,7 @@ export function violationLine(violation: BoundViolation): string {
   /**
    The round of a paired commit sample, or nothing for a forwarded command whose bound is one figure.
    */
-  const round = violation.round === undefined || violation.nativeMilliseconds === undefined
+  const round = (violation.round === undefined) || (violation.nativeMilliseconds === undefined)
     ? ''
     : ` (round ${String(violation.round,)}, native Git ${formatted(violation.nativeMilliseconds,)})`;
   return `OVER BOUND: ${violation.scenario} ${violation.statistic} ${formatted(violation.value)} `

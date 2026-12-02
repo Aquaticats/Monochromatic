@@ -261,10 +261,14 @@ export function pairedDeltas({
   readonly direct: readonly RoundSample[];
   readonly wrapped: readonly RoundSample[];
 }): readonly number[] {
-  return pairedRounds({
+  /**
+   The rounds both sides succeeded in.
+   */
+  const rounds = pairedRounds({
     direct,
     wrapped,
-  }).map(function deltaOf(round) {
+  });
+  return rounds.map(function deltaOf(round) {
     return round.wrapped - round.direct;
   });
 }

@@ -210,7 +210,13 @@ await describe({
         ]);
         // The requirement holds for each commit, so a round over the bound is named once for each round over it.
         expect(violations.length).toBe(commitArm.rawDirect.length);
-        expect(new Set(violations.map((violation) => violation.scenario))).toEqual(new Set([commitArm.scenario]));
+        /**
+         The scenarios the requirements belong to, which is the one arm in each.
+         */
+        const scenarios = violations.map(function named(violation) {
+          return violation.scenario;
+        });
+        expect(new Set(scenarios)).toEqual(new Set([commitArm.scenario]));
         expect(violations.map((violation) => violation.round))
           .toEqual(violations.map((_, position) => position));
         // Each round's own bound is the larger of the floor and twice what real Git took in that round.
