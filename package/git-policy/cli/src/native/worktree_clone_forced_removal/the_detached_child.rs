@@ -895,8 +895,10 @@ fn the_session_the_line_names(
 ///  A control of the parent's bound needs a child that says nothing for longer than that bound,
 ///  and the child is the only process that can say which one it is once the parent has given up on it:
 ///  it writes its own process number into the file the control named,
-///  then waits until the control closes the writing end of the descriptor it planted or the span passes.
-///  A release build plants no hold, so the child goes on at once.
+///  then waits until the control closes the writing end of the descriptor it planted,
+///  or the span passes.
+///  A release build plants no hold,
+///  so the child goes on at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

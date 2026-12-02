@@ -3175,10 +3175,13 @@ and it does not say that nothing was ended
 `the_line_naming_a_child_that_may_be_running`).
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
-In the first state the command leaves the slot's claim as it stands,
+In that state the command leaves the slot's claim as it stands,
 so its return rewrites nothing:
 a child that has taken the claim keeps the slot,
-and a removal or a cancel of it is refused with the child's process and the words `a forced act is in flight`;
+because its record names its own process number and the birth identity the kernel gives that process
+(read afresh,
+and never the copy the command made before it forked),
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
 a child that has not taken the claim yet takes it unless another command took the slot first,
 in which case the child stops without acting;
 and a child that never comes leaves a claim that names the command that forked it,

@@ -174,7 +174,7 @@ fn the_kernels_birth_identity_of_this_process() -> Result<String, ProcessIdentit
 
 /// What:
 ///  This process's claim record from the birth identity the caller asked,
-///  with the moment a forced act began, where it is one.
+///  with the moment a forced act began where it is one.
 /// Why:
 ///  One pair of calls names the owner for both shapes,
 ///  so a claim written by a child and a claim read by a command cannot disagree about which process

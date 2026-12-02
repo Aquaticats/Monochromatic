@@ -7460,12 +7460,17 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and it does not say that nothing was ended.
   The child's own line that says a call stopped it before it acted is the one answer no act follows,
   and it keeps the sentence that says nothing was ended.
-  In the first state the command leaves the slot's claim as it stands,
+  In that state the command leaves the slot's claim as it stands,
   as it does for a child that said its session,
   so its return rewrites nothing
   (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
   `complete_the_removal`):
-  a child that has taken the claim keeps the slot and a removal or a cancel of it is refused with the child's process,
+  a child that has taken the claim keeps the slot,
+  because its record names its own process number and the birth identity the kernel gives that process,
+  read afresh and never the copy the command made before it forked
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `own_record_of_a_forced_acts_child`),
+  and a removal or a cancel of the slot is refused with the child's process,
   a child that has not taken it yet takes it only while the command's own file is still the newest generation,
   and stops without acting when another command took the slot
   (`src/native/lock/single_owner_claim.rs`,
