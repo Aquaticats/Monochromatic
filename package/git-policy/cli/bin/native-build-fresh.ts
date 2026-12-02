@@ -3,10 +3,10 @@
  The command line of the step that builds this crate's one executable, and leaves the program of these sources at the
  path a person starts it by.
 
- `native:build` and `native:build:release` run this, and so does `build`, so a differential or timing run never starts a
- program another checkout compiled. The work and its reasons are in `native-build-fresh-steps.ts`, and the diagnosis of
- what a bare `cargo build` leaves at the path is in
- `doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`.
+ `native:build`, `native:build:release`, `build` and the first step of `test:service-manager` and
+ `test:service-manager:install` run this, so no differential run, timing run or proof ever starts a program another
+ checkout compiled. The work and its reasons are in `native-build-fresh-steps.ts`, and the diagnosis of what a bare
+ `cargo build` leaves at the path is in `doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`.
  */
 import { resolve, } from 'node:path';
 
