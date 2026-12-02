@@ -153,7 +153,11 @@ pub fn migrate(
     // ```
     let outcome: Result<(), MigrateError> = exchange_and_finish(&mut run, options);
     if let Err(failure) = outcome {
-        give_back_the_index_locks(&mut run);
+        // A kill the run's own hook simulates is what a real kill leaves: the locks stay, and the run that resumes takes
+        //  them again by their token. Anything else that failed stops the migration here, and it gives them all back.
+        if !matches!(failure, MigrateError::Interrupted(_)) {
+            give_back_the_index_locks(&mut run);
+        }
         return Err(failure);
     }
     run.line(format!("migration took {:.2} s", started.elapsed().as_secs_f64()).as_str());

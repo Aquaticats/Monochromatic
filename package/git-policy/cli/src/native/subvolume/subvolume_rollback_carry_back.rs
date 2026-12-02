@@ -164,7 +164,8 @@ pub(super) fn drop_the_loose_refs_the_checkout_packed(
     };
     let mut lines: Vec<String> = Vec::new();
     for (name, value) in packed_refs_entries(packed.as_slice()) {
-        let loose: PathBuf = old_tree.join(&name);
+        // A name in `packed-refs` is relative to the Git directory, so the loose file of that name is there.
+        let loose: PathBuf = old_tree.join(".git").join(&name);
         let Ok(found) = std::fs::symlink_metadata(&loose) else {
             continue;
         };

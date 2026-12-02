@@ -3907,7 +3907,8 @@ and moves what it cannot place into `<root>.kept-from-the-deletion` and names it
 It says which entries the restored tree holds that the checkout no longer does:
 the rollback puts the original directory back as it was and deletes nothing from it,
 so every file deleted from the checkout since the migration is there again,
-and the command names those paths (up to ten, then how many more).
+and the command names those paths (up to ten of them,
+then how many more).
 It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
 and says the value each of them had:
 Git reads a loose file before a packed value,

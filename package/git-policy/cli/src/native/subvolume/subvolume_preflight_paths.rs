@@ -81,7 +81,7 @@ pub fn required_free_bytes(entries: u64) -> u64 {
 
 /// The suffix of the folder a deletion keeps the entries it cannot prove in,
 /// beside the checkout: `<root>.kept-from-the-deletion`.
-pub const KEPT_FROM_THE_DELETION_SUFFIX: &str = ".kept-from-the-deletion";
+pub(crate) const KEPT_FROM_THE_DELETION_SUFFIX: &str = ".kept-from-the-deletion";
 
 /// What:
 ///  Every path of one migration,

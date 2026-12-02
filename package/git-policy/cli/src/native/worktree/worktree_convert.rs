@@ -333,6 +333,11 @@ fn convert_in_phases(
         return finish(moving);
     })(&mut job);
     if let Err(failure) = outcome {
+        // A kill the run's own hook simulates is what a real kill leaves: the lock stays, and a resumed run takes it again by
+        //  its token. Anything else that failed stops the conversion here, and it gives the lock back.
+        if matches!(failure, MigrateError::Interrupted(_)) {
+            return Err(failure);
+        }
         if let Err(error) = release_index_lock(&job) {
             say.say(
                 format!("  the index lock could not be given back after the failure: {error}")

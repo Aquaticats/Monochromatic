@@ -77,8 +77,10 @@ pub(crate) struct KeptFromTheDeletion {
 ///  and it is somebody's.
 ///  A directory is judged by its children,
 ///  so it is walked and never moved on its own account;
-///  a directory that cannot be listed is moved whole,
-///  because nothing below it can be judged.
+///  a directory that cannot be listed is moved whole where the kernel allows a rename of it,
+///  because nothing below it can be judged,
+///  and a directory the kernel refuses to rename is named as one that could not be kept,
+///  so the caller refuses the deletion while its bytes stand only there.
 ///  What this program writes for itself is nobody's bytes to keep,
 ///  and what the person accepted with a flag is deleted rather than moved.
 ///
@@ -127,7 +129,7 @@ pub(crate) fn keep_what_the_deletion_does_not_prove(
                 continue;
             }
             let now: std::fs::Metadata = match item.metadata() {
-                Ok(found) => found,
+                Ok(now) => now,
                 // The entry went between the listing and this read, so its bytes are already nowhere in this tree.
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(_unreadable) => {

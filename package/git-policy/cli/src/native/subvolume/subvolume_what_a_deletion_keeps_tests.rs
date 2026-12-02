@@ -38,6 +38,7 @@ fn an_entry_the_kept_tree_does_not_hold_is_moved_into_the_folder_and_named() {
     let (parent, deleted, kept, folder) = trees("deletion-keeps-one");
     std::fs::create_dir_all(deleted.join("src")).expect("deleted src");
     std::fs::write(deleted.join("src/restored.rs"), b"the only copy\n").expect("deleted file");
+    std::fs::create_dir_all(kept.join("src")).expect("kept src");
     std::fs::write(kept.join("src/restored.rs"), b"the checkout's version\n").expect("kept file");
     let found = keep_what_the_deletion_does_not_prove(
         deleted.as_path(),
@@ -167,14 +168,20 @@ fn what_the_folder_already_holds_is_compared_and_never_replaced() {
 }
 
 /// What:
-///  A directory that cannot be listed is moved whole,
-///  because nothing below it can be judged.
+///  A directory that cannot be listed is never walked past:
+///  its bytes are either moved whole or left where they stand,
+///  and the deletion is refused while they stand only there.
 /// Why:
 ///   A copy cannot read what it cannot list either,
-/// and the bytes below it are somebody's;
-/// a deletion that walked past them would take them away.
+/// so nothing below the directory can be judged.
+///  The kernel refuses to rename a directory this user cannot search
+/// (measured: `rename(2)` of a mode-0000 directory answers `EACCES`,
+/// and so does one of mode 0111),
+/// so on this filesystem the outcome is the refusal,
+/// and the branch that moves the directory is there for a directory whose listing fails for another reason.
+///  Either way nothing of it is deleted.
 #[test]
-fn a_directory_that_cannot_be_listed_is_moved_whole() {
+fn a_directory_that_cannot_be_listed_is_moved_whole_or_left_where_it_stands() {
     // A root account reads a mode-000 directory, so this control cannot make one; it says so and passes.
     // SAFETY: `geteuid` takes no arguments and cannot fail.
     if unsafe { libc::geteuid() } == 0 {
@@ -197,13 +204,35 @@ fn a_directory_that_cannot_be_listed_is_moved_whole() {
         None,
     )
     .expect("the walk");
-    assert_eq!(found.entries, vec![PathBuf::from("closed")]);
-    assert!(found.left.is_empty(), "{:?}", found.left);
-    assert!(folder.join("closed").is_dir(), "the directory was moved");
+    // The entry is either moved into the folder or named as one that could not be kept, and never neither.
+    let moved: bool = found.entries == vec![PathBuf::from("closed")];
+    let refused: bool = found.left == vec![PathBuf::from("closed")];
+    assert!(
+        moved || refused,
+        "the entry is kept or refused: {:?} {:?}",
+        found.entries,
+        found.left
+    );
+    assert!(!(moved && refused), "the entry is named once");
+    // Wherever the directory stands, the bytes below it stand somewhere and nothing of them was deleted.
+    let below: PathBuf = if moved {
+        folder.join("closed/file.txt")
+    } else {
+        deleted.join("closed/file.txt")
+    };
+    let directory: PathBuf = if moved {
+        folder.join("closed")
+    } else {
+        deleted.join("closed")
+    };
     std::fs::set_permissions(
-        folder.join("closed"),
+        directory.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o700),
     )
-    .expect("open it for the removal");
+    .expect("open the directory for the removal");
+    assert_eq!(
+        std::fs::read(below).expect("the bytes below the directory stand somewhere"),
+        b"unreachable\n"
+    );
     remove(parent.as_path());
 }

@@ -202,7 +202,7 @@ impl Journal {
     /// ```ts
     /// const began = journal.startedAt(); // Date | undefined
     /// ```
-    pub fn started_at(&self) -> Option<std::time::SystemTime> {
+    pub(crate) fn started_at(&self) -> Option<std::time::SystemTime> {
         return crate::iso_time::instant_of_iso(self.started.as_str());
     }
 
