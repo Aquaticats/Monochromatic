@@ -34,6 +34,7 @@ use super::support::{
     bounded_for,
     fixture,
     git,
+    give_service_environment,
     hermetic,
     observe,
     repository,
@@ -41,6 +42,7 @@ use super::support::{
     start_fixture_service,
     wrapper_first_path,
 };
+use git_policy_cli::commit_timing::TIMING_FILE;
 use git_policy_cli::service_client::START_WAIT;
 use git_policy_cli::service_instance::socket_for;
 use git_policy_cli::service_protocol::{
@@ -49,6 +51,10 @@ use git_policy_cli::service_protocol::{
     RELEASE,
     ServiceMessage,
     encode_service,
+};
+use git_policy_cli::the_names_of_the_index_lock::{
+    NOTICE_EVERY,
+    NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };
 use std::ffi::OsStr;
 use std::io::{
@@ -755,51 +761,84 @@ fn read_for(
     }
 }
 
+/// How many of a landing's own notices of a held index reach the client before this control lets the holder go.
+///  Two.
+///  The landing repeats its notice every `NOTICE_EVERY` (`the_names_of_the_index_lock.rs`),
+/// so the second one cannot reach the client sooner than that figure after the first,
+/// and the wait the client is carried through is longer than `HEARTBEAT_SILENCE` by the two figures' own arithmetic,
+/// never by this host's clock.
+/// `a_held_index_carries_the_client_past_the_silence_bound_by_the_code_s_own_notices` checks that relation.
+const NOTICES_A_WAIT_IS_CARRIED_THROUGH: usize = 2;
+
 /// What:
-///  A commit whose landing takes longer than the silence bound still lands,
-///  because the service says it is alive while it
-///  works.
+///  A commit whose landing waits longer than the client's silence bound still lands,
+///  and the client is never told the service stopped.
 /// Why:
-///  The owner's bound is five seconds over native Git,
-/// and a working service must never be taken for one that stopped:
-/// the silence this client ends at is a service that says nothing,
-/// and a service that is landing says a beat every second
-/// (`HEARTBEAT_EVERY`).
-/// Measured on this host on 2026-11-12:
-///  the whole commit of 600 changed files took 4.7 s and a landing of 2,500 changed
-/// files 52.8 s,
-/// so a commit of 1,600 of them waits longer than the silence bound for its landing.
+///   The owner's bound is five seconds over native Git,
+///  and a working service must never be taken for one that stopped:
+///  the silence a client ends at is a service that says nothing,
+///  and a service that is landing says a beat every second (`HEARTBEAT_EVERY`).
+///  The wait here is the code's own and not this host's speed:
+///  this process holds Git's own lock on the fixture's index open,
+///  so the landing cannot finish,
+///  and the control lets go only after two of the landing's own notices of that holder have reached the client,
+///  which is `NOTICES_A_WAIT_IS_CARRIED_THROUGH`.
+///  Between those two notices nothing else is said to the client,
+///  so a service that sent no beats would be one the client gave up waiting for and sent the request to again.
+///  The record of the commit says which happened:
+///  one send and no reconnect.
+///  Measured on 2026-12-01 on a rented `c3-16-flex` machine,
+///  where the control's own subject was this wait and not a landing slow enough to outlast the bound:
+///  a commit of 1,600 files took 781.45 to 839.52 ms alone and 767.9 to 816.0 ms in whole runs,
+///  so the bound the old version of this control asserted from the size of the commit was six times what the commit
+///  took (`doc/a-commit-that-outlasts-the-silence-bound-still-lands-the-control-and-its-measurement.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ran = await observe(wrappedCommit(fixture, repo, 600 paths)); expect(ran.code).toBe(0)
+/// const lock = holdIndexLock(); // this process holds .git/index.lock open
+/// const ran = await watchNotices(wrappedCommit(fixture), `waiting for PID ${process.pid}`, 2, release(lock));
+/// expect(ran.code).toBe(0); expect(ran.stderr).not.toContain('said nothing'); expect(record.sends).toBe(1)
 /// ```
 #[test]
 fn a_commit_that_waits_longer_than_the_silence_still_lands() {
     let fixture: Fixture = fixture("service-slow-but-working");
-    let repo: PathBuf = staged_repository(&fixture, "repo", MANY_FILES);
+    let repo: PathBuf = staged_repository(&fixture, "repo", 1);
     let before: String = head_of(&fixture, repo.as_path());
-    let _runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves its worktree");
+    let _runtime: PathBuf = {
+        // The landing repeats its notice of a held index every `NOTICE_EVERY` unless the service is told another
+        //  interval, so this control gives the service the code's own figure and counts notices under it.
+        let notice_seconds: String = NOTICE_EVERY.as_secs().to_string();
+        give_service_environment(&fixture, HOLDER_NOTICE_VARIABLE, notice_seconds.as_str());
+        service_runtime(&fixture).expect("the fixture serves its worktree")
+    };
+    // Git's own lock file on the fixture's index, held open by this process, which is what proves it alive to the
+    //  landing that waits for it.
+    let lock_path: PathBuf = repo.join(".git/index.lock");
+    let lock: std::fs::File = std::fs::File::create(&lock_path).expect("the index lock");
+    // The landing's words for the holder, with the process number that holds it: this one.
+    let needle: String = format!("waiting for PID {}", std::process::id());
     let arguments: Vec<String> = commit_arguments(&fixture, "repo");
     let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let began: Instant = Instant::now();
-    let ran: Observed = observe(
-        &mut wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice()),
-        b"",
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice());
+    // The commit runs while the lock is held, and the holder lets go on the landing's own notice, so how long the wait
+    //  lasted is the code's decision and no figure of this control's.
+    let ran: super::wait_notice::Watched = super::wait_notice::watch_notices(
+        &mut command,
+        needle.as_str(),
+        NOTICES_A_WAIT_IS_CARRIED_THROUGH,
+        move || {
+            drop(lock);
+            std::fs::remove_file(&lock_path).expect("the holder lets go");
+        },
     );
-    let took: Duration = began.elapsed();
-    let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    let words: String = ran.stderr;
     assert_eq!(
         ran.code,
         Some(0),
-        "a commit whose landing is slower than the silence bound lands: {words}"
+        "a commit whose landing waits longer than the silence bound lands: {words}"
     );
     assert!(
-        took > HEARTBEAT_SILENCE,
-        "the landing it waited for is longer than the silence bound: {took:?}"
-    );
-    assert!(
-        !words.contains("said nothing"),
+        !words.contains("said nothing") && !words.contains("stopped answering"),
         "a working service is never taken for one that stopped: {words}"
     );
     assert_ne!(
@@ -807,7 +846,95 @@ fn a_commit_that_waits_longer_than_the_silence_still_lands() {
         before,
         "and the branch is at a new commit"
     );
+    // What the client did, from the commit's own record: one send, no reconnect, so the wait that outlasted the silence
+    //  bound never ended at it, and the notices that carried it were the service's.
+    let record: serde_json::Value = the_commits_record(repo.as_path());
+    assert_eq!(
+        record_number(&record, "sends"),
+        1,
+        "the request went out once: {record}"
+    );
+    assert_eq!(
+        record_number(&record, "reconnects"),
+        0,
+        "the client never ended a wait at the silence bound: {record}"
+    );
+    assert!(
+        record_number(&record, "waitingNotices")
+            >= u64::try_from(NOTICES_A_WAIT_IS_CARRIED_THROUGH).expect("a small count"),
+        "the landing told the client what it waited for while it waited: {record}"
+    );
+    assert!(
+        record_number(&record, "answerWaitMs")
+            >= u64::try_from(NOTICE_EVERY.as_millis()).expect("a short figure"),
+        "the wait the client was carried through is longer than the silence bound: {record}"
+    );
     remove_settled(&fixture);
+}
+
+/// What:
+///  The one notice record of the fixture's wrapped commit,
+///  read from the file the wrapper appends it to.
+/// Why:
+///  What the client did with the waits of this commit is written by the wrapper itself,
+///  so a control reads the code's own account of the exchange rather than timing the command and guessing from that.
+///
+/// # Panics
+///  When the repository holds no record or the record is not one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = JSON.parse(readFileSync(join(repo, '.git', TIMING_FILE), 'utf8').trim().split('\n').at(-1));
+/// ```
+fn the_commits_record(repo: &Path) -> serde_json::Value {
+    let file: PathBuf = repo.join(".git").join(TIMING_FILE);
+    let text: String = std::fs::read_to_string(file.as_path()).expect("the commit's timing record");
+    let last: &str = text.lines().last().expect("one line of the record");
+    return serde_json::from_str(last).expect("the record's one JSON line");
+}
+
+/// What:
+///  A whole number the commit's record states under `name`.
+/// Why:
+///   The record is JSON,
+///  so a field is a value of no type a compile can check,
+///  and a name the record does not hold is a panic naming the record instead of a zero read as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const number = (record: unknown, name: string): number => { const value = (record as any)[name]; if (typeof value !== 'number') throw new Error(name); return value; }
+/// ```
+fn record_number(
+    record: &serde_json::Value,
+    name: &str,
+) -> u64 {
+    // `.as_u64()` is the record's value as a whole number when it is one, and `None` for a field that is missing, is
+    //  text or is not whole; the fallback panics, because a number this control read as zero would be a claim it never
+    //  checked.
+    return record[name]
+        .as_u64()
+        .unwrap_or_else(|| panic!("no whole number {name} in the record: {record}"));
+}
+
+/// What:
+///  Whether the figures this control's wait rests on still hold the relation it leans on:
+///  a landing repeats its notice of a held index less often than a client ends at silence,
+///  so the second notice reaches the client only after a silence window has passed.
+/// Why:
+///   The control counts notices instead of reading a clock,
+///  and that count proves the wait outlasted the silence bound only while `NOTICE_EVERY` outlasts `HEARTBEAT_SILENCE`,
+///  so a change to either figure meets this control rather than quietly weakening it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(NOTICE_EVERY).toBeGreaterThan(HEARTBEAT_SILENCE);
+/// ```
+#[test]
+fn a_held_index_carries_the_client_past_the_silence_bound_by_the_code_s_own_notices() {
+    assert!(
+        NOTICE_EVERY > HEARTBEAT_SILENCE,
+        "a landing's notice repeats every {NOTICE_EVERY:?}, which must be longer than the {HEARTBEAT_SILENCE:?} a client waits"
+    );
 }
 
 /// What:

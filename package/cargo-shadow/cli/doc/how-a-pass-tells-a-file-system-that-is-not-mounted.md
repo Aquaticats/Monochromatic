@@ -182,6 +182,18 @@ so the file a person opens is one shape.
 A record this pass cannot read is not overwritten:
 it is named in one line,
 and every absence it would have qualified stays open.
+It is read as a regular file and never through a link,
+as the progress,
+clock and access records are,
+so a link at `lean-mount-points` is refused and named in that one line,
+and a folder whose path holds a line feed is left out of the record and named in a line of its own:
+one mount point is one line,
+and no escape is a folder `0.1.5-alpha.29` reads.
+The record's last line says the file is whole,
+so a text a write stopped inside its last line is refused;
+
+what no reader can settle is a text that ends at a line's end and carries no such mark,
+which is a whole record an older release wrote and also a record a power loss cut exactly between two lines.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 
@@ -199,6 +211,33 @@ and a base whose own folder is not there at all is a third answer of the same ki
 
 ## What this does not cover
 
+- A record an older release wrote that a power loss cut exactly between two lines is read as whole,
+  once,
+  and the pass writes the mark into it,
+  so the line that was lost is gone from the file for good.
+  The rule then reads the lost line's folder as gone,
+  and the build trees of the workspaces below it are removed once they are idle seven days while their file
+  system is away.
+  The owner accepted that state on 2026-12-01
+  as a stated limit of the bar for turning the cleanup service on,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "An older release's record of mount points that a power loss cut between two lines",
+  recorded at 2026-12-01T16:05:08-05:00;
+  the owner chose `Stated limit (Recommended)`.
+  What it can cost,
+  in the owner's own words:
+  "on an account whose older record a power loss cut between two lines,"
+  trees below the lost folder can be removed while its file system is away,
+  and no line says so."
+  The state in the owner's example:
+  "a record lost its line for a drive's mount point in a power cut last month;
+  the drive is unplugged;
+  a tree whose workspace is on it has been idle eight days and is removed;
+  its next build compiles from scratch."
+  The bar for turning the cleanup service on now reads with one more exception,
+  beside the mount-point state and the three clock states.
 - A folder that holds entries,
   that a file system was mounted at once,
   and that no pass of this tool ever saw mounted,

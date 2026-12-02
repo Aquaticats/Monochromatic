@@ -88,10 +88,13 @@ fn current_thread() -> std::io::Result<Runtime> {
 ///  A real build takes milliseconds even under load,
 /// so no control could reach the one state the gate of 2026-11-11T10:29-05:00 reached on a machine slow to give a process its threads;
 ///  the pause stands in for that machine.
-/// It is compiled into the release executable and inert unless the variable names a pause,
-///  as `CLI_GIT_TEST_ONLY_SERVICE_FAULT` is.
-/// The read is compiled out of any build the release ships,
-/// so only a build made for a control can name a pause.
+/// The call that waits stands in the release executable and the read of the variable does not:
+///  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+///  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
+///  as `CLI_GIT_TEST_ONLY_SERVICE_FAULT` is read,
+///  so a release build holds no read of the variable at all
+///  and the build takes that nothing and starts its workers at once.
+///  Only a build made for a control can name a pause.
 pub const SLOW_BUILD_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_BUILD_MILLIS";
 
 /// The pause `SLOW_BUILD_VARIABLE` names,

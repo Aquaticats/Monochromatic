@@ -371,6 +371,25 @@ pub(crate) fn save_staged(
     if let Err(error) = fs::create_dir_all(directory) {
         return Err(format!("{}: {error}", directory.display()));
     }
+    // What: `removed` is every staging file a process that is gone left in this directory, taken away before this pass stages
+    // its own.
+    // Why: a pass that is killed between its open and its rename leaves half a record on the disk for ever, and this is the one
+    // place that knows the directory and the record names a staging file is made of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = removeTheStagingFilesOfProcessesThatAreGone(directory)
+    // ```
+    let removed: Vec<String> = remove_the_staging_files_of_processes_that_are_gone(directory);
+    // What: `removed` is dropped here, because the pass's own summary is written by its caller and a staging file is not a fact
+    // about any pass this one weighed.
+    // Why: the removal is housekeeping of this tool's own state directory, and the README says what it does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // void removed
+    // ```
+    drop(removed);
     let path: PathBuf = directory.join(file_name);
     for _try in 0..STAGING_TRIES {
         let staging: PathBuf = staging_name(directory, file_name);
@@ -381,7 +400,26 @@ pub(crate) fn save_staged(
         }
         return match fs::rename(&staging, &path) {
             Ok(()) => Ok(()),
-            Err(error) => Err(format!("{}: {error}", path.display())),
+            // What: `Err(error)` is the failure branch, and the two statements below take the staging file away before the
+            // reason is answered.
+            // Why: a rename that failed leaves the file this process created, the record keeps the bytes it had, and a staging
+            // file of a write that failed is one more file on the disk for every failed write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch (error) { try { unlinkSync(staging) } catch {}; return `${path}: ${error}` }
+            // ```
+            Err(error) => {
+                // What: `fs::remove_file(&staging)` takes the staging file away, and its answer is dropped.
+                // Why: the rename's failure is the one this call reports.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { unlinkSync(staging) } catch {}
+                // ```
+                let _gone: Result<(), io::Error> = fs::remove_file(&staging);
+                Err(format!("{}: {error}", path.display()))
+            }
         };
     }
     return Err(format!(
@@ -417,6 +455,215 @@ fn staging_name(
     ));
 }
 
+/// The names of the records a pass writes through a staging name of its own.
+/// Why:
+/// A staging file left behind is named after one of these and the process that staged it,
+/// and a name that begins with something else is another program's file, which no pass removes.
+const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
+    PROGRESS_FILE_NAME,
+    crate::lean_clock::CLOCK_RECORD_FILE_NAME,
+    crate::lean_age_record::ACCESS_RECORD_FILE_NAME,
+    crate::lean_mounts::MOUNT_RECORD_FILE_NAME,
+];
+
+/// What:
+/// `pub(crate) fn remove_the_staging_files_of_processes_that_are_gone(directory: &Path) -> Vec<String>` removes every staging
+/// file of a record this tool writes whose process is not there any more,
+/// and answers the names it removed.
+/// Why:
+/// A pass that is killed between its open of the staging name and the rename that publishes the record leaves that file,
+/// and nothing reads a staging name:
+/// the file it left holds half a record and stays on the disk for ever,
+/// which on a full disk is one more file for every failed pass (L-1 of the second-pass read of `0.1.5-alpha.30`).
+/// What it may not remove:
+/// a file a process is still writing.
+/// Another copy of this tool,
+/// or another pass of this one,
+/// names its staging file after its own process number and creates that name with `O_EXCL`,
+/// and the name exists from that open to the rename that publishes the record,
+/// so a writer's file is always a name whose number the kernel has.
+/// What it leaves:
+/// a staging file whose number a live process has taken since the writer died,
+/// which is left for ever, because nothing here can tell a process that took a number from one that kept it;
+/// the retired `lean-progress.new`,
+/// which an older version staged the record under and which this version neither opens nor removes;
+/// and one window this check cannot close.
+/// Between the kernel's answer about a number and the removal there is a moment,
+/// and a number the kernel gives out inside that moment belongs to a new process when the file goes.
+/// That process cannot be writing the file the removal reaches:
+/// a staging file is a name its writer created with `O_EXCL`,
+/// so a process that did not create this name never opens it,
+/// and a writer whose own name went under it answers a failed rename,
+/// which it reports as a record it could not write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removeTheStagingFilesOfProcessesThatAreGone = (directory: string): string[] => { const removed: string[] = []; for (const entry of readdirSync(directory, { withFileTypes: true })) { const writer = stagingFileProcess(entry.name); if (writer === undefined) continue; if (aProcessWithThisNumberIsRunning(writer)) continue; unlinkSync(join(directory, entry.name)); removed.push(entry.name) } return removed }
+/// ```
+pub(crate) fn remove_the_staging_files_of_processes_that_are_gone(directory: &Path) -> Vec<String> {
+    // What: `removed` is the name of every staging file this call took away.
+    // Why: the caller says nothing about them today, and a value is what a later caller can say a line about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed: string[] = []
+    // ```
+    let mut removed: Vec<String> = Vec::new();
+    // What: `fs::read_dir(directory)` lists the state directory, and `let Ok(..) else` carries on with no file removed when it
+    // cannot be listed.
+    // Why: a directory this pass cannot read is not a state that fails the run,
+    // and the records themselves say what a pass could not read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let entries; try { entries = readdirSync(directory) } catch { return removed }
+    // ```
+    let Ok(entries) = fs::read_dir(directory) else {
+        return removed;
+    };
+    for entry in entries {
+        // What: `entry` is one directory entry, and a listing that failed for it is skipped.
+        // Why: one unreadable entry must not stop the others from being judged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let found; try { found = entry } catch { continue }
+        // ```
+        let Ok(found) = entry else {
+            continue;
+        };
+        // What: `name` is the entry's own name as text.
+        // Why: the process number is read out of the name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = found.name
+        // ```
+        let name: String = found.file_name().to_string_lossy().to_string();
+        // What: `writer` is the process number a staging name carries, and nothing when this name is not one.
+        // Why: every other file in the state directory is left exactly where it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const writer = stagingFileProcess(name); if (writer === undefined) continue
+        // ```
+        let Some(writer) = staging_file_process(&name) else {
+            continue;
+        };
+        if a_process_with_this_number_is_running(writer) {
+            continue;
+        }
+        // What: `fs::remove_file` takes the entry away, and its answer says whether it went.
+        // Why: a file that could not be removed is left and no line is printed about it, as for every other file of the state
+        // directory this pass could not read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (unlinkSync(found.path) !== undefined) removed.push(name)
+        // ```
+        if fs::remove_file(found.path()).is_ok() {
+            removed.push(name);
+        }
+    }
+    return removed;
+}
+
+/// What:
+/// `fn staging_file_process(name: &str) -> Option<u32>` is the process number of the pass that staged this name,
+/// and nothing when the name is not one of this tool's staging names.
+/// Why:
+/// The name is `<record>.<process>-<count>.new`,
+/// so the count follows the last `-` and the process number follows the last `.` before it,
+/// and a name of any other shape is a file this pass did not make and may not remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stagingFileProcess = (name: string): number | undefined => { if (!name.endsWith('.new')) return undefined; const stem = name.slice(0, -4); const dash = stem.lastIndexOf('-'); if (dash === -1) return undefined; const count = stem.slice(dash + 1); if (!/^[0-9]+$/.test(count)) return undefined; const dot = stem.lastIndexOf('.'); if (dot === -1) return undefined; if (!THE_RECORDS_A_PASS_STAGES.includes(stem.slice(0, dot))) return undefined; const number = Number(stem.slice(dot + 1, dash)); return Number.isInteger(number) ? number : undefined }
+/// ```
+fn staging_file_process(name: &str) -> Option<u32> {
+    // What: `without_suffix` is the name with `.new` taken off. `?` is the propagation operator: when the value before it is the
+    // absent variant of `Option`, the function returns that absence at once, which is `None` here.
+    // Why: every staging name ends with that suffix, so a name that does not is another program's file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const withoutSuffix = name.endsWith('.new') ? name.slice(0, -4) : undefined; if (withoutSuffix === undefined) return undefined
+    // ```
+    let without_suffix: &str = name.strip_suffix(STAGING_SUFFIX)?;
+    // What: `stem` and `count` are the name split at its last hyphen, or the absence the `?` passes on when there is no hyphen.
+    // Why: the count is the last field of the name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = withoutSuffix.lastIndexOf('-'); if (at === -1) return undefined; const stem = withoutSuffix.slice(0, at); const count = withoutSuffix.slice(at + 1)
+    // ```
+    let (stem, count): (&str, &str) = without_suffix.rsplit_once('-')?;
+    // What: a count that is empty or holds a character that is not a digit is not this tool's name.
+    // Why: a name a person made up must not be read as a staging file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (count.length === 0 || ![...count].every((c) => c >= '0' && c <= '9')) return undefined
+    // ```
+    if count.is_empty()
+        || !count.bytes().all(|byte| {
+            return byte.is_ascii_digit();
+        })
+    {
+        return None;
+    }
+    // What: `record` and `number` are what is left split at its last dot, or the absence the `?` passes on when there is none.
+    // Why: the process number is the last field before the count, and the part before it names the record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dot = stem.lastIndexOf('.'); if (dot === -1) return undefined; const record = stem.slice(0, dot); const number = stem.slice(dot + 1)
+    // ```
+    let (record, number): (&str, &str) = stem.rsplit_once(STAGING_SEPARATOR)?;
+    // What: `THE_RECORDS_A_PASS_STAGES.contains(&record)` is whether the part before the number is one of this tool's records.
+    // Why: a staging file of another program is that program's, and this pass removes only files it could have written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!THE_RECORDS_A_PASS_STAGES.includes(record)) return None
+    // ```
+    if !THE_RECORDS_A_PASS_STAGES.contains(&record) {
+        return None;
+    }
+    // What: `number.parse::<u32>()` is the process number as a number, and `.ok()` answers nothing when it is not one.
+    // Why: the number is handed to the check of whether that process is running.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Number(number)
+    // ```
+    return number.parse::<u32>().ok();
+}
+
+/// What:
+/// `fn a_process_with_this_number_is_running(number: u32) -> bool` asks the kernel whether it has a process by that number.
+/// Why:
+/// `/proc/<number>` exists for exactly the processes the kernel has,
+/// so a number with no entry there is a process that cannot be holding a staging file open.
+/// What it cannot tell:
+/// a number a live process took after the writer died,
+/// which answers as running and leaves the file for ever in the safe direction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aProcessWithThisNumberIsRunning = (number: number): boolean => existsSync(`/proc/${number}`)
+/// ```
+fn a_process_with_this_number_is_running(number: u32) -> bool {
+    // What: `Path::new("/proc").join(number.to_string())` is that process's own folder, and `.exists()` asks the file system.
+    // Why: the folder is there for every process the kernel has and gone for every number it does not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return existsSync(`/proc/${number}`)
+    // ```
+    return Path::new("/proc").join(number.to_string()).exists();
+}
+
 /// What:
 /// `fn write_staging(staging: &Path, text: &str) -> std::io::Result<()>` creates the staging file with the record,
 /// forces its bytes to the disk,
@@ -445,6 +692,59 @@ fn write_staging(
     let opened: OwnedFd =
         open(staging, flags, Mode::from_raw_mode(RECORD_MODE)).map_err(io::Error::from)?;
     let mut file: fs::File = fs::File::from(opened);
+    // What: `kept` is the answer of the write and the sync together, taken as one value so that a failure of either passes
+    // through the arm below.
+    // Why: this process created the file and nobody else knows its name,
+    // so this process is the only thing that can take it away when it does not become the record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let kept: Error | undefined; try { writeAll(file, text); syncAll(file) } catch (error) { kept = error }
+    // ```
+    if let Err(error) = write_the_bytes_and_sync(&mut file, text) {
+        // What: `drop(file)` closes the descriptor, so the name is free of this process before it is removed.
+        // Why: a file that is unlinked while it is open is a name another pass would look for and not find.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // close(file)
+        // ```
+        drop(file);
+        // What: `fs::remove_file(staging)` takes the file this process created away, and its answer is dropped with `let _`.
+        // Why: the write has already failed, and a removal that failed too is a second failure to report in place of the first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { unlinkSync(staging) } catch {}
+        // ```
+        let _gone: Result<(), io::Error> = fs::remove_file(staging);
+        return Err(error);
+    }
+    return Ok(());
+}
+
+/// What:
+/// `fn write_the_bytes_and_sync(file: &mut fs::File, text: &str) -> std::io::Result<()>` is the two calls that put a staged
+/// record's bytes on the disk.
+/// Why:
+/// The staging file's whole content is written and forced to the disk before anything gives it the record's name,
+/// and the caller removes the file when either call fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeTheBytesAndSync = (file: FileHandle, text: string): void => { writeAllSync(file, text); fsyncSync(file) }
+/// ```
+fn write_the_bytes_and_sync(
+    file: &mut fs::File,
+    text: &str,
+) -> io::Result<()> {
+    // What: `file.write_all(text.as_bytes())` writes the record's bytes through the descriptor the open made.
+    // Why: the bytes are still in the kernel's page cache until the next call answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeAllSync(file, Buffer.from(text, 'utf8'))
+    // ```
     file.write_all(text.as_bytes())?;
     // What: `file.sync_all()` asks the kernel to put this file's bytes and its own metadata on the disk, and answers when they are
     // there; `?` hands its failure to the caller as the write's failure.

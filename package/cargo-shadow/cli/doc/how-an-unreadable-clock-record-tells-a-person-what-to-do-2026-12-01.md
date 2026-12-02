@@ -79,6 +79,22 @@ The new line says what the withhold is for,
 what a person does about it,
 and what the next pass does once the file is gone.
 
+What the round on issue 6845 changed on 2026-12-01:
+the line quoted above is the one a pass prints for a record no later pass reads:
+a record cut short,
+a file whose mode or kind refuses the read,
+and a file read whole that is not this record.
+A read that failed because the process was out of descriptors,
+or because the file system answered an input error,
+is no longer answered with it:
+that line says what happened and that the next pass reads the record again,
+and asks nothing of a person,
+because removing a good record for a failure of the moment forgets a counted step (L-4 of the second-pass read of
+`0.1.5-alpha.30`).
+Both kinds withhold every age,
+and both leave the record as it was.
+The two lines and the rule that tells the kinds apart are in `src/lean_clock_record_reading.rs`.
+
 The control is `the_line_an_unreadable_clock_record_prints_names_the_remedy_and_the_pass_after_it` in `tests/lean.rs`.
 It runs the built binary on a fixture whose state directory holds a record cut short and whose verification directory holds one run record thirty days idle,
 holds the line's words (`check the machine's date`,
