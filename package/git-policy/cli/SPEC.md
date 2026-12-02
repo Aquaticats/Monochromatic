@@ -2260,9 +2260,11 @@ and the cause names the input and the numbers the limit was decided on
 (the size limits and the conversion fence's own decline).
 Each of the three clone limits has a sentence of its own after that lead,
 and each says a copy of the tracked files would have been slower than Git writing them:
-the whole-tree limit says `they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`,
+the whole-tree limit says
+`they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`,
 the mean-file limit says they average `<mean>` bytes a file and a copy needs `<edge>` bytes a file or more,
-and the changed-path cut says how many of the tracked files have changes and that a copy needs no more than `<cut>` of them changed.
+and the changed-path cut says how many of the tracked files have changes
+and that a copy needs no more than `<cut>` of them changed.
 Such an add exits 0,
 its worktree stands at the source's commit,
 Git's own status there is empty,
