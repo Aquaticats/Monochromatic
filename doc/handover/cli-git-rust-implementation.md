@@ -9585,6 +9585,11 @@ and a copy that ended always leaves its record.
       (the decision record's section "A plain `!git` alias stays judged"),
       so that state of the round does not merge as briefed:
       if the round took the judging out it is returned with a note to put it back.
+      The session read the round's report and branch at 2026-12-02T18:47:52-05:00:
+      it stopped at that state by itself,
+      the alias control file is not in its diff,
+      and the hold is lifted,
+      so the round merges on its bar in its turn.
       Its other state from the same answers,
       a forced clean that deletes a nested repository and logs it,
       may merge:
@@ -9638,7 +9643,11 @@ and a copy that ended always leaves its record.
       and no guest or threaded run was made.
       Each is closed by the session,
       with the evidence in its closing comment,
-      when a whole gate on `main` that holds both merges has been read green.
+      when the wrapper's merge owner names the first round whose branch holds both merges
+      and that round's check and suite are green;
+      its merge message then carries a line that begins `FIRST BUILD ON BOTH HIGH MENDS:`.
+      The two merged branches are deleted,
+      local and on origin.
       One visible change to state when they close:
       a namespace that is locked,
       whose evidence process has moved away,
