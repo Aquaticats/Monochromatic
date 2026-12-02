@@ -61,6 +61,11 @@ const packageDirectory = resolve(
 const deadlineSeconds = 900;
 
 /**
+ The archive one call pushes into the machine's shared folder, which the scripts lay the tree down from.
+ */
+const checksArchivePath = '/mnt/shared/gate-subject.tar.gz';
+
+/**
  The gate's script, as the checks a document holds it to read it.
  */
 const gateScript = gateScriptOf({
@@ -71,7 +76,10 @@ const gateScript = gateScriptOf({
 /**
  The checks' script, as the checks a document holds it to read it.
  */
-const checksScript = checksScriptOf({ checksDeadlineSeconds: deadlineSeconds, },);
+const checksScript = checksScriptOf({
+  archivePath: checksArchivePath,
+  checksDeadlineSeconds: deadlineSeconds,
+},);
 
 /**
  Every double-quoted word of one line, read in one pass over the line's own characters.
@@ -283,6 +291,29 @@ await describe({
           fn: async () => {
             expect(gateScript,).toContain(`cd '${RENTED_REPOSITORY_DIR}/package/git-policy/cli'`,);
             expect(gateScript,).toContain(`'node' 'bin/native-rented-gate-program.ts'`,);
+          },
+        },),
+        it({
+          name: 'lays its own tree down before moving into it, so no gate call is needed first',
+          fn: async () => {
+            /**
+             The three lines the gate's script replaces the tree with, which the checks' script runs too.
+             */
+            const unpackLines = [
+              `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
+              `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
+              `tar --extract --gzip --file '${checksArchivePath}' --directory ${RENTED_REPOSITORY_DIR}`,
+            ];
+            for (const line of unpackLines)
+              expect(checksScript,).toContain(line,);
+            /**
+             Where the tree is laid down, where the install runs and where the checks start.
+             */
+            const unpackedAt = checksScript.indexOf(`rm --recursive --force ${RENTED_REPOSITORY_DIR}`,);
+            const installAt = checksScript.indexOf('pnpm install --frozen-lockfile',);
+            const startedAt = checksScript.indexOf(CHECK_END_MARK,);
+            expect(installAt,).toBeGreaterThan(unpackedAt,);
+            expect(startedAt,).toBeGreaterThan(installAt,);
           },
         },),
         it({

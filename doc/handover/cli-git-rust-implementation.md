@@ -7714,6 +7714,28 @@ and a copy that ended always leaves its record.
   Pi plugin branches merge as driver source does:
   one at a time,
   with a start watched clean between two.
+- **Two rules a merge owner follows since the merge of 2026-12-01T17:19:18-05:00**,
+  each from a mistake of that afternoon;
+  the merge bar itself is unchanged.
+  When two rounds that touch one struct,
+  trait or name are merged in one sitting,
+  the later branch is searched for every use of what the earlier removed or renamed:
+  a merge compares text,
+  so each of two branches can merge cleanly and the two together fail.
+  That happened twice on 2026-12-01.
+  The crate's library test target did not compile on `main` from 15:56:53 to 17:19:18
+  (error E0560:
+  a field the round on issue 6820 had removed was still set by the control of round C3's seat),
+  and the guard `every_test_wait_is_bounded` is red on `main` since 15:55:16
+  (a ledger line of the round on issue 6809 names a control that the round on issue 6824 renamed;
+  issue 6859).
+  No text handed to a shell holds a backtick:
+  two commands quoted that way inside a merge's message were run by the shell at 17:19,
+  in the main checkout,
+  and the message lost them.
+  Both answered that the name is no working tree,
+  so nothing was removed,
+  and a comment on commit `2fe6b78011` gives the lost words.
 - **A loop resumes rounds without the session**,
   as the user unit `resume-rounds-and-name-silent-ones-every-five-minutes-2026-12-01`
   (twelve hours from 2026-12-01T07:28:27-05:00,
@@ -8361,28 +8383,44 @@ and a copy that ended always leaves its record.
     Rounds C4 and C7 of the unmount build are not briefed until that answer.
     Rule `YKZ` in `AGENTS.md` now names each program and service the repository already runs,
     by the owner's choice.
-  - Rounds running:
+  - Rounds running at 2026-12-01T17:31:33-05:00:
     the design round;
     round B4 of the unmount build;
     the rounds on issues 6821,
-    6828,
-    6831,
-    6832 and 6835 (the last two resumed with a note of the session's);
+    6831 and 6833;
     the rounds on issues 6850 to 6853,
     filed by the session from the merge owners' notes
     (a write of the progress file that lands after the one that says done,
     a control that fails on a wall-clock bound,
     the rented gate's `checks` call and its name prefix left on `main`,
     seven sentences on test-only switches);
-    and for `cargo-shadow` the rounds on issues 6842,
-    6845 and 6849.
+    for `cargo-shadow` the rounds on issues 6843,
+    6845 and 6849,
+    and the round that corrects the clock-flag proposal;
+    the round that moves the afternoon's choices into the questions file;
+    and the round that brings the OpenSnitch record up to the runs of 2026-12-01.
+    Held for the next pass of the unit that starts batches:
+    the rounds on issues 6859 and 6860.
   - Waiting on a merge,
     each behind a unit:
     round C2 (after round B4 and issue 6821),
     the rounds on issues 6816 (after round B4),
-    6833 (after 6832),
-    6843 (after 6842),
-    6854 (after 6845) and 6855 (after 6852).
+    6854 (after 6845),
+    6855 (after 6852),
+    6857 (after 6843) and 6856 (after 6857).
+  - What the merges of 17:19:18 and 17:21:32 brought and left:
+    the resumed rounds on issues 6832 and 6835 are merged
+    (`2fe6b78011` and `c0809408c7`),
+    and the first of them mended the library test target.
+    Issue 6818 is closed by the session,
+    its one sentence read on `main` at `c0809408c7`.
+    Two issues are filed with a round each:
+    6859 (the ledger of test waits names a control by the name it had before a rename;
+    its round also runs the package's check and clippy on a tree that holds `main`,
+    the first such run since the two merges crossed)
+    and 6860 (the namespace walk's refusal says an errno came from `listns` when the `NS_GET_ID` ioctl answered it).
+    Until the round on issue 6859 has merged,
+    a whole run of the `source_guard` module fails by that one test on every branch that holds `main`.
   - No gate is started from `main` until the round on issue 6852 has merged:
     `RENTED_GATE_NAME_PREFIX` stands at a finished round's prefix there.
   - A `cargo-shadow` release waits for the merges of issues 6843,
@@ -8409,18 +8447,20 @@ and a copy that ended always leaves its record.
     6808,
     6810,
     6819,
-    6836,
-    6839 and 6841.
+    6836 and 6839.
     The wrapper's merge owner keeps each round's questions whole;
     a records round moves them into `doc/handover/questions-for-the-owner.md`,
-    and it is not briefed yet.
-  - The public OpenSnitch reproduction has its sixteenth commit,
-    `d791d80` of 2026-12-01T16:47:39-05:00
+    and it is running.
+  - The public OpenSnitch reproduction has its seventeenth commit,
+    `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
     Issue 6841 is closed:
     the stops in the workflow's setup came from the setup's own check,
     a table's listing piped into a search that stops at its first match under `pipefail`,
     and not from the daemon.
+    The folder's other scripts were read for the same shape:
+    no pipeline that a verdict or a wait rests on has it,
+    and one print in a failure path that had it is mended.
     The folder's README on `main` says how that was shown on hosted runners and counts thirty runs
     (`doc/troubleshooting/opensnitch-forked-child-judged-as-its-parent-reproduction/README.md`,
     its passage on what was run on GitHub).
@@ -8442,9 +8482,8 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    closing issue 6818 once the resumed round on issue 6832 has mended the control it left red on `main`
-    (`the_childs_act_tests.rs`,
-    the expectation of the printed command);
+    reading the exit statuses of the check and the clippy that the round on issue 6859 runs on a tree that holds `main`,
+    and routing at once whatever one of them names;
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),
@@ -8487,8 +8526,10 @@ and a copy that ended always leaves its record.
   named by its order and its batch,
   written under a dotted name and renamed;
   a started batch's file moves to `started/`.
-  The unit ends twelve hours after its start,
-  so it needs a successor while batches are held.
+  The session renewed the unit under its own name at 16:54 on 2026-12-01 with a bound of three days,
+  and the resume loop with it:
+  the unit's test names that loop's unit and reads that loop's log by a fixed path,
+  so a successor under another name would leave every held batch waiting with nothing said.
   The pool's cuts fell once the resume loop paced itself:
   11 in the fifteen minutes before 12:05,
   then 10,
@@ -8564,7 +8605,8 @@ and a copy that ended always leaves its record.
 - **The resume loop paces itself since 12:05:43 on 2026-12-01**,
   under a new unit,
   `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01`,
-  which ends twelve hours after its start.
+  which ended twelve hours after its start until the session renewed it under the same name at 16:54 on 2026-12-01;
+  it now ends three days after that.
   The old unit was stopped between two passes and is not to be started again.
   The reason is measured:
   the pool cut 11 runs in the fifteen minutes before,
@@ -8666,7 +8708,9 @@ and a copy that ended always leaves its record.
   one starts the round on issue 6816 when the round on issue 6820 and round B4 have merged.
   Their scripts are in `~/temp/agent/briefs-script-of-2026-11-29/` under names that begin `start-round-b4-`,
   `start-the-round-on-issue-6821-` and `start-the-round-on-issue-6816-`,
-  and each unit ends twelve hours after its start.
+  and each unit ended twelve hours after its start;
+  the session renewed every unit still waiting at 16:54 on 2026-12-01,
+  each under its own name with a bound of three days.
   The two controls that failed in round B6's whole-folder run have issues 6835 and 6836 with a round each,
   and the XFS point has issue 6837 with a measuring round (all three running at 11:44:06).
   `cargo-shadow` `0.1.5-alpha.30` was dispatched after a green dry run and is published

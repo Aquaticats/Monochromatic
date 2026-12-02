@@ -1,7 +1,8 @@
 //! What:
 //!  The shapes the act's caller and its child both speak in,
 //!  and the signal stage that ends the ones the command may end here,
-//!  with the line a person reads and the `blocker-ended` line for each ending.
+//!  with the line a person reads and the `blocker-ended` line for each ending,
+//!  and a line for each task the weighing could not read (issue 6821).
 //! Why:
 //!  The act and the child that takes the protected set out of the command's session
 //!  both weigh holders and both end them,
@@ -13,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const weighed = weighTheHolders(request, read, chain);
-//! const made = endHere(request, weighed, requester, sparesAUnit);
+//! const made = endHere(request, weighed, couldNotWeigh, requester, sparesAUnit);
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -46,6 +47,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     why_no_count_ends_it,
 };
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -90,17 +92,35 @@ use std::path::Path;
 ///  which the design makes the record of who a forced removal ended,
 ///  and which the report prints or the child's lines file carries,
 ///  because this build writes no journal.
+///  A task the weighing could not read is one of those lines too, and it comes
+///  first:
+///  it says nothing was ended for it,
+///  so a person reads what was passed over before what was done
+///  (issue 6821).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const made = endHere(request, weighed, requester, detached);
+/// const made = endHere(request, weighed, couldNotWeigh, requester, detached);
 /// ```
 pub(super) fn end_here(
     request: &TheActTheArmMakes<'_>,
     weighed: &[AHolderTheActWeighed],
+    could_not_weigh: &[ATaskTheActCouldNotWeigh],
     requester: &CallerIdentity,
     detached: bool,
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
+    // What: the lines of the tasks this act could not weigh, which its report prints whether or not it ends anything.
+    // Why:  the removal goes on without them and signals nothing to them, so a person learns from this line that a
+    //       task may still hold the clone (issue 6821, and the record that took that option).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unweighed = couldNotWeigh.map((task) => task.said());
+    // ```
+    let unweighed: Vec<String> = could_not_weigh
+        .iter()
+        .map(|task| return task.said())
+        .collect();
     let mut endable: Vec<AHolderProvedEndable> = Vec::with_capacity(weighed.len());
     for holder in weighed {
         if let Some(half) = holder.spared {
@@ -157,7 +177,7 @@ pub(super) fn end_here(
     }
     if endable.is_empty() {
         return Ok(WhereTheActWasMade::InThisCommand {
-            lines: Vec::new(),
+            lines: unweighed,
         });
     }
     let window: TimeoutWindow = TimeoutWindow::of_the_constants().map_err(|refusal| {
@@ -273,8 +293,29 @@ pub(super) fn end_here(
         });
     }
     return Ok(WhereTheActWasMade::InThisCommand {
-        lines: ended,
+        lines: the_unweighed_and_then_the_endings(unweighed, ended),
     });
+}
+
+/// What:
+///  The lines of the tasks the act could not weigh,
+///  and then the lines of the endings it made.
+/// Why:
+///  A task the act could not weigh may be the one that still holds the clone,
+///  so its line comes before what the act did,
+///  and the two are one list because the report prints one list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = [...unweighed, ...endings];
+/// ```
+fn the_unweighed_and_then_the_endings(
+    unweighed: Vec<String>,
+    endings: Vec<String>,
+) -> Vec<String> {
+    let mut lines: Vec<String> = unweighed;
+    lines.extend(endings);
+    return lines;
 }
 
 /// What:
