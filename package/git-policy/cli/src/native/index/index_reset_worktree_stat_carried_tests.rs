@@ -560,7 +560,7 @@ fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
             .len();
     let figure: usize = entries.div_ceil(INDEX_ENTRIES_PER_PROVEN_PATH);
     assert!(
-        figure >= 2 && figure <= FIGURE_CHANGED,
+        (2..=FIGURE_CHANGED).contains(&figure),
         "the fixture holds both sides of the figure, which is {figure} paths of {entries} entries"
     );
     let borrowed: Vec<&str> = changed.iter().map(String::as_str).collect();
