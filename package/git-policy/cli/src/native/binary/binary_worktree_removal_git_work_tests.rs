@@ -150,18 +150,18 @@ fn a_typed_unforced_removal_through_the_executable_keeps_git_work() {
 }
 
 /// What:
-///  The copy skip a person writes on a removal reaches no removal at all:
-///  real Git's own option table refuses the word,
-///  the worktree stays,
-///  and nothing of this program's removal code runs.
+///  A removal that carries the copy skip keeps the Git work and says why,
+///  and no removal of that spelling runs at all.
 /// Why:
-///  The question this round settled is whether `--no-worktree-copy` sends a removal past the guards.
-///  It does not:
-///  the wrapper keeps the word for Git, as its own control of the option table says
-///  (`worktree_opt_out_is_removed_after_either_word`), and Git answers it with its usage.
-///  So there is nothing to mend for that word, and this control states the fact rather than a guard.
+///  `--no-worktree-copy` is a control of this program and not of Git,
+///  and a removal carrying it is one the copy run does not carry out.
+///  Two measurements settle what happens there:
+///  without the ask this route now makes, the command reached Git with the word in it and Git answered
+///  `unknown option 'no-worktree-copy'` with status 129, so no removal ran;
+///  with it, this program's own refusal answers first, in the words every removal of Git work prints.
+///  Either way no commit is destroyed, which is what this control holds.
 #[test]
-fn a_removal_that_carries_the_copy_skip_is_gits_own_option_refusal() {
+fn a_removal_that_carries_the_copy_skip_keeps_git_work_and_names_it() {
     let made: FixtureWithStrandedCommit =
         a_worktree_whose_head_is_the_only_name_of_a_commit("binary-typed-git-work-skipped-copy");
     let observed: Observed = run_wrapped(
@@ -172,12 +172,12 @@ fn a_removal_that_carries_the_copy_skip_is_gits_own_option_refusal() {
     let said: String = stderr_of(&observed);
     assert_eq!(
         observed.code,
-        Some(129),
-        "Git's own option table refuses the word: {said}"
+        Some(1),
+        "the removal that carries the copy skip is refused: {said}"
     );
     assert!(
-        said.contains("unknown option"),
-        "the refusal is Git's own usage: {said}"
+        said.contains(&made.commit[..12]),
+        "the refusal names the commit: {said}"
     );
     assert!(
         made.worktree.join("tracked.txt").is_file(),
