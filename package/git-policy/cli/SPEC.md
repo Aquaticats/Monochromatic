@@ -22802,6 +22802,13 @@ and not only the moment between creating the tree and writing anything into it.
 The wrapper accepts losing that tree.
 What keeps every other live command's tree is the renewal,
 which needs no marker file and no reader of `/proc`.
+The renewal is a modification time and no clock is quoted against it,
+so a wall clock that steps forward by more than one renewal span,
+as time synchronisation does after a suspend and a resume,
+puts a live tree past that age before its next renewal,
+and a sweep that runs in that window removes it too.
+A kernel-held claim is what would close that window and a modification time cannot,
+and what it costs when it is not closed is the making of the commit again.
 
 A queued request loses more than its private index in the same window,
 and the sequence needs a **service** stopped,
@@ -23142,6 +23149,14 @@ so every question a claim asks is asked of the tree that is handed out.
   so what it can delay is the next draw and nothing else:
   a draw that stalls for the 5,606 ms the slowest measured rename took costs the commits in that window
   the pool's member and no wait of their own.
+  The draw marks the tree it drew as used now,
+  because the `rename` carries the pool member's own modification time onto the tree
+  and a finished member is renewed by nothing:
+  a member that stood longer than `SCRATCH_TREE_ABANDONED_AFTER` would otherwise be
+  past the sweep's age from the moment it was drawn,
+  and the first sweep after the draw would take the tree the stock is holding
+  (`shadow_drawn.rs`,
+  `draw`).
 - A commit asks on a connection of its own,
   `{"type":"shadow"}` with its own Git directory and its scratch tree,
   and the answer is written by that connection's own task and never by the landing thread
@@ -23172,9 +23187,15 @@ so every question a claim asks is asked of the tree that is handed out.
   A tree this invocation refuses is released in the background and the commit takes the other routes.
 - The tree is renewed every `SCRATCH_REFRESH_EVERY` while the command that holds it lives,
   exactly as the commit's own scratch tree is,
+  and the first of those renewals is made the moment the command takes the tree,
   so no lock is written and none can be left held:
   a client killed at any instruction stops renewing,
   and the sweep removes the tree once it has not been renewed for `SCRATCH_TREE_ABANDONED_AFTER`.
+  A tree is therefore somebody's from the instant it is taken and never a renewal span later,
+  which is what a tree that arrived already old needs:
+  a drawn tree is marked when it is drawn and again when it is taken
+  (`service_scratch_renewal.rs`,
+  `ScratchRenewal::start`).
   `sweep_drawn` runs beside every wrapped command,
   beside the service's own draw,
   and for a removed worktree,
