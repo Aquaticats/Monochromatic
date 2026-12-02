@@ -1075,7 +1075,7 @@ What a reader of the old revision looked for in A2 is now here:
   while this act's own record read now answers as its control-group read does;
   a round that unifies the two reads changes `the_tasks_the_act_weighs.rs` and this act together.
   Neither `README.md` nor `SPEC.md` says what this state does,
-  and round D2's section (`:1650-1682`) is where both get that sentence.
+  and round D2's section (`:1651-1683`) is where both get that sentence.
   Issue 6874 is the disagreement this note ends,
   before round C4 composes the arm.
 
