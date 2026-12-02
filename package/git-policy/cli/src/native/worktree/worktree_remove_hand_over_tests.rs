@@ -1100,6 +1100,10 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
         Verdict::Done,
         "a path that is gone is nothing to remove"
     );
+    assert!(
+        kept_notice_texts(linked.common.as_path()).is_empty(),
+        "a worktree that went is never named as one that stayed"
+    );
     remove(linked.root.as_path());
 }
 
@@ -1141,6 +1145,54 @@ fn the_service_leaves_a_worktree_git_would_keep_and_says_whose_sentence_refused_
     assert_eq!(
         std::fs::read(notes.as_path()).expect("the file is still there"),
         b"what I was in the middle of\n"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A worktree whose registration cannot be read stays,
+///  and the next command of the repository names it.
+/// Why:
+///  The service proves the registration again before it destroys anything,
+///  and a removal whose record settles in `failed` is read by nothing afterwards:
+///  the record of a kept worktree is the only thing left that speaks to the person.
+///  The branch a notice usually names is in the registration's `HEAD`,
+///  so a removal that cannot read the registration cannot name one either,
+///  and what it names instead is the reading that failed.
+///  A person told nothing reads a silent `failed` record as a worktree that may be gone
+///  (issue 6355).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = handedOver(linked);
+/// fs.rmSync(`${linked.common}/worktrees/topic`, { recursive: true }); // the person's own hand
+/// expect(deleteSubvolumeOf(item).kind).toBe('failed');
+/// expect(linked.worktree).toBeADirectory();
+/// expect(keptNoticeTexts(linked.common)).toHaveLength(1); // and it says why the worktree stayed
+/// ```
+#[test]
+fn the_service_names_a_worktree_whose_registration_cannot_be_read() {
+    let linked: Linked = a_repository_with_a_linked_worktree("worktree-hand-over-registration-gone");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let registration: PathBuf = linked.common.join("worktrees").join("topic");
+    std::fs::remove_dir_all(registration.as_path())
+        .expect("a person removed the registration by hand");
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("nothing was removed")),
+        "nothing was removed here, so the record fails: {verdict:?}"
+    );
+    assert!(linked.worktree.is_dir(), "the worktree stays");
+    let texts: Vec<String> = kept_notice_texts(linked.common.as_path());
+    assert_eq!(texts.len(), 1, "the person is told once: {texts:?}");
+    assert!(
+        texts[0].contains(linked.worktree.display().to_string().as_str()),
+        "the notice names the worktree: {texts:?}"
+    );
+    assert!(
+        texts[0].contains("cannot be resolved"),
+        "and it gives the reading that failed as the reason: {texts:?}"
     );
     remove(linked.root.as_path());
 }
