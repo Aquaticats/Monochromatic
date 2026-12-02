@@ -309,13 +309,24 @@ pub fn the_path_holders_the_command_ends(
         }
     }
     if stage.caller_gone || !left.is_empty() {
+        // What: the tasks the act could not weigh, and then the sentence that says where the act stopped.
+        // Why:  a refused act answers one sentence instead of the lines it would have printed, and a task it could
+        //  not weigh is no part of that refusal: without this its line would be lost with the endings a refusal
+        //  drops, which is the loss the child's own act guards against (issue 6821).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report = [...unweighed, refusalSentence]; return err(report.join('\n'));
+        // ```
+        let mut report: Vec<String> = unweighed;
+        report.push(the_refusal_of_an_ending_that_did_not_finish(
+            request.slot,
+            left.as_slice(),
+            made.as_slice(),
+            stage.caller_gone,
+        ));
         return Err(AHolderItCannotEnd {
-            said: the_refusal_of_an_ending_that_did_not_finish(
-                request.slot,
-                left.as_slice(),
-                made.as_slice(),
-                stage.caller_gone,
-            ),
+            said: report.join("\n"),
         });
     }
     // What: the lines of the tasks the act could not weigh, and then the lines of the endings it made.
