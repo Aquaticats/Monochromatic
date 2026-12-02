@@ -15,26 +15,6 @@
 //! ```
 
 /// What:
-/// `use std::path::PathBuf;` imports the owned path type.
-/// Why:
-/// Each control names the file its command appends to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a path is a string
-/// ```
-use std::path::PathBuf;
-/// What:
-/// `use std::process::Command;` imports the builder of a child process.
-/// Why:
-/// Every control runs a shell as the command a run contains.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // spawn(program, args) from node:child_process
-/// ```
-use std::process::Command;
-/// What:
 /// `use crate::bounded_run::{Bound, output_within, take_trace_for_test};` imports the bound of a call,
 /// the one entry point every external process of this tool runs through,
 /// and this thread's trace.
@@ -92,6 +72,26 @@ use crate::control_group::runtime_max_property;
 /// import { mkdtempSync } from 'node:fs'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type.
+/// Why:
+/// Each control names the file its command appends to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a path is a string
+/// ```
+use std::path::PathBuf;
+/// What:
+/// `use std::process::Command;` imports the builder of a child process.
+/// Why:
+/// Every control runs a shell as the command a run contains.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn(program, args) from node:child_process
+/// ```
+use std::process::Command;
 
 /// What:
 /// `fn a_bound() -> Bound` is the bound of the runs of this file:
@@ -170,11 +170,7 @@ fn a_command_that_prints_the_launchers_words_runs_once() {
         marks = marks.display()
     );
     let _ = take_trace_for_test();
-    let run = output_within(
-        Command::new("sh").args(["-c", &script]),
-        None,
-        &bound,
-    );
+    let run = output_within(Command::new("sh").args(["-c", &script]), None, &bound);
     let trace: Vec<String> = take_trace_for_test();
     forget_the_deadline_refusal();
     let ran = run.unwrap_or_else(|error| {
@@ -254,8 +250,11 @@ fn a_launcher_that_leaves_the_channel_open(
         refusal = crate::bounded_run_deadline_refusal::REFUSED_BY_THE_MANAGER
     );
     std::fs::write(&program, text).expect("write the stand-in launcher");
-    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-        .expect("make the stand-in launcher executable");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in launcher executable");
     return program;
 }
 
@@ -313,7 +312,11 @@ fn a_start_whose_mark_cannot_be_read_runs_once_and_says_so() {
     };
     crate::bounded_run::use_route_settings_for_test(Some(settings));
     let _ = take_trace_for_test();
-    let run = output_within(Command::new("sh").args(["-c", "printf 'ran\\n'"]), None, &bound);
+    let run = output_within(
+        Command::new("sh").args(["-c", "printf 'ran\\n'"]),
+        None,
+        &bound,
+    );
     let trace: Vec<String> = take_trace_for_test();
     crate::bounded_run::use_route_settings_for_test(None);
     forget_the_deadline_refusal();
@@ -491,9 +494,9 @@ fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
     // ```ts
     // const [mark, made] = aChannel(cancel)
     // ```
-    let (mark, made) = super::a_channel(std::sync::Arc::new(
-        std::sync::atomic::AtomicBool::new(false),
-    ));
+    let (mark, made) = super::a_channel(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+        false,
+    )));
     // What:     `writing` is the write end, or a failure of the control where no channel was made.
     // Why:      Two numbers of seven held leaves five free, so this host always has one for the mark, and a control that got none
     //           would be asserting about a state it never made.
@@ -512,8 +515,7 @@ fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
     // ```ts
     // const number = writing.fd
     // ```
-    let number: i32 =
-        <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&writing);
+    let number: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&writing);
     assert!(
         number > lowest && number < highest,
         "the mark was given descriptor {number}, which is one this process holds ({lowest} and {highest} are held), so the number is not one taken from the free ones"
@@ -584,7 +586,8 @@ fn a_file_handed_at(
     // ```ts
     // const opened = openSync(path, 'r')
     // ```
-    let opened: std::fs::File = std::fs::File::open(&path).expect("the file a handed descriptor reads opens");
+    let opened: std::fs::File =
+        std::fs::File::open(&path).expect("the file a handed descriptor reads opens");
     // What:     `above` is the same file at a number above the range a mark may be given.
     // Why:      The number the file landed on has to be given up before the wanted one can be taken, and the file has to stay open
     //           meanwhile.
@@ -593,11 +596,9 @@ fn a_file_handed_at(
     // ```ts
     // const above = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
     // ```
-    let above: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(
-        &opened,
-        super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1,
-    )
-    .expect("a descriptor above the range a mark may be given can be had");
+    let above: std::os::fd::OwnedFd =
+        rustix::io::fcntl_dupfd_cloexec(&opened, super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1)
+            .expect("a descriptor above the range a mark may be given can be had");
     // What:     the statement ends the file's first descriptor, giving up the number it landed on.
     // Why:      That number is wanted for the handed descriptor itself, and a control that kept it would hand a different one.
     //
@@ -704,14 +705,15 @@ fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
     // ```ts
     // const handed = theNumbersAMarkMayBeGiven().filter((n) => n !== theMarksNumber).map((n) => aFileHandedAt(dir, n, `number-${n}`))
     // ```
-    let _handed: Vec<std::os::fd::OwnedFd> = crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
-        .filter(|wanted| {
-            return *wanted != the_marks_number;
-        })
-        .map(|wanted| {
-            return a_file_handed_at(directory.path(), wanted, &format!("number-{wanted}\n"));
-        })
-        .collect();
+    let _handed: Vec<std::os::fd::OwnedFd> =
+        crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
+            .filter(|wanted| {
+                return *wanted != the_marks_number;
+            })
+            .map(|wanted| {
+                return a_file_handed_at(directory.path(), wanted, &format!("number-{wanted}\n"));
+            })
+            .collect();
     // What:     `body` is one block of shell per number of the range: it says whether the number is open, and what it reads when it
     //           is.
     // Why:      `true <&<number>` performs the redirection and nothing else, so it says whether the number is open at all, and the
@@ -748,7 +750,8 @@ fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
     // ```ts
     // const text = readFileSync(report, 'utf8')
     // ```
-    let text: String = std::fs::read_to_string(&report).expect("the file the command wrote what it read to");
+    let text: String =
+        std::fs::read_to_string(&report).expect("the file the command wrote what it read to");
     // What:     `read_at` is that text as number and value, in the order the command wrote it.
     // Why:      The comparison below is about a number and a value, so the two are split once and not searched for.
     //
@@ -942,7 +945,10 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     // ```ts
     // const whatTheCommandDoes = `ls -l /proc/self/fd > '${listing}'`
     // ```
-    let what_the_command_does: String = format!("ls -l /proc/self/fd > '{listing}'", listing = listing.display());
+    let what_the_command_does: String = format!(
+        "ls -l /proc/self/fd > '{listing}'",
+        listing = listing.display()
+    );
     // What:     `shell` is the child: dash, the marker's line, the name the shell gives itself, and the command with its words.
     // Why:      That is the exact argv the crate's launcher builds (`control_group::launcher`), with dash where `/bin/sh` stands.
     // In TS you'd write (pseudocode):
@@ -1084,7 +1090,9 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
             .rev()
             .collect();
         if !digits.is_empty() {
-            let number: i32 = digits.parse::<i32>().expect("a run of ASCII digits is a number");
+            let number: i32 = digits
+                .parse::<i32>()
+                .expect("a run of ASCII digits is a number");
             named.push(number);
         }
         rest = &rest[at + 2..];
@@ -1290,9 +1298,9 @@ fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs() {
     // const listing = join(dir, 'the-command-ran')
     // ```
     let listing: PathBuf = directory.path().join("the-command-ran");
-    let (mark, made) = super::a_channel(std::sync::Arc::new(
-        std::sync::atomic::AtomicBool::new(false),
-    ));
+    let (mark, made) = super::a_channel(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+        false,
+    )));
     let Some(writing) = made else {
         panic!("the run could not make the mark's channel on this host");
     };
@@ -1328,7 +1336,8 @@ fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs() {
     // ```ts
     // const whatTheCommandDoes = `printf ran > '${listing}'`
     // ```
-    let what_the_command_does: String = format!("printf ran > '{listing}'", listing = listing.display());
+    let what_the_command_does: String =
+        format!("printf ran > '{listing}'", listing = listing.display());
     let ended: std::process::Output = Command::new("/bin/sh")
         .args(["-c", &line, "sh", "sh", "-c", &what_the_command_does])
         .output()

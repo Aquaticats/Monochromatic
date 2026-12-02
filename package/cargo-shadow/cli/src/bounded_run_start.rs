@@ -39,22 +39,6 @@ use crate::bounded_run::{
     trace,
 };
 /// What:
-/// `use crate::scope_start_mark::{ScopeStartMark, a_channel};` imports the mark of a start and the channel it is written on.
-/// Why:
-/// The start makes the channel,
-/// hands its descriptor to the launcher,
-/// and answers it with the child,
-/// so the run can tell afterwards whether the child's launcher became the command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ScopeStartMark, aChannel } from 'crate/scope_start_mark';
-/// ```
-use crate::scope_start_mark::{
-    ScopeStartMark,
-    a_channel,
-};
-/// What:
 /// `use crate::bounded_run::{START_HOOK, trace_text};` imports the hook a test puts inside a start and the one way a test build turns a trace event into text.
 /// Why:
 /// Both exist in a test build only,
@@ -109,6 +93,22 @@ use crate::constants::WARNING_LEAD;
 /// import { Record } from 'crate/control_group';
 /// ```
 use crate::control_group::Record;
+/// What:
+/// `use crate::scope_start_mark::{ScopeStartMark, a_channel};` imports the mark of a start and the channel it is written on.
+/// Why:
+/// The start makes the channel,
+/// hands its descriptor to the launcher,
+/// and answers it with the child,
+/// so the run can tell afterwards whether the child's launcher became the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ScopeStartMark, aChannel } from 'crate/scope_start_mark';
+/// ```
+use crate::scope_start_mark::{
+    ScopeStartMark,
+    a_channel,
+};
 /// What:
 /// `use rustix::process::Pid;` imports the operating system's process id type.
 /// Why:

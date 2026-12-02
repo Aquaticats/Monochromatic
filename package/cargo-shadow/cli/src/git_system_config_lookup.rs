@@ -15,6 +15,16 @@ use crate::git_base::run_git;
 /// from a `format_args!` value.
 use crate::lazy_error_text::OrText;
 /// What:
+/// `use std::path::Path;` imports `Path` from the standard library so this file can name it unqualified.
+/// Why:
+/// `Path` is used by `git_base_lock_reader`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Path } from 'std/path';
+/// ```
+use std::cell::Cell;
+/// What:
 /// `use std::ffi::OsStr;` and `use std::ffi::OsString;` import the borrowed and the owned form of operating-system text:
 /// a value whose bytes need not be valid UTF-8
 /// (`String` and `&str` hold valid text only).
@@ -30,16 +40,6 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-/// What:
-/// `use std::path::Path;` imports `Path` from the standard library so this file can name it unqualified.
-/// Why:
-/// `Path` is used by `git_base_lock_reader`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Path } from 'std/path';
-/// ```
-use std::cell::Cell;
 /// What:
 /// `use std::path::Path;` imports
 /// `Path`

@@ -8,9 +8,9 @@
 //! and a link loop under a `**` walk.
 
 use super::{
+    MemberAnswer,
     cap_reason,
     member_directories,
-    MemberAnswer,
 };
 use crate::test_scratch::scratch;
 use std::{
@@ -57,7 +57,7 @@ fn directories_of(answer: MemberAnswer) -> Vec<PathBuf> {
     return match answer {
         MemberAnswer::Directories(directories) => directories,
         other => panic!("the manifest named no members: {other:?}"),
-    }
+    };
 }
 
 #[test]
@@ -229,8 +229,11 @@ fn a_link_loop_under_a_runs_walk_ends_at_the_cap_and_says_what_was_not_read() {
         "[workspace]\nmembers = [\"crates/**\"]\n",
     );
     fs::create_dir_all(workspace.join("crates").join("real")).expect("a folder under the walk");
-    symlink(workspace.join("crates"), workspace.join("crates").join("real").join("loop"))
-        .expect("the link back up");
+    symlink(
+        workspace.join("crates"),
+        workspace.join("crates").join("real").join("loop"),
+    )
+    .expect("the link back up");
     let members: Vec<PathBuf> = directories_of(member_directories(&workspace));
     assert!(
         members.contains(&workspace.join("crates").join("real")),
@@ -293,5 +296,9 @@ fn a_manifest_whose_patterns_pass_the_cap_names_itself_and_what_ends_the_reading
         why.contains("a person ends this by narrowing those patterns"),
         "the line says what a person does to end it: {why}"
     );
-    assert_eq!(why, cap_reason(), "one place writes the sentence a person acts on");
+    assert_eq!(
+        why,
+        cap_reason(),
+        "one place writes the sentence a person acts on"
+    );
 }

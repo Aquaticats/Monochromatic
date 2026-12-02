@@ -74,7 +74,11 @@ use std::path::PathBuf;
 /// const keptEverything = (mechanism: Mechanism): string => `${nameOf(mechanism)}: ${keepEverythingNote()}`;
 /// ```
 fn kept_everything(mechanism: Mechanism) -> String {
-    return format!("{}: {}", label(mechanism), crate::lean_clock::keep_everything_note());
+    return format!(
+        "{}: {}",
+        label(mechanism),
+        crate::lean_clock::keep_everything_note()
+    );
 }
 
 /// What:

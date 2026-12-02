@@ -50,9 +50,6 @@ use crate::shadow_path_fixtures::{
     scratch,
     write_real_script,
 };
-/// Imports the child-process builder,
-/// which the exec-arrival case builds itself.
-use std::process::Command;
 /// What:
 ///     `use cargo_shadow::shadow_identity::MAX_ARRIVAL_HOPS;` imports the number of shadow starts one chain may make,
 ///     the `u32` the rule checks a marker's count against.
@@ -75,6 +72,9 @@ use std::path::Path;
 /// Imports the owned path type of the folders a case builds.
 /// Its borrowed sibling is `&Path`.
 use std::path::PathBuf;
+/// Imports the child-process builder,
+/// which the exec-arrival case builds itself.
+use std::process::Command;
 /// Imports the captured output type of a finished run.
 use std::process::Output;
 
@@ -201,7 +201,10 @@ fn run_in_its_own_folder(
     let root: tempfile::TempDir = scratch();
     let shadow_folder: PathBuf = root.path().join("shadow");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &shadow_folder.join(SHADOW_FILE),
+    );
     // The link named after the tool is what a person's `PATH` holds,
     // and it starts the shadow under the name `cargo`.
     let link: PathBuf = link_as_tool(&shadow_folder);
@@ -272,7 +275,10 @@ fn a_marker_meant_for_this_process_after_a_script_execs_it_stops_it() {
     let shadow_folder: PathBuf = root.path().join("shadow");
     let real_folder: PathBuf = root.path().join("real");
     let scripts: PathBuf = root.path().join("scripts");
-    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &shadow_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
     fs::create_dir_all(&scripts).expect("make the folder");
@@ -286,8 +292,7 @@ fn a_marker_meant_for_this_process_after_a_script_execs_it_stops_it() {
     );
     let written: PathBuf = scripts.join(TOOL);
     fs::write(&written, script).expect("write the script");
-    fs::set_permissions(&written, fs::Permissions::from_mode(0o755))
-        .expect("make it executable");
+    fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
     // `run_bounded` sets the three standard streams itself, and every other field of this command is ready.
     let command: Command = command_with_arguments(
@@ -305,7 +310,8 @@ fn a_marker_meant_for_this_process_after_a_script_execs_it_stops_it() {
 }
 
 #[test]
-fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it() {
+fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it()
+ {
     let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "mpm");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
@@ -361,8 +367,9 @@ fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
     assert!(
-        the_marker_the_real_tool_was_started_with(&stdout)
-            .ends_with(&format!(" {OWN_VERSION} hop={MAX_ARRIVAL_HOPS} tool={TOOL}")),
+        the_marker_the_real_tool_was_started_with(&stdout).ends_with(&format!(
+            " {OWN_VERSION} hop={MAX_ARRIVAL_HOPS} tool={TOOL}"
+        )),
         "the last start below the limit was not counted: {stdout}"
     );
 }
@@ -473,12 +480,16 @@ fn a_marker_left_for_another_process_passes_and_its_count_goes_on() {
 const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;
 
 #[test]
-fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints()
+ {
     let root: tempfile::TempDir = scratch();
     let shadow_folder: PathBuf = root.path().join("shadow");
     let scripts: PathBuf = root.path().join("scripts");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &shadow_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
     fs::create_dir_all(&scripts).expect("make the folder");
@@ -498,8 +509,7 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
     );
     let written: PathBuf = scripts.join(TOOL);
     fs::write(&written, script).expect("write the script");
-    fs::set_permissions(&written, fs::Permissions::from_mode(0o755))
-        .expect("make it executable");
+    fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
     let command: Command = command_with_arguments(
         &link,
@@ -522,8 +532,7 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
     // The chain ended at its limit: the last start of the program on PATH is the one that reached the cap, and the shadow
     // it started is the one that stopped.
     assert_eq!(
-        starts,
-        MAX_ARRIVAL_HOPS,
+        starts, MAX_ARRIVAL_HOPS,
         "the ring's starts on PATH: {starts}, stderr: {stderr}"
     );
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");

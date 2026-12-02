@@ -238,9 +238,7 @@ impl Planner for AgeRule {
             let (later, _name, _earlier, _earlier_name) = judging_names(use_file);
             if now.saturating_sub(later) > UNIT_AGE_BAR_SECONDS {
                 removals.units.push(unit.clone());
-                removals
-                    .unit_notes
-                    .push(removal_note(unit, use_file, now));
+                removals.unit_notes.push(removal_note(unit, use_file, now));
             }
         }
         removals.reason = format!(

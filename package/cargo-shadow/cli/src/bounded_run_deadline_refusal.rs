@@ -86,7 +86,9 @@ pub(crate) const REFUSED_BY_THE_MANAGER: &str =
 ///   return `Unknown assignment: ${thePropertyTheLauncherCarried.replace(/^--property=/, '')}`
 /// }
 /// ```
-pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(the_property_the_launcher_carried: &str) -> String {
+pub(crate) fn the_words_of_a_launcher_that_knows_no_assignment(
+    the_property_the_launcher_carried: &str
+) -> String {
     // What:     `assignment` is the launcher's argument without its `--property=` flag, which is what the refusal names.
     // Why:      The sentence is built around the assignment and not around the property alone,
     //           so the value this run derived is part of the words a refusal must carry.
@@ -201,14 +203,11 @@ pub(crate) fn the_deadlines_refusal(
     // const said = answered.split('\n').map((line) => line.trim()).find((line) => sentences.includes(line))
     // if (said === undefined) return undefined
     // ```
-    let said: &str = answered
-        .lines()
-        .map(str::trim)
-        .find(|line| {
-            return sentences.iter().any(|one| {
-                return one == line;
-            });
-        })?;
+    let said: &str = answered.lines().map(str::trim).find(|line| {
+        return sentences.iter().any(|one| {
+            return one == line;
+        });
+    })?;
     // What:     `Some(format!(...))` is the reason, built as one sentence naming the setting, the manager's own words and
     //           the release the setting comes from; `.to_string()` on `said` and `.to_owned()` on the literal are dropped
     //           because `format!` already builds an owned `String`.

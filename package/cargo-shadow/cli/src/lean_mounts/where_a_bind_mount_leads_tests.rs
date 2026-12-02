@@ -47,7 +47,8 @@ fn folder(named: &str) -> PathBuf {
 }
 
 #[test]
-fn a_line_names_its_fourth_field_as_the_folder_inside_its_file_system_and_its_fifth_as_the_mount_point() {
+fn a_line_names_its_fourth_field_as_the_folder_inside_its_file_system_and_its_fifth_as_the_mount_point()
+ {
     // What: two lines of a table as the kernel writes it, one mounting a whole file system at `/` and one mounting a folder of
     // that file system at `/mnt/b`.
     // Why: the fourth field is what a bind mount's line is read for, and the fifth is what every question about a mount is asked
@@ -100,7 +101,8 @@ fn a_mount_point_whose_name_holds_a_space_is_read_as_the_name_the_file_system_ho
 }
 
 #[test]
-fn a_bind_mount_of_a_folder_below_a_mounted_file_system_leads_into_that_file_system_s_own_mount_point() {
+fn a_bind_mount_of_a_folder_below_a_mounted_file_system_leads_into_that_file_system_s_own_mount_point()
+ {
     // What: the dataset's file system is mounted at `/data`, and the folder `/data/x/y` of it is bound onto `/mnt/b`, so the
     // bind's line says its root is `/x/y`, which is a path inside that file system.
     // Why: this is the shape a bind mount is written in whenever its source's file system is mounted, and the folder the record
@@ -114,7 +116,10 @@ fn a_bind_mount_of_a_folder_below_a_mounted_file_system_leads_into_that_file_sys
         "36 35 0:32 / / rw - ext4 /dev/root rw\n200 36 8:1 / /data rw - ext4 /dev/loop0 rw\n121 36 8:1 /x/y /mnt/b rw - ext4 /dev/loop0 rw\n",
     );
     let leads: WhereTheBindsLead = where_the_binds_lead(&lines);
-    assert_eq!(sources(&leads, &folder("/mnt/b")), vec![folder("/data/x/y")]);
+    assert_eq!(
+        sources(&leads, &folder("/mnt/b")),
+        vec![folder("/data/x/y")]
+    );
     assert!(
         sources(&leads, &folder("/data")).is_empty(),
         "a mount of a whole file system leads nowhere new"
@@ -136,7 +141,10 @@ fn a_bind_mount_made_while_the_file_system_was_away_leads_into_the_mounted_root_
         "36 35 8:1 / / rw - ext4 /dev/sda1 rw\n106 46 8:1 /data/x/y /mnt/b rw - ext4 /dev/sda1 rw\n",
     );
     let leads: WhereTheBindsLead = where_the_binds_lead(&lines);
-    assert_eq!(sources(&leads, &folder("/mnt/b")), vec![folder("/data/x/y")]);
+    assert_eq!(
+        sources(&leads, &folder("/mnt/b")),
+        vec![folder("/data/x/y")]
+    );
 }
 
 #[test]
@@ -192,5 +200,9 @@ fn a_mount_point_a_control_hands_in_answers_the_same_folders_as_the_table_it_was
     let leads: WhereTheBindsLead = where_the_binds_lead(&lines);
     assert!(sources(&leads, &folder("/")).is_empty());
     assert!(sources(&leads, &folder("/proc")).is_empty());
-    assert!(WhereTheBindsLead::none().sources_of(Path::new("/")).is_empty());
+    assert!(
+        WhereTheBindsLead::none()
+            .sources_of(Path::new("/"))
+            .is_empty()
+    );
 }

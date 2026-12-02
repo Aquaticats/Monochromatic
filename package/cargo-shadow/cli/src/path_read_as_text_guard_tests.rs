@@ -189,12 +189,9 @@ fn is_not_shipped(relative: &Path) -> bool {
     let name: String = file_name.to_string_lossy().into_owned();
     // What: `NOT_SHIPPED_SUFFIXES.iter().any(|ending| ...)` answers `true` when the name ends with any of them.
     // Why: the two endings are what most test files carry.
-    if NOT_SHIPPED_SUFFIXES
-        .iter()
-        .any(|ending| {
-            return name.ends_with(ending);
-        })
-    {
+    if NOT_SHIPPED_SUFFIXES.iter().any(|ending| {
+        return name.ends_with(ending);
+    }) {
         return true;
     }
     // What: `NOT_SHIPPED_NAMES.contains(&name.as_str())` asks whether the name is one of the listed files whole.
