@@ -188,11 +188,12 @@ await describe({
             expect(asRoot.program,).toBe('runuser',);
             expect(asRoot.args.slice(
               0,
-              3,
+              4,
             ),).toEqual([
               '--user',
               'ubuntu',
               '--',
+              ACCOUNT_CONTROL_PROGRAM,
             ],);
             /**
              The call a step that already is that account makes, which starts `env` itself and names no account at all.
@@ -203,6 +204,14 @@ await describe({
             },);
             expect(asTheAccount.program,).toBe(ACCOUNT_CONTROL_PROGRAM,);
             expect(asTheAccount.args,).not.toContain('--user',);
+            expect(asTheAccount.args,).not.toContain(ACCOUNT_CONTROL_PROGRAM,);
+            // The program a root step hands the call to is named in its words, and its answer to `--unset` is env's own.
+            /**
+             The word just past `runuser`'s own `--`, which is the program the account runs.
+             */
+            const afterTheSeparator = asRoot.args.indexOf('--',) + 1;
+            expect(asRoot.args[afterTheSeparator],).toBe(ACCOUNT_CONTROL_PROGRAM,);
+            expect(asRoot.args,).toContain('cargo',);
           },
         },),
         it({

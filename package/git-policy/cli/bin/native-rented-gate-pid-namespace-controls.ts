@@ -333,32 +333,46 @@ export function controlProgramWordsOf({
   readonly runAsRoot: boolean;
 },): ControlProgramWords {
   /**
-   The words that put the call in the account's hands, which are `runuser`'s own and nothing when this process already
-   is that account.
+   The environment the call runs with: the statement cleared, then every variable the four everyday actions name, then
+   the program itself.
    */
-  const accountWords = runAsRoot
-    ? [
-      '--user',
-      RENTED_MACHINE_ACCOUNT,
-      '--',
-    ]
-    : [];
+  const environmentWords: readonly string[] = [
+    '--unset',
+    RAN_ELSEWHERE_VARIABLE,
+    ...stepEnvironmentWords(),
+  ];
+  /**
+   The words of the call itself, which are the same in both shapes and start at `cargo`.
+   */
+  const callWords: readonly string[] = [
+    'cargo',
+    'nextest',
+    'run',
+    '--locked',
+    '--offline',
+    ...control.targetWords,
+    '--features',
+    'test-only-switches',
+    control.control,
+  ];
+  if (runAsRoot) {
+    return {
+      program: ROOT_CONTROL_PROGRAM,
+      args: [
+        '--user',
+        RENTED_MACHINE_ACCOUNT,
+        '--',
+        ACCOUNT_CONTROL_PROGRAM,
+        ...environmentWords,
+        ...callWords,
+      ],
+    };
+  }
   return {
-    program: runAsRoot ? ROOT_CONTROL_PROGRAM : ACCOUNT_CONTROL_PROGRAM,
+    program: ACCOUNT_CONTROL_PROGRAM,
     args: [
-      ...accountWords,
-      '--unset',
-      RAN_ELSEWHERE_VARIABLE,
-      ...stepEnvironmentWords(),
-      'cargo',
-      'nextest',
-      'run',
-      '--locked',
-      '--offline',
-      ...control.targetWords,
-      '--features',
-      'test-only-switches',
-      control.control,
+      ...environmentWords,
+      ...callWords,
     ],
   };
 }
