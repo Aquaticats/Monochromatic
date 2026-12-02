@@ -603,8 +603,8 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     // ```ts
     // const [mark, writing] = aChannel(cancel)
     // ```
-    let (mark, writing) = super::a_channel(std::sync::Arc::clone(&cancel));
-    let Some(writing) = writing else {
+    let (mark, made) = super::a_channel(std::sync::Arc::clone(&cancel));
+    let Some(writing) = made else {
         panic!(
             "the run could not make the mark's channel on this host, so the line cannot be handed the descriptor it names"
         );
@@ -968,10 +968,10 @@ fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs() {
     // const listing = join(dir, 'the-command-ran')
     // ```
     let listing: PathBuf = directory.path().join("the-command-ran");
-    let (mark, writing) = super::a_channel(std::sync::Arc::new(
+    let (mark, made) = super::a_channel(std::sync::Arc::new(
         std::sync::atomic::AtomicBool::new(false),
     ));
-    let Some(writing) = writing else {
+    let Some(writing) = made else {
         panic!("the run could not make the mark's channel on this host");
     };
     // What:     `number` is the descriptor the line will name, taken from the run's own choice.
