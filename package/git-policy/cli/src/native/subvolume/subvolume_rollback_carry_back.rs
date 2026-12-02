@@ -195,7 +195,10 @@ pub(super) fn drop_the_loose_refs_the_checkout_packed(
 ///  each with the value written beside it,
 ///  by the path a checkout names that ref under.
 /// Why:
-///  Git's format is one line per ref: the value, one space, the name;
+///  Git's format is one line per ref:
+/// the value,
+/// one space,
+/// the name;
 /// a line that begins `#` is a header and a line that begins `^` is the commit an annotated tag peels to,
 /// and neither names a ref.
 ///  The name is bytes,

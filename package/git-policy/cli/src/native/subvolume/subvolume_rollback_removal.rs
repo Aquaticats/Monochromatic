@@ -10,8 +10,9 @@
 //!  and of anything not yet carried over,
 //!  so it is deleted only after a verified migration,
 //!  only when the person asks,
-//!  and only after what is newer in it has been carried into the checkout and every other entry it still holds has
-//!  been proved to stand there, byte for byte.
+//!  and only after what is newer in it has been carried into the checkout,
+//!  and every other entry it still holds has been proved to stand there,
+//!  byte for byte.
 //!  An entry that proof cannot place is moved beside the checkout rather than deleted,
 //!  because the carry judges by modification time and a person can set that.
 //!  A remove that cannot prove a subvolume is the migration's leaves it and says so.
