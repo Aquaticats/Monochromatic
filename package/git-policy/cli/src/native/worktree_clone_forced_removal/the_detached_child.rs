@@ -598,7 +598,16 @@ pub(crate) fn the_threads_this_process_has() -> Vec<String> {
     for entry in listing {
         let Ok(task) = entry else { continue };
         let comm: PathBuf = task.path().join("comm");
-        if let Ok(name) = std::fs::read_to_string(comm.as_path()) {
+        // What: the kernel's own name of that thread, read through this crate's own plain read.
+        // Why:  a file read that opens for reading waits for a writer a named pipe may never send, so the crate reads
+        //  every file through `plain_file`'s open that does not block; the source guard refuses any other read in a
+        //  release file, a build for a control included.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = readPlainText(`/proc/self/task/${task}/comm`); if (name !== undefined) names.push(name.trimEnd());
+        // ```
+        if let Ok(name) = crate::plain_file::read_plain_text(comm.as_path()) {
             names.push(String::from(name.trim_end()));
         }
     }
