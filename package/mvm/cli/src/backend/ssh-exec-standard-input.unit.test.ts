@@ -373,9 +373,11 @@ async function runThrough({
  const reports = await runForwarding({ backend: 'hetzner' });
  ```
  */
-async function runForwarding({ backend, }: { readonly backend: BackendCase; },): Promise<
-  readonly InputReport[]
-> {
+async function runForwarding({
+  backend,
+}: {
+  readonly backend: BackendCase;
+},): Promise<readonly InputReport[]> {
   /**
    The world this call runs in, removed when the call answers or throws.
    */
@@ -441,117 +443,115 @@ await describe({
   // Sequential: every case sets process-wide variables and `PATH` for its backend,
   // which the next case must not see.
   concurrency: 1,
-  children: [
-    ...BACKENDS.map(function mapBackend(backend,) {
-      return describe({
-        name: backend.name,
-        children: [
-          //region The input is at its end unless the caller hands one in
+  children: BACKENDS.map(function mapBackend(backend,) {
+    return describe({
+      name: backend.name,
+      children: [
+        //region The input is at its end unless the caller hands one in
 
-          it({
-            name: 'gives the command an input that is already at its end',
-            fn: async () => {
-              /**
-               Everything the stand-in wrote down for this one run.
-               */
-              const reports = await runThrough({
+        it({
+          name: 'gives the command an input that is already at its end',
+          fn: async () => {
+            /**
+             Everything the stand-in wrote down for this one run.
+             */
+            const reports = await runThrough({
+              backend,
+              words: ['true',],
+            },);
+            expect(reports,).toHaveLength(1,);
+            expect(reports[0]?.ended,).toBe(true,);
+            expect(reports[0]?.text,).toBe('',);
+          },
+        },),
+
+        it({
+          name: 'hands the command this process\'s input when the caller asks for it',
+          fn: async () => {
+            /**
+             Everything the stand-in wrote down for this one run.
+             */
+            const reports = await runForwarding({ backend, },);
+            expect(reports,).toHaveLength(1,);
+            expect(reports[0]?.ended,).toBe(true,);
+            expect(reports[0]?.text,).toBe(FORWARDED_TEXT,);
+          },
+        },),
+
+        //endregion The input is at its end unless the caller hands one in
+
+        //region The words reach the remote shell
+
+        it({
+          name: 'hands the remote shell one word as the whole line',
+          fn: async () => {
+            /**
+             The line the caller gave as its only word.
+             */
+            const line = 'grep MemTotal /proc/meminfo; nproc';
+            /**
+             Everything the stand-in wrote down for this one run.
+             */
+            const reports = await runThrough({
+              backend,
+              words: [line,],
+            },);
+            expect(reports[0]?.words.at(-1,),).toBe(line,);
+          },
+        },),
+
+        it({
+          name: 'hands the remote shell several words as words of their own',
+          fn: async () => {
+            /**
+             Everything the stand-in wrote down for this one run.
+             */
+            const reports = await runThrough({
+              backend,
+              words: [
+                'sh',
+                '-c',
+                'grep MemTotal /proc/meminfo; nproc',
+              ],
+            },);
+            expect(reports[0]?.words.at(-1,),).toBe(
+              `'sh' '-c' 'grep MemTotal /proc/meminfo; nproc'`,
+            );
+          },
+        },),
+
+        //endregion The words reach the remote shell
+
+        //region No words runs nothing
+
+        it({
+          name: 'refuses no words before ssh is started',
+          fn: async () => {
+            /**
+             The world this case runs in, which says whether a stand-in ran.
+             */
+            await using world = await worldOf({ backend, },);
+            /**
+             The refusal, or `undefined` when the call answered instead.
+             */
+            let caught: unknown;
+            try {
+              await callThrough({
                 backend,
-                words: ['true',],
+                words: [],
               },);
-              expect(reports,).toHaveLength(1,);
-              expect(reports[0]?.ended,).toBe(true,);
-              expect(reports[0]?.text,).toBe('',);
-            },
-          },),
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('one word',);
+            expect(await world.reports(),).toHaveLength(0,);
+          },
+        },),
 
-          it({
-            name: 'hands the command this process\'s input when the caller asks for it',
-            fn: async () => {
-              /**
-               Everything the stand-in wrote down for this one run.
-               */
-              const reports = await runForwarding({ backend, },);
-              expect(reports,).toHaveLength(1,);
-              expect(reports[0]?.ended,).toBe(true,);
-              expect(reports[0]?.text,).toBe(FORWARDED_TEXT,);
-            },
-          },),
-
-          //endregion The input is at its end unless the caller hands one in
-
-          //region The words reach the remote shell
-
-          it({
-            name: 'hands the remote shell one word as the whole line',
-            fn: async () => {
-              /**
-               The line the caller gave as its only word.
-               */
-              const line = 'grep MemTotal /proc/meminfo; nproc';
-              /**
-               Everything the stand-in wrote down for this one run.
-               */
-              const reports = await runThrough({
-                backend,
-                words: [line,],
-              },);
-              expect(reports[0]?.words.at(-1,),).toBe(line,);
-            },
-          },),
-
-          it({
-            name: 'hands the remote shell several words as words of their own',
-            fn: async () => {
-              /**
-               Everything the stand-in wrote down for this one run.
-               */
-              const reports = await runThrough({
-                backend,
-                words: [
-                  'sh',
-                  '-c',
-                  'grep MemTotal /proc/meminfo; nproc',
-                ],
-              },);
-              expect(reports[0]?.words.at(-1,),).toBe(
-                `'sh' '-c' 'grep MemTotal /proc/meminfo; nproc'`,
-              );
-            },
-          },),
-
-          //endregion The words reach the remote shell
-
-          //region No words runs nothing
-
-          it({
-            name: 'refuses no words before ssh is started',
-            fn: async () => {
-              /**
-               The world this case runs in, which says whether a stand-in ran.
-               */
-              await using world = await worldOf({ backend, },);
-              /**
-               The refusal, or `undefined` when the call answered instead.
-               */
-              let caught: unknown;
-              try {
-                await callThrough({
-                  backend,
-                  words: [],
-                },);
-              }
-              catch (error: unknown) {
-                caught = error;
-              }
-              expect(caught,).toBeInstanceOf(Error,);
-              expect((caught as Error).message,).toContain('one word',);
-              expect(await world.reports(),).toHaveLength(0,);
-            },
-          },),
-
-          //endregion No words runs nothing
-        ],
-      },);
-    },),
-  ],
+        //endregion No words runs nothing
+      ],
+    },);
+  },),
 },);

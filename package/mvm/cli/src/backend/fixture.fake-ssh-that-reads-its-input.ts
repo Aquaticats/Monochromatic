@@ -88,13 +88,13 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
   /**
    What the input held, in the order it arrived.
    */
-  const chunks: Buffer[] = [];
+  const pieces: string[] = [];
   /**
    The waiting read, which settles only when the input ends.
    */
   const reading = (async function readToTheEnd(): Promise<boolean> {
     for await (const chunk of process.stdin) {
-      chunks.push(Buffer.from(chunk,),);
+      pieces.push(String(chunk,),);
     }
     return true;
   })();
@@ -114,8 +114,7 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
   ],);
   return {
     ended,
-    text: Buffer.concat(chunks,)
-      .toString('utf8',),
+    text: pieces.join('',),
   };
 }
 
@@ -129,7 +128,10 @@ const reportPath = process.env
 /**
  What this invocation read from its input.
  */
-const { ended, text, } = await readInput({ deadlineMs: boundOfItsInput(), },);
+const {
+  ended,
+  text,
+} = await readInput({ deadlineMs: boundOfItsInput(), },);
 
 /**
  One line naming what this invocation read and the words it was given.
@@ -150,5 +152,6 @@ if (reportPath !== '') {
 
 // A read that never ended still holds this process open, and nothing else of this
 // stand-in is waiting: the report is written, so it ends here.
-process.stdin.destroy();
+process.stdin
+  .destroy();
 process.exitCode = 0;

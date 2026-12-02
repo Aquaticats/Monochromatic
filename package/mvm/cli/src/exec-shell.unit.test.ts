@@ -9,8 +9,7 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
-import { promisify, } from 'node:util';
+import { execFileSync, } from 'node:child_process';
 
 import {
   describe,
@@ -29,21 +28,21 @@ import { shellLineFromWords, } from '../dist/final/node/index.mjs';
 
  @example
  ```ts
- await printedByShell({ line: 'printf %s hi' }); // => 'hi'
+ printedByShell({ line: 'printf %s hi' }); // => 'hi'
  ```
  */
-async function printedByShell({ line, }: { readonly line: string; },): Promise<string> {
+function printedByShell({ line, }: { readonly line: string; },): string {
   /**
    The shell's standard output, captured by `sh -c` reading the composed line.
    */
-  const { stdout, } = await promisify(execFile,)(
+  return execFileSync(
     'sh',
     [
       '-c',
       line,
     ],
+    { encoding: 'utf8', },
   );
-  return stdout;
 }
 
 /**
@@ -82,7 +81,7 @@ await describe({
       fn: async () => {
         // The positive control for the region above: the line is not merely equal,
         // a shell runs what it says.
-        expect(await printedByShell({
+        expect(printedByShell({
           line: shellLineFromWords({
             osFamily: 'linux',
             words: ['printf %s one; printf %s two',],
@@ -164,9 +163,9 @@ await describe({
       ] as const
     ).map(function mapComposedWords(testCase,) {
       return it({
-        name: `${testCase.name}`,
+        name: testCase.name,
         fn: async () => {
-          expect(await printedByShell({
+          expect(printedByShell({
             line: shellLineFromWords({
               osFamily: 'linux',
               words: testCase.words,

@@ -297,8 +297,8 @@ export type Backend = {
     readonly name: string;
     /**
      `end` gives the command an input already at its end, which is the default;
-     `forward` hands it this process's own standard input. A backend whose guest
-     has no channel for input refuses `forward` rather than ignoring it.
+     `forward` hands it this process's own standard input. A backend that reaches
+     its guest by a route carrying input refuses `forward` rather than ignoring it.
      */
     readonly standardInput?: 'end' | 'forward';
     readonly words: readonly string[];

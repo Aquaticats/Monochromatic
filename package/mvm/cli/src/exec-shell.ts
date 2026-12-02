@@ -84,7 +84,9 @@ export function shellLineFromWords({
   if (rest.length === 0)
     return only;
   return words
-    .map((word,) => posixQuotedWord(word,))
+    .map(function quoteWord(word: string,): string {
+      return posixQuotedWord(word,);
+    },)
     .join(' ',);
 }
 

@@ -14,6 +14,13 @@ import {
 import { readVmMeta, } from './meta.ts';
 
 export type { ExecResult, } from './guest-exec.ts';
+/**
+ The line a guest's shell reads, built from the words a caller gave, exposed for
+ built-artifact verification: a test of the quoting needs no machine to read it.
+
+ @internal
+ */
+export { shellLineFromWords, } from './exec-shell.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -81,7 +88,7 @@ export async function exec(
   validateName(name,);
   if (standardInput === 'forward') {
     throw new Error(
-      `mvm cannot hand a libvirt guest's command its standard input: the QEMU guest agent starts the command without a channel for input, so the command reads the end of one; write what the command reads into the guest with \`mvm push\` (or into its shared folder), or run it on a backend that reaches the guest over ssh`,
+      `mvm cannot hand a libvirt guest's command its standard input: this package starts every guest command through the QEMU guest agent, which passes the command no input this host could write to, so the command reads the end of one; write what the command reads into the guest with \`mvm push\` (or into its shared folder), or run it on a backend that reaches the guest over ssh`,
     );
   }
   /**
