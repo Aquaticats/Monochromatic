@@ -9534,10 +9534,10 @@ and a copy that ended always leaves its record.
       and nineteen wrapper rounds ended between 11:46 and 15:48 with nobody to read them.
       Its successor,
       agent `a8ebdc978fb82719c`,
-      started at about 18:12 from
+      started at 2026-12-02T18:06:13-05:00 from
       `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-ninth-context.txt`
       and takes them oldest end first.
-      No rented machine stood at 18:10.
+      No rented machine stood at the listing the session made when the dialog closed.
     - Both overflow writers ended.
       Each was refused its own write of `keep/report.md`,
       so the session saved each writer's final answer to that path unchanged.
@@ -9552,7 +9552,7 @@ and a copy that ended always leaves its record.
       Neither branch is merged yet.
     - The shadow tools' merge owner merged the round on issue 6439 as `0c133a35f1`,
       held the round on issue 6895 because its list of walks lacks two,
-      and ended at its context bound at about 18:25 with its brief brought up to date
+      and ended at its context bound at 2026-12-02T18:10:01-05:00 with its brief brought up to date
       (`~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/keep/brief-for-the-next-merge-owner-2026-12-01.md`).
       The round on issue 6895 is resumed with a note at order 127.
       A successor is started when that run ends;
