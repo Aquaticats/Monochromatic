@@ -8602,11 +8602,17 @@ and a copy that ended always leaves its record.
     and the new one is agent `a3b876f4df5d33792`,
     started from
     `~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/keep/brief-for-the-next-merge-owner-2026-12-01.md`.
-    The wrapper's merge owner,
-    agent `adf56361bc98e29fc`,
-    was asked at about 21:52 for its brief at
-    `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner-2026-12-01.md`
-    and is replaced when that file is written and no merge is in hand.
+    The wrapper's merge owner was replaced at 2026-12-01T21:57:46-05:00:
+    the old agent `adf56361bc98e29fc` wrote its brief and ended with nothing in hand
+    (its last merge was `b93ecb2a58`),
+    and the new one is agent `aa4b7d19300ac98c0`,
+    started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner-2026-12-01.md`.
+    Two bars the old brief lacked were given to the successors:
+    the holders-in-place round is held for the session's acceptance,
+    and the round on issue 6865 is the shadow tools' merge owner's.
+    After a restart of Claude Code a message to either new agent id resumes it;
+    a merge owner that cannot be resumed is started fresh from its brief.
     A message to a merge owner costs it one read of its whole context:
     send few.
   - The public OpenSnitch reproduction has its seventeenth commit,
