@@ -18,6 +18,11 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+In the sections added on 2026-12-01,
+each example is an illustration made for its section:
+its counts and clock times are invented to show the choice,
+and none is a measurement unless the section names its source.
+
 ## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
 
 A two-force removal files what it ended where the wrapper keeps its records,
@@ -77,8 +82,12 @@ named after the clone
 (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`).
 No entry of that folder is ever removed:
 a destroyed clone's answer and lines stay there for good,
-and `doctor` does not report them,
-because "no command reaches them in this release" (`package/git-policy/cli/README.md:3282-3286`).
+and `doctor` does not report them:
+the README says that the route's checks are built and that no command reaches them in this release,
+so `doctor` reaches none of them (`package/git-policy/cli/README.md:3298-3302`).
+That sentence is about the route's checks,
+not about this folder,
+and no check of this folder exists.
 Issue 6817's round changed neither of the two things this section is about;
 they merged with the round as `6113a00fba`.
 
@@ -227,8 +236,9 @@ an `io` delegation drop-in,
 without which `--blkio-weight=10` refuses the start with `crun: open io.weight for writing: No such file or directory`;
 and a login session of the account's own,
 plus an image store in the account's home and a rebuild of both images there.
-A profile of the project's own without `deny mount,` gives up nothing the first way keeps,
-and costs a file to keep level with the engine's template as the engine's release moves.
+A profile of the project's own without `deny mount,` costs a file to keep level with the engine's template as the engine's release moves;
+the round's report names no other cost,
+and it does not say that this way gives up nothing.
 
 One example.
 A control that changes the propagation of a mount of its own:
@@ -290,7 +300,7 @@ both saying a second attempt comes,
 one written at 10:00 naming one reason and one written at 10:05 naming another.
 Today the line says the reason of the 10:00 record.
 Under name order it says the reason of whichever of the two random names sorts first,
-which is the 10:05 one about half the time.
+which can be either.
 
 The round gave no ranking of the two ways.
 
