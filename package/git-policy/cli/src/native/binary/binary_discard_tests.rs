@@ -3141,3 +3141,153 @@ fn a_deletion_of_a_revision_that_is_no_branch_leaves_no_line() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  A repository whose `main` tracks `a.txt` and `seed.txt`,
+///  whose branch `topic` also tracks `b.txt` and `nested`,
+///  and one linked worktree of it on a branch of its own.
+/// Why:
+///   A forced form writes the tree it names into the worktree,
+///  and the paths where the worktree holds an entry Git did not put there are exactly the ones
+///  the tracked-only status cannot see: an untracked file at a path `topic` tracks,
+///  and a nested repository at a path `topic` holds as a file.
+fn repository_with_entries_git_did_not_put_there(
+    fixture: &Fixture,
+    name: &OsStr,
+) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, name);
+    std::fs::write(repo.join("a.txt"), b"tracked\n").expect("tracked file");
+    std::fs::write(repo.join("seed.txt"), b"seed\n").expect("seed file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "seed.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+    std::fs::write(repo.join("b.txt"), b"from-topic\n").expect("topic file");
+    std::fs::write(repo.join("nested"), b"a plain file in topic\n").expect("topic file");
+    git(fixture, repo.as_path(), &["add", "--", "b.txt", "nested"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    return (repo, linked);
+}
+
+/// What:
+///  A forced form over an untracked file,
+///  an ignored file and a nested repository is refused in a clean linked worktree,
+///  and every one of those entries keeps its bytes.
+/// Why:
+///  The status the guard reads asks for tracked changes only,
+///  so a file Git did not put there is invisible to it,
+///  and `git restore --source`, a forced checkout, a forced switch, a `read-tree -u`,
+///  a forced `mv` and a `checkout-index` all write that path from another tree.
+///  Real Git's own answers here are measured, in throwaway repositories, with Git 2.56.1:
+///  `restore --source=topic -- b.txt` and `checkout -f topic` replace the untracked file,
+///  `mv -f a.txt b.txt` replaces the untracked destination,
+///  and `checkout-index -f --prefix=out/ --all` replaces `out/a.txt`.
+#[test]
+fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
+    let fixture: Fixture = fixture("discard-entries-in-the-way");
+    let (repo, linked): (PathBuf, PathBuf) =
+        repository_with_entries_git_did_not_put_there(&fixture, OsStr::new("repo"));
+    let person: &[u8] = b"the person wrote this\n";
+    for arguments in [
+        vec!["restore", "--source=topic", "--", "b.txt"],
+        vec!["checkout", "--force", "topic"],
+        vec!["switch", "--force", "topic"],
+        vec!["read-tree", "--reset", "-u", "topic"],
+        vec!["reset", "--hard", "topic"],
+    ] {
+        std::fs::write(linked.join("b.txt"), person).expect("the person's file");
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+        assert_eq!(
+            std::fs::read(linked.join("b.txt")).expect("the person's file"),
+            person,
+            "{arguments:?} wrote over the untracked file"
+        );
+        std::fs::remove_file(linked.join("b.txt")).expect("drop the untracked file");
+    }
+    // A nested repository at a path the named tree holds as a file: its history and its uncommitted work go with it.
+    git(&fixture, linked.as_path(), &["init", "--quiet", "nested"]);
+    std::fs::write(linked.join("nested/inside.txt"), b"work only here\n").expect("nested work");
+    let observed: Observed = run_wrapped(&fixture, linked.as_path(), &["checkout", "--force", "topic"]);
+    assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
+    assert!(
+        linked.join("nested/.git").is_dir() && linked.join("nested/inside.txt").is_file(),
+        "the refused checkout deleted the nested repository"
+    );
+    // A forced `mv` writes the destination its own command line names.
+    std::fs::write(linked.join("b.txt"), person).expect("the person's file");
+    let moved: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["mv", "--force", "a.txt", "b.txt"],
+    );
+    assert!(rejected_by_policy(&moved), "{}", stderr_of(&moved));
+    assert_eq!(
+        std::fs::read(linked.join("b.txt")).expect("the person's file"),
+        person,
+        "the refused mv wrote over the untracked file"
+    );
+    assert!(linked.join("a.txt").is_file(), "the refused mv moved the tracked file");
+    std::fs::remove_file(linked.join("b.txt")).expect("drop the untracked file");
+    // `checkout-index` writes its index under the prefix it carries, beside the checkout.
+    std::fs::create_dir_all(linked.join("out")).expect("the prefix folder");
+    std::fs::write(linked.join("out/a.txt"), person).expect("the person's file");
+    let checked: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "-f", "--prefix=out/", "--all"],
+    );
+    assert!(rejected_by_policy(&checked), "{}", stderr_of(&checked));
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("the person's file"),
+        person,
+        "the refused checkout-index wrote over the untracked file"
+    );
+    // The opt-out runs the form, and it leaves what real Git leaves: the person's file is replaced.
+    std::fs::write(linked.join("b.txt"), person).expect("the person's file");
+    let opted_out: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "restore",
+            WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
+            "--source=topic",
+            "--",
+            "b.txt",
+        ],
+    );
+    assert!(
+        !rejected_by_policy(&opted_out),
+        "{}",
+        stderr_of(&opted_out)
+    );
+    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    assert_eq!(
+        std::fs::read(linked.join("b.txt")).expect("the restored file"),
+        b"from-topic\n",
+        "the opt-out did not run the form as Git runs it"
+    );
+    remove(&fixture);
+}
