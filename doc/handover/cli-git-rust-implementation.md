@@ -9358,7 +9358,36 @@ and a copy that ended always leaves its record.
     so the gate takes its backend from the flag alone.
     The round on issue 6895 ended once when every writer route was held,
     and the resume loop started its second run within a minute.
-    The next free order is 115;
+    The wrapper's `0.6.1-alpha.60` no longer waits for a gate
+    (written at 2026-12-02T09:18:29-05:00):
+    the session had held it for a green whole gate,
+    and no record supports that hold.
+    The project's answer is "Gate after release."
+    (`package/git-policy/cli/README.md`,
+    "The wrapper's full gate runs after each release"):
+    a release is dispatched and awaited,
+    the gate then runs on `main`,
+    and a failure the known red list does not explain becomes a finding for a round and holds no release.
+    The release runs in the user unit `wrapper-release-of-0.6.1-alpha.60-dry-run-then-release-then-wait-2026-12-02`,
+    its dry run first;
+    its steps write under `~/temp/agent/wrapper-release-of-0.6.1-alpha.60-2026-12-02/keep/`.
+    The gate of `c35cd2adce` goes on beside it;
+    between that tree and `main` the wrapper package changed only under `bin/`.
+    The writer pool refuses new rounds for now
+    (it ended a run about every ten minutes from 08:46,
+    each resumed by the loop),
+    so by the owner's overflow rule the question-drafting round left the queue for a Sonnet subagent,
+    and the docs round (order 113) waits for the pool.
+    Beside it waits order 115,
+    a round on issue 6897:
+    the unit run of `package/mvm/cli` takes about half an hour,
+    because one file sits idle after its cases pass.
+    Issue 6896's mend is shown by three controls,
+    the package's type check,
+    and one real create that walked past a region without the size;
+    the package's whole unit run has not answered yet,
+    and the issue closes when it has.
+    The next free order is 116;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
