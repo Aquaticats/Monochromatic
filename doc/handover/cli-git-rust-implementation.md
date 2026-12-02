@@ -9337,6 +9337,27 @@ and a copy that ended always leaves its record.
     Two follow-up rounds of the routing are queued:
     at order 113 a docs round that writes every stated sentence where its table names,
     and at order 114 a read-only round that drafts the questions for the issues waiting on the owner.
+    A correction to that sentence,
+    written at 2026-12-02T09:05:07-05:00:
+    when it was first written the two were not queued,
+    because the brief script had stopped on one of its own checks and the session had not read its output;
+    they were queued at 2026-12-02T09:03 after the check was corrected.
+    The gate's first call of that morning made no machine:
+    `mvm` refused its create in 28 seconds,
+    because a create that names a size ended at the first region that does not have it in stock
+    (issue 6896;
+    the first region of the list had no room and the second did not have the size).
+    The session mended `mvm` on `main`,
+    its three controls red first:
+    a named size now asks each region of the list in turn,
+    and the refusal lists what a region has in stock by name.
+    The gate runs again on a machine made with two regions named in `MVM_OVH_REGIONS`,
+    a workaround that the next gate call drops.
+    A note tells each running round that has no machine yet to merge `origin/main` before its next create.
+    The round on issue 6894 merged as `595e71d447`,
+    so the gate takes its backend from the flag alone.
+    The round on issue 6895 ended once when every writer route was held,
+    and the resume loop started its second run within a minute.
     The next free order is 115;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
