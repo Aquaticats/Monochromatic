@@ -3856,6 +3856,19 @@ with the same force:
   an entry,
   or any other result of the lookup,
   leaves the removal to Git.
+- No process stands in the worktree, and none holds a file open inside it,
+  unless the person passed `-f` or `--force`.
+  A build, an agent's session or a pager that stood there keeps running with a folder that is gone,
+  and the program fails the moment it opens a file,
+  so the removal refuses before anything is handed to Git or destroyed,
+  names the process by its number and its program,
+  and says that nothing was removed and that `--force` takes the folder anyway
+  (`process_seen_working_inside` in `src/native/worktree/worktree_process_inside.rs`).
+  Only the two answers the kernel showed are asked here:
+  the answers about a process this account cannot see into are guesses,
+  and their advice ("end that program") names a program the kernel will not show.
+  A process that hides its working folder and opened a file in the worktree after it was made is the miss the same
+  module names.
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless the person passed `-f` or `--force`.
   Git's own removal makes that proof only when the force is zero

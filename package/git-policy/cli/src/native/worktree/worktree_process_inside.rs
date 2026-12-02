@@ -297,6 +297,65 @@ pub fn process_working_inside(
     proc_root: &Path,
     worktree_age: Option<Duration>,
 ) -> Option<WorkingProcess> {
+    // Every answer keeps the worktree here, which is the rule of a sweep that keeps one.
+    return the_first_process(root, git_dir, proc_root, worktree_age, |_one: &WorkingProcess| {
+        return true;
+    });
+}
+
+/// What:
+///  The first process whose working folder is `root` or below it,
+///  or which holds a file open inside it,
+///  and nothing for the answers that are a guess.
+/// Why:
+///   A removal a person typed refuses for an answer its person can act on:
+///  a program standing in the worktree, named by its number,
+///  whose folder goes with the removal.
+///  The two answers about a process this account cannot see into are guesses,
+///  and their advice ("end that program") names a program the kernel will not show,
+///  so a person can do nothing with them:
+///  a refusal on one of those costs every removal a program of the account happens to make young enough while its
+///  descriptor table is unreadable,
+///  which a run of this crate's own controls met on a rented machine (2026-12-02,
+///  a `git` of another control).
+///  The miss that leaves is the one this module's doc names:
+///  a program that hides its files and opened one in the worktree after it was made is taken to be outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// processSeenWorkingInside(root, procRoot, worktreeAge) // WorkingProcess | undefined
+/// ```
+pub(crate) fn process_seen_working_inside(
+    root: &Path,
+    git_dir: &Path,
+    proc_root: &Path,
+    worktree_age: Option<Duration>,
+) -> Option<WorkingProcess> {
+    return the_first_process(root, git_dir, proc_root, worktree_age, |one: &WorkingProcess| {
+        return matches!(one.folder, WorkingFolder::Inside | WorkingFolder::OpenFile);
+    });
+}
+
+/// What:
+///  The first process the walk of `proc_root` answers about,
+///  among the answers `keeps` reads as one that keeps the worktree.
+/// Why:
+///   The walk is the same question for every caller,
+///  and only which answers end it differs:
+///  a sweep keeps a worktree for a guess,
+///  and a removal a person typed keeps it for what the kernel showed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theFirstProcess(root, procRoot, age, (one) => one.folder === 'inside')
+/// ```
+fn the_first_process(
+    root: &Path,
+    git_dir: &Path,
+    proc_root: &Path,
+    worktree_age: Option<Duration>,
+    keeps: impl Fn(&WorkingProcess) -> bool,
+) -> Option<WorkingProcess> {
     let listing = std::fs::read_dir(proc_root).ok()?;
     let uptime: Option<Duration> = uptime_of(proc_root);
     // What the words of the two answers about a process this account could not see into rest on, read once.
@@ -308,23 +367,29 @@ pub fn process_working_inside(
         };
         match std::fs::read_link(entry.path().join("cwd")) {
             Ok(working) if working.starts_with(root) => {
-                return Some(working_process(
+                let one: WorkingProcess = working_process(
                     entry.path().as_path(),
                     pid,
                     WorkingFolder::Inside,
                     made_time_known,
-                ));
+                );
+                if keeps(&one) {
+                    return Some(one);
+                }
             }
             Ok(_elsewhere) => {
                 // A folder outside the worktree can still hold a file open in it, and that process is working there.
                 match open_files_in(entry.path().as_path(), root, git_dir) {
                     OpenFiles::Inside => {
-                        return Some(working_process(
+                        let one: WorkingProcess = working_process(
                             entry.path().as_path(),
                             pid,
                             WorkingFolder::OpenFile,
                             made_time_known,
-                        ));
+                        );
+                        if keeps(&one) {
+                            return Some(one);
+                        }
                     }
                     OpenFiles::Outside => {}
                     // A descriptor table this account may not read hides what the process holds, so the age of the
@@ -340,12 +405,15 @@ pub fn process_working_inside(
                             uptime,
                             worktree_age,
                         ) {
-                            return Some(working_process(
+                            let one: WorkingProcess = working_process(
                                 entry.path().as_path(),
                                 pid,
                                 WorkingFolder::OpenFilesUnreadable,
                                 made_time_known,
-                            ));
+                            );
+                            if keeps(&one) {
+                                return Some(one);
+                            }
                         }
                     }
                 }
@@ -368,12 +436,15 @@ pub fn process_working_inside(
                     worktree_age,
                 ) && !stands_in_its_own_mount_namespace(entry.path().as_path(), proc_root, root)
                 {
-                    return Some(working_process(
+                    let one: WorkingProcess = working_process(
                         entry.path().as_path(),
                         pid,
                         WorkingFolder::Unreadable,
                         made_time_known,
-                    ));
+                    );
+                    if keeps(&one) {
+                        return Some(one);
+                    }
                 }
             }
         }

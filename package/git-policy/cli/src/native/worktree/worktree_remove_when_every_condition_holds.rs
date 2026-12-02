@@ -239,18 +239,18 @@ use crate::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
-// What:     `use crate::worktree_process_inside::process_working_inside;` imports the walk of the
-//           process table that answers which process is working in a folder, and what it holds
-//           open there.
+// What:     `use crate::worktree_process_inside::process_seen_working_inside;` imports the walk of
+//           the process table that answers which process stands in a folder or holds a file open
+//           there.
 // Why:      A removal is the moment a running build, agent session or pager loses the folder it
 //           stands in, and Git's own removal deletes it just the same, so the question is asked by
 //           this route too and not only by the sweep that keeps a landed worktree.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { processWorkingInside } from '../worktree_process_inside';
+// import { processSeenWorkingInside } from '../worktree_process_inside';
 // ```
-use crate::worktree_process_inside::process_working_inside;
+use crate::worktree_process_inside::process_seen_working_inside;
 // What:     `use crate::worktree_removal_second_look::worktree_age;` imports how long ago the
 //           worktree was made, as the record Git wrote when it added it says.
 // Why:      A process whose working folder the kernel hides is judged by that age, so the walk needs
@@ -323,13 +323,13 @@ pub fn remove_with(
             return RemoveOutcome::LeftToGit;
         }
     }
-    // A process working in the worktree keeps it, on this route as on the sweep that keeps a landed one: a build, an
+    // A process standing in the worktree keeps it, on this route as on the sweep that keeps a landed one: a build, an
     // agent's session or a pager that stood there loses the folder and every file it holds at once, and the program fails
     // the moment it opens a file. The question is asked before anything is handed to Git or destroyed, because both of those
-    // delete the tree. A forced removal is the person's own decision and asks nothing, exactly as it asks nothing about
-    // whether the worktree is clean.
+    // delete the tree, and it is asked for the two answers the kernel showed (`process_seen_working_inside`). A forced
+    // removal is the person's own decision and asks nothing, exactly as it asks nothing about whether the worktree is clean.
     if !request.plan.force
-        && let Some(working) = process_working_inside(
+        && let Some(working) = process_seen_working_inside(
             target,
             registration.admin.as_path(),
             Path::new(crate::process_use::PROC_ROOT),
