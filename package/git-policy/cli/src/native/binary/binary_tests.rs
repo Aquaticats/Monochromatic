@@ -453,6 +453,7 @@ mod conflict_side;
 /// rejected,
 /// allowed in a clean linked worktree,
 /// or hatched.
+/// A `git checkout` that overwrites is the one form a main worktree runs while its status lists nothing.
 #[path = "binary_discard_tests.rs"]
 mod discard;
 

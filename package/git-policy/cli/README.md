@@ -146,7 +146,9 @@ Read-only commands,
 - Rules before forwarding.
   `require-root` demands the repository top level as the working directory.
   `linked-worktree-only` keeps every command form that can discard uncommitted work out of the main worktree,
-   and out of a linked worktree while it holds uncommitted work (see "Discarding commands").
+   and out of a linked worktree while it holds uncommitted work,
+  except a `git checkout` that overwrites in a main worktree whose status lists nothing at all,
+   which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
@@ -4450,7 +4452,25 @@ the run prints a `fix-summary` instead.
 The rule is:
 
 - In the main worktree such a form is always rejected,
-   clean or not.
+   clean or not,
+  except a `git checkout` that overwrites,
+   which runs there when the tree's status lists nothing at all:
+   the wrapper asks Git for that status with untracked and ignored files listed,
+   and the refusal stands,
+   in the words below,
+   as soon as it lists anything,
+   a tracked change,
+  an untracked file or an ignored file alike.
+  The question is one `git status --porcelain=v1 --untracked-files=normal --ignored` in the worktree the command
+   would run in,
+   which the caller's `-C` chain and `--work-tree` decide as they decide it for the refusal;
+  Git names an untracked or ignored folder as one entry rather than every file below it,
+   and the answer is read for one entry and not for the whole list.
+  A status that fails,
+   is cut short or cannot be read is never read as "lists nothing",
+   and the refusal then stands.
+  This costs one status read before each such command in a main worktree,
+   and it is what lets a tool force a commit out in the clone it made seconds earlier (issue 6790).
 - In a linked worktree it is rejected while the worktree holds uncommitted tracked changes
    (for `git clean`,
   also untracked files),
