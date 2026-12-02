@@ -818,8 +818,18 @@ fn the_link_subcommand_links_only_present_tools_and_help_mentions_it() {
     assert!(stdout.contains("linked"), "{stdout}");
     assert!(stdout.contains("skipped, no real tool on PATH"), "{stdout}");
 
+    // What: `env_clear()` gives `--help` the same empty environment the run above gets, and `PATH` the same fixture.
+    // Why: this spawn inherited everything the test process holds, so a variable naming one of the person's folders
+    // reached a program this crate starts (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const help = spawnSync(SHADOW_EXECUTABLE, ['--help'], { env: { PATH: onlyFakes }, clearEnv: true });
+    // ```
     let help = Command::new(SHADOW_EXECUTABLE)
         .arg("--help")
+        .env_clear()
+        .env("PATH", &only_fakes)
         .output()
         .expect("run help");
     assert!(help.status.success());
