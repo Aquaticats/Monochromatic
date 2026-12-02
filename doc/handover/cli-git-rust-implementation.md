@@ -8541,6 +8541,16 @@ and a copy that ended always leaves its record.
     (scratch until then,
     in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
     and a third gate read follows it.
+    That round ended and is held unmerged at its tip `619f2d67b5`
+    (written at 2026-12-01T22:33:32-05:00):
+    its 25 entries each say only "Made.",
+    where its own report calls two of them made in another shape,
+    and most name no place in the page.
+    The session resumed it with a note,
+    queued at order 44 of the held batches:
+    each entry opens with one of the three verdicts and names the page's heading where the change stands,
+    and nothing else of the page changes.
+    The shadow tools' merge owner merges the second run when only that section differs from the held tip.
   - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
     (written at 2026-12-01T21:38:09-05:00):
     "Overflow writers to sonnet."
