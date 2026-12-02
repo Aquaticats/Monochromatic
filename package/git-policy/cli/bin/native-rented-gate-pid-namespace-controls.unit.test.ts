@@ -401,6 +401,41 @@ await describe({
           },
         },),
         it({
+          name: 'names the failing control\'s own panic, not only the runner\'s summary',
+          fn: async () => {
+            /**
+             A failed control's output in the shape nextest prints it: its status line, the two captured streams, the
+             separator, the summary and the runner's own error.
+             */
+            const captured = [
+              '        FAIL [   1.321s] (1/1) monochromatic-git-policy-cli::native_binary service_commit::a_control',
+              '  stdout ───',
+              '',
+              '    running 1 test',
+              '    test service_commit::a_control ... FAILED',
+              '',
+              '  stderr ───',
+              '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
+              '',
+              "    thread 'service_commit::a_control' (32797) panicked at src/native/binary/binary_service_commit_tests.rs:225:10:",
+              '    socket directory: Os { code: 13, kind: PermissionDenied, message: "Permission denied" }',
+              '    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace',
+              '  Cancelling due to test failure',
+              '────────────',
+              '     Summary [   1.324s] 1 test run: 0 passed, 1 failed, 1460 skipped',
+              '        FAIL [   1.321s] (1/1) monochromatic-git-policy-cli::native_binary service_commit::a_control',
+              'error: test run failed',
+            ].join('\n',);
+            /**
+             What the step would print as the reason.
+             */
+            const reason = theCallsOwnReason({ output: captured, },);
+            expect(reason,).toContain('panicked at',);
+            expect(reason,).toContain('socket directory',);
+            expect(reason,).not.toContain('test run failed',);
+          },
+        },),
+        it({
           name: 'states the count it measured, in a line the verdict finds',
           fn: async () => {
             expect(controlsRanLineOf({ passed: 4, },),).toBe(`${CONTROLS_RAN_MARK} 4 of 4`,);
