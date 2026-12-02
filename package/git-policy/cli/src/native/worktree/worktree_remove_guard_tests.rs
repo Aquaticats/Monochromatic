@@ -2183,3 +2183,86 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A commit made while the removal proves the worktree clean keeps it.
+/// Why:
+///  The proof of cleanliness starts Git and walks every tracked file,
+///  so a commit made on a detached `HEAD` in that window is Git work the destroy would leave named by nothing.
+///  The person needs no force for it: the sweep and the service remove a landed worktree whenever its branch landed.
+///  The question is asked again where the removal already asks its caller's last look,
+///  which is the moment before the destroy,
+///  so this control plants the commit exactly there.
+#[test]
+fn a_commit_made_while_the_proof_runs_keeps_the_worktree() {
+    let root: PathBuf = fixture("remove-guard-commit-while-proving");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let planted: PathBuf = worktree.clone();
+    stand.after_proof.borrow_mut().replace(Some(Box::new(move || {
+        git(planted.as_path(), &["checkout", "--quiet", "--detach"]);
+        std::fs::write(planted.join("tracked.txt"), b"a commit made while the proof ran\n")
+            .expect("an edit to a tracked file");
+        git(
+            planted.as_path(),
+            &[
+                "commit",
+                "--quiet",
+                "--all",
+                "--message=made while the proof ran",
+            ],
+        );
+    })));
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        matches!(outcome, RemoveOutcome::Refused(_)),
+        "the worktree whose commit nothing else names is kept: {outcome:?}"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the worktree and the commit made in it are still there"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An edit written behind a mark while the removal proves the worktree clean keeps it.
+/// Why:
+///  The same window holds a file written after the proof read it,
+///  and a mark hides it from every later command of Git,
+///  so the destroy would delete bytes nothing has seen.
+#[test]
+fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
+    let root: PathBuf = fixture("remove-guard-hidden-edit-while-proving");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let planted: PathBuf = worktree.clone();
+    stand.after_proof.borrow_mut().replace(Some(Box::new(move || {
+        git(
+            planted.as_path(),
+            &["update-index", "--assume-unchanged", "--", "tracked.txt"],
+        );
+        std::fs::write(planted.join("tracked.txt"), b"written while the proof ran\n")
+            .expect("an edit to a tracked file");
+    }));
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        matches!(outcome, RemoveOutcome::Refused(_)),
+        "the worktree whose edit no command of Git sees is kept: {outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(worktree.join("tracked.txt")).expect("the bytes written in the window"),
+        b"written while the proof ran\n"
+    );
+    remove(root.as_path());
+}
