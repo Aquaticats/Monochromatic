@@ -1,10 +1,10 @@
 /**
  What name one call gives its log on a rented machine, and what two calls of one machine make of the other's.
 
- A call of this package's rented-machine action runs its work as a detached script inside the machine and reads the lines
- the script writes into one log there (`bin/native-rented-machine-log-follow.ts`). The cases here drive whole calls of
- `runInTheMachine` -- the detached launcher, the step file that writes the log, and the follower that reads it -- against
- a stand-in `mvm` whose machine is a folder on this host
+ The name is this file's first subject: `actionLogOf` puts the action and the call's own token in it, so the path a call
+ writes is one no other call of the machine can be at, and `prepareLogOf` does the same for the log of the preparation
+ every call runs. The cases after those drive whole calls of `runInTheMachine` -- the detached launcher, the step file that
+ writes the log, and the follower that reads it -- against a stand-in `mvm` whose machine is a folder on this host
  (`bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`), so two calls of one machine really do write into one place and
  each really does read what the other wrote beside it.
 
@@ -30,7 +30,11 @@ import {
   LOG_FILE_MODE,
   FOLDER_MODE,
 } from './mvm-guest-bounds.ts';
-import { ACTION_LOG, } from './native-rented-machine.ts';
+import {
+  actionLogOf,
+  callTokenOf,
+  prepareLogOf,
+} from './native-rented-machine.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import { createMvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
 import type { MvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
@@ -98,6 +102,16 @@ const TEST_SCRIPT = [
  and the status line that ended it.
  */
 const OTHER_CALL_TEXT = 'the other call said this\nand then said this\nDONE=0\n';
+
+/**
+ The token of the call whose log the leftover case's machine still holds, which is no token the case's own call has.
+ */
+const OTHER_CALL_TOKEN = 'a-call-that-ended';
+
+/**
+ The token of the call the leftover case drives.
+ */
+const THIS_CALL_TOKEN = 'this-call';
 
 /**
  The line the call of the leftover case writes, which is no line the log beside it holds.
@@ -239,6 +253,110 @@ async function theHostLogFolder({ scratch, }: { readonly scratch: string; },): P
 await describe({
   name: '',
   children: [
+    //region The name one call's log has
+
+    describe({
+      name: actionLogOf.name,
+      children: [
+        it({
+          name: 'names two calls of one action two logs',
+          fn: async () => {
+            expect(actionLogOf({
+              action: 'clippy',
+              callToken: callTokenOf(),
+            },),).not.toBe(actionLogOf({
+              action: 'clippy',
+              callToken: callTokenOf(),
+            },),);
+          },
+        },),
+        it({
+          name: 'names two actions differently',
+          fn: async () => {
+            expect(actionLogOf({
+              action: 'clippy',
+              callToken: THIS_CALL_TOKEN,
+            },),).not.toBe(actionLogOf({
+              action: 'test',
+              callToken: THIS_CALL_TOKEN,
+            },),);
+          },
+        },),
+        it({
+          name: 'says which action wrote the log and which call it belongs to',
+          fn: async () => {
+            /**
+             The name of one clippy call's log.
+             */
+            const name = actionLogOf({
+              action: 'clippy',
+              callToken: THIS_CALL_TOKEN,
+            },);
+            expect(name,).toContain('clippy',);
+            expect(name,).toContain(THIS_CALL_TOKEN,);
+            expect(name.endsWith('.log',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'is one file name, which no shell and no path reads as two',
+          fn: async () => {
+            /**
+             The name of one call's binary-test log.
+             */
+            const name = actionLogOf({
+              action: 'test-binary',
+              callToken: callTokenOf(),
+            },);
+            expect(name,).toMatch(/^[a-z0-9.-]+$/,);
+            expect(name,).not.toContain('/',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: prepareLogOf.name,
+      children: [
+        it({
+          name: 'names two calls of one machine two logs',
+          fn: async () => {
+            expect(prepareLogOf({ callToken: callTokenOf(), },),).not.toBe(prepareLogOf({ callToken: callTokenOf(), },),);
+          },
+        },),
+        it({
+          name: 'says the log is a preparation\'s and which call it belongs to',
+          fn: async () => {
+            /**
+             The name of one call's preparation log.
+             */
+            const name = prepareLogOf({ callToken: THIS_CALL_TOKEN, },);
+            expect(name,).toContain('prepare',);
+            expect(name,).toContain(THIS_CALL_TOKEN,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: callTokenOf.name,
+      children: [
+        it({
+          name: 'gives each call a word of its own',
+          fn: async () => {
+            expect(callTokenOf(),).not.toBe(callTokenOf(),);
+          },
+        },),
+        it({
+          name: 'writes a word of hex digits, which a shell and a file name read whole',
+          fn: async () => {
+            expect(callTokenOf(),).toMatch(/^[0-9a-f]+$/,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The name one call's log has
+
     //region Two calls of one machine
 
     describe({
@@ -266,14 +384,20 @@ await describe({
               aCall({
                 machine,
                 logDir,
-                log: ACTION_LOG,
+                log: actionLogOf({
+                  action: 'clippy',
+                  callToken: callTokenOf(),
+                },),
                 script: CLIPPY_SCRIPT,
                 programName: 'clippy-call.mts',
               },),
               aCall({
                 machine,
                 logDir,
-                log: ACTION_LOG,
+                log: actionLogOf({
+                  action: 'test',
+                  callToken: callTokenOf(),
+                },),
                 script: TEST_SCRIPT,
                 programName: 'test-call.mts',
               },),
@@ -317,7 +441,10 @@ await describe({
              */
             const otherCalls = join(
               machine.sharedFolder,
-              ACTION_LOG,
+              actionLogOf({
+                action: 'clippy',
+                callToken: OTHER_CALL_TOKEN,
+              },),
             );
             await writeFile(
               otherCalls,
@@ -330,7 +457,10 @@ await describe({
             const answered = await aCall({
               machine,
               logDir,
-              log: ACTION_LOG,
+              log: actionLogOf({
+                action: 'clippy',
+                callToken: THIS_CALL_TOKEN,
+              },),
               script: THIS_CALL_SCRIPT,
               programName: 'this-call.mts',
             },);

@@ -33,6 +33,9 @@
  */
 import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';
 import {
+  randomBytes,
+} from 'node:crypto';
+import {
   mkdir,
 } from 'node:fs/promises';
 import { resolve, } from 'node:path';
@@ -117,19 +120,29 @@ const FILTERED_STEPS: ReadonlySet<RentedStep> = new Set<RentedStep>([
 const BACKEND_WORD = '--backend';
 
 /**
- The action's log inside the machine's shared folder, which the follower reads and the script writes.
+ The prefix of the log one call's action writes inside the machine's shared folder.
 
- One name for the machine rather than one for each call: every action of every call on this machine writes this path, so
- two calls run at once truncate each other's log and each may read the other's lines and status line as its own answer
- (issue 6863). It is exported so the control of that, `bin/native-rented-machine-log-names.unit.test.ts`, asks for the
- name the code gives rather than spelling it a second time.
+ The name a call writes is the prefix, the action and that call's own token (`{@link actionLogOf}`): the machine's
+ folder outlives many calls, and a name one call alone can be at is what keeps two calls from reading each other's lines
+ and each other's status line (issue 6863).
  */
-export const ACTION_LOG = 'rented-action.log';
+const ACTION_LOG_PREFIX = 'rented-action';
 
 /**
- The preparation's log inside the machine's shared folder.
+ The prefix of the log one call's shared preparation writes inside the machine's shared folder.
+
+ The preparation runs for every call, not once per machine, so two calls of one machine prepare at once and would read
+ each other's status line the same way an action's log did (`{@link prepareLogOf}`).
  */
-const PREPARE_LOG = 'rented-prepare.log';
+const PREPARE_LOG_PREFIX = 'rented-prepare';
+
+/**
+ The bytes of one call's token, which is the part of a log's name only that call has.
+
+ Sixteen bytes is 128 random bits, so no two calls of a machine, of a worktree or of the whole project share a word; the
+ token is written as hex, which every shell and every file system reads as one word.
+ */
+const CALL_TOKEN_BYTES = 16;
 
 /**
  Milliseconds one action's own script may take inside the machine, which its own `timeout` is sized from.
@@ -320,6 +333,76 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
   };
 }
 
+//region The names one call's logs have on the machine
+
+/**
+ The word that tells one call from every other call, in the names of the logs it writes.
+
+ A machine's shared folder outlives many calls: a round's second call finds it as the first left it, and another round
+ may adopt the same machine. So the one thing that makes a log a call's own is a word only that call has, which is this
+ token: 128 random bits, written as hex, so it is one word to every shell and one name to every file system.
+
+ @returns the token this call's logs carry
+
+ @example
+ ```ts
+ const callToken = callTokenOf(); // '9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f'
+ ```
+ */
+export function callTokenOf(): string {
+  return randomBytes(CALL_TOKEN_BYTES,)
+    .toString('hex',);
+}
+
+/**
+ The log one call's action writes inside the machine's shared folder.
+
+ The action is in the name so a person who reads a machine's folder knows what the file holds, and the call's own token
+ is in it so no other call of this machine shares the path: two calls of one action write two files, and a call reads
+ only the file its own step wrote.
+
+ @param action - the action the call runs
+
+ @param callToken - the word this call alone has
+
+ @returns the log's name inside the machine's shared folder
+
+ @example
+ ```ts
+ actionLogOf({ action: 'clippy', callToken: '9f2c' }); // 'rented-action-clippy-9f2c.log'
+ ```
+ */
+export function actionLogOf({
+  action,
+  callToken,
+}: {
+  readonly action: RentedAction;
+  readonly callToken: string;
+},): string {
+  return `${ACTION_LOG_PREFIX}-${action}-${callToken}.log`;
+}
+
+/**
+ The log one call's shared preparation writes inside the machine's shared folder.
+
+ The preparation runs for every call rather than once per machine, so two calls of one machine prepare at once, and each
+ reads its own log's status line rather than the other's.
+
+ @param callToken - the word this call alone has
+
+ @returns the log's name inside the machine's shared folder
+
+ @example
+ ```ts
+ prepareLogOf({ callToken: '9f2c' }); // 'rented-prepare-9f2c.log'
+ ```
+ */
+export function prepareLogOf({ callToken, }: { readonly callToken: string; },): string {
+  return `${PREPARE_LOG_PREFIX}-${callToken}.log`;
+}
+
+//endregion The names one call's logs have on the machine
+
 //region Reading the machine back
 
 /**
@@ -486,6 +569,8 @@ export async function runInTheMachine({
 
  @param chosen - the machine the call drives and its host-side log folder
 
+ @param callToken - the word this call alone has, which its preparation's log carries
+
  @throws RentedMachineError when the preparation exited nonzero, naming the machine and its log
 
  @example
@@ -493,18 +578,28 @@ export async function runInTheMachine({
  await prepareTheMachine({ chosen });
  ```
  */
-export async function prepareTheMachine({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void> {
+export async function prepareTheMachine({
+  chosen,
+  callToken = callTokenOf(),
+}: {
+  readonly chosen: GuestFacts;
+  readonly callToken?: string;
+},): Promise<void> {
   /**
    The releases this repository pins, read from the lockfile that owns them.
    */
   const pins = await rentedMachinePins();
+  /**
+   The log this call's preparation writes, which no other call of this machine can be at.
+   */
+  const log = prepareLogOf({ callToken, },);
   /**
    The status the preparation's script exited with.
    */
   const status = await runInTheMachine({
     chosen,
     script: prepareScriptOf({ pins, },),
-    log: PREPARE_LOG,
+    log,
     timeoutMilliseconds: PREPARE_TIMEOUT_MS,
   },);
   if (status !== 0) {
@@ -513,7 +608,7 @@ export async function prepareTheMachine({ chosen, }: { readonly chosen: GuestFac
      */
     const backend = guestBackend();
     throw new RentedMachineError(
-      `preparing '${chosen.name}' exited ${String(status,)}; see ${PREPARE_LOG} in the machine's shared folder, or delete the machine with ${deleteRequestOf({
+      `preparing '${chosen.name}' exited ${String(status,)}; see ${log} in the machine's shared folder, or delete the machine with ${deleteRequestOf({
         name: chosen.name,
         removeWords: backend.mvmArgumentWords,
       },)}`,
@@ -530,6 +625,8 @@ export async function prepareTheMachine({ chosen, }: { readonly chosen: GuestFac
 
  @param filterWords - the test-name filters a `test` run takes
 
+ @param callToken - the word this call alone has, which its action's log carries
+
  @returns the status the action exited with
 
  @example
@@ -541,10 +638,12 @@ export async function runTheAction({
   chosen,
   action,
   filterWords = [],
+  callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly action: RentedAction;
   readonly filterWords?: readonly string[];
+  readonly callToken?: string;
 },): Promise<number> {
   /**
    The backend this call drives, which decides where the pushed archive sits.
@@ -563,7 +662,10 @@ export async function runTheAction({
       archivePath: `${backend.guestSharedFolder}/${SNAPSHOT_ARCHIVE}`,
       action,
     },),
-    log: ACTION_LOG,
+    log: actionLogOf({
+      action,
+      callToken,
+    },),
     timeoutMilliseconds: ACTION_TIMEOUT_MS,
   },);
 }
@@ -692,13 +794,24 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     chosen,
     backend,
   },);
-  console.error(`git-policy rented machine: preparing '${chosen.name}'`,);
-  await prepareTheMachine({ chosen, },);
+  /**
+   The word every log of this call on the machine carries, so two calls of one machine write two sets of logs.
+   */
+  const callToken = callTokenOf();
+  console.error(`git-policy rented machine: preparing '${chosen.name}', whose log of this call is ${backend.guestSharedFolder}/${prepareLogOf({ callToken, },)}`,);
+  await prepareTheMachine({
+    chosen,
+    callToken,
+  },);
   console.error('git-policy rented machine: pushing the worktree\'s snapshot',);
   await pushTheWorktreeSnapshot({
     chosen,
     root: WORKTREE_ROOT,
   },);
+  console.error(`git-policy rented machine: running ${options.step} on '${chosen.name}', whose log of this call is ${backend.guestSharedFolder}/${actionLogOf({
+    action: options.step,
+    callToken,
+  },)}`,);
   /**
    The status the action's own `cargo` line exited with.
    */
@@ -706,6 +819,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     chosen,
     action: options.step,
     filterWords: options.filterWords,
+    callToken,
   },);
   /**
    The highest memory the machine's own `/proc/meminfo` showed in use while the action ran.
