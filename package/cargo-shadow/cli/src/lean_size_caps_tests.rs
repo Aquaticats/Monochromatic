@@ -152,7 +152,8 @@ fn old_incremental_state_is_evicted_with_the_units_by_age() {
 /// which is the half that makes the mounts.
 /// Why:
 /// It stands outside the test so the child that runs inside the namespace,
-/// where `--exact` starts only the named test, inherits one name and not a copy of it.
+/// where `--exact` starts only the named test,
+/// inherits one name and not a copy of it.
 const INSIDE_A_MOUNT_NAMESPACE: &str = "CARGO_SHADOW_LEAN_SIZE_CAP_MOUNT_NAMESPACE";
 
 /// What:
@@ -173,7 +174,7 @@ const MEGABYTE: u64 = 1024 * 1024;
 /// What:
 /// `fn a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure()` builds the state of L-1 of the
 /// second-pass read of `0.1.5-alpha.33`
-/// (issue 6895)
+/// (issue 6895),
 /// on a machine where a mount may be made:
 /// a profile directory with an older unit past its grace period and a newer unit that holds a bind mount of a folder and a
 /// tmpfs below it,
@@ -184,7 +185,8 @@ const MEGABYTE: u64 = 1024 * 1024;
 /// question,
 /// so the figure said "over the cap" on what a mount showed and the cap evicted the older unit on a figure that was not the
 /// profile directory's.
-/// The bind mount carries the unit's own device number, so only the kernel's own answer finds it;
+/// The bind mount carries the unit's own device number,
+/// so only the kernel's own answer finds it;
 /// the tmpfs carries another device number,
 /// which is the arm an older kernel's device comparison finds when the kernel cannot answer the mount question.
 /// No control may mount anything in the namespace this machine's other work sees,

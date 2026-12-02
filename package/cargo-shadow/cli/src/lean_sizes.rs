@@ -69,7 +69,8 @@ pub struct Measured {
 /// and entering nothing the deletion walk leaves.
 /// Why:
 /// Units that hard-link the same artifact must not count it twice.
-/// A figure this walk answers decides a removal, so it is the figure of what may be deleted and of nothing else
+/// A figure this walk answers decides a removal,
+/// so it is the figure of what may be deleted and of nothing else
 /// (L-1 of the second-pass read of `0.1.5-alpha.33`,
 /// issue 6895):
 /// a mount below a measured entry shows a file system that is not the measured folder's,
