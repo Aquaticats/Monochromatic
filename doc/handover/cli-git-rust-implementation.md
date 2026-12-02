@@ -8502,6 +8502,26 @@ and a copy that ended always leaves its record.
     and two rounds waited on the session for that time
     (the one on issue 6843 for its acceptance,
     the one on issue 6849 for its hung call).
+  - The page on which process carries the rest of a two-force removal is not ready to ask
+    (written at 2026-12-01T21:02:13-05:00).
+    Its gate read on Claude Sonnet answered "not ready" with 24 corrections.
+    The page ranks one more exception to the rule against the wrapper starting itself first;
+    the reader found that its one reason for that over a fork with no new program is a hazard nobody has observed,
+    and that the page does not say what the rule protects against.
+    With the unmeasured reasons set aside the reader's order begins with the fork with no new program,
+    which is what the child after the plan already is.
+    Three rounds follow:
+    the page corrected against the review,
+    with the review kept under the page's evidence folder
+    (it is scratch until then,
+    in `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/`);
+    the threads a removal has at its hand-over fork,
+    counted;
+    and what a removal carried by the commit service meets,
+    measured with a real service manager.
+    A second gate read follows the corrected page,
+    and no question goes to the owner before it says ready.
+    Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
