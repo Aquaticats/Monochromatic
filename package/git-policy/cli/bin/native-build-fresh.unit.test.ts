@@ -387,9 +387,35 @@ async function orNothing(attempted: () => Promise<unknown>,): Promise<unknown> {
  */
 async function taskRunWordsOf({ task, }: { readonly task: string; }): Promise<readonly string[]> {
   /**
-   The task table's header, which is where its block starts.
+   What the task's `run` line holds, after the assignment.
    */
-  const header = `[tasks."${task}"]`;
+  const written = await taskRunLineOf({ task, });
+  if (!(written.startsWith('"',) && written.endsWith('"',)))
+    throw new Error(`the ${task} task's run is not one double-quoted string: ${written}`);
+  /**
+   The string's own text, which JSON reads the way TOML reads the same escapes.
+   */
+  const unquoted: unknown = JSON.parse(written,);
+  if ((typeof unquoted) !== 'string')
+    throw new Error(`the ${task} task's run did not read as one string: ${written}`);
+  return unquoted.split(' ',);
+}
+
+/**
+ What one task's `run` line holds, after the assignment, read out of `mise.toml` as text.
+
+ @param task - the task's own name, without `tasks.`
+
+ @returns the text after `run = ` on the task's own line
+
+ @throws Error when the file holds no such task, or when it holds no `run` line
+
+ @example
+ ```ts
+ await taskRunLineOf({ task: 'native:build' }); // '"node bin/native-build-fresh.ts"'
+ ```
+ */
+async function taskRunLineOf({ task, }: { readonly task: string; }): Promise<string> {
   /**
    The file's own text.
    */
@@ -398,11 +424,24 @@ async function taskRunWordsOf({ task, }: { readonly task: string; }): Promise<re
     { encoding: 'utf8', },
   );
   /**
+   The two spellings a task table's header takes here: a quoted key for a name with a colon, a bare one for a single word.
+   */
+  const headers = [
+    `[tasks."${task}"]`,
+    `[tasks.${task}]`,
+  ];
+  /**
+   The header this file writes for the task, which is the one that stands in it.
+   */
+  const header = headers.find(function standsInTheFile(candidate: string,): boolean {
+    return written.includes(candidate,);
+  },);
+  /**
    Where the task's table starts, which is no place at all for a task the file does not hold.
    */
-  const start = written.indexOf(header,);
-  if (start === (-1))
-    throw new Error(`mise.toml holds no ${header} table`,);
+  const start = (header === undefined) ? (-1) : written.indexOf(header,);
+  if ((start === (-1)) || (header === undefined))
+    throw new Error(`mise.toml holds no ${headers[0]} table`,);
   /**
    The text after the header, cut at the next task table.
    */
@@ -427,19 +466,7 @@ async function taskRunWordsOf({ task, }: { readonly task: string; }): Promise<re
     },);
   if (runLine === undefined)
     throw new Error(`the ${task} task holds no run = line`,);
-  /**
-   What the line holds, after the assignment.
-   */
-  const quoted = runLine.slice('run = '.length,);
-  if (!(quoted.startsWith('"',) && quoted.endsWith('"',)))
-    throw new Error(`the ${task} task's run is not one double-quoted string: ${quoted}`);
-  /**
-   The string's own text, which JSON reads the way TOML reads the same escapes.
-   */
-  const unquoted: unknown = JSON.parse(quoted,);
-  if ((typeof unquoted) !== 'string')
-    throw new Error(`the ${task} task's run did not read as one string: ${quoted}`);
-  return unquoted.split(' ',);
+  return runLine.slice('run = '.length,);
 }
 
 /**
@@ -530,6 +557,46 @@ function buildsThroughTheStep(declared: {
         'bin/native-build-fresh.ts',
         ...(declared.profileDirectory === 'release' ? ['--release',] : []),
       ],);
+    },
+  },);
+}
+
+/**
+ One case per task of this package that runs a proof with the program it builds first.
+
+ @param declared - the task's name and the proof its list runs after the build
+
+ @returns the case
+
+ @example
+ ```ts
+ const cases = [{ task: 'test:service-manager', proof: 'bin/service-manager-proof.ts' }].map(startsWithTheStep);
+ ```
+ */
+function startsWithTheStep(declared: {
+  readonly task: string;
+  readonly proof: string;
+},) {
+  return it({
+    name: `the ${declared.task} task builds the program its proof starts through the step, and keeps its proof`,
+    fn: async () => {
+      /**
+       The list of steps the task's `run` line holds.
+       */
+      const stepsLine = await taskRunLineOf({ task: declared.task, });
+      /**
+       The steps the line holds, each one string.
+       */
+      const steps: unknown = JSON.parse(stepsLine,);
+      expect(Array.isArray(steps,),).toBe(true,);
+      if (!Array.isArray(steps,)) return;
+      // A proof of this package never starts a program another checkout compiled: its build is the step, and no step of
+      //  the list is a bare Cargo build.
+      expect(steps,).toContain('node bin/native-build-fresh.ts',);
+      expect(steps,).toContain(`node ${declared.proof}`,);
+      expect(steps.filter(function isABareBuild(step: unknown,): boolean {
+        return ((typeof step) === 'string') && step.includes('cargo build',);
+      },),).toEqual([],);
     },
   },);
 }
@@ -711,6 +778,7 @@ await describe({
         const crate = join(scratch.path, 'crate',);
         await plantABuildStateNewerThanTheSources({
           crate,
+          profileDirectory: 'debug',
           environment,
         },);
         /**
@@ -1004,7 +1072,21 @@ await describe({
         task: 'native:build:release',
         profileDirectory: 'release',
       },
+      {
+        task: 'build',
+        profileDirectory: 'release',
+      },
     ].map(buildsThroughTheStep,),
+    ...[
+      {
+        task: 'test:service-manager',
+        proof: 'bin/service-manager-proof.ts',
+      },
+      {
+        task: 'test:service-manager:install',
+        proof: 'bin/service-manager-install-proof.ts',
+      },
+    ].map(startsWithTheStep,),
 
     //endregion What the tasks of this package declare
   ],
