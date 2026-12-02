@@ -85,6 +85,48 @@ export class NoFlavorInStockError extends Error {
   }
 }
 
+/**
+ One region does not have the size a person named outright in stock, so a create
+ advances to the next region rather than failing the whole request. The size is
+ still made exactly as named, in whichever region of the list has it: the owner's
+ words of 2026-11-29 open every region to this backend
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "`mvm` on OVHcloud may make its machines in any region").
+
+ @example
+ ```ts
+ try { await resolveFlavor({ override: 'c3-16-flex', region: 'de1' }); }
+ catch (error) { if (error instanceof NamedFlavorNotInStockError) nextRegion(); }
+ ```
+ */
+export class NamedFlavorNotInStockError extends Error {
+  /**
+   Region that does not have the named size in stock.
+   */
+  readonly region: string;
+
+  /**
+   @param inStock - names of sizes the region does have in stock, listed so a reader sees what could be named there instead
+
+   @param override - size the person named, by name or by identifier, quoted so a mistyped name is visible
+
+   @param region - region that does not have it in stock
+   */
+  constructor({
+    inStock,
+    override,
+    region,
+  }: {
+    readonly inStock: readonly string[];
+    readonly override: string;
+    readonly region: string;
+  },) {
+    super(`no flavor named "${override}" is in stock in region ${region}; available: ${inStock.join(', ',)}`,);
+    this.name = 'NamedFlavorNotInStockError';
+    this.region = region;
+  }
+}
+
 //endregion Errors
 
 //region Selection

@@ -32,6 +32,7 @@ import {
   describeTwinClause,
   flavorsThatFit,
   hourlyPriceFor,
+  NamedFlavorNotInStockError,
   NoFlavorInStockError,
   NO_PRICE,
   NoSizeFitsError,
@@ -477,6 +478,21 @@ await describe({
         expect(message,).toContain('out-of-stock',);
         expect(message,).toContain('bhs5',);
         expect(message,).toContain('b3-8',);
+      },
+    },),
+    it({
+      name: 'selectFlavor raises the error a create walks past when the region does not have the named size in stock',
+      fn: async () => {
+        const error = await errorFrom({
+          run: async function choose() {
+            selectFlavor({
+              flavors: FLAVORS,
+              override: 'out-of-stock',
+              region: 'bhs5',
+            },);
+          },
+        },);
+        expect(error,).toBeInstanceOf(NamedFlavorNotInStockError,);
       },
     },),
     it({
