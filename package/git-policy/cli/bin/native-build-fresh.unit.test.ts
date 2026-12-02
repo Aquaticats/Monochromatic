@@ -928,7 +928,7 @@ await describe({
       },
     },),
     it({
-      name: 'refuses a build Cargo failed, quotes Cargo\'s own words, and leaves no earlier program at the path',
+      name: 'refuses a build Cargo failed, names the command, and leaves no earlier program at the path',
       fn: async () => {
         await using scratch = await scratchDirectory();
         /**
@@ -965,9 +965,9 @@ await describe({
           environment,
         }),);
         expect(caught,).toBeInstanceOf(Error,);
-        // Cargo's own compiler word, which this step passes on rather than replaces.
-        expect((caught as Error).message,).toContain('error',);
+        // Cargo's own words reach the person's terminal as it compiles, and this is the step's line about them.
         expect((caught as Error).message,).toContain('cargo build',);
+        expect((caught as Error).message,).toContain('failed',);
         /**
          What stands at the path now, which is no program this build compiled.
          */

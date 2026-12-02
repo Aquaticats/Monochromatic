@@ -154,14 +154,6 @@ export type NativeBuildResult = {
    The package name this crate has in its own workspace, which the clean removed.
    */
   readonly member: string;
-  /**
-   Cargo's own standard output of the build, which the caller prints so a person reads it as before.
-   */
-  readonly buildStdout: string;
-  /**
-   Cargo's own standard error of the build, printed the same way.
-   */
-  readonly buildStderr: string;
 };
 
 /**
@@ -199,49 +191,6 @@ async function lookForTheProgram({ path, }: { readonly path: string; }): Promise
       answer: caughtValueText(caught,),
     };
   }
-}
-
-/**
- Runs one Cargo command with no shell, captures what it printed, and refuses with Cargo's own words when it failed.
-
- @param run - the program, its arguments, the directory, the bound and the environment
-
- @returns what the command wrote on standard output and on standard error
-
- @throws Error naming the command, its status and its own words, when it ended nonzero or ran past its bound
-
- @example
- ```ts
- const printed = await cargoOrRefuse({ run: { program: 'cargo', args: ['clean'], workingDirectory: '/repo/package/git-policy/cli', deadlineMilliseconds: buildDeadlineMilliseconds } });
- ```
- */
-async function cargoOrRefuse({ run, }: {
-  readonly run: {
-    readonly program: string;
-    readonly args: readonly string[];
-    readonly workingDirectory: string;
-    readonly deadlineMilliseconds: number;
-    readonly environment: NodeJS.ProcessEnv;
-  };
-}): Promise<{
-  readonly stdout: string;
-  readonly stderr: string;
-}> {
-  /**
-   What the command answered: its exit state, or the failure its own runner reports.
-   */
-  const done = await runCommand({
-    command: run.program,
-    args: run.args,
-    capture: true,
-    cwd: run.workingDirectory,
-    env: run.environment,
-    deadlineMilliseconds: run.deadlineMilliseconds,
-  },);
-  return {
-    stdout: done.stdout,
-    stderr: done.stderr,
-  };
 }
 
 /**
@@ -284,7 +233,7 @@ export function refuseAForeignTargetDirectory({
 
  @param request - what to build and where
 
- @returns the path of the program, where Cargo put it, and what the build printed
+ @returns the path of the program, where Cargo put it, and the member the clean removed
 
  @throws Error when Cargo cannot be asked where its directories are, when the clean or the build failed, or when no
    program stands at the path afterwards
@@ -305,22 +254,22 @@ export async function buildFresh(request: NativeBuildRequest): Promise<NativeBui
   const environment = request.environment ?? process.env;
   /**
    What Cargo says about this workspace, asked rather than read from a configuration file this step would have to parse.
+   Its answer is read, so this is the one Cargo run of the step whose output is captured instead of streaming.
    */
-  const described = await cargoOrRefuse({
-    run: {
-      program: request.cargoProgram,
-      args: [
-        'metadata',
-        '--locked',
-        '--offline',
-        '--no-deps',
-        '--format-version',
-        '1',
-      ],
-      workingDirectory: packageDirectory,
-      deadlineMilliseconds: metadataDeadlineMilliseconds,
-      environment,
-    },
+  const described = await runCommand({
+    command: request.cargoProgram,
+    args: [
+      'metadata',
+      '--locked',
+      '--offline',
+      '--no-deps',
+      '--format-version',
+      '1',
+    ],
+    capture: true,
+    cwd: packageDirectory,
+    env: environment,
+    deadlineMilliseconds: metadataDeadlineMilliseconds,
   },);
   /**
    The facts this step reads out of that answer.
@@ -355,39 +304,36 @@ export async function buildFresh(request: NativeBuildRequest): Promise<NativeBui
    The arguments every Cargo run of this step carries besides its own.
    */
   const common = {
-    program: request.cargoProgram,
-    workingDirectory: packageDirectory,
-    environment,
+    command: request.cargoProgram,
+    cwd: packageDirectory,
+    env: environment,
   };
-  await cargoOrRefuse({
-    run: {
-      ...common,
-      args: [
-        'clean',
-        ...(request.profile === 'release' ? ['--release',] : []),
-        '--offline',
-        '--package',
-        member,
-      ],
-      deadlineMilliseconds: buildDeadlineMilliseconds,
-    },
+  // The clean and the build print to this step's own output as a bare `cargo build` did, so a person reads Cargo's
+  //  progress while it compiles rather than after it ended.
+  await runCommand({
+    ...common,
+    capture: false,
+    args: [
+      'clean',
+      ...(request.profile === 'release' ? ['--release',] : []),
+      '--offline',
+      '--package',
+      member,
+    ],
+    deadlineMilliseconds: buildDeadlineMilliseconds,
   },);
-  /**
-   What the build printed, which the caller prints as Cargo printed it.
-   */
-  const built = await cargoOrRefuse({
-    run: {
-      ...common,
-      args: [
-        'build',
-        '--locked',
-        '--offline',
-        ...(request.profile === 'release' ? ['--release',] : []),
-        '--bin',
-        request.binName,
-      ],
-      deadlineMilliseconds: buildDeadlineMilliseconds,
-    },
+  await runCommand({
+    ...common,
+    capture: false,
+    args: [
+      'build',
+      '--locked',
+      '--offline',
+      ...(request.profile === 'release' ? ['--release',] : []),
+      '--bin',
+      request.binName,
+    ],
+    deadlineMilliseconds: buildDeadlineMilliseconds,
   },);
   /**
    What the path this build promises holds now that the build ended.
@@ -409,7 +355,5 @@ export async function buildFresh(request: NativeBuildRequest): Promise<NativeBui
     targetDirectory: workspace.targetDirectory,
     ...(workspace.buildDirectory === undefined ? {} : { buildDirectory: workspace.buildDirectory, }),
     member,
-    buildStdout: built.stdout,
-    buildStderr: built.stderr,
   };
 }

@@ -52,11 +52,6 @@ async function main(): Promise<number> {
       binName: defaultBinName,
       profile,
     },);
-    // Cargo's own lines are this command's output, so a person reads what a bare build printed.
-    process.stdout
-      .write(built.buildStdout,);
-    process.stderr
-      .write(built.buildStderr,);
     console.log(`${built.artifactPath} is the program this build compiled from the sources of ${packageDirectory}`);
     return 0;
   }
