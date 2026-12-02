@@ -1,0 +1,9 @@
+The whole log of this call is 2556 bytes.
+This file holds its own lines from the first line nextest wrote, to the end.
+
+    Starting 1 test across 1 binary (12121 tests skipped)
+        PASS [   0.124s] (1/1) monochromatic-git-policy-cli lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone
+────────────
+     Summary [   0.134s] 1 test run: 1 passed, 12121 skipped
+git-policy rented machine: 'ue-r1' had 675 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'ue-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy ue-r1
