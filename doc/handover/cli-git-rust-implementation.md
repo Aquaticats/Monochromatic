@@ -8957,6 +8957,39 @@ and a copy that ended always leaves its record.
     with the prefixes `ur` and `us`,
     and the session's own rented check bore `uq`.
     The next free order is 69 and the next free prefix is `ut`.)
+    Asked by the owner at about 2026-12-02T04:55-05:00 how the wrapper is overall and whether the work can be spread wider,
+    the session measured and started more
+    (written at 2026-12-02T05:05:48-05:00).
+    The machine has no cap on agents on this drive,
+    six rounds were running,
+    and what bounded the work was the briefs the session writes one after another.
+    Of the unmount build plan's twenty live rounds,
+    ten have merged (A1,
+    B1 to B6,
+    C1 to C3),
+    C4 runs,
+    and round E2 (the journal entry of who a forced removal ended) was ready by the plan's own table and unstarted:
+    it is queued at order 69 with the prefix `ut`.
+    Round C7 is not ready as written:
+    its subject is a removal handed on before its plan,
+    which the owner's answer cancelled,
+    and what stands of it needs a hand note before a brief.
+    Round E1 (a locked holder that is a unit of the account's own manager) is decided by two records,
+    the answer of 2026-11-26T00:05-05:00 that keeps the refusal "until an arm watches the stop"
+    and the answer of 2026-11-28 that the service is stopped through that manager first;
+    it is briefed when C4 has merged,
+    because both place an act in the same arm,
+    and it needs a guest arm that watches the stop on a rented machine.
+    The repository has 5,185 open issues,
+    of which 128 name the wrapper in their title:
+    24 carry a `blockedBy` label,
+    43 are named by a merge on `main` and are still open,
+    and 61 by none.
+    Eleven routing rounds are queued at orders 70 to 80 (folders that begin `routing-open-wrapper-issues-`),
+    one slice each,
+    writing a table under their own scratch folder and changing nothing;
+    the session acts on each table.
+    The next free order is 81 and the next free prefix is `uu`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
