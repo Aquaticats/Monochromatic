@@ -8616,7 +8616,12 @@ and a copy that ended always leaves its record.
     each when its correction round has merged;
     the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
     a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
-    (fourteen of the twenty were not read sentence by sentence against their sources);
+    (fourteen of the twenty were not read sentence by sentence against their sources),
+    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
+    its review goes to
+    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    it is read only after the agent has returned,
+    and after a restart of Claude Code a message to that agent id resumes it;
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),
