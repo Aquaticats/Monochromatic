@@ -599,8 +599,9 @@ and the suite and test names are read from its output.
   and a program's name,
   still reach sentences of the status report unescaped:
   the `not-a-path` row is one of them,
-  and `the_sentence_of` in `src/toolchain/manager_installs/what_nothing_records.rs` puts both names into five
-  sentences and into two printed commands.
+  and `the_sentence_of` in `src/toolchain/manager_installs/what_nothing_records.rs` returns four sentences,
+  which carry a program's name and a rustup toolchain's name,
+  and two of those sentences print a command that carries the toolchain's name.
   That is a defect of the same family and it is not mended here,
   because the issue is about a path and a name is not a path,
   and because the mend is a decision about how a name is shown in a printed command that no sentence of the issue
