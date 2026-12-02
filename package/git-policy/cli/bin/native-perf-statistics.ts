@@ -178,6 +178,68 @@ export type RoundSample = {
 };
 
 /**
+ One round whose two sides both succeeded: which round it is, what real Git took and what the wrapper took.
+
+ The commit requirement is judged round by round, and its bound depends on that round's native time alone, so the two
+ times have to travel together rather than as two separate sample lists.
+ */
+export type PairedRound = {
+  readonly round: number;
+  readonly direct: number;
+  readonly wrapped: number;
+};
+
+/**
+ Rounds in which both sides succeeded, in round order.
+
+ A round where either side failed contributes nothing, so a failure never shifts the pairing of the later rounds.
+
+ @param direct - successful direct samples with their rounds
+
+ @param wrapped - successful wrapped samples with their rounds
+
+ @returns one entry per round that has both samples
+
+ @example
+ ```ts
+ pairedRounds({ direct: [{ sample: 0, elapsed: 4 }], wrapped: [{ sample: 0, elapsed: 9 }] });
+ // => [{ round: 0, direct: 4, wrapped: 9 }]
+ ```
+ */
+export function pairedRounds({
+  direct,
+  wrapped,
+}: {
+  readonly direct: readonly RoundSample[];
+  readonly wrapped: readonly RoundSample[];
+}): readonly PairedRound[] {
+  /**
+   Direct elapsed milliseconds by round.
+   */
+  const directByRound = new Map(direct.map(function byRound(entry) {
+    return [
+      entry.sample,
+      entry.elapsed,
+    ] as const;
+  }));
+  return wrapped.flatMap(function roundOf(entry): readonly PairedRound[] {
+    /**
+     Direct sample of the same round, absent when the direct side failed in it.
+     */
+    const partner = directByRound.get(entry.sample);
+    return partner === undefined
+      ? []
+      : [
+        {
+          round: entry.sample,
+          direct: partner,
+          wrapped: entry.elapsed,
+        },
+      ];
+  });
+}
+
+/**
  Wrapped minus direct milliseconds for every round in which both sides succeeded, in round order.
  A round where either side failed contributes nothing, so a failure never shifts the pairing of the later rounds.
 
@@ -199,21 +261,11 @@ export function pairedDeltas({
   readonly direct: readonly RoundSample[];
   readonly wrapped: readonly RoundSample[];
 }): readonly number[] {
-  /**
-   Direct elapsed milliseconds by round.
-   */
-  const directByRound = new Map(direct.map(function byRound(entry) {
-    return [
-      entry.sample,
-      entry.elapsed,
-    ] as const;
-  }));
-  return wrapped.flatMap(function deltaOf(entry): readonly number[] {
-    /**
-     Direct sample of the same round, absent when the direct side failed in it.
-     */
-    const partner = directByRound.get(entry.sample);
-    return partner === undefined ? [] : [entry.elapsed - partner];
+  return pairedRounds({
+    direct,
+    wrapped,
+  }).map(function deltaOf(round) {
+    return round.wrapped - round.direct;
   });
 }
 

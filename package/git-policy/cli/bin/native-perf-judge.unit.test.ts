@@ -121,6 +121,54 @@ function asRecorded(): readonly ScenarioReport[] {
 }
 
 /**
+ The scenario name the made-up commit arms are reported under.
+ */
+const commitArmPlaceholder = 'commit-service';
+
+/**
+ A commit arm of made-up samples: what real Git took in each round, and what the wrapper added in it.
+ Why:
+  The commit requirement's bound depends on the native time of the round it judges,
+  so a control needs to state both sides rather than edit a recorded arm whose direct times vary.
+
+ @param native - what real Git took in each round, in milliseconds
+
+ @param added - what the wrapper added in each round, in milliseconds
+
+ @returns the scenario report the judge reads
+ */
+function commitArmOf({
+  native,
+  added,
+}: {
+  readonly native: readonly number[];
+  readonly added: readonly number[];
+}): ScenarioReport {
+  return scenarioReport({
+    scenario: commitArmPlaceholder,
+    kind: 'commit',
+    direct: native.map(function round(
+      elapsed,
+      sample,
+    ) {
+      return {
+        sample,
+        elapsed,
+      };
+    }),
+    wrapped: native.map(function round(
+      elapsed,
+      sample,
+    ) {
+      return {
+        sample,
+        elapsed: elapsed + (added[sample] ?? 0),
+      };
+    }),
+  });
+}
+
+/**
  First recorded commit arm, whose samples the controls edit.
  */
 const commitArm = recorded.find(function isCommit(scenario) {
@@ -149,7 +197,7 @@ await describe({
       },
     }),
     it({
-      name: 'a commit arm whose every paired delta equals the bound is named',
+      name: 'every round of a commit arm whose paired delta equals the bound is named',
       fn: async () => {
         /**
          The baseline with each wrapped commit sample set to its direct twin plus the bound.
@@ -160,8 +208,14 @@ await describe({
             edit: ({ direct, }) => direct + COMMIT_DELTA_BOUND_MILLISECONDS,
           }),
         ]);
-        expect(violations.map((violation) => violation.scenario)).toEqual([commitArm.scenario]);
-        expect(violations.map((violation) => violation.limit)).toEqual([COMMIT_DELTA_BOUND_MILLISECONDS]);
+        // The requirement holds for each commit, so a round over the bound is named once for each round over it.
+        expect(violations.length).toBe(commitArm.rawDirect.length);
+        expect(new Set(violations.map((violation) => violation.scenario))).toEqual(new Set([commitArm.scenario]));
+        expect(violations.map((violation) => violation.round))
+          .toEqual(violations.map((_, position) => position));
+        // Each round's own bound is the larger of the floor and twice what real Git took in that round.
+        expect(violations.map((violation) => violation.limit))
+          .toEqual(commitArm.rawDirect.map((native) => Math.max(COMMIT_DELTA_BOUND_MILLISECONDS, native + native)));
       },
     }),
     it({
@@ -173,6 +227,130 @@ await describe({
             edit: ({ direct, }) => (direct + COMMIT_DELTA_BOUND_MILLISECONDS) - 1,
           }),
         ])).toEqual([]);
+      },
+    }),
+    it({
+      name: 'a commit real Git took three seconds for may gain five and a half seconds, which the flat five-second bound refuses',
+      fn: async () => {
+        /**
+         What real Git took in every round: long enough that twice it beats the five-second floor.
+         */
+        const nativeMilliseconds = 3_000;
+        /**
+         What the wrapper adds in every round: over the five-second floor and under twice the native time.
+         */
+        const addedMilliseconds = 5_500;
+        expect(nativeMilliseconds + nativeMilliseconds).toBeGreaterThan(COMMIT_DELTA_BOUND_MILLISECONDS);
+        expect(addedMilliseconds).toBeGreaterThan(COMMIT_DELTA_BOUND_MILLISECONDS);
+        expect(addedMilliseconds).toBeLessThan(nativeMilliseconds + nativeMilliseconds);
+        expect(judge([
+          commitArmOf({
+            native: [nativeMilliseconds],
+            added: [addedMilliseconds],
+          }),
+        ])).toEqual([]);
+      },
+    }),
+    it({
+      name: 'a commit real Git took three seconds for and the wrapper added six seconds to is named',
+      fn: async () => {
+        /**
+         What real Git took in every round.
+         */
+        const nativeMilliseconds = 3_000;
+        /**
+         One millisecond past twice that, where the rule ends.
+         */
+        const addedMilliseconds = (nativeMilliseconds + nativeMilliseconds) + 1;
+        /**
+         The requirement the arm broke, which the rule reads with the round's own native time.
+         */
+        const violations = judge([
+          commitArmOf({
+            native: [nativeMilliseconds],
+            added: [addedMilliseconds],
+          }),
+        ]);
+        expect(violations.map((violation) => violation.scenario)).toEqual([commitArmPlaceholder]);
+        expect(violations.map((violation) => violation.value)).toEqual([addedMilliseconds]);
+        expect(violations.map((violation) => violation.limit))
+          .toEqual([nativeMilliseconds + nativeMilliseconds]);
+        expect(violations.map((violation) => violation.nativeMilliseconds)).toEqual([nativeMilliseconds]);
+      },
+    }),
+    it({
+      name: 'a commit real Git made in fifty milliseconds and the wrapper added five seconds to is named by the floor',
+      fn: async () => {
+        /**
+         What real Git took in every round, far under the time twice which would beat the floor.
+         */
+        const nativeMilliseconds = 50;
+        /**
+         The floor itself, which the rule reaches and does not pass.
+         */
+        const addedMilliseconds = COMMIT_DELTA_BOUND_MILLISECONDS;
+        /**
+         The requirement the arm broke, whose bound is the floor rather than twice the native time.
+         */
+        const violations = judge([
+          commitArmOf({
+            native: [nativeMilliseconds],
+            added: [addedMilliseconds],
+          }),
+        ]);
+        expect(violations.map((violation) => violation.limit)).toEqual([COMMIT_DELTA_BOUND_MILLISECONDS]);
+        expect(violations.map((violation) => violation.round)).toEqual([0]);
+      },
+    }),
+    it({
+      name: 'the printed line of a broken commit requirement names the round and what real Git took in it',
+      fn: async () => {
+        /**
+         What real Git took in every round.
+         */
+        const nativeMilliseconds = 3_000;
+        /**
+         The added time past twice that.
+         */
+        const addedMilliseconds = (nativeMilliseconds + nativeMilliseconds) + 1;
+        /**
+         The one line of the requirement the arm broke.
+         */
+        const lines = judge([
+          commitArmOf({
+            native: [nativeMilliseconds],
+            added: [addedMilliseconds],
+          }),
+        ]).map(function line(violation) {
+          return violationLine(violation);
+        });
+        expect(lines.length).toBe(1);
+        expect(lines[0]).toContain('round 0');
+        expect(lines[0]).toContain(nativeMilliseconds.toFixed(1));
+      },
+    }),
+    it({
+      name: 'a short second round that broke its own floor is named beside a long first round that did not',
+      fn: async () => {
+        /**
+         What real Git took in the two rounds: the first long enough to win the wrapper a minute, the second short.
+         */
+        const native: readonly number[] = [30_000, 50];
+        /**
+         What the wrapper added: 20 seconds over the long round, five seconds over the short one.
+         */
+        const added: readonly number[] = [20_000, COMMIT_DELTA_BOUND_MILLISECONDS];
+        /**
+         The one requirement the second round broke.
+         */
+        const violations = judge([
+          commitArmOf({
+            native,
+            added,
+          }),
+        ]);
+        expect(violations.map((violation) => violation.round)).toEqual([1]);
+        expect(violations.map((violation) => violation.limit)).toEqual([COMMIT_DELTA_BOUND_MILLISECONDS]);
       },
     }),
     it({
@@ -250,7 +428,7 @@ await describe({
       },
     }),
     it({
-      name: 'the printed lines carry the paired figures of a commit and the bound it broke, and not for a forwarded command',
+      name: 'the printed lines carry the paired figures of a commit and every round whose added time broke its bound, and not for a forwarded command',
       fn: async () => {
         /**
          A commit arm whose every paired delta equals the bound.
@@ -266,8 +444,10 @@ await describe({
           return violationLine(violation);
         });
         expect(reportLine(broken)).toContain('max');
-        expect(lines.length).toBe(1);
+        // The requirement holds for each commit, so every round whose added time reaches its bound is named.
+        expect(lines.length).toBe(broken.pairedRounds.length);
         expect(lines.join('\n')).toContain(COMMIT_DELTA_BOUND_MILLISECONDS.toFixed(1));
+        expect(lines[0]).toContain('round ');
         /**
          The printed figures of a forwarded command.
          */
