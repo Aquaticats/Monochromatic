@@ -3362,22 +3362,27 @@ on the ground that the only measured loss is ZFS's,
 while a copy that shares files as cheaply as btrfs's never lost and would clone small files there for free.
 The index records a tracked file's size in 32 bits,
 so a file of 4 GiB or more counts modulo 2^32 and a tree dominated by such files can read as small.
-The changed-file cut sends a source with more changed tracked files than a hundredth of its tracked paths,
-and more than 500, to Git's own checkout.
-**A hundredth, with a floor of 500 paths**, measured 2026-12-02 on this repository's tree of 33,994 paths against the
-checkout a declined add runs:
-the copy took 0.910 times it with three changed paths (8 of 8 rounds at or below 1.0), 1.028 at 250 (3 of 8),
-1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8), 1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8) on XFS,
-and 1.219 at 4,249 on btrfs
-(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+The changed-file cut sends a source with more changed tracked files than its filesystem's own share to Git's own
+checkout:
+**a quarter of its tracked paths on ZFS**, and **a hundredth, and never fewer than 500, on every other filesystem**.
+Measured 2026-12-02 against the checkout a declined add runs, on this repository's tree of 33,994 paths
+(`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`), clone over that checkout
+with the counted rounds at or below 1.0 in brackets:
+0.910 with three changed paths (8 of 8), 1.028 at 250 (3 of 8), 1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8),
+1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8) on XFS;
+0.717 at 250 (8 of 8), 0.923 at 500 (8 of 8), 0.880 at 1,000 (7 of 8), 0.956 at 2,000 (6 of 8) and 0.936 at 4,249
+(6 of 8) on ZFS, where the checkout took 3,832 ms against XFS's 2,059, so nothing up to a quarter of the tree lost
+there;
+and 1.219 at 4,249 (0 of 8) on btrfs, whose own reading requires the more careful cut it takes.
 The copy's write of the changed paths costs about half a millisecond a path whatever the tree holds,
-while the checkout grows with the tree.
-The floor keeps a tree of few paths and many bytes cloning,
-which a share alone would decline at its first changed path.
-Before 2026-12-02 the cut was a quarter of the tracked paths,
+while the checkout grows with the filesystem's own speed, which is why the count a copy still serves differs by
+filesystem as the mean edge does.
+The floor of 500 keeps a tree of few paths and many bytes cloning, which a share alone would decline at its first
+changed path.
+Before 2026-12-02 the cut was a quarter of the tracked paths on every filesystem,
 the share the conversion fence declines at,
 pinned on 6,000 changed paths of 24,620 at 1.00 to 1.05 of plain Git's checkout and 20,000 at 1.68 to 1.74 of it,
-and a quarter of this repository's 33,994 paths let the 1,000-path loss through.
+and a quarter of this repository's 33,994 paths let the 1,000-path loss through on XFS and on btrfs.
 The rung's own partial clone asks the same cut of the paths Git must write,
 before it copies anything,
 so a tracked file whose recorded times are stale but whose bytes are unchanged is a path the cut counts:

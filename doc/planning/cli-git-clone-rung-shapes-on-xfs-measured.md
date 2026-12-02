@@ -739,6 +739,10 @@ above it wins on both, so the bracket the pin sits in is the same.
 The mean edge and the changed-path cut do move, because on the deciding comparison plain Git's parity at 6,000 changed
 paths and at 26 KB a file is a loss, and the values which rested on that parity are now pinned above the losses
 (the source holds each value with its measurement).
+For the cut that round measured this repository's tree at 250, 500, 1,000, 2,000 and 4,249 changed paths on XFS
+(1.028, 1.089, 1.151, 1.223 and 1.236 of the deciding checkout) and on ZFS
+(0.717, 0.923, 0.880, 0.956 and 0.936), so XFS takes a hundredth of the tracked paths with a floor of 500 and ZFS
+keeps its quarter; the cut is now per filesystem, as the mean edge already was.
 The page's other open point, whether XFS takes a whole-tree rule or none, keeps its answer:
 it takes one, and on the deciding comparison the rule's ground is stronger than this page could show,
 because the copy loses by 2.1 to 2.5 times where plain Git showed only 1.3.

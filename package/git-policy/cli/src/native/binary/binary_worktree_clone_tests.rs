@@ -631,7 +631,10 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
     }
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     // The cut has a floor of changed paths, so this tree must hold more tracked paths than that floor.
-    let cut: usize = git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(0);
+    // The control runs on a root that can reflink and has no whole-tree limit, which is btrfs, so it takes the
+    // cut every filesystem but ZFS takes.
+    let cut: usize =
+        git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(0, FilesystemKind::Other);
     let files: usize = cut + 2;
     for index in 0..files {
         tracked(

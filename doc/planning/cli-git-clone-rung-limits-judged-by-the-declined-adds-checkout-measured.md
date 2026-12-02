@@ -277,11 +277,30 @@ btrfs has no size limit, so it measures the cut alone; the XFS arm measures it b
 - 4,249 changed paths, btrfs: clone 4,158.4 ms, decide 3,443.7 ms, plain 5,974.8 ms;
   **1.219** (1.110 to 1.315), 0 of 8.
 
+The same tree on ZFS, where the deciding checkout took 3,832 ms for the 33,994 paths against XFS's 2,059:
+
+- 3 changed paths: **0.601** (0.461 to 0.826), 8 of 8;
+- 250 changed paths: clone 2,534.0 ms, decide 3,598.3 ms, plain 6,589.2 ms;
+  **0.717** (0.644 to 0.904), 8 of 8;
+- 500 changed paths: clone 2,949.9 ms, decide 3,310.7 ms;
+  **0.923** (0.785 to 0.967), 8 of 8;
+- 1,000 changed paths: clone 3,027.9 ms, decide 3,335.0 ms;
+  **0.880** (0.781 to 1.039), 7 of 8;
+- 2,000 changed paths: clone 3,141.6 ms, decide 3,297.6 ms;
+  **0.956** (0.855 to 1.162), 6 of 8;
+- 4,249 changed paths: clone 3,384.8 ms, decide 3,554.3 ms;
+  **0.936** (0.906 to 1.112), 6 of 8.
+
+So ZFS is where the cut's own figures keep a quarter: nothing up to 4,249 changed paths, a quarter of this tree, lost
+every counted round there, and the copy still took 0.88 to 0.96 of the checkout.
+
 So the copy's write of the changed paths costs about half a millisecond a path, whatever the tree holds,
-while the checkout it is judged against grows with the tree: the old cut of a quarter let a tree with 1,000 changed
-paths through, where the copy lost every counted round.
-The cut is now a hundredth of the tracked paths, and never fewer than 500 changed paths, so that the last counted count
-the copy did not clearly lose at, 500, still clones and the first it lost every round at, 1,000, declines.
+while the checkout it is judged against grows with the filesystem's own speed.
+On XFS and on btrfs the old cut of a quarter let a tree with 1,000 changed paths through, where the copy lost every
+counted round, so those filesystems take a hundredth of the tracked paths and never fewer than 500 changed paths:
+the last counted count the copy did not clearly lose at, 500, still clones and the first it lost every round at, 1,000,
+declines.
+ZFS keeps the quarter, because its own reading finds no loss there.
 The floor exists because a share alone would decline a tree of few paths and many bytes at its first changed path,
 where the copy wins:
 
@@ -300,17 +319,21 @@ where the copy wins:
   A clean tree copied 1.769 times the checkout's time at ZFS's old edge and 2.119 at XFS's, and 1.595 and 2.092 at
   8,000, so the edges sit above those losses; XFS's own last loss was at 26,000, hence 26,001 there.
   The safest edge a filesystem nobody measured takes is now the higher of the two.
-- **The changed-path cut: a quarter of the tracked paths to a hundredth, with a floor of 500 paths.**
-  The copy lost every counted round from 1,000 changed paths of 33,994 up, and the old cut let all of them through.
+- **The changed-path cut: a quarter of the tracked paths to a hundredth with a floor of 500 paths on XFS, btrfs,
+  overlayfs and any filesystem nobody measured, and a quarter kept on ZFS.**
+  On XFS the copy lost every counted round from 1,000 changed paths of 33,994 up, and on btrfs at the quarter,
+  1.219; on ZFS nothing up to 4,249 lost every counted round, and its checkout is the slower one there
+  (3,832 ms against 2,059), so its own figures keep the quarter.
 
 ## What a person meets now
 
 - A **dirty** source whose tree is below 762,000,000 bytes: unchanged, Git's own checkout, as before.
-- A **dirty** source above it with **more than a hundredth of its tracked paths changed, and more than 500**:
-  newly declined to Git's own checkout. On this repository's tree that is 501 changed paths or more
-  (a hundredth of 33,994 is 339, so the floor of 500 is the cut), where the copy took 1.151 to 1.236 times the
-  checkout's time above 1,000 changed paths.
-  Before this change the boundary was 8,498 paths.
+- A **dirty** source above it, on any filesystem but ZFS, with **more than a hundredth of its tracked paths changed
+  and more than 500**: newly declined to Git's own checkout, where the copy took 1.151 to 1.236 times its time above
+  1,000 changed paths. On this repository's tree that is 501 changed paths or more (a hundredth of 33,994 is 339, so
+  the floor of 500 is the cut), where before the clone ran up to 8,498.
+- A **dirty** source above it on ZFS: unchanged; the quarter stands, and the copy took 0.717 to 0.936 of the checkout
+  at 250 to 4,249 changed paths.
 - A **dirty** source above the byte limit with **500 changed paths or fewer**: still cloned, as before,
   and the clone there is quick: 0.910 of the checkout with three changed paths and 1.089 at 500.
 - A **clean** source on ZFS whose tracked files average **8,000 bytes a file or less**:

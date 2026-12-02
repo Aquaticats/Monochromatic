@@ -278,46 +278,46 @@ pub fn the_safest_mean_tracked_file() -> u64 {
 const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
 
 /// What:
-///  The changed paths the clone rung still clones a source with:
-/// one quarter of its tracked paths,
-/// which is the share the conversion fence
-///  already declines at.
+///  The changed paths the clone rung still clones a source with,
+/// chosen by the source's filesystem:
+/// a quarter of its tracked paths on ZFS, where the round of 2026-12-02 measured no loss up to a quarter,
+/// and a hundredth of them, never fewer than 500, elsewhere,
+/// where the copy lost every counted round at 1,000 changed paths of this repository's tree.
 /// Why:
-///   Three rounds measured this quantity:
-/// 6,000 changed paths of 24,620 cloned at 1.00 to 1.05 of Git's own checkout,
-///  which is parity,
-/// and 20,000 of 24,620 (81 per cent) lost at 1.68 to 1.74 of it.
-/// A quarter of 24,620 is 6,155,
-///  which keeps the measured parity point and declines the measured loss,
-/// and it reuses the fence's own decline share rather than
-///  pinning a second share nobody measured.
-/// Every value from 6,000 to below 20,000 fits the measurements
-///  (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
-///  "The measurements it rests on").
+///   The deciding comparison measures the copy's own write step at about half a millisecond a changed path,
+/// whatever the tree holds,
+/// while the checkout it is judged against grows with the filesystem's own speed,
+/// so the count a copy still serves differs by filesystem as the mean edge does.
+/// On ZFS the checkout of this repository's tree took 3,832 ms against XFS's 2,059,
+/// and the copy stayed at or below parity up to 4,249 changed paths there: 0.717 at 250,
+/// 0.923 at 500, 0.880 at 1,000, 0.956 at 2,000 and 0.936 at 4,249.
+/// So ZFS keeps the quarter its own figures support, and every other filesystem takes the more careful
+/// XFS measurement, which is also the one btrfs's single reading requires
+/// (a quarter of this repository's tree copied 1.219 times the checkout there, 0 of 8 rounds at or below 1.0).
 ///
-/// The deciding comparison, measured 2026-12-02, moved this cut from the fence's quarter.
-/// The copy's own write step costs about half a millisecond per changed path whatever the tree holds,
-/// while the checkout it is judged against grows with the tree,
-/// so the cut is a hundredth of the tracked paths and never fewer than 500 paths
-/// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
-/// Measured on this repository's tree of 33,994 paths, where a hundredth is 339:
-/// the copy took 0.910 times the checkout with three changed paths (8 of 8 rounds at or below 1.0),
-/// 1.028 at 250 (3 of 8), 1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8), 1.223 at 2,000 (0 of 8)
-/// and 1.236 at 4,249 (0 of 8) on XFS, and 1.219 at 4,249 (0 of 8) on btrfs.
-/// So the cut sits between the last counted count the copy did not clearly lose at, 500,
-/// and the first it lost every round at, 1,000;
-/// the floor of 500 paths keeps a tree of few paths and many bytes cloning,
-/// which a share alone would decline at its first changed path.
-/// Before 2026-12-02 the cut was `tracked / DECLINE_SHARE_DIVISOR`, a quarter of the tracked paths,
-/// 8,498 of this repository's tree, which let the 1,000-path loss through.
+/// The quarter itself is older than that round:
+/// 6,000 changed paths of 24,620 cloned at 1.00 to 1.05 of plain Git's own checkout,
+/// 20,000 of 24,620 (81 per cent) lost at 1.68 to 1.74 of it,
+/// and a quarter of 24,620 is 6,155, which keeps the measured parity point and declines the measured loss
+/// (`doc/decision/cli-git-clone-rung-partial-clone-of-a-dirty-source.md`,
+/// "The measurements it rests on").
+///
+/// The round that measured both is
+/// `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`.
 ///
 /// Provisional and open to the project's veto.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const cut = Math.max(Math.floor(tracked / 100), 500);
+/// const cut = kind === 'zfs' ? tracked / 4 : Math.max(tracked / 100, 500);
 /// ```
-pub fn the_changed_file_cut(tracked: usize) -> usize {
+pub fn the_changed_file_cut(
+    tracked: usize,
+    kind: FilesystemKind,
+) -> usize {
+    if kind == FilesystemKind::Zfs {
+        return tracked / THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_ON_ZFS_DIVISOR;
+    }
     let share: usize = tracked / THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_DIVISOR;
     return if share > THE_CHANGED_PATHS_A_CLONE_STILL_SERVES {
         share
@@ -326,18 +326,32 @@ pub fn the_changed_file_cut(tracked: usize) -> usize {
     };
 }
 
-/// The changed tracked paths the clone rung still serves however few paths a source has.
+/// The changed tracked paths the clone rung still serves however few paths a source has,
+/// on a filesystem that is not ZFS.
 ///
-/// Measured 2026-12-02 on a tree of few paths and many bytes: the copy wins there,
-/// so the cut must not decline it at its first changed path
+/// Measured 2026-12-02 on this repository's tree, where the copy took 1.089 times the checkout at 500 changed paths
+/// (2 of 8 counted rounds at or below 1.0) and 1.151 at 1,000 (0 of 8),
+/// so 500 is the last count the copy did not clearly lose at
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+/// The floor also keeps a tree of few paths and many bytes cloning,
+/// which a share alone would decline at its first changed path:
+/// twenty files of 8,000,000 bytes with nothing changed copied at 0.208 of plain Git's checkout
+/// (`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`).
 const THE_CHANGED_PATHS_A_CLONE_STILL_SERVES: usize = 500;
 
-/// The share of a tree's tracked paths the clone rung still serves, as `1 / this`.
+/// The share of a tree's tracked paths the clone rung still serves on a filesystem that is not ZFS, as `1 / this`.
 ///
 /// A hundredth, measured 2026-12-02: the copy's write of the changed paths is what makes it slower,
 /// so a tree that changes a hundredth of its paths copies about what it saves.
 const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_DIVISOR: usize = 100;
+
+/// The share of a tree's tracked paths the clone rung still serves on ZFS, as `1 / this`,
+/// which is the conversion fence's own decline share.
+///
+/// Measured 2026-12-02 on this repository's tree: the copy took 0.717 times the deciding checkout at 250 changed
+/// paths, 0.923 at 500, 0.880 at 1,000, 0.956 at 2,000 and 0.936 at 4,249,
+/// so nothing up to a quarter of the tree lost to it there.
+const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_ON_ZFS_DIVISOR: usize = 4;
 
 /// What:
 ///  The source's index entries with their recorded stat data,
@@ -611,7 +625,7 @@ pub fn reason_the_mean_file_is_too_small(
 /// in words,
 /// or nothing when the rung may clone it.
 /// Why:
-///   The cut is a fraction of the tracked paths,
+///   The cut is a share of the tracked paths, or a floor of them on every filesystem but ZFS,
 /// so the sentence must name both numbers and the cut it applied:
 /// a person reading it
 ///  decides whether the next measurement should move the cut.
@@ -628,7 +642,9 @@ pub fn reason_too_many_changed_paths(
     let changed: usize = source.dirty.as_ref().map_or(0, |changes| {
         return changes.tracked;
     });
-    let cut: usize = the_changed_file_cut(tracked);
+    let kind: FilesystemKind =
+        filesystem_kind(source.root.as_path()).unwrap_or(FilesystemKind::Other);
+    let cut: usize = the_changed_file_cut(tracked, kind);
     if changed <= cut {
         return None;
     }

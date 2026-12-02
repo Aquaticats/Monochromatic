@@ -47,31 +47,47 @@ use std::path::PathBuf;
 /// expect(theChangedFileCut(24_620)).toBe(500); expect(theChangedFileCut(100_000)).toBe(1_000);
 /// ```
 #[test]
-fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred() {
+fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred_but_a_quarter_on_zfs() {
+    let other: FilesystemKind = FilesystemKind::Other;
     assert_eq!(
-        the_changed_file_cut(24_620),
+        the_changed_file_cut(24_620, other),
         500,
         "a tree of 24,620 paths allows 500 changed paths, the floor, because a hundredth is 246"
     );
     assert_eq!(
-        the_changed_file_cut(33_994),
+        the_changed_file_cut(33_994, other),
         500,
         "this repository's tree allows 500 changed paths, the floor, because a hundredth is 339"
     );
     assert_eq!(
-        the_changed_file_cut(100_000),
+        the_changed_file_cut(100_000, other),
         1_000,
         "a tree of a hundred thousand paths allows a hundredth of them"
     );
     assert_eq!(
-        the_changed_file_cut(100_500),
+        the_changed_file_cut(100_500, other),
         1_005,
         "the hundredth floors the rest and the floor does not bind above five hundred"
     );
     assert_eq!(
-        the_changed_file_cut(20),
+        the_changed_file_cut(20, other),
         500,
         "a tree of twenty paths still allows the five hundred of the floor"
+    );
+    assert_eq!(
+        the_changed_file_cut(33_994, FilesystemKind::Zfs),
+        8_498,
+        "ZFS keeps the quarter its own measurement supports"
+    );
+    assert_eq!(
+        the_changed_file_cut(33_994, FilesystemKind::Btrfs),
+        500,
+        "a filesystem whose own reading lost at a quarter takes the more careful cut"
+    );
+    assert_eq!(
+        the_changed_file_cut(33_994, FilesystemKind::Overlayfs),
+        500,
+        "a filesystem nobody measured takes the more careful cut"
     );
 }
 
@@ -92,7 +108,7 @@ fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred() {
 #[test]
 fn the_cut_declines_the_changed_counts_the_deciding_checkout_measured_the_copy_slower_at() {
     const TRACKED: usize = 33_994;
-    let cut: usize = the_changed_file_cut(TRACKED);
+    let cut: usize = the_changed_file_cut(TRACKED, FilesystemKind::Other);
     // The copy took 1.028 times the checkout's time at 250 changed paths (3 of 8 rounds at or below 1.0),
     // 1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8), 1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8).
     for measured_loss in [1_000usize, 2_000, 4_249] {
@@ -386,12 +402,15 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
     );
     crate::test_support::remove(few_large.as_path());
     let small: PathBuf = fixture("limit-clean-small");
-    let small_source: SnapshotSource = source_of(
-        small.as_path(),
-        &[(String::from("one.txt"), 1), (String::from("two.txt"), 1)],
-    );
     let small_kind: FilesystemKind =
         filesystem_kind(small.as_path()).expect("the fixture's filesystem");
+    // A tree above the cut's floor, so a change beyond the cut can be written on any filesystem.
+    let count: usize = the_changed_file_cut(0, small_kind) + 2;
+    let mut files: Vec<(String, u64)> = Vec::new();
+    for index in 0..count {
+        files.push((format!("file-{index}.txt"), 1));
+    }
+    let small_source: SnapshotSource = source_of(small.as_path(), files.as_slice());
     match the_smallest_mean_tracked_file(small_kind) {
         Some(_edge) => {
             let reason: String = decline_before_cloning(
@@ -421,8 +440,15 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
             );
         }
     }
-    // The same two files with one of them changed: now the filesystem's whole-tree rule decides, or none does.
-    std::fs::write(small_source.root.join("one.txt"), b"a change\n").expect("the change");
+    // The same tree with more paths changed than the cut: now the filesystem's whole-tree rule decides, or none does.
+    let cut: usize = the_changed_file_cut(count, small_kind);
+    for index in 0..cut + 1 {
+        std::fs::write(
+            small_source.root.join(format!("file-{index}.txt")),
+            b"a change\n",
+        )
+        .expect("the change");
+    }
     let dirty_source: SnapshotSource =
         source_or_dirty(&git_context(), &main_identity(small_source.root.as_path()))
             .expect("a source with changes");
@@ -453,7 +479,7 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
                 entries_of(&dirty_source).as_slice(),
                 carried_of(&dirty_source),
             )
-            .expect("one changed path of two is over the cut");
+            .expect("more changed paths than the cut is over the cut");
             assert!(
                 reason.contains("have changes"),
                 "the changed-file cut is the one limit left there: {reason}"
@@ -772,10 +798,22 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
     let root: PathBuf = fixture("limit-decline-lead");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    tracked(repo.as_path(), "one.txt", b"the commit's bytes\n");
-    tracked(repo.as_path(), "two.txt", b"the commit's bytes\n");
+    // A tree above the cut's floor, so the cut's own sentence can be read on any filesystem.
+    let root_kind: FilesystemKind =
+        filesystem_kind(root.as_path()).expect("the fixture's filesystem");
+    let count: usize = the_changed_file_cut(0, root_kind) + 2;
+    for index in 0..count {
+        tracked(
+            repo.as_path(),
+            format!("plain-{index}.txt").as_str(),
+            b"the commit's bytes\n",
+        );
+    }
     commit_all(repo.as_path(), "fixture");
-    std::fs::write(repo.join("one.txt"), b"a change\n").expect("the change");
+    let cut: usize = the_changed_file_cut(count, root_kind);
+    for index in 0..cut + 1 {
+        std::fs::write(repo.join(format!("plain-{index}.txt")), b"a change\n").expect("the change");
+    }
     let dirty: SnapshotSource = source_or_dirty(&git_context(), &main_identity(repo.as_path()))
         .expect("a source with changes");
     let entries: Vec<StatEntry> = entries_of(&dirty);
@@ -790,7 +828,7 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
     }
     reasons.push(
         reason_too_many_changed_paths(&dirty, entries.as_slice())
-            .expect("one changed path of two is over the cut"),
+            .expect("more changed paths than the cut is over the cut"),
     );
     crate::test_support::remove(root.as_path());
     let clean: PathBuf = fixture("limit-decline-lead-mean");
@@ -856,7 +894,7 @@ fn every_limit_sentence_says_the_copy_would_have_been_slower_and_holds_no_word_o
     let carried: u64 = THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG - 1;
     let mean: u64 = THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS - 1;
     let tracked: usize = 8;
-    let cut: usize = the_changed_file_cut(tracked);
+    let cut: usize = the_changed_file_cut(tracked, FilesystemKind::Other);
     let changed: usize = cut + 1;
     let sentences: [String; 3] = [
         a_copy_of_a_tree_below_the_whole_tree_limit_would_have_been_slower(
@@ -946,7 +984,7 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     // The cut has a floor of changed paths, so the tree must hold more tracked paths than that floor
     // for a change of the whole cut to be possible.
-    let floor: usize = the_changed_file_cut(0);
+    let floor: usize = the_changed_file_cut(0, FilesystemKind::Other);
     let files: usize = floor + 2;
     for index in 0..files {
         tracked(
@@ -956,7 +994,7 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
         );
     }
     commit_all(repo.as_path(), "fixture");
-    let cut: usize = the_changed_file_cut(files);
+    let cut: usize = the_changed_file_cut(files, FilesystemKind::Other);
     assert_eq!(
         cut, floor,
         "a tree this small still takes the floor of the cut"
