@@ -1,0 +1,1072 @@
+VERDICT: READY
+A second pass by a Claude model, not an independent review; unapproved and non-final
+
+Written at about 2026-12-02T00:42:00-05:00 (my last `date --iso-8601=seconds` printed 00:41:41) by a Sonnet gate reader,
+the third gate read of this page; read only.
+No clock on this machine was read, set or stepped, and nothing was built or run.
+I printed the time with `date` three times, once with `--iso-8601=seconds`; that is all I did with a clock.
+
+# Third gate read of the cargo-shadow clock-flag proposal
+
+## What READY covers, and what it does not
+
+READY covers the section "The questions as I would put them" below, and nothing else.
+The page's own four questions do not go to the owner, and no fourth correction round on the page follows from this read.
+
+Two reasons, and the second is new.
+First, the page's question wording carries faults that change what the owner is told or can decide (E1 to E6).
+Second, the owner's word of 2026-12-02T00:22:48-05:00 and three answers of 00:25:50, recorded at 00:28:44 in commit `51dfad6d2d`,
+landed while I was reading, and they overtake the page's premise (E12).
+They set the rules `SZ1` to `SZ3` and amend the bar to count one fault at a time.
+Under them the page's fourth question is settled, its first three collapse into one question whose first answer is "None",
+and "a page of alternatives, no measurement" is what `SZ2` says a state nobody has met does not get.
+The page and its measurement stay as a record, and E1 to E11 earn no correction round: I weighed each (rule `WGH`)
+and none changes what goes to the owner in my wording.
+
+The unread mark on this workstation does not block asking: my question states it, and the label that depended on it is conditional.
+I do not ask for a further reading of it, because `SZ2` says no measurement for a state nobody has met.
+
+Small faults I set aside are in "Faults I set aside", near the end.
+
+## What changed while I read
+
+I read between about 00:08 and 00:50 on 2026-12-02.
+`HEAD` moved from the commit the session's status showed (`fabc2ff89e`) to `37464a610d` (2026-12-02T00:31:13-05:00).
+The page itself did not change: its last commit is `bd461a639a` (2026-12-01T23:12:00-05:00), 4020 lines.
+The crate's sources I cite did not change since `23b22c89c8` (2026-12-01T19:04:53-05:00) for `lean_clock.rs`, and `git diff --stat c2b593d620 HEAD`
+over `lean_clock.rs`, `lean_clock_record_reading.rs`, `lean_policy.rs`, `lean_run.rs`, `lean_run/`, `lean_command.rs`,
+`lean_service_units.rs`, `lean_no_recursion_tests.rs`, the clock page and the measurement page shows no change.
+The README grew by 8 lines in merge `7c9819b687` (00:10:25), before my README readings, and the line numbers I give for it are at `37464a610d`.
+The decision record gained a section from line 6258 on, after every line I cite from it.
+`AGENTS.md` gained `SZ1`, `SZ2` and `SZ3` at lines 308 to 323 (commit `51dfad6d2d`); I read them in place.
+
+## What I read, and how
+
+I read whole: the page (4020 lines) and the second gate read (1556 lines).
+I read in part: `package/cargo-shadow/cli/src/lean_clock.rs` lines 160 to 722
+(the head, which holds the constants, I checked by `sed` at the cited lines only),
+`src/lean_service_units.rs` lines 60 to 135 and 250 to 275, `src/lean_run/mechanism_dispatch.rs` lines 60 to 150,
+`src/lean_run.rs` lines 180 to 310, `src/lean_clock_record_reading.rs` lines 120 to 200,
+the measurement page at lines 25 to 75, 195 to 275 and 844 to 1193,
+the decision record at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
+lines 2610 to 2665, 5270 to 5420, 5900 to 5990 and 6240 to 6460,
+the crate's clock page lines 95 to 200, and the README lines 3030 to 3075 and 3240 to 3345 plus `rg` hits.
+From the first gate read I read lines 1 to 60, its headings and lines 1141 to 1283 (its point 7, the corrections C1 to C21).
+Where I give a line number for the page it is the page at `bd461a639a`; for the crate's source, `37464a610d`.
+
+## The 25 entries
+
+Twenty are made, five are partly made, none is not made.
+Each grade is for the correction at the heading the entry names, opened in the page and checked against the source.
+
+- C1, made.
+  The section "What a pass does today when the record is one boot old" (lines 429 to 515) matches `src/lean_clock.rs:227-242`
+  (boot arm), `:251` (`let moved: i64 = (wall_now - before.wall) - (boot_now - before.uptime);`) and `:252-273` (forward arm).
+  I derived the sum independently: `wall_now - before.wall` is the old boot's remaining uptime plus the downtime plus this boot's
+  elapsed time, `boot_now - before.uptime` is this boot's elapsed time less the old uptime, so `moved` is the old boot's last
+  uptime plus the downtime, as the page says.
+  One sentence at lines 529 to 534 is ambiguous (set aside, S1).
+- C4, made.
+  The ranking entry for Way G (3257 to 3267) no longer says "delivers no protection at all"
+  (`rg` finds that phrase only inside the entry at line 2667), and Way G states its bound as a threshold (1562 to 1565)
+  and the `chrony` case as "it protects everything and cleans nothing" (1626 to 1627).
+  Residue: the ranking says "on this machine the two deliver the same protection" (3260), which is inferred:
+  after a hand step the stamp is still fresh at a day's bound while the mark is set.
+  They agree only because `systemd-timesyncd` re-polls within seconds of a clock change (measurement page lines 259 to 260,
+  read at systemd v259).
+- C6, made.
+  Question three's two options say once in each of the three states (3720 to 3741) and once per boot where the mark gates it
+  (3756 to 3757), and Way I says once per withhold state (1739 to 1747).
+- C11, made.
+  Every use of 8 h 53 min or nine hours carries the label arithmetic:
+  323 to 327, 1274 to 1279, 1509 to 1510, 1928 to 1930, 3089 to 3090, 3532.
+  A stopped service and a running service with no reachable source are separated.
+  Residue in Way K's example (1927 to 1930): it says what the mark "would read" for six hours and fifty-three minutes
+  for a running service whose sources are unreachable, which the page itself lists as not produced and not measured.
+  chrony 4.8 `sys_timex.c:170-171` writes the mark and the ceiling together when the service declares itself unsynchronised
+  (`else { est_error = max_error = MAX_SYNC_ERROR; }`, then `sys_status |= STA_UNSYNC`), so for chrony the figure is likely wrong.
+  Way K is not offered, so nothing in the questions rests on it (set aside, S2).
+- C16, made.
+  The page's quotations of the README and the clock page exist at `HEAD` (README at 3320 to 3345,
+  clock page 141 to 147, 127 to 136, 177 to 188), and the entry for a machine with no state directory is corrected
+  (2296 to 2310) against `src/lean_clock.rs:534-537` and `:576-581`.
+  The README's line numbers have drifted: see E11.
+- C19, partly made.
+  There are four questions, each with a stem, options that say how they work, what they store, what they give up and an example,
+  recommendations that name a workload, and the unoffered ways each have a sentence (3842 to 3878).
+  The false cross-reference and the pointer to another option's storing are gone (`rg "as question one"` finds nothing).
+  Missing: question one's Yes omits the dependency and the `unsafe` call it changes for good (E3);
+  question two's span asks the owner for a number and no question asks for it (E4);
+  question three's second option lost the condition "meaningful only if question one is No" and is dead under a Yes (E5);
+  the stems hedge the unread mark unevenly (E2).
+- C20, made.
+  The head names the tree (`c2b593d620`, merging `main` at `85ce34dfd5`), the 27-minute argument is gone, and every `src/`
+  citation I opened resolves at `HEAD`: `lean_clock.rs` 79, 82, 174, 211, 227, 251, 349, 369, 439, 487, 525, 534, 544, 576, 593,
+  598, 633, 647, 664, 678, 701; `lean_policy.rs` 50, 65, 76, 81, 88, 96, 136, 142 to 146, 150, 152, 185;
+  `lean_service_units.rs` 73, 82, 97 to 135, 260 to 270; `lean_run.rs` 184, 229 to 241, 267, 281;
+  `mechanism_dispatch.rs` 76 to 78, 106 to 120; `lean_command.rs` 161, 245 to 247, 257 to 263; `cli.rs` 164;
+  `bounded_run_start.rs` 460; `Cargo.toml` 74; `Cargo.lock` 325 to 328; the five weighing sites;
+  the allowance list at `lean_no_recursion_tests.rs:338-361` (four entries in three files).
+  Every README citation is 39 lines off at `HEAD` (E11).
+- D1, made at the heading the entry names.
+  The stem of question one (3541 to 3544) says the property is built from `txc.maxerror < 16000000`, ignores the mark,
+  and "the mark itself has not been read on this workstation".
+  The two facts behind it hold: the first gate read printed `NTPSynchronized=yes` at 15:58:46, and the measurement page says
+  at line 268 that `ntp_synced()` "answers `return txc.maxerror < 16000000;` with the comment 'Ignore the STA_UNSYNC flag ...'".
+  The hedge is not carried to three later sentences: E2.
+- D2, partly made.
+  The subsection "What one setting of that service decides" (245 to 269) quotes the right function.
+  I read chrony 4.8 `sys_timex.c` lines 159 to 190 in the second reader's copy: `maxerror` and `esterror` are set at lines
+  161 to 171 before the check at 175 to 177 (`/* On Linux clear the UNSYNC flag only if rtcsync is enabled */ if (!CNF_GetRtcSync()) synchronised = 0;`),
+  so the page's reading is right, and the measured image had `rtcsync` (measurement page line 43).
+  The class is named in Way B (1177 to 1182), Way C (1305 to 1306), question one's "Gives up" and the second workload.
+  Missing: the consequence for Way F, which the second read stated in the same finding.
+  The page still calls F at the ceiling "the mark again" in four places (E6).
+- D3, made.
+  Lines 536 to 549 now say a repair must leave no unmarked record of this boot and no record of an earlier boot,
+  by writing a marked record (Repairs 1, 4 and 6) or leaving none (Repair 2, and Repair 3 needs none),
+  and that "suppresses the write" is wrong.
+  This agrees with Repair 1's text (596 to 597, "the record is rewritten on every withholding pass").
+- D4, partly made.
+  "Two repairs, two deliveries" (699 to 756) traces both signs through `judge` and is right:
+  clock ahead, both correct (`:274-313` put-back arm for Repair 1, `:211-218` first-pass arm for Repair 2);
+  clock behind, Repair 1 meets the forward arm at `:252-273` and counts a false skew of the service's step, Repair 2 does not.
+  Question one's Yes names both storings.
+  But the entry says the sentence calling Repair 2 "the same as Repair 1" "is gone" (2794),
+  and it is not: lines 694 to 697 read "In the five states: the same as Repair 1, except that the record is gone rather than marked"
+  (Repair 4's identical sentence at 909 is right, because Repair 4 is Repair 1 with the marker in a file).
+  The five-state behaviour of Repairs 1 and 2 differs in the clock-behind case by the page's own trace.
+- D5, made.
+  The three cited places hold in the copy of systemd `service.c` at v262.2 in the second reader's scratch:
+  2455 to 2456 `case SERVICE_RESTART_ALWAYS: return s->result != SERVICE_SKIP_CONDITION;`,
+  2513 to 2516 `restart_state = _SERVICE_STATE_INVALID; /* Never restart if skipped due to condition failure */`,
+  4951 to 4955 `f = SERVICE_SKIP_CONDITION;`.
+  The unit has `Restart=always` (`src/lean_service_units.rs:119`) and no `ExecCondition=`, so the page's account of why the
+  repair fails is right.
+- D6, made.
+  Lines 557 to 564, 1022 to 1024, 1367 to 1370, 1441 to 1442 and 2296 to 2310 agree:
+  every pass with no state directory takes the first-pass arm (`src/lean_clock.rs:534-537`, `:576-581`),
+  so every withholding way reaches it, and a vouch or a span's start has nowhere to live.
+- D7, made.
+  Lines 605 to 632 name the failed marker write (against `src/lean_clock.rs:598-603`),
+  the removal of `lean-clock` as no way back (first-pass arm at `:211-218`) and the absorbed step.
+  The carried step across a reboot is a further gap in Repair 1: E9.
+- D8, made.
+  Lines 501 to 527 match `:262-272` (ages weighed against `wall_now - skew`), `:321-334` (the agree arm prints a line)
+  and `:227-242` (the boot arm forgets the skew).
+- D9, made, with one citation wrong.
+  The false cross-reference and the pointer are gone, and the premise is tested.
+  I read the installed `/usr/share/containers/seccomp.json` (containers-common 1:0.70.0-2):
+  entry 1 allows `adjtimex`, `clock_adjtime`, `clock_adjtime64` with no condition, entry 27 allows `clock_settime`,
+  `clock_settime64`, `settimeofday` only with `CAP_SYS_TIME`, and entry 28 refuses them without it.
+  The unit renders no `SystemCallFilter=` (`src/lean_service_units.rs:97-135`).
+  The two other profiles agree in the copies in the second reader's scratch.
+  The quotation that opens the settled answer is attributed to the wrong rule: E7.
+- D10, made, with one sentence wrong.
+  The withhold (question one) and the disclosure (question three) are separate, no option offers one as the other's alternative,
+  and each unoffered way has a sentence (3848 to 3878).
+  The sentence for Way F says "a threshold at the ceiling only repeats the mark" and is wrong by the page's own D2: E6.
+- D11, made at its heading.
+  Labels name their workload at 3549, 3639, 3720 and 3806, and the paragraph before question one says what they follow.
+  Every one of those labels predates the owner's word of 00:25:50 and now conflicts with it: E12.
+- D12, made.
+  Question one's stem gives the interval 14.64 s to 15.14 s, the 20 readings over 19 s, the nine hours as arithmetic,
+  and both tree bars (3503 to 3505).
+  The tsv rows agree: state A `seq=17 boottime=14.640892486 STA_UNSYNC`, `seq=18 boottime=15.141177202 TIME_OK`.
+- D13, partly made.
+  Question two's two options (3670 to 3671, 3696 to 3697) and "What a yes narrows" (3917 to 3922) say a removal after a vouch or a
+  span is the page's reading of the answer and not the answer's words.
+  Way D (1389 to 1390) and Way E (1457 to 1460) still say, as fact, "A removal after a wrong vouch is a removal in one of the three
+  states the owner already accepted" and "A removal after the span is a removal in one of the three states the owner already
+  accepted": E8.
+- D14, made.
+  Question four states the state as true of the tool today, with `src/lean_policy.rs:65` and `src/lean_clock.rs:251-253`,
+  and "What a yes narrows" (3926 to 3936) no longer lists it among removals that still count after a yes.
+  The question itself is now settled by the amended bar: E12.
+- D15, made.
+  Question three's second option says "once per boot and not once per pass" (3756 to 3757).
+- D16, partly made.
+  The rate is given (3583 to 3585, and 2937 in the entry), but it is wrong in direction: E1.
+- D17, made.
+  Way H (1667 to 1673) now says the manual's sentence is about the system clock and `/var/lib/systemd/timesync/clock`,
+  and quotes "system realtime clock"; I checked the installed manual's sentence and it reads exactly that.
+  Way F's example (1521 to 1532) says 1.8 million microseconds below the ceiling:
+  500 microseconds a second for 3600 seconds is 1,800,000, correct.
+  I spot-checked ten of the 41 quotations (three manual passages, the README bar paragraph, the decision record's
+  "A read that names one of them names no removal that counts against the bar", the measurement page's `ntp_synced()` line,
+  the `keep_everything_note` text at `src/lean_clock.rs:649`, the "one case this page cannot speak to" sentence,
+  "Accept as stated limits (Recommended)", and the clock-page lines 141 to 143); all ten were found.
+  I did not reproduce the script.
+- D18, made at its heading.
+  Lines 3903 to 3912 start from the record's bar sentence of that day, which I read at decision record lines 5972 to 5976:
+  "no wrong removal in any state, except the mount-point state, the three clock states, and this one."
+  The owner amended the bar at 00:25:50 (decision record 6420 to 6437), so the sentence the page builds on is no longer the whole bar: E12.
+
+## The second read's gravest findings, tested again
+
+D1.
+Nobody has read the kernel's mark on this workstation, and I could not either.
+What exists is one reading of `timedatectl show` (`NTPSynchronized=yes`, first gate read, 2026-12-01T15:58:46-05:00), which is
+`txc.maxerror < 16000000` and ignores the mark (measurement page line 268).
+That reading is, in effect, Way F at the ceiling, and it is the only reading of the kernel's own numbers that exists for this machine.
+The page's question one now says so.
+Three later sentences still say the mark clears here as if read (E2).
+I looked at the stamp file as a file only: `ls --time-style=full-iso /run/systemd/timesync/synchronized` printed
+`-rw-r--r-- 1 systemd-timesync systemd-timesync 0 2026-12-02 00:11:03.767798113 -0500`,
+so this workstation's `systemd-timesyncd` has synchronized at least once since boot and again at 00:11:03.
+That says nothing about the mark, and it is not a reading of a clock in the sense the rules bar.
+
+D2.
+The page's reading of chrony is correct against the source (above).
+Its use for Ways B and C is correct; its use for Way F is not (E6).
+
+D3.
+The requirement and Repair 1 now agree.
+I traced Repair 1 and Repair 2 through three passes against `judge_this_pass` (`src/lean_clock.rs:525-605`) and the page's trace is right,
+except for the carried step (E9).
+
+D5.
+The source refuses the repair, as the page says.
+I did not re-fetch `service.c`; I read the second reader's copy and the cited lines match the page's quotations.
+
+D9.
+The page's answer ("withhold, and say so") is the right default if a withhold is built, and the premise (a container filter refuses the read)
+is refuted by the installed profile I read myself.
+Two supports in the page's text are weak: one quotation is misattributed (E7), and the support the page cites for the owner's bar is now amended (E12).
+
+D10.
+The split is correct and each part is answerable alone.
+Question three still offers options that interact with question one in a way the text does not say (E5).
+
+## Sizing the three states (rule SZ3), and fault counts
+
+Rule `SZ3` asks, before a finding becomes a round, whether a real run has met its state and what is lost when it is.
+I give both, and a count of separate faults for each state, which the amended bar asks of a reviewer.
+The counts are mine and not the owner's.
+
+Has a real run met any of the three states with a wrong clock?
+I found no record of one.
+What I searched: `rg` over `package/cargo-shadow` and `doc/`, excluding this page and the two gate reads beside it, for
+"five days ahead", "clock came / restarted / was set / stepped", "wrong clock", "dead battery" and "rtc" near "wrong" or "ahead".
+The hits are reviews' hypothetical lists (for example `package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.29-of-2026-12-01.md:822-826`),
+the measurement page (states built on rented machines by the project's own rounds), a measurement of the drift of two clocks
+(`package/cargo-shadow/cli/doc/the-drift-of-the-two-clocks-2026-12-01.tsv`) and the decision record's own example
+("a machine whose clock restarted five days ahead", record line 5387), which is a hypothetical.
+The page says no count exists ("How often the three states occur on this workstation", under "What nobody measured").
+I did not search the GitHub issues, this machine's journals or the tool's run logs, so "none found" is a statement about the repository's files.
+
+What is lost when a state is met?
+The amendment's own sentence is about "idle build folders, which a build makes again".
+The cleanup removes five kinds of thing, and I read what each costs (README at `37464a610d`, `src/lean_policy.rs`):
+build trees and units, rebuilt ("its next build compiles from scratch", decision record 5390);
+dated nightly toolchains after seven days (`GRACE_SECONDS`, `src/lean_policy.rs:76`), downloaded again;
+Podman images, pulled or built again;
+verification run records after fourteen days (`src/lean_policy.rs:90-96`), logs of earlier runs;
+and Podman volumes after seven days from creation, where the README says "A volume's age is when it was created and never when
+anything last used it: the account keeps no access times, so a data volume an occasional `--rm` container mounts looks dangling
+between two runs" (README lines 3054 to 3057).
+A data volume's content may not be made again.
+But a volume is removed at seven days from creation with no clock step at all, as the README states, so a forward step only shortens
+that grace by the step.
+
+What size does that leave?
+If the loss is counted as the amendment counts it, a rebuild, `SZ1` gives one stated sentence and the README already has it
+(the three states are named there as accepted limits, at `37464a610d` lines 3325 to 3333).
+If a data volume counts as work that cannot be made again, `SZ2` gives the cheapest change that makes it safe (keep or refuse) and one control,
+no page of alternatives and no measurement; of the page's ways the one that keeps is Way B in its smallest form.
+Which of the two applies is the owner's to say, and it is my question below.
+
+Fault counts, mine:
+
+- A first pass on an account, or after `lean-clock` was removed by hand: one fault (a wall clock set forward by days before that pass);
+  two if the file was removed by a person, which is a second act.
+- The first pass after a reboot: one fault on a machine with no time service (a clock that comes up wrong);
+  two where a working service has not yet synchronized when the pass starts, which is a second.
+- A machine with no state folder: two (no state folder, and a clock set forward).
+- The page's fourth state, a step back and then forward between two passes with files written in between: two or more
+  (two steps, a window with no pass, and files written inside it).
+- A failed read of the mark, if a withhold is built: two (an environment that refuses the call, and one of the three states with a
+  wrong clock).
+
+## New findings
+
+### E12: the page predates the owner's word of 2026-12-02, and its recommendations, its fourth question and its bar sentence conflict with it
+
+The page's headings: "Questions for the owner" (labels at 3549, 3639, 3720, 3806), "Question four: should a step back and then forward
+between two passes, which no pass can see, count against the bar" (3795 to 3801), and "What a yes narrows in the decision record" (3903 to 3912).
+
+Quotes:
+"Your bar for turning the cleanup service on counts a wrong removal in any state; it now reads, after your answer about a record of
+mount points that a power loss cut between two lines: no wrong removal in any state, except the mount-point state, the three clock
+states, and that cut record."
+"Recommended for this workstation".
+
+Evidence.
+Decision record line 6354 and following: the owner wrote "You're choosing to build build and build for edge cases of edge cases instead of
+dealing with these edge cases of edge cases with effort matched to their rareness."
+At 6377 to 6405 the owner chose "By likelihood and harm (Recommended)", recorded as
+"one nobody has met and that loses nothing gets one stated sentence, never a round" (`AGENTS.md` lines 308 to 323: `SZ1`, `SZ2`, `SZ3`;
+`SZ2`: "A state nobody has met that could lose work gets the cheapest change that makes it safe (keep or refuse) and one control:
+no page of alternatives, no measurement.").
+At 6420 to 6437 the owner amended the bar: "the bar counts a wrong removal that needs no fault or one fault; a state that needs two or more
+separate faults at once is written into the `README.md` as a limit and gets no round; and the reviewer is asked to say how many separate
+faults each finding needs."
+That section names the amendment as amending "The cleanup timer's bar" (decision record 2628 to 2660); it neither repeals nor restates
+the three accepted clock states or the mount-point states, so those stay accepted exceptions.
+The handover says these rules are "in force from it" (`doc/handover/cli-git-rust-implementation.md`, the paragraph beginning "The owner said at 2026-12-02T00:22:48-05:00").
+Effects:
+the fourth question is settled by the amended bar on my count (two or more faults), so it is not put;
+the first three questions are one decision, whether to change states the owner accepted yesterday and nobody has met, and the rule's default is no change;
+the page's own recommendation of "Yes" for question one conflicts with `SZ1` unless the owner sizes the loss as `SZ2` does;
+and the bar sentence the page builds on is no longer the whole bar.
+
+What the page should say instead: nothing is corrected on the page.
+If it is kept beside its reads, a head note: "Overtaken in part by the owner's word of 2026-12-02 (decision record 6354 to 6437): see the
+third gate read."
+
+### E1: question one gives a line rate whose direction is wrong
+
+The page's heading: "Question one: in the three states where a pass has no earlier reading of the clock, should it remove
+nothing while the kernel marks the clock as not synchronized?", option "Yes: remove nothing while the mark is set, and end that at
+the first pass that finds it clear", "Gives up" (lines 3583 to 3585; the same slip at 2937, in the entry for D16):
+
+"Every withheld pass prints at least six lines, so as many as about 1,440 passes and at least about 8,640 lines a day for as long
+as the withhold lasts, which on a machine nothing clears is for ever (arithmetic from the 60-second pause between passes)."
+
+Evidence.
+`src/lean_policy.rs:152`: `pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;`,
+and `src/lean_service_units.rs:120`: `RestartSec={pause}s`.
+Passes a day are at most 86,400 divided by 60, which is 1,440, and only if a pass took no time.
+A withheld pass still does the run's work before the gate (`src/lean_run.rs:184-281`: `list_checkouts`, `measure_places`,
+the progress and mount records, `pinned_by`), and nobody timed it.
+Each pass prints at least six lines: five mechanism lines (`src/lean_run/mechanism_dispatch.rs:76-78` and `:106-120`) and the clock line.
+An upper bound on passes and a lower bound on lines per pass give no lower bound on lines a day.
+The second read's D16 wrote "so at least about 8,640 lines a day"; the page copied it into the owner-facing option.
+
+What the page should say instead: "at most about 1,440 passes a day (the pause alone; a pass also takes time, not measured) and at least six
+lines for each pass; the lines a day are the product of the two, and these figures give it neither a floor nor a ceiling."
+
+A second point in the same sentence.
+That cost belongs to the form the page designed, a loop of short passes a minute apart.
+The page lists, and does not weigh, a pass that waits inside itself (1952 to 1961, "Waiting inside the pass"), which would write
+one line and needs no memory across passes.
+The reason given for not weighing it ("a wait whose length is unmeasured cannot be weighed against a pass a minute apart") is
+not a disqualifier (rule YKZ asks for one).
+I found one real constraint on that shape: a pass that waited would still meet a stale record of an earlier boot after the wait
+(`src/lean_clock.rs:227`), so it would have to treat its record as absent after waiting, which is easy in process.
+So the owner is told a cost that one build form has and another may not.
+
+### E2: the recommendation for this workstation rests on a mark nobody read, and three sentences state it as read
+
+The page's headings: "Question two, asked only if question one is answered Yes" (3629 to 3630),
+"The first workload: one person's workstation that runs a time service" (3234 to 3235),
+and the ranking entry for Way B (3253 to 3254).
+
+Quotes:
+"This workstation runs `systemd-timesyncd`, which clears the mark."
+"On such a machine the mark is set from before any program runs until the service's first sync, and after a hand step until the
+service's next write."
+"and its withhold ends by itself here, because this machine's service writes the clock at boot and after a hand step."
+
+Evidence.
+The same page says in question one (3541 to 3544) "the mark itself has not been read on this workstation".
+What backs the three sentences is the measurement's reading of `systemd-timesyncd` at systemd v259 (measurement page lines 252 to 260:
+a slew is `ADJ_STATUS | ... | .status = STA_PLL`, and `manager_clock_watch` resyncs when anyone changes the clock) and 11 readings
+of one state on one rented machine (tsv `state-d seq=925 ... adjtimex=TIME_OK status=0x0000 maxerror=0`).
+This workstation runs systemd 262.2-1 (`pacman -Q systemd`), not v259, and the mark has not been read on it.
+Question one's stem also says "one time service (`chrony`, configured with `rtcsync`)" and never says that this workstation's own
+service was seen in only 11 readings of one state.
+Separately, whether a pass here ever starts before the service's first sync is unknown:
+the page says so in "When a pass runs after a boot" (215 to 226) and Way B (1150 to 1152), but question one's Yes example
+("runs its first pass ... The pass reads the mark and removes nothing") presupposes it.
+The benefit on this workstation may be small, and the owner is not told that.
+
+What the page should say instead: in question two's stem, "which cleared the mark in the 11 readings of one rented machine;
+this workstation's mark has not been read";
+in question one, the label "(Recommended for this workstation if its mark clears, which has not been read)",
+and the sentence "a pass starts when the user manager reaches `default.target`, 24.9 s into the one boot read, and when this
+workstation's service first synchronizes after a boot has not been read".
+
+### E3: question one's Yes omits what it changes for good
+
+The page's heading: question one, option "Yes: remove nothing while the mark is set ...", "Stores for good" (3566 to 3573):
+"no new file and no second format.
+The pass keeps the withhold across passes by one of two storings ..."
+
+Evidence.
+The option says nothing of the dependency and the `unsafe` call, which the page's own Way B costs list (1221 to 1235)
+and question three's second option do name (3752).
+I checked each: `package/cargo-shadow/cli/Cargo.toml` has `rustix` at line 74 and no `libc` entry;
+the docs.rs `time` module of rustix 1.1.6 lists `clock_getres`, `clock_gettime`, `clock_gettime_dynamic`, `clock_settime` and
+the `timerfd_*` functions and no `adjtimex` or `clock_adjtime`;
+`libc` is in `Cargo.lock` at 325 to 328 (0.2.191) and the copy I read declares `pub fn adjtimex(buf: *mut timex) -> c_int;`
+at `unix/linux_like/linux/gnu/mod.rs:976`;
+`rg 'unsafe \{' src/` outside test files finds one, `src/bounded_run_start.rs:460`.
+The README says "and nothing about the rule changes" for these states (at `HEAD` lines 3331 to 3333) and the clock page says
+"A machine with no state directory ... every pass trusts the wall clock" (lines 144 to 147), and both would change.
+The `keep_everything_note` sentence ("the record of the two clocks could not be read") would need a second reason
+(`src/lean_clock.rs:647-651`).
+The second read's replacement for this option had the dependency, the `unsafe` call and the sentence changes; the page dropped them.
+
+What the page should say instead: add those to "Stores or changes for good", as my option does.
+I did not check whether a safe wrapper crate (for example `nix`) exposes the call; the page weighs only a direct `libc` and does not
+say it looked.
+
+### E4: question two's span asks the owner for a number and offers no way to give it
+
+The page's heading: "Question two ..." option "A span measured on the machine's own boot clock" (3682 to 3703):
+"the span's length is a number you pick, because no measurement gives one".
+
+Evidence.
+No sentence in the option, the stem or the section asks for the length, and the example uses "a span of one hour".
+The rule on shipped limits (LQM) wants a measurement or an owner decision beside the value.
+A yes to this option cannot be built, or would be built with a number a round invented.
+The second read's replacement said "choosing this option is followed by one more question that asks for the number"; the page
+dropped it.
+
+What the page should say instead: "choosing this option is followed by one more question that asks for the length; no length ships
+without your answer, and the answer is cited beside the constant."
+
+### E5: question three's second option is dead under a Yes to question one, and the title and the cost misdescribe the first
+
+The page's heading: "Question three: when a pass in one of the three states removes something, should it say in a line that it
+had no earlier reading of the clock?", options "Yes: one line in each of the three states, with no kernel read" (3720 to 3741)
+and "Yes, but only where the kernel's mark is set" (3743 to 3761).
+
+Quotes: "the pass prints one line, before any removal, saying that it had no earlier reading of the clock" (3726 to 3728);
+"prints the line only if the mark is set, which on the first pass of a boot it is" (3748 to 3749).
+
+Evidence.
+First, under a Yes to question one a pass that finds the mark set withholds and prints its own withhold lines, and a pass that finds
+it clear prints nothing under this option, so the option adds nothing and costs a dependency.
+The second read marked it "meaningful only if the withhold question was answered No"; the page dropped the condition.
+The page's stem sentence "a yes to question one leaves this line on the passes where the mark reads clear and the pass does remove"
+is true of the first option only.
+Second, the title says "when a pass ... removes something", but the first option prints at the first pass of each of the three states
+whether or not anything is removed: the clock lines are printed before any mechanism runs (`src/lean_run.rs:267`).
+Third, today the boot arm is silent when no step was counted (`src/lean_clock.rs:228-230`: `if before.skew == 0 { Vec::new() }`),
+so the first option adds a line at the first pass of every boot on every machine, right clock or not.
+The option's "Gives up" says only "it prevents no removal".
+
+What the page should say instead: the third option's label carries "asked only if question one is No",
+the title drops "removes something", and the first option says the line appears at the first pass of every boot, whether or not
+anything is removed.
+
+### E6: Way F at the ceiling is called "the mark again" in four places and differs from it in the page's own words
+
+The page's headings: "What nobody measured" (3133 to 3134), the ranking entry for Way F in "The first workload" (3288 to 3299),
+the paragraph beginning "Where this differs from the first gate read's order" (3359 to 3362) and "Ways not put to the owner, and why" (3864 to 3869).
+
+Quotes:
+"Until then Way F can only ship a threshold at the ceiling, which is the flag again." (3133 to 3134)
+"F is the mark's own comparison, so it prevents what D prevents" (3293 to 3294)
+"which is the ceiling and therefore the mark again" (3362)
+"a threshold at the ceiling only repeats the mark" (3867)
+
+Evidence.
+The page's own subsection "What one setting of that service decides" (245 to 269) and its second ranking (3431 to 3432, 3465 to 3468)
+say that on a machine whose `chrony` has no `rtcsync` "F's bound reads the clock healthy and lets the pass clean where B locks
+the machine out for good".
+That is the one class where the error bound at its ceiling and the mark differ, and chrony 4.8 `sys_timex.c:159-181` confirms it
+(the error is written from the real figure; the mark is forced set when `rtcsync` is absent).
+The second ranking then says (3428 to 3430) "F can ship only after a measurement of the threshold", against the first ranking's
+"at the closest threshold it can ship without a measurement, the ceiling".
+Two further facts the page does not use.
+The only reading of the kernel's own numbers that exists for this workstation is the reading of that same bound
+(`NTPSynchronized`, which is `txc.maxerror < 16000000`), and the real reason to prefer the mark is a different one:
+the ceiling is the kernel's constant (`NTP_PHASE_LIMIT`, measurement page line 226) and systemd types the literal, so reading the
+bound at its ceiling would type, in this crate, a number the kernel owns (rule OLR), where the mark is the kernel's own comparison.
+The second read made that argument; the page did not carry it.
+
+What the page should say instead: "F at the ceiling differs from the mark in one class (a time service that leaves the mark set while
+its error is small, `chrony` without `rtcsync`), where it would clean; it types the kernel's 16,000,000 where the mark types nothing;
+it is not offered as a separate way because the reading is a build choice and the question's Gives up states the class."
+
+### E7: the settled answer for a failed read leans on a README sentence that is about something else
+
+The page's heading: "Settled by the facts and by rules the project has, open to a veto", "What a pass does when the mark cannot be read"
+(3032 to 3039):
+
+"The project's stated direction for a clock reading that cannot be taken is to keep: 'The direction is to keep, which is the safe
+one' (`package/cargo-shadow/cli/README.md:3231-3232`) ..."
+
+Evidence.
+At the page's own tree, `git show c2b593d620:package/cargo-shadow/cli/README.md` lines 3228 to 3233 read:
+"a search over the build folder, a backup, a container that mounts it. The direction is to keep, which is the safe one."
+That is the access-time bullet of the unit-age rule, about reads that refresh an access time, not about a clock reading
+(at `HEAD` it is README lines 3266 to 3271).
+The settled answer does not fall: the unreadable-record rule is real (README at `HEAD` 3303 to 3314, decision record 5318 to 5326),
+the code says "forgetting a step because one file could not be read is the direction that removes" (`src/lean_clock.rs:185`),
+and `src/lean_clock_record_reading.rs` says "a guess about it is the direction that removes".
+The support I first reached for, the owner's bar "names no wrong removal in any state, fault states included" (decision record 2649 to 2650),
+is amended at 00:25:50 to one fault at a time, and a failed read needs two faults on my count, so the bar no longer carries it.
+It rests on the unreadable-record rule, and it is moot unless a withhold is built.
+
+What the page should say instead: drop the README quotation, cite `src/lean_clock.rs:183-186` and the unreadable-record rule,
+and keep the sentence that applying the rule to a failed read of the mark is this page's reading.
+
+### E8: Ways D and E still assert what the entry for D13 says is corrected
+
+The page's headings: "Way D: withhold in the three states, and let a person's word end the withhold",
+"What it gives up, and what it costs to build" (1389 to 1390), and the same heading under Way E (1457 to 1460).
+
+Quotes:
+"A removal after a wrong vouch is a removal in one of the three states the owner already accepted, so it adds nothing to the bar and
+the bar's sentence does not change for it."
+"A removal after the span is a removal in one of the three states the owner already accepted, by the decision record's own sentence
+'A read that names one of them names no removal that counts against the bar', so this way needs no amendment of the bar."
+
+Evidence.
+The page says the opposite at 3917 to 3922 ("a wrong vouch ... which is this page's reading of the answer and not the answer's words,
+because the pass that removes then has an earlier reading of the clock and the three states are defined by not having one") and in
+question two's two options.
+The decision record defines the states by "no earlier reading of the clock to compare with" (record lines 5354 to 5360) and its
+sentence "A read that names one of them names no removal that counts against the bar" is the recording session's (record around
+5394 to 5397).
+After a withhold the pass that removes has an earlier reading (the record of the last withheld pass).
+
+What the page should say instead: the same hedge in both ways as in question two ("this page reads that removal as inside the
+states you accepted; say if the bar should count it").
+
+### E9: Repair 1 carries a step across a reboot that the boot arm would forget
+
+The page's heading: "Repair 1: a marker line inside `lean-clock`", "How it works" (586 to 588):
+"a pass that withholds writes the record with the wall second and boot second of this pass, the step the record it replaces held
+(unchanged, because `judge` is not called on a withholding pass)".
+
+Evidence.
+`src/lean_clock.rs:227-242`: the boot arm sets `skew: 0` because "two clocks cannot be compared across a boot".
+A withholding pass skips `judge`, so the first pass of a new boot writes the previous boot's `skew` into the new boot's record.
+The pass that later reads the mark clear then runs `judge` against that record, and `boot_now >= before.uptime` holds, so it takes
+the agree arm and weighs every age against `wall_now - skew` for the rest of the boot, with a line that says the clock is "still
+... ahead of the clock its files were written on" (`:321-328`).
+Today the reboot forgets the step.
+This applies when a step was being counted at the reboot.
+The page's three-pass trace (766 to 793) does not cover it, and D7's remedy (run `judge` against the withholding pass's own marked
+record) does not cure it, because the first marked record has no earlier reading of this boot.
+It is a build detail, and question one says the storing is a build detail, but the fault is in the storing question one names.
+
+A related interplay the page does not state: the "Settled" section (3056 to 3068) says the trace decides the storing, question one's
+Yes names both storings, and question two's span stores a line in `lean-clock`, which only Repair 1 or Repair 6 can carry.
+So a yes to the span forces the marked line, and a no leaves the choice to the trace.
+
+What the page should say instead: add to Repair 1's "Where it fails" that a step counted before a reboot is carried into the new
+boot unless the withholding pass clears it; and in question one, that a span chosen in question two forces the first storing.
+
+### E10: the closing sentence of the first ranking labels a weighing as source, and two reasons for D over F fail on the page's own sources
+
+The page's heading: "The first workload: one person's workstation that runs a time service", the paragraph beginning
+"The middle of this list is where a reader should be most careful" (3373 to 3382):
+
+"The pairs at the top (B over G), at C over D, and at the bottom (E, J, I, A, H) rest on source or on the definitions; the pairs G
+over C and D over F rest on a value this page states ..."
+
+Evidence.
+The reason given for C over D (3279 to 3287) is a weighing: "Its hazards are larger than C's even though C's lockout is wider."
+That is a value call, as the page itself says of the neighbouring pairs.
+D over F gives two reasons (3293 to 3297).
+The first, "F is the mark's own comparison", fails by E6.
+The second, "it adds a false lockout a suspend can cause, because `maxerror` grows while a machine is suspended", fails on the
+measurement page's own line: it says the kernel sets the mark itself once `time_maxerror` passes the ceiling (measurement page lines
+222 to 227), so the mark carries the same lockout after a long suspend, and F adds none.
+Whether suspended time passes through the per-second growth at all (`kernel/time/ntp.c:457-462`, `second_overflow`) was not read;
+the page calls the claim arithmetic.
+And B's reason for ranking over G says the mark is something "which no change of time service removes" (3263), where D2 shows a
+service's configuration decides whether the mark clears.
+
+What the page should say instead: label C over D a value call, drop the suspend sentence from D over F or say it was not read, and
+say that the mark exists under any service but only clears under some configurations.
+None of this reaches the questions.
+
+### E11: citation drift and two counts
+
+The page's heading: "Where citations resolve" (41 to 65) and the head's "Every `path:line` citation in this page was resolved ... and
+re-checked on every tree this branch has had".
+
+Evidence.
+At `HEAD` the README has moved by 39 lines: the page's `README.md:3281-3285` is at 3320 to 3324,
+`:3286-3294` at 3325 to 3333, `:3295-3300` at 3334 to 3339, `:3301-3302` at 3340 to 3341, `:2866-2867` at 2905,
+`:3231-3232` at 3270 to 3271 and `:3258-3260` at 3297 to 3299 (`git log c2b593d620..HEAD -- package/cargo-shadow/cli/README.md`
+shows `0220694742` and the merge `7c9819b687` of 2026-12-02T00:10:25-05:00).
+The quoted text is intact at each.
+The source files and the clock page have not moved.
+Also: the page says the tsv "holds 35 rows" (393 to 394 and 2468 to 2471); `wc --lines` gives 35 lines, of which one is a comment, so 34 data rows
+(the second read said so; the page did not take it).
+And the measurement page's prose says "The last unsynchronized reading, 461.8 s into the boot" and "for those 461.8 s" (lines 990 and 1004)
+while its own row says `boottime=468.426410128`; the page is right and the measurement page's prose is the one to correct
+(a note for whoever owns that page, not for this one).
+
+What the page should say instead: cite the README by the quoted sentence or re-pin when merged; say 34 data rows.
+
+## Limits typed as numbers (rules LQM and OLR)
+
+The page types no shipped limit as a proposal.
+One owner-facing number has no way to be set: the span's length (E4), which the rule wants a measurement or an owner decision beside,
+and the page offers neither a measurement nor a question that asks for it.
+Way F's ceiling would type the kernel's 16,000,000 (rule OLR: a limit someone else owns is read from its owner or learned from its
+refusal), which is a reason for the mark that the page does not give (E6).
+Way G's and Way K's bounds are untyped ("a day" is an example, and K's "an offset larger than a bound" has no figure);
+Way G's bound belongs to the time service's own refresh interval, which `timesyncd.conf(5)` would say and I did not open, so it should be
+read from there and not typed.
+The 60-second tolerance, the 1,440 passes a day and the 8 h 53 min are an existing constant or arithmetic from one, labelled as such.
+The 27 minutes is `src/lean_policy.rs:146`.
+
+## The rankings with unverified reasons set aside
+
+Labels: measured (a reading in the measurement page or tsv), source (a line I read), inferred, value (a weighing the page admits
+or should admit).
+These rankings are the page's, before the owner's word of 00:25:50, which sets a rule above them for this decision (E12).
+
+### The first workload: B, G, C, D, F, K, E, J, I, A, H
+
+- B over G.
+  Source for G's absence of a stamp under `chrony` (the manual names only `systemd-timesyncd` as writer, an absence and not a rule);
+  inferred for "the two deliver the same protection" (after a hand step the stamp is fresh at a day's bound while the mark is set);
+  unverified for B itself, because whether the mark clears on this workstation was never read.
+  With those set aside the pair survives on G's need for a bound and its dependence on one service.
+- G over C.
+  Source for "C reads on every pass" (`src/lean_clock.rs` arms at 211 to 334);
+  inferred, not measured, for "clearing the mark does not repair file times": it follows from the kernel lines the measurement quotes
+  (a step sets the mark through `ntp_clear`, `timekeeping.c:757-761`, and nothing rewrites a file's time), and no run showed it.
+  Survives for the first workload.
+- C over D.
+  Value, labelled source by the page.
+  Survives as a value call and moves with the reader's weighing.
+- D over F.
+  Both stated reasons fail (E6, E10).
+  With them set aside the remaining reason is that F below the ceiling needs a measurement, which is true:
+  the kept rows run `maxerror` from 0 to 396285 on healthy readings (tsv `state-d seq=925 maxerror=0`, `state-a seq=18 maxerror=396285`).
+  The pair does not survive as worded.
+- F over K.
+  The reason is that K's answers in the states that matter were not read, which is true (the page lists them under "What nobody
+  measured"); it is a rule (a way whose answer is unread ranks below one that is known), not a fact about K.
+  Survives as that rule.
+- K over E.
+  The reason applies to every withholding way, and K's behaviour is unread.
+  Does not survive; K cannot be placed.
+- E over J.
+  Definitions (J prevents no removal).
+  Survives.
+- J over I.
+  Definitions and a cost (I needs a `libc` dependency and an `unsafe` call, J none).
+  Survives.
+- I over A.
+  Definitions.
+  Survives.
+- A over H.
+  Measured and source: the kernel sets the clock from the hardware clock at boot (measurement page line 53, `rtc_cmos ... setting
+  system clock to 2026-12-06T16:24:30 UTC`).
+  The claim that H withholds after `date --set` is marked unverified by the page and rests on an inference that fails for
+  `timedatectl set-time` (the installed manual: "This will also update the RTC time accordingly").
+  Survives on the first ground alone.
+
+Does the first ranking survive with the unverified reasons set aside?
+B's first place is conditional on the unread mark here, and under the owner's rule it is no longer first overall.
+The pairs from E down survive on definitions.
+G over C survives.
+C over D is a value call.
+D over F and K over E do not survive.
+My question offers only B (as "Withhold"), J (as "Line") and A (as "None"), and their order among those by the page's ranking is B, J, A,
+which survives on source and definitions, except that the rule puts "None" first.
+
+### The second workload: D, E, J, I, A, C, B, F, G, H
+
+- D over E.
+  Value, and the page now says so (3396, 3400 to 3403).
+  Survives as a value call.
+- E over J, J over I, I over A.
+  Definitions.
+  Survive.
+- A over C.
+  Value, backed by one measured fact (1200 of 1200 readings on a machine with no time service) and one unmeasured one
+  (how many machines are in that class).
+  Survives as a value call.
+- C over F.
+  The reason, "F can ship only after a measurement of the threshold, while C needs no repair and no threshold" (3428 to 3430),
+  contradicts the page's own criterion at 3466 to 3468 (among lockout ways, the order is by how much each adds) and its own
+  statement that F cleans where C does not (3431 to 3432).
+  By that criterion C adds the most and should be below F and B.
+  Not supported.
+- F over B.
+  Source (chrony 4.8 `sys_timex.c:175-177`).
+  Supported, and it contradicts the first workload's treatment of F (E6).
+- B over G.
+  Inferred, from the manual's absence of any other writer of the stamp.
+  Survives modestly.
+- G over H.
+  Definitions and one measured line.
+  Survives.
+
+Does the second ranking survive?
+Its top (D, E) and A over C survive as value calls, and F over B survives on source.
+C over F does not.
+The question text makes no recommendation for the second workload alone, so nothing here reaches the owner.
+
+## The questions as I would put them
+
+Read the first three parts of this section as one dialog.
+Whether the owner's current priority puts these on its path (rule QWP) is not recorded in anything I read; the coordinator knows.
+
+### What is not put to the owner, and the rule for each
+
+- The page's question four (a step back and then forward between two passes).
+  Not put: the amended bar (decision record 6420 to 6437) gives a state that needs two or more separate faults at once a README sentence and
+  no round, and my count for it is two or more.
+  It is shown below as an adoption with the veto open, because the count is mine.
+- The page's question two (what else may end a withhold).
+  Put only if the owner chooses the withhold; it follows below as a follow-up.
+- The page's question three's second option (a line only where the mark is set).
+  Not put: it says less than the line in each state and needs a dependency to do it, and under a withhold it adds nothing (E5);
+  `SZ2` says no page of alternatives.
+  The wording is kept in the appendix.
+- The page's question one as a yes or no, and its recommendation.
+  Replaced by the one question below, because the owner's rule makes "no change" the default and a yes or no hides the cheaper "line".
+- The page's two adoptions (read only in the three states; a failed read withholds).
+  Conditional on a withhold, so they come with it below and not before it.
+
+### Adopted unless you object: a step back and then forward between two passes becomes a stated limit
+
+How it works:
+the README gains one sentence saying that a wall clock set back by days and set forward by the same amount before the next pass starts
+cancels inside the 60-second tolerance (`src/lean_policy.rs:65`), that files written in between then carry the earlier time, and that
+nothing is built for it; no round is run.
+Stores or changes for good: that one sentence in the README, and a line in the decision record.
+Gives up:
+files written in the minutes between a step back and a step forward can be removed as older than they are, and no line says so.
+Why this is adopted and not asked:
+your amended bar of 2026-12-02 gives a state that needs two or more separate faults at once a README sentence and no round, and my count for
+this state is two or more (two clock steps, a window with no pass, files written inside it).
+The count is mine and not yours, so say if it should count under your bar.
+Example:
+someone sets the clock back five days at 10:00 and forward five days at 10:03; a build tree whose workspace is gone is built at 10:01
+and its files are stamped five days early; no pass sees a step; three days later it is weighed as eight days idle and removed,
+and its next build compiles from scratch.
+
+### The one question: do you want any change to the three clock states you accepted on 2026-12-01?
+
+What you need before the options.
+
+`cargo-shadow`'s cleanup deletes build folders, run records, dated nightly toolchains and unused container images and volumes
+once an age it reads from the file system passes a bar (two days for a build unit, seven days for a tree whose workspace is gone,
+twenty-one for a tree nothing identifies, fourteen for a run record, seven for a nightly and for a volume).
+It catches a wall clock set forward by days by comparing two passes' readings of the clock with the machine's own boot clock.
+It cannot compare in three states: the first pass on an account or after the file `lean-clock` was removed by hand,
+the first pass after a reboot, and a machine with no state folder.
+There it trusts the clock the machine reports, so a clock set forward by days can make it delete things that look old only because of
+the step, and no line says so.
+On 2026-12-01 at 09:11:48 you accepted those three states as stated limits of the bar, and the README says so.
+
+Sizing, as your rule of 2026-12-02 asks.
+No record in the repository's files shows a real run meeting any of the three states with a wrong clock (I searched; not the issues or
+the journals).
+What a met state loses: build folders, toolchains and images are made again.
+A Podman volume is removed seven days after its creation whatever the clock says, and a data volume's contents may not be made again;
+a forward step only shortens that grace by the step.
+My count of separate faults: one for a first pass or a reboot on a machine with no time service, two where a working service has not
+yet synchronized or where there is no state folder.
+If you size the loss as a rebuild, your rule gives the README sentence that already exists.
+If you size a data volume as work that cannot be made again, your rule gives the cheapest change that makes it safe, and below that is the withhold.
+
+The kernel keeps a mark, readable without privilege, that says the clock is not synchronized to a time server.
+It was measured on one rented machine (Ubuntu 26.04, kernel 7.0.0-28, systemd 259.5): `chrony` 4.8 configured with `rtcsync` in
+every state but one, and `systemd-timesyncd` in 11 readings of that one state.
+The mark was set at every boot before any program could run and cleared between 14.64 s and 15.14 s into the boot, when the service
+first synchronized; it was set in all 1200 readings over ten minutes on a machine with no time service; a hand step set it;
+putting the clock right by hand did not clear it.
+With the time service stopped, all 20 readings over 19 seconds read synchronized; the kernel sets the mark itself after about
+8 h 53 min without an update, which is arithmetic and not measured.
+Whether the mark can read synchronized while the clock is wrong was not measured.
+From `chrony`'s source (read, not measured), a `chrony` configured without `rtcsync` never clears the mark, even while synchronized.
+This workstation runs `systemd-timesyncd` (the first gate read found its stamp file touched at 2026-12-01 15:39:00; this review's look
+found it touched at 2026-12-02 00:11:03).
+One reading of `timedatectl show` at 2026-12-01T15:58:46-05:00 printed `NTPSynchronized=yes`; that property is built from the kernel's
+error bound and ignores the mark, so the mark has not been read on this workstation, and when this workstation's service first
+synchronizes after a boot has not been read either.
+A pass starts when the user manager reaches `default.target`, which was 24.9 s into the one boot read.
+Choose any of the second and third options, or none; "None" is not combinable with them.
+
+Options, best first.
+
+Ranking: None over Withhold, because your rule of 2026-12-02 gives a state nobody has met that loses only things made again a sentence
+and not a round, the README already has it, and the benefit of the withhold on this workstation is unquantified (no count of how often
+the states occur, and the mark and the first-synchronization time here are unread);
+Withhold over Line, because Withhold prevents the removal where the mark says the clock is not vouched for and Line prevents none.
+The first pair is your rule and a sizing the owner makes; the second is read from what each option delivers.
+If you size a data volume as work that cannot be made again, Withhold moves above None.
+
+#### None: the three states stay as you accepted them (Recommended)
+
+How it works: nothing changes in what a pass removes or says; the README's existing sentence stands as the stated limit.
+Stores or changes for good: nothing.
+Gives up:
+what your 2026-12-01 answer says it gives up: a clock set forward by days before the tool's first pass, before a reboot or on a machine
+with no state folder can make a pass delete things that look old only because of the step, and no line says so.
+Example:
+a machine whose clock came back five days ahead after a reboot runs its first pass; a build tree whose workspace is gone, last used
+three days ago, is weighed as eight days idle and removed; its next build compiles from scratch.
+
+#### Withhold: remove nothing in those states while the mark is set, and end that at the first pass that finds it clear
+
+How it works:
+in those three states only, a pass asks the kernel once, without privilege, whether the clock is marked as not synchronized.
+While it is marked the pass judges no age and removes nothing in any of its five mechanisms,
+and prints one line per mechanism and one clock line saying why.
+The next pass, about a minute later, asks again; the withhold ends at the first pass that finds the mark clear,
+which then goes on as today.
+How the withhold is remembered between passes is a build detail with a recorded trace: one extra line in `lean-clock` that older
+releases skip, or removing `lean-clock` while the pass withholds; a span chosen in the follow-up below forces the first.
+It is recommended only if this workstation's mark clears, which has not been read.
+
+Stores or changes for good:
+no new file and no new format.
+A direct `libc` dependency (the crate has none today and `rustix` 1.1.6 has no `adjtimex`) and one `unsafe` call
+(the crate has one `unsafe` block in production today).
+The README's and the clock page's sentences "nothing about the rule changes" and "every pass trusts the wall clock" change for these
+states, and the line a withheld pass prints needs a second reason beside the unreadable record.
+One round with one control, sized by your rule.
+
+Gives up:
+where nothing ever clears the mark, the cleanup never runs: a machine with no time service (measured), a machine whose time service
+is configured never to clear it (`chrony` without `rtcsync`, from source; reading the kernel's error bound at its ceiling instead
+would avoid that class but would type a number the kernel owns), and a clock you put right by hand until a service synchronizes
+(measured with no service).
+A time service given a wrong time, or one that slewed a wrong clock, clears the mark and is not seen (not measured).
+Each withheld pass prints at least six lines, and a pass starts at most about 1,440 times a day (the 60-second pause alone; a pass also
+takes time, not measured); the lines a day are the product of those two figures, which gives them neither a floor nor a ceiling,
+and on a machine nothing clears it goes on for ever.
+That rate is the cost of the form designed (a loop of short passes); a pass that waits inside itself was not designed.
+
+Example:
+a machine whose clock came back five days ahead after a reboot runs its first pass before the time service has synchronized;
+a build tree whose workspace is gone, last used three days ago, would count as eight days idle and be removed.
+The pass reads the mark and removes nothing; after the time service puts the clock right, the next pass keeps the tree at three days.
+Whether a pass on this workstation ever starts before the service's first synchronization is not known.
+
+#### Line: one line in each of the three states, with no kernel read
+
+How it works:
+in the first pass on an account, the first pass after a reboot, and a pass with no state folder,
+the pass prints one line, before any removal, saying it had no earlier reading of the clock and weighed every age against the clock
+the machine reports.
+It reads no kernel mark and removes exactly as before.
+Stores or changes for good:
+nothing stored; the README's words "and no line says so" are narrowed in all three states; no new dependency; one control for each of the
+three arms.
+Gives up:
+it prevents no removal, and it prints at the first pass of every boot on every machine, whether or not the clock is right and
+whether or not anything is removed (today a boot's first pass is silent when no step was counted, `src/lean_clock.rs:228-230`).
+Example:
+a machine whose clock came back five days ahead after a reboot runs its first pass and does not withhold;
+a tree whose workspace is gone, last used three days ago, is removed as eight days idle,
+and the summary says before the removals that the pass had no earlier reading of the clock and trusted the one the machine reports.
+
+### Follow-up, asked only if Withhold is chosen: what else may end a withhold, besides the mark clearing?
+
+What you need before the options.
+
+The withhold ends at the first pass that finds the mark clear.
+On a machine with no time service the mark never clears (1200 of 1200 readings, one machine);
+on a machine whose `chrony` has no `rtcsync` it never clears either (from that service's source, not measured);
+and a clock you put right by hand stays marked until a service synchronizes (measured with no service).
+This workstation runs `systemd-timesyncd`, which cleared the mark in the 11 readings measured; its own mark has not been read.
+The question only matters on a machine where nothing clears the mark.
+The tool is published, and nothing in the repository says anyone but you installs it.
+Two things come with the withhold and are adopted with it unless you object:
+a pass whose two clocks agree against an intact record of this boot never asks the kernel (reading on every pass would stop the cleanup on
+a machine with no time service for as long as it runs without one, and would only delay a removal in the one case it adds,
+because clearing the mark does not repair the times of files written in between);
+and if the call fails, the pass treats the clock as not vouched for, removes nothing and prints one line saying the mark could not be read
+(it follows the project's rule for an unreadable clock record, decision record 5318 to 5326, which the session took with your veto open;
+the installed default container profile allows the call with `modes` 0 and the unit sets no `SystemCallFilter=`;
+it needs two faults on my count, so no round of its own).
+Choose none of the second and third options, or one, or both; if both, the withhold ends at whichever comes first.
+
+Options, best first.
+
+Ranking: Nothing else over a person's command, because a vouch is a file any program run as you can write and it adds a command to
+learn, for a machine this workstation does not need; a person's command over a span, because a command ends the withhold on your
+word and a span ends it on a number nobody measured.
+All three are value calls, not measurements, and the order is for this workstation; for a machine nothing clears the order reverses.
+
+#### Nothing else: only the mark clearing
+
+How it works: no command and no span; the withhold ends only when a pass finds the mark clear.
+Stores or changes for good: nothing.
+Gives up: a machine nothing clears never cleans, and a person who knows the clock is right has no way to resume the cleanup short of
+installing or fixing a time service.
+Example: a machine with no time service; a build tree whose workspace is gone, last used eight days ago, is kept on every pass,
+a minute apart, until a time service is installed.
+
+#### A person's command
+
+How it works:
+a new command records the wall second and the boot second at which it was run; a pass honours it while this boot's clock has not
+gone backwards since and the two clocks still agree, and the withhold line names the command.
+Stores or changes for good: one more file beside `lean-clock`.
+Gives up:
+a vouch for a wrong clock lets a pass remove on it, and nothing tells a person who checked a watch from a program that ran the
+command as the same user; on a machine with no state folder there is nowhere to keep the file; a person who never learns the command
+keeps the cleanup stopped.
+That a removal after a vouch is inside the states you accepted is this page's reading of your answer and not your answer's words:
+say if the bar should count it.
+Example:
+a machine with no time service; a tree whose workspace is gone, last used three days ago, is withheld; you check the clock and run
+the command, and the next pass keeps the tree at three days; a week later the same pass removes a tree last built eight days ago.
+
+#### A span measured on the machine's own boot clock
+
+How it works:
+the first withholding pass of a boot records its boot second, and once a span has passed on that clock later passes weigh ages
+against the clock the machine reports and say so in one line.
+Stores or changes for good:
+that boot second as one line in `lean-clock`, which forces the first storing under Withhold; on a machine with no state folder
+there is nowhere to keep it.
+The span's length is a number you pick, no measurement gives one (the one long wrong-clock window measured ended when the
+experimenter changed the time service), and choosing this option is followed by one more question that asks for the length;
+no length ships without your answer, and the answer is cited beside the constant in `src/lean_policy.rs`.
+Gives up:
+the protection once the span has passed.
+That a removal after the span is inside the states you accepted is this page's reading of your answer and not your answer's words:
+say if the bar should count it.
+Example:
+a machine with no time service and a span of one hour (an example, not a proposal); a tree whose workspace is gone, last used eight
+days ago, is kept until the hour has passed and removed at the first pass after it.
+
+### Appendix: the page's four questions as I would word them, for an override
+
+Use this if the owner or the coordinator wants the page's original shape.
+The Recommended labels are removed, because the owner's rule of 2026-12-02 has put the order in the dialog above.
+
+Question one (page's wording).
+Options: "Yes: remove nothing while the mark is set, and end that at the first pass that finds it clear" with the text of "Withhold" above,
+and "No: the mark does not stop a pass, and removal stays as it is today" with the text of "None" above.
+The stem is the stem above without its sizing paragraph.
+
+Question two.
+As the follow-up above.
+
+Question three.
+Options: "Yes: one line in each of the three states, with no kernel read" with the text of "Line" above; "No line" with the text of "None" above;
+and a third, "Yes, but only where the kernel's mark is set (asked only if question one is No)":
+the pass asks the kernel once in the same three states and prints the line only if the mark is set, which on the first pass of a boot it is;
+it stores nothing, needs a direct `libc` dependency and one `unsafe` call, prevents no removal, says nothing on a pass where the mark is
+clear and the clock is wrong, and under a Yes to question one adds nothing.
+Its example: a machine whose clock came back five days ahead after a reboot runs its first pass; the tree last used three days ago is
+removed as eight days idle, and the summary says before the removals that the clock was marked unsynchronized.
+The stem says the line is printed before any mechanism runs, whether or not anything is removed.
+
+Question four.
+"Should a wall clock set back and then forward between two passes, which no pass can see, count against the bar?"
+Stem: a pass catches a wall clock set forward by comparing how far the wall clock moved with how far the machine's own boot clock moved since
+the last pass; if the wall clock is set back by days and set forward by the same amount before the next pass starts, the two moves cancel
+inside the sixty-second tolerance and the pass sees nothing, while files written in between carry the earlier time and look days older than
+they are; the window is the time between two passes, a minute plus the pass's own run, which on this workstation is at least 27 minutes even
+when the pass finds nothing to remove (`src/lean_policy.rs:142-146`); this state is not one of the three you accepted and it exists today
+whatever you answer; reading the mark on every pass would only delay the removal;
+your bar was "no wrong removal in any state, except the mount-point state, the three clock states, and this one" and you amended it on
+2026-12-02 to count a wrong removal that needs no fault or one fault.
+Options: "Accept as a stated limit", how it works: the tool does not change, the record and the README name it; stores: that section and sentences;
+gives up: files written in the minutes between a step back and a step forward can be removed as older than they are, and no line says so;
+example: someone sets the clock back five days at 10:00 and forward five days at 10:03; a build tree whose workspace is gone is built at 10:01
+and its files are stamped five days early; no pass sees a step; three days later it is weighed as eight days idle and removed, and its next
+build compiles from scratch.
+"Keep counting it", how it works: the bar keeps counting any removal in that state and nothing changes in the tool; stores: nothing;
+gives up: no release can pass the bar for as long as no way to close the state is found; example: a read that builds the tree above and sees
+it removed names a wrong removal in a state the bar counts, and that release fails the bar.
+
+## Do the questions meet the rules?
+
+Separable decisions (QSP).
+In the one question, Withhold and Line are complements and the question is a choose-any, so "both" is reachable and "None" is the only
+exclusive option.
+The follow-up is a separate decision asked only after a Withhold, and its two options are complements with "Nothing else" as the default.
+Nothing is bundled: the storing of the withhold is named as a build detail in the option, not a decision.
+
+Added facts (QNF).
+I checked each fact in my wording against its source: the owner's answer (decision record 5347 to 5409), the three states (`src/lean_clock.rs`),
+the bars (`src/lean_policy.rs`), the measured numbers (measurement page and tsv), `chrony`'s `rtcsync` (source copy), the installed manual
+and default container profile.
+Two facts are mine and are labelled: the fault counts, and the search for a recorded real run.
+The stamp-file time is this review's reading and is labelled.
+
+How each option works, what it stores or changes for good, what it gives up (OHW).
+Each option says all three and gives one example with concrete inputs.
+Each example uses the owner's own 2026-12-01 example (a clock five days ahead after a reboot, a tree last used three days ago) or the page's.
+
+Answerable alone.
+The stem of the one question restates the tool's rule, the three states, the owner's answer, the measured facts with their limits and the sizing;
+the follow-up restates what it needs.
+
+Owner-only.
+The one question is the owner's: it sizes a state the owner accepted and a rule the owner wrote.
+The follow-up is the owner's: a vouch's hazard and a span's number are the owner's to accept.
+The adoption is not a question and shows how it would be undone: say so.
+
+## Faults I set aside
+
+- S1.
+  Lines 529 to 534: "which is the case a withhold that leaves no record behind does not produce" can be read both ways
+  (a pass that deletes the record, which does not leave the stale one; or a pass that writes nothing, which does).
+  Lines 545 to 549 say it clearly.
+- S2.
+  Way K's example and Way C's stopped-service paragraph reason from the kernel's growth alone for a running service with unreachable
+  sources, which the page lists as unproduced (C11, above).
+  Way K is not offered.
+- S3.
+  Way B (1175 to 1176) puts "state B's twenty minutes show weeks" under "a clock a person just put right", but state B stepped the
+  clock wrong and slewed it, so weeks of withhold there is correct protection and not a lockout.
+- S4.
+  Line 305: "readings 11 minutes into that boot still did" was a `timedatectl` line at 662 s (measurement page lines 1026 to 1033),
+  which is the error bound and not the mark.
+  The 1200 flag readings end at 606.5 s.
+- S5.
+  Line 399: "`0` and `2500` in the reading in which `systemd-timesyncd` cleared state D's flag" are two readings ten apart (seq 925 and 935).
+- S6.
+  Question one's "No" says "unless question three is answered with a line"; a cross-question pointer in an option.
+- S7.
+  Way G's `ADJ_*` and `STA_*` constants "802 to 828": the copy I read has them at 798 to 838.
+- S8.
+  `read_unlinked_small_text` and `save_staged` are cited at `src/lean_clock_record_reading.rs:181` and `src/lean_clock.rs:449`, which are
+  `read_record` and `save_record`, the functions that call them.
+- S9.
+  The page's question four says "which no pass can see": it is true only if no pass starts between the two steps (my wording says so).
+- S10.
+  The page's question four says the window is "at least 27 minutes when the pass has work to do"; the source says an idle pass
+  costs at least that (`src/lean_policy.rs:142-146`: "a pass that finds nothing is not short").
+
+## What I did not read or check, and why
+
+- The raw logs of the measurement: not in the repository.
+  I used the page's rows and `the-clock-flag-readings-of-the-rented-machine-2026-12-01.tsv` (35 lines).
+- The measurement page lines 75 to 195 and 275 to 844 (the method, the program body and the other states' prose): not needed for the
+  numbers in my questions, which come from lines 25 to 75, 195 to 275 and 844 to 1193.
+- The kernel (`kernel/time/ntp.c`, `kernel/time/timekeeping.c`): only through the measurement page's quotations at tag v6.8.
+  So the 8 h 53 min arithmetic, whether suspended time passes through the per-second growth, and whether a resume clears the mark are
+  not checked by me.
+- chrony beyond `sys_timex.c`: when chrony calls `set_sync_status` with `synchronised = 0` (that is, when a running service with no
+  usable source declares itself unsynchronised) is in `reference.c`, which I did not read.
+- `systemd-timesyncd` at 262.2: the measurement read v259; I read neither.
+- I did not re-fetch upstream sources.
+  I used copies kept by the second reader under `/home/user/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/`:
+  chrony 4.8 `sys_timex.c`, systemd v262.2 `service.c`, `libc` 0.2.191 two files, and two seccomp profiles.
+  Their lines match the page's quotations.
+  I verified myself: the installed `/usr/share/containers/seccomp.json`, the installed manuals of `systemd-time-wait-sync.service`,
+  `systemd-timesyncd.service` and `timedatectl` (all 262.2; `pacman -Q systemd` prints `262.2-1`), the crate's sources, the README and
+  the decision record.
+- Two web fetches of public pages, with no project detail in them: `docs.rs/rustix/1.1.6/rustix/time/index.html`
+  (no `adjtimex` or `clock_adjtime` in the module's function list; I did not search the rest of rustix) and a `docs.rs` page of `nix`
+  that failed to build (so I did not check whether `nix` offers a safe wrapper).
+- The README at `HEAD`: read lines 3030 to 3075 and 3240 to 3345 and by `rg`; the 4372 lines whole I did not read.
+- The first gate read: lines 1 to 60, its headings and lines 1141 to 1283; its points 1 to 6 I took through the second read.
+- The decision record: lines 2610 to 2665, 5270 to 5420, 5900 to 5990, 6240 to 6460 and a `rg` for "clock" over `doc/decision/` (the other
+  hits are about translation-repair timing, a lock file and other tools); `doc/planning/lean-build-dirs.md` not read.
+- `AGENTS.md`: I did not open the file whole; I used the rules as `CLAUDE.md` carries them in this session, and read `SZ1` to `SZ3`
+  at lines 308 to 323 in place and the neighbouring `WGH` at 302.
+- The owner's current priority (rule QWP): I looked only at `rg` hits for the page in `doc/handover/cli-git-rust-implementation.md`
+  (lines 8143, 8399 to 8545, 8842 to 8845, 8989 to 8993) and at the paragraph the commit `51dfad6d2d` added; I did not read the questions file.
+- The GitHub issues, this machine's journals and the tool's run logs, for a real run that met one of the states: not searched.
+- The page's 41-span quotation check: I spot-checked ten, not all.
+- Whether `timesyncd.conf(5)` bounds the stamp's refresh interval (relevant to Way G's bound under rule OLR): not opened.
+- I looked at this machine's stamp file once with `ls` (mode, owner, size, modification time); that is a read of a file's metadata,
+  not of a clock, and I print it above for disclosure.
+  I did not read the kernel's mark, did not run `timedatectl`, `chronyc` or `adjtimex`, and wrote no program that calls them.

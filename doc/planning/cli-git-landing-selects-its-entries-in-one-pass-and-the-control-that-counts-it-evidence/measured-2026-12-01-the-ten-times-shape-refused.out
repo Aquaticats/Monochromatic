@@ -1,0 +1,22 @@
+# The long shape's landing, refused before the scan (2026-12-01, machine wc-r1, destroyed)
+
+The measurement's own lines for that shape, then the four declines the diagnostic build printed on the
+service's standard error. The service's log itself is not committed: it holds repository paths of the
+machine and one identifier a request carries, and the lines below are masked for the identifier shape.
+
+## The shape's own lines, from the measurement
+
+MEASURE: the diagnostic build is made at 2026-12-01T22:14:25+00:00
+measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/diagnose-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/diagnose/d/service-one-pass.log
+measure shape=d arm=one-pass pass=0 side=direct ms=26.0
+measure shape=d arm=one-pass pass=0 side=wrapped ms=1187.4
+  "scan_ms": [],
+MEASURE: 2026-12-01T22:14:57+00:00 ends   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/one-pass/package/git-policy/cli)
+
+## The diagnostic build's declines, from the service's standard error
+
+SCRATCH-DECLINE walk_pair
+SCRATCH-DECLINE changed_paths flatten_pair
+SCRATCH-DECLINE names_of changed_paths
+SCRATCH-DECLINE names_of
+SCRATCH-DECLINE walk_pair

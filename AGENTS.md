@@ -305,6 +305,24 @@ WGH:
  fix those that earn it,
  and dismiss the rest.
 
+SZ1:
+ Size a remedy to its state:
+ one a real run met,
+ or that loses work,
+ gets a fix with a control;
+ one nobody has met and that loses nothing gets one stated sentence,
+ never a round.
+
+SZ2:
+ A state nobody has met that could lose work gets the cheapest change that makes it safe (keep or refuse) and one control:
+ no page of alternatives,
+ no measurement.
+
+SZ3:
+ Before a finding becomes an issue or a round,
+ say whether a real run has met its state and what is lost when it is;
+ a review's Low defaults to one stated sentence.
+
 XIC:
  Similar or concurrent symptoms stay separate incidents until user-visible boundaries match.
 Component removal,

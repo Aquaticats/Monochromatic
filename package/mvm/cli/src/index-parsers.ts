@@ -72,15 +72,26 @@ export type MvmArgs =
     | {
       cmd: 'exec';
       name: string;
-      command: string;
+      /**
+       Whether the guest's command may read this process's standard input.
+       */
+      standardInput: boolean;
+      /**
+       Words the caller gave after `--`: one word is the whole shell line the
+       guest's shell reads, several are that command's words.
+       */
+      words: readonly string[];
     }
     | {
       cmd: 'run';
-      command: string;
       from?: string;
       memoryGiB?: number;
       network?: NetworkMode;
       vcpus?: number;
+      /**
+       Words the caller gave after `--`, read exactly as `exec` reads its own.
+       */
+      words: readonly string[];
     }
     | {
       cmd: 'sizes';

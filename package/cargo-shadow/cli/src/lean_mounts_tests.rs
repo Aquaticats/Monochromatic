@@ -31,7 +31,38 @@ use super::is_a_file_system_mounted_there_now::{
     TheAnswerAProcessIsGiven,
     install_the_answer_about_mounts_now,
 };
-use crate::test_scratch::scratch;
+/// Imports the record this tool keeps of the mount points a pass saw a file system mounted at its folders,
+/// the name it is kept under,
+/// its writer and its reader.
+/// Why:
+/// The three ways that record can be unreadable are three states of the file a pass writes,
+/// so a control writes it with the writer and asks the reader what it makes of it,
+/// rather than stating a reason of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MOUNT_RECORD_FILE_NAME, readApart, remember } from './remembered_mount_points.ts'
+/// ```
+use super::remembered_mount_points::{
+    MOUNT_RECORD_FILE_NAME,
+    read_apart,
+    remember,
+};
+/// Imports the scratch folder a control works in,
+/// and the answer a host that cannot build its schedule gets.
+/// Why:
+/// The third way is a mode,
+/// and an account holding `CAP_DAC_OVERRIDE`, as root does, reads a file whatever its mode says,
+/// so that control skips on such a host rather than asserting about a record this pass read whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scratch, skipOrFail } from './test_scratch.ts'
+/// ```
+use crate::test_scratch::{
+    scratch,
+    skip_or_fail,
+};
 
 /// What:
 /// `fn names(points: &[&Path]) -> DeclaredMounts` is a reading of a file that names these mount points.
@@ -1345,6 +1376,341 @@ fn the_base_a_pass_reaches_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_i
             why: WhyNotConfirmed::APassSawItMounted,
         })
     );
+}
+
+//region A record this pass could not read, below a bind mount
+
+/// What:
+/// `fn a_whole_record(state: &Path, root: &Path)` has a pass of this tool write its record of mount points into this state
+/// directory, naming one folder that is there.
+/// Why:
+/// The three ways the record can be unreadable are three states of the file a pass of this tool writes,
+/// so a control writes that file with the writer rather than by hand,
+/// and then makes it unreadable in the way it is named for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aWholeRecord = (state: string, root: string): void => { const seen = join(root, 'a-folder-a-pass-saw-a-file-system-mounted-at'); mkdirSync(seen); const notes = remember(state, [seen]); if (notes.length !== 0) throw new Error(notes.join('\n')) };
+/// ```
+fn a_whole_record(
+    state: &Path,
+    root: &Path,
+) {
+    // What: `seen` is a folder that is there, which is the only kind of mount point the record's writer keeps.
+    // Why: a writer given no folder that is there writes nothing and says nothing, so the control would test a state directory
+    // with no record in it at all, which is the first pass of an account rather than a record this pass could not read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = join(root, 'a-folder-a-pass-saw-a-file-system-mounted-at'); mkdirSync(seen)
+    // ```
+    let seen: PathBuf = root.join("a-folder-a-pass-saw-a-file-system-mounted-at");
+    fs::create_dir_all(&seen).expect("a folder a pass saw a file system mounted at");
+    // What: `notes` is what the writer says when it could not keep the record.
+    // Why: the record has to be there and be one this tool wrote, and a writer that said nothing is the only proof of that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notes = remember(state, [seen]); assert(notes.length === 0)
+    // ```
+    let notes: Vec<String> = remember(Some(state), &[seen]);
+    assert!(
+        notes.is_empty(),
+        "the control's own whole record is written and the writer said nothing: {notes:?}"
+    );
+}
+
+/// What:
+/// `fn why_the_record_here_could_not_be_read(state: &Path) -> Option<String>` is the reason this tool's own reader gave for the
+/// record in this state directory,
+/// and nothing when it read it whole.
+/// Why:
+/// The three ways the record can be unreadable are told apart by that reader alone,
+/// so a control hands the rule the reason the reader answered rather than a reason the control wrote itself,
+/// and the state directory is the control's own because the account's is not a control's to write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyTheRecordHereCouldNotBeRead = (state: string): string | undefined => readApart(state).unread;
+/// ```
+fn why_the_record_here_could_not_be_read(state: &Path) -> Option<String> {
+    return read_apart(Some(state)).unread;
+}
+
+#[test]
+fn a_workspace_below_a_bind_mount_is_kept_when_a_link_stands_at_the_records_name() {
+    // What: the state issue 6878 names, with the record of mount points made unreadable the first of the three ways: a symbolic
+    // link stands at its name, and a whole record of this tool's shape is what that link leads to.
+    // Why: the arm that answers `Gone` for a folder the mount table names and the kernel says a file system is mounted at now
+    // returned before the record was asked, while the folders this bind shows are asked of the record;
+    // so the tree went at its seven idle days while its workspace was only away
+    // (H-1 of the second-pass read of `0.1.5-alpha.31`, issue 6878).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(join(passBefore, 'lean-mount-points'), join(state, 'lean-mount-points')); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), { kind: 'not-read', why })); aFileSystemIsMountedAt(['/', bind]); assert(absenceOf(join(bind, 'ws')) === MaybeNotMounted(bind, 'the-record-could-not-be-read'));
+    // ```
+    let root = scratch();
+    // What: `pass_before` is a state directory whose record this tool writes whole, and `state` is the state directory under test.
+    // Why: the link is at the record's name inside the state directory, and the file it leads to is the one a pass wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const passBefore = join(root, 'a-state-directory-of-a-pass-before-this-one'); const state = join(root, 'the-state-directory'); aWholeRecord(passBefore, root)
+    // ```
+    let pass_before: PathBuf = root.path().join("a-state-directory-of-a-pass-before-this-one");
+    let state: PathBuf = root.path().join("the-state-directory");
+    a_whole_record(&pass_before, root.path());
+    // What: `symlink` names the record a pass wrote from the record's own name in the state directory under test.
+    // Why: a link at that name is the first of the three ways the issue names, and the reader refuses it for what it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(state); symlinkSync(join(passBefore, MOUNT_RECORD_FILE_NAME), join(state, MOUNT_RECORD_FILE_NAME))
+    // ```
+    fs::create_dir_all(&state).expect("the state directory");
+    symlink(
+        pass_before.join(MOUNT_RECORD_FILE_NAME),
+        state.join(MOUNT_RECORD_FILE_NAME),
+    )
+    .expect("a link at the record's name");
+    let why: String = why_the_record_here_could_not_be_read(&state)
+        .expect("a link at the record's name is one this pass could not read");
+    // What: `bind_point` is the folder the table names as the root of a mount now, and its workspace is not there.
+    // Why: the table and the kernel agree that a file system is mounted there, which is the arm this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bindPoint = join(root, 'a-bind-mount-point'); mkdirSync(bindPoint); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bindPoint), names([]), { kind: 'not-read', why })); aFileSystemIsMountedAt(['/', bindPoint])
+    // ```
+    let bind_point: PathBuf = root.path().join("a-bind-mount-point");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        DeclaredMounts::NotRead(why),
+    ));
+    a_file_system_is_mounted_at(&[
+        Path::new("/"),
+        &bind_point,
+    ]);
+    // What: `absence` is the rule's answer about a workspace the ledger names below the bind mount point.
+    // Why: a record this pass could not read is one of the readings the folders where the bind leads are asked of, so the
+    // absence may not be one a removal rests on, and the line says which file was not read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absence = absenceOf(join(bindPoint, 'ws')); assert(absence === MaybeNotMounted(bindPoint, 'the-record-could-not-be-read')); assert(!confirmedGone(join(bindPoint, 'ws')))
+    // ```
+    let absence: Absence = super::absence_of(&bind_point.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: bind_point.clone(),
+            why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+        },
+        "a workspace below a bind mount is not gone while the record of mount points could not be read"
+    );
+    assert!(!super::confirmed_gone(&bind_point.join("ws")));
+    assert!(
+        absence
+            .why_not_confirmed()
+            .unwrap_or_default()
+            .contains("the record of the mount points an earlier pass saw could not be read"),
+        "the line says that the record could not be read: {:?}",
+        absence.why_not_confirmed()
+    );
+}
+
+#[test]
+fn a_workspace_below_a_bind_mount_is_kept_when_the_record_is_a_text_without_its_final_line_feed() {
+    // What: the same state, with the record made unreadable the second of the three ways: the text of a record this tool wrote,
+    // with its final line feed taken off, which is what a write a power loss stopped leaves.
+    // Why: that text is no whole record, so its reader answers nothing for it, and the folders where the bind leads are asked of a
+    // reading that names nothing (H-1 of the second-pass read of `0.1.5-alpha.31`, issue 6878).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(record, readFileSync(record, 'utf8').replace(/\n$/, '')); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), { kind: 'not-read', why })); aFileSystemIsMountedAt(['/', bind]); assert(absenceOf(join(bind, 'ws')) === MaybeNotMounted(bind, 'the-record-could-not-be-read'));
+    // ```
+    let root = scratch();
+    let state: PathBuf = root.path().join("the-state-directory");
+    a_whole_record(&state, root.path());
+    // What: `record` is the file the record's writer published, and `whole` is its text as the writer left it.
+    // Why: the second way is a property of that file's text, and nothing else about the file changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = join(state, MOUNT_RECORD_FILE_NAME); const whole = readFileSync(record, 'utf8'); assert(whole.endsWith('\n'))
+    // ```
+    let record: PathBuf = state.join(MOUNT_RECORD_FILE_NAME);
+    let whole: String = fs::read_to_string(&record).expect("the record this control wrote");
+    assert!(whole.ends_with('\n'), "the record's writer ends its text with a line feed");
+    // What: `cut` is that text with its one final line feed taken off, and it is written back at the record's name.
+    // Why: a text without its final line feed is the state a write that a power loss stopped leaves, and its reader refuses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(record, whole.slice(0, -1))
+    // ```
+    let cut: &str = whole.strip_suffix('\n').unwrap_or(&whole);
+    fs::write(&record, cut).expect("the record's text without its final line feed");
+    let why: String = why_the_record_here_could_not_be_read(&state)
+        .expect("a text without its final line feed is no whole record, so this pass could not read it");
+    let bind_point: PathBuf = root.path().join("a-bind-mount-point");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        DeclaredMounts::NotRead(why),
+    ));
+    a_file_system_is_mounted_at(&[
+        Path::new("/"),
+        &bind_point,
+    ]);
+    let absence: Absence = super::absence_of(&bind_point.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: bind_point.clone(),
+            why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+        },
+        "a workspace below a bind mount is not gone while the record of mount points is no whole record"
+    );
+    assert!(!super::confirmed_gone(&bind_point.join("ws")));
+    assert!(
+        absence
+            .why_not_confirmed()
+            .unwrap_or_default()
+            .contains("the record of the mount points an earlier pass saw could not be read"),
+        "the line says that the record could not be read: {:?}",
+        absence.why_not_confirmed()
+    );
+}
+
+#[test]
+fn a_workspace_below_a_bind_mount_is_kept_when_the_record_is_a_file_this_account_may_not_read() {
+    // What: the same state, with the record made unreadable the third of the three ways: the record this tool wrote, its mode set
+    // so that this account may not read it.
+    // Why: the read answers that refusal and nothing of what the file names, so the folders where the bind leads are asked of a
+    // reading that names nothing (H-1 of the second-pass read of `0.1.5-alpha.31`, issue 6878).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o000); const why = whyTheRecordHereCouldNotBeRead(state); chmodSync(record, 0o600); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), { kind: 'not-read', why })); aFileSystemIsMountedAt(['/', bind]); assert(absenceOf(join(bind, 'ws')) === MaybeNotMounted(bind, 'the-record-could-not-be-read'));
+    // ```
+    let root = scratch();
+    let state: PathBuf = root.path().join("the-state-directory");
+    a_whole_record(&state, root.path());
+    // What: `record` is the file the record's writer published.
+    // Why: the third way is a mode of that file, and nothing else about the file changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = join(state, MOUNT_RECORD_FILE_NAME); chmodSync(record, 0o000)
+    // ```
+    let record: PathBuf = state.join(MOUNT_RECORD_FILE_NAME);
+    fs::set_permissions(&record, std::os::unix::fs::PermissionsExt::from_mode(0o000))
+        .expect("a mode that refuses this account the read");
+    // What: `the_reason` is the reader's answer, taken while the mode refuses the read.
+    // Why: the reader opens the file, so the mode has to stand at the moment it asks, and the answer names the mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theReason = whyTheRecordHereCouldNotBeRead(state)
+    // ```
+    let the_reason: Option<String> = why_the_record_here_could_not_be_read(&state);
+    // What: the file's mode is put back before anything asserts, so a failed control leaves no file this account may not read in
+    // the build folder.
+    // Why: a fixture that fails while it denies the read leaves a file a later reader of the scratch folder cannot read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o600)
+    // ```
+    fs::set_permissions(&record, std::os::unix::fs::PermissionsExt::from_mode(0o600))
+        .expect("the mode this account reads the record with");
+    // What: `let ... else` ends the control here when this account read the file anyway.
+    // Why: an account holding `CAP_DAC_OVERRIDE`, as root does, reads a file of mode 0o000, so this fixture denies it nothing and
+    // the third way cannot be built there; a control that went on would assert about a record this pass read whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (why === undefined) { skipOrFail('this account may read a file of mode 0o000'); return }
+    // ```
+    let Some(why) = the_reason else {
+        skip_or_fail(
+            "this account may read a file of mode 0o000, as a test run as root does, so this control cannot refuse the record to the pass",
+        );
+        return;
+    };
+    let bind_point: PathBuf = root.path().join("a-bind-mount-point");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        DeclaredMounts::NotRead(why),
+    ));
+    a_file_system_is_mounted_at(&[
+        Path::new("/"),
+        &bind_point,
+    ]);
+    let absence: Absence = super::absence_of(&bind_point.join("ws"));
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: bind_point.clone(),
+            why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+        },
+        "a workspace below a bind mount is not gone while the record of mount points is a file this account may not read"
+    );
+    assert!(!super::confirmed_gone(&bind_point.join("ws")));
+    assert!(
+        absence
+            .why_not_confirmed()
+            .unwrap_or_default()
+            .contains("the record of the mount points an earlier pass saw could not be read"),
+        "the line says that the record could not be read: {:?}",
+        absence.why_not_confirmed()
+    );
+}
+
+#[test]
+fn a_workspace_below_a_bind_mount_of_a_folder_mounted_now_is_still_gone_when_the_record_is_read() {
+    // What: the control of the three states above: the same bind mount, and the record read, naming no folder at all.
+    // Why: a mend that kept every absence below a bind mount, or every absence at all while a record existed, would never remove
+    // a tree whose workspace was deleted from inside a mounted file system, and that is the removal the arm exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), names([]))); aFileSystemIsMountedAt(['/', bind]); assert(absenceOf(join(bind, 'ws')) === 'gone'); assert(confirmedGone(join(bind, 'ws')))
+    // ```
+    let root = scratch();
+    let bind_point: PathBuf = root.path().join("a-bind-mount-point");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    // What: the record is the one a control hands in for a file that is there and names nothing.
+    // Why: this is the state that must answer `Gone` after the mend as it did before it, and a record naming a folder would ask a
+    // different question: whether that folder's file system is mounted now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bindPoint), nothing(), nothing()))
+    // ```
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    install(MountTable::from_the_text_of_the_mount_table(
+        &table,
+        nothing(),
+        nothing(),
+    ));
+    a_file_system_is_mounted_at(&[
+        Path::new("/"),
+        &bind_point,
+    ]);
+    assert_eq!(super::absence_of(&bind_point.join("ws")), Absence::Gone);
+    assert!(super::confirmed_gone(&bind_point.join("ws")));
 }
 
 //endregion

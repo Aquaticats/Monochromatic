@@ -601,19 +601,31 @@ impl MountTable {
 
     /// What:
     /// `pub fn reading_notes(&self) -> Vec<String>` is one line per reading this pass could not make,
-    /// saying what that costs the pass.
+    /// saying what that costs the pass,
+    /// and what a person can do about it.
     /// Why:
     /// A file that could not be read is a silence,
     /// and a silence reads as though the pass had looked:
     /// an unreadable register hid every file system a boot mounts,
     /// and one line says which file it was and what the pass did without it.
+    /// What a person can do differs with the file:
+    /// the mount table and the register are the machine's and this tool never writes them,
+    /// so one clause says to read them again where they can be read,
+    /// while the record is this tool's own and is refused for what is at its name,
+    /// so the reason the record's reader answered carries the remedy of the kind it met and the line adds none
+    /// (issue 6866).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const readingNotes = (t: MountTable): string[] => { const notes = []; if (t.mounted.kind === 'not-read') notes.push(`mount table: ${t.mounted.why}, so no absence ...`); if (t.declared.kind === 'not-read') notes.push(`mount register: ${t.declared.why}, so no line names ...`); if (t.remembered.kind === 'not-read') notes.push(`mount record: ${t.remembered.why}, so no folder ...`); return notes; };
+    /// const readingNotes = (t: MountTable): string[] => { const notes = []; for (const [what, reading, cost] of [['mount table', t.mounted, 'so no absence ...'], ['mount register', t.declared, 'so no line names ...']]) if (reading.kind === 'not-read') notes.push(`${what}: ${reading.why}, ${cost}: run the pass again where that file can be read`); if (t.remembered.kind === 'not-read') notes.push(`mount record: ${t.remembered.why}, so no folder ...`); return notes; };
     /// ```
     pub fn reading_notes(&self) -> Vec<String> {
         let mut notes: Vec<String> = Vec::new();
+        // What: the mount table and the register are the two readings a pass can answer only by reading the same file again in
+        // a place where it can be read.
+        // Why: both are the machine's files and this tool never writes either,
+        // so a table that is not there, a register this user may not read and a read that failed for a moment are all answered
+        // by a later pass in the same way: by reading them.
         for (what, reading, cost) in [
             (
                 "mount table",
@@ -625,17 +637,23 @@ impl MountTable {
                 self.declared.reading(),
                 "so no line names a file system a register declares and no file system is mounted at",
             ),
-            (
-                "mount record",
-                self.remembered.reading(),
-                "so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from",
-            ),
         ] {
             if let DeclaredMounts::NotRead(why) = reading {
                 notes.push(format!(
                     "{what}: {why}, {cost}: run the pass again where that file can be read"
                 ));
             }
+        }
+        // What: the record's line is the reason its reader answered and the cost of the pass going on without it, and no clause
+        // after them.
+        // Why: the reason names the kind of state the reader met and what a person does about that kind,
+        // and the kinds are not one: a link, a folder, a pipe, a device, a mode and a text that is not text are refused for what
+        // they are and for ever, while a read that failed for a moment is read again by the next pass, so one clause about
+        // reading the file again would be false of the first five.
+        if let DeclaredMounts::NotRead(why) = self.remembered.reading() {
+            notes.push(format!(
+                "mount record: {why}, so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from"
+            ));
         }
         return notes;
     }

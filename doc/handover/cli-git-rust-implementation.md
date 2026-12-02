@@ -8541,6 +8541,16 @@ and a copy that ended always leaves its record.
     (scratch until then,
     in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
     and a third gate read follows it.
+    That round ended and is held unmerged at its tip `619f2d67b5`
+    (written at 2026-12-01T22:33:32-05:00):
+    its 25 entries each say only "Made.",
+    where its own report calls two of them made in another shape,
+    and most name no place in the page.
+    The session resumed it with a note,
+    queued at order 44 of the held batches:
+    each entry opens with one of the three verdicts and names the page's heading where the change stands,
+    and nothing else of the page changes.
+    The shadow tools' merge owner merges the second run when only that section differs from the held tip.
   - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
     (written at 2026-12-01T21:38:09-05:00):
     "Overflow writers to sonnet."
@@ -8737,6 +8747,211 @@ and a copy that ended always leaves its record.
     Its merge released the round on issue 6856,
     held at order 38 of the held batches at 22:18:56;
     that round is held for the session's acceptance when it ends.
+    The second-pass read of `cargo-shadow` `0.1.5-alpha.31` came back
+    (written at 2026-12-01T22:56:06-05:00;
+    the reader finished at 2026-12-01T22:37:02-05:00):
+    one High,
+    two Medium and five Low,
+    so the release does not meet the bar and the cleanup timer stays off.
+    The read is in scratch,
+    at `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`,
+    and the round on issue 6878 keeps it in the repository as its first commit.
+    The High is issue 6878:
+    a workspace below a bind mount is judged gone when the record of mount points cannot be read.
+    The session read the arm at the tag and on `main`,
+    where the file is the same,
+    and it is as the read says.
+    The first Medium is issue 6879:
+    with descriptor 9 held by the caller and a manager that refuses `RuntimeMaxSec=`,
+    a bounded call runs its command no time.
+    The session takes the read's second way out,
+    with the owner's veto open:
+    the mark is written on a descriptor from 3 to 9 that the process does not hold.
+    Whether a refusal with no mark is remembered is laid out by that round and not built.
+    The second Medium was filed as issue 6880 and closed the same hour:
+    the round on issue 6857 had merged after the tag and holds that arm by a control,
+    corrects the page's kernel version and names the three arms in the README.
+    What a pass does on a kernel or file system that cannot answer the question is a stated limit for the owner.
+    One README sentence of that passage moved into issue 6881,
+    which also holds four lows and one carry-over.
+    The first text of issues 6879 and 6880 asked for more than the read did;
+    both were corrected before a round started.
+    The rounds on issues 6878 and 6879 were queued at orders 45 and 46 of the held batches,
+    with machine prefixes `ug` and `uh`;
+    both are held for the session's acceptance when they end.
+    The round on issue 6881,
+    prefix `ui`,
+    waits in the unit `hold-the-round-on-issue-6881-until-the-round-on-issue-6878-has-merged-2026-12-01`.
+    The next free order is 49 and the next free prefix is `uj`.
+    The merge of issue 6866 (`233df94496`) left the clippy task of `cargo-shadow` red on `main`,
+    because its round had not run it:
+    three match arms bound a name again that the crate's lint forbids binding again.
+    The session mended it in `1c83cc6e70`;
+    the clippy task exits 0 and the whole suite passed on that commit.
+    The shadow tools' merge owner now runs clippy on the dry-merged tree before a merge
+    whenever a report shows no clippy run after its last merge of `main`.
+    The same check showed that the format check fails in all four shadow crates,
+    which is issue 6877.
+    Every flagged file of `cargo-shadow` was changed or added after the whole-crate reformat `b4ae047c05`,
+    so the files moved and not the formatter.
+    One round lays the four crates out;
+    it waits in the unit `hold-the-round-on-issue-6877-until-every-round-in-the-four-shadow-crates-has-merged-2026-12-01`,
+    and after its merge the merge owner runs the format check on every round that changes Rust there.
+    Both merge owners were replaced when their contexts reached the mark:
+    the wrapper's is agent `abced3aed818fe9c8` and the shadow tools' is agent `ad881ee48a92a9c29`,
+    each started from its predecessor's brief.
+    The wrapper's merges of that hour:
+    the page on which process carries a removal's rest as `79e4cb1ee9`,
+    the question sections corrected against their sorting read as `8a95fab216`,
+    and issue 6864 as `a7f8b88850`.
+    The carrier page's second gate read waits until the two measuring rounds,
+    prefixes `uc` and `ud`,
+    have merged and a round has folded their results into the page:
+    one read of the final page,
+    because a read costs Sonnet quota the owner asked to spare.
+    Three points go to that reader from the correction round's report:
+    the base of 2026-11-12 no longer holds for a commit on Linux,
+    the duration rule was written for a command that writes a request,
+    and the page ranks three ways above the one the first reader put third.
+    The session owes the questions file three entries for `cargo-shadow`,
+    each a stated limit or a choice with the owner's veto open:
+    the descriptor of the scope start's mark with what issue 6879 builds,
+    the lookup below an automount point,
+    and the pass on a kernel that cannot answer the question about a mount.
+    The owner answered four questions at 2026-12-02T00:06:48-05:00
+    (written at 2026-12-02T00:10:07-05:00),
+    and the decision record's section of that time holds them:
+    the line about an unfilled worktree keeps the record file's own time;
+    a clone limit is judged by the checkout a declined add runs,
+    with the ratio to plain Git reported beside it,
+    and an add whose clone is declined must read as an add that succeeded;
+    the one-mebibyte bound of the left-out list keeps its refusal;
+    and a removal keeps three looks.
+    Five sections left the questions file with those answers.
+    Rounds owed for them:
+    the clone limits measured again against the declined add's checkout,
+    what a person sees when a clone is declined,
+    and the two decisions written beside their values with issue 6808's open point closed.
+    While the dialog stood open these merged:
+    issue 6831 as `88c4b70e2f`,
+    issue 6869 as `b773bb11a2`,
+    issue 6870 as `b4eee4febc`,
+    issue 6871 as `ab82abd5a6`,
+    the gate's four-controls page as `1d3f8d07b9`,
+    the threads at the hand-over fork as `bbf7cec743`,
+    and the clock-flag page's second and third runs as `002d87fb5e` and `317641da9c`.
+    Two gate reads on Claude Sonnet started at about that time:
+    the third read of the clock-flag page (agent `aad75d3ebabb136fc`,
+    review to `~/temp/agent/third-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-02/keep/review.md`)
+    and the read of the gate's four-controls page (agent `a42980ec52a3c6b08`,
+    review to `~/temp/agent/gate-read-of-the-page-on-the-four-controls-the-gates-container-refuses-2026-12-02/keep/review.md`).
+    Each is read only after its reader has returned.
+    The rounds on issues 6878 and 6879 ended with their bars met and were accepted for merge,
+    6878 first.
+    The round on issue 6862 was accepted for merge with its page.
+    The round on issue 6861 stays held:
+    its logs do not show the command line of each call after the mend,
+    and no kept log shows `main` refusing the flag,
+    so the session resumes it with a note.
+    Two question sections are not ready as worded and go back to a round:
+    the two on what a forced act leaves in `forced-acts`.
+    The owner chose on 2026-11-22 that the journal's lines are the record of who a forced removal ended,
+    and this build writes no journal,
+    so the lines file is where that record stands
+    (`package/git-policy/cli/README.md`,
+    "and this build writes no journal for either").
+    Neither section says so,
+    and it changes both choices.
+    The section on the record that answers whether a copy still runs is a defect and not a question:
+    the function takes one standing record by name order,
+    where a copy still runs when any standing record's owner is alive.
+    Rounds briefed for all of that
+    (written at 2026-12-02T00:17:58-05:00):
+    issue 6886,
+    an add whose clone is declined reads as an add that succeeded,
+    prefix `uj`;
+    issue 6885,
+    the clone rung's limits judged by the checkout a declined add runs,
+    prefix `uk`,
+    waiting in the unit `hold-the-round-on-issue-6885-until-the-round-on-issue-6886-has-merged-2026-12-02`
+    and held for the session's acceptance;
+    the two decisions written beside their values with issue 6808,
+    prefix `ul`;
+    issue 6883,
+    a copy still runs when any standing record's owner is alive,
+    prefix `um`;
+    issue 6884,
+    the wrapper aborts just above the smallest memory limit a commit lands under,
+    prefix `un`,
+    held for the session's acceptance;
+    the questions file brought in line with what the session found;
+    and the page of issue 6831 with a corrective comment on one commit.
+    The round on issue 6861 is queued for a second run with a note.
+    The rounds on issues 6878 and 6879 merged as `29759547fd` and `7c9819b687`,
+    and the whole suite of `cargo-shadow` passed on the tree after both.
+    The round on issue 6862 merged as `fabc2ff89e`.
+    The commit-service measurement merged as `a6e635b8d5`,
+    so both measurements of the carrier page are on `main`;
+    four ranges of that record do not match its own kept logs.
+    One round brings the record to its logs and takes both measurements into the page,
+    queued at order 58 of the held batches;
+    the page's second gate read starts on its merge.
+    The next free order is 59 and the next free prefix is `uo`.
+    Both merge owners were replaced once more at the mark:
+    the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
+    The owner said at 2026-12-02T00:22:48-05:00 that the session builds for edge cases of edge cases
+    where effort should match their rareness
+    (written at 2026-12-02T00:28:10-05:00),
+    and answered three questions at 2026-12-02T00:25:50-05:00;
+    the decision record's last section holds the words and the answers.
+    In force from it:
+    a finding is sized by whether a real run has met its state and what is lost when it is
+    (rules `SZ1`,
+    `SZ2` and `SZ3` in `AGENTS.md`);
+    a state nobody has met that loses nothing gets one stated sentence and no round;
+    a merge owner holds a round only for a changed behaviour,
+    a false claim,
+    a scan finding or a red build or test,
+    and names everything else in its merge message.
+    The bar for `cargo-shadow`'s cleanup timer counts one fault at a time:
+    a state that needs two or more separate faults at once is a stated limit in the README.
+    The next review of a `cargo-shadow` release is asked to say how many separate faults each finding needs.
+    Withdrawn and never started:
+    the rounds on issues 6884 and 6865,
+    each closed with one sentence in its package's README,
+    the questions-file round and the round on the page of issue 6831.
+    The rounds on issues 6856 and 6861 are no longer held for the session's acceptance.
+    The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
+    and closed the clock-flag proposal with no change after its third gate read;
+    it still owes a corrective comment on commit `7ff84d5994`.
+    The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
+    (written at 2026-12-02T00:35:06-05:00):
+    about 500,000 lines of Rust code at most,
+    test files exempt,
+    with the words "cut and clean as you go".
+    Measured with `tokei` that hour:
+    334,569 lines of code outside test files and 579,883 in them.
+    The package's guide holds the budget and the command;
+    every brief for the wrapper from now on asks a round to say how many lines it adds and removes outside test files.
+    The owner added at 2026-12-02T00:35:49-05:00 that this cutting follows the rules on sizing a remedy to its state
+    (written at 2026-12-02T00:36:44-05:00):
+    when work touches an area,
+    code built there for a state nobody has met that loses nothing is cut with the tests that hold only it,
+    and one stated sentence takes its place;
+    the package's guide says so in its last section,
+    and every wrapper brief points at that section.
+    The gate's four-controls page came back from its gate read "not ready",
+    with one way recommended that is measured and widens nothing:
+    the four run on the rented machine itself,
+    outside the containers,
+    as a named step of the gate.
+    The session takes that way with the owner's veto open and briefed one round for it,
+    prefix `uo`,
+    queued at order 59;
+    the page gets no further correction.
+    The review is in scratch at
+    `~/temp/agent/gate-read-of-the-page-on-the-four-controls-the-gates-container-refuses-2026-12-02/keep/review.md`
+    and that round keeps it beside the page.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).

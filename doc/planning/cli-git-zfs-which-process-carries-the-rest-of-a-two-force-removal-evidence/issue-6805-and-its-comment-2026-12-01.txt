@@ -1,0 +1,37 @@
+# issue 6805, its body and its one comment, as gh printed them on 2026-12-01
+
+Read with `gh issue view 6805 --json title,body,comments`, which answered OPEN at that moment.
+Its state was not re-read on a later day.
+
+---
+git-policy-cli: a command's reading of a push record says the service has not been handed the programs, which that command cannot know
+---BODY---
+## What happens
+
+A command that reads a pending push record prints "the programs ... which still runs and has not handed them over yet" and leaves that record out of its wake, on evidence it cannot have.
+
+The question the line answers is whether the commit service already holds the programs the push must run with. Those values live in the service's own memory, in a process-wide static (`src/native/service/service_push_programs_held_in_memory.rs:332`, `HELD`), and `held` (`:381`) reads that static in whatever process calls it. A command's own static is empty for its whole life, so `held` answers nothing there (`src/native/landing/push_record_waiting_for_its_programs.rs:171`), and `waits` reduces to "the command is alive" (`:170`), since `held` there reads a static nothing in that process writes.
+
+So while such a command lives, `queued_push_notices` (`src/native/landing/service_handoff_push_notices.rs:412`) names the record as waiting for programs and `continue`s past it (`:436-439`), which is both the line a person reads and the wake that would have the service look at the record. A command that hangs or is stopped leaves that push waiting with no bound, though the service may already hold the programs.
+
+## What the read saw
+
+The second-pass read of `0.6.1-alpha.59` says, of `landing/push_record_waiting_for_its_programs.rs:171`: "calls `service_push_programs_held_in_memory::held`, a static of the calling process. The service calls it in its own memory and is right. `queued_push_notices` (`service_handoff_push_notices.rs:423`) calls the same function in a command, whose memory never holds a value, so `waits` there means only "the command lives": the sentence "has not handed them over yet" can be false for the moments in which the service already holds the programs, and the command then skips both the line and the wake for that record. While a command lives (stopped, hung) its push waits unbounded; the service looks again every 5 s (`LOOK_AGAIN_AFTER_DEFERRING`) and writes one journal line per look; other records and commits are not blocked. A killed command is handled (`proven_gone`: boot, pid and birth, `held_push_holder_and_verdict.rs:293`). Read for the code, reasoned for the window."
+
+It is finding L1 of `package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.59-of-2026-12-01-commits-pushes-merges-and-the-rest.md`, and its red is "a control that puts a value in the service memory of a stand-in, runs `queued_push_notices` in another process and expects no waiting line."
+
+## How this was established
+
+Read, not run: the three files above on `main` at `74171c4454`, plus the static's own line. Nothing was built or executed for this issue.
+
+## What done would look like
+
+A command's reading of a record says what that command can prove: either the service's answer is asked of the service, or the line and the wake stop claiming what the service holds. A control in the shape the read's red names fails before the change and passes after it.
+
+---COMMENT---
+Aquaticat 2026-12-01T20:57:25Z
+Reopened on the coordinator's word. The round that worked this issue (merged as 62236615ed) left it open on purpose: the issue's own control (a value in the service memory of a stand-in, queued_push_notices run in another process, no waiting line) cannot pass while package/git-policy/cli/SPEC.md says that a record waiting for the programs of a command that still lives is named as waiting, so closing it is the owner's. A negated sentence in the body of commit 2ecac7094d (it says no closing line was written, and spells the phrase to say so) was read by GitHub as a closing keyword and closed the issue when the merge was pushed.
+
+What the round built: the command's reading of a push record now says only what a command can prove. reading_of became reading_in_the_service (the look that may ask the service's own memory, used by the service's claim) and reading_in_a_command (waits when the command that owes the programs is not proven gone, and nothing about the service). The line a command prints no longer says the service has not handed the programs over yet; it says that no round of the commit service runs this push with the service's own list while that command lives, so it runs once those programs have been handed over or once that command ends. The reason for the skipped wake no longer claims what the service holds: a running service looks at this repository's records by itself within five seconds, so a wake would ask for a look that is coming anyway. Two controls were red on main and are green; they go red again under a planted mutation that puts the service's question back into the command's reading.
+
+What it left to the owner: the other way the issue allows, a command asking the service what it holds with a message of its own on the service protocol. It would name a record whose programs the service already holds as a queued push and wake the service; it costs a new client message and its answer, a service that must hold the values for a repository no round has looked at yet, and a command reaching the service on every command that meets such a record. The way taken adds no message. The choice is saved whole in the merge owner's questions folder.

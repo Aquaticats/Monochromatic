@@ -4186,7 +4186,7 @@ fn a_plan_that_stands_for_an_address_that_cannot_be_a_remote_ends_on_its_next_tr
     for said in [
         "`DISABLED`",
         "auto-push is off for this clone",
-        "`git push <remote> main`",
+        "`git push <remote> -- main`",
     ] {
         assert!(record.contains(said), "{said} in {record}");
     }
@@ -4268,7 +4268,7 @@ fn a_push_to_an_address_that_can_never_be_a_remote_ends_its_plan_and_tells_the_p
         AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
         "auto-push is off for this clone",
         "`git remote set-url --push <remote> <address>`",
-        "`git push <remote> main`",
+        "`git push <remote> -- main`",
         "does not appear to be a git repository",
     ] {
         assert!(shown.contains(said), "{said} in {shown}");

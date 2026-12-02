@@ -21,6 +21,14 @@
 
 /// Reads the records the control group writes.
 use std::fs;
+/// The owned descriptor a control holds a number of the range a mark may be given with,
+/// and the trait that reads a descriptor's number off it.
+/// Its sibling `std::os::fd::RawFd` is the same number with no ownership, so nothing closes it;
+/// the number stays held only for as long as the owned value lives, which is what a control needs.
+use std::os::fd::{
+    AsRawFd,
+    OwnedFd,
+};
 /// The owned path of the scope directory a test creates.
 use std::path::PathBuf;
 /// The launcher a test starts inside the scope,
@@ -528,4 +536,140 @@ pub(crate) fn assert_ran_in_recorded_scope(
         program, wrapper,
         "the program ran in the wrapper's own group"
     );
+}
+
+/// What:
+/// `fn the_numbers_a_mark_may_be_given() -> RangeInclusive<i32>` is the range of descriptor numbers a POSIX shell can name in a
+/// redirection and no process holds when it starts: 3 to 9.
+/// Why:
+/// A control of the mark's descriptor holds one number of this range, or all of them, and it must name the range the run itself can
+/// use: 0, 1 and 2 are the three streams every process holds, and the highest is the crate's own number for the top one a shell's
+/// redirection may reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theNumbersAMarkMayBeGiven = (): number[] => [3, 4, 5, 6, 7, 8, 9]
+/// ```
+pub(crate) fn the_numbers_a_mark_may_be_given() -> std::ops::RangeInclusive<i32> {
+    // What:     `above_the_three_streams` is the first number after 0, 1 and 2, which every process holds.
+    // Why:      A mark cannot be given a stream's number, so the range starts above them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aboveTheThreeStreams = 3
+    // ```
+    let above_the_three_streams: i32 = 3;
+    // What:     the tail expression is the range from that number to the highest a shell may name.
+    // Why:      The two ends are the whole state: one number of it held is one state, all of them held is the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return range(aboveTheThreeStreams, THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
+    // ```
+    return above_the_three_streams..=crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
+}
+
+/// What:
+/// `fn a_holder_above_the_numbers_a_shell_may_name() -> OwnedFd` is one open descriptor of `/dev/null` at a number above the nine a
+/// POSIX shell may name in a redirection, and every number a control holds is taken from it.
+/// Why:
+/// `F_DUPFD` answers the lowest free number at or above the one it is asked for, so a control that took its source descriptor at 3
+/// would first have to make 3 free again before it could hold numbers a mark may be given;
+/// doing that in the wrong order is how a control ends up asserting about a number it never held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aHolderAboveTheNumbersAShellMayName(): FileHandle   // open('/dev/null'), then fcntl(F_DUPFD, 10)
+/// ```
+pub(crate) fn a_holder_above_the_numbers_a_shell_may_name() -> OwnedFd {
+    // What:     `opened` is `/dev/null`, which is a descriptor of this process for as long as the variable lives.
+    // Why:      The numbers the controls hold point at something readable, so nothing they do to them is refused for a reason other
+    //           than the one under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = openSync('/dev/null', 'r')
+    // ```
+    let opened: std::fs::File = std::fs::File::open("/dev/null").expect("/dev/null opens");
+    // What:     `high` is a second descriptor of the same file at the lowest number at or above one more than the highest a shell may
+    //           name, which is above every number of the range under test.
+    // Why:      The source of every number a control holds must sit outside that range, or holding 3 would take the very number the
+    //           control is trying to leave free.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const high = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
+    // ```
+    let high: OwnedFd = rustix::io::fcntl_dupfd_cloexec(
+        &opened,
+        crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1,
+    )
+    .expect("a descriptor above the nine a shell may name can be had");
+    // What:     the statement ends and `opened` is dropped here, closing the number it held.
+    // Why:      That number is below the one `high` sits at, and a control that kept it would have taken a number a mark may be
+    //           given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // opened.close()
+    // ```
+    drop(opened);
+    // What:     `high` is the answer, and the tail expression is the return value.
+    // Why:      Every held number is a duplicate of it, so the file stays open for as long as the caller keeps any of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return high
+    // ```
+    return high;
+}
+
+/// What:
+/// `fn hold_descriptor(source, wanted) -> OwnedFd` takes descriptor `wanted` in this process and answers it, failing the control where
+/// the kernel answered another number.
+/// Why:
+/// The state under test is this process's own descriptor table, so a control that asked for a number and got a different one would
+/// assert about a state it never made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdDescriptor(source: FileHandle, wanted: number): FileHandle {
+///   const taken = fcntlDupFdCloexec(source, wanted)
+///   if (taken.fd !== wanted) throw new Error(`wanted ${wanted}, got ${taken.fd}`)
+///   return taken
+/// }
+/// ```
+pub(crate) fn hold_descriptor(
+    source: &OwnedFd,
+    wanted: i32,
+) -> OwnedFd {
+    // What:     `taken` is the number the kernel gave the duplicate, which is `wanted` where nothing else of this process holds it.
+    // Why:      The number itself is the state, so the control reads it instead of assuming it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const taken = fcntlDupFdCloexec(source, wanted)
+    // ```
+    let taken: OwnedFd =
+        rustix::io::fcntl_dupfd_cloexec(source, wanted).expect("a descriptor number can be taken");
+    // What:     `number` is that duplicate's number.
+    // Why:      It is compared with the one asked for, and nothing else reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = taken.fd
+    // ```
+    let number: i32 = <OwnedFd as AsRawFd>::as_raw_fd(&taken);
+    assert_eq!(
+        number, wanted,
+        "this control could not take descriptor {wanted} in its own process: the kernel answered {number}, so something else of this process holds that number and the state under test was not made"
+    );
+    // What:     the tail expression is the duplicate, still open, which is the number held.
+    // Why:      The caller keeps it alive: dropping it would free the number again, which is the state's whole content.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return taken
+    // ```
+    return taken;
 }

@@ -1,0 +1,1304 @@
+diff --git a/package/git-policy/cli/src/native/binary/binary_tests.rs b/package/git-policy/cli/src/native/binary/binary_tests.rs
+index 7d2b85dcde..452aced51f 100644
+--- a/package/git-policy/cli/src/native/binary/binary_tests.rs
++++ b/package/git-policy/cli/src/native/binary/binary_tests.rs
+@@ -1537,3 +1537,10 @@ mod zfs_removal_force_guest_lock_and_changes;
+ /// one left.
+ #[path = "binary_zfs_removal_force_guest_holders_tests.rs"]
+ mod zfs_removal_force_guest_holders;
++
++/// The measurement of what a removal meets when the commit service carries its rest:
++/// the session and control group a started service sits in,
++/// whether its own Git children hold the clone,
++/// and how long a whole removal takes against the service's own stop and its worktree check.
++#[path = "binary_zfs_removal_force_guest_carrier_tests.rs"]
++mod zfs_removal_force_guest_carrier;
+diff --git a/package/git-policy/cli/src/native/binary/binary_zfs_removal_force_guest_carrier_tests.rs b/package/git-policy/cli/src/native/binary/binary_zfs_removal_force_guest_carrier_tests.rs
+new file mode 100644
+index 0000000000..8631924872
+--- /dev/null
++++ b/package/git-policy/cli/src/native/binary/binary_zfs_removal_force_guest_carrier_tests.rs
+@@ -0,0 +1,1283 @@
++//! What:
++//!  The measurement the page "which process carries the rest of a two-force removal" owes the way
++//!  that hands the rest to the commit service:
++//!  the session and the control group a started service sits in,
++//!  whether the Git children the service starts hold the clone so that the kernel refuses the
++//!  slot's unmount,
++//!  how long a whole removal takes beside the service's own stop bound and its check that its
++//!  worktree is still there,
++//!  and whether the rest of a removal runs at all in a process that is not the command's child.
++//! Why:
++//!  The page lists each of those as a fact no command and no arm produced
++//!  (`doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md`,
++//!  "What nobody measured"),
++//!  and the gate read of 2026-12-01 says six of those facts touch only that way.
++//!  Every claim here is a pool's, a kernel's or a manager's own answer,
++//!  printed before it is judged,
++//!  and the scene is the one the forced removal's guest arms already build
++//!  (`binary_zfs_removal_force_guest_fixture.rs`):
++//!  a pool from a file,
++//!  the design's layout,
++//!  one real registration and one real clone.
++//!
++//!  This module is a measuring device and no design.
++//!  It is kept as a patch beside the record and is never part of the release executable.
++//!  Its stand-in is named where it stands:
++//!  the commit service has no message that hands it a removal,
++//!  so the carrier whose cost is measured here is a transient unit of the same manager running the
++//!  same order,
++//!  and the record says which part of that way the device does not show.
++//!
++//! In TS you'd write (pseudocode):
++//! ```ts
++//! const arm = Arm.make(17); arm.attachAtTheSlot();
++//! const service = provisionTheService(arm);       // one real commit through the built wrapper
++//! const held = watchForAServiceGitInTheClone(arm); // and ask the kernel for the unmount then
++//! const cost = timeAWholeRemoval(arm);             // in the command, beside the service's checks
++//! ```
++
++use super::zfs_removal_force_guest_fixture::{
++    Arm,
++    WRAPPER,
++    in_the_guest,
++    shown,
++};
++use super::zfs_sweep_guest::{
++    mount_row,
++    unmount_at,
++};
++use std::path::{
++    Path,
++    PathBuf,
++};
++use std::process::{
++    Child,
++    Command,
++    Output,
++    Stdio,
++};
++use std::time::{
++    Duration,
++    Instant,
++};
++
++//region The scene's own names
++
++/// The pool the arm about the session and the control group builds.
++const THE_SESSION_ARMS_POOL: usize = 16;
++
++/// The pool the arm about the service's own Git children builds.
++const THE_SERVICES_CHILDRENS_POOL: usize = 17;
++
++/// The pool the arm about a whole removal in the command builds.
++const THE_COMMANDS_OWN_REMOVAL_POOL: usize = 18;
++
++/// The pool the arm about a whole removal in a transient unit builds.
++const THE_UNITS_OWN_REMOVAL_POOL: usize = 19;
++
++/// The account's own runtime directory in the guest,
++/// which the account's manager answers in.
++const THE_ACCOUNTS_RUNTIME_DIRECTORY: &str = "/run/user/0";
++
++/// The account's own session bus,
++/// as its address spells it.
++const THE_ACCOUNTS_SESSION_BUS: &str = "unix:path=/run/user/0/bus";
++
++/// The name the account's manager gives one unit of this round's own.
++const THE_CARRIER_UNIT: &str = "ud-carrier-removal";
++
++/// The file a commit's own output is kept in.
++const THE_COMMITS_LOG: &str = "/root/ud-carrier-commit.log";
++
++/// The file the arm writes each of its looks at the service's Git children into.
++const THE_LOOKS_LOG: &str = "/root/ud-carrier-looks.log";
++
++/// How many files the commit that keeps the service's Git busy adds.
++const THE_FILES_OF_THE_BATCH: usize = 5_000;
++
++/// How many bytes each of those files holds,
++/// which is sixty-four kibibytes.
++const THE_BYTES_OF_ONE_FILE: usize = 1024;
++
++/// How long a wait for a started service may take.
++const A_SERVICES_START_BOUND: Duration = Duration::from_secs(90);
++
++/// How long a wait for the service to notice its worktree is gone may take,
++/// which is its sixty-second check and a wake beside it.
++const A_SERVICES_OWN_END_BOUND: Duration = Duration::from_secs(240);
++
++/// How long a wait for the removal in a unit may take.
++const A_UNITS_OWN_REMOVAL_BOUND: Duration = Duration::from_secs(180);
++
++/// How long the arm watches the service's Git children for.
++const THE_LOOKS_BOUND: Duration = Duration::from_secs(150);
++
++/// How long the arm waits between two looks.
++const THE_PAUSE_BETWEEN_LOOKS: Duration = Duration::from_millis(1);
++
++//endregion The scene's own names
++
++//region The account's manager, asked the way a unit's task asks it
++
++/// What:
++///  One command that asks the account's own user manager something,
++///  handed the runtime directory and the bus address its manager answers on.
++/// Why:
++///  A command the arm starts by hand names neither,
++///  and a `systemctl --user` or `systemd-run --user` without them asks a manager that is not there.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const answer = sessionCommand(paths, 'systemctl', ['--user', 'is-system-running']);
++/// ```
++fn a_session_command(
++    search_path: &str,
++    program: &str,
++    arguments: &[&str],
++) -> (bool, String) {
++    let answer: Result<Output, std::io::Error> = Command::new(program)
++        .args(arguments)
++        .env("PATH", search_path)
++        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
++        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS)
++        .output();
++    return match answer {
++        Ok(output) => (
++            output.status.success(),
++            format!(
++                "{}{}",
++                String::from_utf8_lossy(output.stdout.as_slice()).trim(),
++                String::from_utf8_lossy(output.stderr.as_slice()).trim()
++            ),
++        ),
++        Err(error) => (false, format!("`{program}` could not start: {error}")),
++    };
++}
++
++/// What:
++///  The one unit the manager holds for a worktree's commit service,
++///  as the manager names it.
++/// Why:
++///  The instance's name is a hash of the worktree's own Git directory,
++///  which this arm does not spell and the manager does,
++///  so the name is read from the manager and never built here.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const unit = theServiceUnit(paths); // 'monochromatic-git-policy-cli@<hash>.service'
++/// ```
++fn the_service_unit(search_path: &str) -> Option<String> {
++    let (_read, services): (bool, String) = a_session_command(
++        search_path,
++        "systemctl",
++        &[
++            "--user",
++            "list-units",
++            "--all",
++            "--no-legend",
++            "--plain",
++            "monochromatic-git-policy-cli@*.service",
++        ],
++    );
++    let mut newest: Option<String> = None;
++    for line in services.lines() {
++        let unit: &str = line.split_whitespace().next().unwrap_or("");
++        if unit.ends_with(".service") {
++            newest = Some(String::from(unit));
++        }
++    }
++    return newest;
++}
++
++/// What:
++///  One unit's properties as the manager reports them,
++///  printed as the manager printed them.
++/// Why:
++///  The record has to carry the manager's own words about the control group,
++///  the main process and the stop bound,
++///  and a value this arm formatted would be its own claim and not the manager's.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const shown = unitFacts(paths, unit, ['MainPID', 'ControlGroup']);
++/// ```
++fn unit_facts(
++    search_path: &str,
++    unit: &str,
++    properties: &[&str],
++) -> String {
++    let mut words: Vec<String> =
++        vec![String::from("--user"), String::from("show"), String::from(unit)];
++    for property in properties {
++        words.push(format!("--property={property}"));
++    }
++    let borrowed: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
++    let (_read, shown): (bool, String) =
++        a_session_command(search_path, "systemctl", borrowed.as_slice());
++    return shown;
++}
++
++/// What:
++///  Every task whose command word is one the arm asks about,
++///  with the parent, the session and the group the kernel gave it.
++/// Why:
++///  The question is which session a service and its Git children sit in and where their working
++///  directories are,
++///  and both are the kernel's answers about tasks and not the manager's about a unit.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const rows = tasksNamed(paths, 'git');
++/// ```
++fn tasks_named(
++    search_path: &str,
++    word: &str,
++) -> String {
++    let (_read, rows): (bool, String) = a_session_command(
++        search_path,
++        "ps",
++        &[
++            "--format",
++            "pid=,ppid=,sid=,pgid=,tty=,stat=,args=",
++            "--sort",
++            "pid",
++            "-C",
++            word,
++        ],
++    );
++    return rows;
++}
++
++/// What:
++///  The directory one task stands in,
++///  as the kernel's own link names it.
++/// Why:
++///  A task whose working directory is inside a mount is one of the two things that refuses that
++///  mount's unmount,
++///  and the link is the only statement of which directory that is.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const cwd = readlinkSync(`/proc/${pid}/cwd`);
++/// ```
++fn the_directory_of(pid: &str) -> String {
++    let link: PathBuf = PathBuf::from(format!("/proc/{pid}/cwd"));
++    return match std::fs::read_link(link.as_path()) {
++        Ok(directory) => directory.display().to_string(),
++        Err(refused) => format!("could not be read: {refused}"),
++    };
++}
++
++/// What:
++///  The control group one task is charged to,
++///  read from the kernel's own record and printed without the hierarchy's number.
++/// Why:
++///  A Git task belongs to the commit service when its control group names that service's unit,
++///  and a process's ancestry is not the same statement.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const group = readFileSync(`/proc/${pid}/cgroup`, 'utf8').replace('0::', '');
++/// ```
++fn the_control_group_of(pid: &str) -> String {
++    return std::fs::read_to_string(format!("/proc/{pid}/cgroup"))
++        .map(|text| return text.trim().replace("0::", ""))
++        .unwrap_or_else(|_gone| return String::from("gone"));
++}
++
++/// What:
++///  The control group one unit stands in,
++///  as the manager reports it and as the kernel's own hierarchy names it.
++/// Why:
++///  The arm reads the tasks of a unit from the kernel's `cgroup.procs` and nothing else,
++///  because a landing's Git steps are named `git`,
++///  `git-fast-import` and `git rev-parse` in turn,
++///  and a search by one command word missed every task of the other two.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const group = unitFacts(paths, unit, ['ControlGroup']);
++/// ```
++fn the_control_group_of_a_unit(
++    search_path: &str,
++    unit: &str,
++) -> String {
++    let facts: String = unit_facts(search_path, unit, &["ControlGroup"]);
++    for line in facts.lines() {
++        if let Some(group) = line.strip_prefix("ControlGroup=") {
++            return String::from(group);
++        }
++    }
++    return String::new();
++}
++
++/// What:
++///  Every task charged to one control group,
++///  by the number the kernel gives it and the command word it runs.
++/// Why:
++///  A task's command word alone does not say whose child it is,
++///  and the hierarchy's own list of the unit's tasks does.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const tasks = readFileSync(`/sys/fs/cgroup${group}/cgroup.procs`);
++/// ```
++fn the_tasks_of_a_control_group(group: &str) -> Vec<String> {
++    let listing: String = match std::fs::read_to_string(format!("/sys/fs/cgroup{group}/cgroup.procs")) {
++        Ok(text) => text,
++        Err(_refused) => return Vec::new(),
++    };
++    let mut pids: Vec<String> = Vec::new();
++    for line in listing.lines() {
++        let pid: &str = line.trim();
++        if !pid.is_empty() {
++            pids.push(String::from(pid));
++        }
++    }
++    return pids;
++}
++
++/// What:
++///  The command word the kernel reports for one task.
++/// Why:
++///  The record says which program held the clone, and a bare number would not.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const word = readFileSync(`/proc/${pid}/comm`, 'utf8').trim();
++/// ```
++fn the_word_of(pid: &str) -> String {
++    return std::fs::read_to_string(format!("/proc/{pid}/comm"))
++        .map(|text| return text.trim().to_string())
++        .unwrap_or_else(|_gone| return String::from("gone"));
++}
++
++/// What:
++///  End every unit of this account's manager whose name is this wrapper's.
++/// Why:
++///  A service whose Git still stands in the checkout keeps the pool's datasets busy,
++///  and the next arm needs a machine it made.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// stopEveryService(paths);
++/// ```
++fn stop_every_service(search_path: &str) {
++    let (_stopped, said): (bool, String) = a_session_command(
++        search_path,
++        "systemctl",
++        &[
++            "--user",
++            "stop",
++            "monochromatic-git-policy-cli@*.service",
++            "monochromatic-git-policy-cli@*.socket",
++        ],
++    );
++    println!("UD-CARRIER every service of this account stopped: {said}");
++    let (_reset, said): (bool, String) = a_session_command(
++        search_path,
++        "systemctl",
++        &["--user", "reset-failed"],
++    );
++    println!("UD-CARRIER the manager's failed units cleared: {said}");
++}
++
++//endregion The account's manager, asked the way a unit's task asks it
++
++//region The wrapper, run as the account whose manager carries the service
++
++/// What:
++///  Run one Git command through the built wrapper as the account itself,
++///  with the runtime directory and the bus its manager answers on.
++/// Why:
++///  A commit through the wrapper is what provisions the service,
++///  and it writes its units into the runtime directory its own environment names,
++///  so a command handed a fixture's runtime directory would set up units the manager never reads.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const said = wrapperIn(arm, slot, ['commit', '--allow-empty', '-m', 'x']);
++/// ```
++fn wrapper_in(
++    arm: &Arm,
++    directory: &Path,
++    arguments: &[&str],
++) -> Output {
++    let bin: PathBuf = arm.root.join("bin");
++    std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
++    let link: PathBuf = bin.join("git");
++    let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
++    std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
++    return Command::new(link.as_path())
++        .args(arguments)
++        .current_dir(directory)
++        .env_clear()
++        .env("PATH", format!("{}:{}", bin.display(), arm.search_path()))
++        .env("HOME", "/root")
++        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
++        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS)
++        .env("GIT_CONFIG_NOSYSTEM", "1")
++        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
++        .env("GIT_AUTHOR_NAME", "Fixture")
++        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
++        .env("GIT_COMMITTER_NAME", "Fixture")
++        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
++        .output()
++        .unwrap_or_else(|error| {
++            panic!("the wrapper `git {arguments:?}` could not start: {error}");
++        });
++}
++
++/// What:
++///  The wrapper's one commit in the slot,
++///  started as a child so the arm watches the service's Git while the commit lands.
++/// Why:
++///  A commit that returned before the arm looked would leave no Git task to see,
++///  so the commit carries a batch of files and the arm looks at every five milliseconds.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const commit = startTheBatchCommit(arm);
++/// ```
++fn start_the_batch_commit(arm: &Arm) -> Child {
++    let bin: PathBuf = arm.root.join("bin");
++    std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
++    let link: PathBuf = bin.join("git");
++    let log: std::fs::File =
++        std::fs::File::create(THE_COMMITS_LOG).expect("the commit's log is made");
++    let errors: std::fs::File = log.try_clone().expect("the log's own second handle");
++    return Command::new(link.as_path())
++        // What: the commit names no pathspec and bypasses the policy that would refuse that.
++        // Why:  this arm is about the service's own Git tasks and not about the wrapper's
++        //       commit-only policy, and a refused commit starts no Git at all.
++        //
++        // In TS you'd write (pseudocode):
++        // ```ts
++        // spawn(gitLink, ['commit', '--message', 'x', '--no-enforce-only']);
++        // ```
++        .args([
++            "commit",
++            "--message",
++            "the carrier's own batch",
++            "--no-enforce-only",
++        ])
++        .current_dir(arm.place.slot.as_path())
++        .env_clear()
++        .env("PATH", format!("{}:{}", bin.display(), arm.search_path()))
++        .env("HOME", "/root")
++        .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
++        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS)
++        .env("GIT_CONFIG_NOSYSTEM", "1")
++        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
++        .env("GIT_AUTHOR_NAME", "Fixture")
++        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
++        .env("GIT_COMMITTER_NAME", "Fixture")
++        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
++        .stdin(Stdio::null())
++        .stdout(Stdio::from(log))
++        .stderr(Stdio::from(errors))
++        .spawn()
++        .expect("the commit through the wrapper starts");
++}
++
++/// What:
++///  The batch of files the commit lands,
++///  written into the slot and staged through the wrapper.
++/// Why:
++///  A landing's Git steps are milliseconds long on an empty commit,
++///  and the arm has to look while one of them stands.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// writeTheBatch(arm); wrapperIn(arm, slot, ['add', '--all']);
++/// ```
++fn write_the_batch(arm: &Arm) {
++    let content: String = "x".repeat(THE_BYTES_OF_ONE_FILE);
++    for number in 0..THE_FILES_OF_THE_BATCH {
++        let file: PathBuf = arm
++            .place
++            .slot
++            .join(format!("ud-carrier-batch-{number}.txt"));
++        std::fs::write(file.as_path(), content.as_str()).expect("a file of the batch is written");
++    }
++    // What: the batch is staged by the machine's own Git and not through the wrapper.
++    // Why:  the wrapper's `add-explicit` policy refuses a bulk staging pattern, and this arm is
++    //       about the service's Git and not about that refusal.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // const staged = spawnSync('/usr/bin/git', ['-C', slot, 'add', '--all']);
++    // ```
++    let staged: Output = Command::new("/usr/bin/git")
++        .args(["-C", shown(arm.place.slot.as_path()), "add", "--all"])
++        .output()
++        .expect("the machine's own Git stages the batch");
++    println!(
++        "UD-CARRIER arm=service-child batch-written files={THE_FILES_OF_THE_BATCH} bytes-each={THE_BYTES_OF_ONE_FILE} add-exit={:?} said={}",
++        staged.status.code(),
++        format!(
++            "{}{}",
++            String::from_utf8_lossy(staged.stdout.as_slice()),
++            String::from_utf8_lossy(staged.stderr.as_slice())
++        )
++    );
++}
++
++//endregion The wrapper, run as the account whose manager carries the service
++
++//region The pool's and the kernel's own words
++
++/// What:
++///  Whether a mount of this arm's clone still stands at the slot.
++/// Why:
++///  The removal's own answer is what the pool says about the mount,
++///  and not a sentence the command printed.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const mounted = mountRow(slot) !== undefined;
++/// ```
++fn still_mounted(arm: &Arm) -> bool {
++    return mount_row(arm.place.slot.as_path()).is_some();
++}
++
++/// What:
++///  Ask the kernel for the slot's unmount,
++///  the way a person's own `umount` asks,
++///  and answer what it said.
++/// Why:
++///  The handler a removal asks is one more client of the same kernel call,
++///  so the kernel's answer to a plain `umount` is the answer the handler would get,
++///  and printing it says whether a task holds the clone.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const answer = umountNow(slot); // { worked: false, said: 'target is busy' }
++/// ```
++fn ask_the_kernel_for_the_unmount(arm: &Arm) -> (bool, String) {
++    let answer: Result<Output, std::io::Error> = Command::new("umount")
++        .arg(arm.place.slot.as_path())
++        .output();
++    return match answer {
++        Ok(output) => (
++            output.status.success(),
++            format!(
++                "status={} stdout={} stderr={}",
++                output.status,
++                String::from_utf8_lossy(output.stdout.as_slice()).trim(),
++                String::from_utf8_lossy(output.stderr.as_slice()).trim()
++            ),
++        ),
++        Err(error) => (false, format!("`umount` could not start: {error}")),
++    };
++}
++
++//endregion The pool's and the kernel's own words
++
++//region Arm UD-1: the session and the control group a started service sits in
++
++/// What:
++///  Arm UD-1:
++///  one commit through the built wrapper in the slot,
++///  and then every statement of the manager and of the kernel about where the service it started
++///  stands.
++/// Why:
++///  The page says the service's session is stated nowhere it read,
++///  and that its parent and the absence of a PAM session are read from the manuals only.
++///  This arm prints the manager's own control group and slice,
++///  the kernel's own session and group numbers for the service's task,
++///  and the login session's own shell beside them,
++///  so the answer is the kernel's and not an inference from a unit text.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const facts = unitFacts(paths, service, ['MainPID', 'ControlGroup', 'Slice', 'Type']);
++/// const rows = tasksNamed(paths, 'monochromatic-git-policy-cli');
++/// ```
++#[test]
++fn ud_carrier_the_session_and_the_control_group_of_a_service() {
++    if !in_the_guest() {
++        return;
++    }
++    // SAFETY: `geteuid` takes no argument and reads one number.
++    let account: u32 = unsafe { libc::geteuid() };
++    assert_eq!(account, 0, "the account's own manager is this arm's subject");
++    let arm: Arm = Arm::make(THE_SESSION_ARMS_POOL);
++    arm.attach_at_the_slot();
++    let search_path: String = arm.search_path();
++    let linger: (bool, String) =
++        a_session_command(search_path.as_str(), "loginctl", &["enable-linger", "root"]);
++    println!(
++        "UD-CARRIER arm=session linger-enabled={} said={}",
++        linger.0, linger.1
++    );
++    // What: every service the account's manager still holds is stopped before this arm provisions.
++    // Why:  a service of another arm's worktree answers nothing here,
++    //       and a list of units read after this arm's commit would name it,
++    //       so the arm watches the one service its own scene made.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // stopEveryService(paths); const first = wrapperIn(arm, slot, ['commit', '--allow-empty', '-m', 'x']);
++    // ```
++    stop_every_service(search_path.as_str());
++    let first: Output = wrapper_in(
++        &arm,
++        arm.place.slot.as_path(),
++        &["commit", "--allow-empty", "--message", "the first commit"],
++    );
++    println!(
++        "UD-CARRIER arm=session provisioning-commit-exit={:?}",
++        first.status.code()
++    );
++    let mut unit: Option<String> = None;
++    let deadline: Instant = Instant::now() + A_SERVICES_START_BOUND;
++    while Instant::now() < deadline {
++        unit = the_service_unit(search_path.as_str());
++        if unit.is_some() {
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(100));
++    }
++    let Some(service) = unit else {
++        stop_every_service(search_path.as_str());
++        arm.tear_down();
++        panic!("no commit service unit appeared in {A_SERVICES_START_BOUND:?}");
++    };
++    println!(
++        "UD-CARRIER arm=session service={service} facts-begin\n{}\nUD-CARRIER arm=session facts-end",
++        unit_facts(
++            search_path.as_str(),
++            service.as_str(),
++            &[
++                "Id",
++                "MainPID",
++                "ControlGroup",
++                "Slice",
++                "Slices",
++                "Type",
++                "ActiveState",
++                "TimeoutStopUSec",
++                "KillMode",
++                "PAMName",
++                "TTYPath",
++                "WorkingDirectory",
++            ]
++        )
++    );
++    println!(
++        "UD-CARRIER arm=session service-tasks-begin\n{}\nUD-CARRIER arm=session service-tasks-end",
++        tasks_named(search_path.as_str(), "monochromatic-git-policy-cli")
++    );
++    let main_pid: String = a_session_command(
++        search_path.as_str(),
++        "systemctl",
++        &[
++            "--user",
++            "show",
++            service.as_str(),
++            "--property=MainPID",
++            "--value",
++        ],
++    )
++    .1;
++    let main_pid: &str = main_pid.trim();
++    if !main_pid.is_empty() {
++        println!(
++            "UD-CARRIER arm=session service-main-pid={main_pid} cgroup={} cwd={}",
++            the_control_group_of(main_pid),
++            the_directory_of(main_pid)
++        );
++    }
++    let (_read, self_row): (bool, String) = a_session_command(
++        search_path.as_str(),
++        "sh",
++        &["-c", "ps --format pid=,ppid=,sid=,pgid=,tty=,stat=,args= -p $$ -p $PPID"],
++    );
++    println!(
++        "UD-CARRIER arm=session shell-tasks-begin\n{self_row}\nUD-CARRIER arm=session shell-tasks-end"
++    );
++    let manager_pid: String = a_session_command(
++        search_path.as_str(),
++        "systemctl",
++        &[
++            "show",
++            "user@0.service",
++            "--property=MainPID",
++            "--value",
++        ],
++    )
++    .1;
++    println!(
++        "UD-CARRIER arm=session manager-pid={} cgroup={}",
++        manager_pid.trim(),
++        the_control_group_of(manager_pid.trim())
++    );
++    stop_every_service(search_path.as_str());
++    if still_mounted(&arm) {
++        unmount_at(arm.place.slot.as_path());
++    }
++    arm.tear_down();
++}
++
++//endregion Arm UD-1: the session and the control group a started service sits in
++
++//region Arm UD-2: whether the service's own Git child holds the clone
++
++/// What:
++///  Arm UD-2:
++///  a real batch commit through the built wrapper in the slot,
++///  the service's own Git tasks watched every five milliseconds,
++///  and the kernel asked for the slot's unmount at the moment one of them stands in the clone.
++/// Why:
++///  The page says a service holds the clone through the Git children it starts and while one of them
++///  runs,
++///  and it says no arm measured it.
++///  This arm answers with the kernel's own refusal and asks the same question again once the commit
++///  has landed,
++///  which is the control that the probe can tell a held clone from a free one.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const held = watchForTheServicesGitInTheClone(arm);   // busy, at that moment
++/// const free = askTheKernelForTheUnmount(arm);          // unmounted, afterwards
++/// ```
++#[test]
++fn ud_carrier_the_services_git_child_holds_the_clone() {
++    if !in_the_guest() {
++        return;
++    }
++    // SAFETY: `geteuid` takes no argument and reads one number.
++    let account: u32 = unsafe { libc::geteuid() };
++    assert_eq!(account, 0, "the pool and the account's manager are this arm's subject");
++    let arm: Arm = Arm::make(THE_SERVICES_CHILDRENS_POOL);
++    arm.attach_at_the_slot();
++    let search_path: String = arm.search_path();
++    let linger: (bool, String) =
++        a_session_command(search_path.as_str(), "loginctl", &["enable-linger", "root"]);
++    println!(
++        "UD-CARRIER arm=service-child linger-enabled={} said={}",
++        linger.0, linger.1
++    );
++    let mounted_before: bool = still_mounted(&arm);
++    stop_every_service(search_path.as_str());
++    let first: Output = wrapper_in(
++        &arm,
++        arm.place.slot.as_path(),
++        &["commit", "--allow-empty", "--message", "the first commit"],
++    );
++    println!(
++        "UD-CARRIER arm=service-child provisioning-commit-exit={:?}",
++        first.status.code()
++    );
++    let mut unit: Option<String> = None;
++    let deadline: Instant = Instant::now() + A_SERVICES_START_BOUND;
++    while Instant::now() < deadline {
++        unit = the_service_unit(search_path.as_str());
++        if unit.is_some() {
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(100));
++    }
++    let Some(service) = unit else {
++        stop_every_service(search_path.as_str());
++        arm.tear_down();
++        panic!("no commit service unit appeared in {A_SERVICES_START_BOUND:?}");
++    };
++    println!(
++        "UD-CARRIER arm=service-child mounted-before={mounted_before} service={service} facts-begin\n{}\nUD-CARRIER arm=service-child facts-end",
++        unit_facts(
++            search_path.as_str(),
++            service.as_str(),
++            &["Id", "MainPID", "ControlGroup", "Slice", "ActiveState", "TimeoutStopUSec"]
++        )
++    );
++    write_the_batch(&arm);
++    let group: String = the_control_group_of_a_unit(search_path.as_str(), service.as_str());
++    let main_pid: String = unit_facts(search_path.as_str(), service.as_str(), &["MainPID"])
++        .lines()
++        .find_map(|line| return line.strip_prefix("MainPID="))
++        .unwrap_or("")
++        .to_string();
++    println!(
++        "UD-CARRIER arm=service-child watched-group={group} watched-main-pid={main_pid}"
++    );
++    // What: the arm's own reader, printed once on an idle service,
++    //       so a reader that cannot open the hierarchy's file says so in its own words.
++    // Why:  a look that answered no task could be the scene's or the reader's, and the log must
++    //       tell the two apart.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // console.log(theTasksOf(group), readOf(`/sys/fs/cgroup${group}/cgroup.procs`));
++    // ```
++    println!(
++        "UD-CARRIER arm=service-child procs-now={:?} read={:?}",
++        the_tasks_of_a_control_group(group.as_str()),
++        std::fs::read_to_string(format!("/sys/fs/cgroup{group}/cgroup.procs"))
++    );
++    let mut commit: Child = start_the_batch_commit(&arm);
++    // What: every look the arm took that met a Git task of the service, one line each.
++    // Why:  a measurement that reported only its one hit could not say whether the hit was a race won
++    //       by luck or a state that stood for a while.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // const looks = watchUntilTheCommitLands(arm, service);
++    // ```
++    // What: from the commit's start, the kernel is asked for the slot's unmount until it refuses,
++    //       and at that instant every task of the service is read.
++    // Why:  a landing's Git steps last milliseconds,
++    //       so a sampler that only watched the tasks could miss them,
++    //       while the kernel's refusal marks the very instant one of them stands in the clone.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // while (!refusal && Date.now() < bound) { if (!umount(slot)) recordEveryTaskOfTheService(); }
++    // ```
++    let began: Instant = Instant::now();
++    let mut looks: String = String::new();
++    let mut looks_taken: usize = 0;
++    let mut looks_with_a_child: usize = 0;
++    let mut looks_with_a_child_in_the_clone: usize = 0;
++    let mut refusal: Option<String> = None;
++    let mut unmounted_while_held: Option<String> = None;
++    let mut cwds_seen: Vec<String> = Vec::new();
++    let slot: String = shown(arm.place.slot.as_path()).to_string();
++    loop {
++        let landed: bool = match commit.try_wait() {
++            Ok(Some(_ended)) => true,
++            Ok(None) => false,
++            Err(_refused) => true,
++        };
++        if landed || began.elapsed() >= THE_LOOKS_BOUND {
++            break;
++        }
++        let (worked, said): (bool, String) = ask_the_kernel_for_the_unmount(&arm);
++        looks_taken += 1;
++        if worked {
++            if unmounted_while_held.is_none() {
++                // What: an unmount the kernel allowed while the commit ran, kept as the answer it was.
++                // Why:  the removal must not read a window as held if the kernel never refused.
++                //
++                // In TS you'd write (pseudocode):
++                // ```ts
++                // unmountedWhileHeld = said;
++                // ```
++                unmounted_while_held = Some(said);
++            }
++            std::thread::sleep(THE_PAUSE_BETWEEN_LOOKS);
++            continue;
++        }
++        // What: the instant the kernel refused, every task of the service and where each stands.
++        // Why:  the record has to name the task that holds the clone and not only the refusal.
++        //
++        // In TS you'd write (pseudocode):
++        // ```ts
++        // recordEveryTaskOfTheService(group, main);
++        // ```
++        let mut pids: Vec<String> = the_tasks_of_a_control_group(group.as_str());
++        pids.retain(|pid| return pid != &main_pid);
++        looks_with_a_child += 1;
++        looks.push_str(
++            format!(
++                "ms={} umount-worked=false answer={said} tasks-of-the-service={}\n",
++                began.elapsed().as_millis(),
++                pids.len()
++            )
++            .as_str(),
++        );
++        for pid in &pids {
++            let directory: String = the_directory_of(pid.as_str());
++            if !cwds_seen.iter().any(|seen| return seen == &directory) {
++                cwds_seen.push(directory.clone());
++            }
++            let holds_it: bool =
++                directory == slot || directory.starts_with(format!("{slot}/").as_str());
++            if holds_it {
++                looks_with_a_child_in_the_clone += 1;
++            }
++            looks.push_str(
++                format!(
++                    "  task-pid={pid} task-word={} task-cwd={directory} in-the-clone={holds_it}\n",
++                    the_word_of(pid.as_str())
++                )
++                .as_str(),
++            );
++        }
++        refusal = Some(said);
++        break;
++    }
++    let commit_ended: Duration = began.elapsed();
++    // What: the commit the arm stopped watching is ended here rather than waited for.
++    // Why:  a policy pass over thousands of files can outlast the arm's bound,
++    //       and an arm that waited for it would hold the whole run.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // commit.kill(); commit.wait();
++    // ```
++    let landed_by_the_bound: bool = matches!(commit.try_wait(), Ok(Some(_ended)));
++    if !landed_by_the_bound {
++        let _killed: std::io::Result<()> = commit.kill();
++    }
++    let _waited: std::io::Result<std::process::ExitStatus> = commit.wait();
++    std::fs::write(THE_LOOKS_LOG, looks.as_str()).expect("the arm's looks are kept");
++    println!(
++        "UD-CARRIER arm=service-child looks-taken={looks_taken} looks-with-a-child-task={looks_with_a_child} looks-with-a-child-task-in-the-clone={looks_with_a_child_in_the_clone} commit-ms={} cwds-seen={cwds_seen:?}",
++        commit_ended.as_millis()
++    );
++    println!("UD-CARRIER arm=service-child looks-begin\n{looks}UD-CARRIER arm=service-child looks-end");
++    println!(
++        "UD-CARRIER arm=service-child commit-said-begin\n{}\nUD-CARRIER arm=service-child commit-said-end",
++        std::fs::read_to_string(THE_COMMITS_LOG).unwrap_or_default()
++    );
++    let free_deadline: Instant = Instant::now() + Duration::from_secs(60);
++    let mut free: (bool, String) = (false, String::from("not asked"));
++    while refusal.is_some() && Instant::now() < free_deadline {
++        free = ask_the_kernel_for_the_unmount(&arm);
++        if free.0 {
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(500));
++    }
++    println!(
++        "UD-CARRIER arm=service-child unmount-after-the-commit worked={} {} unmounted-while-held={unmounted_while_held:?}",
++        free.0, free.1
++    );
++    let clone_stands: bool = arm.exists(arm.clone.as_str());
++    stop_every_service(search_path.as_str());
++    if still_mounted(&arm) {
++        unmount_at(arm.place.slot.as_path());
++    }
++    arm.tear_down();
++    println!("UD-CARRIER arm=service-child clone-stands-after={clone_stands} refusal={refusal:?}");
++    // What: the arm passes when the kernel answered the question either way, and the control is
++    //       required only where the kernel refused while the Git task stood.
++    // Why:  an arm that asserted only its prediction would be no measurement of the kernel's answer.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // assert(refusal !== null || unmountedWhileHeld !== null);
++    // if (refusal !== null) assert(free.worked);
++    // ```
++    println!(
++        "UD-CARRIER arm=service-child asked={looks_taken} tasks-of-the-service-in-the-clone={looks_with_a_child_in_the_clone}"
++    );
++    assert!(
++        refusal.is_some() || unmounted_while_held.is_some(),
++        "the arm asked the kernel for the unmount {looks_taken} times and got no answer"
++    );
++    assert!(
++        refusal.is_none() || free.0,
++        "the same unmount works once the service's Git task has gone, so the refusal was that task's: {}",
++        free.1
++    );
++}
++
++//endregion Arm UD-2: whether the service's own Git child holds the clone
++
++//region Arm UD-3: how long a whole removal takes beside the service's own stop and its check
++
++/// What:
++///  Arm UD-3:
++///  one service of the slot's own worktree provisioned,
++///  one whole two-force removal run in the command,
++///  and the service read until the manager reports it gone.
++/// Why:
++///  The page asks how long a whole removal takes,
++///  which decides whether a carrier inside the service would fit the service's own stop bound,
++///  and it asks how the service's sixty-second check on its worktree answers a removal that destroys
++///  that worktree.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const said = wrapperIn(arm, checkout, ['worktree', 'remove', '--force', '--force', slot]); // timed
++/// const goneAfter = waitForTheServiceToEnd(paths, service);                                  // timed
++/// ```
++#[test]
++fn ud_carrier_a_whole_removal_beside_the_services_own_stop() {
++    if !in_the_guest() {
++        return;
++    }
++    // SAFETY: `geteuid` takes no argument and reads one number.
++    let account: u32 = unsafe { libc::geteuid() };
++    assert_eq!(account, 0, "the pool and the account's manager are this arm's subject");
++    let arm: Arm = Arm::make(THE_COMMANDS_OWN_REMOVAL_POOL);
++    arm.attach_at_the_slot();
++    let search_path: String = arm.search_path();
++    let linger: (bool, String) =
++        a_session_command(search_path.as_str(), "loginctl", &["enable-linger", "root"]);
++    println!(
++        "UD-CARRIER arm=service-stop linger-enabled={} said={}",
++        linger.0, linger.1
++    );
++    stop_every_service(search_path.as_str());
++    let first: Output = wrapper_in(
++        &arm,
++        arm.place.slot.as_path(),
++        &["commit", "--allow-empty", "--message", "the slot's own commit"],
++    );
++    println!(
++        "UD-CARRIER arm=service-stop provisioning-commit-exit={:?}",
++        first.status.code()
++    );
++    let mut unit: Option<String> = None;
++    let deadline: Instant = Instant::now() + A_SERVICES_START_BOUND;
++    while Instant::now() < deadline {
++        unit = the_service_unit(search_path.as_str());
++        if unit.is_some() {
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(100));
++    }
++    let Some(service) = unit else {
++        stop_every_service(search_path.as_str());
++        arm.tear_down();
++        panic!("no commit service unit appeared in {A_SERVICES_START_BOUND:?}");
++    };
++    println!(
++        "UD-CARRIER arm=service-stop service={service} facts-begin\n{}\nUD-CARRIER arm=service-stop facts-end",
++        unit_facts(
++            search_path.as_str(),
++            service.as_str(),
++            &[
++                "Id",
++                "MainPID",
++                "ControlGroup",
++                "ActiveState",
++                "TimeoutStopUSec",
++                "Restart"
++            ]
++        )
++    );
++    let sweeper: Child = arm.start_the_sweeper();
++    let began: Instant = Instant::now();
++    let removed: Output = wrapper_in(
++        &arm,
++        arm.checkout.as_path(),
++        &[
++            "worktree",
++            "remove",
++            "--force",
++            "--force",
++            shown(arm.place.slot.as_path()),
++        ],
++    );
++    let removal: Duration = began.elapsed();
++    let said: String = format!(
++        "{}{}",
++        String::from_utf8_lossy(removed.stdout.as_slice()),
++        String::from_utf8_lossy(removed.stderr.as_slice())
++    );
++    println!(
++        "UD-CARRIER arm=service-stop removal-exit={:?} removal-ms={} clone-stands={} mounted={} plans={} said-begin\n{said}\nUD-CARRIER arm=service-stop said-end",
++        removed.status.code(),
++        removal.as_millis(),
++        arm.exists(arm.clone.as_str()),
++        still_mounted(&arm),
++        arm.plan_entries()
++    );
++    arm.stop_the_sweeper(sweeper);
++    // What: how long the service takes to notice that its own worktree is gone.
++    // Why:  it asks every sixty seconds, and a carrier inside it must have finished its last step
++    //       before the socket stops.
++    //
++    // In TS you'd write (pseudocode):
++    // ```ts
++    // const goneAfter = waitForTheServiceToEnd(paths, service);
++    // ```
++    let began: Instant = Instant::now();
++    let mut active: String = String::from("ActiveState=unknown");
++    let mut gone_after: Option<Duration> = None;
++    while began.elapsed() < A_SERVICES_OWN_END_BOUND {
++        let facts: String = unit_facts(search_path.as_str(), service.as_str(), &["ActiveState"]);
++        active = facts
++            .lines()
++            .find(|line| return line.starts_with("ActiveState="))
++            .unwrap_or("ActiveState=unknown")
++            .to_string();
++        if active != "ActiveState=active" {
++            gone_after = Some(began.elapsed());
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(500));
++    }
++    println!(
++        "UD-CARRIER arm=service-stop service-left-active-after-ms={:?} state={active} facts-begin\n{}\nUD-CARRIER arm=service-stop facts-end",
++        gone_after.map(|taken| return taken.as_millis()),
++        unit_facts(
++            search_path.as_str(),
++            service.as_str(),
++            &["Id", "ActiveState", "SubState", "Result", "ControlGroup"]
++        )
++    );
++    let mounted_after: bool = still_mounted(&arm);
++    stop_every_service(search_path.as_str());
++    if mounted_after {
++        unmount_at(arm.place.slot.as_path());
++    }
++    arm.tear_down();
++    assert_eq!(
++        removed.status.code(),
++        Some(0),
++        "the removal in the command finishes on a clone nothing holds: {said}"
++    );
++    assert!(
++        gone_after.is_some(),
++        "the service whose worktree the removal destroyed stops itself: {active}"
++    );
++}
++
++//endregion Arm UD-3: how long a whole removal takes beside the service's own stop and its check
++
++//region Arm UD-4: whether the rest runs in a process that is not the command's child
++
++/// What:
++///  Arm UD-4:
++///  one whole two-force removal run in a transient unit of the account's own manager,
++///  which is the nearest thing this release has to a carrier that is not the command's child.
++/// Why:
++///  The page asks whether the removal's rest can run at all in a process that is not the command's
++///  child and what the manager's start of that process costs,
++///  and no arm had run a removal from a unit.
++///  The stand-in is named here:
++///  the service has no message that hands it a removal,
++///  so this arm starts the same order in a unit of the same manager and reads its own times.
++///  It shows what the order does in a unit and what the manager's start costs;
++///  it does not show a message on the service's socket,
++///  and it does not show a claim taken over by hand.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const started = systemdRun('ud-carrier-removal', wrapper, ['worktree', 'remove', '--force', '--force', slot]);
++/// const endedAfter = waitForTheUnitToEnd(paths);
++/// ```
++#[test]
++fn ud_carrier_the_rest_runs_in_a_transient_unit() {
++    if !in_the_guest() {
++        return;
++    }
++    // SAFETY: `geteuid` takes no argument and reads one number.
++    let account: u32 = unsafe { libc::geteuid() };
++    assert_eq!(account, 0, "the account's own manager is this arm's subject");
++    let arm: Arm = Arm::make(THE_UNITS_OWN_REMOVAL_POOL);
++    arm.attach_at_the_slot();
++    let search_path: String = arm.search_path();
++    let linger: (bool, String) =
++        a_session_command(search_path.as_str(), "loginctl", &["enable-linger", "root"]);
++    println!(
++        "UD-CARRIER arm=unit linger-enabled={} said={}",
++        linger.0, linger.1
++    );
++    let bin: PathBuf = arm.root.join("bin");
++    std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
++    let link: PathBuf = bin.join("git");
++    let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
++    std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
++    let unit_search_path: String = format!("{}:{}", bin.display(), search_path);
++    let checkout: String = shown(arm.checkout.as_path()).to_string();
++    let slot: String = shown(arm.place.slot.as_path()).to_string();
++    let sweeper: Child = arm.start_the_sweeper();
++    let began: Instant = Instant::now();
++    let started: (bool, String) = a_session_command(
++        search_path.as_str(),
++        "systemd-run",
++        &[
++            "--user",
++            "--unit=ud-carrier-removal",
++            "--property=Type=exec",
++            format!("--property=WorkingDirectory={checkout}").as_str(),
++            format!("--setenv=PATH={unit_search_path}").as_str(),
++            "--setenv=HOME=/root",
++            &format!("--setenv=XDG_RUNTIME_DIR={THE_ACCOUNTS_RUNTIME_DIRECTORY}"),
++            &format!("--setenv=DBUS_SESSION_BUS_ADDRESS={THE_ACCOUNTS_SESSION_BUS}"),
++            "--setenv=GIT_CONFIG_NOSYSTEM=1",
++            "--setenv=GIT_CONFIG_GLOBAL=/nonexistent-global-config",
++            "--setenv=GIT_AUTHOR_NAME=Fixture",
++            "--setenv=GIT_AUTHOR_EMAIL=fixture@example.invalid",
++            "--setenv=GIT_COMMITTER_NAME=Fixture",
++            "--setenv=GIT_COMMITTER_EMAIL=fixture@example.invalid",
++            shown(link.as_path()),
++            "worktree",
++            "remove",
++            "--force",
++            "--force",
++            slot.as_str(),
++        ],
++    );
++    let start_cost: Duration = began.elapsed();
++    println!(
++        "UD-CARRIER arm=unit start-worked={} start-ms={} said={}",
++        started.0,
++        start_cost.as_millis(),
++        started.1
++    );
++    let facts_at_start: String =
++        unit_facts(search_path.as_str(), THE_CARRIER_UNIT, &["Id", "ControlGroup", "Type"]);
++    println!("UD-CARRIER arm=unit facts-at-start-begin\n{facts_at_start}\nUD-CARRIER arm=unit facts-at-start-end");
++    let began: Instant = Instant::now();
++    let mut state: String = String::from("ActiveState=unknown");
++    let mut life: Option<Duration> = None;
++    while began.elapsed() < A_UNITS_OWN_REMOVAL_BOUND {
++        let facts: String = unit_facts(search_path.as_str(), THE_CARRIER_UNIT, &["ActiveState"]);
++        state = facts
++            .lines()
++            .find(|line| return line.starts_with("ActiveState="))
++            .unwrap_or("ActiveState=unknown")
++            .to_string();
++        if state != "ActiveState=active" && state != "ActiveState=activating" {
++            life = Some(began.elapsed());
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(50));
++    }
++    println!(
++        "UD-CARRIER arm=unit from-start-to-not-active-ms={:?} state={state} facts-begin\n{}\nUD-CARRIER arm=unit facts-end",
++        life.map(|taken| return taken.as_millis()),
++        unit_facts(
++            search_path.as_str(),
++            THE_CARRIER_UNIT,
++            &[
++                "Id",
++                "ActiveState",
++                "SubState",
++                "Result",
++                "ExecMainStatus",
++                "ControlGroup"
++            ]
++        )
++    );
++    let (_read, journal): (bool, String) = a_session_command(
++        search_path.as_str(),
++        "journalctl",
++        &[
++            "--user-unit=ud-carrier-removal.service",
++            "--no-hostname",
++            "--output=short-iso",
++            "--lines=60",
++        ],
++    );
++    println!("UD-CARRIER arm=unit journal-begin\n{journal}\nUD-CARRIER arm=unit journal-end");
++    let clone_stands: bool = arm.exists(arm.clone.as_str());
++    let mounted: bool = still_mounted(&arm);
++    let plans: usize = arm.plan_entries();
++    println!("UD-CARRIER arm=unit clone-stands={clone_stands} mounted={mounted} plans={plans}");
++    arm.stop_the_sweeper(sweeper);
++    stop_every_service(search_path.as_str());
++    if mounted {
++        unmount_at(arm.place.slot.as_path());
++    }
++    arm.tear_down();
++    assert!(
++        started.0,
++        "the manager starts a unit whose command is the removal: {}",
++        started.1
++    );
++    assert!(
++        !clone_stands,
++        "the removal in a unit destroys the clone, so the rest of the order runs in a process that is not the command's child"
++    );
++}
++
++//endregion Arm UD-4: whether the rest runs in a process that is not the command's child

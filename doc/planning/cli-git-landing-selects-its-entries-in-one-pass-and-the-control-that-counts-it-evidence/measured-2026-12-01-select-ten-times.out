@@ -1,0 +1,36 @@
+MEASURE: the ten-times list, arm per-name, call 0, at 2026-12-02T03:13:08+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=12684.8 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=13081.9 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=11728.1 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=8801.2 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8599.0 questions=1597830
+MEASURE: the ten-times list, arm every-entry, call 0, at 2026-12-02T03:16:19+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=579561.0 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=558069.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=553166.3 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=567464.5 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=553795.0 questions=167895060
+MEASURE: the ten-times list, arm every-entry, call 1, at 2026-12-02T03:19:34+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=556206.7 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=551283.1 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=561492.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=562255.4 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=562373.5 questions=167895060
+MEASURE: the ten-times list, arm per-name, call 1, at 2026-12-02T03:19:37+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=8739.5 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=8648.6 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=8336.7 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=8384.0 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8415.1 questions=1597830
+MEASURE: the ten-times list, arm per-name, call 2, at 2026-12-02T03:19:38+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=9375.9 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=9439.0 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=9068.3 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=9096.1 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8889.9 questions=1597830
+MEASURE: the ten-times list, arm every-entry, call 2, at 2026-12-02T03:19:38+00:00
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=563138.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=564406.2 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=552768.1 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=558965.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=560946.4 questions=167895060

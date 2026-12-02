@@ -1720,32 +1720,54 @@ if the round never writes it down.
 
 `mvm exec` and `mvm run` start the command through the QEMU guest agent and wait for it.
 
-### The words after `--` become one command line
+### One word is the whole line; several words are words
 
-Every word after `--` is joined with single spaces into one string,
-and that string is what the guest's shell reads:
-`bash -c '<the joined string>'` on a Linux guest,
+Exactly one word after `--` is the whole line the guest's shell reads:
+`bash -c '<that word>'` on a Linux guest,
 PowerShell's `-Command` on a Windows guest,
-and the remote login shell over SSH on Hetzner and OVHcloud.
-The guest therefore parses the whole line again,
-so quoting belongs to the string the guest reads and not to the argv the host
-built:
+and the remote login shell over ssh on Hetzner and OVHcloud.
+That word is handed over unchanged,
+so its pipes,
+lists,
+redirections and quoting are the guest shell's own syntax:
 
 ```sh
 # package/mvm/cli/README.md
-# What the guest reads: sh -c grep MemTotal /proc/meminfo; nproc
-# So it runs "sh -c grep" first, then "nproc" as a separate command: not both
-# commands inside one sh -c.
-mvm --backend libvirt exec dev-01 -- sh -c 'grep MemTotal /proc/meminfo; nproc'
-
-# package/mvm/cli/README.md
-# What the guest reads: sh -c "grep MemTotal /proc/meminfo; nproc"
-# One quoted argument reaches "sh -c", so both commands run inside it.
-mvm --backend libvirt exec dev-01 -- 'sh -c "grep MemTotal /proc/meminfo; nproc"'
+# One word: the guest reads the whole line, and runs both commands inside it.
+mvm --backend libvirt exec dev-01 -- 'grep MemTotal /proc/meminfo; nproc'
 ```
 
-`mvm run` builds the same line from its own words after `--`,
-so the two spellings behave the same way there.
+Several words are that command's words:
+each is quoted for the guest's POSIX shell,
+so the guest reads each back as the one word the caller gave.
+
+```sh
+# package/mvm/cli/README.md
+# Three words: "sh", "-c", and the line "sh -c" runs.
+# What the guest reads: 'sh' '-c' 'grep MemTotal /proc/meminfo; nproc'
+mvm --backend libvirt exec dev-01 -- sh -c 'grep MemTotal /proc/meminfo; nproc'
+```
+
+Until 2026-12-02 the words were joined with single spaces,
+and the join was handed over as the line the guest read,
+so the second example above reached the guest as `sh -c grep`,
+with `nproc` after it as a command of its own,
+and a quoted word of several words lost its quotes.
+On 2026-12-01 a round's call of that shape reached the guest as `bash -c bash`,
+with `bash script.sh a b` and `cat log` as its arguments,
+so the named script never ran,
+and the plain `bash` left behind read an input that never ended (issue 6861).
+Something handed to `--` as one word keeps its whole-line meaning,
+which is the form every note and brief uses;
+a command of several words is quoted for the guest by mvm and not by the caller.
+
+A Windows guest keeps the join:
+every word is joined with single spaces,
+because PowerShell parses the whole `-Command` text itself,
+and a word of several words must be quoted for PowerShell by the caller.
+
+`mvm run` builds its line from its own words after `--` the same way,
+so the two commands read a command of several words alike.
 A command with no `;`,
 `|`,
 `&&` or quoting of its own reads the same either way,
@@ -1800,6 +1822,35 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   After a reboot inside the guest,
   a command fails until the agent answers again;
   repeat it.
+
+### The command's standard input is at its end
+
+The guest's command is given a standard input that is already at its end,
+so a command that reads its input returns at once with nothing to read.
+`cat` and `wc` and a plain `bash` with no script all end there.
+
+`--stdin` hands the command this process's own standard input instead,
+so one call can carry the text a command reads:
+
+```sh
+# package/mvm/cli/README.md
+# The guest's "wc --lines" reads this call's standard input, which is notes.txt.
+mvm --backend ovh exec --stdin dev-01 -- wc --lines < notes.txt
+```
+
+Until 2026-12-02 the guest's command read an input that never ended:
+ssh's own standard input was a pipe this process never wrote to and never closed,
+so a command that read its input waited for input that never came.
+A round's call of that shape against a rented machine stood 13,474 seconds,
+until its session ended the `ssh` by process number (issue 6861).
+
+`--stdin` is ssh only:
+this package starts every libvirt guest's command through the QEMU guest agent,
+which passes the command no input this host could write to,
+so `--stdin` on that backend is refused with a sentence saying so,
+and nothing runs.
+To give a libvirt guest's command text to read,
+write it into the guest with `mvm push` or into its shared folder and read that path.
 
 ### An interrupted run destroys its machine and ends
 

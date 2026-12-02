@@ -249,8 +249,8 @@ export async function clone(
      Result of the `Rename-Computer` invocation; non-zero exit codes are logged but not fatal.
      */
     const result = await exec({
-      command: `Rename-Computer -NewName '${destination}' -Force`,
       name: destination,
+      words: [`Rename-Computer -NewName '${destination}' -Force`,],
     },);
     if (result.exitCode
       !== 0) {

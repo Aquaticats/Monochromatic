@@ -78,104 +78,6 @@ The round gave no ranking.
 To change it,
 write under this heading which way.
 
-## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
-
-A two-force removal files what it ended where the wrapper keeps its records,
-in a folder called `forced-acts`,
-as two files named after the clone alone:
-its answer and the lines of its own steps
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`,
-`:136` and `:146`).
-Because the name holds nothing of the request,
-an act that runs twice on one clone leaves only the last answer.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-The choice:
-should a second detached act on the same clone replace the first act's answer and lines,
-as it does today,
-or should both stand?
-Today the first act's answer and its lines are gone once the second act files.
-The way not taken is to name each filing by the request's nonce as well,
-or to keep the earlier filing beside it,
-so both answers stand.
-
-What each way costs,
-in the round's own words:
-with one name,
-a person who returns after a second act reads the second act's answer and the first act's is gone;
-with a name per nonce,
-every reader that finds a clone's answer today
-(`the_failed_acts_line`,
-the finish pass,
-`cancel-worktree-removal`) must learn a rule for which file is the act in question,
-and the folder grows one file per act with nothing that removes one.
-
-One example.
-A clone is held by four processes;
-you run a two-force removal,
-which ends them and files the answer and the lines.
-The clone is held again by one process;
-you run the same removal on the same clone.
-Today the record home then holds one answer and one lines file,
-both the second act's,
-and nothing names the four processes the first act ended.
-Under a name per nonce both answers and both lines files stand,
-and each of the three readers above has to learn which of them is the act it is asking about.
-
-The round gave no ranking of the two ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether a destroyed clone's forced-act answer and lines stay in the record home (recorded 2026-12-01T16:56:12-05:00)
-
-A forced act files its answer and its lines under the wrapper's record home,
-in a folder called `forced-acts`,
-named after the clone
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`).
-No entry of that folder is ever removed:
-a destroyed clone's answer and lines stay there for good,
-and `doctor` does not report them:
-the README says that the route's checks are built and that no command reaches them in this release,
-so `doctor` reaches none of them (`package/git-policy/cli/README.md:3298-3302`).
-That sentence is about the route's checks,
-not about this folder,
-and no check of this folder exists.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-The choice:
-leave the filings as they are,
-or remove a clone's two files when its record is settled,
-or list them in `doctor`.
-Today nothing removes them,
-and `doctor` does not report them.
-
-What each way costs,
-as the round states it:
-leaving them is a folder that only grows,
-and a person reading the record home cannot tell a live clone's answer from a destroyed one's;
-removing them throws away the only trace of what a forced act ended,
-which is what the answer of 2026-11-29 bought;
-listing them in `doctor` costs the wiring `doctor` does not have in this release.
-
-One example.
-You destroy a clone whose two-force removal ended three processes.
-Its answer and its lines stay in the record home,
-and a `doctor` run says nothing about them.
-Under the second way the two files go when the clone's record is settled,
-so the names of the three processes it ended are gone with them.
-Under the third way `doctor` would report the answer,
-which it does not today.
-
-The round gave no ranking of the three ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
 ## Open: whether issue 6836 counts as done while the transition that made a task non-dumpable is not established (recorded 2026-12-01T16:56:12-05:00)
 
 Issue 6836 is a control of the forced arm that failed once in a whole-folder run on a rented machine,
@@ -205,6 +107,10 @@ Nothing in the release changes either way:
 the removal's refusal for a hold it cannot read stands exactly as it did,
 and the round says so.
 The round gives the cost of neither way and ranks neither.
+A read of the twenty sections recorded on 2026-12-01 found that this is not the owner's to decide,
+because closing or keeping an issue open is non-destructive,
+the owner's standing instruction lets the session take the non-destructive choices it would likely have picked,
+and no record under `doc/decision/` settles issue 6836.
 
 One example.
 A `sleep` started by a control stands in the machine's first mount namespace,
@@ -222,40 +128,6 @@ To answer,
 write under this heading what you want,
 or say so in the session.
 
-## Open: whether the arm a clone limit is judged against should be Git's own checkout with the wrapper's own configuration (recorded 2026-12-01T16:56:12-05:00)
-
-A clone rung limit is judged against a measured arm.
-The page of the round on issue 6837,
-`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`,
-measured the clone against the machine's own Git on XFS and left this question in its own last section.
-The round made a statement and not a change;
-it merged as `ab008603a7`.
-
-The choice:
-should the arm the limits are judged against be Git's own checkout with the wrapper's own configuration,
-since that is what a declined add actually runs,
-or stay the machine's own Git as the pages so far measured it?
-The page states no cost for either way and ranks neither.
-
-One example.
-A tree of ten thousand files of 2,600 bytes with three changed paths:
-the clone took 0.630 of the machine's own Git's time (0.614 to 0.692,
-8 of 8 rounds),
-and 1.521 of the shipped decline's time (1.404 to 1.805),
-which is Git's parallel checkout.
-Under the other arm the number the limit is judged by is Git's checkout as the wrapper runs it,
-which is the shape a person meets when the add is declined.
-The page's other open points,
-a second XFS configuration,
-a real volume,
-a smaller machine,
-overlayfs and a review by another vendor,
-are its own text and are not questions of this section.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
 ## Veto open: the gate's container on a rented machine starts with its AppArmor confinement off (recorded 2026-12-01T16:56:12-05:00)
 
 On a rented machine the whole gate runs in containers started by the machine's container engine,
@@ -265,6 +137,28 @@ so that mount was refused and 70 controls of the issue were refused with it.
 Since the round on issue 6839 the gate's containers are started with `--security-opt apparmor=unconfined`
 (`package/git-policy/cli/bin/native-rented-gate-images.ts:335`),
 which merged as `cd87213431`.
+
+Four of those controls still fail there,
+at a second refusal that the confinement does not reach:
+the four that mount a procfs of their own PID namespace stop at
+`a procfs of this PID namespace is mounted at /proc: Operation not permitted (os error 1)`
+(`package/git-policy/cli/doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md:126-145`).
+The round measured one way that makes those four run,
+`--security-opt unmask=ALL`,
+and did not take it,
+because it hands the container's root the machine's own `/proc/sys`,
+`/proc/kcore` and `/proc/keys` while the engine stays rootful (`:147-166`).
+Since `492c964010` a rented gate's machine is made from the catalogue's `Ubuntu 26.04`,
+whose kernel is `7.0.0-28-generic`,
+and the same four controls fail there (`:9-31`,
+`:51-56`,
+`:126-145`);
+the four everyday rented actions keep the recipe's default image.
+The five ways to make those four run,
+each with what it lets the container's root reach,
+are the record's section "The ways to make those four run,
+for the project's owner" (`:147`),
+which is where the owner's decision on them stands.
 
 The choice:
 a rootful engine with the container's AppArmor confinement off,
@@ -300,7 +194,8 @@ A control that changes the propagation of a mount of its own:
 in the gate's container as it was started before this change it answered
 `unshare: cannot change root filesystem propagation: Permission denied`
 and its tmpfs mount answered `MountTmpfs, errno: 13`;
-with the confinement off the same control in the same image prints `TMPFS_MOUNTED` and passes.
+with the confinement off the same control in the same image passes,
+which the round measured as one test run with one passed.
 
 The round ranks none of the three;
 it says why it took the first:
@@ -311,132 +206,6 @@ and gives the rented gate's containers the state the workstation's containers al
 If you write nothing,
 the gate's container on a rented machine keeps starting with the confinement off.
 To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: a line about a second attempt shows the record written first by its file's own timestamp (recorded 2026-12-01T16:56:12-05:00)
-
-A copy that a kill cut off leaves a record of an unfilled worktree,
-and one worktree can hold several records.
-One line names one worktree,
-and since the round on issue 6810 its words are the earliest written of the records
-that give the answer every record of that worktree gives,
-by the moment each record's own file holds,
-because a record's name begins with a random identifier
-(`package/git-policy/cli/SPEC.md:4901-4908`).
-The round merged as `9e0dee2c61`.
-What the line promises about a second attempt is unchanged:
-`SecondAttempt::Never` still beats `StageIt`,
-which still beats `NothingOfThisReleaseFinishesIt`.
-
-The choice:
-keep that reading of the word "earliest",
-or take the issue's second branch,
-"or the doc says which record the line shows",
-which keeps name order and writes in the doc that the line shows the first record whose name sorts first.
-
-What each way gives up:
-the way taken costs one `stat` per record of one worktree per command,
-and it inherits two limits of a file system's time:
-a coarse stamp makes two records of one moment indistinguishable,
-in which case record-name order decides,
-and a clock stepped backwards can put a later write first.
-Neither limit touches the answer half,
-which is read from the records' own `ended` lines.
-The way not taken costs nothing to build and keeps no false sentence,
-but it throws away the intent the module doc recorded,
-the reason of the command that first saw that end,
-and with two records that answer alike it shows whichever reason a random name picks.
-Changing to it would cost the fourth control and eight lines of doc.
-
-One example.
-A copy leaves two records for one worktree,
-both saying a second attempt comes,
-one written at 10:00 naming one reason and one written at 10:05 naming another.
-Today the line says the reason of the 10:00 record.
-Under name order it says the reason of whichever of the two random names sorts first,
-which can be either.
-
-The round gave no ranking of the two ways.
-
-If you write nothing,
-the line keeps showing the record written first by its file's own timestamp.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the record that answers whether a copy still runs is read the same way (recorded 2026-12-01T16:56:12-05:00)
-
-A second function reads the same folder of records:
-`standing_record_of`,
-in `worktree_copy_unfilled_record_where_it_stands.rs`,
-takes the first standing record in name order to read its owner.
-The round on issue 6810 read it and left it as it stands,
-because it answers a different question:
-whether a copy still runs in a worktree,
-not which record a line shows.
-The issue does not name it.
-The round merged as `9e0dee2c61`.
-
-The choice:
-read it by the record's own moment as the line now is,
-or leave it in name order.
-The round states no cost for either way and ranks neither.
-
-One example.
-A worktree holds two standing records,
-one written at 10:00 and one written at 10:05,
-and the two name different owners.
-Today the answer comes from whichever record's random name sorts first,
-so it may be the 10:05 record's owner.
-Read by the record's own moment,
-as the line now is,
-the answer would come from the 10:00 record's owner.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the moment a record was written becomes a field of the record (recorded 2026-12-01T16:56:12-05:00)
-
-The record of an unfilled worktree holds `destination`,
-`destinationIdentity`,
-`source`,
-`ended`,
-`reason` and `owner`,
-and its name is a random identifier plus an owner token,
-so it carries no moment and no counter.
-The round on issue 6810 read the moment each record's own file holds,
-`written_at`,
-from `std::fs::Metadata::modified`,
-which is the instant its bytes were written,
-because a record is written under a temporary and renamed into place.
-The round merged as `9e0dee2c61`.
-
-The choice:
-keep the moment read from the file's own time,
-or add a field to the record holding it,
-which the round calls a sixth field though its list of the record's fields names six.
-The issue's own "What done would look like" asks for a line whose record is the one
-"written first by something the record itself states",
-and the round read that statement from the record's file rather than from its fields.
-
-What each way gives up,
-as the round states it:
-the file's own time costs one `stat` per record of one worktree per command
-and depends on a file system clock,
-whose coarse stamps and stepped clocks the round names;
-a field added to the record changes the record's shape for every release that reads it,
-and it is the owner's to want.
-The round ranks neither way.
-
-One example.
-A record file is written at 10:00 and renamed into place at 10:00.
-Today the line that shows it is chosen by that file's own time.
-With such a field the record states 10:00 itself,
-and every release that reads the record learns one more field.
-
-To answer,
 write under this heading what you want,
 or say so in the session.
 
@@ -490,71 +259,12 @@ the branch's answer > A > C,
 because the branch's answer keeps the decision's promise for the case the finding found,
 A loses only the drive-behind-a-link retry,
 and C loses issue 6320's fix for the most common way this reading is reached.
-`C` is the question of the next section.
+`C` is the round's other reading:
+end the plan only for a name whose own entry below the worktree is a directory on this file system,
+which keeps the retries of the word `DISABLED` that rule `APQ` plants.
 
 If you write nothing,
 the retries stay.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: the plan ends for a name the filesystem proves nothing can reach, not only for a directory (recorded 2026-12-01T16:56:12-05:00)
-
-A push whose address is a name below the worktree keeps its retries
-unless the filesystem proves no try can reach it,
-and then the plan ends with one line.
-The test is the place the address names,
-asked with `symlink_metadata`:
-it proves nothing through a symbolic link and nothing through an empty directory,
-which is a mount point while its drive is away
-(`package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:506-560`).
-The round merged as `76c021bb21`.
-
-The choice:
-should the plan end only for a name whose own entry is a directory on this file system,
-as the parenthesis of issue 6806's "What done would look like" suggests,
-which the round calls option `C`,
-or for every name the filesystem proves nothing can reach,
-as it does now?
-The round does not take `C`,
-because that would keep the retries of the word `DISABLED`
-and put the service back where issue 6320 found it.
-If you want that class,
-it is one condition in `the_filesystem_proves_no_try_can_reach_it`
-and one arm of `a_name_whose_place_the_filesystem_proves_still_ends_the_plan` to invert.
-
-What each way gives up:
-the way taken asks the filesystem a question,
-which is a new question in this reading,
-and it costs the narrow class the issue's parenthesis names.
-Option `C` costs the regression:
-the retry notice printed by every later command of the clone for a commit already on the remote,
-with the waits doubling to 600 s and no end,
-which is the state issue 6320 was filed about.
-Its benefit is that no filesystem question is asked.
-
-One example.
-`origin`'s push address is the word `DISABLED`,
-planted by rule `APQ`,
-and no file of that name exists at the root of the worktree.
-Today the filesystem proves nothing can reach it,
-the plan ends,
-and one line says so.
-Under option `C` the word is not a directory,
-so the plan keeps its retries,
-the service goes back to one try every pause,
-doubling to 600 s with no end,
-and every later command prints the retry notice.
-
-The round's ranking:
-the branch's answer > A > C,
-because the branch's answer keeps the decision's promise for the case the finding found,
-A loses only the drive-behind-a-link retry,
-and C loses issue 6320's fix for the most common way this reading is reached.
-`A` is the question of the section before this one.
-
-If you write nothing,
-the filesystem question stays.
 To veto,
 write under this heading what you want,
 or say so in the session.
@@ -579,6 +289,10 @@ The choice:
 keep the windowed walk as a second reading beside `repo_read_index::parse_index`,
 as it stands,
 or one of the three ways the round did not take.
+One of the three is a decision of another kind:
+lowering the bound changes what the specification promises a person whose index is larger,
+and it can be taken with the read left whole or with the walk
+(`package/git-policy/cli/SPEC.md:2790-2792`).
 What the walk buys,
 measured on a rented machine:
 for a 67,108,856-byte index of 932,067 entries the call held 184,037,376 bytes at the peak on `main`
@@ -686,9 +400,15 @@ leave the private socket as it is,
 or refuse it by name as well.
 
 What each way gives and costs:
-leaving it means a connection to `/run/systemd/private` is refused by the file's own mode,
-which reads `srwx------ root root`,
+leaving it means a connection to `/run/systemd/private` is refused by the file's own mode
+for an account other than root,
+which is `srwx------` and belongs to root,
 so a person reads the kernel's `EACCES` and the stop refuses in its own words;
+a caller with root's own rights is not refused that way,
+and the guard's doc says the wrapper asks only the account's own session manager
+and that a person's command never asks the system manager
+(`package/git-policy/cli/src/native/service/systemd_dbus_session_address.rs:39-40`,
+`:54-66`);
 nothing is closed that is open today,
 and no control asserts anything about that path.
 Refusing it by name means a person reads the guard's own sentence,
@@ -708,64 +428,53 @@ To answer,
 write under this heading what you want,
 or say so in the session.
 
-## Open: what the most a command reads of a forced act's lines file should be (recorded 2026-12-01T16:56:12-05:00)
+## Overtaken on 2026-12-01, and a defect rather than a question: what the most a command reads of a forced act's lines file should be (recorded 2026-12-01T16:56:12-05:00)
+
+This stood as an open question with three ways the round on issue 6819 put.
+It is no longer the owner's:
+what one act writes grew after the section was written,
+and a reader that refuses the file its own writer wrote is a defect.
 
 A forced act files the lines of its own steps in the folder `forced-acts`,
-and a command reads that file up to `LINES_LIMIT`,
-which is 256 KiB
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:90`).
-The round on issue 6819 measured what a full act writes and changed no value:
-439 endings of 597 bytes fill that bound,
-and a full act writes 611,328 bytes of endings alone,
-before a finished removal's report
+and the value's own doc names the kinds of line one file holds:
+two lines for every holder it ended
+(341 and 256 bytes at a slot path of 163 bytes,
+so 597 an ending),
+one more for the step that stopped the rest,
+and the report of a removal that finished
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:62-87`).
+Since merge `516f2eac75` (2026-12-01T18:13:59-05:00) it holds one more kind:
+one line for each task the act could not weigh,
+which the child files in the same lines file and on a refused path too
+(`worktree_clone_forced_removal/the_childs_act.rs:552`,
+`package/git-policy/cli/doc/issue-6821-the-weighing-names-each-task-it-could-not-read-2026-12-01.md:210-213`).
+That kind has no bound of its own,
+and such tasks are not few:
+the page measured 49 processes of this account whose mapping tables the read refused
+and 999 and 998 thread links refused in one pass
+(`package/git-policy/cli/doc/the-three-bounds-of-the-forced-act-and-what-each-rests-on-2026-12-01.md:136-139`,
+`:154-155`).
+
+`LINES_LIMIT` is 256 KiB (`forced_act_traces.rs:90`),
+the 1,024 endings `MOST_BLOCKERS_ONE_ACT_HOLDS` allows write 611,328 bytes of endings alone
 (the same file,
-`:78`).
-So a removal that ended hundreds of holders leaves a record its command's line calls "no lines" while the file stands.
-The round merged as `e6fdfc5569`.
+`:78-81`),
+and a file past the bound is refused rather than read in part
+(`package/git-policy/cli/src/native/foundation/plain_file.rs:279-296`).
+So a removal that ended hundreds of holders leaves a record none of which is read,
+and the sentence a later command prints says the act filed no lines while the bytes stand
+(`the_failed_acts_receipt_line.rs:130-131`,
+`the_failed_acts_receipt_sentence.rs:158-162`).
 
-The choice,
-and the three ways the round put:
-raise the bound to cover what one act writes,
-with the report measured and the value derived from the endings bound;
-leave it and say in the value's own doc that a full act's record is one this reader refuses;
-or leave the value and refuse nothing,
-reading the file line by line up to the first line that does not parse,
-so a bound this small never decides.
-
-What each way gives up:
-raising it lets a person whose removal ended hundreds of holders read which processes were ended,
-at the cost of reading that many bytes into memory,
-which the round puts at under a megabyte for the endings and something more for a report,
-and it needs a control that a maximal act's file reads back whole,
-which the round's own file cannot write without 1,024 holders.
-Leaving it changes nothing for a person whose removal ended a few holders,
-which the round says is every removal this machine has recorded,
-and leaves the "no lines" line false for a removal that ended hundreds.
-Streaming removes the whole class of refusal,
-and costs a second reader in `plain_file` and a decision about how many lines a report may add.
-
-One example.
-A removal ends the most one act may end,
-1,024 holders,
-so its lines file holds 611,328 bytes of endings.
-Today the command reads 256 KiB and its line says "no lines" while the file stands.
-With the bound raised to cover the endings and the report,
-the same command reads the file and names the processes that were ended.
-With the streaming reader the bound never decides,
-and the read stops only at a line that does not parse.
-
-The round's ranking:
-raise it,
-with the report measured,
-then the streaming reader,
-then leaving it,
-because the first two both let a person read what the tool wrote,
-and only the first keeps one bounded read whose size the doc can state;
-the third is cheapest and leaves the false sentence standing.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
+The round of 2026-12-01 that read the twenty sections found this overtaken and read the state as a defect,
+not a choice:
+the value cites neither a measurement nor an owner's decision (`AGENTS.md` rule `LQM`),
+and a reader that refuses what its own writer writes is a thing to fix (`AGENTS.md` rule `WDQ`).
+What it leaves to be done,
+with no question for the owner:
+measure a finished removal's report lines and the lines of a removal with tasks it could not weigh,
+derive the bound from the largest of every kind the writer files,
+and add the control that a maximal act's file reads back whole.
 
 ## Open: should a lines file that stands and cannot be read be told apart from one never filed (recorded 2026-12-01T16:56:12-05:00)
 
@@ -775,6 +484,10 @@ That is true of a file that is absent and false of one that stands and cannot be
 The round on issue 6819 read this and changed the words of another refusal,
 not this one;
 it merged as `e6fdfc5569`.
+A read of the twenty sections recorded on 2026-12-01 found that this is not the owner's to decide,
+because adding a clause to a false sentence is non-destructive,
+the owner's standing instruction lets the session take the non-destructive choices it would likely have picked,
+and no record settles it.
 
 The choice:
 let the sentence gain one clause for the file that stands but could not be read,
@@ -811,10 +524,15 @@ A forced act reads one task's `/proc/<pid>/maps` to judge whether that task hold
 up to `MAPPINGS_LIMIT`,
 which is one mebibyte
 (`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_tasks_a_holder_namespace_has.rs:98`).
-The round on issue 6819 measured 2,660 tables of this account's processes,
-found 0 past the bound,
+The round on issue 6819 read the mapping tables of this account's processes twice in one afternoon,
+twelve seconds apart:
+1,324 and 1,336 tables,
+none past the bound in either run,
 the largest 0.69 of it,
-and kept the value;
+and it kept the value.
+Nothing of this account ran a browser or a virtual machine
+(`package/git-policy/cli/doc/the-three-bounds-of-the-forced-act-and-what-each-rests-on-2026-12-01.md:134-155`,
+`:162-166`);
 the refusal now says it is past the bytes this command reads,
 that whether that task holds the clone cannot be told,
 and what shortens the table.
@@ -831,7 +549,8 @@ What each way gives up:
 keeping it means a person whose clone is held by a browser or a virtual machine
 with tens of thousands of mapped files meets a refusal that names the bound and says to close that program.
 Streaming means a holder found early costs less than the whole read today,
-and a huge table stops refusing the act;
+and a table that shows a path under the clone before the bound is no longer refused,
+while a table past the bound that shows none still is;
 it costs a new read path,
 a control over a table it must not read whole,
 and the act's guarantee that it read the whole table changes.
@@ -843,7 +562,8 @@ A clone is held by a browser whose table is over one mebibyte.
 Today the removal refuses and names the bound and says to close that program.
 Under the streaming read it reads until it finds a path under the clone,
 ends that holder,
-and a huge table no longer refuses the act.
+and a table that shows a path under the clone before the bound no longer refuses the act,
+while one past the bound that shows none still does.
 Under a raised value the behaviour would be the same as today until that number is met.
 
 The round's ranking:
@@ -852,6 +572,11 @@ then keeping it,
 then raising it,
 because streaming both ends the refusal and makes the common case cheaper,
 while raising the number only moves the wall and needs a measurement nobody has.
+Keeping the bound is the session's pick and not the round's,
+because the round ranks it second and no code changes either way.
+What would settle the value itself is a read of the `maps` file of a running browser
+and of a virtual machine on this workstation,
+which nobody has made.
 
 If you write nothing,
 the bound stays at one mebibyte and the refusal names it.
@@ -871,19 +596,29 @@ the refusal,
 its exit status and its failure code are unchanged,
 and every command and sentence it gave a person is still there.
 The round on issue 6815 merged as `34b8f2cb9f`.
-The order of the clauses is fixed nowhere:
-the record that settles what a manager is asked for fixes no order of them,
-and the specification names the limit with the command that reads each of the two numbers,
-without saying where in the sentence it stands.
-Those two lines:
-`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:180-186`,
-`package/git-policy/cli/SPEC.md:21888-21894`.
+The specification as the round wrote it fixes this order:
+"That case names the account's own way to a manager first,
+because a manager this command can ask is the one thing the state lacks,
+and then names the program a manager would start,
+says that a program which cannot open the files it needs to load never starts,
+names the limit on open files with the command that reads each of the two numbers"
+(`package/git-policy/cli/SPEC.md:21921-21925`).
+The record that settles what a manager is asked for fixes no order of them
+(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:180-186`).
+Going back to the order it replaced would first change those specification lines,
+as dropping the limit would.
 
-The choice:
-the order the round took,
-the order it replaced,
-or dropping the limit from the sentence altogether,
-which a record forbids unless the specification changes first.
+The choice,
+in two parts,
+because neither part settles the other:
+which order the clauses take,
+and whether the limit stays in them at all.
+For the order,
+the order the round took or the order it replaced;
+for the limit,
+keeping it or dropping it,
+and dropping it means changing those specification lines first,
+which the record's own words forbid until they change.
 
 What each way gives up:
 the order taken tells a person in this state to give the account a manager first,
@@ -910,7 +645,11 @@ and then the program and its two limits.
 Under the order it replaced you would read the program's two numbers first,
 and learn about the manager last.
 
-The round gave no ranking of the three ways.
+The round gave no ranking of the two orders.
+The limit is the other part,
+and it is not the round's to move:
+dropping it would first change those specification lines,
+and no record decides whether it should stay.
 
 If you write nothing,
 the new order stands.
@@ -940,21 +679,38 @@ and what the round left to you:
 the count is typed into the package as `RESOLVING_READ_ATTEMPTS = 3`
 (`package/mvm/cli/src/backend/ovh/resolving-reads.ts:63`),
 with the provider's own client's lines cited beside it.
-The round's own words:
-"the bound is not one this package measured and not one it chose:
-the provider states the attempt count and the shortest delay for one request of its own API".
-The repository's rule on shipped limits asks for a measurement or an owner decision beside the value,
-and the round says this is neither
-(`resolving-reads.ts:44-63`).
-The rule in `AGENTS.md` (`OLR`) asks that a limit someone else owns be read from its owner
-at build or run time or learned from its refusal,
-and never typed as a number.
-So the choice is between the typed three,
-as it stands,
-and meeting that rule,
-which is the way the round left unbuilt:
-the count read from the provider's own source rather than typed.
-The round states no cost for that way.
+The doc beside the value says the bound is the provider's own:
+three is the most attempts that client allows one request
+(`github.com/ovh/sdk-python`,
+`src/ovhcloud/_core/_retry.py`,
+`MAX_RETRY_ATTEMPTS`,
+"The most attempts a request may make,
+the first one included",
+read on 2026-12-01),
+so it is neither a measurement nor a decision of this package (`resolving-reads.ts:44-63`).
+The repository's rule on shipped limits asks for a measurement or an owner decision beside the value
+(`AGENTS.md` rules `LQM` and `OLR`),
+and two answers of the owner bear on how such a number may stand,
+pointing different ways:
+five numbers copied from documents that have no machine form take a cited note,
+"a comment beside each constant names the document and quotes the sentence"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3206-3223`);
+and the Neuralwatt model list,
+whose source does have a machine form,
+takes "Both,
+build and read",
+a recording generated at build and the live list read before a model is resolved
+(the same record,
+`:3155-3190`).
+Neither answer says whether this count is a number whose document has no machine form:
+no source names a way to read it from the provider's own client at build or run time,
+and the read of 2026-12-01 found none without proving there is none.
+
+The choice:
+keep the typed three with its cited note,
+if this count is one of the numbers that answer covers,
+or find a machine form for it and read it there,
+which no source names and for which the round states no cost.
 
 What the typed three gives up:
 the number is a copy of the provider's,
@@ -963,11 +719,6 @@ and six seconds do not cover a bad quarter of an hour
 (the record measured a listing refusing every caller for an hour and a half),
 so a command that ends this way is run again,
 which the failure line and the README both say.
-The ways the round named and did not take:
-a deadline in milliseconds,
-which would have to be measured for this provider or invented;
-and the destroy's fifteen minutes,
-which is a measurement of how long a delete takes and says nothing about a listing.
 
 One example.
 The listing answers 500 to all three reads.
@@ -978,8 +729,6 @@ then ends with the provider's line,
 and the sentence that no machine was touched;
 the record's own failures were answered a minute later,
 and one outage lasted an hour and a half.
-Under a count read from the provider's own source,
-the same three reads would come from that source instead of from a constant.
 
 The round gave no ranking of the two.
 
@@ -989,112 +738,6 @@ To veto,
 write under this heading what you want,
 or say so in the session.
 
-## Veto open: a record past the bound is refused and the refusal names it (recorded 2026-12-01T16:56:12-05:00)
-
-A copy that a kill cut off leaves a private record in its own stage,
-holding the lines the copy prints about the ignored entries it left out.
-Its write has no bound and its read has one mebibyte
-(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs:93`).
-Since the round on issue 6808 the refusal of a record past that bound names the bound,
-the record,
-what the record holds,
-and the line that leaves the next command to finish the copy without those sentences.
-The round merged as `9215c94276`,
-and it changed nothing the tool refuses,
-ends,
-destroys,
-deletes or sends beyond those words.
-
-The choice:
-keep that,
-treat a record past the bound as damaged,
-or make the writer write only what the reader reads.
-
-What each way gives up:
-the way that ships leaves the copy unfinished,
-so every command in that worktree prints the same failure until the file is removed,
-and the lines about what was left out are lost.
-Treating it as damaged finishes the copy and could say in one line that the record could not be read,
-at the cost of finishing the copy without being told what was left out,
-and it spends the module's distinction between a refusal and an absence on a length.
-Making the writer write only what the reader reads caps each list and records its length,
-so no state a copy cannot finish exists and the lines stay exactly as they are today;
-it costs a record format change,
-two more fields to read,
-and a new value for the cap,
-which needs the citation this one lacked.
-
-One example.
-A stage record is written with a list longer than one mebibyte.
-You run the command that finishes the copy.
-Today it ends,
-and the line names the bound,
-the record,
-what the record holds,
-and the line that removes the file.
-Under the second way the copy finishes,
-and one line says the record could not be read.
-Under the third way such a record could never be written in the first place.
-
-The round's reading of the three,
-mostly ranked:
-the second is the smallest change that removes the stuck state,
-the third is the only one that keeps every line true and loses nothing,
-the first is what ships today.
-
-If you write nothing,
-the refusal and its words stand.
-To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Veto open: three is the count of looks a removal makes for a folder a writer put back (recorded 2026-12-01T16:56:12-05:00)
-
-When a removal takes a name Git freed and a folder stands at it again,
-the removal looks three times before it reports the folder instead of taking it.
-`LOOKS` is three
-(`package/git-policy/cli/src/native/worktree/worktree_removal_the_folder_a_removal_left.rs:176`),
-and each look is one `statx` and,
-only when a record of this program names the folder's writer,
-one walk of the folder;
-a folder no record names ends the looks at once.
-The round on issue 6808 merged as `9215c94276` and changed no value;
-it measured what a look costs,
-and nothing measured sets the count.
-It also says the frequency the count covers has no recorded measurement,
-and that a control cannot time a real writer against a real destroy.
-
-The choice:
-keep three looks,
-keep taking the name until it stays free,
-bounded by a deadline,
-or take one look and then report.
-
-What each way gives up:
-three looks mean a folder a writer keeps putting back is reported rather than chased.
-A deadline means a removal can wait that deadline,
-and the deadline is a new number needing the same citation the count lacks.
-One look means a folder a writer put back once between the destroy and the look is reported instead of taken,
-which is the state the third look was added for.
-
-One example.
-A writer puts the folder back between the destroy and the first look,
-then stops.
-With one look the removal reports the folder and the writer's leftover stands,
-though the writer had gone.
-With three looks the second look finds the folder still there,
-and a later one finds it free,
-so the name is taken.
-With a deadline the removal keeps taking the name until it stays free,
-and it may wait that deadline.
-
-The round gave no ranking of the three ways.
-
-If you write nothing,
-three looks stand.
-To veto,
-write under this heading what you want,
-or say so in the session.
 ## Veto open: `search-shadow` caps a redirected stream while the other is a terminal (recorded 2026-12-01T12:13:32-05:00)
 
 Your answer gave standard error a bound of its own,
@@ -4062,6 +3705,73 @@ a killed `--breaking` run's manifests;
 whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
+
+- 2026-12-02T00:43:27-05:00,
+  what a forced act leaves in the folder `forced-acts`,
+  which stood in this file as two open questions:
+  both are stated limits,
+  by the rules `SZ1` to `SZ3` in `AGENTS.md`.
+  The owner chose on 2026-11-22 that the journal's lines are the record of who a forced removal ended
+  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+  This build writes no journal,
+  and the lines file in `forced-acts` is where that record stands
+  (`package/git-policy/cli/README.md`,
+  "and this build writes no journal for either").
+  A second forced act on one clone replaces the first act's answer and lines,
+  and a destroyed clone's two files are never removed.
+  Nobody has met either state,
+  and what is lost is an earlier act's lines or two small files for each clone;
+  nothing is built for them.
+  Say "undo" to have the journal written as chosen,
+  or the earlier lines kept.
+- 2026-12-02T00:43:27-05:00,
+  whether a copy still runs in a worktree,
+  which stood in this file as an open question:
+  taken as a defect,
+  issue 6883.
+  The answer came from one leftover record picked by its random name,
+  where a copy still runs when the owner of any standing record is alive;
+  a round mends it.
+- 2026-12-02T00:43:27-05:00,
+  five things about `cargo-shadow`,
+  each sized by the same rules.
+  The scope start's mark is written on a descriptor from 3 to 9 that the process does not hold
+  (issue 6879,
+  merge `7c9819b687`),
+  and the choice of the descriptor stays open in issue 6849.
+  A lookup below an automount point triggers it,
+  which the README states.
+  On a kernel or a file system that cannot answer whether a folder is the root of a mount,
+  a pass acts on the mount table alone,
+  which the README states.
+  Two states the round on issue 6878 named are stated limits in
+  `package/cargo-shadow/cli/doc/every-answer-of-gone-and-what-makes-each-certain-2026-12-01.md`.
+  And the proposal to read the kernel's synchronized-clock flag is closed with no change:
+  its third gate read found it ready only for one question whose first option is no change,
+  the three clock states stay as the owner accepted them on 2026-12-01,
+  and a clock stepped back and then forward between two passes is a stated limit in the README.
+- 2026-12-01T22:21:31-05:00,
+  issue 6806's second open reading:
+  the plan of a push whose address is a name below the worktree ends for every name
+  the filesystem proves no try can reach,
+  and not only for a name whose own entry is a directory on this file system,
+  so the word `DISABLED` that rule `APQ` plants still ends its plan.
+  The record settles it:
+  `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md:19`
+  names the retry of that address as the problem,
+  and `:45-53` holds the owner's answer of 2026-11-13,
+  "End the plan at once,
+  say so once (Recommended)",
+  whose words read:
+  "The plan ends on the first refusal with one line;
+  an address that might come back (an unmounted drive,
+  a host that is down) keeps its retries."
+  Issue 6320,
+  open,
+  is the defect the other reading brings back
+  (`package/git-policy/cli/src/native/landing/service_work_pushes.rs:173-178`),
+  and the round reads the issue's parenthesis that suggested it as a suggestion and not a decision.
+  Say "undo" to end the plan only for a directory and to restore the retries of that word.
 
 - 2026-11-10T04:28:34-05:00,
   issue 613,

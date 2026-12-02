@@ -1,0 +1,16 @@
+apparmor_restrict_unprivileged_userns=0
+
+################ M3: unmask=ALL plus --cap-add=SYS_ADMIN
+capabilities: CapEff:	00000000802405fb
+-- writing ns_last_pid from this container root
+write exit=0
+101
+-- reading sixteen bytes of /proc/kcore
+dd: failed to open '/proc/kcore': Operation not permitted
+kcore exit=0
+-- writing /proc/sys/kernel/printk from this container root
+printk write exit=0
+-- the restricted procfs of a namespace of the process own
+SUBSET_MOUNTED
+subset exit=0
+################ M3 container exit=0
