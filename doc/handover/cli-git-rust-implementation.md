@@ -9358,7 +9358,105 @@ and a copy that ended always leaves its record.
     so the gate takes its backend from the flag alone.
     The round on issue 6895 ended once when every writer route was held,
     and the resume loop started its second run within a minute.
-    The next free order is 115;
+    The wrapper's `0.6.1-alpha.60` no longer waits for a gate
+    (written at 2026-12-02T09:18:29-05:00):
+    the session had held it for a green whole gate,
+    and no record supports that hold.
+    The project's answer is "Gate after release."
+    (`package/git-policy/cli/README.md`,
+    "The wrapper's full gate runs after each release"):
+    a release is dispatched and awaited,
+    the gate then runs on `main`,
+    and a failure the known red list does not explain becomes a finding for a round and holds no release.
+    The release runs in the user unit `wrapper-release-of-0.6.1-alpha.60-dry-run-then-release-then-wait-2026-12-02`,
+    its dry run first;
+    its steps write under `~/temp/agent/wrapper-release-of-0.6.1-alpha.60-2026-12-02/keep/`.
+    The gate of `c35cd2adce` goes on beside it;
+    between that tree and `main` the wrapper package changed only under `bin/`.
+    The writer pool refuses new rounds for now
+    (it ended a run about every ten minutes from 08:46,
+    each resumed by the loop),
+    so by the owner's overflow rule the question-drafting round left the queue for a Sonnet subagent,
+    and the docs round (order 113) waits for the pool.
+    Beside it waits order 115,
+    a round on issue 6897:
+    the unit run of `package/mvm/cli` takes about half an hour,
+    because one file sits idle after its cases pass.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
+    The wrapper's `0.6.1-alpha.60` is published
+    (written at 2026-12-02T09:25:23-05:00):
+    dry run 46900108769,
+    release run 46900425015,
+    publish run 46900693971,
+    tag `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
+    with an archive for each of the two Linux targets and a checksum file;
+    an alpha is not sent to crates.io.
+    Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
+    the same on `main` and at the tag.
+    Its two second-pass reads are in,
+    each a same-vendor read and not an independent review,
+    and each stands under `package/git-policy/cli/doc/` as its reader wrote it
+    (written at 2026-12-02T09:58:36-05:00):
+    `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`
+    and `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-commits-pushes-merges-and-the-rest.md`.
+    The first found two High findings,
+    neither met by a real run on record,
+    and the session read their source lines at the tag:
+    a command that gives up waiting for its detached child releases the slot's claim over the child (issue 6899),
+    and the test for a locked holder namespace reads the scan's evidence process without checking it is still in that namespace (issue 6900).
+    Each has a fix round queued at order 116,
+    sized as the cheapest safe change with one control.
+    Its two Medium findings are states the build plan already gives to rounds C5 and C6,
+    whose briefs carry them.
+    Its finding L1 is the session's own mistake:
+    the release commit's subject says three things that are merged and called by no command,
+    and a corrective comment stands on that commit.
+    The second read found no High and no Medium.
+    The Low findings of both reads are not routed yet:
+    one page that gives each a state,
+    and one round for those that need one,
+    are owed.
+    Round C4 of the unmount build plan merged as `4c248fb9ff`,
+    and the hold unit released round E1 into the queue.
+    The wrapper area's merge owner was replaced at its context bound;
+    the new one started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-eighth-context.txt`.
+    The round on issue 6385 was told to destroy its machine and take a prefix the tree does not hold,
+    because a page on `main` quotes a destroyed machine's labels of its old prefix and the branch scan read them as live.
+    The drafting round for the owner's questions returned:
+    its draft is in scratch and no fact of it has been checked by the session yet.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
+    The session still runs wrapper `0.6.1-alpha.57`,
+    the release `toolchain.lock.json` names.
+    The next free order is 116;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
