@@ -436,7 +436,16 @@ Two merges of `main` came after the change:
   from the issue 6296 round and the prewarm round's record.
   Nothing came into the two Rust files or their tests.
 
-The passages this change wrote stand after all three merges:
+A fourth merge came after the checks of the third one,
+and it is the tree this branch ends on:
+`c19f209623` merged `main` at `d4ac995b68`,
+which brought 21 added lines in `README.md` and 17 in `SPEC.md` from the issue 6353 round.
+Nothing came into the two Rust files or their tests,
+so the checks of the third merge still describe the code this branch ends with;
+no further machine run was made after it,
+and that is the one place this round's checks are older than its tree.
+
+The passages this change wrote stand after all four merges:
 `SPEC.md` line 3983 and `README.md` line 1681.
 
 ## The issue's sentences, one by one
