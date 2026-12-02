@@ -1985,3 +1985,233 @@ fn a_record_a_stopped_copy_wrote_before_its_journal_went_is_settled_by_the_comma
     );
     remove(root.as_path());
 }
+
+/// What:
+///  Another linked worktree of the fixture's source,
+///  which is where the command of the controls below runs.
+/// Why:
+///   The line about a copy owed to another worktree is written by a command in a linked worktree,
+///   and a command in the main checkout runs no recovery at all
+///   (`worktree_copy_forward.rs:91`),
+///   so a control that ran the pass from the main checkout would show a command no person runs there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const other = aSecondWorktree(root, source); // git worktree add -b other <root>/other
+/// ```
+fn a_second_worktree(
+    root: &Path,
+    source: &Path,
+) -> PathBuf {
+    let other: PathBuf = root.join("other");
+    git(
+        source,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "other",
+            other.to_str().expect("utf8"),
+        ],
+    );
+    return std::fs::canonicalize(other).expect("canonical other");
+}
+
+/// What:
+///  The claim an interrupted `git worktree add` left owing a copy into `topic`,
+///  with the stage the copy was filling.
+/// Why:
+///   A kill between the checkout and the copy's own records leaves both,
+///   so a control starts from the state a kill produces instead of racing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [claim, staged] = aClaimOwingACopyWithItsStage(source, common, topic);
+/// ```
+#[cfg(unix)]
+fn a_claim_owing_a_copy_with_its_stage(
+    source: &Path,
+    common: &Path,
+    topic: &Path,
+) -> (crate::worktree_copy_stage_claim::StageClaim, StagedSnapshot) {
+    let owed: crate::worktree_add_binding::OwedCopy = crate::worktree_add_binding::OwedCopy {
+        source: source.to_path_buf(),
+        selection: crate::worktree_add_binding::OwedSelection::MainCheckout,
+    };
+    let claim: crate::worktree_copy_stage_claim::StageClaim =
+        crate::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            common,
+            topic,
+            &dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("the add's claim");
+    let staged: StagedSnapshot = stage_ignored_snapshot(
+        &git_context(),
+        source,
+        claim.container(),
+        &[],
+        &CopySelection::Ignored,
+    )
+    .expect("staged");
+    return (claim, staged);
+}
+
+/// What:
+///  A dead add's claim whose worktree `git worktree remove` took away prints no line about the copy it owed,
+///  and the line about the stage it left is still printed.
+/// Why:
+///  Issue 6557 records a real run in which the line went on being printed for a worktree that no longer existed,
+///  and every later command of every session read it:
+///  a worktree no registration names has no command left to run in it,
+///  so nothing can make the copy that line promises.
+///  The stage folder is the thing that still stands,
+///  and its own line is what tells the person to remove it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimStageForAddAsOwing(...); git(['worktree', 'remove', topic]); expect(told).not.toContain('is still owed'); expect(told).toContain('removed the stage');
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_owed_line_stops_for_a_claim_whose_worktree_is_gone() {
+    let root: PathBuf = fixture("recovery-owed-line-of-a-gone-worktree");
+    let (source, topic) = linked_source(root.as_path());
+    let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let (claim, _staged) =
+        a_claim_owing_a_copy_with_its_stage(source.as_path(), common.as_path(), topic.as_path());
+    // The process dies here: the claim is neither released nor dropped cleanly.
+    std::mem::forget(claim);
+    git(
+        source.as_path(),
+        &["worktree", "remove", topic.to_str().expect("utf8")],
+    );
+    assert_eq!(
+        destination_registration(common.as_path(), topic.as_path()),
+        Registration::Unregistered,
+        "a worktree `git worktree remove` took is no registration of this repository"
+    );
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(other.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        !told.contains("is still owed"),
+        "no line names a copy owed to a worktree that is gone: {told}"
+    );
+    assert!(
+        told.contains("removed the stage"),
+        "the line about the stage the interrupted add left is still printed: {told}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A dead add's claim whose worktree still stands is named by the command that does not make its copy,
+///  so the control above cannot pass by printing nothing.
+/// Why:
+///  The line is what tells a person which worktree is missing ignored files and which command makes them;
+///  a change that stopped it for every worktree would leave the state issue 6557 is about unreported there too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimStageForAddAsOwing(...); expect(told(common, other)).toContain('is still owed');
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_owed_line_still_names_a_claim_whose_worktree_stands() {
+    let root: PathBuf = fixture("recovery-owed-line-of-a-standing-worktree");
+    let (source, topic) = linked_source(root.as_path());
+    let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let (claim, _staged) =
+        a_claim_owing_a_copy_with_its_stage(source.as_path(), common.as_path(), topic.as_path());
+    // The process dies here: the claim is neither released nor dropped cleanly.
+    std::mem::forget(claim);
+    assert_eq!(
+        destination_registration(common.as_path(), topic.as_path()),
+        Registration::Registered,
+        "Git registered the worktree the add made"
+    );
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(other.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    let shown: String = quote(topic.to_string_lossy().as_ref());
+    assert!(
+        told.contains("is still owed") && told.contains(shown.as_str()),
+        "the worktree that stands is named as the one whose copy is owed: {told}"
+    );
+    assert!(
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim stays, because a command run there still makes the copy: {told}"
+    );
+    assert!(
+        !topic.join("cache/data").exists(),
+        "a command in another worktree writes nothing into it: {told}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  One command in which the owed pass and the journal pass would both name one worktree says the line once.
+/// Why:
+///  A kill during the installation leaves the add's claim and the copy's journal for one destination,
+///  and both passes name it;
+///  the person reads one line per worktree, not the same line twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimStageForAddAsOwing(...); createJournalFor(...); expect(count(told, 'is still owed')).toEqual(1);
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_owed_line_is_said_once_for_a_worktree_a_claim_and_a_journal_both_name() {
+    let root: PathBuf = fixture("recovery-owed-line-of-a-claim-and-a-journal");
+    let (source, topic) = linked_source(root.as_path());
+    let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let (claim, staged) =
+        a_claim_owing_a_copy_with_its_stage(source.as_path(), common.as_path(), topic.as_path());
+    let _journal = create_journal_for(
+        common.as_path(),
+        topic.as_path(),
+        &staged,
+        &dead_copy_owner(),
+    )
+    .expect("the copy's journal");
+    // The process dies here: the claim is neither released nor dropped cleanly.
+    std::mem::forget(claim);
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(other.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    let shown: String = quote(topic.to_string_lossy().as_ref());
+    assert!(
+        told.contains(shown.as_str()),
+        "the line names the worktree both records speak of: {told}"
+    );
+    assert_eq!(
+        told.matches("is still owed").count(),
+        1,
+        "one command says the line once for one worktree: {told}"
+    );
+    remove(root.as_path());
+}
