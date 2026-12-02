@@ -65,6 +65,7 @@ use crate::worktree_copy_transaction::{
     SnapshotSource,
     complete_journal,
 };
+use std::collections::HashSet;
 use std::io::Write;
 use std::path::{
     Path,
@@ -402,7 +403,21 @@ pub fn report_recovered(
     report: &RecoveryReport,
     stderr: &mut dyn Write,
 ) -> Result<(), WorktreeCopyError> {
+    // What: the lines this command has already written, so a line two passes both built is written once.
+    // Why: one kill can leave one worktree's claim and its copy's journal, and the owed pass and the journal pass then
+    // name that worktree each once; a person reads one line about a worktree, however many records name it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = new Set<string>();
+    // ```
+    let mut said: HashSet<&str> = HashSet::new();
     for notice in &report.notices {
+        // What: `insert` answers whether the line was new, and records it either way.
+        // Why: the lookup and the record are this one step, so a repeat is dropped without a second search.
+        if !said.insert(notice.as_str()) {
+            continue;
+        }
         writeln!(stderr, "{notice}").map_err(raw_failure_of)?;
     }
     if report.recovered > 0 {
