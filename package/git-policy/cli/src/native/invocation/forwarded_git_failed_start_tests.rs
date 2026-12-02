@@ -48,6 +48,21 @@ use crate::forwarded_command::{
 use crate::index_writer_forward::CoordinatedForward;
 use crate::index_writer_forward_step::a_coordinated_run_started;
 use crate::start_directory::StartDirectory;
+// What:
+//  `StartMode` says how the process that starts "Git" starts it,
+//  and `marker_value` writes the marker text of one such start.
+// Why:
+//  the control below plants the two markers a test process's own starts leave,
+//  in the one format the guard reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { StartMode, markerValue } from '../started_as_git';
+// ```
+use crate::started_as_git::{
+    StartMode,
+    marker_value,
+};
 use crate::test_support::{
     REAL_GIT,
     executable,
@@ -76,6 +91,19 @@ const FAILED_START_CHILD_VARIABLE: &str = "CLI_GIT_FAILED_START_OF_THE_ENTRY_CHI
 
 /// The variable that names the command the entry control's child runs.
 const FAILED_START_COMMAND_VARIABLE: &str = "CLI_GIT_FAILED_START_OF_THE_ENTRY_COMMAND";
+
+/// What:
+///  The path libtest answers to for the entry control's body,
+///  which every arm that starts that body names.
+/// Why:
+///  `--exact` matches this text and nothing else,
+///  so a path written twice could disagree with itself and run no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ENTRY_CONTROL_CHILD = 'invocation::entry_run_forwarded_actions::forwarded_git_failed_start_tests::a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words';
+/// ```
+const ENTRY_CONTROL_CHILD: &str = "invocation::entry_run_forwarded_actions::forwarded_git_failed_start_tests::a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words";
 
 /// What:
 ///  The program the wrapper finds as its real Git,
@@ -304,9 +332,177 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
     std::process::exit(code);
 }
 
+/// What:
+///  The failed start's own status and words answer even where the chain record this process inherited holds a marker
+///  of a Git start another test of the run made.
+/// Why:
+///  Every child of this test binary inherits the record the test process holds
+///  (`chain_starts_record.rs`),
+///  and a marker in it names a live process above the arrival,
+///  so the guard read that start as this command's own chain:
+///  on 2026-11-28 two of two threaded runs of this module failed the control above with the guard's sentence instead
+///  of the failed start's words (issue 6665).
+///  The marker is planted here rather than left to a sibling test's order,
+///  so the state is the same on every run,
+///  and the two arms are the two starts a test process of this run leaves:
+///  a read of the repository,
+///  which the guard refuses wherever it is read,
+///  and a Git it started as a child and waits for,
+///  which the guard refuses as the child's parent.
+/// Gotcha:
+///  The body runs in a child of the test binary,
+///  because the record it makes belongs to the whole process and every other test of a threaded run would inherit it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runInChild(() => {
+///   closeInheritedChainRecords();
+///   const record = makeChainRecord();
+///   for (const mode of [StartMode.Query, StartMode.Child]) {
+///     writeMarker(record, markerOf(mode, process.pid));
+///     for (const [name] of THE_QUERIES) {
+///       const child = runTheEntryInAChild(name);
+///       expect(child.status.code).toBe(2);
+///       expect(child.stderr).toContain('cannot start');
+///     }
+///   }
+/// });
+/// ```
+#[test]
+fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
+    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_child_of_this_test_reads_no_chain_record_another_test_made",
+        || {
+            crate::process_wide_state_child_test_support::refuse_outside_the_child(
+                "the chain record this process plants",
+            );
+            // What: the test process's record closed here, so the one record this body makes is the one its child finds.
+            // Why:  the lookup answers the first descriptor of that name, and the inherited one has the lower number, so
+            //       a body holding both planted into a file its child never reads.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // closeTheChainRecordsThisProcessInherited();
+            // ```
+            close_the_chain_records_this_process_inherited();
+            // What: this process's own record, which the child it starts inherits.
+            // Why:  a marker only counts as a start of this chain when the record that holds it is inherited, so the
+            //       record has to be one this body made.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const record = makeChainRecord();
+            // ```
+            let descriptor: i32 =
+                crate::chain_starts_record::create_descriptor().expect("a record is made");
+            // What: the birth identity of this process, which a marker of a start of it carries.
+            // Why:  the guard compares it with the live process, and a marker whose identity disagrees is no start of this
+            //       chain at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const identity = currentBirthIdentity();
+            // ```
+            let identity: String = crate::process_identity::current_birth_identity()
+                .expect("this process has an identity");
+            // What: each of the two ways a start leaves its marker, planted in turn.
+            // Why:  the guard's words differ by mode, and the issue met both of them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const mode of [StartMode.Query, StartMode.Child]) { /* ... */ }
+            // ```
+            for mode in [StartMode::Query, StartMode::Child] {
+                // What: the marker text of a start this process made of that mode.
+                // Why:  it is the same text `mark_real_git_start` writes, so the guard reads it as its own kind of record.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const marker = markerValue(mode, process.pid, identity, 1);
+                // ```
+                let marker: OsString = marker_value(mode, std::process::id(), identity.as_str(), 1);
+                assert!(
+                    crate::chain_starts_record::write_marker_for_controls(
+                        descriptor,
+                        marker.to_string_lossy().as_ref(),
+                    ),
+                    "the record holds the marker of the {mode:?} start this process made"
+                );
+                // What: the entry started once per query, exactly as the control above starts it.
+                // Why:  the arm is about the record and not the query, and both queries are the entry's own answers.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (const [name] of THE_QUERIES) { /* ... */ }
+                // ```
+                for (name, _words) in THE_QUERIES {
+                    let captured: Output = run_the_entry_in_a_child(name, false);
+                    let stderr: String =
+                        String::from_utf8_lossy(captured.stderr.as_slice()).into_owned();
+                    assert_eq!(
+                        captured.status.code(),
+                        Some(ENGINE_FAILURE_EXIT_CODE),
+                        "a `{name}` whose real Git cannot be started ends with the status the record gives a command \
+                         where Git does not run, and a {mode:?} marker of this test process in the record its child \
+                         inherits is no start of that command: this one ended as {:?}: {stderr}",
+                        captured.status
+                    );
+                    assert!(
+                        stderr.contains(CANNOT_START) && stderr.contains("git"),
+                        "the entry says why the start failed, naming the program it found, and not what the guard says \
+                         about a start that record names: {stderr}"
+                    );
+                }
+            }
+        },
+    );
+}
+
 /// Whether this process is the child these controls started.
 fn this_is_the_child() -> bool {
     return std::env::var_os(FAILED_START_CHILD_VARIABLE).is_some();
+}
+
+/// What:
+///  Closes every chain record this process inherited,
+///  so the next question about its chain makes this process's own.
+/// Why:
+///  A record is a memory file whose descriptor every child inherits
+///  (`chain_starts_record.rs`),
+///  and its marker names a start of a live process above,
+///  so a child that keeps the record reads a start another test of the run made as its own chain.
+///  The sibling that reads the record in a child of its own closes the inherited records the same way
+///  (`invocation/started_as_git_tests.rs`, issue 6514).
+/// Gotcha:
+///  This closes descriptors of the calling process,
+///  so it is a child's work and never the test process's:
+///  every other test of a threaded run would then write into a closed descriptor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closeTheChainRecordsThisProcessInherited(): void {
+///   for (;;) {
+///     const inherited = inheritedChainRecord();
+///     if (inherited === undefined) return;
+///     close(inherited);
+///   }
+/// }
+/// ```
+fn close_the_chain_records_this_process_inherited() {
+    // What: one inherited record per pass; the lookup answers the first descriptor of that name the process holds.
+    // Why:  a process holding two answers with the lower number every time, so closing one and asking again is what
+    //       empties the table of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (true) { const inherited = inheritedChainRecord(); if (inherited === undefined) break; close(inherited); }
+    // ```
+    while let Some(inherited) = crate::chain_starts_record::inherited_descriptor() {
+        // The descriptor is one this process holds and nothing else will close.
+        // SAFETY: `close` takes one descriptor, reads no memory of this process and cannot fail.
+        let _closed = unsafe { libc::close(inherited) };
+    }
 }
 
 /// Run the entry for one query in a child,
@@ -321,7 +517,7 @@ fn run_the_entry_in_a_child(
         (FAILED_START_COMMAND_VARIABLE, OsStr::new(name)),
     ];
     return finished(child_request(
-        "invocation::entry_run_forwarded_actions::forwarded_git_failed_start_tests::a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words",
+        ENTRY_CONTROL_CHILD,
         environment.as_slice(),
         standard_error_is_gone,
     ))
