@@ -115,7 +115,7 @@ pub fn stage_correction(
 /// ```ts
 /// await stageCorrections({ indexPath, corrections }); // one hash-object, one update-index
 /// ```
-pub fn stage_corrections(
+pub(crate) fn stage_corrections(
     stage: &PrivateStage<'_>,
     corrections: &[Correction],
 ) -> Result<(), String> {

@@ -143,7 +143,7 @@ fn is_tab_byte(byte: &u8) -> bool {
 /// ```ts
 /// const settled = new Map(await loadIndexEntries({ indexPath, paths })); // one ls-files --stage per batch
 /// ```
-pub fn settled_entries(
+pub(crate) fn settled_entries(
     context: &GitContext,
     cwd: &Path,
     index: &Path,

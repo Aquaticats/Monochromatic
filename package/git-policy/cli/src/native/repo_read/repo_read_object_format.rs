@@ -54,7 +54,7 @@ impl ObjectFormat {
     /// ```ts
     /// const fromName = (name: string) => (name === 'sha256' ? 'sha256' : 'sha1');
     /// ```
-    pub fn from_name(name: &str) -> Self {
+    pub(crate) fn from_name(name: &str) -> Self {
         // `Self` is this enum, the type the caller's answer must have.
         return if name == Self::Sha256.name() {
             Self::Sha256
