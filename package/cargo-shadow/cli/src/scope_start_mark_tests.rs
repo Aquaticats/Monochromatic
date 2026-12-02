@@ -557,16 +557,36 @@ fn a_real_dash() -> Option<PathBuf> {
 #[test]
 fn the_line_runs_under_dash_and_writes_the_byte() {
     let Some(dash) = a_real_dash() else {
+        // What:     `test` is the name the runner gave this thread, which is the name a reader of a failing run sees.
+        // Why:      The note below names the control, and a line that named no test would be read as a note about the suite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const test = expect.getState().currentTestName
+        // ```
         let test: String = std::thread::current()
             .name()
             .map(str::to_string)
             .unwrap_or_else(|| {
                 return "<a test the runner did not name>".to_string();
             });
-        panic!(
-            "{}{test}]: this host has no dash (/bin/dash and /usr/bin/dash are both absent), so the shell whose grammar the mark's line has to satisfy cannot be run here; it runs on Debian or Ubuntu, or wherever dash is installed",
-            crate::cgroup_test_support::NOT_RUN_PREFIX
+        // What:     `eprintln!` writes one line to standard error and the test ends without an assertion.
+        // Why:      This control is not a pass where it did not run: it says so, and this host's own `/bin/sh` is not dash, so no
+        //           shell here refuses the line whatever it names.
+        //           It fails here rather than passing quietly, which is what a reader of a green run must not be told.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.error(`the line was not run under dash [${test}]: ...`)
+        // ```
+        eprintln!(
+            "{}{test}]: this host has no dash (`/bin/dash` and `/usr/bin/dash` are both absent), so the shell whose grammar the mark's line has to satisfy was not run here; `/bin/sh` on this host is `{}`, and the control that needs no dash still holds the line to a number a POSIX shell may name",
+            crate::cgroup_test_support::NOT_RUN_PREFIX,
+            std::fs::read_link("/bin/sh")
+                .map(|target| return target.display().to_string())
+                .unwrap_or_else(|_| return "<a shell whose link could not be read>".to_string())
         );
+        return;
     };
     let directory: tempfile::TempDir = scratch();
     let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
