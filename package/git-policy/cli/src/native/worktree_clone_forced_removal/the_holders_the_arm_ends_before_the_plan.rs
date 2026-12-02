@@ -56,6 +56,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::{
     CallerChain,
+    ChainRefusal,
     walk_the_caller_chain,
 };
 use crate::worktree_clone_forced_removal::caller_property::the_requester_of_this_process;
@@ -273,10 +274,20 @@ pub(crate) fn the_holders_the_arm_ends_before_the_plan(
     let requester =
         the_requester_of_this_process(question.nonce.clone(), question.records_root, mine)
             .map_err(|refusal| {
-                return a_holder_could_not_be_weighed(question.slot, refusal.to_string().as_str());
+                return AHolderItCannotEnd {
+                    said: a_holder_could_not_be_weighed(
+                        question.slot,
+                        refusal.to_string().as_str(),
+                    ),
+                };
             })?;
     let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
-        return a_holder_could_not_be_weighed(question.slot, format!("{refusal:?}").as_str());
+        return AHolderItCannotEnd {
+            said: a_holder_could_not_be_weighed(
+                question.slot,
+                the_words_of_a_chain_refusal(&refusal).as_str(),
+            ),
+        };
     })?;
     // What: the two halves of the processes a removal never ends, read from the command's own record and unit.
     // Why:  the walk's own record of this command is the set's first half, and the unit and control group this read of
@@ -314,12 +325,55 @@ pub(crate) fn the_holders_the_arm_ends_before_the_plan(
         wait,
     );
     return match made {
-        Ok(made) => Ok(the_reads_it_could_not_make_and_then_the_endings(
-            seen.blind, made.lines,
-        )),
+        Ok(made) => Ok(TheEndingsItMade {
+            lines: the_reads_it_could_not_make_and_then_the_endings(seen.blind, made.lines),
+        }),
         Err(refusal) => Err(the_refusal_with_the_reads_it_could_not_make(
             seen.blind, refusal,
         )),
+    };
+}
+
+/// What:
+///  The words a person reads for the walk from this command to the first process that could not be proved.
+/// Why:
+///  The refusal the walk answers is an enum of this crate's own,
+///  and its debug form names a variant and its fields,
+///  which is no word a person can act on:
+///  the sentence has to say which process or which step could not be proved,
+///  and every cause is a different next act.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = { 'caller-gone': '...', 'blind': `the record of process ${refusal.pid} could not be read`, ... }[refusal.kind];
+/// ```
+fn the_words_of_a_chain_refusal(refusal: &ChainRefusal) -> String {
+    return match refusal {
+        ChainRefusal::CallerGone => String::from(
+            "the process that asked for this removal has gone, or its number now names another process",
+        ),
+        ChainRefusal::ParentGone => String::from(
+            "a process the one that asked was started from has gone, or its number now names another process",
+        ),
+        ChainRefusal::ParentChanged {
+            recorded,
+            found,
+        } => format!(
+            "the process {found} is recorded as the one that asked, where the walk first read {recorded}"
+        ),
+        ChainRefusal::StartOrder {
+            child,
+            child_started,
+            parent_started,
+        } => format!(
+            "process {child}, which the walk read at {child_started}, records a parent it cannot have been started before, at {parent_started}"
+        ),
+        ChainRefusal::Blind {
+            pid,
+        } => format!("the record of process {pid} could not be read"),
+        ChainRefusal::TooDeep => String::from(
+            "the line of parents this command was started from is longer than this removal can walk",
+        ),
     };
 }
 
