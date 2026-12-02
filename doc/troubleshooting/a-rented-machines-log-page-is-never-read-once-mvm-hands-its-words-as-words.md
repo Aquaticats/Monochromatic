@@ -8,6 +8,12 @@ with `package/git-policy/cli` 0.6.1-alpha.59 and the toolchain `toolchain.lock.j
 cargo 1.102.0-nightly (39eba940b 2026-11-27),
 rustc 1.102.0-nightly (2be539647 2026-11-29).
 
+Brought up to date at 2026-12-02T04:25:46-05:00 by the coordinating session:
+the defect is mended on `main`,
+and the section "The mend" says by which commits,
+what else the same rule had broken,
+and what was run.
+
 ## Symptom
 
 A `native:rented:check`,
@@ -71,6 +77,52 @@ The status line the follower waits for is in a log it never sees.
 Read against `main` at `57d766a680`:
 `tailWordsOf` still returns those five words,
 and `package/mvm/cli` still hands them as words.
+(Counted exactly,
+the function returned seven words,
+of which the last five reached `tail` as file operands.
+`tailWordsOf` is `tailLineOf` since 2026-12-02,
+commit `f2e05db225`,
+and returns one line.)
+
+### A second place the same rule broke
+
+`samplesReadWordsOf`,
+in the same file,
+built the read of the machine's memory samples as two words:
+`cat` and a path that `shellQuote` had already quoted.
+`mvm exec` quoted that word a second time,
+so `cat` was asked for a file whose name began and ended with a quote.
+The real words through `mvm`'s own `shellLineFromWords`,
+run under one `sh -c` on a fixture on 2026-12-02:
+
+```text
+line mvm builds: 'cat' ''\''<machine root>/meminfo-used-mib'\'''
+status 1 | stderr: cat: "'<fixture>/meminfo-used-mib'": No such file or directory
+```
+
+`captureHostCommand` answers with the command's standard output whatever its status
+(`package/git-policy/cli/bin/mvm-guest-step-command.ts`),
+so this read would not have failed a call:
+it would have reported that the machine answered no memory reading.
+No real call had got that far,
+because each stood at its follower first.
+`samplesReadWordsOf` is `samplesReadLineOf` since 2026-12-02,
+commit `f2e05db225`.
+
+Every other `mvm exec` of `package/git-policy/cli/bin` was read on 2026-12-02 and hands either plain words,
+which `mvm` quotes rightly,
+or one line already
+(`guestCommandLine`).
+
+### Why no test saw it
+
+The unit test of `tailWordsOf` pinned the array of words itself,
+so it stayed green.
+The one stand-in for `mvm` that really runs what it is handed,
+`package/git-policy/cli/bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`,
+joined the words after `--` with spaces,
+which is what `mvm` did before `b3116f58f8`.
+So the two controls that drive a real follower through it passed on words the real `mvm` ran none of.
 
 ## Verification
 
@@ -142,12 +194,56 @@ the round kept it whole beside its report.
    linted and tested is still the worktree's tree,
    and `mvm` only carries the bytes.
 
-2. The fix that belongs to the driver,
-   not taken here because this round changes doc comments and sentences only:
-   `tailWordsOf` returns ONE word,
-   the whole `tail ... ; printf ...` line,
-   which the machine's shell reads as the command it is.
-   Measured working in the third command above.
+   A worktree that has merged `main` at `f2e05db225` or later needs no workaround,
+   and takes the older `mvm` off its search path again:
+   that `mvm` lacks the fix of issue 6861.
+
+## The mend
+
+Two commits on `main`,
+both of 2026-12-02.
+
+`e984765fbb` makes the stand-in follow `mvm`'s own rule
+(`package/mvm/cli/src/exec-shell.ts`,
+`shellLineFromWords`):
+one word is the whole line,
+and each of several words is quoted.
+With that and the old words,
+"two calls of one machine" and "a log another call left beside this call's"
+in `package/git-policy/cli/bin/native-rented-machine-log-names.unit.test.ts`
+failed after their 60 second bound with an empty answer,
+which is what a real call did.
+The rule is written out in the stand-in a second time,
+because this package does not depend on `mvm`'s source,
+so a later change of `mvm`'s rule has to be carried there by hand.
+
+`f2e05db225` makes both places hand `mvm exec` one line:
+`tailLineOf` returns `tail --lines=+<n> '<log>' ; printf '%s' '<marker>'` as one string,
+and `samplesReadLineOf` returns `cat '<samples file>'` as one string,
+so a caller cannot hand either on as several words.
+After it the two controls pass,
+two new controls run each line under one `sh -c` on a fixture and read the file's text and the marker back,
+`test:unit` on the two files exits 0,
+`lint:types` exits 0,
+and the same probe through `shellLineFromWords` answers:
+
+```text
+line mvm builds: cat '<machine root>/meminfo-used-mib'
+status 0 | stdout "SAMPLE-ONE\nSAMPLE-TWO\n"
+line mvm builds: tail --lines=+2 '/mnt/shared/a.log' ; printf '%s' 'RENTED-MACHINE-PAGE-END'
+status 0 | stdout "second line\nthird line\nRENTED-MACHINE-PAGE-END"
+```
+
+One real call from `main` at `f2e05db225`,
+run by the coordinating session on 2026-12-02 on one `c3-16-flex` machine it made and destroyed:
+`mise run //package/git-policy/cli:native:rented:check -- <machine>` exited 0 within eight minutes.
+The call printed the machine's own lines as they were written,
+274 `Checking` and `Compiling` lines among them,
+and ended with `Finished` and with the memory the samples read brought back
+(`5737 MiB in use at its highest`),
+so both places answered on a real machine.
+`native:rented:destroy` exited 0,
+and the provider's listing held no machine of that prefix afterwards.
 
 ## What does not work
 
@@ -173,3 +269,5 @@ Both programs are this repository's:
 and `package/git-policy/cli/bin` builds the page.
 The fix belongs to `tailWordsOf`,
 and the round that changes code rather than documentation makes it.
+It was made on 2026-12-02 in `f2e05db225`,
+by the coordinating session and not by a round.
