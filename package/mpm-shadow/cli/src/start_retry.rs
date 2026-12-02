@@ -765,9 +765,7 @@ pub fn retry_line(
     // Why:      Both lines have one shape, so a reader hears the cause change and nothing else.
     let why: &str = match cause {
         RefusalCause::NoProcess => "for lack of processes",
-        RefusalCause::FileBusy => {
-            "because a file it needs was open for writing by another process"
-        }
+        RefusalCause::FileBusy => "because a file it needs was open for writing by another process",
     };
     return Some(format!(
         "mpm-shadow: starting {} was refused {} times {why}; it started {} ms after the first refusal, of which {} ms were the pauses it asked for",

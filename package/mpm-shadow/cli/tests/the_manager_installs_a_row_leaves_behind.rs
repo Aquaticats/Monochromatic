@@ -31,11 +31,11 @@ use std::fs;
 
 use serde_json::Value;
 
-use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
 };
+use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
@@ -321,11 +321,7 @@ fn rows(
             } else {
                 "pipx:slopo@1.2.3"
             },
-            route: if moved_to_pnpm {
-                "mpm-pnpm"
-            } else {
-                "mpm-uvx"
-            },
+            route: if moved_to_pnpm { "mpm-pnpm" } else { "mpm-uvx" },
             manager: Some(if moved_to_pnpm { "pnpm" } else { "uvx" }),
             package_id: Some("slopo".to_string()),
             bins: vec!["slopo"],
@@ -447,13 +443,21 @@ fn plan_and_lock(
         }
         declared.insert(
             "bins".to_string(),
-            Value::Array(row.bins.iter().map(|name| return Value::from(*name)).collect()),
+            Value::Array(
+                row.bins
+                    .iter()
+                    .map(|name| return Value::from(*name))
+                    .collect(),
+            ),
         );
         declared.insert("env".to_string(), Value::Object(serde_json::Map::new()));
         declared.insert("options".to_string(), Value::Object(serde_json::Map::new()));
         lock_tools.insert(row.id.to_string(), {
             let mut entry = declared.clone();
-            entry.insert("version".to_string(), Value::from(version_of(row.id, channel)));
+            entry.insert(
+                "version".to_string(),
+                Value::from(version_of(row.id, channel)),
+            );
             entry.insert("artifacts".to_string(), artifacts_of(row.id));
             Value::Object(entry)
         });
@@ -472,7 +476,8 @@ fn plan_and_lock(
     );
     unsigned.insert("tools".to_string(), Value::Object(lock_tools));
     let unsigned_text: String = format!("{}\n", Value::Object(unsigned));
-    let parsed = parse_lock(ScopeKind::Repo, &unsigned_text, "the fixture's lock").expect("the fixture's lock parses");
+    let parsed = parse_lock(ScopeKind::Repo, &unsigned_text, "the fixture's lock")
+        .expect("the fixture's lock parses");
     return (
         format!("{}\n", Value::Object(plan)),
         render_lock(&parsed.lock),
@@ -681,7 +686,10 @@ impl Fixture {
                 "UV_TOOL_BIN_DIR".to_string(),
                 base.join("uv-bin").to_string_lossy().to_string(),
             ),
-            ("CASE_LOG".to_string(), self.log.to_string_lossy().to_string()),
+            (
+                "CASE_LOG".to_string(),
+                self.log.to_string_lossy().to_string(),
+            ),
             (
                 "CASE_STATE".to_string(),
                 self.state.to_string_lossy().to_string(),
@@ -736,7 +744,10 @@ impl Fixture {
 
     /// The record one scope wrote,
     /// as the JSON text of the file.
-    fn record_of(&self, scope: &Path) -> String {
+    fn record_of(
+        &self,
+        scope: &Path,
+    ) -> String {
         let file: PathBuf = scope
             .join(".cache")
             .join("toolchain-launchers")
@@ -915,7 +926,11 @@ fn an_install_another_scopes_lock_still_names_is_not_removed() {
     ];
     let runs: [Vec<String>; 3] = [
         vec!["list".to_string()],
-        vec!["prune".to_string(), "--managers".to_string(), "--dry-run".to_string()],
+        vec![
+            "prune".to_string(),
+            "--managers".to_string(),
+            "--dry-run".to_string(),
+        ],
         named_lock,
     ];
     for arguments in runs {
@@ -1041,7 +1056,9 @@ fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
     let first_text: String = text(&first.stdout) + &text(&first.stderr);
     assert_eq!(first.status.code(), Some(0), "{first_text}");
     assert!(
-        fixture.record_of(&fixture.root).contains("\"manager\": \"uv\""),
+        fixture
+            .record_of(&fixture.root)
+            .contains("\"manager\": \"uv\""),
         "the uv install is recorded: {}",
         fixture.record_of(&fixture.root)
     );
@@ -1051,7 +1068,11 @@ fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
     fixture.write_scope_by(&fixture.root, FIRST_CHANNEL, &[UV_ROW], true);
     let moved: Output = fixture.run(&fixture.root, &["install"]);
     let moved_text: String = text(&moved.stdout) + &text(&moved.stderr);
-    assert_eq!(moved.status.code(), Some(1), "the refused install fails the run: {moved_text}");
+    assert_eq!(
+        moved.status.code(),
+        Some(1),
+        "the refused install fails the run: {moved_text}"
+    );
     assert!(
         !fixture
             .calls()
@@ -1128,7 +1149,10 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
         "the line names the lock and what kept the install: {installed_text}"
     );
     assert!(
-        !fixture.calls().iter().any(|call| return call.starts_with("pnpm remove")),
+        !fixture
+            .calls()
+            .iter()
+            .any(|call| return call.starts_with("pnpm remove")),
         "nothing is removed: {:?}",
         fixture.calls()
     );
@@ -1161,7 +1185,10 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
     let after_text: String = text(&after.stdout) + &text(&after.stderr);
     assert_eq!(after.status.code(), Some(0), "{after_text}");
     assert!(
-        fixture.calls().iter().any(|call| return call == "pnpm remove --global wrangler"),
+        fixture
+            .calls()
+            .iter()
+            .any(|call| return call == "pnpm remove --global wrangler"),
         "the install leaves once no lock names it and every lock can be read: {:?}",
         fixture.calls()
     );
@@ -1180,7 +1207,16 @@ fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remed
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
     // A locked entry whose directory is gone, which is what a killed `git worktree add` or an unmounted disk
     // leaves.
-    git(&fixture.root, &["worktree", "lock", "--reason", "on a disk that is not mounted", fixture.other.to_str().expect("utf-8")]);
+    git(
+        &fixture.root,
+        &[
+            "worktree",
+            "lock",
+            "--reason",
+            "on a disk that is not mounted",
+            fixture.other.to_str().expect("utf-8"),
+        ],
+    );
     let away: PathBuf = fixture.directory.path().join("the-other-worktree-away");
     fs::rename(&fixture.other, &away).expect("move the worktree's directory away");
     fixture.forget_calls();

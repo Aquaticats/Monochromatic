@@ -73,22 +73,17 @@ const CANNOT_BE_READ: &str = "cannot be read by the account that ran it";
 /// ```ts
 /// function fixture(copyMode: number) { /* first/, copy/, real/, link */ }
 /// ```
-fn fixture(
-    copy_mode: u32,
-) -> (
-    tempfile::TempDir,
-    PathBuf,
-    PathBuf,
-    PathBuf,
-    PathBuf,
-) {
+fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, PathBuf) {
     let root: tempfile::TempDir = scratch();
     let (first_folder, copy_folder, real_folder) = (
         root.path().join("first"),
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
     copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
@@ -163,7 +158,11 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so() {
 
     let stopped: Output = finished(run_bounded(command_for(
         &link,
-        &[root.path().join("first").as_path(), &copy_folder, &real_folder],
+        &[
+            root.path().join("first").as_path(),
+            &copy_folder,
+            &real_folder,
+        ],
     )));
 
     let stderr: String = standard_error_of(&stopped);
@@ -216,7 +215,11 @@ fn the_same_path_with_the_copy_readable_runs_the_stand_in_instead() {
 
     let ran: Output = finished(run_bounded(command_for(
         &link,
-        &[root.path().join("first").as_path(), &copy_folder, &real_folder],
+        &[
+            root.path().join("first").as_path(),
+            &copy_folder,
+            &real_folder,
+        ],
     )));
 
     let stdout: String = String::from_utf8_lossy(&ran.stdout).to_string();
@@ -253,14 +256,21 @@ fn wrapper_route(copy_mode: u32) -> (Output, String) {
     fs::create_dir_all(&wrapper_folder).expect("make the wrapper's folder");
     fs::write(
         wrapper_folder.join(TOOL),
-        format!("#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n", copy_folder.display()),
+        format!(
+            "#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n",
+            copy_folder.display()
+        ),
     )
     .expect("write the wrapper");
     fs::set_permissions(wrapper_folder.join(TOOL), fs::Permissions::from_mode(0o755))
         .expect("make the wrapper executable");
     let output: Output = finished(run_bounded(command_for(
         &link,
-        &[root.path().join("first").as_path(), &wrapper_folder, &real_folder],
+        &[
+            root.path().join("first").as_path(),
+            &wrapper_folder,
+            &real_folder,
+        ],
     )));
     return (output, own_path_of_the_copy(&copy));
 }

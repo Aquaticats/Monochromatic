@@ -222,7 +222,10 @@ fn children_of(process: u32) -> Vec<u32> {
 /// ```ts
 /// function waitUntilRunsRealTool(pid: number, real: string): boolean { for (let i = 0; i < POLLS_AT_MOST; i += 1) { if (runningFile(pid) === real) return true; sleep(POLL_INTERVAL_MS) } return false }
 /// ```
-fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool {
+fn wait_until_the_process_runs_the_real_tool(
+    process: u32,
+    real: &Path,
+) -> bool {
     for _attempt in 0..POLLS_AT_MOST {
         // What: `if let Some(running) = running_file(process) && running == real` runs the block when the process
         // runs a file and that file is the real tool's.
@@ -254,7 +257,10 @@ fn wait_until_the_process_runs_the_real_tool(process: u32, real: &Path) -> bool 
 /// ```ts
 /// function waitUntilTheProcessIsNamed(pid: number, name: string): string { let last = ''; for (let i = 0; i < POLLS_AT_MOST; i += 1) { last = processName(pid) ?? ''; if (last === name) return last; sleep(POLL_INTERVAL_MS) } return last }
 /// ```
-fn wait_until_the_process_is_named(process: u32, name: &str) -> String {
+fn wait_until_the_process_is_named(
+    process: u32,
+    name: &str,
+) -> String {
     let mut last: String = String::new();
     for _attempt in 0..POLLS_AT_MOST {
         // What: `process_name(process).unwrap_or_default()` reads the name, and reads an unreadable file as an
@@ -290,7 +296,10 @@ fn wait_until_the_process_is_named(process: u32, name: &str) -> String {
 /// ```ts
 /// function waitUntilTheCommandLineNames(pid: number, word: string): string[] { let last: string[] = []; for (let i = 0; i < POLLS_AT_MOST; i += 1) { last = commandLineOrNothing(pid); if (last[0] === word) return last; sleep(POLL_INTERVAL_MS) } return last }
 /// ```
-fn wait_until_the_command_line_names(process: u32, word: &str) -> Vec<String> {
+fn wait_until_the_command_line_names(
+    process: u32,
+    word: &str,
+) -> Vec<String> {
     let mut last: Vec<String> = Vec::new();
     for _attempt in 0..POLLS_AT_MOST {
         last = command_line_or_nothing(process);
@@ -318,7 +327,10 @@ fn wait_until_the_command_line_names(process: u32, word: &str) -> Vec<String> {
 /// ```ts
 /// function theToolProcessOf(parent: number, real: string): number | undefined { for (let i = 0; i < POLLS_AT_MOST; i += 1) { for (const child of childrenOf(parent)) { if (runningFile(child) === real) return child } sleep(POLL_INTERVAL_MS) } return undefined }
 /// ```
-fn the_tool_process_of(parent: u32, real: &Path) -> Option<u32> {
+fn the_tool_process_of(
+    parent: u32,
+    real: &Path,
+) -> Option<u32> {
     for _attempt in 0..POLLS_AT_MOST {
         for child in children_of(parent) {
             if wait_until_the_process_runs_the_real_tool(child, real) {
@@ -392,8 +404,14 @@ fn make_world() -> (tempfile::TempDir, String) {
     // What: the real tools are compiled copies, because a descriptor start and a name are only asked of
     // compiled programs: a script is started by its path and has none of this.
     // `sleep` stands for `rg` (it stays alive long enough to be read) and `grep` stands for `grep`.
-    through_a_child_process::copy_program(&PathBuf::from("/usr/bin/sleep"), &real_directory.join(TOOL_NAME));
-    through_a_child_process::copy_program(&PathBuf::from("/usr/bin/grep"), &real_directory.join("grep"));
+    through_a_child_process::copy_program(
+        &PathBuf::from("/usr/bin/sleep"),
+        &real_directory.join(TOOL_NAME),
+    );
+    through_a_child_process::copy_program(
+        &PathBuf::from("/usr/bin/grep"),
+        &real_directory.join("grep"),
+    );
     let path_variable: String = format!(
         "{}:{}:/usr/bin:/bin",
         shadow_directory.display(),
@@ -634,10 +652,7 @@ fn a_start_through_the_descriptor_shows_the_descriptor_number_instead() {
     let (root, path_variable) = make_world();
     let real: PathBuf = root.path().join("real").join(TOOL_NAME);
     let opened: fs::File = fs::File::open(&real).expect("open the real tool");
-    let mut command: Command = Command::new(format!(
-        "/proc/self/fd/{}",
-        opened.as_raw_fd()
-    ));
+    let mut command: Command = Command::new(format!("/proc/self/fd/{}", opened.as_raw_fd()));
     command.arg0(TOOL_NAME);
     command.arg("30");
     command.env_clear();

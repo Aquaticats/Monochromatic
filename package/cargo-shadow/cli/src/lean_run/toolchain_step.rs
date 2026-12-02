@@ -45,9 +45,7 @@ use crate::lean_guard::GuardEnvironment;
 /// ```ts
 /// import type { Deadline } from '../lean_identity.ts'
 /// ```
-use crate::lean_identity::{
-    Deadline,
-};
+use crate::lean_identity::Deadline;
 /// What:
 /// `use crate::lean_policy::GRACE_SECONDS;` imports the grace period a toolchain is kept for.
 /// Why:
@@ -171,7 +169,6 @@ impl Uninstaller for RealRustup {
         };
     }
 }
-
 
 /// What:
 /// `pub fn run_toolchains(toolchains: &Path, pinned: &Pins, dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`

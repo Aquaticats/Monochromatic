@@ -1270,6 +1270,13 @@ so no fixer touches them.
 
 ### What could not be measured
 
+- A change list past `MAX_CHANGES` after the carrying was built
+  (added 2026-12-02T05:49:48-05:00 for issue 6566).
+  The measurement of 2026-12-01 covers change lists of 4,096 paths,
+  which is `MAX_CHANGES` itself;
+  the lists past it were timed before the carrying existed.
+  What holds the change for them is a count of reads and not a time:
+  the control `a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_for`.
 - A real vendor drop.
   The proof's reading is capped at 32 MiB a landing and its cost is per path,
   so what a drop would add is paths and not bytes,

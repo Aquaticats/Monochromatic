@@ -169,6 +169,11 @@ use std::time::{
     Instant,
 };
 
+/// The choice of a containment,
+/// re-exported for the controls that plan one by hand,
+/// and used by the fallback module's `run_bounded`.
+#[cfg(test)]
+pub(crate) use crate::bounded_run_containment::contain;
 /// The items that only the tests of the bounded run use.
 #[cfg(test)]
 pub(crate) use crate::bounded_run_containment::weaker_notice;
@@ -185,11 +190,6 @@ pub(crate) use crate::bounded_run_containment::{
     start_contained,
     wait_for_exit,
 };
-/// The choice of a containment,
-/// re-exported for the controls that plan one by hand,
-/// and used by the fallback module's `run_bounded`.
-#[cfg(test)]
-pub(crate) use crate::bounded_run_containment::contain;
 /// The end of a run:
 /// its containment stopped and its scope unit retired (split out of the containment module).
 pub(crate) use crate::bounded_run_end::{
@@ -246,6 +246,9 @@ pub(crate) use self::scope::{
     ScopeState,
     current_scope,
 };
+/// The run of one call,
+/// with the fallback a refused scope deadline ends it in (split out of this module).
+pub(crate) use crate::bounded_run_fallback::run_bounded;
 /// The hook a test puts right after the launcher was spawned (split out of this module).
 #[cfg(test)]
 use crate::bounded_run_trace_and_hooks::AFTER_LAUNCH_HOOK;
@@ -276,9 +279,6 @@ pub(crate) use crate::bounded_run_trace_and_hooks::{
     WEAKER_NOTICE_GIVEN,
     trace,
 };
-/// The run of one call,
-/// with the fallback a refused scope deadline ends it in (split out of this module).
-pub(crate) use crate::bounded_run_fallback::run_bounded;
 /// How often the child is asked whether it has ended.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),

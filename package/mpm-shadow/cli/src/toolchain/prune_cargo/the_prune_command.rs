@@ -32,14 +32,14 @@ use super::super::http::NoNetwork;
 use super::super::load::load_agreeing;
 /// Imports the lock `load_agreeing` answers with.
 use super::super::lock::Lock;
-/// Imports the plan `load_agreeing` answers with,
-/// renamed because this file already speaks of a plan of deletions.
-use super::super::plan::Plan as ToolchainPlan;
 /// Imports what this file uses from `super::super::manager_installs`.
 use super::super::manager_installs::{
     leftovers_nothing_records,
     retire_with,
 };
+/// Imports the plan `load_agreeing` answers with,
+/// renamed because this file already speaks of a plan of deletions.
+use super::super::plan::Plan as ToolchainPlan;
 /// Imports the runner the cleanup starts git through.
 use super::super::runner::ProcessRunner;
 /// Imports what this file uses from `super::super::scope`.
@@ -206,8 +206,9 @@ fn run_the_managers(
     // for (const line of leftoversNothingRecords(context)) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
     // ```
     for line in leftovers_nothing_records(&context) {
-        reached =
-            reached.and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
+        reached = reached.and_the_line_after(crate::notices::report_line(&format!(
+            "toolchain prune: {line}"
+        )));
     }
     return match retire_with(&context, dry_run, None, extra_locks) {
         Ok(retirement) => {
@@ -221,8 +222,9 @@ fn run_the_managers(
             // for (const line of retirement.notices) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
             // ```
             for line in &retirement.notices {
-                reached = reached
-                    .and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
+                reached = reached.and_the_line_after(crate::notices::report_line(&format!(
+                    "toolchain prune: {line}"
+                )));
             }
             for line in retirement
                 .forgotten
@@ -230,8 +232,9 @@ fn run_the_managers(
                 .chain(retirement.left.iter())
                 .chain(retirement.removed.iter())
             {
-                reached = reached
-                    .and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
+                reached = reached.and_the_line_after(crate::notices::report_line(&format!(
+                    "toolchain prune: {line}"
+                )));
             }
             for (id, message) in &retirement.failed {
                 crate::notices::say(&format!("toolchain prune: {id} failed: {message}"));

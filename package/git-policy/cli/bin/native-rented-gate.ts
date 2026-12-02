@@ -84,6 +84,8 @@ import {
 import {
   checkLinesOf,
   gateTailOf,
+  pidNamespaceControlLinesOf,
+  pidNamespaceControlsRan,
   stageLinesOf,
 } from './native-rented-gate-summary.ts';
 
@@ -239,6 +241,11 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     samplesText,
   },))
     console.log(line,);
+  // A `checks` call starts no gate, so it has no PID-namespace step to report and its own three answers are its whole
+  // verdict; a gate's answer gains the step's count beside theirs.
+  if (options.step === 'gate')
+    for (const line of pidNamespaceControlLinesOf({ gateText, },))
+      console.log(line,);
   for (const line of checkLinesOf({ checksText, },))
     console.log(line,);
   // A run that ended before its first stage is read from its own last lines: the machine may be one a reader no longer
@@ -253,7 +260,12 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
   },)}`,);
-  return status;
+  // The four controls the suite's container cannot run are part of a gate's answer: a log whose step did not state that
+  // all four passed is no green gate, whatever the suite printed. A `checks` call starts no gate at all, so its status is
+  // the three checks' own.
+  if (options.step === 'checks')
+    return status;
+  return ((status === 0) && pidNamespaceControlsRan({ gateText, },)) ? 0 : 1;
 }
 
 /**

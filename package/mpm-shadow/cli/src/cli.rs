@@ -308,7 +308,10 @@ fn prune_now() -> i32 {
         crate::notices::report_line(&format!("deleted stale {}", shown_in_a_sentence(path)));
     }
     if deleted.is_empty() {
-        crate::notices::report_line(&format!("nothing stale under {}", shown_in_a_sentence(&directory)));
+        crate::notices::report_line(&format!(
+            "nothing stale under {}",
+            shown_in_a_sentence(&directory)
+        ));
     }
     return 0;
 }

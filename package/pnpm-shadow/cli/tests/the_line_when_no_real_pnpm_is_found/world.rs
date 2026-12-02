@@ -25,11 +25,6 @@ use std::os::unix::fs::{
     symlink,
 };
 
-/// Imports the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// Imports the loop guard the shadow reads,
 /// so a control can leave the value an earlier start leaves.
 use pnpm_shadow::guard::{
@@ -37,6 +32,11 @@ use pnpm_shadow::guard::{
     Guard,
     GuardKind,
     format_guard,
+};
+/// Imports the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
 };
 /// Imports the child-process builder,
 /// which starts the shadow and makes the pipe one test needs,
@@ -259,7 +259,8 @@ pub(crate) fn a_plain_file(folder: &Path) -> PathBuf {
     fs::create_dir_all(folder).expect("make a folder");
     let candidate: PathBuf = folder.join(TOOL);
     fs::write(&candidate, "#!/bin/sh\n").expect("write a file named pnpm");
-    fs::set_permissions(&candidate, fs::Permissions::from_mode(0o644)).expect("take the execute bits");
+    fs::set_permissions(&candidate, fs::Permissions::from_mode(0o644))
+        .expect("take the execute bits");
     return candidate;
 }
 
@@ -311,7 +312,8 @@ pub(crate) fn a_copy_of_the_shadow(folder: &Path) -> PathBuf {
     fs::create_dir_all(folder).expect("make a folder");
     let copy: PathBuf = folder.join(SHADOW_FILE);
     fs::copy(SHADOW_BINARY, &copy).expect("copy the shadow");
-    fs::set_permissions(&copy, fs::Permissions::from_mode(0o755)).expect("make the copy executable");
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o755))
+        .expect("make the copy executable");
     let link: PathBuf = folder.join(TOOL);
     symlink(&copy, &link).expect("link the copy as pnpm");
     return link;
@@ -381,9 +383,8 @@ pub(crate) fn a_launcher_that_leads_to_a_shadow(
 pub(crate) fn a_stand_in_for_the_real_tool(folder: &Path) -> PathBuf {
     fs::create_dir_all(folder).expect("make a folder");
     let candidate: PathBuf = folder.join(TOOL);
-    let script: String = format!(
-        "#!/bin/sh\nprintf '{STAND_IN_MARKER} %s\\n' \"$*\"\nexit {STAND_IN_EXIT_CODE}\n"
-    );
+    let script: String =
+        format!("#!/bin/sh\nprintf '{STAND_IN_MARKER} %s\\n' \"$*\"\nexit {STAND_IN_EXIT_CODE}\n");
     fs::write(&candidate, script).expect("write the stand-in");
     fs::set_permissions(&candidate, fs::Permissions::from_mode(0o755)).expect("make it executable");
     return candidate;

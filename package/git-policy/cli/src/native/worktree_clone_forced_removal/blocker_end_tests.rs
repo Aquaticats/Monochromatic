@@ -16,6 +16,11 @@ use crate::a_task_of_a_number_the_control_asks_for::{
     PAUSE_BEFORE_ANOTHER_TRY,
 };
 use crate::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
+use crate::pid_namespace_controls_that_ran_elsewhere::{
+    THE_PIN_CONTROL,
+    THE_SIGNAL_CONTROL,
+    the_run_states_this_control_ran_elsewhere,
+};
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     Pinned,
@@ -710,6 +715,18 @@ fn a_request_past_the_scans_bound_is_refused_whole() {
 ///  a number that named a task which has ended and been waited on names another task.
 #[test]
 fn the_pin_names_the_process_and_not_its_number() {
+    // What: the run's own statement that this control ran outside the container which reads it, which is the gate's suite
+    //       image.
+    // Why: that image's engine lays files over parts of the container's `/proc`, so the kernel refuses the procfs below
+    //      there; the gate runs this control on the machine itself and states the place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theRunStatesThisControlRanElsewhere(THE_PIN_CONTROL)) return;
+    // ```
+    if the_run_states_this_control_ran_elsewhere(THE_PIN_CONTROL) {
+        return;
+    }
     let output: std::process::Output = crate::child_test_process::passed(
         crate::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::a_pinned_childs_number_is_taken",
@@ -866,6 +883,17 @@ fn a_pinned_childs_number_is_taken() {
 ///  so a sleep the shell left behind would hold the number the taker is asked for.
 #[test]
 fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() {
+    // What: the run's own statement that this control ran outside the container which reads it.
+    // Why: the same statement the pin control beside it reads, for the second control of this file that mounts a procfs
+    //      of a PID namespace of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theRunStatesThisControlRanElsewhere(THE_SIGNAL_CONTROL)) return;
+    // ```
+    if the_run_states_this_control_ran_elsewhere(THE_SIGNAL_CONTROL) {
+        return;
+    }
     let output: std::process::Output = crate::child_test_process::passed(
         crate::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::the_stage_ends_nothing_whose_number_another_task_took",

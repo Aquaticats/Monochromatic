@@ -34,6 +34,17 @@
 /// ```
 use super::LISTING_BOUND;
 /// What:
+/// `use super::reading::StopReading;` imports the interface the stop reads its clock and each member's record through.
+/// Why:
+/// The walk's own bound is measured on the stop's clock,
+/// and each member's state comes from the reading the stop was handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StopReading } from './control_group_stop_reading.ts';
+/// ```
+use super::reading::StopReading;
+/// What:
 /// `use super::report::{Listing, MemberListing, standing_of_within};` imports what a listing answers,
 /// the member it names and the read of one member's threads.
 /// Why:
@@ -48,17 +59,6 @@ use super::report::{
     Listing,
     MemberListing,
 };
-/// What:
-/// `use super::reading::StopReading;` imports the interface the stop reads its clock and each member's record through.
-/// Why:
-/// The walk's own bound is measured on the stop's clock,
-/// and each member's state comes from the reading the stop was handed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StopReading } from './control_group_stop_reading.ts';
-/// ```
-use super::reading::StopReading;
 /// What:
 /// `use crate::control_group::ControlGroup;` imports the scope whose members are listed.
 /// Why:

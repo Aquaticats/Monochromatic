@@ -31,17 +31,6 @@
 //! ```
 
 /// What:
-/// `use std::path::Path;` imports the borrowed path type a folder is.
-/// Why:
-/// The question is asked about one folder the caller already holds,
-/// and nothing here owns a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string
-/// ```
-use std::path::Path;
-/// What:
 /// `use rustix::fs::{AtFlags, CWD, StatxAttributes, StatxFlags, statx};` imports the extended `stat` call and the four pieces it is
 /// asked with:
 /// the flags of the lookup,
@@ -80,6 +69,17 @@ use rustix::fs::{
 /// import { Errno } from 'rustix/io';
 /// ```
 use rustix::io::Errno;
+/// What:
+/// `use std::path::Path;` imports the borrowed path type a folder is.
+/// Why:
+/// The question is asked about one folder the caller already holds,
+/// and nothing here owns a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string
+/// ```
+use std::path::Path;
 
 /// What:
 /// `pub(super) enum MountedNow` is the kernel's answer about one folder:
@@ -184,6 +184,58 @@ pub(super) fn is_a_file_system_mounted_there_now(folder: &Path) -> MountedNow {
 }
 
 /// What:
+/// `pub(crate) fn a_mount_begins_at(folder: &Path) -> bool` is whether the deletion walk must leave a folder and everything
+/// below it,
+/// which it must when the kernel says a file system is mounted at the folder now.
+/// Why:
+/// The walk's own boundary is the device number of each entry,
+/// and a mount of the same file system below a claimed tree (a bind mount) has the tree's own device number,
+/// so the device alone would let the walk delete a person's folder through the mount point
+/// (M-1 of the second-pass read of `0.1.5-alpha.32`,
+/// issue 6891).
+/// This is the same question as `is_a_file_system_mounted_there_now` asked for a caller that has no reading to fall back on:
+/// the walk would rather leave a folder than enter it,
+/// so a kernel that cannot answer counts as a mount here and the tree stays.
+/// Only the arm where the kernel answers "not a mount root" lets the walk in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aMountBeginsAt = (folder: string): boolean => isAFileSystemMountedThereNow(folder) === 'mounted';
+/// ```
+pub(crate) fn a_mount_begins_at(folder: &Path) -> bool {
+    // What: a build of the tests answers from the answer its own control installed, and from nothing else.
+    // Why: a control's fixture is a tree with no mount anywhere below it,
+    // which is what every control of the walk builds and what no mount stands in,
+    // so the answer a control gets without installing one is that no file system is mounted at the folder.
+    // A control that builds a real mount re-executes itself inside a private mount namespace and installs
+    // `AsTheKernelAnswers` there, which is the answer this arm hands to the kernel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (installedAnswer() === undefined) return false;
+    // ```
+    #[cfg(test)]
+    {
+        let installed: Option<&TheAnswerAProcessIsGiven> = INSTALLED_ANSWER.get();
+        return match installed {
+            Some(answer) => answer.answer(folder) == MountedNow::Mounted,
+            None => false,
+        };
+    }
+    // What: `ask_the_kernel(folder)` is the kernel's own answer about the folder, which is what a pass asks.
+    // Why: this is the shipped path, and a refusal leaves the tree where it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return askTheKernel(folder) === 'mounted'
+    // ```
+    #[cfg(not(test))]
+    {
+        return ask_the_kernel(folder) == MountedNow::Mounted;
+    }
+}
+
+/// What:
 /// `fn the_answer_about_the_attributes(answered: &rustix::fs::Statx) -> MountedNow` is the decision this whole file exists for,
 /// made over the two attributes one answer from `statx` carries.
 /// Why:
@@ -244,7 +296,7 @@ fn the_answer_about_the_attributes(answered: &rustix::fs::Statx) -> MountedNow {
 /// const theAnswerAboutWhatTheKernelAnswered = (whatTheKernelAnswered: Statx | Errno): MountedNow => { if (whatTheKernelAnswered === Errno.NOENT) return 'not-mounted'; if (whatTheKernelAnswered instanceof Errno) return 'mounted'; return theAnswerAboutTheAttributes(whatTheKernelAnswered); };
 /// ```
 fn the_answer_about_what_the_kernel_answered(
-    what_the_kernel_answered: Result<rustix::fs::Statx, Errno>,
+    what_the_kernel_answered: Result<rustix::fs::Statx, Errno>
 ) -> MountedNow {
     // What: `answered` is the kernel's answer with the `Result` taken off it, which is what the two attributes are read from.
     // Why: every refusal is decided in this statement, so nothing below it reads an error.
@@ -336,8 +388,12 @@ fn ask_the_kernel(folder: &Path) -> MountedNow {
     // ```ts
     // const whatTheKernelAnswered = statx(CWD, folder, theFlagsTheLookupIsMadeWith(), StatxFlags.empty())
     // ```
-    let what_the_kernel_answered: Result<rustix::fs::Statx, Errno> =
-        statx(CWD, folder, the_flags_the_lookup_is_made_with(), StatxFlags::empty());
+    let what_the_kernel_answered: Result<rustix::fs::Statx, Errno> = statx(
+        CWD,
+        folder,
+        the_flags_the_lookup_is_made_with(),
+        StatxFlags::empty(),
+    );
     // What: `the_answer_about_what_the_kernel_answered(what_the_kernel_answered)` is the answer this file gives the rule.
     // Why: handing the whole return value over is what lets a control put an answer and a refusal to the same decision.
     //
@@ -378,7 +434,8 @@ static INSTALLED_ANSWER: std::sync::OnceLock<TheAnswerAProcessIsGiven> = std::sy
 /// let theFileSystemHasLeft = false
 /// ```
 #[cfg(test)]
-static THE_FILE_SYSTEM_HAS_LEFT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static THE_FILE_SYSTEM_HAS_LEFT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// What:
 /// `pub fn the_file_system_leaves_now()` makes every answer of this process from now on read `NotMounted`,

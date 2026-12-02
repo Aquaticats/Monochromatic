@@ -126,7 +126,8 @@ const STAMP_DIGITS: usize = 10;
 
 /// The first line of the record,
 /// so a file of another shape is not read as this one.
-const HEADER: &str = "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line";
+const HEADER: &str =
+    "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line";
 
 /// The last line of a whole record,
 /// so a text a write stopped inside or between its lines is not read as one.

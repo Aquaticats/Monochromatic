@@ -340,9 +340,7 @@ fn every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_
         assert!(
             states_one_of_the_three,
             "{}: {} states no record, no owner's rule and no sentence that neither stands beside it: {}",
-            limit.file,
-            limit.name,
-            documentation
+            limit.file, limit.name, documentation
         );
     }
 }

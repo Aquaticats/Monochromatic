@@ -50,6 +50,10 @@ use crate::lean_keyed_folder::{
     LEDGER_FILE,
     workspace_key,
 };
+use crate::lean_mounts::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::lean_run::{
     Mechanism,
     MechanismReport,
@@ -69,10 +73,6 @@ use crate::lean_test_support::{
     real_environment,
     set_time,
     within,
-};
-use crate::lean_mounts::{
-    TheAnswerAProcessIsGiven,
-    install_the_answer_about_mounts_now,
 };
 use crate::test_scratch::scratch;
 
@@ -1055,10 +1055,16 @@ fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
                     "a listing that works finds the source that exists: {outcomes:?}"
                 );
             }
-            (TreeVerdict::Removed { .. }, false, false) => {}
-            (other, was_closed, had_alive) => panic!(
-                "closed={was_closed} with_alive={had_alive}: {other:?}"
-            ),
+            (
+                TreeVerdict::Removed {
+                    ..
+                },
+                false,
+                false,
+            ) => {}
+            (other, was_closed, had_alive) => {
+                panic!("closed={was_closed} with_alive={had_alive}: {other:?}")
+            }
         }
         assert_eq!(
             tree.exists(),
@@ -1088,11 +1094,15 @@ fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_ent
     )
     .expect("dependency information");
     let deep: PathBuf = tree.join("x").join("y").join("z").join("release");
-    fs::create_dir_all(deep.join("build").join("deep").join("00000000000000aa").join("out"))
-        .expect("the deep unit");
+    fs::create_dir_all(
+        deep.join("build")
+            .join("deep")
+            .join("00000000000000aa")
+            .join("out"),
+    )
+    .expect("the deep unit");
     fs::write(
-        deep
-            .join("build")
+        deep.join("build")
             .join("deep")
             .join("00000000000000aa")
             .join("out")
@@ -1136,11 +1146,7 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
     for relative in ["ab/00000000000031", "ab/00000000000032"] {
         let tree: PathBuf = base.join(relative);
         make_profile(&tree, "debug");
-        fs::write(
-            tree.join(LEDGER_FILE),
-            format!("{}\n", alive.display()),
-        )
-        .expect("ledger");
+        fs::write(tree.join(LEDGER_FILE), format!("{}\n", alive.display())).expect("ledger");
         age_everything(&tree, NOW - 5 * DAY);
         made.push(tree);
     }
@@ -1172,7 +1178,11 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
         "no tree after the one the clock stopped the pass at is judged: {:?}",
         collection.outcomes
     );
-    assert_eq!(collection.outcomes[0].tree, first, "{:?}", collection.outcomes);
+    assert_eq!(
+        collection.outcomes[0].tree, first,
+        "{:?}",
+        collection.outcomes
+    );
     assert!(
         matches!(collection.outcomes[0].verdict, TreeVerdict::Keep(_)),
         "{:?}",
@@ -1232,8 +1242,11 @@ fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
     let tree: PathBuf = make_tree(&base, "ab/00000000000034", None);
     let gone: PathBuf = root.path().join("gone/src/lib.rs");
     let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
-    fs::write(&file, format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()))
-        .expect("dependency information");
+    fs::write(
+        &file,
+        format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()),
+    )
+    .expect("dependency information");
     let answer: Workspace = workspace_of(
         &Tree {
             path: tree.clone(),
@@ -1314,12 +1327,18 @@ fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pas
             assert!(tree.exists(), "nothing removed it");
         } else {
             assert!(
-                matches!(verdict_of(&dry.outcomes, &tree), TreeVerdict::Removed { .. }),
+                matches!(
+                    verdict_of(&dry.outcomes, &tree),
+                    TreeVerdict::Removed { .. }
+                ),
                 "the control: with every lock file there a dry run judges the tree: {:?}",
                 dry.outcomes
             );
             assert!(
-                matches!(verdict_of(&real.outcomes, &tree), TreeVerdict::Removed { .. }),
+                matches!(
+                    verdict_of(&real.outcomes, &tree),
+                    TreeVerdict::Removed { .. }
+                ),
                 "and a real pass removes it: {:?} {:?}",
                 real.outcomes,
                 real_log
@@ -1415,7 +1434,11 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
     // ```ts
     // for (const relative of ['ab/00000000000063', 'ab/00000000000064', 'ab/00000000000065']) { const tree = join(base, relative); makeProfile(tree, 'debug'); writeFileSync(join(tree, LEDGER_FILE), `${alive}\n`); ageEverything(tree, NOW - 5 * DAY); }
     // ```
-    for relative in ["ab/00000000000063", "ab/00000000000064", "ab/00000000000065"] {
+    for relative in [
+        "ab/00000000000063",
+        "ab/00000000000064",
+        "ab/00000000000065",
+    ] {
         let tree: PathBuf = base.join(relative);
         make_profile(&tree, "debug");
         fs::write(tree.join(LEDGER_FILE), format!("{}\n", alive.display())).expect("ledger");
@@ -1518,7 +1541,12 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
     let alive: PathBuf = root.path().join("workspace-that-still-exists");
     fs::create_dir_all(&alive).expect("the workspace");
     let retired: String = String::from("nightly-2026-11-16");
-    let tree: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000067", &alive, 5 * DAY);
+    let tree: PathBuf = aged_tree(
+        &base,
+        "toolchain/nightly-2026-11-16/ab/00000000000067",
+        &alive,
+        5 * DAY,
+    );
     let mut retired_names: HashSet<String> = HashSet::new();
     retired_names.insert(retired.clone());
     let mut log: Vec<String> = Vec::new();
@@ -1581,7 +1609,12 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolcha
     let base: PathBuf = root.path().join("base");
     let workspace: PathBuf = root.path().join("live-workspace");
     fs::create_dir_all(&workspace).expect("the workspace");
-    let tree: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000081", &workspace, 10 * DAY);
+    let tree: PathBuf = aged_tree(
+        &base,
+        "toolchain/nightly-2026-11-16/ab/00000000000081",
+        &workspace,
+        10 * DAY,
+    );
     // What: the ledger a keyed folder holds, at a mode that denies every read of it.
     // Why: the tree is judged under a retired toolchain, and the arm that keeps a tree whose record could not be read was asked
     // after the retired one, so a tree the pass could not judge was removed on a retirement although the record said otherwise
@@ -1598,7 +1631,11 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolcha
     match verdict_of(&outcomes, &tree) {
         TreeVerdict::Keep(kept) => {
             assert_eq!(kept.cause, KeepCause::UnreadInformation, "{kept:?}");
-            assert!(kept.why.contains(&ledger.display().to_string()), "{}", kept.why);
+            assert!(
+                kept.why.contains(&ledger.display().to_string()),
+                "{}",
+                kept.why
+            );
             assert!(
                 kept.why.contains("could not be read"),
                 "the line says the record was not read: {}",
@@ -1623,7 +1660,12 @@ fn a_removal_on_a_retired_toolchain_says_which_state_the_workspace_it_knows_is_i
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("gone-workspace");
     let retired: &[&str] = &["nightly-2026-11-16"];
-    let named_by_its_ledger: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000082", &gone, 10 * DAY);
+    let named_by_its_ledger: PathBuf = aged_tree(
+        &base,
+        "toolchain/nightly-2026-11-16/ab/00000000000082",
+        &gone,
+        10 * DAY,
+    );
     // What: a keyed folder from before the record whose dependency information names one source that is gone.
     // Why: the line a person reads said nothing when the workspace was gone and when nothing named it, and silence read as "the
     // workspace is gone" for both (Low 4 of the second-pass read of `0.1.5-alpha.24`).
@@ -1632,7 +1674,11 @@ fn a_removal_on_a_retired_toolchain_says_which_state_the_workspace_it_knows_is_i
     // ```ts
     // const led = aged_tree(base, 'toolchain/nightly-x/ab/00000000000083', gone, 10 * DAY); rmSync(join(led, LEDGER_FILE)); writeDepFile(led, gone);
     // ```
-    let named_by_its_leads: PathBuf = make_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000083", None);
+    let named_by_its_leads: PathBuf = make_tree(
+        &base,
+        "toolchain/nightly-2026-11-16/ab/00000000000083",
+        None,
+    );
     let file: PathBuf = named_by_its_leads
         .join("debug")
         .join("build")
@@ -1641,7 +1687,8 @@ fn a_removal_on_a_retired_toolchain_says_which_state_the_workspace_it_knows_is_i
         .join("out")
         .join("alpha.d");
     fs::create_dir_all(file.parent().expect("the unit's out folder")).expect("out folder");
-    fs::write(&file, format!("o: {}/src/lib.rs\n", gone.display())).expect("dependency information");
+    fs::write(&file, format!("o: {}/src/lib.rs\n", gone.display()))
+        .expect("dependency information");
     age_everything(&named_by_its_leads, NOW - 10 * DAY);
     let outcomes: Vec<TreeOutcome> = collect(&base, retired, true);
     let ledger_line: String = match verdict_of(&outcomes, &named_by_its_ledger) {
@@ -1766,7 +1813,10 @@ fn a_tree_whose_only_lead_is_not_confirmed_gone_is_kept_for_the_lead() {
         }
         other => panic!("{} got {other:?}", tree.display()),
     }
-    assert!(tree.exists(), "the tree whose lead may be away is not removed");
+    assert!(
+        tree.exists(),
+        "the tree whose lead may be away is not removed"
+    );
 }
 
 /// The call site that counts a tree judged on a gone absolute lead whose files also list relative prerequisites.
@@ -1852,9 +1902,7 @@ fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
         other => panic!("{} got {other:?}", holder.display()),
     }
     assert!(
-        outcomes
-            .iter()
-            .any(|outcome| return outcome.tree == outer),
+        outcomes.iter().any(|outcome| return outcome.tree == outer),
         "the control the guard is read against: the other tree is judged too: {outcomes:?}"
     );
 }
@@ -1901,7 +1949,10 @@ fn a_tree_whose_workspace_is_under_a_file_system_that_left_since_the_pass_starte
         }
         other => panic!("{} got {other:?}", tree.display()),
     }
-    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+    assert!(
+        tree.exists(),
+        "the tree whose workspace is only away is not removed"
+    );
 }
 
 #[test]
@@ -1947,7 +1998,8 @@ fn a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_remov
 }
 
 #[test]
-fn a_tree_the_rule_qualified_while_the_file_system_was_mounted_is_kept_when_it_left_before_the_rename() {
+fn a_tree_the_rule_qualified_while_the_file_system_was_mounted_is_kept_when_it_left_before_the_rename()
+ {
     // What: the rule asked about the workspace while a file system was mounted at the folder that held it, and that file system went
     // between that question and the last look the removal takes before its rename.
     // Why: the removal is a protocol of several steps (the locks, the second activity read, the process scan, the identity and the
@@ -1960,7 +2012,9 @@ fn a_tree_the_rule_qualified_while_the_file_system_was_mounted_is_kept_when_it_l
     // ```
     let root = scratch();
     let base: PathBuf = root.path().join("base");
-    let folder: PathBuf = root.path().join("a-file-system-that-left-before-the-rename");
+    let folder: PathBuf = root
+        .path()
+        .join("a-file-system-that-left-before-the-rename");
     fs::create_dir_all(&folder).expect("the mount point");
     let tree: PathBuf = aged_tree(&base, "ab/00000000000110", &folder.join("ws"), 10 * DAY);
     crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
@@ -2054,7 +2108,10 @@ fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_an_away_dataset_is_
         }
         other => panic!("{} got {other:?}", tree.display()),
     }
-    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+    assert!(
+        tree.exists(),
+        "the tree whose workspace is only away is not removed"
+    );
 }
 
 #[test]

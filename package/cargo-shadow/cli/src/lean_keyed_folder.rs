@@ -303,7 +303,9 @@ pub fn read_ledger_answer(folder: &Path) -> Ledger {
         // ```
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return match fs::symlink_metadata(&path) {
-                Err(also_missing) if also_missing.kind() == std::io::ErrorKind::NotFound => Ledger::Absent,
+                Err(also_missing) if also_missing.kind() == std::io::ErrorKind::NotFound => {
+                    Ledger::Absent
+                }
                 Ok(entry) => Ledger::Unread {
                     // What: `entry.file_type().is_symlink()` says whether the entry at the name is a link rather than a file.
                     // Why: the sentence a person reads says which state the name is in, and a link that names nothing and a file
@@ -394,7 +396,8 @@ pub fn read_ledger_answer(folder: &Path) -> Ledger {
 pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
     return match read_ledger_answer(folder) {
         Ledger::Named(root) => Some(root),
-        Ledger::Absent | Ledger::Unread {
+        Ledger::Absent
+        | Ledger::Unread {
             ..
         } => None,
     };

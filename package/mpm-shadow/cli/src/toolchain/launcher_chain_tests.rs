@@ -111,7 +111,8 @@ fn launchers_that_circle_without_the_running_one_are_a_circle() {
     make(&first, Some(&second));
     make(&second, Some(&first));
 
-    let problem: String = chain_problem(&own, &first, REPAIR).expect("a circle of launchers is a problem");
+    let problem: String =
+        chain_problem(&own, &first, REPAIR).expect("a circle of launchers is a problem");
 
     assert!(problem.contains("lead in a circle"), "{problem}");
 }
@@ -137,7 +138,8 @@ fn a_chain_longer_than_the_bound_is_refused_and_one_at_the_bound_is_not() {
         chain_problem(&own, &launchers[MAX_LAUNCHER_CHAIN - 1], REPAIR),
         None
     );
-    let problem: String = chain_problem(&own, &next, REPAIR).expect("a chain past the bound is a problem");
+    let problem: String =
+        chain_problem(&own, &next, REPAIR).expect("a chain past the bound is a problem");
     assert!(problem.contains("without reaching a program"), "{problem}");
 }
 
@@ -150,7 +152,10 @@ fn a_missing_program_or_an_unreadable_record_ends_the_walk_with_no_problem() {
     make(&broken, None);
     fs::write(record_path(&broken), "{not json").expect("write the record");
 
-    assert_eq!(chain_problem(&own, &folder.path().join("missing"), REPAIR), None);
+    assert_eq!(
+        chain_problem(&own, &folder.path().join("missing"), REPAIR),
+        None
+    );
     assert_eq!(chain_problem(&own, &broken, REPAIR), None);
 }
 
@@ -171,10 +176,10 @@ fn the_refusal_names_the_repair_command_its_caller_gave_in_both_scopes() {
 
     let tree_repair: String = repair_command(ScopeKind::Repo, &own);
     let machine_repair: String = repair_command(ScopeKind::Global, &own);
-    let tree_problem: String =
-        chain_problem(&own, &own, &tree_repair).expect("a launcher that starts itself is a problem");
-    let machine_problem: String =
-        chain_problem(&own, &own, &machine_repair).expect("a launcher that starts itself is a problem");
+    let tree_problem: String = chain_problem(&own, &own, &tree_repair)
+        .expect("a launcher that starts itself is a problem");
+    let machine_problem: String = chain_problem(&own, &own, &machine_repair)
+        .expect("a launcher that starts itself is a problem");
 
     assert!(tree_problem.contains("`mpm install` in"), "{tree_problem}");
     assert!(

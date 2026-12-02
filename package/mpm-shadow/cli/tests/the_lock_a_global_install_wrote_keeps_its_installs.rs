@@ -145,7 +145,8 @@ fn a_lock_naming(
          \"artifacts\": {{}} }}\n  }}\n}}\n",
         package = id.split(':').next_back().unwrap_or(id)
     );
-    let parsed = parse_lock(ScopeKind::Repo, &unsigned, "the fixture's lock").expect("the fixture's lock parses");
+    let parsed = parse_lock(ScopeKind::Repo, &unsigned, "the fixture's lock")
+        .expect("the fixture's lock parses");
     return render_lock(&parsed.lock);
 }
 
@@ -191,7 +192,8 @@ impl Fixture {
         fs::write(&the_program, "#!/bin/sh\nexit 0\n").expect("write the program");
         make_executable(&the_program);
         let global: PathBuf = fixture.global_plan();
-        fs::create_dir_all(global.parent().expect("the machine-wide folder")).expect("make the machine-wide folder");
+        fs::create_dir_all(global.parent().expect("the machine-wide folder"))
+            .expect("make the machine-wide folder");
         fs::write(
             &global,
             a_plan_naming(THE_ROW_THE_MACHINE_WIDE_LOCK_NAMES, THE_VERSION),
@@ -282,7 +284,10 @@ impl Fixture {
             .env("PATH", "/usr/bin:/bin")
             .status()
             .expect("start git init in the fixture's checkout");
-        assert!(status.success(), "the fixture's checkout became a Git repository");
+        assert!(
+            status.success(),
+            "the fixture's checkout became a Git repository"
+        );
     }
 
     /// A command of the built binary with nothing inherited from the caller.
@@ -301,7 +306,11 @@ impl Fixture {
             .env("XDG_DATA_HOME", self.directory.path().join("data"))
             .env(
                 "CARGO_HOME",
-                self.directory.path().join("cargo").to_string_lossy().to_string(),
+                self.directory
+                    .path()
+                    .join("cargo")
+                    .to_string_lossy()
+                    .to_string(),
             )
             .env("PATH", "/usr/bin:/bin");
         return command.output().expect("run mpm-shadow");
@@ -321,9 +330,13 @@ impl Fixture {
     /// an entry in it,
     /// and a record that names the lock).
     fn the_file_system_goes_away(&self) {
-        fs::remove_file(self.the_machine_wide_lock()).expect("the machine-wide lock is out of reach");
-        fs::write(self.the_machine_wide_folder().join("mimeapps.list"), "a file another program keeps here\n")
-            .expect("something wrote into the bare mount point");
+        fs::remove_file(self.the_machine_wide_lock())
+            .expect("the machine-wide lock is out of reach");
+        fs::write(
+            self.the_machine_wide_folder().join("mimeapps.list"),
+            "a file another program keeps here\n",
+        )
+        .expect("something wrote into the bare mount point");
     }
 }
 
@@ -363,7 +376,8 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
     //  closes it is the one that wrote the lock, which records it, so the checkout finds a recorded lock below the
     //  folder and keeps every copy that lock may name.
     let fixture: Fixture = Fixture::new();
-    let written: Output = fixture.command(&fixture.work(), &["install", "--global", "--lockfile-only"]);
+    let written: Output =
+        fixture.command(&fixture.work(), &["install", "--global", "--lockfile-only"]);
     assert!(
         written.status.success(),
         "the machine-wide lock is written: {} / {}",
@@ -371,7 +385,8 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
         the_stream(&written.stderr)
     );
     assert!(
-        the_stream(&written.stdout).contains(&fixture.the_machine_wide_lock().display().to_string()),
+        the_stream(&written.stdout)
+            .contains(&fixture.the_machine_wide_lock().display().to_string()),
         "the run says which lock it wrote: {}",
         the_stream(&written.stdout)
     );
@@ -394,7 +409,11 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
     // What: the sentence the run says about the lock it could not read, which names the lock, the record and the ways
     //  out.
     // Why: a keep with no line is the silence this state was reported for.
-    let said: String = format!("{}{}", the_stream(&pruned.stdout), the_stream(&pruned.stderr));
+    let said: String = format!(
+        "{}{}",
+        the_stream(&pruned.stdout),
+        the_stream(&pruned.stderr)
+    );
     assert!(
         said.contains("this tool has recorded a lock below"),
         "the run says why it kept everything: {said}"
@@ -410,9 +429,13 @@ fn a_lock_a_global_install_wrote_keeps_the_copy_only_it_names_when_its_folder_is
     // What: the record the shipped binary wrote, which is the evidence the keep rests on.
     // Why: the rule reads the record and nothing else for a lock behind a folder it cannot reach, so a keep this test
     //  saw without that line would be a keep for another reason.
-    let recorded: String = fs::read_to_string(fixture.the_record()).expect("the record of locks read or written is written");
+    let recorded: String = fs::read_to_string(fixture.the_record())
+        .expect("the record of locks read or written is written");
     assert!(
-        recorded.contains(&format!("lock {}\n", fixture.the_machine_wide_lock().display())),
+        recorded.contains(&format!(
+            "lock {}\n",
+            fixture.the_machine_wide_lock().display()
+        )),
         "the record names the machine-wide lock the run wrote: {recorded}"
     );
 }

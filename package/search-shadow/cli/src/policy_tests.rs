@@ -320,7 +320,11 @@ fn a_value_flag_from_ripgreps_manual_does_not_name_a_search_path() {
         &["-G", "*.txt", "needle"],
         &["--hostname-bin", "/usr/bin/hostname", "needle"],
     ] {
-        assert_eq!(piped_rg(arguments), None, "{arguments:?} runs for the real ripgrep");
+        assert_eq!(
+            piped_rg(arguments),
+            None,
+            "{arguments:?} runs for the real ripgrep"
+        );
     }
 }
 
@@ -363,7 +367,12 @@ fn refuses_a_hidden_walk_behind_a_value_flag() {
         &["--hidden", "--max-bytes=100000", "needle"],
         &["--hidden", "--glob-not", "*.nope", "needle"],
         &["--hidden", "-G", "*.nope", "needle"],
-        &["--no-ignore", "--hostname-bin", "/usr/bin/hostname", "needle"],
+        &[
+            "--no-ignore",
+            "--hostname-bin",
+            "/usr/bin/hostname",
+            "needle",
+        ],
     ] {
         let message = rg_refusal(
             "rg",
@@ -527,7 +536,12 @@ fn a_files_flag_widens_nothing_without_a_named_rule_file() {
     assert!(refusal(&["--no-ignore-files", "--ignore-file=rules.txt", "needle"]).is_some());
     // The last flag of the pair still decides: naming the file back narrows the walk again.
     assert_eq!(
-        refusal(&["--no-ignore-files", "--ignore-file=rules.txt", "--ignore-files", "needle"]),
+        refusal(&[
+            "--no-ignore-files",
+            "--ignore-file=rules.txt",
+            "--ignore-files",
+            "needle"
+        ]),
         None,
     );
 }

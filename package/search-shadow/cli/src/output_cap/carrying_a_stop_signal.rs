@@ -59,12 +59,8 @@ use std::sync::atomic::{
 /// ```ts
 /// const CARRIED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT'];
 /// ```
-const CARRIED_SIGNALS: [libc::c_int; 4] = [
-    libc::SIGINT,
-    libc::SIGTERM,
-    libc::SIGHUP,
-    libc::SIGQUIT,
-];
+const CARRIED_SIGNALS: [libc::c_int; 4] =
+    [libc::SIGINT, libc::SIGTERM, libc::SIGHUP, libc::SIGQUIT];
 
 /// What:
 /// `static CARRIED: AtomicI32 = AtomicI32::new(0);` is the one slot the signal handler writes the signal number into.

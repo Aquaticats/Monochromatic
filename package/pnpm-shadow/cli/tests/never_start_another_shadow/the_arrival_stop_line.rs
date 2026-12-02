@@ -56,13 +56,16 @@ use crate::fixtures::{
     scratch,
     write_real_script,
 };
-/// Imports the file helpers the wrappers and modes are written with.
-use std::fs;
+/// Imports the rule this crate's stop line shows a path with,
+/// so the arm that reads the repair command expects the path exactly as the line writes it.
+use pnpm_shadow::shadow_identity::path_text;
 /// Imports the operating-system text type,
 /// which carries a folder name exactly as the file system wrote it:
 /// its siblings are `String` and `&str`,
 /// which hold only valid UTF-8.
 use std::ffi::OsStr;
+/// Imports the file helpers the wrappers and modes are written with.
+use std::fs;
 /// Imports the executable-mode helper,
 /// which writes the execute-only copy of the second state.
 use std::os::unix::fs::PermissionsExt;
@@ -76,9 +79,6 @@ use std::path::{
 use std::process::Command;
 /// Imports the captured output of a run.
 use std::process::Output;
-/// Imports the rule this crate's stop line shows a path with,
-/// so the arm that reads the repair command expects the path exactly as the line writes it.
-use pnpm_shadow::shadow_identity::path_text;
 
 /// The mode of a program that can be run and not read:
 /// no read bit for anyone,
@@ -151,7 +151,8 @@ fn standard_error_of(output: &Output) -> String {
 fn own_path_of_the_copy(program: &Path) -> String {
     // What:     `fs::canonicalize` resolves every symbolic link in the path and answers the result as an owned path.
     // Why:      The program prints the path the kernel gives it, and that path has no link left in it.
-    let resolved: PathBuf = fs::canonicalize(program).expect("the copy has a path the system can resolve");
+    let resolved: PathBuf =
+        fs::canonicalize(program).expect("the copy has a path the system can resolve");
     return resolved.display().to_string();
 }
 
@@ -172,7 +173,10 @@ fn the_line_names_the_stopped_programs_own_path_when_a_wrapper_narrowed_path_and
     fs::create_dir_all(&wrapper_folder).expect("make the wrapper's folder");
     fs::write(
         wrapper_folder.join(TOOL),
-        format!("#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n", link_folder.display()),
+        format!(
+            "#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n",
+            link_folder.display()
+        ),
     )
     .expect("write the wrapper");
     fs::set_permissions(wrapper_folder.join(TOOL), fs::Permissions::from_mode(0o755))
@@ -285,14 +289,18 @@ fn the_line_names_the_stopped_programs_own_path_when_an_unreadable_copy_came_sec
 /// assert(ran.status === 0 && ran.stdout.startsWith('REAL pnpm'));
 /// ```
 #[test]
-fn an_execute_only_copy_second_on_path_stops_at_the_line_and_its_twin_without_the_copy_runs_the_stand_in() {
+fn an_execute_only_copy_second_on_path_stops_at_the_line_and_its_twin_without_the_copy_runs_the_stand_in()
+ {
     let root = scratch();
     let (first_folder, copy_folder, real_folder) = (
         root.path().join("first"),
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     // The candidate whose identity cannot be read is a copy of the shadow that has no read bit for anyone.
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
@@ -395,8 +403,12 @@ fn stop_line_of_a_shadow_in_a_folder_named(name: &OsStr) -> (String, String) {
     // The marker names this test process as the shadow's starter,
     // and a marker is believed only for the process it names or for that process's direct child.
     let own_pid: u32 = std::process::id();
-    let marker: String = format!("spawn {own_pid} {} s 1 hop=1 tool={TOOL}", birth_of(own_pid));
-    let mut command: Command = command_with_arguments(&link, &[&odd_folder, &real_folder], &["run", "task"]);
+    let marker: String = format!(
+        "spawn {own_pid} {} s 1 hop=1 tool={TOOL}",
+        birth_of(own_pid)
+    );
+    let mut command: Command =
+        command_with_arguments(&link, &[&odd_folder, &real_folder], &["run", "task"]);
     command.env(ARRIVAL_VARIABLE, marker);
 
     let output: Output = finished(run_bounded(command));
@@ -420,9 +432,8 @@ fn a_newline_or_a_control_character_in_the_stopped_programs_path_does_not_break_
     // a double quote,
     // and an escape character,
     // each of which would break the line or change how it reads if it were printed as it is.
-    let (stderr, own_path): (String, String) = stop_line_of_a_shadow_in_a_folder_named(OsStr::new(
-        "odd\nna`me\"\u{1b}cr\r",
-    ));
+    let (stderr, own_path): (String, String) =
+        stop_line_of_a_shadow_in_a_folder_named(OsStr::new("odd\nna`me\"\u{1b}cr\r"));
 
     assert_eq!(
         stderr.lines().count(),
@@ -482,7 +493,10 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so_on_
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     // The candidate whose identity cannot be read is a copy the owner may start and nobody may read.
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
@@ -567,7 +581,10 @@ fn the_same_path_with_the_copy_readable_runs_the_stand_in_instead() {
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
     copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
@@ -619,19 +636,24 @@ fn wrapper_route_output(copy_mode: u32) -> (Output, String) {
         root.path().join("wrapper"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
     copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
-    fs::set_permissions(&copy, fs::Permissions::from_mode(copy_mode))
-        .expect("set the copy's mode");
+    fs::set_permissions(&copy, fs::Permissions::from_mode(copy_mode)).expect("set the copy's mode");
     link_as_tool(&copy_folder);
     // The wrapper is what a person's own `pnpm` may be: it narrows `PATH` and execs `pnpm` by name,
     // so the copy is started by a name and no lookup of this shadow's chose it.
     fs::create_dir_all(&wrapper_folder).expect("make the wrapper's folder");
     fs::write(
         wrapper_folder.join(TOOL),
-        format!("#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n", copy_folder.display()),
+        format!(
+            "#!/bin/sh\nPATH={} exec {TOOL} \"$@\"\n",
+            copy_folder.display()
+        ),
     )
     .expect("write the wrapper");
     fs::set_permissions(wrapper_folder.join(TOOL), fs::Permissions::from_mode(0o755))

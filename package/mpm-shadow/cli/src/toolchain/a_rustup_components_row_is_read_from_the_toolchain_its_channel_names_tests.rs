@@ -389,7 +389,8 @@ fn a_missing_target_reads_as_drift_that_names_it() {
         .filter(|line| return !line.ends_with(THE_TARGET))
         .map(|line| return format!("{line}\n"))
         .collect();
-    rig.runner.answer(THE_PARTS_QUESTION, &without_the_target, 0);
+    rig.runner
+        .answer(THE_PARTS_QUESTION, &without_the_target, 0);
     let report = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("`list` reports");
     assert_says(
         &report.text,
@@ -509,8 +510,8 @@ fn two_questions_that_failed_stop_list_and_name_both() {
         &what_rustup_says_for_a_channel_it_holds_none_of(),
     );
     rig.runner.fail(THE_TOOLCHAIN_QUESTION, "");
-    let error = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host)
-        .expect_err("no question answered");
+    let error =
+        run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect_err("no question answered");
     assert_says(&error.message, &format!("`{THE_PARTS_QUESTION}` failed"));
     assert_says(
         &error.message,
@@ -556,8 +557,8 @@ fn a_row_is_compared_with_the_channel_it_names() {
         &every_part_the_row_asks_for(),
         0,
     );
-    let observations = super::observe::observe_all(&rig.context(), &rig.lock.tools)
-        .expect("`list` reads the row");
+    let observations =
+        super::observe::observe_all(&rig.context(), &rig.lock.tools).expect("`list` reads the row");
     assert_eq!(
         observations[0].observed,
         Some("stable".to_string()),
@@ -688,7 +689,10 @@ fn an_empty_answer_is_a_toolchain_that_holds_no_parts() {
     let _row: LockedTool = a_scope_with_one_components_row(&mut rig);
     rig.runner.answer(THE_PARTS_QUESTION, "", 0);
     let report = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("`list` reports");
-    assert_says(&report.text, "(the toolchain lacks the declared component clippy");
+    assert_says(
+        &report.text,
+        "(the toolchain lacks the declared component clippy",
+    );
     assert_says(
         &report.text,
         &format!("the toolchain lacks the declared target {THE_TARGET})"),

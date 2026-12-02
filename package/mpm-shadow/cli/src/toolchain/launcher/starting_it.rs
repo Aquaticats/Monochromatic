@@ -366,7 +366,8 @@ pub fn run_launcher(
     // Why:      `execve` cannot start a file that is being written either, and the bare operating-system text read
     //           as a permanent fault when the same command works a moment later.
     if error.kind() == std::io::ErrorKind::ExecutableFileBusy {
-        let (cause, remedy) = being_written_cause_and_remedy(&launch.program, &error, &retry.file_busy);
+        let (cause, remedy) =
+            being_written_cause_and_remedy(&launch.program, &error, &retry.file_busy);
         crate::notices::say(&format!(
             "mpm-shadow: could not start {}: {cause}",
             shown_in_a_sentence(&launch.program)

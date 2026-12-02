@@ -275,13 +275,31 @@ impl Account {
         run_git(&checkout, &["init", "--quiet", "."]);
         fs::write(checkout.join("tracked"), "x\n").expect("write a tracked file");
         run_git(&checkout, &["add", "tracked"]);
-        run_git(&checkout, &["-c", "user.email=a@b.c", "-c", "user.name=a", "commit", "--quiet", "--message", "one", "--", "tracked"]);
+        run_git(
+            &checkout,
+            &[
+                "-c",
+                "user.email=a@b.c",
+                "-c",
+                "user.name=a",
+                "commit",
+                "--quiet",
+                "--message",
+                "one",
+                "--",
+                "tracked",
+            ],
+        );
         fs::write(
             checkout.join("toolchain.plan.jsonc"),
             "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
         )
         .expect("write the checkout's plan");
-        let install = self.shell(&format!("{PROGRAM_NAME} install --lockfile-only"), &checkout, OsStr::new(&self.path_text()));
+        let install = self.shell(
+            &format!("{PROGRAM_NAME} install --lockfile-only"),
+            &checkout,
+            OsStr::new(&self.path_text()),
+        );
         assert!(
             install.status.success(),
             "the checkout's lock is written: {}",
@@ -289,7 +307,10 @@ impl Account {
         );
         let tree: PathBuf = self.home().join(format!("tree{}", self.value));
         let tree_text: String = tree.to_string_lossy().to_string();
-        run_git(&checkout, &["worktree", "add", "--quiet", "--detach", tree_text.as_str()]);
+        run_git(
+            &checkout,
+            &["worktree", "add", "--quiet", "--detach", tree_text.as_str()],
+        );
         run_git(&checkout, &["worktree", "lock", tree_text.as_str()]);
         // What: the worktree's folder, moved out of the path git knows it by.
         // Why: a locked registration whose directory is gone is the state whose remedy names the two commands,
@@ -481,7 +502,8 @@ fn words_of_the_printed_command(
 fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
     for value in VALUES_GIT_CAN_REPORT {
         let account: Account = Account::new(value);
-        let (checkout, tree) = account.make_a_checkout_with_a_locked_worktree_whose_directory_is_gone();
+        let (checkout, tree) =
+            account.make_a_checkout_with_a_locked_worktree_whose_directory_is_gone();
         let path_text: String = account.path_text();
         let pruned: Output = account.shell(
             &format!("{PROGRAM_NAME} prune --toolchain"),
@@ -508,7 +530,8 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
             b"unlock".to_vec(),
             tree.as_os_str().as_bytes().to_vec(),
         ];
-        let words: Vec<Vec<u8>> = words_of_the_printed_command(&printed, "git worktree unlock ", "git ");
+        let words: Vec<Vec<u8>> =
+            words_of_the_printed_command(&printed, "git worktree unlock ", "git ");
         assert_eq!(
             words, expected,
             "the unlock command reads as {words:?} and the worktree is {tree:?}"
@@ -518,7 +541,8 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
             b"remove".to_vec(),
             tree.as_os_str().as_bytes().to_vec(),
         ];
-        let removal: Vec<Vec<u8>> = words_of_the_printed_command(&printed, "git worktree remove ", "git ");
+        let removal: Vec<Vec<u8>> =
+            words_of_the_printed_command(&printed, "git worktree remove ", "git ");
         assert_eq!(
             removal, expected_removal,
             "the removal command reads as {removal:?} and the worktree is {tree:?}"
@@ -526,7 +550,9 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
         // What: the same text read by a real shell's own parser.
         // Why: the parser above is only as good as its agreement with the shell a person pastes into.
         assert_eq!(
-            the_words_from_bash(&String::from(&command_of(&printed, "git worktree unlock ")[4..])),
+            the_words_from_bash(&String::from(
+                &command_of(&printed, "git worktree unlock ")[4..]
+            )),
             expected,
             "bash reads the printed unlock command as the same two words"
         );
@@ -549,14 +575,18 @@ fn a_lock_the_remedy_names_reaches_a_shell_as_one_word() {
         let lock: PathBuf = Path::new("/a folder").join(format!("lock{value}.json"));
         // What: the sentence the crate prints for a lock whose text is not a lock.
         // Why: the command has to be read from the sentence, because the sentence is what a person copies from.
-        let sentence: String = mpm_shadow::toolchain::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(&lock);
+        let sentence: String =
+            mpm_shadow::toolchain::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
+                &lock,
+            );
         let expected: Vec<Vec<u8>> = vec![
             b"checkout".to_vec(),
             b"HEAD".to_vec(),
             b"--".to_vec(),
             lock.as_os_str().as_bytes().to_vec(),
         ];
-        let words: Vec<Vec<u8>> = words_of_the_printed_command(&sentence, "git checkout HEAD -- ", "git ");
+        let words: Vec<Vec<u8>> =
+            words_of_the_printed_command(&sentence, "git checkout HEAD -- ", "git ");
         assert_eq!(
             words, expected,
             "the checkout command reads as {words:?} and the lock is {lock:?}"

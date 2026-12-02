@@ -31,10 +31,10 @@ use std::path::{
 /// Imports `std::process::Command` to start a process whose id the journal records as gone,
 /// and to ask the real manager about the unit of the last control.
 use std::process::Command;
-/// Imports `std::time::Instant` for the deadline a control hands the step.
-use std::time::Instant;
 /// Imports `std::time::Duration` for the budget a control of the whole step waits out.
 use std::time::Duration;
+/// Imports `std::time::Instant` for the deadline a control hands the step.
+use std::time::Instant;
 
 /// Imports the entry point under test,
 /// its two bounds,
@@ -45,6 +45,12 @@ use super::{
     stop_abandoned_scopes,
     use_program_for_test,
 };
+/// Imports the wait and the planting helpers the controls of the delegated scope share.
+use crate::cgroup_test_support::{
+    delegated_route,
+    plant_loaded_empty_scope,
+    wait_up_to,
+};
 /// Imports the control group's record of a scope,
 /// its two namespace reads and its view of a directory.
 use crate::control_group::{
@@ -53,12 +59,6 @@ use crate::control_group::{
     pid_namespace_id,
     process_start,
     view_of,
-};
-/// Imports the wait and the planting helpers the controls of the delegated scope share.
-use crate::cgroup_test_support::{
-    delegated_route,
-    plant_loaded_empty_scope,
-    wait_up_to,
 };
 /// Imports the lockfile snapshot a planted journal is made of.
 use crate::crates::LockSnapshot;
@@ -324,8 +324,11 @@ fn a_scope_that_holds_a_process_is_not_stopped() {
     let root = repository();
     let (program, log) = recording_systemctl(directory.path(), "exit 0");
     use_program_for_test(Some(program));
-    let scope: PathBuf =
-        a_scope_that_exists(directory.path(), "cargo-shadow-test-held.scope", "populated 1\n");
+    let scope: PathBuf = a_scope_that_exists(
+        directory.path(),
+        "cargo-shadow-test-held.scope",
+        "populated 1\n",
+    );
     let record: Record = the_record_of(&scope);
     let launcher: Record = a_launcher_that_is_gone(&scope);
     let journal: PathBuf = journal_with_records(root.path(), &format!("{record}\n{launcher}\n"));
@@ -362,8 +365,7 @@ fn a_journal_that_names_no_unit_asks_nothing() {
     );
     let launcher: Record = a_launcher_that_is_gone(&scope);
     // A record of a process group, and a launcher line for a scope the journal does not list: neither names a unit this step may stop.
-    let journal: PathBuf =
-        journal_with_records(root.path(), &format!("pgroup 1\n{launcher}\n"));
+    let journal: PathBuf = journal_with_records(root.path(), &format!("pgroup 1\n{launcher}\n"));
     let mut messages: Vec<String> = Vec::new();
 
     stop_abandoned_scopes(&journal, &mut messages, the_deadline());
@@ -504,7 +506,11 @@ fn a_manager_that_cannot_be_reached_is_one_warning() {
 fn a_manager_that_is_not_installed_is_one_warning() {
     let directory = scratch();
     let root = repository();
-    let missing: String = directory.path().join("no-systemctl-here").display().to_string();
+    let missing: String = directory
+        .path()
+        .join("no-systemctl-here")
+        .display()
+        .to_string();
     use_program_for_test(Some(missing));
     let scope: PathBuf = a_scope_that_exists(
         directory.path(),
@@ -565,7 +571,9 @@ fn a_name_that_is_not_text_or_names_no_scope_answers_no_unit() {
         "a name with no token between its affixes was read as a scope unit"
     );
     assert_eq!(
-        super::unit_name(Path::new("/sys/fs/cgroup/cargo-shadow-0123456789abcdef.scope")),
+        super::unit_name(Path::new(
+            "/sys/fs/cgroup/cargo-shadow-0123456789abcdef.scope"
+        )),
         Some("cargo-shadow-0123456789abcdef.scope".to_string()),
         "a scope name this package gives was not read"
     );
@@ -722,7 +730,8 @@ fn a_refused_stop_of_one_scope_does_not_stop_the_next_one_being_asked() {
         "each scope's answer is one line: {messages:?}"
     );
     assert!(
-        messages[0].contains("is not shown to have happened") && messages[0].contains("the first is refused"),
+        messages[0].contains("is not shown to have happened")
+            && messages[0].contains("the first is refused"),
         "the refused stop is not the first line: {messages:?}"
     );
     assert!(
@@ -879,7 +888,11 @@ fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
     ];
     for name in names {
         let scope: PathBuf = a_scope_that_exists(directory.path(), name, "populated 0\n");
-        records.push_str(&format!("{}\n{}\n", the_record_of(&scope), a_launcher_that_is_gone(&scope)));
+        records.push_str(&format!(
+            "{}\n{}\n",
+            the_record_of(&scope),
+            a_launcher_that_is_gone(&scope)
+        ));
     }
     let journal: PathBuf = journal_with_records(root.path(), &records);
     let mut messages: Vec<String> = Vec::new();
@@ -971,13 +984,23 @@ fn a_recovery_that_spent_its_budget_settles_both_journals_and_leaves_the_scopes_
     // ```
     let mut journals: Vec<PathBuf> = Vec::new();
     for names in [
-        ["cargo-shadow-test-budget-a.scope", "cargo-shadow-test-budget-b.scope"],
-        ["cargo-shadow-test-budget-c.scope", "cargo-shadow-test-budget-d.scope"],
+        [
+            "cargo-shadow-test-budget-a.scope",
+            "cargo-shadow-test-budget-b.scope",
+        ],
+        [
+            "cargo-shadow-test-budget-c.scope",
+            "cargo-shadow-test-budget-d.scope",
+        ],
     ] {
         let mut records: String = String::new();
         for name in names {
             let scope: PathBuf = a_scope_that_exists(directory.path(), name, "populated 0\n");
-            records.push_str(&format!("{}\n{}\n", the_record_of(&scope), a_launcher_that_is_gone(&scope)));
+            records.push_str(&format!(
+                "{}\n{}\n",
+                the_record_of(&scope),
+                a_launcher_that_is_gone(&scope)
+            ));
         }
         journals.push(journal_with_records(root.path(), &records));
     }
@@ -1016,7 +1039,9 @@ fn a_recovery_that_spent_its_budget_settles_both_journals_and_leaves_the_scopes_
     );
     assert!(
         messages.iter().any(|line| {
-            return line.contains("spent its") && line.contains("budget") && line.contains("2 of 2");
+            return line.contains("spent its")
+                && line.contains("budget")
+                && line.contains("2 of 2");
         }),
         "no line says the budget was gone and names the two scopes it did not ask about: {messages:?}"
     );
@@ -1205,7 +1230,10 @@ fn no_scope_is_stopped_while_any_open_journal_of_the_workspace_holds_a_writer() 
     let launcher: Record = a_launcher_that_is_gone(&scope);
     fs::write(stoppable.join("groups"), format!("{record}\n{launcher}\n"))
         .expect("write the stoppable record");
-    assert!(blocked.exists() && stoppable.exists(), "both journals are there");
+    assert!(
+        blocked.exists() && stoppable.exists(),
+        "both journals are there"
+    );
 
     let recovered: Vec<String> = recover(
         root.path(),
@@ -1224,5 +1252,6 @@ fn no_scope_is_stopped_while_any_open_journal_of_the_workspace_holds_a_writer() 
         recovered.iter().any(|line| {
             return line.contains("may still be writing");
         }),
-        "the recovery did not say why nothing of the workspace was settled: {recovered:?}"    );
+        "the recovery did not say why nothing of the workspace was settled: {recovered:?}"
+    );
 }

@@ -48,6 +48,8 @@ use super::super::super::published_archive::{
     NamedArchive,
     is_finished,
 };
+/// Imports the listing type the prune above hands this pass.
+use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 /// Imports what a failed run leaves behind,
 /// the sentence about a copy a prune moved aside,
 /// and the listing of the tool directories the prune above took before it read any lock.
@@ -55,8 +57,6 @@ use super::super::what_a_failed_run_says_it_removed::{
     after_removing,
     what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
-/// Imports the listing type the prune above hands this pass.
-use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

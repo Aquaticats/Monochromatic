@@ -8,7 +8,6 @@ use serde_json::{
 };
 use std::fs;
 
-use super::scope::ScopeKind;
 use super::bin_paths::{
     bin_paths_output,
     document_fields,
@@ -19,6 +18,7 @@ use super::fixtures::{
     sample_plan,
 };
 use super::plan::parse_plan;
+use super::scope::ScopeKind;
 use super::scope::{
     EXPOSURE_DIR_RELATIVE,
     EnvMap,

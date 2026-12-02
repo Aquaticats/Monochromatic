@@ -271,7 +271,7 @@ fn a_tool_that_does_not_apply_to_the_host_family_exports_nothing() {
     rig.host = Host {
         platform: "linux-x64".to_string(),
         family: Some(OsFamily::Linux),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
     let outcome = write_tool_env(&rig.context()).expect("nothing to write");
     assert!(outcome.names.is_empty());

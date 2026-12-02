@@ -71,8 +71,7 @@ fn the_shipped_bound_is_the_two_seconds_the_record_promises() {
     // ```
     let the_promised_bound: Duration = Duration::from_millis(2000);
     assert_eq!(
-        A_WAIT_LONGER_THAN_ORDINARY,
-        the_promised_bound,
+        A_WAIT_LONGER_THAN_ORDINARY, the_promised_bound,
         "the bound the README promises is the one that ships"
     );
 }
@@ -143,9 +142,9 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     // ```ts
     // const asksASecond = 1 / THE_GRAIN * 1_000_000; const cpuMsASecond = asksASecond * theCostOfOneAskMeasuredSeconds * 1000;
     // ```
-    let asks_a_second: f64 = 1_000_000.0 / THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES.as_micros() as f64;
-    let cpu_ms_a_second: f64 =
-        asks_a_second * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
+    let asks_a_second: f64 =
+        1_000_000.0 / THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES.as_micros() as f64;
+    let cpu_ms_a_second: f64 = asks_a_second * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
     assert!(
         (asks_a_second - 1_000.0).abs() < 1.0,
         "a one-millisecond grain is a thousand asks a second: {asks_a_second}"

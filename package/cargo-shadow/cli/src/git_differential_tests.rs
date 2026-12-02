@@ -1401,8 +1401,8 @@ fn a_linked_worktrees_own_config_worktree_is_read() {
     // Borrow `&fixture`: lends the value without copying or giving it away.
     assert_answers_at(&fixture, &linked, "a linked worktree's own file");
     // Borrow `&linked`: lends the value without copying or giving it away.
-    let answered = native_base(&linked, false, &environment(fixture.root.path()))
-        .expect("the files answer");
+    let answered =
+        native_base(&linked, false, &environment(fixture.root.path())).expect("the files answer");
     assert_eq!(answered.spelling, "@{upstream}");
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `.clone()`: an independent owned copy.
@@ -1481,7 +1481,11 @@ fn a_bare_repository_reads_only_its_linked_worktrees_own_config_worktree() {
     )
     .expect("config.worktree of a working tree linked from the bare repository");
     // Borrow `&linked`: lends the value without copying or giving it away.
-    assert_answers_at(&fixture, &linked, "a working tree linked from a bare repository");
+    assert_answers_at(
+        &fixture,
+        &linked,
+        "a working tree linked from a bare repository",
+    );
 }
 
 /// Issue 6555.
@@ -1506,8 +1510,7 @@ fn a_config_worktree_that_cannot_be_read_or_parsed_is_named_and_left_to_git() {
         "the refusal does not name the file it read: {refused}"
     );
 
-    fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000))
-        .expect("chmod");
+    fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o000)).expect("chmod");
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
     let unreadable: String = native_base(&fixture.work, false, &environment(fixture.root.path()))
         .expect_err("a file that cannot be read is Git's to read");
@@ -1522,7 +1525,12 @@ fn a_config_worktree_that_cannot_be_read_or_parsed_is_named_and_left_to_git() {
     fs::write(&file, TOPIC_TRACKS_BASE).expect("a file that parses");
     // `None`: the present or the absent value of an `Option`.
     // Borrow `&fixture.work`: lends the value without copying or giving it away.
-    let base = resolve_trust_base_with(&fixture.work, false, None, &environment(fixture.root.path()));
+    let base = resolve_trust_base_with(
+        &fixture.work,
+        false,
+        None,
+        &environment(fixture.root.path()),
+    );
     // What: `base.git_starts` is how many Git processes the choice started, and one is the fallback's own.
     // Why: the decline this test just removed is what used the fallback, so the count shows it is gone.
     assert_eq!(base.git_starts, 0, "{base:?}");
@@ -1626,7 +1634,8 @@ fn the_per_worktree_file_takes_the_base_read_off_the_path_of_every_command() {
     enable_the_worktree_configuration(&fixture);
 
     // The issue's state: the shared `config` sets the extension and the working tree's own file sets the upstream.
-    let answered: usize = starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
+    let answered: usize =
+        starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
     assert_eq!(
         answered, 0,
         "the issue's state still costs a Git start where the files answer"
@@ -1640,7 +1649,8 @@ fn the_per_worktree_file_takes_the_base_read_off_the_path_of_every_command() {
     text.push_str(&format!("[include]\n\tpath = {}\n", included.display()));
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     fs::write(fixture.work.join(".git/config"), text).expect("config with an include");
-    let declined: usize = starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
+    let declined: usize =
+        starts_seen_by_a_logging_git(&fixture, &fixture.work, &file, TOPIC_TRACKS_BASE);
     assert_eq!(
         declined, 1,
         "a repository the reader declines for still costs the one start the answer costs"

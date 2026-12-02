@@ -204,7 +204,13 @@ pub fn run_status(
     let unrecorded: Vec<String> = leftovers_nothing_records(&context);
     let observations_drifted: bool = drifted;
     if !stale.removals.is_empty() || !stale.stays.is_empty() || !unrecorded.is_empty() {
-        text = with_the_leftovers(&text, &stale, &unrecorded, observations.len(), observations_drifted);
+        text = with_the_leftovers(
+            &text,
+            &stale,
+            &unrecorded,
+            observations.len(),
+            observations_drifted,
+        );
         if stale.drifted || !unrecorded.is_empty() {
             drifted = true;
         }
@@ -374,7 +380,11 @@ fn with_the_leftovers(
         clauses.push(format!(
             "{} this tool made for a row that has left {} because a known lock could not be read",
             counted(preview.kept_unread, "install", "installs"),
-            if preview.kept_unread == 1 { "stays" } else { "stay" }
+            if preview.kept_unread == 1 {
+                "stays"
+            } else {
+                "stay"
+            }
         ));
     }
     // What: the report's own summary when nothing counted is still installed.

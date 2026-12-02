@@ -173,7 +173,8 @@ fn a_dangling_link_at_the_ledgers_name_is_a_ledger_that_could_not_be_read() {
     // ```ts
     // symlinkSync(join(root, 'nowhere'), join(tree, LEDGER_FILE));
     // ```
-    std::os::unix::fs::symlink(root.path().join("nowhere"), tree.join(LEDGER_FILE)).expect("dangling link");
+    std::os::unix::fs::symlink(root.path().join("nowhere"), tree.join(LEDGER_FILE))
+        .expect("dangling link");
     match read_ledger_answer(&tree) {
         Ledger::Unread {
             file,

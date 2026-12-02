@@ -36,7 +36,11 @@ fn each_stream_holds_one_place_of_its_own() {
     // ```
     let mut places: [usize; 2] = STREAMS.map(Stream::index);
     places.sort_unstable();
-    assert_eq!(places, [0, 1], "the two streams must hold two different places");
+    assert_eq!(
+        places,
+        [0, 1],
+        "the two streams must hold two different places"
+    );
 }
 
 /// Each stream is called by its own words,
@@ -53,7 +57,10 @@ fn each_stream_is_named_by_the_words_its_line_prints() {
     // expect(Stream.StandardOutput.asALineNamesIt()).toBe('standard output');
     // expect(Stream.StandardError.asALineNamesIt()).toBe('standard error');
     // ```
-    assert_eq!(Stream::StandardOutput.as_a_line_names_it(), "standard output");
+    assert_eq!(
+        Stream::StandardOutput.as_a_line_names_it(),
+        "standard output"
+    );
     assert_eq!(Stream::StandardError.as_a_line_names_it(), "standard error");
 }
 
@@ -72,7 +79,10 @@ fn each_stream_has_a_token_of_its_own_and_standard_output_keeps_the_old_one() {
     // expect(Stream.StandardError.asATokenNamesIt()).toBe('standard-error-cap');
     // ```
     assert_eq!(Stream::StandardOutput.as_a_token_names_it(), "output-cap");
-    assert_eq!(Stream::StandardError.as_a_token_names_it(), "standard-error-cap");
+    assert_eq!(
+        Stream::StandardError.as_a_token_names_it(),
+        "standard-error-cap"
+    );
     assert_ne!(
         Stream::StandardOutput.as_a_token_names_it(),
         Stream::StandardError.as_a_token_names_it(),

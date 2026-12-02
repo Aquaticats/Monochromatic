@@ -45,14 +45,14 @@ use std::time::{
     Instant,
 };
 
-/// Imports the pause between the asks about a program that closed its pipes.
-use super::the_bounds_on_a_wait::THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES;
 /// Imports the ending at a deadline,
 /// and the check whether one has passed.
 use super::ending_a_program_at_its_deadline::{
     end_the_program_at_its_deadline,
     the_deadline_passed,
 };
+/// Imports the pause between the asks about a program that closed its pipes.
+use super::the_bounds_on_a_wait::THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES;
 /// Imports what this module uses from `super::the_request_and_what_a_program_answers`.
 use super::the_request_and_what_a_program_answers::{
     RunRequest,
@@ -269,120 +269,118 @@ fn wait_with_both_readers(
     reading_out: std::thread::JoinHandle<Vec<u8>>,
     reading_err: std::thread::JoinHandle<Vec<u8>>,
 ) -> std::io::Result<TheProgramsAnswer> {
+    // What:
+    // the first moment something happens to this wait:
+    // the notice's bound,
+    // or the deadline when that is nearer.
+    // Why:
+    // Whichever comes first is the only thing that can happen before an ordinary answer,
+    // and with the shipped figures it is the deadline for the two questions and the notice for every other program.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = request.deadline !== undefined && request.deadline < noticeBound ? request.deadline : noticeBound;
+    // ```
+    let first: Duration = match request.deadline {
+        Some(deadline) if deadline < notice_bound => deadline,
+        _ => notice_bound,
+    };
+    // What:
+    // whether both pipes ended before the first moment above.
+    // Why:
+    // An ordinary answer ends them at once,
+    // and a program this command keeps no deadline for may end them after any length of time,
+    // so the two waits below cover both.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = waitUntilThePipesEnded(ended, woke, first);
+    // ```
+    let answered_in_time: bool = wait_until_the_pipes_ended(ended, woke, Some(first));
+    // What:
+    // whether this question's deadline had passed by the time its answer was complete,
+    // which is checked before the answer is read and whatever the two waits above answered.
+    // Why:
+    // The rule is that an answer arriving after the deadline is not used and the command does not wait for it,
+    // so an answer that came just too late is read as no answer at all,
+    // and the two read-only `rustup` questions are the only requests that carry a deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theDeadlinePassed(request,
+    // started,
+    // now())) return endTheProgramAtItsDeadline(child,
+    // started,
+    // now);
+    // ```
+    if the_deadline_passed(request, started, now()) {
+        return end_the_program_at_its_deadline(child, started, now);
+    }
+    if !answered_in_time {
+        say(&the_wait_notice(request, notice_bound));
         // What:
-        // the first moment something happens to this wait:
-        // the notice's bound,
-        // or the deadline when that is nearer.
+        // how much of the deadline is left once the notice has been said,
+        // or `None` for a request whose wait has no deadline.
         // Why:
-        // Whichever comes first is the only thing that can happen before an ordinary answer,
-        // and with the shipped figures it is the deadline for the two questions and the notice for every other program.
+        // The second wait has one moment left to honour,
+        // and a program with no deadline has none,
+        // so it is waited for however long it needs.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const first = request.deadline !== undefined && request.deadline < noticeBound ? request.deadline : noticeBound;
+        // const left = request.deadline?.minus(elapsed(now(), started));
         // ```
-        let first: Duration = match request.deadline {
-            Some(deadline) if deadline < notice_bound => deadline,
-            _ => notice_bound,
-        };
-        // What:
-        // whether both pipes ended before the first moment above.
-        // Why:
-        // An ordinary answer ends them at once,
-        // and a program this command keeps no deadline for may end them after any length of time,
-        // so the two waits below cover both.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answered = waitUntilThePipesEnded(ended, woke, first);
-        // ```
-        let answered_in_time: bool = wait_until_the_pipes_ended(ended, woke, Some(first));
-        // What:
-        // whether this question's deadline had passed by the time its answer was complete,
-        // which is checked before the answer is read and whatever the two waits above answered.
-        // Why:
-        // The rule is that an answer arriving after the deadline is not used and the command does not wait for it,
-        // so an answer that came just too late is read as no answer at all,
-        // and the two read-only `rustup` questions are the only requests that carry a deadline.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (theDeadlinePassed(request,
-        // started,
-        // now())) return endTheProgramAtItsDeadline(child,
-        // started,
-        // now);
-        // ```
-        if the_deadline_passed(request, started, now()) {
+        let left: Option<Duration> = request
+            .deadline
+            .map(|deadline| return deadline.saturating_sub(now().duration_since(started)));
+        if !wait_until_the_pipes_ended(ended, woke, left) {
             return end_the_program_at_its_deadline(child, started, now);
         }
-        if !answered_in_time {
-            say(&the_wait_notice(request, notice_bound));
-            // What:
-            // how much of the deadline is left once the notice has been said,
-            // or `None` for a request whose wait has no deadline.
-            // Why:
-            // The second wait has one moment left to honour,
-            // and a program with no deadline has none,
-            // so it is waited for however long it needs.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const left = request.deadline?.minus(elapsed(now(), started));
-            // ```
-            let left: Option<Duration> = request
-                .deadline
-                .map(|deadline| return deadline.saturating_sub(now().duration_since(started)));
-            if !wait_until_the_pipes_ended(ended, woke, left) {
+    }
+    // What:
+    // the exit status,
+    // waited for after both pipes ended:
+    // by the blocking wait when the request has no deadline,
+    // and by asking with a pause between the asks when it has one.
+    // Why:
+    // A pipe that ends is not the same fact as a program that ended,
+    // and a program can close its streams before it exits.
+    // A request with no deadline has nothing to check while it waits,
+    // so the blocking wait is both free and the only one that never mistakes a slow program for a stuck one;
+    // the asking exists for the one thing a wait with no deadline has not, which is a moment to check.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status: ExitStatus = request.deadline === undefined ? child.wait() : askUntilItEndsOrTheDeadlinePasses(child);
+    // ```
+    let status: ExitStatus = match request.deadline {
+        None => child.wait()?,
+        Some(_) => loop {
+            if let Some(ended_status) = child.try_wait()? {
+                break ended_status;
+            }
+            if the_deadline_passed(request, started, now()) {
                 return end_the_program_at_its_deadline(child, started, now);
             }
-        }
-        // What:
-        // the exit status,
-        // waited for after both pipes ended:
-        // by the blocking wait when the request has no deadline,
-        // and by asking with a pause between the asks when it has one.
-        // Why:
-        // A pipe that ends is not the same fact as a program that ended,
-        // and a program can close its streams before it exits.
-        // A request with no deadline has nothing to check while it waits,
-        // so the blocking wait is both free and the only one that never mistakes a slow program for a stuck one;
-        // the asking exists for the one thing a wait with no deadline has not, which is a moment to check.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const status: ExitStatus = request.deadline === undefined ? child.wait() : askUntilItEndsOrTheDeadlinePasses(child);
-        // ```
-        let status: ExitStatus = match request.deadline {
-            None => child.wait()?,
-            Some(_) => {
-                loop {
-                    if let Some(ended_status) = child.try_wait()? {
-                        break ended_status;
-                    }
-                    if the_deadline_passed(request, started, now()) {
-                        return end_the_program_at_its_deadline(child, started, now);
-                    }
-                    std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
-                }
-            }
-        };
-        // What:
-        // the bytes each reader collected,
-        // joined from the two threads.
-        // Why:
-        // A reader that panicked proves nothing about what the program printed,
-        // so its join is read as an empty stream rather than ending the command.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const stdout = readingOut.join() ?? []; const stderr = readingErr.join() ?? [];
-        // ```
-        let stdout: Vec<u8> = reading_out.join().unwrap_or_default();
-        let stderr: Vec<u8> = reading_err.join().unwrap_or_default();
-        return Ok(TheProgramsAnswer {
-            output: Output {
-                status,
-                stdout,
-                stderr,
-            },
-            end: TheEndOfAProgram::EndedOnItsOwn,
-        });
+            std::thread::sleep(THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES);
+        },
+    };
+    // What:
+    // the bytes each reader collected,
+    // joined from the two threads.
+    // Why:
+    // A reader that panicked proves nothing about what the program printed,
+    // so its join is read as an empty stream rather than ending the command.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdout = readingOut.join() ?? []; const stderr = readingErr.join() ?? [];
+    // ```
+    let stdout: Vec<u8> = reading_out.join().unwrap_or_default();
+    let stderr: Vec<u8> = reading_err.join().unwrap_or_default();
+    return Ok(TheProgramsAnswer {
+        output: Output {
+            status,
+            stdout,
+            stderr,
+        },
+        end: TheEndOfAProgram::EndedOnItsOwn,
+    });
 }
 
 /// What:

@@ -26,9 +26,6 @@ use std::path::PathBuf;
 /// so a control reads the limit from the file system rather than from a number written here.
 use rustix::fs::statvfs;
 
-/// Imports what a hidden name records about the process writing it,
-/// which is what the temporary name of a link carries.
-use super::scope::ScopeKind;
 use super::archive_staging::Owner;
 /// Imports the link write every installer shares,
 /// whose failure is the one the check comes before.
@@ -38,6 +35,9 @@ use super::install_support::atomic_symlink;
 use super::install_support::the_temporary_link_of;
 /// Imports the plan reader and the scope builder.
 use super::plan::parse_plan;
+/// Imports what a hidden name records about the process writing it,
+/// which is what the temporary name of a link carries.
+use super::scope::ScopeKind;
 use super::scope::{
     EnvMap,
     repo_scope,
@@ -46,7 +46,8 @@ use super::scope::{
 /// and the reserve it subtracts from the limit,
 /// which a control derives its expected numbers from rather than writing them down.
 use super::the_bin_names_the_exposure_folder_can_hold::{
-    refuse_bin_names_the_exposure_folder_cannot_hold, the_bytes_a_temporary_name_adds,
+    refuse_bin_names_the_exposure_folder_cannot_hold,
+    the_bytes_a_temporary_name_adds,
 };
 /// Imports the disposable directory a control works in.
 use crate::test_scratch::scratch;
@@ -79,11 +80,9 @@ fn a_plan_and_a_scope(
     directory: &std::path::Path,
 ) -> (super::plan::Plan, super::scope::Scope) {
     let plan_text: String = a_plan_declaring_the_bin(bin);
-    let plan = parse_plan(ScopeKind::Repo, &plan_text, "the plan a control wrote").expect("a plan the reader takes");
-    let env = EnvMap::from_pairs(&[
-        ("HOME", "/a/throwaway/home"),
-        ("PATH", "/usr/bin:/bin"),
-    ]);
+    let plan = parse_plan(ScopeKind::Repo, &plan_text, "the plan a control wrote")
+        .expect("a plan the reader takes");
+    let env = EnvMap::from_pairs(&[("HOME", "/a/throwaway/home"), ("PATH", "/usr/bin:/bin")]);
     let scope = repo_scope(directory, &env).expect("a scope in the scratch directory");
     return (plan, scope);
 }
@@ -135,7 +134,9 @@ fn a_bin_the_folder_cannot_hold_is_refused_naming_the_row_the_bin_and_the_limit(
     let error = refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope)
         .expect_err("a bin the file system cannot hold a link's temporary name for is refused");
     assert!(
-        error.message.contains(&format!("declares the bin {bin:?} of fixtool")),
+        error
+            .message
+            .contains(&format!("declares the bin {bin:?} of fixtool")),
         "the refusal names the row and the bin: {}",
         error.message
     );
@@ -158,7 +159,9 @@ fn a_bin_the_folder_cannot_hold_is_refused_naming_the_row_the_bin_and_the_limit(
         error.message
     );
     assert!(
-        error.message.contains(&scope.plan_file.display().to_string()),
+        error
+            .message
+            .contains(&scope.plan_file.display().to_string()),
         "the refusal names the plan file a person edits: {}",
         error.message
     );
@@ -175,10 +178,13 @@ fn a_bin_the_folder_cannot_hold_is_refused_naming_the_row_the_bin_and_the_limit(
 fn the_question_is_put_to_the_nearest_directory_that_exists() {
     let directory = scratch();
     let deeper: PathBuf = directory.path().join("a-scope-that-was-never-installed");
-    let (plan, scope) = a_plan_and_a_scope(&a_bin_name_of(usize::try_from(the_longest_name_there(
-        directory.path(),
-    ))
-    .expect("a name limit this machine holds")), &deeper);
+    let (plan, scope) = a_plan_and_a_scope(
+        &a_bin_name_of(
+            usize::try_from(the_longest_name_there(directory.path()))
+                .expect("a name limit this machine holds"),
+        ),
+        &deeper,
+    );
     let error = refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope)
         .expect_err("the same file system answers through the directory above the folder");
     assert!(
@@ -238,11 +244,11 @@ fn a_name_at_the_limit_is_written_and_one_byte_more_fails_with_the_systems_own_e
         error.message
     );
     assert!(
-        error
-            .message
-            .contains(&the_temporary_link_of(&exposure.join(&one_more), Owner::here())
+        error.message.contains(
+            &the_temporary_link_of(&exposure.join(&one_more), Owner::here())
                 .display()
-                .to_string()),
+                .to_string()
+        ),
         "the failure names the temporary name rather than the plan, which is what the check replaces: {}",
         error.message
     );
@@ -351,19 +357,23 @@ fn a_bin_of_the_longest_fitting_length_is_accepted_and_one_byte_more_is_refused(
 fn reading_the_plan_refuses_a_bin_the_exposure_folder_cannot_hold() {
     let directory = scratch();
     let longest: u64 = the_longest_name_there(directory.path());
-    let bin: String = a_bin_name_of(usize::try_from(longest).expect("a name limit this machine holds"));
+    let bin: String =
+        a_bin_name_of(usize::try_from(longest).expect("a name limit this machine holds"));
     let plan_text: String = a_plan_declaring_the_bin(&bin);
-    fs::write(directory.path().join(super::scope::PLAN_FILE_NAME), &plan_text)
-        .expect("write the plan the control reads");
-    let env = EnvMap::from_pairs(&[
-        ("HOME", "/a/throwaway/home"),
-        ("PATH", "/usr/bin:/bin"),
-    ]);
+    fs::write(
+        directory.path().join(super::scope::PLAN_FILE_NAME),
+        &plan_text,
+    )
+    .expect("write the plan the control reads");
+    let env = EnvMap::from_pairs(&[("HOME", "/a/throwaway/home"), ("PATH", "/usr/bin:/bin")]);
     let scope = repo_scope(directory.path(), &env).expect("a scope in the scratch directory");
-    let error = super::load::load(&scope)
-        .expect_err("reading the plan refuses a bin the folder cannot hold a link's temporary name for");
+    let error = super::load::load(&scope).expect_err(
+        "reading the plan refuses a bin the folder cannot hold a link's temporary name for",
+    );
     assert!(
-        error.message.contains(&format!("declares the bin {bin:?} of fixtool")),
+        error
+            .message
+            .contains(&format!("declares the bin {bin:?} of fixtool")),
         "the refusal is the check's own, reached through the plan reader: {}",
         error.message
     );
@@ -485,18 +495,17 @@ fn the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here(
             .expect("a name limit this machine holds");
         let _plant = planting_the_folders_name_limit(planted);
         let (plan, scope) = a_plan_and_a_scope(&a_bin_name_of(most), directory.path());
-        refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope).unwrap_or_else(
-            |error| {
-                panic!(
-                    "the longest bin name the planted limit of {planted} bytes holds is accepted: {}",
-                    error.message
-                )
-            },
-        );
+        refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope).unwrap_or_else(|error| {
+            panic!(
+                "the longest bin name the planted limit of {planted} bytes holds is accepted: {}",
+                error.message
+            )
+        });
         let (one_more_plan, one_more_scope) =
             a_plan_and_a_scope(&a_bin_name_of(most + 1), directory.path());
-        let error = refuse_bin_names_the_exposure_folder_cannot_hold(&one_more_plan, &one_more_scope)
-            .expect_err("one byte past the planted limit is refused");
+        let error =
+            refuse_bin_names_the_exposure_folder_cannot_hold(&one_more_plan, &one_more_scope)
+                .expect_err("one byte past the planted limit is refused");
         assert!(
             error
                 .message
@@ -514,9 +523,10 @@ fn the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here(
     // const none = plantingTheFoldersNameLimit(0); expect(refuse(plan, scope)).toBeUndefined();
     // ```
     let _none = planting_the_folders_name_limit(0);
-    let too_long_here: usize = usize::try_from(this_machines + 1)
-        .expect("a name limit this machine holds, plus one");
-    let (long_plan, long_scope) = a_plan_and_a_scope(&a_bin_name_of(too_long_here), directory.path());
+    let too_long_here: usize =
+        usize::try_from(this_machines + 1).expect("a name limit this machine holds, plus one");
+    let (long_plan, long_scope) =
+        a_plan_and_a_scope(&a_bin_name_of(too_long_here), directory.path());
     refuse_bin_names_the_exposure_folder_cannot_hold(&long_plan, &long_scope)
         .expect("a file system that answers no names refuses nothing, and the link write's own error is met later");
 }

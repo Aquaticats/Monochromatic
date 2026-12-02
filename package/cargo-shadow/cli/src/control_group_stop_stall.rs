@@ -28,16 +28,17 @@
 //! ```
 
 /// What:
-/// `use crate::bounded_run::STALL_CEILING;` imports the point at which the stop refuses instead of waiting.
+/// `use super::report::members::MemberStanding;` imports the state of one member,
+/// which the question reads.
 /// Why:
-/// The line a person reads names that point,
-/// so a reader knows how long the wait they are watching can last.
+/// The longer wait rests on one state and on no other,
+/// so the state is named here rather than compared by its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { STALL_CEILING } from 'crate/bounded_run';
+/// import { MemberStanding } from './control_group_stop_report_members.ts';
 /// ```
-use crate::bounded_run::STALL_CEILING;
+use super::report::members::MemberStanding;
 /// What:
 /// `use super::report::{Listing, MemberListing, named_members};` imports what a listing found,
 /// and the clause that names members,
@@ -57,17 +58,16 @@ use super::report::{
     named_members,
 };
 /// What:
-/// `use super::report::members::MemberStanding;` imports the state of one member,
-/// which the question reads.
+/// `use crate::bounded_run::STALL_CEILING;` imports the point at which the stop refuses instead of waiting.
 /// Why:
-/// The longer wait rests on one state and on no other,
-/// so the state is named here rather than compared by its words.
+/// The line a person reads names that point,
+/// so a reader knows how long the wait they are watching can last.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MemberStanding } from './control_group_stop_report_members.ts';
+/// import { STALL_CEILING } from 'crate/bounded_run';
 /// ```
-use super::report::members::MemberStanding;
+use crate::bounded_run::STALL_CEILING;
 /// What:
 /// `use std::path::Path;` imports the borrowed view of a path (its sibling `PathBuf` owns one).
 /// Why:
@@ -117,9 +117,7 @@ use std::time::Duration;
 ///   return every ? listing.members : undefined
 /// }
 /// ```
-pub(crate) fn members_the_kernel_alone_can_release(
-    listing: &Listing,
-) -> Option<&[MemberListing]> {
+pub(crate) fn members_the_kernel_alone_can_release(listing: &Listing) -> Option<&[MemberListing]> {
     // What:     `let members: &[MemberListing] = match listing { Listing::Read(found) => found, _other => return None }`
     //           takes the members of a listing that read every group of the scope, and answers `None` for every other kind of
     //           listing.

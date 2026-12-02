@@ -11,7 +11,6 @@
 use std::fs;
 use std::path::Path;
 
-use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::{
     Rig,
@@ -30,6 +29,7 @@ use super::model::Request;
 use super::plan::parse_plan;
 use super::prune_cargo::prune_toolchain;
 use super::published_archive::named_archives;
+use super::scope::ScopeKind;
 use super::segment::{
     RESERVED_TOOL_DIRECTORIES,
     check_bin_name,
@@ -111,7 +111,10 @@ fn a_crafted_tool_id_is_refused_and_the_message_names_it() {
         );
     }
     for reserved in RESERVED_TOOL_DIRECTORIES {
-        assert!(check_tool_id(ScopeKind::Repo, reserved).is_err(), "{reserved}");
+        assert!(
+            check_tool_id(ScopeKind::Repo, reserved).is_err(),
+            "{reserved}"
+        );
     }
     // An id with separators is not refused: `install_dir_name` turns them into a single dash.
     assert_eq!(check_tool_id(ScopeKind::Repo, "a/../b"), Ok(()));
@@ -181,7 +184,8 @@ fn the_path_builders_refuse_a_name_that_leaves_the_directory() {
 
 #[test]
 fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
-    let accepted = parse_plan(ScopeKind::Repo, 
+    let accepted = parse_plan(
+        ScopeKind::Repo,
         &plan_with("tools-ok", ", \"bins\": [\"ok\"]"),
         "toolchain.plan.jsonc",
     )
@@ -198,7 +202,8 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
         ("..", "{\"schemaVersion\": 1, \"tools\": {\"cargo:x\": {\"request\": \"cargo:x@latest\", \"route\": \"cargo-binstall\", \"packageId\": \"..\"}}}".to_string()),
     ];
     for (named, source) in cases {
-        let error = parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(&source);
+        let error =
+            parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(&source);
         assert_eq!(error.kind, ErrorKind::Config, "{source}");
         assert!(
             error.message.contains(&format!("{named:?}")),

@@ -375,9 +375,7 @@ fn add_part(
     // added.push(`${id}: ${version} was already installed; added the declared ${listing} ${name}, which ${looked} did not show`);
     // ```
     let looked: String = match listing {
-        "target" => format!(
-            "the `rust-std-{name}` line of `rustup component list --installed`"
-        ),
+        "target" => format!("the `rust-std-{name}` line of `rustup component list --installed`"),
         _ => "`rustup component list --installed`".to_string(),
     };
     added.push(format!(
@@ -501,7 +499,11 @@ pub fn missing_rust_parts(
     // ```ts
     // return thePartsAToolchainLacks(tool, heldComponents, heldTargets);
     // ```
-    return Ok(the_parts_a_toolchain_lacks(tool, &held_components, &held_targets));
+    return Ok(the_parts_a_toolchain_lacks(
+        tool,
+        &held_components,
+        &held_targets,
+    ));
 }
 
 /// What:

@@ -20,10 +20,10 @@ use crate::lean_build_trees::{
 };
 /// Imports the deadline that stops the reading and the check that an entry's absence is confirmed.
 use crate::lean_identity::Deadline;
-/// Imports the question whether a workspace's absence is one a removal may rest on.
-use crate::lean_mounts::confirmed_gone;
 /// Imports the ledger that names the workspace a tree was built for.
 use crate::lean_keyed_folder::read_ledger;
+/// Imports the question whether a workspace's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// Imports the borrowed and owned path types the guard list is made of.
 use std::path::{
     Path,

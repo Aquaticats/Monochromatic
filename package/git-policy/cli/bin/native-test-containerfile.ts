@@ -124,6 +124,14 @@ export function testContainerfile({
         // absence here; a run that believes it is on ZFS leaves it unset, and the control then fails instead of
         // passing without running.
         'CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1',
+        // Four controls mount a procfs of a PID namespace of their own, and this container's engine lays files over parts
+        // of its `/proc`, so the kernel refuses that mount here (`FS_USERNS_MOUNT_RESTRICTED`). The gate's own program
+        // runs exactly those four on the machine itself before this container starts
+        // (`bin/native-rented-gate-pid-namespace-controls.ts`), and this states that they ran there: each prints one line
+        // naming the place and passes, and `--success-output=final` brings that line into the log. Only those four names
+        // are covered, so a fifth control that asks is never acknowledged and runs as it would anywhere else
+        // (`src/native/testing/pid_namespace_controls_that_ran_elsewhere.rs`).
+        'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1',
         // The base image installs the real `git-lfs`, and this says so: a control that proves the upload against the
         // real program fails rather than skipping where `PATH` finds none, so an image built without it is red
         // (`src/native/testing/real_git_lfs_the_run_requires.rs`).

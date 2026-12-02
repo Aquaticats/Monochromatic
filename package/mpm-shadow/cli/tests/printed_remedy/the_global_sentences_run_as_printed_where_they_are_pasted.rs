@@ -107,8 +107,8 @@ fn a_plan_with_no_lock_prints_a_command_that_writes_the_lock_where_it_is_pasted(
     );
     let lock: String =
         fs::read_to_string(machine.global_lock_file()).expect("the remedy wrote the global lock");
-    let parsed = parse_lock(ScopeKind::Global, &lock, "the lock the remedy wrote")
-        .expect("the lock parses");
+    let parsed =
+        parse_lock(ScopeKind::Global, &lock, "the lock the remedy wrote").expect("the lock parses");
     assert!(
         parsed.lock.tools.is_empty(),
         "the plan declares no tool, so the lock it wrote names none: {lock}"
@@ -135,7 +135,11 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
     //  a non-frozen `install` writes these edits itself instead.
     // Why: the sentence this control runs is the one that refusal prints.
     let refused = machine.shell("mpm-shadow list --global", Place::Global);
-    assert_ne!(refused.status.code(), Some(0), "a disagreement is a refusal");
+    assert_ne!(
+        refused.status.code(),
+        Some(0),
+        "a disagreement is a refusal"
+    );
     let printed: String = format!("{}{}", text(&refused.stdout), text(&refused.stderr));
     assert!(
         printed.contains("plan and lock disagree"),
@@ -157,8 +161,8 @@ fn a_plan_ahead_of_its_lock_prints_a_command_that_writes_the_lock_where_it_is_pa
     );
     let lock: String =
         fs::read_to_string(machine.global_lock_file()).expect("read the global lock");
-    let parsed = parse_lock(ScopeKind::Global, &lock, "the lock the remedy wrote")
-        .expect("the lock parses");
+    let parsed =
+        parse_lock(ScopeKind::Global, &lock, "the lock the remedy wrote").expect("the lock parses");
     assert!(
         parsed.lock.tools[0].declaration.bins.is_empty(),
         "the lock took the plan's row, which declares no bin: {lock}"
@@ -184,8 +188,15 @@ fn a_frozen_install_with_no_lock_prints_a_command_that_writes_the_lock_where_it_
     fs::remove_file(machine.global_lock_file()).expect("remove the global lock");
     machine.write_global_plan_text(AN_EMPTY_PLAN);
 
-    let refused = machine.shell("mpm-shadow install --global --frozen-lockfile", Place::Global);
-    assert_ne!(refused.status.code(), Some(0), "a frozen run with no lock refuses");
+    let refused = machine.shell(
+        "mpm-shadow install --global --frozen-lockfile",
+        Place::Global,
+    );
+    assert_ne!(
+        refused.status.code(),
+        Some(0),
+        "a frozen run with no lock refuses"
+    );
     let printed: String = text(&refused.stderr);
     let remedy: String = a_refusal_holding_a_command(&printed);
     assert!(

@@ -147,13 +147,18 @@ pub fn the_deadline_failure(
     // const stopped = end.stillRunningAfterTheStop() ? ' The program was still there ' + seconds(end.stoppedFor()) + ' s after that stop, so this command stopped waiting for the program itself as well: a program the kernel is holding inside a call acts on no signal until that call returns, so it may still be in the process table and ends when that call does.' : '';
     // ```
     let stopped: String = match end {
-        TheEndOfAProgram::StillRunningAfterTheStop { stopped_for, .. } => format!(
+        TheEndOfAProgram::StillRunningAfterTheStop {
+            stopped_for,
+            ..
+        } => format!(
             " The program was still there {:.1} s after this command asked it to end, so this command stopped \
              waiting for the program itself as well: a program the kernel is holding inside a call acts on no \
              signal until that call returns, so it may still be in the process table and ends when that call does.",
             stopped_for.as_secs_f64()
         ),
-        TheEndOfAProgram::EndedOnItsOwn | TheEndOfAProgram::StoppedAtTheDeadline(_) => String::new(),
+        TheEndOfAProgram::EndedOnItsOwn | TheEndOfAProgram::StoppedAtTheDeadline(_) => {
+            String::new()
+        }
     };
     // What:
     // the bound this command gave the question,

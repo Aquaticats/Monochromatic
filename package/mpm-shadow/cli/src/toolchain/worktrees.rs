@@ -35,39 +35,36 @@ use std::path::{
 /// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
-/// The words for a lock the run could not read,
-/// which every role of a lock is judged by.
-mod the_state_of_a_lock_that_cannot_be_read;
 /// What a missing machine-wide lock means,
 /// and the line a person reads when the run may not rest on it.
 mod the_machine_wide_lock_that_is_not_there;
+/// What this process's mount table says is mounted now.
+mod the_mounts_this_process_sees;
 /// The record of the machine-wide lock a run wrote or read,
 /// and the sentence a run says when that record does not name it.
 mod the_records_a_machine_wide_run_leaves;
-/// What this process's mount table says is mounted now.
-mod the_mounts_this_process_sees;
+/// The words for a lock the run could not read,
+/// which every role of a lock is judged by.
+mod the_state_of_a_lock_that_cannot_be_read;
 
 /// Imports what the machine-wide lock's absence means,
 /// so the list of known locks asks its one question in one place.
 use self::the_machine_wide_lock_that_is_not_there::the_word_for_the_scope;
-/// Re-exports the words for a lock the run could not read,
-/// which the two readers of a lock file and every caller of the worktree list ask for.
-pub use self::the_state_of_a_lock_that_cannot_be_read::the_state_of_a_lock_that_is_there_and_cannot_be_read_through;
 /// Re-exports that this run read the machine-wide lock,
 /// which the verbs whose removal step runs write down for a later run.
 pub use self::the_records_a_machine_wide_run_leaves::record_that_this_run_read_the_machine_wide_lock;
 /// Re-exports that this run wrote the machine-wide lock,
 /// and the failure a writing run reports when the record does not name the lock it left.
 pub use self::the_records_a_machine_wide_run_leaves::{
-    record_the_machine_wide_lock_a_writing_run_left,
     record_that_this_run_wrote_the_machine_wide_lock,
+    record_the_machine_wide_lock_a_writing_run_left,
 };
+/// Re-exports the words for a lock the run could not read,
+/// which the two readers of a lock file and every caller of the worktree list ask for.
+pub use self::the_state_of_a_lock_that_cannot_be_read::the_state_of_a_lock_that_is_there_and_cannot_be_read_through;
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
-/// Imports the rule a path inside a printed command obeys,
-/// which keeps a worktree's folder one word a shell reads back.
-use crate::a_path_in_a_printed_line::quoted_for_a_shell;
 /// Imports what this module uses from `super::runner`.
 use super::runner::{
     RunOutcome,
@@ -79,6 +76,9 @@ use super::scope::{
     Scope,
     ScopeKind,
 };
+/// Imports the rule a path inside a printed command obeys,
+/// which keeps a worktree's folder one word a shell reads back.
+use crate::a_path_in_a_printed_line::quoted_for_a_shell;
 
 /// One worktree `git worktree list --porcelain` reports.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -367,12 +367,14 @@ pub fn worktree_lock_files(
             // const onlyGitFile = named.length > 0 && named.every((name) => name === '.git');
             // const empty = named.length === 0;
             // ```
-            let held: Result<Vec<std::ffi::OsString>, String> = the_names_in_a_directory(&worktree.directory);
+            let held: Result<Vec<std::ffi::OsString>, String> =
+                the_names_in_a_directory(&worktree.directory);
             let named: &[std::ffi::OsString] = match &held {
                 Ok(names) => names,
                 Err(_) => &[],
             };
-            let only_the_git_file: bool = !named.is_empty() && named.iter().all(|name| return name == ".git");
+            let only_the_git_file: bool =
+                !named.is_empty() && named.iter().all(|name| return name == ".git");
             let empty: bool = named.is_empty();
             // What: the state and the remedy for each of the three shapes a locked slot can have, chosen once.
             // Why: a person reading the line has to know which state their worktree is in, because the command that
@@ -574,9 +576,15 @@ pub fn known_locks(
                 // ```
                 state: format!(
                     "names no checkout whose worktrees git can list: it said {:?}",
-                    error.message.split_whitespace().collect::<Vec<&str>>().join(" ")
+                    error
+                        .message
+                        .split_whitespace()
+                        .collect::<Vec<&str>>()
+                        .join(" ")
                 ),
-                remedy: "run `git -C <the checkout> worktree list --porcelain` and fix what it reports".to_string(),
+                remedy:
+                    "run `git -C <the checkout> worktree list --porcelain` and fix what it reports"
+                        .to_string(),
             }),
         }
     }

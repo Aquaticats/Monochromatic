@@ -28,6 +28,17 @@
 //! ```
 
 /// What:
+/// `use super::declared_and_mounted::unescaped;` imports the function that undoes the octal escapes the kernel writes.
+/// Why:
+/// The fourth and fifth fields are escaped the same way,
+/// so a root whose name holds a space has to be read as the name the file system holds before it is joined to a mount point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unescaped } from './declared_and_mounted.ts'
+/// ```
+use super::declared_and_mounted::unescaped;
+/// What:
 /// `use std::collections::HashMap;` imports the hash table that answers, for one mount point, the folders a bind of it shows.
 /// Why:
 /// The rule asks that question once for every folder above every path,
@@ -59,17 +70,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `use super::declared_and_mounted::unescaped;` imports the function that undoes the octal escapes the kernel writes.
-/// Why:
-/// The fourth and fifth fields are escaped the same way,
-/// so a root whose name holds a space has to be read as the name the file system holds before it is joined to a mount point.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { unescaped } from './declared_and_mounted.ts'
-/// ```
-use super::declared_and_mounted::unescaped;
 
 /// What:
 /// `pub(super) struct MountLine` is what one line of the mount table says about its mount:
@@ -86,7 +86,7 @@ use super::declared_and_mounted::unescaped;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MountLine = { point: string; root: string; device: string }
+/// type MountLine = { point: string; root: string; device: string; fileSystem: string }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct MountLine {
@@ -103,6 +103,10 @@ pub(super) struct MountLine {
     /// The file system this is a mount of,
     /// as the kernel writes its two device numbers.
     pub(super) device: String,
+    /// The file system this is a mount of,
+    /// as the kernel writes its type in the field after the separator,
+    /// which is `autofs` for an automount point's trigger.
+    pub(super) file_system: String,
 }
 
 /// What:
@@ -110,13 +114,18 @@ pub(super) struct MountLine {
 /// with the folder inside its file system that it shows and the file system it is a mount of.
 /// Why:
 /// The rule asks the record of mount points about the folder a bind mount leads into,
-/// and that folder is read from these three fields and no others.
+/// and that folder is read from these three fields and no others;
+/// the type after the separator is read beside them for one reason:
+/// the one thing the rule tells by it is an automount point,
+/// whose trigger is a mount of its own,
+/// and whose daemon answers for every lookup below the point
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`).
 /// A line with fewer than five fields names no mount point and is skipped,
 /// which is the same answer `mounted_mount_points` gives the same line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mountTableLines = (text: string): MountLine[] => text.split('\n').filter((l) => l !== '').map((l) => l.split(' ')).filter((f) => f.length >= 5 && f[2] !== '' && f[3] !== '' && f[4] !== '').map((f) => ({ device: f[2], root: unescaped(f[3]), point: unescaped(f[4]) }));
+/// const mountTableLines = (text: string): MountLine[] => text.split('\n').filter((l) => l !== '').map((l) => l.split(' ')).filter((f) => f.length >= 5 && f[2] !== '' && f[3] !== '' && f[4] !== '').map((f) => ({ device: f[2], root: unescaped(f[3]), point: unescaped(f[4]), fileSystem: f.slice(f.indexOf('-') + 1)[0] }));
 /// ```
 pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
     // What: `lines` collects one entry per line that names a mount point.
@@ -173,6 +182,23 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
         if device.is_empty() || root.is_empty() || point.is_empty() {
             continue;
         }
+        // What: `file_system` is the first word after the separator, which is the type of the file system this mount is a mount of.
+        // Why: `proc_pid_mountinfo(5)` ends the optional fields at a single hyphen and puts the type first after it,
+        // so the type is found there rather than by counting fields a line may carry any number of.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fileSystem = line.split(' - ')[1]?.split(' ')[0] ?? ''
+        // ```
+        let file_system: &str = line
+            .split_once(" - ")
+            .map(|after| {
+                return after.1;
+            })
+            .and_then(|rest| {
+                return rest.split(' ').next();
+            })
+            .unwrap_or_default();
         // What: `lines.push(...)` adds this line's three fields, with the two paths unescaped, to the answer.
         // Why: the caller compares the paths with folders, and the kernel's escaped spelling of a space is not that folder's
         // name.
@@ -185,6 +211,7 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
             device: device.to_owned(),
             root: PathBuf::from(unescaped(root)),
             point: PathBuf::from(unescaped(point)),
+            file_system: file_system.to_owned(),
         });
     }
     // What: `lines` is the answer: one entry a line that names a mount point.
@@ -294,7 +321,7 @@ impl WhereTheBindsLead {
             // ```
             None => {
                 return &[];
-            },
+            }
         };
     }
 }

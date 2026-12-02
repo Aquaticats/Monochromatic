@@ -74,17 +74,6 @@ use crate::bounded_run::{
     run_once,
 };
 /// What:
-/// `use crate::scope_start_mark::StartVerdict;` imports what the end of a start shows about the command.
-/// Why:
-/// Only a start shown not to have reached the command may be repeated,
-/// so the decision this module makes is a comparison with that enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StartVerdict } from 'crate/scope_start_mark';
-/// ```
-use crate::scope_start_mark::StartVerdict;
-/// What:
 /// `use crate::bounded_run_containment::{Containment, contain, weaker};` imports the containment,
 /// and the two ways it is chosen:
 /// discovery,
@@ -113,6 +102,17 @@ use crate::bounded_run_containment::{
 /// // interface GroupUnavailable { reason: string; stopsTheCall: boolean }
 /// ```
 use crate::control_group::GroupUnavailable;
+/// What:
+/// `use crate::scope_start_mark::StartVerdict;` imports what the end of a start shows about the command.
+/// Why:
+/// Only a start shown not to have reached the command may be repeated,
+/// so the decision this module makes is a comparison with that enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StartVerdict } from 'crate/scope_start_mark';
+/// ```
+use crate::scope_start_mark::StartVerdict;
 
 /// What:
 /// `pub(crate) fn run_bounded(command, input, bound, clean_environment) -> Result<Output, RunError>` is the run itself:
@@ -173,7 +173,8 @@ pub(crate) fn run_bounded(
     // ```ts
     // const first = runOnce(command, input, bound, cleanEnvironment, containment)
     // ```
-    let first: Result<OneAttempt, RunError> = run_once(command, input, bound, clean_environment, &containment);
+    let first: Result<OneAttempt, RunError> =
+        run_once(command, input, bound, clean_environment, &containment);
     // What:     `words` is the manager's refusal of this call's deadline read out of that run's output, and only a scope has a
     //           deadline to refuse.
     // Why:      A run that already went on in a process group started no launcher, so there is nothing to read.
@@ -189,13 +190,16 @@ pub(crate) fn run_bounded(
     //   : undefined
     // ```
     let words: Option<String> = match (&containment, &first) {
-        (Containment::Scope { .. }, Ok(attempt)) => {
-            crate::bounded_run_deadline_refusal::the_deadlines_refusal(
-                &attempt.output.status,
-                &attempt.output.stderr,
-                &crate::control_group::runtime_max_property(bound.scope_runtime_max()),
-            )
-        }
+        (
+            Containment::Scope {
+                ..
+            },
+            Ok(attempt),
+        ) => crate::bounded_run_deadline_refusal::the_deadlines_refusal(
+            &attempt.output.status,
+            &attempt.output.stderr,
+            &crate::control_group::runtime_max_property(bound.scope_runtime_max()),
+        ),
         _ => None,
     };
     // What:     `Some(reason)` is the one case the words are taken as this call's refusal at all, and only a start the mark shows

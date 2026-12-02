@@ -23,16 +23,14 @@
 /// which decides whether cargo's record puts the copy above the managed one.
 use std::cmp::Ordering;
 
-/// Imports the record of one install cargo made,
-/// which is the only file that says which version an old copy is.
-use super::super::cargo_record::RecordedInstall;
 /// Imports `shell_word`,
 /// which spells the tool id as one shell word.
 use super::super::cargo_installs::shell_word;
+/// Imports the record of one install cargo made,
+/// which is the only file that says which version an old copy is.
+use super::super::cargo_record::RecordedInstall;
 /// Imports `LockedTool` from the lock's model.
 use super::super::model::LockedTool;
-/// Imports the entry named like a bin in the shared cargo bin directory.
-use super::Candidate;
 /// Imports the scope the run belongs to,
 /// whose plan file and commands the sentence names.
 use super::super::scope::{
@@ -44,6 +42,8 @@ use super::super::the_command_a_remedy_prints::{
     the_command,
     the_command_in_a_checkout,
 };
+/// Imports the entry named like a bin in the shared cargo bin directory.
+use super::Candidate;
 /// Imports `compare_versions` from `crate::version`.
 use crate::version::compare_versions;
 
