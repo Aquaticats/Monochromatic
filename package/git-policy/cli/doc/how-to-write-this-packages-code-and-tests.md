@@ -1851,6 +1851,89 @@ so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 by its name.
 
+### Two calls on one machine at once, and what they share
+
+Two calls may run on one machine at once,
+and a round does it:
+a `clippy` call and a `test` call started together on one machine were what met issue 6863,
+where each printed the other's lines.
+Nothing in the script refuses a second call,
+and no call waits for another.
+
+Each call's log on the machine is its own.
+Every call makes a word of its own,
+128 random bits written as hex (`callTokenOf` in `bin/native-rented-machine.ts`),
+and names its two logs with it:
+
+- the action's log is `rented-action-<action>-<token>.log` in the machine's `/mnt/shared`,
+  so a reader knows which action wrote the file and which call it belongs to (`actionLogOf`);
+- the shared preparation's log is `rented-prepare-<token>.log`,
+  because the preparation runs for every call rather than once per machine (`prepareLogOf`).
+
+A call prints both names as it starts,
+so a failure's log is found without a second command:
+
+```text
+git-policy rented machine: running clippy on 'zh-r1', whose log of this call is /mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log
+```
+
+The step file and the launcher are named from the same word:
+`<log>.step.sh` and `<log>.launch.sh`,
+in `/mnt/shared` and in this worktree's `target/rented-machine-logs`.
+So one call's `mvm push` cannot replace the step file another call's launcher is about to run.
+
+A call reads its log's end and its exit status like this:
+the step file runs the action's words with both streams written into that call's own log,
+and appends one status line when they end,
+`DONE=<status>` (`bin/mvm-guest-command-line.ts`,
+`detachedScriptFiles`).
+The follower asks the machine for the lines it has not printed yet,
+a page at a time (`tail --lines=+<n>`),
+and the first whole line of a page that is `DONE=` followed by digits ends the wait
+and is answered as the action's exit status (`logPageOf` and `doneStatusOf`).
+Every line before it is printed and every line after it is dropped,
+because a script's own child may still write after the launcher marked the script's end.
+A page that ends in the middle of a line is asked for again from that line's beginning,
+so no line prints twice and none is lost.
+
+What two calls of one machine share,
+and what that means for a round:
+
+- **the build folder**,
+  `/home/ubuntu/git-policy-cli-rented/target`,
+  which outlives every call.
+  `cargo` locks a build directory (`.cargo-build-lock` and `.cargo-lock` in cargo's own binary),
+  so two calls' `cargo` lines do not compile at once:
+  the second says it is waiting for the file lock and goes on when the first ends.
+  That lock is cargo's and it covers a `cargo` line,
+  not the rest of what a call does;
+- **the tree folder**,
+  `/home/ubuntu/git-policy-cli-rented/repository`,
+  which every call replaces whole before it builds (`treeStepsLinesOf`).
+  A call started while another is building replaces the sources under it,
+  so two calls at once compile the worktree's tree twice in turn,
+  never two trees;
+- **the tree comparison of one action**,
+  its manifest files (`treeManifestFilesOf`),
+  which are keyed by action and not by call.
+  Two calls of one action at once adopt each other's comparison;
+  two different actions keep one each;
+- **the machine's memory readings**,
+  `/home/ubuntu/git-policy-cli-rented/meminfo-used-mib`,
+  which each action truncates at its start and appends to once a second.
+  A call's highest figure is therefore the machine's while both calls ran,
+  not that call's alone;
+- **the machine's shared folder**,
+  where every call's own logs and step files sit beside every other call's.
+
+Nothing removes a call's three files from `/mnt/shared`,
+so a machine that outlives many calls keeps a few KiB per call there
+until `native:rented:destroy` takes the machine away.
+That is the price of a name no other call can be at,
+and it is why a call never reads what another call left:
+the path it opens is one the machine held nothing of before its own step wrote it,
+and a log another call left beside it is left exactly as that call left it.
+
 ### What a call gives the files it unpacks, and the one line that says which
 
 `tar --extract` gives each file the modification time the round's worktree last wrote it,

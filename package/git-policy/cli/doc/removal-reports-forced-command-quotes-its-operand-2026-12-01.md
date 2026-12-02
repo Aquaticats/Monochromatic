@@ -550,6 +550,10 @@ by cause rather than one row each:
 - one `native:rented:test` at its launcher:
   `mvm --backend ovh exec xn-r1 -- sh ...launch.sh exited 1:`
   `the launcher was refused, so 'xn-r1' started none of rented-action.log.step.sh`.
+  (that log name is the record's:
+  since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
+  each call names its own `rented-action-<action>-<token>.log`,
+  and its step file is that name with `.step.sh` after it.)
   A `mvm --backend ovh exec xn-r1 -- hostname` probe answered `mvm-xn-r1`,
   which is the name that launcher's own check compares with,
   so the guest was reachable and the refusal was the call's alone.
