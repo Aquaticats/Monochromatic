@@ -1946,6 +1946,46 @@ fn a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_remov
     );
 }
 
+#[test]
+fn a_tree_the_rule_qualified_while_the_file_system_was_mounted_is_kept_when_it_left_before_the_rename() {
+    // What: the rule asked about the workspace while a file system was mounted at the folder that held it, and that file system went
+    // between that question and the last look the removal takes before its rename.
+    // Why: the removal is a protocol of several steps (the locks, the second activity read, the process scan, the identity and the
+    // rename), and a file system unmounted inside it was still read as mounted, so the tree went although its workspace only went
+    // away with its file system (issue 6856).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = mkdirSyncUnder(root, 'a-file-system-that-left-before-the-rename'); const tree = agedTree(base, 'ab/00000000000110', join(folder, 'ws'), 10 * DAY); install({ mounted: names([folder]), declared: names([]), remembered: names([]) }); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: [folder] }); armAFileSystemLeavingAtTheRemoval(); const outcomes = collect(base, [], false); assert('skip' in verdictOf(outcomes, tree)); assert(existsSync(tree));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let folder: PathBuf = root.path().join("a-file-system-that-left-before-the-rename");
+    fs::create_dir_all(&folder).expect("the mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000110", &folder.join("ws"), 10 * DAY);
+    crate::lean_mounts::install(crate::lean_mounts::MountTable::from_parts(
+        crate::lean_test_support::named(&[&folder]),
+        crate::lean_test_support::named(&[]),
+        crate::lean_test_support::named(&[]),
+    ));
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![folder.clone()]));
+    crate::failpoints::idle_tree_reads::arm_a_file_system_leaving_at_the_removal();
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Skip(why) => {
+            assert!(
+                why.contains(&folder.display().to_string()),
+                "the line names the folder a person mounts: {why:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        tree.exists(),
+        "a tree whose reason was decided before its file system left is not removed"
+    );
+}
+
 //endregion
 
 //region A workspace reached through a bind mount of a path written another way

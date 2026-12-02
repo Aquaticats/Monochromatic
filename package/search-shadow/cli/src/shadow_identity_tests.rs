@@ -377,6 +377,15 @@ fn a_record_that_cannot_be_followed_is_not_a_verdict() {
 #[test]
 fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_program() {
     let folder = scratch();
+    // What: the folder the accepted program's start is named in is this test's own.
+    // Why: `vet` makes it for a compiled program, and the folders a start falls back on are the account's own
+    // (`start_name_directory` refuses a start that stated none: issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest({ kind: 'use', folder: join(folder.path, 'start-names') });
+    // ```
+    use_root_for_test(Some(RootChoice::Use(folder.path().join("start-names"))));
     let shadow: PathBuf = copy_program(
         &test_program(),
         &folder.path().join("other-version").join("grep"),
@@ -407,6 +416,14 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
         "{refused_launcher}"
     );
     assert!(vet(&real, OsStr::new("grep")).is_ok());
+    // What: this thread states no folder again, so no later test of it is told a folder by this one.
+    // Why: the choice is this thread's, and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 #[test]
@@ -430,6 +447,18 @@ fn vet_accepts_a_launcher_that_is_a_copy_of_a_shadow_when_its_record_leads_to_a_
 fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its_path_names_a_shadow_afterwards()
  {
     let folder = scratch();
+    // What: the folder this start's name is made in is this test's own, because the folders a start falls back on
+    // are the account's own.
+    // Why: `vet` makes that folder for a compiled program, and `start_name_directory` refuses a start that stated
+    // none (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = join(folder.path, 'start-names');
+    // useRootForTest({ kind: 'use', folder: roots });
+    // ```
+    let roots: PathBuf = folder.path().join("start-names");
+    use_root_for_test(Some(RootChoice::Use(roots)));
     let program: PathBuf = copy_program(
         Path::new("/usr/bin/echo"),
         &folder.path().join("real").join("echo"),
@@ -451,6 +480,14 @@ fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its
         String::from_utf8_lossy(&output.stdout),
         "checked file ran\n"
     );
+    // What: this thread states no folder again, so no later test of it is told a folder by this one.
+    // Why: the choice is this thread's, and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 /// What:

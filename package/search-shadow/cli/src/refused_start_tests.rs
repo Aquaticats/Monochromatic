@@ -24,6 +24,12 @@ use crate::refused_start::{
     RefusedStart,
     StartFault,
 };
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 /// Imports the check of the chosen program,
 /// which is the shadow refusal the line has to read.
 use crate::shadow_identity::vet;
@@ -404,6 +410,25 @@ fn a_fault_no_arm_knows_keeps_the_systems_words_alone() {
 #[test]
 fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     let real: &Path = Path::new("/usr/bin/true");
+    // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
+    // in stays and the start does not fall back to the descriptor path.
+    // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // useRootForTest({ kind: 'use', folder: join(folder.path, 'start-names') });
+    // ```
+    let folder = scratch();
+    use_root_for_test(Some(RootChoice::Use(folder.path().join("start-names"))));
 
     assert!(vet(real, OsStr::new("rg")).is_ok(), "a real program was refused");
+    // What: this thread states no folder again, so no later test of it is told a folder by this one.
+    // Why: the choice is this thread's, and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
