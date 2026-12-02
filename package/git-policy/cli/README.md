@@ -779,7 +779,8 @@ Read-only commands,
   while a registration of this repository still names that worktree:
   a worktree that is gone and that nothing registers has no command left to run in it,
   so no line speaks of a copy it was owed,
-  and one command names a worktree once, however many of its records it reads.
+  and one command names a worktree once,
+  however many of its records it reads.
   A destination,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
