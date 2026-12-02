@@ -483,8 +483,11 @@ fn this_is_the_child() -> bool {
 ///  (`chain_starts_record.rs`),
 ///  and its marker names a start of a live process above,
 ///  so a child that keeps the record reads a start another test of the run made as its own chain.
-///  The sibling that reads the record in a child of its own closes the inherited records the same way
-///  (`invocation/started_as_git_tests.rs`, issue 6514).
+///  The control of the launcher that `exec`s the wrapper reads the record in a child of its own,
+///  and closes every record that child inherited:
+///  the same repair for the same shape
+///  (`invocation/started_as_git_tests.rs`,
+///  issue 6514).
 /// Gotcha:
 ///  This closes descriptors of the calling process,
 ///  so it is a child's work and never the test process's:
