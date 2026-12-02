@@ -7799,7 +7799,8 @@ A pass now costs one `git ls-files --stage` listing for every settled entry it a
 one `git hash-object -w --no-filters --stdin-paths` for every corrected blob,
 and one `git update-index --add -z --index-info` for their entries,
 with the original blob names computed in process under the repository's object format.
-A pass Git refuses is written one correction at a time, which names the path it refused.
+A pass Git refuses is written one correction at a time,
+which names the path it refused.
 `correction_pass::*` in the executable's own tests holds the corrected tree of one file and of a thousand.
 
 The 5-second `timeout --signal=KILL` of the binary tests is a hang guard of the test harness
