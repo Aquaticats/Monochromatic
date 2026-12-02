@@ -428,6 +428,9 @@ fn name_of(entry: &Path) -> String {
 ///  and a refused read leaves the process with no name at all.
 ///  The file is read through `plain_file`,
 /// which opens without blocking and refuses anything but a plain file.
+///  No workload measurement and no owner's decision stand beside this value,
+///  because the kernel's own `TASK_COMM_LEN` makes the file 16 bytes at most,
+///  so no read of it reaches the bound it sets.
 const PROCESS_NAME_FILE_LIMIT: u64 = 64;
 
 /// What a read of one process's open files showed.
