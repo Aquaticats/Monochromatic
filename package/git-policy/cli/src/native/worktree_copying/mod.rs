@@ -398,6 +398,8 @@
 //!   what a served invocation answered,
 //!   who answered for the name a removal freed,
 //!   and the line a folder that no removal of this program left makes the command answer with.
+//! - `worktree_removal_already_the_state.rs`:
+//!   the answer for a removal whose worktree and registration are gone before Git is started for it.
 //! - `worktree_copy_forward.rs`:
 //!   which forwarded invocations the copy applies to,
 //!   and the runs that answer them:
@@ -966,6 +968,10 @@ pub mod worktree_copy_forward_settled_run;
 /// and the line a folder that no removal of this program left makes the command answer with.
 #[cfg(unix)]
 pub mod worktree_copy_forward_the_name_a_removal_freed;
+
+/// The answer for a removal whose worktree and registration are gone before Git is started for it.
+#[cfg(unix)]
+pub mod worktree_removal_already_the_state;
 
 /// Which forwarded invocations the copy applies to,
 /// and the runs that answer them:

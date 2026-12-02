@@ -95,6 +95,10 @@ struct Setup {
     /// The service,
     /// stopped with this value.
     service: FixtureService,
+    /// The linked worktree the queue's records name:
+    /// a prewarm's record always names a worktree an add made,
+    /// and the filling proves that worktree is still a registration of this repository before it writes there.
+    worktree: PathBuf,
 }
 
 impl Setup {
@@ -148,11 +152,26 @@ fn setup(name: &str) -> Setup {
     the_clone_keeps_its_tools(&fixture);
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
+    // The queue's records name a linked worktree, as an add's own record does, so the filling's proof of a registration
+    //  passes and the lane really clones; a record naming the main checkout's `.git` directory is refused by that proof.
+    git(
+        &fixture,
+        &repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            "../prewarmed-worktree",
+        ],
+    );
+    let worktree: PathBuf = fixture.root.join("prewarmed-worktree");
     return Setup {
         fixture,
         repo,
         remote,
         service,
+        worktree,
     };
 }
 
@@ -221,7 +240,7 @@ fn plant_the_queue(setup: &Setup) {
         let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
         fields.insert(
             String::from("root"),
-            serde_json::Value::from(setup.repo.display().to_string()),
+            serde_json::Value::from(setup.worktree.display().to_string()),
         );
         fields.insert(
             String::from("from"),
@@ -239,7 +258,7 @@ fn plant_the_queue(setup: &Setup) {
             serde_json::Value::Array(vec![serde_json::Value::Object(fields)]);
         let item: WorkItem = WorkItem {
             kind: WorkKind::Prewarm,
-            repository: setup.repo.clone(),
+            repository: setup.worktree.clone(),
             git_dir: setup.git_dir(),
             branch_ref: String::from(PREWARM_REFERENCE),
             oid: format!("{at:040x}"),
