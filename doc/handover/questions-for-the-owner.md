@@ -3704,8 +3704,113 @@ strict cutoff with exemptions;
 a killed `--breaking` run's manifests;
 whether the trust line must name the publisher account.
 
+## Open: whether a two-force removal ends the shell it was typed in and finishes, or stops and names it (recorded 2026-12-02T02:32:52-05:00)
+
+Ready to ask.
+It goes to the owner in the next dialog the session opens,
+which waits for the release of `cargo-shadow` 0.1.5-alpha.32 to be out and its review started,
+because a question dialog holds the whole session.
+
+What the owner needs before the options.
+A holder is a process that keeps a worktree's clone mounted,
+because its working folder is in the clone or it has a file open there.
+The owner's answer of 2026-11-30,
+"End it before the plan (Recommended)",
+decided that with two forces the command ends every holder it may end in place;
+that work is planned and is not part of this question.
+Three kinds of holder the command may not end in place,
+because ending them ends the command:
+the shell the command was typed in,
+a program above that shell,
+and a job of the command's own unit.
+On 2026-11-28 the owner chose "Detach first (Recommended)" for them,
+whose words say "the shell dies" and "the clone is gone".
+The second gate read of the page on which process carries the rest sized the state by the rules `SZ1` to `SZ3`:
+no real run has met it,
+and what is lost when it is met is one more command.
+No release can produce it yet,
+because the endings in place are not wired.
+
+Ranking:
+stop and name it,
+then end it and finish.
+Stop and name it ranks first because the person's shell and its output survive,
+the wrapper stays smaller,
+and the other way can still be built when a real run meets the state;
+its price is one more command,
+and it takes back the owner's answer of 2026-11-28 for these three kinds.
+
+### Stop and name it, then the person runs it again (recommended)
+
+How it works:
+before it touches the clone the command names the holder and the line to run again,
+and exits 1.
+The person closes that shell or ends that job and runs the same command,
+which finds nothing in the way and finishes.
+What it changes for good:
+the words of that one refusal,
+and one sentence in the package's `README.md` that states the limit.
+The pages and rounds on a carrier close without a build.
+What it gives up:
+the owner's answers of 2026-11-28 for these three kinds of holder.
+The clone stands mounted until the person acts;
+nothing is destroyed and no plan is written in between.
+Example:
+a person types `git worktree remove --force --force .claude/worktrees/one` in a shell whose folder is that worktree,
+with `make` running there.
+The command ends `make`,
+prints that the person's own shell holds the clone and what to run,
+and exits 1.
+The person changes folder and runs the same line,
+and the clone is destroyed.
+
+### End it and finish in the same command
+
+How it works:
+before it ends anything the command ignores the hang-up signal and moves its own working folder out of the clone.
+Then it ends the shell and the rest,
+asks for the unmount,
+writes the plan and destroys the clone,
+all in the same process.
+The terminal closes when the shell ends,
+so the removal's own lines go to its receipt,
+as the owner accepted on 2026-11-28.
+What it changes for good:
+one exception in the rule that refuses the command's own session leader and ancestors.
+It adds no message,
+no program,
+no unit and no rule exception,
+and the detached child that exists after the plan stays as it is.
+What it gives up:
+the terminal output and the exit status where the shell itself is ended,
+and two facts nobody has measured:
+that the command survives the end of its whole process group,
+and that a write to the closed terminal does not fail it.
+If a guest run shows the first does not hold,
+the fork the owner chose on 2026-11-28 is made earlier,
+with the same behaviour.
+Example:
+the same line;
+the shell and `make` end,
+the terminal window closes,
+the clone is destroyed,
+and the next command in any worktree prints once that the removal finished.
+
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+- 2026-12-02T02:32:52-05:00,
+  the page on which process carries the rest of a two-force removal.
+  Its second gate read found it ready for one question only,
+  which stands in this file as an open section.
+  Adopted from that read with the owner's veto open:
+  the commit service does not carry the removal,
+  because that needs a new message,
+  a destroying path in a process that has never unmounted or destroyed anything,
+  and a second carrier for an account with no service manager;
+  the page's third question is not asked,
+  because the owner's answer "Never cut a branch write" already decides it;
+  the helper program and a second exception to the rule on a program starting itself are not offered;
+  and no further round corrects the page.
 - 2026-12-02T02:24:43-05:00,
   the round on issue 6884 was stopped while it ran.
   The owner's answer of 2026-12-02 on the rounds in flight has two readings for it:
