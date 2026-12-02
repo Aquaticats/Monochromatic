@@ -1066,7 +1066,8 @@ What a reader of the old revision looked for in A2 is now here:
   which is the order `the_acts_shapes_and_endings.rs`'s `end_here` gives the same two lists in.
   A later round that composes the arm reads those lines as one list,
   the tasks it could not weigh first.
-  What the record does not decide, and this note leaves as it stands:
+  What the record does not decide,
+  and this note leaves as it stands:
   the weighing's own record read stops the removal at a task whose record the kernel refuses,
   because the record's paragraph names the namespace link and the control-group line
   and the question page leaves the record read and the hold read as a separate question nobody asked
