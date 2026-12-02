@@ -432,15 +432,18 @@ fn a_holder_the_set_spares_is_refused_and_never_signalled() {
 }
 
 /// What:
-///  A holder that outlasted the kill stops the act,
+///  A holder whose end the kernel did not notice is reported as one the act could not end,
 ///  with the word the stage answered and the state the removal is still in.
 /// Why:
-///  No task of this machine can outlast `SIGKILL`,
-///  so the one answer a killed task never gives here is "still there",
-///  and the stage's own control states that answer with the same switch this control uses (`blocker_end_tests.rs`).
+///  A pidfd gives its notice of an end however the task ended,
+///  so the one answer a killed task never gives a control here is "still there",
+///  which is why the stage's own control states that answer with the switch this control arms (`blocker_end_tests.rs`).
+///  The task itself does end:
+///  the switch withholds the notice and changes nothing about the kernel,
+///  and this control reaps the child it killed.
 #[test]
-fn a_holder_that_outlasts_the_kill_is_refused_and_left_alone() {
-    let (record, mut child) = start_child("trap '' TERM; /bin/sleep 30; :");
+fn a_holder_whose_end_the_kernel_did_not_notice_is_refused() {
+    let (record, child) = start_child("trap '' TERM; /bin/sleep 30; :");
     wait_until_term_is_ignored(record.pid);
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
         &record,
@@ -458,7 +461,7 @@ fn a_holder_that_outlasts_the_kill_is_refused_and_left_alone() {
         &mut the_windows_wait,
     );
     let_the_task_end_be_noticed();
-    let refusal = refusal.expect_err("a holder that outlasted the kill stops the act");
+    let refusal = refusal.expect_err("a holder the act could not end stops the act");
     assert!(
         refusal.said.contains("(survived)"),
         "the sentence names the holder and the ending it gave: {}",
@@ -475,10 +478,9 @@ fn a_holder_that_outlasts_the_kill_is_refused_and_left_alone() {
         refusal.said
     );
     assert!(
-        child.try_wait().expect("the child's state reads").is_none(),
-        "the holder the act could not end is still there"
+        wait_within(child, TWO_SECONDS).is_ok(),
+        "the child the kill ended is reaped by this control, whatever the notice said"
     );
-    let _killed: std::io::Result<()> = child.kill();
 }
 
 /// What:
