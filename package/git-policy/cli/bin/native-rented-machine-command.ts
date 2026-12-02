@@ -517,17 +517,21 @@ export const PAGE_END_MARKER = 'RENTED-MACHINE-PAGE-END';
  The samples live under the machine's build folder in that account's own home, so the read needs no other right and
  `mvm exec` finds them as the account it reaches the machine as.
 
+ The words are plain: `mvm` quotes each word of a command line it was given as several words, so a word this host quoted
+ would reach the machine's shell holding its own quotes and name no file
+ (`package/mvm/cli/src/exec-shell.ts`, `shellLineFromWords`, measured on 2026-12-02).
+
  @returns the words after `--` on the `mvm exec` command line
 
  @example
  ```ts
- samplesReadWordsOf(); // ['cat', "'/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"]
+ samplesReadWordsOf(); // ['cat', '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib']
  ```
  */
 export function samplesReadWordsOf(): readonly string[] {
   return [
     'cat',
-    shellQuote(RENTED_MEMORY_SAMPLES_FILE,),
+    RENTED_MEMORY_SAMPLES_FILE,
   ];
 }
 
@@ -538,15 +542,21 @@ export function samplesReadWordsOf(): readonly string[] {
  not printed yet and never for a byte count a decoder could disagree about. {@link PAGE_END_MARKER} follows the text, so
  the answer's own end is never a newline `mvm` would strip.
 
+ The whole command line is ONE word, because `mvm` quotes each word of a line it was given as several: one word is handed
+ to the machine's shell unchanged, so its own `;` separates the two commands and its own quotes protect the path
+ (`package/mvm/cli/src/exec-shell.ts`, `shellLineFromWords`). Given as several words, the `;` and the `printf` became
+ arguments of `tail` and every rented call waited out its bound on a page that never arrived (measured on 2026-12-02).
+
  @param logPath - the log's path inside the machine's shared folder
 
  @param fromLine - the first line the caller has not printed, counted from one
 
- @returns the words after `--` on the `mvm exec` command line, which the machine's shell reads as two commands
+ @returns the one word after `--` on the `mvm exec` command line, which the machine's shell reads as two commands
 
  @example
  ```ts
  tailWordsOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
+ // ['tail --lines=+6 \'/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log\' ; printf \'%s\' \'RENTED-MACHINE-PAGE-END\'']
  ```
  */
 export function tailWordsOf({
@@ -557,13 +567,7 @@ export function tailWordsOf({
   readonly fromLine: number;
 },): readonly string[] {
   return [
-    'tail',
-    `--lines=+${String(fromLine,)}`,
-    shellQuote(logPath,),
-    ';',
-    'printf',
-    "'%s'",
-    shellQuote(PAGE_END_MARKER,),
+    `tail --lines=+${String(fromLine,)} ${shellQuote(logPath,)} ; printf '%s' ${shellQuote(PAGE_END_MARKER,)}`,
   ];
 }
 
