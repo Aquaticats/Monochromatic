@@ -341,7 +341,7 @@ fn the_bound_record_names_the_destination_too() {
 ///  under the journal name `identifier`,
 ///  names `owner` as the process that wrote it.
 /// Why:
-///  A control about several records of one worktree writes each of them the way the installation does,
+///  A control about several records of one worktree writes each of them the way a copy does,
 ///  so what it judges is the reader and not a record of its own shape.
 fn ended_record_of(
     common: &Path,
@@ -481,15 +481,17 @@ fn a_record_of_a_live_owner_means_the_source_is_being_filled() {
 ///  so the source is not the one left unfilled.
 /// Why:
 ///  A record's name begins with a random identifier,
-///  so a worktree whose first-listed record is a dead owner's is the state the answer must not be taken from.
+///  so the dead owner's record may be the one a directory lists first,
+///  which is the state the answer must not be taken from.
 #[cfg(unix)]
 #[test]
 fn a_dead_owners_record_named_first_does_not_answer_for_the_worktree() {
     let root: PathBuf = fixture("source-readiness-unfilled-dead-first");
     let (source, _main, common) = repository_with_a_source(root.as_path());
-    // What: the dead owner's record under the name record-name order lists first, and the live owner's under the last.
-    // Why: the two names are what the fixture is about: the name order that picks the dead owner's record is the one a
-    // command that takes one record answers from.
+    // What: the dead owner's record under the name record-name order lists first,
+    // and the live owner's under the last.
+    // Why: the two names are what the fixture is about:
+    // the name order that picks the dead owner's record is the one such a command answers from.
     ended_record_of(
         common.as_path(),
         "0000000000000000",
@@ -547,8 +549,8 @@ fn a_live_owners_record_named_first_still_answers_that_the_source_is_being_fille
 }
 
 /// What:
-///  Every owner of the two records is dead:
-///  nothing fills this source any more, so it was left unfilled,
+///  Every owner of the two records is dead,
+///  so nothing fills this source any more and it was left unfilled,
 ///  which is the only state that answers so.
 /// Why:
 ///  The mend reads every record's owner,

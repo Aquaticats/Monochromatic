@@ -118,8 +118,9 @@ pub(crate) fn standing_at(
 /// Why:
 ///   One worktree can hold several records,
 /// and a record's name begins with a random identifier,
-/// so the name that sorts first says nothing about which copy wrote it or whether its owner still runs;
-/// a caller that asks whether a copy still runs in that worktree needs every record of it, not the first.
+/// so the name that sorts first says nothing about which copy wrote it,
+/// and whether a copy still runs in that worktree is a question about every record of it,
+/// not about the first one a directory lists.
 ///   A record whose worktree is gone or was replaced describes nothing that stands,
 /// so it holds no copy back and its own command settles it;
 /// the object the record captured is what the caller's worktree is compared with,
@@ -127,19 +128,22 @@ pub(crate) fn standing_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const standing = standingRecords(commonDir).filter((record) => record.identity === identityAt(destination));
+/// const standing = standingRecords(commonDir).filter(
+///   (record) => record.identity === identityAt(destination),
+/// );
 /// ```
 pub(crate) fn standing_records_of(
     common_dir: &Path,
     destination: &Path,
 ) -> Result<Vec<StandingRecord>, WorktreeCopyError> {
-    // What: the worktree's own identity, which is what every record of it captured. Why: a record of a worktree that was
-    // removed and made again at the same path names another object, so the path alone cannot match it.
+    // What: the worktree's own identity, which is what every record of it captured.
+    // Why: a worktree removed and made again at the same path is another object,
+    // so the path alone cannot match it.
     let Some(asked) = crate::worktree_add_binding::path_identity(destination) else {
         return Ok(Vec::new());
     };
-    // What: every standing record of that object, in record-name order. Why: the caller's answer is taken over all of
-    // them, so none may be dropped here.
+    // What: every standing record of that object, in record-name order.
+    // Why: the caller's answer is taken over all of them, so none may be dropped here.
     return Ok(standing_records(common_dir)?
         .into_iter()
         .filter(|record| return record.identity == asked)
