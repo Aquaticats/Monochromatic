@@ -8980,6 +8980,10 @@ and a copy that ended always leaves its record.
     it is briefed when C4 has merged,
     because both place an act in the same arm,
     and it needs a guest arm that watches the stop on a rented machine.
+    (Asked in the question tool,
+    the owner answered "Build the stop (Recommended)" at 2026-12-02T05:07:20-05:00,
+    written at 2026-12-02T05:08:15-05:00;
+    the round is briefed and held by a unit until C4's merge.)
     The repository has 5,185 open issues,
     of which 128 name the wrapper in their title:
     24 carry a `blockedBy` label,
