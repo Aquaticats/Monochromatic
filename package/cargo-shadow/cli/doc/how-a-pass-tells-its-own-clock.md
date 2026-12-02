@@ -150,15 +150,22 @@ and its allowance list names each of the three files with the reader it may name
   where a step the last pass found is kept and no new step is found.
 - Not closed but now loud rather than silent:
   a record that stays unreadable.
-  Every pass keeps every age unweighed until a person removes that record,
+  Every pass keeps every age unweighed,
   and the line says so on every pass.
-  No later pass reads a record cut short,
-  because a text a power cut stopped inside its last line ends without a line feed,
+  The line asks a person for something only when no later pass reads the record:
+  a text a power cut stopped inside its last line ends without a line feed,
   and this version reads no such text as the record,
-  so the line's remedy is to check the machine's date and then remove the file:
-  the pass after that finds no record,
+  so the line's remedy is to check the machine's date and then remove the file,
+  and the pass after that finds no record,
   which is the first-pass state,
   and trusts the clock the machine reports.
+  A read that failed because the process was out of descriptors,
+  or because the file system answered an input error,
+  is a failure of the moment:
+  the line says what happened and that the next pass reads the record again,
+  and the pass leaves the file exactly as it was
+  (`src/lean_clock_record_reading.rs`,
+  `whether_a_later_pass_can_read_it`).
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so the state above is the one a write a power cut stopped leaves,
