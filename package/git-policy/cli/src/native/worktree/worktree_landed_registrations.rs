@@ -206,8 +206,10 @@ pub(crate) fn registrations_a_removal_takes(
         }
     };
     let mut inside: Vec<RegisteredWorktree> = Vec::new();
-    for entry in listing {
-        let entry = entry.map_err(|error| {
+    for listed in listing {
+        // A `worktrees` folder this account may list but whose entries it cannot read is the reason nothing is removed:
+        // an entry that cannot be read may name a worktree inside the one being removed.
+        let entry = listed.map_err(|error| {
             return format!(
                 "the registrations in {} cannot be listed ({error})",
                 folder.display()
