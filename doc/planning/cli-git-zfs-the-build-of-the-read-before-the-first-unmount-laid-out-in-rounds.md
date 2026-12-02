@@ -35,10 +35,22 @@ this note holds.
 - The child after the plan,
   which the owner chose on 2026-11-28,
   stays as it is.
-- The hand-over before the plan that round C3 built has no caller in a release.
-  The round that next works in its folder cuts what nothing uses,
-  as the package's guide asks under "The size budget,
-  and cutting as you go".
+- Round C3 merged a seat and no start
+  (this entry corrected at 2026-12-02T03:43:38-05:00,
+  from a read of the source at `main`'s `1b41d0e50b`):
+  one defaulted method,
+  `the_place_of_the_act_before_the_plan` in `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+  which answers that the act goes on in this command.
+  Its other answer is the line of a hand-over.
+  No release code calls it:
+  only its definition and one test file name it.
+  Round C4 either gives it the refusal's line,
+  or removes it and makes the refusal beside the other refusals a read makes,
+  whichever leaves less code outside test files
+  (the package's guide,
+  "The size budget,
+  and cutting as you go"),
+  and says which.
 - A later round that speaks of a removal handed on is read against this note when it is briefed:
   what it says of a hand-over before the plan falls away,
   and what it says of the child after the plan stays.
