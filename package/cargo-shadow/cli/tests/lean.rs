@@ -1032,10 +1032,12 @@ fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_cou
 }
 
 /// The note about a record of mount points that is a link,
-/// and the remedy it names, carried out.
+/// and the remedy it names,
+/// carried out.
 /// The record is read as a regular file and never through a link,
 /// so a file a person can read is refused for what it is:
-/// the line says so, says what a person does about it,
+/// the line says so,
+/// says what a person does about it,
 /// and does not send them to read that file again.
 /// The remedy is then the state a pass reads:
 /// the text the link leads to is made the file at the record's name,

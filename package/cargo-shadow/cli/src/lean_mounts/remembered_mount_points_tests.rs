@@ -2,14 +2,14 @@
 //! Each test builds its state as folders under this crate's scratch folder,
 //! so no test mounts anything and none writes the record this account's own passes keep.
 
+use std::collections::BTreeSet;
 use std::fs;
+use std::os::unix::ffi::OsStringExt;
 use std::path::{
     Path,
     PathBuf,
 };
 
-use std::collections::BTreeSet;
-use std::os::unix::ffi::OsStringExt;
 use super::{
     MOUNT_RECORD_FILE_NAME,
     Record,
@@ -1093,9 +1093,7 @@ fn the_line_about_a_record_that_cannot_be_read(root: &Path) -> String {
     // ```ts
     // const why = record.unread ?? panic('the record could not be read')
     // ```
-    let why: String = record
-        .unread
-        .expect("the record could not be read");
+    let why: String = record.unread.expect("the record could not be read");
     // What: `table` is a mount table whose record is that reason and whose other two readings name nothing.
     // Why: the line is built by the table from the three readings, and only the record's is under test.
     //
@@ -1118,17 +1116,18 @@ fn the_line_about_a_record_that_cannot_be_read(root: &Path) -> String {
     // ```
     let notes: Vec<String> = table.reading_notes();
     assert_eq!(notes.len(), 1, "{notes:?}");
-    return notes
-        .into_iter()
-        .next()
-        .expect("the record's one line");
+    return notes.into_iter().next().expect("the record's one line");
 }
 
 /// What:
 /// `fn the_clause_this_note_no_longer_carries() -> &'static str` is the clause the note of a record that cannot be read used
 /// to end with.
 /// Why:
-/// The clause is false of a link, a folder, a pipe, a device, a mode and a text that is not text,
+/// The clause is false of a link,
+/// a folder,
+/// a pipe,
+/// a device,
+/// a mode and a text that is not text,
 /// because each of those is refused for what it is and no later pass reads it differently,
 /// so every control below asserts that the line a person reads does not carry it.
 ///
@@ -1140,14 +1139,17 @@ fn the_clause_this_note_no_longer_carries() -> &'static str {
     return "run the pass again where that file can be read";
 }
 
-/// A link, a folder and a pipe at the record's name are refused for what they are,
+/// A link,
+/// a folder and a pipe at the record's name are refused for what they are,
 /// so the note says what a person does about each of them and never sends them to read the file again.
 /// Each state is made by a real system call under one scratch folder,
 /// and the line each one prints is the pass's own composition of the reader's reason.
 /// A device node needs privilege to make and a socket cannot be bound at a name this long here
-/// (`path must be shorter than SUN_LEN`, measured in this control's own scratch folder),
+/// (`path must be shorter than SUN_LEN`,
+/// measured in this control's own scratch folder),
 /// so the fourth kind the reader refuses as not a regular file is held by the sentence the pipe prints,
-/// which names a pipe, a device and a socket together.
+/// which names a pipe,
+/// a device and a socket together.
 #[test]
 fn a_link_a_folder_and_a_pipe_each_say_what_a_person_can_do_about_it() {
     // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
@@ -1227,7 +1229,8 @@ fn a_link_a_folder_and_a_pipe_each_say_what_a_person_can_do_about_it() {
         "the line says what is at the name and what a person does about it: {the_folder}"
     );
     assert!(
-        !the_folder.contains("symbolic link") && !the_folder.contains(the_clause_this_note_no_longer_carries()),
+        !the_folder.contains("symbolic link")
+            && !the_folder.contains(the_clause_this_note_no_longer_carries()),
         "the line says nothing a folder makes untrue: {the_folder}"
     );
     // What: `fs::remove_dir(&record)` takes the folder away, so the next state can be made at the same name.
@@ -1255,7 +1258,8 @@ fn a_link_a_folder_and_a_pipe_each_say_what_a_person_can_do_about_it() {
     // ```
     let the_pipe: String = the_line_about_a_record_that_cannot_be_read(root.path());
     assert!(
-        the_pipe.contains("a pipe, a device or a socket") && the_pipe.contains("move it away or remove it"),
+        the_pipe.contains("a pipe, a device or a socket")
+            && the_pipe.contains("move it away or remove it"),
         "the line names the kinds that are not a regular file and what a person does about them: {the_pipe}"
     );
     assert!(
@@ -1264,12 +1268,15 @@ fn a_link_a_folder_and_a_pipe_each_say_what_a_person_can_do_about_it() {
     );
 }
 
-/// A mode that refuses the read, a file whose bytes are not text and a read that failed for a moment are the three kinds a
-/// regular file can answer,
-/// and the note sends a person to a different repair in each: a mode to change,
+/// A mode that refuses the read,
+/// a file whose bytes are not text,
+/// and a read that failed for a moment are the three kinds a regular file can answer,
+/// and the note sends a person to a different repair in each:
+/// a mode to change,
 /// a file to take away,
 /// and a moment that the next pass reads again.
-/// All three are real: the mode is made with `chmod`,
+/// All three are real:
+/// the mode is made with `chmod`,
 /// the bytes are written,
 /// and the moment is a process with no descriptor left to open a file with.
 #[test]
@@ -1346,7 +1353,8 @@ fn a_mode_a_text_that_is_not_text_and_a_moment_each_say_what_a_person_can_do_abo
     // ```
     let the_bytes: String = the_line_about_a_record_that_cannot_be_read(root.path());
     assert!(
-        the_bytes.contains("bytes that are not text") && the_bytes.contains("move it away or remove it"),
+        the_bytes.contains("bytes that are not text")
+            && the_bytes.contains("move it away or remove it"),
         "the line says what the file holds and what a person does about it: {the_bytes}"
     );
     assert!(

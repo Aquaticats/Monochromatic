@@ -44,8 +44,13 @@
 //! and the pass says one line about the file it could not read.
 //! That line carries the reason and what a person can do about it,
 //! because the kinds are not one:
-//! a link, a folder, a pipe, a device, a socket, a mode and bytes that are not text are refused for what they are and no later
-//! pass reads them differently,
+//! a link,
+//! a folder,
+//! a pipe,
+//! a device,
+//! a socket,
+//! a mode and bytes that are not text are refused for what they are,
+//! and no later pass reads them differently,
 //! while a read that failed for a moment is read again by the next pass.
 //! A folder that cannot stand on one line is left out of the record and named in one line instead,
 //! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
@@ -361,11 +366,15 @@ fn why_not_whole(
 
 /// What:
 /// `fn why_the_record_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason the read of the record
-/// answered with, and what a person can do about that reason.
+/// answered with,
+/// and what a person can do about that reason.
 /// Why:
 /// The record is read as a regular file and never through a link,
 /// so the read is refused for what is at the name and not only for what reading it would have given:
-/// a link, a folder, a pipe, a device and a socket are refused as they stand,
+/// a link,
+/// a folder,
+/// a pipe,
+/// a device and a socket are refused as they stand,
 /// and no later pass reads them differently,
 /// so a sentence that sends a person to read the file again sends them nowhere (issue 6866).
 /// What is at the name is what those kinds differ in,
@@ -459,15 +468,18 @@ fn why_the_record_could_not_be_read(
 
 /// What:
 /// `fn why_a_regular_file_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason a regular file at the
-/// record's name answered with, and what a person can do about that reason.
+/// record's name answered with,
+/// and what a person can do about that reason.
 /// Why:
 /// Three states are left once the entry is a regular file,
 /// and they are the three the read's own error tells apart:
 /// a mode that refuses this user the read,
 /// bytes that are not text,
 /// and a read that failed for a moment.
-/// The first two are the file's own state, which a person changes once,
-/// and the third is the state of the moment, which the next pass reads again.
+/// The first two are the file's own state,
+/// which a person changes once,
+/// and the third is the state of the moment,
+/// which the next pass reads again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
