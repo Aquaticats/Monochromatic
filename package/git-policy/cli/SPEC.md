@@ -3992,6 +3992,9 @@ A worktree whose branch a merge landed is removed by those same routes,
  the stream,
  so a reader that had gone costs the command no wait and loses the person nothing.
  A command whose output a program reads shows none of them and takes none.
+ A worktree whose registration the service cannot read is named the same way,
+ with the failed reading as its reason and with no branch,
+ because the registration is what would say which branch the worktree had.
  A record identifies one worktree and not a path.
  A removal of one worktree runs more than once,
  so the write that names it reads the record already at that name instead of replacing it:
