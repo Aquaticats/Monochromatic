@@ -546,7 +546,7 @@ export function samplesReadWordsOf(): readonly string[] {
 
  @example
  ```ts
- tailWordsOf({ logPath: '/mnt/shared/rented-action.log', fromLine: 6 });
+ tailWordsOf({ logPath: '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log', fromLine: 6 });
  ```
  */
 export function tailWordsOf({

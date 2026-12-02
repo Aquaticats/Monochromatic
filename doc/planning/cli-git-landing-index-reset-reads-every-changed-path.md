@@ -1499,13 +1499,21 @@ It is a defect in code the project controls,
 not a decision for the owner,
 so it is filed and not asked.
 The walk is mended in the branch of 2026-12-01,
-and the scan is not:
-`reset_paths` still calls `selected` for every entry of the index,
-and the page keeps its count as the defect's second half,
-which a later round takes.
+and the scan is mended in the branch of 2026-12-01 that filed it as issue 6831:
+`reset_paths` now calls `selected_paths` once,
+and that call reads the entries and the names in one pass
+(`package/git-policy/cli/src/native/index/index_reset_selection.rs`),
+which took the scan from 8,398,848 questions to 8,193 on the `-a` shape
+and its own time to 0.0033 to 0.0056 of the build it replaces,
+measured on one machine with the two builds alternating in one round
+(`doc/planning/cli-git-landing-selects-its-entries-in-one-pass-and-the-control-that-counts-it.md`).
+That round's page also says what it could not measure:
+a change list ten times as long is refused before the scan by `walk_pair`,
+so issue 6831's first done-sentence is open.
 The issue stays open until the owner declares it done,
 whose conditions are the walk's counts and the scan's,
-and this page records the walk's half as met and says nothing about the other.
+and this page records the walk's half as met,
+and the scan's half as mended with its measurement and its open sentence.
 
 The questions below stand apart from it.
 The option they weigh changes what a landing **writes** for a path it has not read,

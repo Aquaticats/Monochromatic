@@ -66,8 +66,16 @@ use crate::worktree_clone_forced_removal::the_never_end_set::{
     SparedBy,
 };
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
+use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    NoGroupNamesThisCommand,
+    NoUnitNamesThisCommand,
+};
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::HowItHolds;
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::TaskHolds;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::WhyTheTaskWasNotRead;
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::the_command_own_line;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt as _;
@@ -1142,7 +1150,7 @@ fn a_caller_record_the_kernel_stops_answering_is_refused_with_the_state_of_the_s
         records_root: table.root.as_path(),
         ..the_act(common.as_path())
     };
-    let refused = make_the_act_of_one_requester(&request, read)
+    let refused = make_the_act_of_one_requester(&request, read, the_command_own_line())
         .expect_err("a caller record the kernel stops answering refuses the act");
     for part in [
         "the processes a removal never ends could not be proved",
@@ -1166,6 +1174,194 @@ fn a_caller_record_the_kernel_stops_answering_is_refused_with_the_state_of_the_s
         reads.get() > THE_READS_BEFORE_THE_CALLER_READ,
         "the act read the command's own record past the walk, which is the read this control refuses: {}",
         reads.get()
+    );
+}
+
+//endregion
+
+//region a command whose own control-group line could not be read
+
+/// What:
+///  A holder namespace of the control's own,
+///  stating the one task the control wrote,
+///  and the control group that task's line prints.
+/// Why:
+///  The weighing asks a namespace read for its tasks,
+///  and for each task's control-group line,
+///  and only a mount of a fixture makes a task hold the clone;
+///  a control states the read instead,
+///  and the line is the fact this control's subject turns on:
+///  a holder standing in the account's manager's own group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedHolderNamespace { constructor(readonly tasks, readonly line) {} theControlGroupLineOf() { return this.line; } }
+/// ```
+struct AStatedHolderNamespace {
+    /// The tasks of the namespace,
+    /// as `/proc` keeps them.
+    tasks: Vec<PathBuf>,
+    /// The control-group line each task's own file prints.
+    line: String,
+}
+
+impl AHolderNamespacesTasks for AStatedHolderNamespace {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(self.tasks.clone());
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return TaskHolds::Holds(HowItHolds::WorkingDirectory);
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(String::from(THE_NAMESPACE_IN_THE_MANAGERS_OWN_GROUP));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(format!("0::{}\n", self.line));
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// The namespace this control's one holder stands in.
+const THE_NAMESPACE_IN_THE_MANAGERS_OWN_GROUP: &str = "mnt:[4026532013]";
+
+/// What:
+///  The control group the account's own user manager's processes stand in.
+/// Why:
+///  It is the group a removal must never end a holder of,
+///  and it is a sibling of a session scope rather than a group below it,
+///  so only the above-the-unit half of the never-end set spares it.
+///  Copied from `the_never_end_set_tests.rs`,
+///  which read it on this machine on 2026-11-29.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_MANAGERS_OWN_SCOPE = '/user.slice/user-1000.slice/user@1000.service/init.scope';
+/// ```
+const THE_MANAGERS_OWN_SCOPE: &str = "/user.slice/user-1000.slice/user@1000.service/init.scope";
+
+/// What:
+///  A command no service manager started,
+///  whose own control-group line could not be read,
+///  refuses the whole act before it weighs a holder or signals anything.
+/// Why:
+///  The set's own-group half and its above-the-unit half are measured from that path,
+///  and the holder here stands in the account's manager's own group,
+///  which is a process no force count ends
+///  (issue 6816,
+///  and the answer under "Four Low findings of the forced removal").
+///  Red on the tree before the mend,
+///  where the read failed open,
+///  the holder was no half of any set,
+///  and the act went on to end it.
+///  The command's own line is stated,
+///  because the kernel answers this account's own file one way.
+#[test]
+fn a_command_whose_own_group_was_not_read_is_refused_before_any_signal_after_the_plan() {
+    let common: PathBuf = fixture("the-act-own-group-unread");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let mine: ProcessRecord = the_live_record(std::process::id() as i32);
+    let table: AStatedProcessTable = AStatedProcessTable::under(common.as_path());
+    table.holding(
+        mine.pid,
+        1,
+        mine.group,
+        mine.session,
+        mine.started,
+        "a fixture",
+    );
+    table.holding(FIRST_PROCESS_NUMBER, 0, 1, 1, 1, "a fixture");
+    std::fs::write(
+        table
+            .root
+            .join(FIRST_PROCESS_NUMBER.to_string())
+            .join("cgroup"),
+        "0::/a-fixture-group\n",
+    )
+    .expect("the first process's own control-group line");
+    // What: the holder's own record, in the table the act reads, with the start time the kernel gave it.
+    // Why:  the weighing asks a task's record before it asks what the task holds, and a number the table does not hold
+    //  is a task the act could not weigh rather than a holder it ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // table.holding(holder.pid, 1, holder.pid, holder.pid, holder.started, 'sleep');
+    // ```
+    table.holding(
+        proved.pid,
+        1,
+        proved.pid,
+        proved.pid,
+        proved.started,
+        "sleep",
+    );
+    let clone_at: PathBuf = common.join("the-clone");
+    std::fs::create_dir_all(clone_at.as_path()).expect("the clone's own folder");
+    let holders: Vec<AHolderTheScanNamed> = vec![a_holder_namespace(
+        &table,
+        proved.pid,
+        clone_at.as_path(),
+        THE_NAMESPACE_IN_THE_MANAGERS_OWN_GROUP,
+    )];
+    let namespaces: AStatedHolderNamespace = AStatedHolderNamespace {
+        tasks: vec![table.root.join(proved.pid.to_string())],
+        line: String::from(THE_MANAGERS_OWN_SCOPE),
+    };
+    let request: TheActTheArmMakes<'_> = TheActTheArmMakes {
+        holders: holders.as_slice(),
+        records_root: table.root.as_path(),
+        namespaces: &namespaces,
+        ..the_act(common.as_path())
+    };
+    let read = |pid: i32| return read_process_record(table.root.as_path(), pid);
+    let line: TheCommandOwnLine = TheCommandOwnLine {
+        unit: Err(NoUnitNamesThisCommand::LastComponentIsNoUnit {
+            component: String::from("claude-code-bash"),
+        }),
+        own_group: Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+            said: String::from("Permission denied (os error 13)"),
+        }),
+    };
+    let refused = make_the_act_of_one_requester(&request, read, line)
+        .expect_err("a command whose own group could not be read refuses the act");
+    for part in [
+        "this command's own control-group line could not be read",
+        "`/proc/self/cgroup` could not be read (Permission denied (os error 13))",
+        "cannot tell which of the holders it must never end",
+        "Nothing was destroyed, and the clone has left its slot",
+        "had already unmounted it from 'fix-flaky-test'",
+        "cancel-worktree-removal 'fix-flaky-test'",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder in the account's manager's own group"
     );
 }
 
