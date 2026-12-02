@@ -26,6 +26,7 @@ use super::support::{
     stat_of_file,
 };
 use crate::index_reset_worktree_stat_carried::{
+    CARRY_PAYS_FROM_PATHS,
     Carried,
     carried_stat,
 };
@@ -324,9 +325,10 @@ fn a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read() {
     finish(built);
 }
 
-/// How many files a control's many-path scene changes,
-/// which is more than a landing writes before the count matters and small enough to build quickly.
-const MANY: usize = 64;
+/// How many files a control's many-path scene changes:
+/// the figure at which the staging index's own read starts to pay for itself,
+/// so the shortest change list that still carries.
+const MANY: usize = CARRY_PAYS_FROM_PATHS;
 
 /// What:
 ///  A scene whose second commit changes `MANY` files,
@@ -466,6 +468,56 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
         entry_of(copy.as_path(), "many/f0.txt").stat,
         stat_of_file(copy.join("many/f0.txt").as_path()),
         "and the entry it writes is the record of the file the staging index hashed"
+    );
+    finish(built);
+}
+
+/// What:
+///  A landing whose change list is one path shorter than the figure keeps the proof,
+///  although it names the staging index.
+/// Why:
+///   The staging index's whole read is the same work for one path as for a thousand,
+///  so a change list shorter than `CARRY_PAYS_FROM_PATHS` leaves that index unread
+///  and proves every path it writes;
+///  one path below the figure is the longest change list that still must.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// landingResetCarrying(copy, staging, MANY - 1 names); expect(contentRead()[0] - before).toBe(MANY - 1);
+/// ```
+#[test]
+fn a_change_list_shorter_than_the_figure_keeps_the_proof() {
+    let (built, changed): (Scene, Vec<String>) = many_scene("index-reset-carried-below-the-figure");
+    let copy: PathBuf = copy_of(&built);
+    // The copy's own files are staged into its own index, so a record that could vouch for them exists.
+    let borrowed: Vec<&str> = changed.iter().map(String::as_str).collect();
+    let staging: PathBuf = staging_index_path(copy.as_path());
+    stage_into(copy.as_path(), staging.as_path(), borrowed.as_slice());
+    let names: Vec<Vec<u8>> = borrowed[..MANY - 1]
+        .iter()
+        .map(|path| return path.as_bytes().to_vec())
+        .collect();
+    let before: (u64, u64) = content_read();
+    assert!(
+        landing_reset_carrying(
+            &git_context(),
+            copy.as_path(),
+            built.new.as_str(),
+            IndexPaths::Named(names.as_slice()),
+            Some(staging.as_path()),
+        ),
+        "the reset is the plain case with the staging index"
+    );
+    let after: (u64, u64) = content_read();
+    assert_eq!(
+        after.0 - before.0,
+        (MANY - 1) as u64,
+        "a change list below the figure proves every path and reads no staging index"
+    );
+    assert_eq!(
+        entry_of(copy.as_path(), "many/f0.txt").stat,
+        stat_of_file(copy.join("many/f0.txt").as_path()),
+        "the proof records the stat data of the file it read"
     );
     finish(built);
 }

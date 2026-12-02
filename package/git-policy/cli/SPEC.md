@@ -21749,7 +21749,17 @@ with its five conditions,
 or the zero value where the proof cannot vouch:
 a request of a release that names no staging index,
 a restarted service whose staging index was removed with the client's tree,
-and a replay whose landed object differs.
+a replay whose landed object differs,
+and a change list shorter than `CARRY_PAYS_FROM_PATHS` paths.
+The staging index is read only for a change list of at least `CARRY_PAYS_FROM_PATHS` paths,
+which is 256,
+because that read costs the same for one path as for a thousand
+while what a carried record spares grows by a path at a time.
+Measured on 2026-12-02,
+that read took 9.9 to 16.2 ms
+and one path's proof cost 114 to 130 microseconds,
+so a change list of 165 to 202 paths is where the two are equal.
+A shorter change list keeps the proof even when the request names the index.
 A carried record is the record the proof would have written for the same file,
 so nothing a person sees changes:
 the entry is clean to this wrapper's staleness question and to Git,
