@@ -628,6 +628,17 @@ fn the_mount_points(holder: &AHolderTheScanNamed) -> String {
 /// Why:
 ///  Every refusal here names the namespace and the read that stopped the act,
 ///  so a person knows which holder to look at and why nothing was ended.
+///  The sentence says nothing about the slot,
+///  because this read answers twice in one removal and the two answers leave different states:
+///  before the unmount the worktree stands at its slot with no plan written,
+///  and after it the clone has left its slot with its destruction plan standing.
+///  A sentence that named either state would be false in the other,
+///  so each caller states the one its own read leaves:
+///  `the_refusal_before_the_unmount` names the clone standing at its slot,
+///  and `the_refusal_after_the_plan` names the clone gone from it.
+///  The state each leaves is `the_refusal_sentences.rs`'s
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -639,7 +650,7 @@ fn cannot_end(
 ) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
         said: format!(
-            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended and nothing else was changed"
+            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended."
         ),
     };
 }

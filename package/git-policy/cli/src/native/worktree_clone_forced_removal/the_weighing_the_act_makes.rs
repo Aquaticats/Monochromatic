@@ -15,6 +15,11 @@
 //!  before the unmount the removal can still take the clone out of its slot as
 //!  a whole,
 //!  and a refusal there would refuse a removal that is going to work.
+//!  Every sentence this half returns from that read says the state this half leaves:
+//!  a clone already out of its slot with its destruction plan standing,
+//!  because this half runs only after the entry unmounted the clone and wrote that plan
+//!  (the second-pass read of `0.6.1-alpha.59`,
+//!  finding M2).
 //!  Nothing here signals,
 //!  stops or ends anything:
 //!  the answer is a list of the tasks the act may end,
@@ -48,6 +53,10 @@ use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_never_end_set::{
     TheNeverEndSet,
     the_holder_the_set_spares,
+};
+use crate::worktree_clone_forced_removal::the_refusal_sentences::{
+    WhatTheRemovalHasChanged,
+    what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
@@ -195,7 +204,9 @@ pub(crate) struct TheActTheArmMakes<'a> {
 ///
 /// # Errors
 /// Everything `the_tasks_the_act_weighs` refuses,
-/// including a namespace no task of which is shown to hold the clone.
+/// including a namespace no task of which is shown to hold the clone,
+/// each with the state this half leaves added to its sentence
+/// (`the_refusal_after_the_plan`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,7 +230,8 @@ where
         read,
         namespaces,
         AnEmptyNamespace::RefusesTheRemoval,
-    )?;
+    )
+    .map_err(|refusal| return the_refusal_after_the_plan(request.slot, refusal))?;
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(proved.weighed.len());
     for task in proved.weighed {
         weighed.push(AHolderTheActWeighed {
@@ -240,6 +252,42 @@ where
         weighed,
         could_not_weigh: proved.could_not_weigh,
     });
+}
+
+/// What:
+///  One refusal this half returns from the read of the holders,
+///  with the state the removal is in when this half asks that read.
+/// Why:
+///  The read of the holders answers twice in one removal and says nothing about the slot,
+///  because the two answers leave different states:
+///  before the unmount the worktree stands at its slot with no plan written,
+///  and here the entry has already unmounted the clone and written its destruction plan.
+///  So this caller adds the one clause that is true of its own moment,
+///  and a person reads what refused,
+///  that nothing was ended,
+///  that the clone has left its slot with the plan standing,
+///  and the command that puts the clone back
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = { said: `${read.said}\n${whatTheRemovalHasChanged(slot, TheCloneLeftItsSlotAndAPlanStands)}` };
+/// ```
+fn the_refusal_after_the_plan(
+    slot: &str,
+    refusal: AHolderItCannotEnd,
+) -> AHolderItCannotEnd {
+    return AHolderItCannotEnd {
+        said: format!(
+            "{}\n{}",
+            refusal.said,
+            what_the_removal_has_changed(
+                slot,
+                WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+            )
+        ),
+    };
 }
 
 /// What:
