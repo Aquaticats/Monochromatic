@@ -12,17 +12,30 @@
  and the two lines a call prints about what it made. The kernel release in that group is the stand-in's own answer and
  never a claim about a real provider.
 
+ A fourth group is the backend a gate call names (issue 6894): each of the call's three actions, run with `--backend` and
+ with no `MVM_BACKEND` in the child's environment, against a machine whose folder is a stand-in
+ (`bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`), and the same call with the backend named in neither place. The
+ recipe's own driver is a stand-in of the case's (`writeTheRecipeStandIn`), because its `create` step rents a machine and
+ its words are what a case reads back.
+
+ That group's first pair was red on `main` at `7fc95be9ec` because the flag stands first on the README's own line and a
+ step read the environment for itself: `runArguments` (`bin/mvm-guest-options.ts`) reads a command line's first word as the
+ step, so `--backend` was in no `values` entry and `guestBackend()` fell through to a variable nothing set. The cases are
+ the control that keeps every step handed the record the call resolved.
+
  No claim about the real provider rests on these controls. The line a failed listing answers with is copied from
- `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`, and every other answer is the
- stand-in's own shape.
+ `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`, the sentence a backendless call is
+ refused with is copied from `bin/mvm-guest-backend.ts`, and every other answer is the stand-in's own shape.
 
  Unapproved and non-final: the owner declares completion.
 
  @module
  */
 import {
+  mkdir,
   readdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -37,6 +50,9 @@ import {
 import {
   shellQuote,
 } from './mvm-guest-command-line.ts';
+import {
+  GUEST_BACKEND_ENV_VAR,
+} from './mvm-guest-backend.ts';
 import {
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
@@ -59,6 +75,9 @@ import {
 import {
   createGateScratchDirectory,
 } from './stand-in-gate-programs-for-tests.ts';
+import {
+  createMvmFolderMachineStandIn,
+} from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
 import {
   createMvmStandIn,
   runAStandInDriver,
@@ -107,6 +126,48 @@ const UNREADABLE_LISTING: StandInAnswer = {
 };
 
 /**
+ The flag that names the backend on every guest driver's own command line, as `bin/mvm-guest-backend.ts` spells it on a
+ call's own words and on every `mvm` a call starts.
+ */
+const BACKEND_FLAG = '--backend';
+
+/**
+ The backend word a case names with the flag, which is the stand-in machine's own kind: its command needs no root words
+ and its `/mnt/shared` is the share `mvm create` mounts, so the machine's words run as this account inside a folder
+ (`bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`).
+ */
+const STAND_IN_BACKEND_WORD = 'libvirt';
+
+/**
+ The sentence a call that names a backend in neither place is refused with, copied from `bin/mvm-guest-backend.ts`,
+ `resolveGuestBackend`, which builds it from the kinds `GUEST_BACKENDS` names and `GUEST_BACKEND_ENV_VAR`.
+ */
+const NO_BACKEND_SENTENCE
+  = 'no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those';
+
+/**
+ The line a call prints at the step that makes the machine, copied from `bin/native-rented-machine.ts`,
+ `makeTheMachineWhenNoneIsListed`, which is the step issue 6894 was refused before.
+ */
+const MAKING_THE_MACHINE_LINE = `git-policy rented machine: making '${CALL_NAME}'`;
+
+/**
+ The line a `destroy` call ends with, copied from `bin/native-rented-gate.ts`, `main`.
+ */
+const DESTROYED_LINE = `git-policy rented gate: '${CALL_NAME}' is destroyed and nothing of it is left`;
+
+/**
+ The variable the recipe stand-in this file writes records the words it was given in.
+ */
+const RECIPE_STAND_IN_CALLS = 'RENTED_GATE_RECIPE_STAND_IN_CALLS';
+
+/**
+ Permission bits that give the owner alone access to a stand-in program a case writes, as the package's stand-in
+ fixtures give their own programs.
+ */
+const OWNER_ONLY_MODE = 0o700;
+
+/**
  The answers a checks case's stand-in gives: the launcher starts the step file, and the follower reads the status line the
  step file would have written last.
 
@@ -130,11 +191,13 @@ const CHECKS_ANSWERS: Readonly<Record<string, readonly StandInAnswer[]>> = {
  It prints the status the call ended with, and the status the child exits with is the call's own.
  */
 const checksDriverProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_GATE_RUN_URL))
 const { runTheChecks } = await import(process.env.RENTED_GATE_RUN_URL)
 try {
   const status = await runTheChecks({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
     checksDeadlineSeconds: Number(process.env.CHECKS_DEADLINE_SECONDS),
+    backend: guestBackend(),
   })
   process.stderr.write('status ' + String(status) + String.fromCharCode(10))
 } catch (error) {
@@ -161,11 +224,13 @@ try {
  step a stand-in `node` records instead of running.
  */
 const makingTheGateMachineProgram = `
+const { guestBackend } = await import(process.env.GUEST_BACKEND_URL)
 const { makeTheMachineWhenNoneIsListed } = await import(process.env.RENTED_MACHINE_URL)
 const { gateMachineCreateWords } = await import(process.env.RENTED_GATE_IMAGE_URL)
 try {
   const made = await makeTheMachineWhenNoneIsListed({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+    backend: guestBackend(),
     createWords: gateMachineCreateWords(),
   })
   process.stderr.write('made ' + String(made) + String.fromCharCode(10))
@@ -180,10 +245,12 @@ try {
  call prints for it.
  */
 const readingTheKernelReleaseProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_GATE_IMAGE_URL))
 const { readTheMachinesKernelRelease, gateMachineKernelLineOf } = await import(process.env.RENTED_GATE_IMAGE_URL)
 try {
   const release = await readTheMachinesKernelRelease({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+    backend: guestBackend(),
   })
   process.stderr.write(gateMachineKernelLineOf({ release }) + String.fromCharCode(10))
 } catch (error) {
@@ -191,6 +258,21 @@ try {
   process.exitCode = 1
 }
 `;
+
+/**
+ The module a case's child reads the backend record from, taken from this file's own folder, so a child of a case hands
+ the backend its own process names rather than a step reading one for itself.
+
+ @returns the URL of the module holding the backend records
+
+ @example
+ ```ts
+ guestBackendModuleUrl();
+ ```
+ */
+function guestBackendModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'mvm-guest-backend.ts',)}`;
+}
 
 /**
  The module a checks case's child imports, taken from this file's own folder so a case never depends on the directory it
@@ -402,6 +484,206 @@ async function recordedCalls({ path }: { readonly path: string; }): Promise<read
   },);
 }
 
+/**
+ The folder a case's recipe stand-in lives in, and the file it records the words it was given in.
+ */
+type RecipeStandIn = {
+  /**
+   The folder a child finds the stand-in program in, which the case puts first on its `PATH`.
+   */
+  readonly folder: string;
+  /**
+   The file the stand-in records one JSON array of words per line in.
+   */
+  readonly callsPath: string;
+};
+
+/**
+ The program a case writes as `node`, standing in for the ZFS guest recipe's own driver.
+
+ It is a stand-in and nothing more, and no claim about what the real recipe prints rests on it. The recipe's `create`
+ step rents a machine, so a control of the step a gate call reaches needs a program that records its own words and rents
+ nothing: this one ends 1 for `create`, which stops the call at the step that makes the machine, and 0 for every other
+ step, so a `destroy` case reads the call's own last line.
+ */
+const recipeStandInProgram = `
+const fs = require('node:fs')
+const words = process.argv.slice(2)
+fs.appendFileSync(process.env.${RECIPE_STAND_IN_CALLS}, JSON.stringify(words) + String.fromCharCode(10))
+process.exitCode = words.includes('create') ? 1 : 0
+`;
+
+/**
+ Write the program a case's child finds as `node`, which stands in for the guest recipe's own driver.
+
+ @param directory - the case's own scratch folder, which the stand-in's own folder sits in
+
+ @returns the folder to put first on the child's `PATH` and the file its words are recorded in
+
+ @example
+ ```ts
+ const recipe = await writeTheRecipeStandIn({ directory: scratch.path });
+ ```
+ */
+async function writeTheRecipeStandIn({ directory }: { readonly directory: string; },): Promise<RecipeStandIn> {
+  /**
+   The folder the stand-in program is written in, which no other program of the child shares.
+   */
+  const folder = join(
+    directory,
+    'recipe-stand-in',
+  );
+  await mkdir(
+    folder,
+    {
+      recursive: true,
+      mode: OWNER_ONLY_MODE,
+    },
+  );
+  await writeFile(
+    join(
+      folder,
+      'node',
+    ),
+    // The running Node's own path, because a `PATH` whose first folder holds a program named `node` cannot find a
+    // `node` for a `#!/usr/bin/env node` line.
+    `#!${process.execPath}\n${recipeStandInProgram}`,
+    { mode: OWNER_ONLY_MODE, },
+  );
+  return {
+    folder,
+    callsPath: join(
+      directory,
+      'recipe-stand-in-calls.jsonl',
+    ),
+  };
+}
+
+/**
+ The environment a case gives its child with no backend named in it, which is the state issue 6894 was met in.
+
+ The stand-in machines name a backend so a driver that reads the environment instead of its own words still has one
+ (`bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`), and a case about the flag alone takes that name away.
+
+ @param environment - the fixture's own environment
+
+ @returns that environment without the variable a guest driver reads a backend from
+
+ @example
+ ```ts
+ const environment = environmentWithNoBackendNamed({ environment: machine.environment });
+ ```
+ */
+function environmentWithNoBackendNamed({ environment, }: {
+  readonly environment: Readonly<Record<string, string>>;
+},): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(environment,)
+    .filter(function isNoBackendName([name,],): boolean {
+      return name !== GUEST_BACKEND_ENV_VAR;
+    },),);
+}
+
+/**
+ What one gate call of a case did: its own answer, and the two records its stand-ins wrote.
+ */
+type ABackendlessCall = {
+  /**
+   The status the gate's program exited with.
+   */
+  readonly status: number;
+  /**
+   What it wrote on standard output.
+   */
+  readonly stdout: string;
+  /**
+   What it wrote on standard error, where a refusal and the call's own lines both land.
+   */
+  readonly stderr: string;
+  /**
+   Every `mvm` call the machine's stand-in recorded, in the order the call made them.
+   */
+  readonly mvmCalls: readonly {
+    readonly verb: string;
+    readonly args: readonly string[];
+  }[];
+  /**
+   Every recipe step the stand-in `node` recorded, one list of words per call.
+   */
+  readonly recipeCalls: readonly (readonly string[])[];
+};
+
+/**
+ Run the gate's own program over one machine whose folder is a stand-in, with no backend named in the child's environment.
+
+ @param words - the call's own words, which name the flag or do not
+
+ @returns what the call answered and what the two stand-ins recorded
+
+ @example
+ ```ts
+ const call = await aGateCallWithNoBackendNamed({ words: `--backend libvirt --prefix zb- gate zb-r1` });
+ ```
+ */
+async function aGateCallWithNoBackendNamed({ words, }: { readonly words: string; },): Promise<ABackendlessCall> {
+  await using scratch = await createGateScratchDirectory({ prefix: 'rented-gate-backend-', },);
+  await using machine = await createMvmFolderMachineStandIn({
+    machineName: CALL_NAME,
+    sharedFolder: join(
+      scratch.path,
+      'machine-shared',
+    ),
+  },);
+  /**
+   The recipe stand-in this call's child finds as `node`.
+   */
+  const recipe = await writeTheRecipeStandIn({ directory: scratch.path, },);
+  /**
+   What the child that made the call wrote.
+   */
+  const run = await runAStandInDriver({
+    program: gateCallDriverProgram,
+    standIn: {
+      directory: scratch.path,
+      environment: {
+        ...environmentWithNoBackendNamed({ environment: machine.environment, },),
+        PATH: `${recipe.folder}:${machine.environment.PATH ?? ''}`,
+        [RECIPE_STAND_IN_CALLS]: recipe.callsPath,
+      },
+    },
+    variables: {
+      RENTED_GATE_URL: gateModuleUrl(),
+      CALL_WORDS: words,
+    },
+  },);
+  return {
+    status: run.status,
+    stdout: run.stdout,
+    stderr: run.stderr,
+    mvmCalls: await recordedCalls({ path: machine.callsPath, },),
+    recipeCalls: await recipeCallsOf({ path: recipe.callsPath, },),
+  };
+}
+
+/**
+ The word one recorded call gave the backend flag, or empty text when it gave none.
+
+ @param words - one recorded call's own words
+
+ @returns the word after the flag
+
+ @example
+ ```ts
+ backendWordOf({ words: ['--backend', 'libvirt', 'list'] }); // 'libvirt'
+ ```
+ */
+function backendWordOf({ words, }: { readonly words: readonly string[]; },): string {
+  /**
+   Where the flag stands, which is no place at all when the call named none.
+   */
+  const at = words.indexOf(BACKEND_FLAG,);
+  return (at === (-1)) ? '' : (words[at + 1] ?? '');
+}
+
 await describe({
   name: '',
   children: [
@@ -564,6 +846,7 @@ await describe({
               variables: {
                 RENTED_MACHINE_URL: rentedMachineModuleUrl(),
                 RENTED_GATE_IMAGE_URL: gateMachineImageModuleUrl(),
+                GUEST_BACKEND_URL: guestBackendModuleUrl(),
                 CALL_NAME,
                 LOG_DIR: scratch.path,
               },
@@ -632,5 +915,121 @@ await describe({
         }),
       ],
     },),
+
+    //region The backend a gate call names
+
+    describe({
+      name: 'a whole-gate call with the flag and no variable in its environment',
+      children: [
+        it({
+          name: 'reaches the step that makes the machine, with the flag on the listing and on the recipe command line',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${CALL_PREFIX} ${CALL_NAME}`,
+            },);
+            // The step that makes the machine is reached, and it is reached before any provider is asked to create one:
+            // the recipe stand-in is what answers, and it ends 1, which is where this call stops.
+            expect(call.stderr,).toContain(MAKING_THE_MACHINE_LINE,);
+            expect(call.status,).toBe(1,);
+            // The listing the call read before it made anything now carries the flag the call was given, where the
+            // environment named none.
+            expect(call.mvmCalls,).toEqual([{
+              verb: 'list',
+              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list',],
+            },],);
+            // And the recipe's own command line names it too, because the recipe refuses a run that names no backend.
+            const [recipeWords] = call.recipeCalls;
+            expect(recipeWords,).toBeDefined();
+            expect(recipeWords,).toContain('create',);
+            expect(backendWordOf({ words: recipeWords ?? [], },),).toBe(STAND_IN_BACKEND_WORD,);
+          },
+        },),
+        it({
+          name: 'is refused with the sentence it has today when the backend is named in neither place',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({ words: `--prefix ${CALL_PREFIX} ${CALL_NAME}`, },);
+            expect(call.status,).toBe(1,);
+            expect(call.stderr,).toContain(NO_BACKEND_SENTENCE,);
+            // Nothing reaches a provider and no recipe step is started, which is what a backendless call has always done.
+            expect(call.mvmCalls,).toEqual([],);
+            expect(call.recipeCalls,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'a checks call with the flag and no variable in its environment',
+      children: [
+        it({
+          name: 'reaches the step that makes the machine, with the flag on the listing and on the recipe command line',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${CALL_PREFIX} checks ${CALL_NAME}`,
+            },);
+            expect(call.stderr,).toContain(MAKING_THE_MACHINE_LINE,);
+            expect(call.status,).toBe(1,);
+            expect(call.mvmCalls,).toEqual([{
+              verb: 'list',
+              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list',],
+            },],);
+            const [recipeWords] = call.recipeCalls;
+            expect(recipeWords,).toBeDefined();
+            expect(recipeWords,).toContain('create',);
+            expect(backendWordOf({ words: recipeWords ?? [], },),).toBe(STAND_IN_BACKEND_WORD,);
+          },
+        },),
+        it({
+          name: 'is refused with the sentence it has today when the backend is named in neither place',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({
+              words: `--prefix ${CALL_PREFIX} checks ${CALL_NAME}`,
+            },);
+            expect(call.status,).toBe(1,);
+            expect(call.stderr,).toContain(NO_BACKEND_SENTENCE,);
+            expect(call.mvmCalls,).toEqual([],);
+            expect(call.recipeCalls,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'a destroy call with the flag and no variable in its environment',
+      children: [
+        it({
+          name: 'takes the machine away through the recipe, whose own command line hears the flag',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${CALL_PREFIX} destroy ${CALL_NAME}`,
+            },);
+            expect(call.status,).toBe(0,);
+            expect(call.stderr,).toContain(DESTROYED_LINE,);
+            // Nothing of the machine is asked of `mvm` here: the removal is the recipe's own step, whose words are what
+            // the case reads.
+            expect(call.mvmCalls,).toEqual([],);
+            const [recipeWords] = call.recipeCalls;
+            expect(recipeWords,).toBeDefined();
+            expect(recipeWords,).toContain('destroy',);
+            expect(backendWordOf({ words: recipeWords ?? [], },),).toBe(STAND_IN_BACKEND_WORD,);
+          },
+        },),
+        it({
+          name: 'is refused with the sentence it has today when the backend is named in neither place',
+          fn: async () => {
+            const call = await aGateCallWithNoBackendNamed({
+              words: `--prefix ${CALL_PREFIX} destroy ${CALL_NAME}`,
+            },);
+            expect(call.status,).toBe(1,);
+            expect(call.stderr,).toContain(NO_BACKEND_SENTENCE,);
+            // A machine that was never named a backend is never asked to go away either.
+            expect(call.mvmCalls,).toEqual([],);
+            expect(call.recipeCalls,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The backend a gate call names
   ],
 },);

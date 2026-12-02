@@ -775,7 +775,12 @@ Read-only commands,
   and a copy a dead process left is recovered by the next command run in the worktree the copy fills,
   because staging that state costs what the source's ignored tree costs and a command in another worktree gains nothing
   from it;
-  such a command names the worktree whose files are missing instead.
+  such a command names the worktree whose files are missing instead,
+  while a registration of this repository still names that worktree:
+  a worktree that is gone and that nothing registers has no command left to run in it,
+  so no line speaks of a copy it was owed,
+  and one command names a worktree once,
+  however many of its records it reads.
   A destination,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
@@ -2974,6 +2979,16 @@ no never-end set,
 no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
+A holder the removal may not end is not handed to a program of its own:
+the command names that process by its number and its command word,
+says which of the four kinds it is,
+which are this command's own process,
+the shell this command was started from,
+a process above it,
+and a job of the unit that asked,
+says the worktree still stands mounted at its slot with no plan written,
+and prints `git worktree remove --force --force <slot>`
+to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
 and one printed after the plan says the clone has left its slot and that the
@@ -8075,6 +8090,10 @@ make the directories writable first,
 with `chmod -R u+w --` on the quoted path the line names,
 and remove it then,
 or use `btrfs subvolume delete` on the quoted path when the line says it is a snapshot.
+A `.cli-git-worktree-copy-*` folder that no claim and no journal names is swept for by no command:
+nothing looks for one,
+so it stands until a person removes it,
+and the two steps above are how.
 A stage whose line says it stands because its name does not hold a private directory of this account is not one of these:
 nothing about it is the wrapper's to remove.
 Each file the copy installs reaches its destination name only when it holds the source's bytes and permission bits.
@@ -8112,7 +8131,10 @@ because a removal leaves the branch and an add with `-b` would refuse.
 A command in another worktree never pays for that copy:
 it names the worktree whose files are missing,
 that the first command run there makes the copy,
-and that it does not wait for it.
+and that it does not wait for it,
+while a registration of this repository still names that worktree;
+one that is gone is named by no command,
+and one command names a worktree once.
 Nothing the worktree gained since the add is ever replaced:
 an entry whose bytes differ from the source's is left alone and named,
 and the same line comes again from every later command.

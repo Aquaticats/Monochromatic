@@ -1,0 +1,598 @@
+# Routing of nine open issues that name the Git wrapper
+
+Unapproved and non-final:
+ the owner declares completion.
+ Every line number below was read at `main`'s `30f73c2802` (2026-12-02) in the run's worktree,
+ and re-read there after the run merged `origin/main` a second time:
+ `git diff --name-only 19c249b64a 30f73c2802` names three files,
+ all under `doc/handover` and `doc/planning`,
+ so no file under `package/git-policy/cli`,
+ `doc/decision` or `doc/troubleshooting` moved between those two commits.
+ Nothing here was reviewed by another vendor's reader.
+
+## The count, by verdict
+
+- `DONE`:
+   5 (`#6886`,
+   `#6832`,
+   `#6819`,
+   `#6810`,
+   `#6806`).
+- `PART`:
+   4 (`#6839`,
+   `#6808`,
+   `#6805`,
+   `#6793`),
+   and the remainder of each,
+   sized:
+   `#6839` `BLOCKED`,
+   `#6808` `SENTENCE`,
+   `#6805` `BLOCKED`,
+   `#6793` `ROUND`.
+- `ROUND` as a whole verdict:
+   none.
+- `SENTENCE` as a whole verdict:
+   none.
+- `BLOCKED` as a whole verdict:
+   none.
+- `GONE` as a whole verdict:
+   none.
+
+The count was measured by reading this file's own sections:
+ `rg --count-matches '^\#\#[^|]*\| (DONE|PART|ROUND|SENTENCE|BLOCKED|GONE) \|'`.
+
+## #6886 | DONE | the three decline sentences say what was done and a control holds each
+
+1. What the issue says.
+   An add whose file-system clone is declined reads as an add that failed.
+   Its "Done means" has four sentences:
+   what a person sees today shown from a real run for each reason a clone can be declined for,
+   both streams and the exit status;
+   after the change,
+   words that do not read as a failure or a refusal,
+   exit status 0 and a whole worktree;
+   a control holding the words and the status for each reason;
+   and `README.md` or `SPEC.md` saying what a person sees.
+2. What `main` does today.
+   The three limits of `worktree_clone_rung_limits` build their sentence through three functions (`package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs:368`,
+   `:393`,
+   `:418`;
+   the format strings at `:376`,
+   `:401`,
+   `:427`),
+   each saying "copying the tracked files of {} would have been slower than Git writing them".
+   `explain_decline` wraps such a reason under `DECLINED_LEAD`,
+   which `worktree_slow_route_words.rs:45` holds and `worktree_slow_route.rs:179-185` puts on the route,
+   and every such decline takes the ladder's Git rung instead of the clone's (`worktree_ladder_run_choose.rs:370-380`).
+   The exit status 0 is asserted by one executable control per reason (`binary_worktree_clone_tests.rs:523`,
+   `:584`,
+   `:655`).
+3. Has a real run met it.
+   The merge that mended it kept three real adds on one `c3-16-flex` machine on 2026-12-02,
+   one per reason,
+   with the two size limits on a loop-mounted XFS filesystem and the changed-path cut on btrfs (`package/git-policy/cli/doc/what-a-person-sees-when-a-clone-is-declined-2026-12-02.md:21-40`,
+   the three before and after captures at `:57-120`).
+   The issue's own words were that this had not been shown:
+   "Whether today's output of such an add reads as a failure has not been shown from a real run;
+   that is this issue's first step."
+4. What is lost when the state is met.
+   Before the change,
+   nothing but a line that misled the person about an add that succeeded;
+   after it,
+   nothing,
+   which is why the merge changed words and no behaviour (`a4e704ed47`:
+   "so the words are the whole change").
+5. Verdict:
+   `DONE`,
+   sentence by sentence.
+   First:
+   holds.
+   The record holds a before and an after capture for each of the three reasons,
+   with standard output,
+   standard error and exit status 0.
+   Second:
+   holds.
+   The three sentences say what the wrapper did and why,
+   with units on every number and no word of the ladder,
+   and the record shows exit 0 and a whole worktree before and after.
+   Third:
+   holds.
+   One control asserts the words of all three sentences and holds no word of a failure (`worktree_clone_rung_limits_tests.rs:767`),
+   and one control per reason asserts the line,
+   exit status 0 and a whole worktree through the executable (`binary_worktree_clone_tests.rs:505`,
+   `:558`,
+   `:621`,
+   with `the_line_a_declined_add_prints` at `:402` and `the_worktree_is_whole` at `:435`).
+   Fourth:
+   holds in both files (`README.md:1322-1340`,
+   `SPEC.md:2270-2292`).
+6. The closing comment:
+   `keep/closing-comments/6886.md`.
+
+## #6839 | PART | the confinement is off and four of the seventy still cannot mount
+
+1. What the issue says.
+   The whole gate on a rented machine fails 70 controls that pass on the workstation,
+   because the container is started by a rootful podman,
+   and a release cannot be gated there until they run.
+   Its "Done means" has five sentences:
+   the cause shown by one of the 70 run both ways on a rented machine;
+   the gate's step starting its container so those controls can make their namespaces and mounts,
+   with the preparation saying why beside each step;
+   the three limits still holding,
+   each read back from the running container;
+   one whole gate run whose summary has none of the 70 failing for this cause and every remaining failure named with its cause;
+   and the guide saying how the container is started and why.
+2. What `main` does today.
+   Both of the gate's containers are started with `--security-opt apparmor=unconfined` (`package/git-policy/cli/bin/native-rented-gate-images.ts:335`,
+   with the reason on the option at `:298-310`),
+   and the guide says how and why (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:2643-2657`,
+   `:2724-2734`).
+   The cause is recorded with the engine's own source lines in `doc/troubleshooting/podman-apparmor-profile-refuses-a-mount-in-the-container.md`.
+3. Has a real run met it.
+   Yes,
+   twice over.
+   The issue quotes three whole gate runs on rented machines on 2026-12-01 (13,330 run,
+   13,260 passed,
+   70 failed,
+   61 skipped on two sizes);
+   the mend's own round then ran one whole gate on a rented machine (`cd87213431`:
+   13,419 run,
+   13,411 passed,
+   8 failed,
+   62 skipped),
+   and a later round ran another on the catalogue's `Ubuntu 26.04` (`package/git-policy/cli/doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md:110`:
+   `13488 tests run: 13480 passed (6 slow), 8 failed, 64 skipped`).
+4. What is lost.
+   Time and the gate itself:
+   on a rented machine the gate cannot show green,
+   so a release cannot be gated there,
+   and each look costs one whole gate (865.39 s of suite in the 2026-12-02 run,
+   `:108`).
+5. Verdict:
+   `PART`.
+   The first,
+   third and fifth sentences hold.
+   The fourth holds too,
+   for this cause:
+   no control of the 70 any more meets the profile's refusal,
+   which is the refusal the issue quotes and which does not appear in the later two runs at all,
+   and the four that still fail are named with their own cause.
+   One of the 70 (`account_companion::companion_parent::tests::a_child_that_outlasts_the_deadline_is_killed_and_named`) was run both ways on a rented machine and read back from inside the running container (`doc/troubleshooting/podman-apparmor-profile-refuses-a-mount-in-the-container.md`,
+   "Patterns that fail" and "Patterns that work":
+   `apparmor=containers-default-0.70.0 (enforce)` refuses with `MountTmpfs, errno: 13`,
+   and `apparmor=unconfined` passes with `memory.max`,
+   `cpu.max`,
+   `pids.max` and `io.weight` unchanged).
+   The second sentence does not hold for four of the 70:
+   the controls that mount a procfs of their own PID namespace still cannot make their mount,
+   and fail at `a procfs of this PID namespace is mounted at /proc: Operation not permitted (os error 1)` (`the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md:126-145`).
+   What is left,
+   sized `BLOCKED`:
+   those four controls,
+   on the owner's choice among the five ways that record lays out,
+   each with what it lets a container's root reach (`the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md`,
+   "The ways to make those four run,
+   for the project's owner",
+   `:147-200`;
+   carried as a veto-open choice in `doc/handover/questions-for-the-owner.md:140-190`).
+   What unblocks it:
+   the owner picks a way (the record ranks none),
+   and a round builds it.
+   `#6855`,
+   which the record was written for,
+   is closed,
+   so no other issue holds it.
+6. No closing comment:
+   `PART`.
+
+## #6832 | DONE | every printed place ends its options or stands on a shrinking list
+
+1. What the issue says.
+   A printed command's operand that begins with a dash is read by the program as an option,
+   eleven printed commands still name an operand bare,
+   and no guard holds the class.
+   Its "Done means":
+   every printed command whose operand a person could have named is listed with the program it starts and what that program does with a leading dash;
+   each such line ends its options before the operand where the program honours `--`,
+   or says why a leading dash cannot occur there;
+   the eleven bare places are quoted;
+   and a guard fails on a new bare or unmarked operand,
+   is shown red,
+   and carries a list that can only shrink for the places left to issue 6818 and to the eight folders,
+   each with its reason.
+2. What `main` does today.
+   Two builders are the one way a sentence prints an operand:
+   `operand_after_the_end_of_options` writes `-- ` and the quoted value (`package/git-policy/cli/src/native/worktree/shell_quote.rs:436`),
+   and `operand_under_a_dot_slash` writes a folder and the quoted value (`:463`).
+   The guard is `source_guard/every_printed_command_ends_its_options_first_tests.rs`,
+   which reads every release source through the one walk,
+   holds the program list at `:88`,
+   the classes at `:150` and the ledger at `:218`.
+   Measured on `main` by a script over that ledger:
+   65 entries over 159 placeholders,
+   of which the class `issue-6818-s-folder` holds one entry (`worktree_clone_forced_removal/the_refusal_sentences.rs`,
+   2) and `a-folder-the-layout-rule-closes` holds 25.
+3. Has a real run met it.
+   The state was measured with the real program in a throwaway repository,
+   not met by a person's command:
+   `git worktree remove --force -rf` answered `error: unknown switch 'r'`,
+   and `git worktree remove --force -- -rf` answered `fatal: '-rf' is not a working tree` (the issue's own capture,
+   repeated in `package/git-policy/cli/doc/printed-commands-end-their-options-2026-12-01.md`,
+   "What each of those programs does with a word that begins with a dash").
+   The guard itself was shown red on a rented machine with one planted bare operand (`:345-370` of that record,
+   the plant's whole output kept there).
+4. What is lost when the state is met.
+   A pasted line does something other than the sentence says:
+   measured,
+   Git reads `-rf` as the options `-f` and `-f`,
+   so a removal a person meant for a worktree acts on another,
+   which can destroy the wrong copy.
+5. Verdict:
+   `DONE`.
+   First:
+   holds.
+   The record lists the programs the sentences start with how many places each starts,
+   and what each does with a dash word,
+   measured or read from the program's source (`printed-commands-end-their-options-2026-12-01.md`,
+   "Step 1").
+   Second:
+   holds.
+   Each place either ends its options through a builder or stands on the ledger under a class that says why no mark belongs there (`:150-200` of the guard file).
+   Third:
+   every place that still names a value bare on `main` is inside one of the two groups the issue's fourth sentence allows the list to hold.
+   The six ZFS reads of the add route take the operand part and the mark (`add_preflight.rs`,
+   `add_route_steps.rs`),
+   and the forced-removal folder's `git worktree remove` sentences print the slot after a `--` (merge `65f68006a3`;
+   a script over the guard's ledger finds no entry for `the_childs_act.rs` or `the_acts_shapes_and_endings.rs` on `main`).
+   What remains bare is on the ledger:
+   one entry under `issue-6818-s-folder` (`worktree_clone_forced_removal/the_refusal_sentences.rs`,
+   2 placeholders,
+   one of them the `cancel-worktree-removal {slot}` sentence at `:355`) and 25 entries under `a-folder-the-layout-rule-closes`,
+   which include the `cancel-worktree-removal {slot}` sentences of `worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs:68` and `:100` (2 placeholders).
+   Fourth:
+   holds.
+   The guard is red on a planted bare operand,
+   and its ledger's count is exact in both directions (a file that gains one fails until the entry is raised,
+   one that loses one fails until it is lowered),
+   so the list can only shrink.
+   What I did not do,
+   and what would settle it:
+   run the guard's own control,
+   which needs the crate built on a rented machine;
+   no build was allowed this run.
+   The last recorded runs found the list and the tree agreeing exactly (`printed-commands-end-their-options-2026-12-01.md`,
+   the resume's "Point 1").
+6. The closing comment:
+   `keep/closing-comments/6832.md`.
+
+## #6819 | DONE | the three bounds now carry what set them and the refusal is actionable
+
+1. What the issue says.
+   Three bounds of the forced act and the sentinel that decides which incomplete reads refuse it stand where no measurement or decision stands beside them,
+   and the lines bound's reason does not match its own numbers.
+   Its "What done would look like":
+   each of the three values names the measurement or the owner's decision that set it;
+   the reason given for `LINES_LIMIT` matches what the file can hold at the number of endings the act allows;
+   and a table past the mappings bound is either read or refused by a sentence a person can act on rather than as an unreadable task.
+2. What `main` does today.
+   `MAPPINGS_LIMIT` is one mebibyte beside a measurement of 1,324 and 1,336 mapping tables read on 2026-12-01,
+   the largest 724,448 bytes,
+   none past the bound (`package/git-policy/cli/src/native/worktree_clone_forced_removal/the_tasks_a_holder_namespace_has.rs:78-98`).
+   `LINES_LIMIT` is 256 KiB beside a measurement of 597 bytes an ending,
+   so 1,024 endings file 611,328 bytes and the bound holds 439,
+   "and not the 'few thousand holders' an earlier reason claimed" (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:69-90`).
+   `MOST_BLOCKERS_ONE_ACT_HOLDS` is 1,024 beside the holder scan's adopted bound and two reads of this account's own namespaces (3,811 threads on 2026-11-30;
+   756 processes and 5,559 threads on 2026-12-01) (`worktree_clone_forced_removal/blocker_end.rs:68-97`).
+   A table past the mappings bound is refused with the bound,
+   the file and what shortens it (`the_live_process_table.rs:225-258`).
+3. Has a real run met it.
+   No.
+   The issue says "Read,
+   not run:
+   the five files above on `main` at `74171c4454`,
+   each constant's doc read where it stands.
+   A table or a lines file past either bound was not made;
+   nothing was built or executed.",
+   and the mend's own merge names the same gap:
+   "not verified:
+   a forced act that ends 1,024 holders,
+   a mapping table past 1 MiB on a real program" (`e6fdfc5569`).
+4. What is lost when the state is met.
+   Nothing at runtime:
+   the merge changed no value and nothing the tool refuses,
+   ends or destroys.
+   Before it,
+   a person could not tell whether a bound rested on anything,
+   and a table past the mappings bound was refused as an unreadable task.
+5. Verdict:
+   `DONE`.
+   First:
+   holds for all three values,
+   each citing a measurement (the lines above).
+   The values themselves are still the project's with the veto open,
+   which is recorded on `main` (`doc/handover/questions-for-the-owner.md:449`,
+   `:547`) and is not this issue's ask,
+   which reads "the measurement or the owner's decision".
+   Second:
+   holds.
+   The reason now states that a full act files 611,328 bytes of endings,
+   that the bound holds 439 endings,
+   and that an act of 440 or more leaves a record a person cannot read (`forced_act_traces.rs:69-90`).
+   Third:
+   holds (`the_live_process_table.rs:225-258`).
+   The sentinel's three missing kinds are issue 6820's,
+   whose state on `main` is closed.
+6. The closing comment:
+   `keep/closing-comments/6819.md`.
+
+## #6810 | DONE | the line's record is the earliest its own file states
+
+1. What the issue says.
+   Which record's reason a line about a second attempt shows is decided by the sort order of random names,
+   though the doc says the record chosen is the earliest one.
+   Its "What done would look like":
+   the record whose reason the line shows is the one written first by something the record itself states (its moment,
+   or the counter the record already carries),
+   or the doc says which record the line shows;
+   and the read's red control is red before the change and green after it.
+2. What `main` does today.
+   `second_attempt_of` (`package/git-policy/cli/src/native/worktree_copying/worktree_copy_unfilled_record_second_attempts.rs:122`) takes the choice from `answer_and_the_record_a_line_is_made_from` (`:150-175`),
+   which filters the records to those whose own answer is the answer every record gives together,
+   then takes `min_by_key` of `written_at` of each record's own file,
+   keeping record-name order only for two files of one moment.
+   The doc above it says which record the line shows and why a record's name says nothing about which was written first (`:106-118`),
+   and `SPEC.md:4940-4941` and `README.md:8134-8136` say the same.
+3. Has a real run met it.
+   No.
+   The issue says "Read,
+   not run:
+   the four files above on `main` at `74171c4454`.
+   Nothing was built or executed for this issue.",
+   and the mend's merge says "not verified:
+   ...
+   that two records of one worktree with different answers occur in the wild (the controls plant it;
+   this account's repository holds no unfilled record at all)" (`9e0dee2c61`).
+4. What is lost when the state is met.
+   Nothing but a line that misled:
+   the merge's own words are "NOTHING THE TOOL REFUSES,
+   ENDS,
+   DESTROYS,
+   DELETES OR SENDS CHANGES (it changes which of several true sentences is printed and which reason stands beside it)".
+   The person could read the reason of a record whose answer the pass does not act on.
+5. Verdict:
+   `DONE`.
+   First:
+   holds,
+   by both branches.
+   The code takes the moment each record's own file holds (`:167`),
+   and the doc says which record the line shows and names its two limits (a coarse file stamp,
+   and a clock stepped backwards),
+   which `SPEC.md:4940-4949` carries and attributes to the owner's answer of 2026-12-02T00:06:48-05:00,
+   "Keep the file's time (Recommended)" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:6269`,
+   "Which record's moment a line about an unfilled worktree shows").
+   Second:
+   holds.
+   The read's red is `the_line_says_whether_a_second_attempt_comes_whatever_order_the_record_names_sort_in` (`worktree_copy_unfilled_record_tests.rs:848`),
+   one of three controls the merge records as red on `main`'s source,
+   and the moment's own control is at `:981-1046` (the earlier record's file put two minutes into the past).
+6. The closing comment:
+   `keep/closing-comments/6810.md`.
+
+## #6808 | PART | two of three limits now cite the owner, and the third cites nothing
+
+1. What the issue says.
+   Three limits this release ships cite no measurement or decision,
+   and one is named like the kernel's own limit.
+   Its "What done would look like":
+   each of the three names a measurement or an owner's decision beside the value;
+   the name that reads like the kernel's own limit says it is this program's bound;
+   and a record larger than the bound is either written whole and read whole,
+   or the failure names the bound and the record rather than ending a recovery with a bare error.
+2. What `main` does today.
+   `LEFT_OUT_RECORD_LIMIT` is one mebibyte beside a measurement of this repository's own tracked paths (33,409,
+   median 70 bytes,
+   longest 249) and the owner's "Keep the refusal (Recommended)" of 2026-12-02 (`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_left_out.rs:57-104`);
+   the refusal names the bound,
+   the record and the command that removes it (`:258-268`).
+   `LOOKS` is three beside a cost measurement of a look on one `c3-16-flex` on 2026-12-01 and the owner's "Keep three looks (Recommended)" (`package/git-policy/cli/src/native/worktree/worktree_removal_the_folder_a_removal_left.rs:176-183`).
+   `PROCESS_NAME_FILE_LIMIT` is 64 (`package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:431`) beside a doc that says it is this program's own bound,
+   that the kernel's `TASK_COMM_LEN` is 16 bytes including its end,
+   and that no name the kernel writes is refused there (`:407-430`),
+   but beside no measurement and no owner's decision.
+3. Has a real run met it.
+   No.
+   The issue says "Read,
+   not run:
+   the four files above on `main` at `74171c4454`,
+   and each constant's doc.
+   Nothing was built or executed for this issue.",
+   and the issue's own comment of 2026-12-02T07:21:20Z says the same of the third value.
+4. What is lost when the state is met.
+   Nothing:
+   the file a process's name is read from is 16 bytes at most,
+   a quarter of the bound,
+   so no name the kernel writes is refused (`worktree_process_inside.rs:414-424`).
+   What is left is a reader who cannot tell whether 64 rests on anything.
+5. Verdict:
+   `PART`,
+   and what is left is sized `SENTENCE`.
+   First:
+   holds for two of the three values,
+   not for `PROCESS_NAME_FILE_LIMIT`.
+   Second:
+   holds (`7ed3d9fdb7` renamed it and said whose bound it is;
+   issue 6828 is closed).
+   Third:
+   holds for `LEFT_OUT_RECORD_LIMIT` (`worktree_copy_stage_left_out.rs:258-268`).
+   The one sentence left,
+   for `PROCESS_NAME_FILE_LIMIT`,
+   and where it belongs:
+   "No workload measurement and no owner's decision stand beside this value,
+   because the kernel's own `TASK_COMM_LEN` makes the file 16 bytes at most,
+   so no read can reach the bound it sets."
+   It belongs under "What the branch does" of
+   `package/git-policy/cli/doc/the-bound-on-a-process-name-says-whose-bound-it-is-2026-12-01.md`,
+   with the same sentence added to the value's own doc comment.
+6. No closing comment:
+   `PART`.
+
+## #6806 | DONE | a link with an absent target keeps its retries and the words claim no more
+
+1. What the issue says.
+   The push address text says a name below the worktree cannot come back,
+   and a link whose target is absent ends its retries.
+   Its "What done would look like":
+   the module says what its reading can prove about a name below the worktree;
+   a control in the shape the read's red names shows what a link whose target is absent does to the retry;
+   and the owner's decision of 2026-11-13 decides whether the retry ends there or is kept,
+   with both halves named so the choice is not made by guesswork.
+2. What `main` does today.
+   The module asks three facts,
+   the third being what the filesystem proves about the place a name below the worktree reaches (`package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:20-46`),
+   through `the_filesystem_proves_no_try_can_reach_it` (`:506`),
+   which never proves through a link and proves nothing about an empty directory.
+   A link with an absent target therefore keeps the retries the owner's decision gives an address that might come back,
+   and the word `DISABLED` still ends its plan.
+3. Has a real run met it.
+   Yes.
+   The mend's merge ran the finding on `main` with a real Git:
+   "a link backup.git whose target did not exist read exactly as the word DISABLED and the same address delivered once a bare repository stood at the target" (`76c021bb21`).
+4. What is lost when the state is met.
+   Time and a push:
+   the plan ended at the first refusal,
+   so the retries a later mount would have served were gone,
+   and the person was told once and then waited for the next commit.
+5. Verdict:
+   `DONE`.
+   First:
+   holds (`:20-46`,
+   `:490-525`).
+   Second:
+   holds:
+   `a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve` (`push_address_that_cannot_be_a_remote_tests.rs:416`),
+   `a_mount_point_whose_drive_is_away_keeps_the_retries` (`:524`),
+   and `a_name_whose_place_the_filesystem_proves_still_ends_the_plan` (`:564`).
+   Third:
+   holds:
+   the mend follows the owner's decision (`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md:45-53`) and the narrower reading it chose is veto-open on `main` (`doc/handover/questions-for-the-owner.md:221-280`).
+6. The closing comment:
+   `keep/closing-comments/6806.md`.
+
+## #6805 | PART | the line says only what a command proves, and its own control waits on the other way
+
+1. What the issue says.
+   A command's reading of a push record says the service has not been handed the programs,
+   which that command cannot know.
+   Its "What done would look like":
+   a command's reading of a record says what that command can prove,
+   either by asking the service or by the line and the wake stopping their claim about what the service holds;
+   and a control in the shape the read's red names fails before the change and passes after it.
+2. What `main` does today.
+   The two readings are named apart:
+   `reading_in_the_service` (`package/git-policy/cli/src/native/landing/push_record_waiting_for_its_programs.rs:175`) may ask the service's own memory,
+   and `reading_in_a_command` (`:209`) waits on whether the owing command is proven gone and says nothing of the service.
+   `queued_push_notices` (`landing/service_handoff_push_notices.rs:412`) names such a record as waiting and leaves it out of the wake with the reason that a running service looks by itself within `LOOK_AGAIN_AFTER` (`:418-441`),
+   and `SPEC.md:20330-20337` states the same and says the sentence never claims the values have not arrived.
+3. Has a real run met it.
+   The words were shown,
+   the window was reasoned:
+   the mend's merge says "no real commit service held real values (a stand-in's memory through the service's own remember),
+   ...
+   how long a push waits while its command is stopped" was not verified,
+   and its two controls were red at the base and green with the mend (`62236615ed`).
+   The issue's own state (a command hangs or is stopped,
+   and its push waits with no bound) has met no run.
+4. What is lost when the state is met.
+   Time:
+   a push whose owing command is stopped waits until that command ends or is proven gone,
+   which is unbounded,
+   and before the mend a person also read a sentence the command could not prove.
+   No work is lost,
+   and other records and commits are not blocked.
+5. Verdict:
+   `PART`.
+   The first sentence's second half holds:
+   the line and the wake no longer claim what the service holds.
+   The first sentence's first half (a command asking the service with a message of its own) was not taken,
+   and the second sentence does not hold:
+   the issue's own control asks that `queued_push_notices` print no waiting line for a record whose programs a stand-in's service memory already holds,
+   which cannot pass while `SPEC.md:20330` says such a record is named as waiting.
+   The round said so itself and the issue was reopened on the coordinator's word (the comment of 2026-12-01T20:57:25Z on the issue).
+   What is left,
+   sized `BLOCKED`:
+   the owner's choice between leaving the merged words and adding a command-to-service message,
+   recorded as veto-open on `main` (`doc/handover/questions-for-the-owner.md:343-395`,
+   and whole in `package/git-policy/cli/doc/a-commands-reading-of-a-push-record-says-only-what-a-command-can-prove.md`).
+   What unblocks it:
+   the owner answers that heading;
+   a round builds the message if that is the answer.
+6. No closing comment:
+   `PART`.
+
+## #6793 | PART | the read-only refusals come first, and the design's read still comes after the unmount
+
+1. What the issue says.
+   The forced removal of a ZFS worktree clone unmounts the clone from its slot before it reads whether any holder namespace still keeps a copy,
+   and the design the project accepted on 2026-11-23 puts that read first.
+   The read the design calls the preflight is called by no command at all.
+   Its two ways to mend are ranked:
+   build the read first,
+   or amend the design to the code's order.
+2. What `main` does today.
+   The owner's "Refuse first (Recommended)" of 2026-11-30 was built by `44ceb5511f`:
+   `refuse_the_holders_a_read_sees_before_the_unmount` (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs:113`) runs before `unmount_and_write_the_plan` at the fresh entry (`removal_entry.rs:358` then `:374`) and at the resumed path (`removal_resume.rs:312` then the unmount at `:334`).
+   The forced act,
+   whose first holder read is the weighing,
+   still runs after the entry's unmount and plan (`removal_completion.rs:158` then `the_act_the_removal_asks_for` at `:206`).
+   The design's preflight `plan_the_forced_removal` is called from its own tests only (`worktree_clone_forced_removal/holder_preflight_tests.rs:126` and after;
+   the name is otherwise only re-exported at `mod.rs:576` and listed at `source_guard/items_nameable_from_outside_release.txt:10192`).
+3. Has a real run met it.
+   No.
+   The record says of the three states that follow from the built order:
+   "Each is read from the sentences the wrapper prints and from the calls above;
+   none was produced by a run."
+   (`doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`,
+   "What a person meets today because of the departure").
+   The nearest real run is `e2e/README.md`'s arm `7a`,
+   a guest run with a `sleep` whose working directory is the slot,
+   which met a refused unmount and a cancelled removal,
+   not a holder in another namespace,
+   and that is the state `44ceb5511f`'s read can now refuse first.
+4. What is lost when the state is met.
+   Work that cannot be made again and a state a person must resolve:
+   with two forces the act ends processes before it can meet a holder it cannot end,
+   and the clone has already left its slot with a destruction plan standing,
+   so the removal neither finishes nor leaves things as they were and the person must run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+   which puts the clone back and restores none of the processes the act ended (`worktree_clone_removal_proof_and_plan/removal_stop_sentences_for_the_holders.rs:68`,
+   `:100`).
+5. Verdict:
+   `PART`.
+   What is left,
+   sized `ROUND`:
+   the design's own order,
+   which is the plan `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md` builds in rounds whose status note the coordinating session amended on 2026-12-02.
+   The smallest change that would mend the issue's own subject:
+   round C5 (the fresh entry asks the read and every refusal it makes before the lock answer and ends only after the last refusal,
+   before the unmount) and round C6 (the same at the resumed path),
+   once rounds C1 to C4 have built the read and the endings they place.
+   Files,
+   from the plan's own sections:
+   `worktree_clone_removal_proof_and_plan/removal_entry.rs`,
+   `removal_entry_tests.rs`,
+   the one constructor of `ThePreparedInputs` in `removal_resume.rs` for C5,
+   and `removal_resume.rs` with its tests for C6.
+   The controls that would hold it,
+   red first,
+   are round C5's own:
+   a removal with a person's lock on the registration and a read that refuses,
+   where the lock must still stand (today the lock is deleted before any read);
+   and a removal whose read passes and whose lineage proof or bookmark rule then refuses,
+   where the holder is still alive,
+   no signal was sent and no child was started.
+   Neither needs a mount or a rented machine:
+   the plan says "the crate's fixtures" for both rounds.
+   The guest arm that asserts what the weighing does is round B3's,
+   and that one needs a rented machine and a guest.
+6. No closing comment:
+   `PART`.
