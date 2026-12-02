@@ -82,6 +82,18 @@ as the page writes the wrapper's own source files,
 is read under `package/git-policy/cli/src/native/`,
 and a name in this folder is read under `doc/planning/`.
 
+## `check-the-second-records-figures.py`
+
+Reads every figure the record of 2026-12-01T23-49-03 states,
+and the file this folder keeps for it,
+and fails a figure the file contradicts.
+It fails a figure whose run was not kept
+unless the sentence beside it says the run's log was not kept,
+and it fails a record that claims every figure is copied from a file here.
+Its run at the commit that corrects the record:
+`figures checked: 58`,
+`mismatched: 0`.
+
 ## `the-checkers-run.txt`
 
 The three checkers run on the page at the commit that carries its fourth revision,
@@ -153,5 +165,34 @@ because the guest stood while the record was written:
 its own name is written `<the round's guest>`,
 each 8-4-4-4-12 identifier is written `<invocation id>` or `<digest>`,
 and each 32-hex digest is written `<digest>` too.
+The machine the round's crate checks ran on is written `<the round's machine>`,
+in the record's checks section.
 Nothing else was rewritten:
 the numbers and the sentences the programs printed are as the guest gave them.
+
+### The record's figures brought to its kept files
+
+A later round read every figure the record states,
+and the file this folder keeps for each one;
+it read them with `check-the-second-records-figures.py`,
+and corrected those the files contradicted.
+Four ranges moved:
+- the whole removal now reads `1,283`,
+  `1,289` and `1,300` milliseconds in the three kept runs,
+  where it read `1,284` to `1,300` milliseconds in five runs;
+- the manager's start now reads `15`,
+  `17` and `23` milliseconds in the kept runs,
+  where it read `14` to `18` milliseconds;
+- the unit's whole order now reads `1,273` to `1,287` milliseconds,
+  where it read `1,275` to `1,287` milliseconds;
+- the service's own stop now reads `58,713` and `59,189` milliseconds,
+  where it read `58,707` and `59,187` milliseconds.
+Two further corrections are the same kind:
+the clock's third line in the lingering-off begin phase reads `03:04:13`
+and not `03:04:11`,
+and that phase's read was taken `99` seconds after it ended,
+not `45`.
+Every figure whose run was not kept now says so,
+and the record's head no longer claims every figure is copied from a file here.
+It also says which run failed and names the file,
+where it had named one failed run and not the other.
