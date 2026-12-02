@@ -413,15 +413,19 @@ and the complete bytes the file should hold.
 The retired TypeScript wrapper carried a textual unified Git diff and applied it with `git apply --cached --3way`;
 the native engine already holds the corrected bytes,
 so it writes them directly.
-A commit transaction stores a pass's corrections in two Git starts, never two for each correction:
+A commit transaction stores a pass's corrections in two Git starts,
+never two for each correction:
 the corrected bytes of the pass are written beside the private index and stored by one
 `git hash-object -w --no-filters --stdin-paths`,
 and the entries then point at those blobs through one `git update-index --add -z --index-info`,
 whose NUL-terminated records carry a path of any bytes.
-A pass Git refuses is written one correction at a time, which is what names the path Git refused,
+A pass Git refuses is written one correction at a time,
+which is what names the path Git refused,
 and a correction the private index still cannot take is a failure of the pass.
 The reading that installs the landed corrections into the worktree copies takes the original blob name of each
-correction from its bytes in process, under the repository's object format, and asks one `git ls-files --stage` for
+correction from its bytes in process,
+under the repository's object format,
+and asks one `git ls-files --stage` for
 every settled entry of the pass.
 A direct fix writes the worktree file.
 The crate has no patch parser or applier for policy corrections.
@@ -28655,9 +28659,11 @@ under the same conditions,
 alternating with it.
 The `native:perf` task judges a commit by this rule:
 each paired round's added time against `max(5,000 ms, 2 x that round's native time)`,
-and a round over it is named with the round, its added time and that round's native time,
+and a round over it is named with the round,
+its added time and that round's native time,
 so a run that fails says which commit and what real Git took for it.
-Every round is judged, so a commit arm whose worst round is inside its own bound passes
+Every round is judged,
+so a commit arm whose worst round is inside its own bound passes
 even where its p95 delta is over 5,000 ms,
 and an arm real Git made in 50 ms still fails at a 5,000 ms delta.
 This is the only latency requirement on a commit;

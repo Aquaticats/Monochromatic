@@ -243,7 +243,8 @@ fn list_settled(
 /// Why:
 ///   A caller that asks about one path pays one start,
 ///  and the pass itself reads every path in one listing (`settled_entries`).
-///  This asks with the same listing the pass uses, so both answer the same entry.
+///  This asks with the same listing the pass uses,
+///  so both answer the same entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

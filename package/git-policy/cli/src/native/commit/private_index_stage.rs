@@ -80,7 +80,8 @@ pub fn git_mode(mode: CandidateMode) -> &'static str {
 /// Why:
 ///   A correction the index cannot take is a failure of the pass,
 /// reported with its path.
-///  One correction is a pass of one, so it takes the same two starts a pass of many does.
+///  One correction is a pass of one,
+///  so it takes the same two starts a pass of many does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +104,8 @@ pub fn stage_correction(
 /// What:
 ///  Write every correction of one pass into the private index in two Git starts.
 /// Why:
-///   The corrected bytes go into files beside the index, because
-///  `git hash-object --stdin-paths` is the one Git form that writes many blobs in one start;
+///   The corrected bytes go into files beside the index,
+///  because `git hash-object --stdin-paths` is the one Git form that writes many blobs in one start;
 ///  the entries then go in through `update-index --index-info`,
 ///  whose NUL-terminated records carry a path of any bytes.
 ///  A batch that Git refuses is written one correction at a time by the caller,
@@ -156,7 +157,8 @@ pub fn stage_corrections(
 ///  The suffix of the folder a pass writes its corrected bytes into,
 ///  which `with_extension` puts in place of the index's own extension.
 /// Why:
-///   The folder sits beside the index it is about, inside the commit's own scratch place,
+///   The folder sits beside the index it is about,
+///  inside the commit's own scratch place,
 ///  so it shares the index's lifetime and no name of it reaches the repository.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,7 +208,8 @@ fn stage_all_corrections(
 ///  answering the object names in the order the files were given.
 /// Why:
 ///   The per-correction form started Git once for each blob,
-/// and the corrected bytes are already on the disk, so one `hash-object --stdin-paths` writes them all.
+/// and the corrected bytes are already on the disk,
+///  so one `hash-object --stdin-paths` writes them all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,7 +277,8 @@ fn write_blobs_through_git(
 /// What:
 ///  Point every corrected path's entry at its blob in one Git start.
 /// Why:
-///  `--index-info` reads one mode, object and path per NUL-terminated record,
+///  `--index-info` reads one mode,
+///  object and path per NUL-terminated record,
 /// so a path with a tab or a newline in it reaches Git as the bytes it is,
 ///  and a pass of thousands of corrections costs one child.
 ///
@@ -325,7 +329,8 @@ fn update_entries_through_git(
 ///  One file path's bytes,
 ///  as the line `hash-object --stdin-paths` reads.
 /// Why:
-///  The line list has no escape, so a path holding a newline is refused here
+///  The line list has no escape,
+///  so a path holding a newline is refused here
 ///  and the caller writes the pass one correction at a time instead.
 ///
 /// In TS you'd write (pseudocode):
