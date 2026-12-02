@@ -530,7 +530,49 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 
 ## The checks at the end of the round
 
-To be written after the merge of `origin/main`.
+`origin/main` was merged once more at `780d822ba5` (the round that answers issue 6879,
+its README and its page),
+and on the merged tree:
+
+- `mise run //package/cargo-shadow/cli:test`,
+  the crate's own suite through `cargo nextest run --release`:
+  **`1448 tests run: 1448 passed, 29 skipped`** in 59.489 s,
+  status 0
+  (`keep/the-whole-suite-after-the-merge-2026-12-02T01-30-00-05-00.log`);
+  the run on the branch before that merge was `1438 tests run: 1438 passed, 29 skipped` in 60.665 s
+  (`keep/the-whole-suite-2026-12-02T00-20-00-05-00.log`),
+  and the ten tests the merge added are `main`'s.
+  The names read from the output,
+  for the controls this round added,
+  are these four:
+
+  ```text
+  lean_idle_trees::lean_idle_trees_tests::a_tree_the_rule_qualified_while_the_file_system_was_mounted_is_kept_when_it_left_before_the_rename
+  lean_idle_trees::lean_idle_trees_tests::a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed
+  lean_mounts::lean_mounts_tests::a_gone_absence_rests_on_the_mount_point_the_table_names_above_it_and_on_no_other_folder
+  lean_mounts::lean_mounts_tests::a_hold_over_the_folders_a_reason_rests_on_opens_a_folder_that_is_there_and_skips_one_that_is_not
+  ```
+
+- `cargo check --all-targets`:
+  `Finished` in 3.25 s,
+  status 0;
+- `cargo clippy --release --all-targets -- --deny warnings`:
+  `Finished` in 3.36 s,
+  status 0;
+- the repository's linter on the three Markdown files this round changed,
+  `mise run lint:monochromatic-lint -- <paths>`
+  (`keep/the-linter-after-the-merge-2026-12-02T01-40-00-05-00.log`):
+  **no finding on either page this round wrote nor on the README passage it rewrote.**
+  The 71 findings in that run are all `markdown/semantic-line-breaks-at-no-boundary`,
+  a rule with no fix,
+  on README lines this round did not write,
+  and five of this round's own passages were joined by hand to reach zero on them.
+  The first run of the linter,
+  before the fixer and before those joins,
+  is `keep/the-linter-on-the-markdown-2026-12-02T00-24-00-05-00.log`.
+- `mise run //package/cargo-shadow/cli:format:rust -- --check` was not run:
+  this crate's tree already differs from `cargo fmt` in more than a hundred places that are not this round's,
+  so the check says nothing about these files.
 
 ## What was not verified, what this round chose, and what was not run
 
