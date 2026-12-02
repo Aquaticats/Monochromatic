@@ -1,4 +1,4 @@
-# The three checkers run on the page, at the commit that carries its fourth revision
+# The three checkers run on the page, at the merge of `origin/main` into its fourth revision
 
 Run from the worktree root as
 
@@ -18,7 +18,7 @@ the page used to say.
 A citation is resolved to a file, its last cited line is checked to exist, and every number is read in
 the tree the run stands in.
 
-The outputs below are the runs on this revision, written once.
+The outputs below are the runs on this revision, after `origin/main` was merged into it, written once.
 
 ## The fenced-quotation checker
 
