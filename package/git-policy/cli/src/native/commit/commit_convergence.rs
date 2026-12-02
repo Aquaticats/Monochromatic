@@ -43,6 +43,7 @@ use crate::policy_trigger::Trigger;
 use crate::private_index_stage::{
     PrivateStage,
     stage_correction,
+    stage_corrections,
 };
 use crate::repository_facts::RepositoryFacts;
 use std::collections::BTreeMap;
@@ -182,15 +183,28 @@ impl<F: RepositoryFacts> FixPasses for CommitPasses<'_, F> {
             Some(pass) => pass.arguments.clone(),
             None => unreachable!("apply follows a pass that proposed corrections"),
         };
-        for correction in &proposals {
-            if let Err(message) = stage_correction(&self.stage, correction) {
-                self.blocked = Some(patch_conflict_pass(
-                    arguments.as_slice(),
-                    correction.path.as_slice(),
-                    message,
-                ));
-                return false;
+        // What: the pass's corrections go into the private index in two Git starts, and only a pass that
+        //       failed is written one correction at a time, so the failure names the path Git refused.
+        // Why:  a final-newline pass corrects thousands of files, and a `hash-object` and an `update-index`
+        //       for each of them was two processes per file (issue 6358).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!await stageCorrections(stage, proposals)) for (const correction of proposals) await stageCorrection(stage, correction);
+        // ```
+        if stage_corrections(&self.stage, proposals.as_slice()).is_err() {
+            for correction in &proposals {
+                if let Err(message) = stage_correction(&self.stage, correction) {
+                    self.blocked = Some(patch_conflict_pass(
+                        arguments.as_slice(),
+                        correction.path.as_slice(),
+                        message,
+                    ));
+                    return false;
+                }
             }
+        }
+        for correction in &proposals {
             record_path(&mut self.changed_paths, correction);
         }
         self.checks.content.apply(proposals);

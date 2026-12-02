@@ -4,6 +4,8 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
 use crate::direct_fix_install::InstallChange;
+/// The object format a repository hashes its blobs under.
+use crate::repo_read_layout::ObjectFormat;
 use crate::test_support::{
     REAL_GIT,
     fixture,
@@ -12,7 +14,10 @@ use crate::test_support::{
     repository,
 };
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::rc::Rc;
 
 /// A context that runs the host's Git with no global options.
@@ -399,4 +404,176 @@ fn only_a_stage_zero_entry_is_settled() {
         settled_entry(&context(), repo.as_path(), index.as_path(), b"u.txt").expect("unmerged");
     assert_eq!(unmerged, None);
     remove(root.as_path());
+}
+
+/// The corrections of one pass are read in one index listing and hashed in process,
+/// not one Git start for each of them.
+/// Why:
+///  A final-newline pass corrects thousands of files,
+/// and a pass that started Git for every path cost a process per file
+/// (issue 6358).
+///  The recording must still answer as it did,
+/// so the same call is checked for the records it makes and for the starts it did not make.
+#[test]
+fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
+    let root: PathBuf = fixture("worktree-records-one-listing");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    // Three corrected files: one start per path would show as three listings and three hashes.
+    let names: [&str; 3] = ["a.txt", "b.txt", "c.txt"];
+    for name in names {
+        std::fs::write(repo.join(name), format!("{name} without a newline")).expect("file");
+    }
+    git(repo.as_path(), &["add", "--", "a.txt", "b.txt", "c.txt"]);
+    // The private index holds every corrected blob, which is what a policy pass leaves there.
+    let index: PathBuf = repo.join(".git/index");
+    let mut corrected: Vec<String> = Vec::new();
+    for name in names {
+        let blob: String = real_git_object(
+            repo.as_path(),
+            // The scratch file this one name is read from, per path so no read races another.
+            root.join(format!("corrected-{name}")).as_path(),
+            format!("{name} without a newline\n").as_bytes(),
+        );
+        git(
+            repo.as_path(),
+            &["update-index", "--cacheinfo", "100644", blob.as_str(), name],
+        );
+        corrected.push(blob);
+    }
+    // The context whose Git logs every start and then runs the real Git, so a start per path shows in the log.
+    let (recording, log): (GitContext, PathBuf) =
+        crate::recording_git::recording_context(root.as_path());
+    // The worktree copies still hold the bytes the policy read.
+    let mut changes: Vec<InstallChange> = Vec::new();
+    for name in names {
+        changes.push(InstallChange {
+            path: name.as_bytes().to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(format!("{name} without a newline").into_bytes()),
+            replacement: Rc::from(format!("{name} without a newline\n").into_bytes()),
+        });
+    }
+    let records: Vec<AddedPath> = selected_worktree_records(
+        &recording,
+        repo.as_path(),
+        repo.as_path(),
+        index.as_path(),
+        ObjectFormat::Sha1,
+        changes.as_slice(),
+    )
+    .expect("records");
+    assert_eq!(records.len(), names.len(), "{records:?}");
+    let starts: Vec<String> = crate::recording_git::recorded_starts(log.as_path());
+    assert_eq!(
+        starts.len(),
+        1,
+        "one listing answers every corrected path, not one listing and one hash for each: {starts:?}"
+    );
+    assert!(
+        starts[0].starts_with("ls-files --stage -z --full-name -- "),
+        "the one start is the index listing: {starts:?}"
+    );
+    // Every path is still answered: the record the completion step reads names both blobs of each correction.
+    for (position, name) in names.iter().enumerate() {
+        assert_eq!(records[position].path, name.as_bytes());
+        assert_eq!(records[position].git_mode, "100644");
+        assert_eq!(
+            records[position].intended_oid, corrected[position],
+            "the record names the blob the index holds for {name}"
+        );
+        assert_eq!(
+            records[position].original_oid,
+            real_git_object(
+                repo.as_path(),
+                root.join(format!("original-{name}")).as_path(),
+                format!("{name} without a newline").as_bytes(),
+            ),
+            "the record names the blob of the bytes the worktree holds for {name}"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// A path whose index entry is settled below a repository that hashes with SHA-256 is recorded too,
+/// so the blob a record names is framed in the format the repository's own names are.
+/// Why:
+///  The original blob is computed from its bytes here,
+///  and a SHA-1 name of a SHA-256 repository matches no entry it is compared with,
+///  which would leave every correction of such a repository out of the worktree silently.
+#[test]
+fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
+    let root: PathBuf = fixture("worktree-records-sha256");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("repo directory");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--object-format=sha256"],
+    );
+    std::fs::write(repo.join("a.txt"), b"old").expect("a");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    let index: PathBuf = repo.join(".git/index");
+    let corrected: String = real_git_object(
+        repo.as_path(),
+        root.join("corrected-a.txt").as_path(),
+        b"old\n",
+    );
+    git(
+        repo.as_path(),
+        &[
+            "update-index",
+            "--cacheinfo",
+            "100644",
+            corrected.as_str(),
+            "a.txt",
+        ],
+    );
+    let records: Vec<AddedPath> = selected_worktree_records(
+        &context(),
+        repo.as_path(),
+        repo.as_path(),
+        index.as_path(),
+        &[InstallChange {
+            path: b"a.txt".to_vec(),
+            mode: CandidateMode::Regular,
+            original: Rc::from(b"old".as_slice()),
+            replacement: Rc::from(b"old\n".as_slice()),
+        }],
+    )
+    .expect("records");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].intended_oid, corrected);
+    assert_eq!(
+        records[0].original_oid,
+        real_git_object(
+            repo.as_path(),
+            root.join("original-a.txt").as_path(),
+            b"old",
+        ),
+        "the original blob is named in the repository's own format"
+    );
+    assert_eq!(
+        records[0].original_oid.len(),
+        ObjectFormat::Sha256.hex_length(),
+        "a SHA-256 repository's record names a SHA-256 blob"
+    );
+    remove(root.as_path());
+}
+
+/// The object name real Git gives `bytes` in the repository at `repo`,
+/// read from a scratch file the control writes beside its fixture.
+/// Why:
+///  The subject writes those names in process,
+///  so the control's own reading is the only one that can prove its framed bytes and hash agree with Git.
+fn real_git_object(
+    repo: &Path,
+    scratch: &Path,
+    bytes: &[u8],
+) -> String {
+    std::fs::write(scratch, bytes).expect("the bytes to name");
+    // The path as the one word Git reads, which a fixture's path always is.
+    let written: &str = scratch.to_str().expect("a fixture path is UTF-8");
+    let output: std::process::Output = git(repo, &["hash-object", "--", written]);
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
 }

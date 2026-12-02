@@ -1,6 +1,6 @@
 //! What:
-//!  Write one corrected file into the private commit index:
-//! its bytes as a blob,
+//!  Write the corrections of one policy pass into the private commit index:
+//! each correction's bytes as a blob,
 //!       then the index entry that names that blob.
 //! Why:
 //!  Corrections land in the private index,
@@ -8,11 +8,12 @@
 //!  The incumbent patches the private index with `git apply --cached`;
 //!       here the policy already holds the corrected bytes,
 //! so the blob and the entry are written directly.
+//!  A pass corrects thousands of files at once,
+//!  so the pass has one entry point that takes every correction of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const blob = await git(['hash-object', '-w', '--stdin'], { input: after });
-//! await git(['update-index', '--add', '--cacheinfo', mode, blob, path], { indexPath });
+//! await stageCorrections({ indexPath, corrections });
 //! ```
 
 use crate::candidate_object::CandidateMode;
@@ -84,6 +85,27 @@ pub fn stage_correction(
     let blob: String = write_blob(stage, correction.after.as_ref())?;
     let mode: &str = git_mode(correction.mode);
     return update_entry(stage, mode, blob.as_str(), correction.path.as_slice());
+}
+
+/// What:
+///  Write every correction of one pass into the private index.
+/// Why:
+///   The pass is written through one call,
+///  so a caller hands a pass over whole and the writing of it is one place.
+///  This writes each correction in its own two starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const correction of corrections) await stageCorrection(stage, correction);
+/// ```
+pub fn stage_corrections(
+    stage: &PrivateStage<'_>,
+    corrections: &[Correction],
+) -> Result<(), String> {
+    for correction in corrections {
+        stage_correction(stage, correction)?;
+    }
+    return Ok(());
 }
 
 /// What:

@@ -55,6 +55,8 @@ use crate::policy_engine::{
     pass_exit_code,
 };
 use crate::policy_events::PolicyEvent;
+/// The object format a repository hashes its blobs under.
+use crate::repo_read_layout::ObjectFormat;
 use crate::repository_facts::RepositoryFacts;
 use crate::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
@@ -264,11 +266,21 @@ pub fn prepare<F: RepositoryFacts>(
     part.next("worktreeRecords");
     let repository_root: &Path = setup.capture.layout.repository_root.as_path();
     let install = private.content.install_changes();
+    // What: the object format the records' blob names are computed under, read from the name the capture took.
+    // Why:  a record's original blob is computed here in process, and a name in the other format matches no
+    //       entry, so every correction of such a repository would silently stay out of the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const format = objectFormatFromName(setup.capture.layout.object_format);
+    // ```
+    let format: ObjectFormat = ObjectFormat::from_name(setup.capture.layout.object_format.as_str());
     let records: Vec<AddedPath> = selected_worktree_records(
         context,
         cwd,
         repository_root,
         setup.indexes.commit_index.as_path(),
+        format,
         install.as_slice(),
     )?;
     // Corrections that removed every change leave nothing to commit: the copies are reconciled and the person is told.

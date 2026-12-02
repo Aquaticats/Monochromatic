@@ -6,15 +6,19 @@
 //! so the real worktree still holds the bytes the user wrote.
 //!  After the landing,
 //! each recorded file takes the committed bytes only while it still holds its earlier bytes.
+//!  A pass corrects thousands of files at once,
+//!  so each original blob's name is computed from its bytes rather than asked of Git,
+//!  which was one process per corrected file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, initialCandidates, newlinePaths });
+//! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 //! ```
 
 use crate::candidate_object::CandidateMode;
 use crate::direct_fix_install::InstallChange;
 use crate::path_bytes::os_from_path_bytes;
+use crate::repo_read_layout::ObjectFormat;
 use crate::transaction_git::{
     GitContext,
     GitFailure,
@@ -48,30 +52,28 @@ fn ordinary_git_mode(mode: CandidateMode) -> Option<&'static str> {
 }
 
 /// What:
-///  The blob hash of some bytes,
-/// without writing an object.
+///  The blob hash some bytes are stored under,
+/// computed here without writing an object.
 /// Why:
 ///   The record names the original staged blob,
-/// which only its bytes determine.
+/// which only its bytes determine,
+///  and asking Git for one hash per corrected file was one process per file.
+///  Git names a blob by the hash of `blob <length>\0` and the bytes,
+///  under the repository's object format,
+///  which the crate's one blob-naming reader already does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// gitBlobId(bytes)
+/// const oid = hex(hash(`blob ${bytes.length}\0`, bytes)); // sha1 or sha256
 /// ```
 fn blob_id(
-    context: &GitContext,
-    cwd: &Path,
     bytes: &[u8],
-) -> Result<String, GitFailure> {
-    let mut request: GitRequest = GitRequest::new(cwd, &["hash-object", "--stdin"]);
-    request.without_prefix = true;
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
-    request.input = Some(bytes.to_vec());
-    let output: GitOutput = run_git_checked(context, &request)?;
-    return Ok(String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_string());
+    format: ObjectFormat,
+) -> String {
+    // The object name in the repository's own format, written the way the crate's one blob-naming reader writes it.
+    let digest: Vec<u8> = crate::index_reset_worktree_stat_proofs::blob_name(bytes, format);
+    // The object name as Git spells it, in hexadecimal.
+    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
 }
 
 /// What:
@@ -160,8 +162,7 @@ pub fn settled_entry(
 
 /// What:
 ///  The records for selected files that final-newline corrected,
-/// only where the worktree copy still equals the
-///  original staged bytes.
+/// only where the worktree copy still equals the original staged bytes.
 /// Why:
 ///   A partially staged edit cannot be replaced by a commit correction;
 /// the installer re-checks before replacing.
@@ -175,6 +176,7 @@ pub fn selected_worktree_records(
     cwd: &Path,
     repository_root: &Path,
     index: &Path,
+    format: ObjectFormat,
     changes: &[InstallChange],
 ) -> Result<Vec<AddedPath>, GitFailure> {
     let mut records: Vec<AddedPath> = Vec::new();
@@ -182,7 +184,7 @@ pub fn selected_worktree_records(
         let Some(git_mode) = ordinary_git_mode(change.mode) else {
             continue;
         };
-        let original_oid: String = blob_id(context, cwd, &change.original)?;
+        let original_oid: String = blob_id(change.original.as_ref(), format);
         let Some((entry_mode, entry_oid)) =
             settled_entry(context, cwd, index, change.path.as_slice())?
         else {
