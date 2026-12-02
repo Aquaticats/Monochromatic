@@ -64,9 +64,15 @@ use crate::worktree_clone_forced_removal::caller_chain_walk::{
     ChainRefusal,
     walk_the_caller_chain,
 };
-use crate::worktree_clone_forced_removal::caller_property::the_requester_of_this_process;
+use crate::worktree_clone_forced_removal::caller_property::{
+    CallerIdentity,
+    the_requester_of_this_process,
+};
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
-use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::process_session_record::{
+    ReadOutcome,
+    read_process_record,
+};
 use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
 use crate::worktree_clone_forced_removal::the_path_holders_in_the_commands_namespace::the_path_holders_the_commands_namespace_has;
 use crate::worktree_clone_forced_removal::the_path_holders_the_command_ends::{
@@ -76,6 +82,7 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_command_ends::{
     the_holders_this_command_may_end,
 };
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::{
+    APathHolderTheCommandsNamespaceHas,
     TheCommandsOwnNamespace,
     ThePathHoldersTheCommandSees,
 };
@@ -177,7 +184,10 @@ pub(super) enum TheReadOfTheCommandsOwnHolders<'a> {
         ///  which no holder's ending speaks for.
         blind: Vec<String>,
         ///  The holders and the reads that decide what may be done with each.
-        seen: TheHoldersThisReadSees<'a>,
+        ///  Why `Box<TheHoldersThisReadSees<'a>>` and not a bare value, or an `Rc` or an `Arc`:
+        ///  the value is larger than the enum's other two variants and is moved once from this answer to its caller,
+        ///  so one heap move keeps the enum small, while the two shared pointers buy sharing this read has no use for.
+        seen: Box<TheHoldersThisReadSees<'a>>,
     },
 }
 
@@ -203,7 +213,7 @@ pub(super) struct TheHoldersThisReadSees<'a> {
     ///  Every mount the command's own namespace keeps the clone at.
     pub(super) mounts: &'a [AHeldMount],
     ///  One row per holder round C1's read answered for this clone.
-    pub(super) holders: &'a [APathHolderTheCommandsNamespaceHas],
+    pub(super) holders: Vec<APathHolderTheCommandsNamespaceHas>,
     ///  The process that asks,
     ///  whose pin is the authority of every signal.
     pub(super) requester: CallerIdentity,
@@ -281,6 +291,14 @@ pub(super) fn the_holders_the_read_sees<'a>(
             namespace,
             mount_points: mount_points.as_slice(),
         });
+    // What: the read's own rows, held where the answered rows can borrow them.
+    // Why:  the rows a read answered travel to the caller while this stack frame ends, so the value that holds them
+    //  stands in the caller's own call and the answered rows borrow it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows = seen.holders;
+    // ```
     if seen.holders.is_empty() {
         // What: nothing of this command's own namespace holds the clone, so nothing is signalled and the answer is the
         //       lines of the processes this read could not look into.
@@ -330,17 +348,29 @@ pub(super) fn the_holders_the_read_sees<'a>(
     // ```ts
     // const set = TheNeverEndSet.of(chain.caller, own.unit, own.ownGroup);
     // ```
-    let set: TheNeverEndSet = TheNeverEndSet::of(chain.caller.clone(), own.unit, own.own_group);
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        chain.caller.clone(),
+        own.unit.clone(),
+        own.own_group.clone(),
+    );
+    // What: the answered rows as the one heap value the caller reads, so the enum that carries them stays small.
+    // Why:  the value is moved once from this answer to its caller and shared with nobody.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = { namespace, mounts, holders, requester, chain, set };
+    // ```
+    let held: Box<TheHoldersThisReadSees<'_>> = Box::new(TheHoldersThisReadSees {
+        namespace,
+        mounts: question.own_mounts,
+        holders: seen.holders,
+        requester,
+        chain,
+        set,
+    });
     return Ok(TheReadOfTheCommandsOwnHolders::Holds {
         blind: seen.blind,
-        seen: TheHoldersThisReadSees {
-            namespace,
-            mounts: question.own_mounts,
-            holders: seen.holders.as_slice(),
-            requester,
-            chain,
-            set,
-        },
+        seen: held,
     });
 }
 
@@ -371,7 +401,7 @@ pub(super) fn the_request_over<'a>(
         dataset: question.dataset,
         namespace: seen.namespace,
         mounts: seen.mounts,
-        holders: seen.holders,
+        holders: seen.holders.as_slice(),
         requester: &seen.requester,
         records_root: question.records_root,
         window: question.window,
@@ -431,16 +461,16 @@ pub(crate) fn the_read_and_its_refusals_before_the_locks_answer(
         question.namespaces,
         question.line,
     )?;
-    let seen: TheReadOfTheCommandsOwnHolders<'_> =
+    let read_of: TheReadOfTheCommandsOwnHolders<'_> =
         the_holders_the_read_sees(question, &own, &read)?;
     let TheReadOfTheCommandsOwnHolders::Holds {
-        seen, ..
-    } = seen
+        seen: the_holders, ..
+    } = read_of
     else {
         return Ok(());
     };
     let request: TheHoldersTheCommandEndsBeforeThePlan<'_> =
-        the_request_over(question, &read, &seen);
+        the_request_over(question, &read, &the_holders);
     // What: the weighing alone, whose refusals are the whole answer of this position.
     // Why:  this position signals nothing, so the rows it weighed travel nowhere;
     //  the position that ends weighs the same rows again from their own records.
@@ -508,7 +538,7 @@ pub(crate) fn the_endings_after_the_last_refusal(
         question.namespaces,
         question.line,
     )?;
-    let seen: TheReadOfTheCommandsOwnHolders<'_> =
+    let read_of: TheReadOfTheCommandsOwnHolders<'_> =
         the_holders_the_read_sees(question, &own, &read)?;
     // What: the lines of the processes this read could not look into, which stand before the lines of the endings.
     // Why:  a process nobody could look into may be the one that still holds the clone, so a person reads what was
@@ -518,7 +548,7 @@ pub(crate) fn the_endings_after_the_last_refusal(
     // ```ts
     // const blind = seen.kind === 'nothing-holds' ? seen.blind : [];
     // ```
-    let (blind, seen) = match seen {
+    let (blind, the_holders) = match read_of {
         TheReadOfTheCommandsOwnHolders::NothingToRead => return Ok(TheEndingsItMade::default()),
         TheReadOfTheCommandsOwnHolders::NothingHolds(blind) => {
             return Ok(TheEndingsItMade {
@@ -531,7 +561,7 @@ pub(crate) fn the_endings_after_the_last_refusal(
         } => (blind, seen),
     };
     let request: TheHoldersTheCommandEndsBeforeThePlan<'_> =
-        the_request_over(question, &read, &seen);
+        the_request_over(question, &read, &the_holders);
     let made: Result<TheEndingsItMade, AHolderItCannotEnd> =
         the_holders_this_command_may_end(&request).and_then(|weighing| {
             return the_endings_of_the_weighed_holders(&request, weighing, wait);

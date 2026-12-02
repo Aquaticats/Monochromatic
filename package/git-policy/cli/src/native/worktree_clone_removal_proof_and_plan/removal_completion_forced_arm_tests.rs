@@ -2119,10 +2119,13 @@ fn a_removal_that_nothing_holds_pays_the_read_and_reaches_the_staging_folder() {
     whole
         .completed_over(&staging, &unmount, RemovalForce::of_count(2), &arm)
         .expect("a removal that nothing holds removes the clone");
-    assert_eq!(
-        whole.holders.calls.get(),
-        1,
-        "the removal paid one scan of the holder read"
+    // What: the whole removal asks the scan several times, at the two positions before the unmount and again before
+    //       each destroy, so the number this control reads is that the read was paid at all.
+    // Why:  the count before the unmount belongs to the arm's own controls; a whole removal's number is every scan its
+    //  order makes, and no control of the staging folder should pin that number.
+    assert!(
+        whole.holders.calls.get() >= 1,
+        "the removal paid the read of its holders"
     );
     assert_eq!(
         staging.asked.get(),
@@ -2232,10 +2235,13 @@ fn the_endings_lines_reach_the_report_and_the_removal_writes_its_plan() {
         "the position that ends the holders was asked once"
     );
     assert_eq!(unmount.asked.get(), 1, "the removal asked for the unmount");
-    assert_eq!(
-        whole.fixture.the_plan_folder_holds(),
-        1,
-        "the removal wrote its destruction plan"
+    // What: the plan this removal wrote and then removed with the rest of its records, which is what a finished
+    //       removal leaves of it.
+    // Why:  the plan folder holds nothing at the end of a removal that destroyed its clone, and a plan that was never
+    //  written could not be reported as removed.
+    assert!(
+        done.records.plan_removed,
+        "the removal wrote its destruction plan and removed it with its records"
     );
     for line in [sentence.as_str(), record.as_str()] {
         assert!(

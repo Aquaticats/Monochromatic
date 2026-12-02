@@ -203,11 +203,11 @@ pub(crate) fn end_the_holders_the_read_passed(
     found: Option<&TheHoldersItsReadFound>,
     forced_arm: Option<&dyn TheHoldersAForceEnds>,
 ) -> Result<TheEndingsItMade, RemovalStop> {
-    let (Some(found), Some(forced_arm)) = (found, forced_arm) else {
+    let (Some(the_found), Some(the_arm)) = (found, forced_arm) else {
         return Ok(TheEndingsItMade::default());
     };
     let answer: Result<TheEndingsItMade, AHolderItCannotEnd> =
-        forced_arm.end_the_holders_the_read_passed(&the_question(found));
+        the_arm.end_the_holders_the_read_passed(&the_question(the_found));
     return match answer {
         Ok(made) => Ok(made),
         Err(refusal) => Err(RemovalStop::TheForcedArmMadeNoEnding {
@@ -295,10 +295,10 @@ fn the_refusals_the_read_makes(
     found: &TheHoldersItsReadFound,
     forced_arm: Option<&dyn TheHoldersAForceEnds>,
 ) -> Result<(), RemovalStop> {
-    let Some(forced_arm) = forced_arm else {
+    let Some(the_arm) = forced_arm else {
         return Ok(());
     };
-    return forced_arm
+    return the_arm
         .the_read_and_its_refusals_before_the_locks_answer(&the_question(found))
         .map_err(|refusal| {
             return RemovalStop::TheForcedArmMadeNoEnding {

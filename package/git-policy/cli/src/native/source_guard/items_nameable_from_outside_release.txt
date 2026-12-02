@@ -299,6 +299,8 @@ foundation::the_holders_a_forced_removal_hands_over field ThePlanToReread::datas
 foundation::the_holders_a_forced_removal_hands_over trait TheRestOfTheRemoval
 foundation::the_holders_a_forced_removal_hands_over enum TheRestOfTheAct
 foundation::the_holders_a_forced_removal_hands_over enum WhereTheActWasMade
+foundation::the_holders_a_forced_removal_hands_over struct TheHoldersTheArmWeighed
+foundation::the_holders_a_forced_removal_hands_over fn TheHoldersTheArmWeighed::nothing
 # The two frames the seam itself travels through, one reason per name, and the same commit as the block above:
 #   the removal's completion keeps the arm beside the count that decides whether it is asked, and the request one
 #   `git worktree remove` of a bound slot builds keeps it so the removal has one on the path its caller takes

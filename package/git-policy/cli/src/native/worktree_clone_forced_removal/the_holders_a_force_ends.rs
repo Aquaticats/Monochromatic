@@ -141,8 +141,8 @@ struct TheNumbersBothPositionsAskBy {
     ///  which the refusals and the never-end set are both measured from.
     line: TheCommandOwnLine,
     ///  The reads of a holder namespace's tasks,
-    ///  which a release answers from the kernel.
-    namespaces: TheLiveProcessTable,
+    ///  which a release answers from the kernel's own tree.
+    namespaces: TheLiveProcessTable<'static>,
 }
 
 impl TheForcedArmThisBuildHas {
