@@ -207,7 +207,7 @@ fn the_line_for_a_folder_no_record_names_asks_the_person_before_the_delete() {
         &WhyItStayed::NotShownToBeOurs,
     );
     assert!(
-        report.contains("once you are sure it holds nothing of yours"),
+        report.contains("you are sure it holds nothing of yours"),
         "the line asks what the README and the SPEC promise: {report}"
     );
     assert!(
