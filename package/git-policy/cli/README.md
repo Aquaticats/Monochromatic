@@ -1108,7 +1108,8 @@ Read-only commands,
      a different arm in a different
      comparison.
      A source whose data was written moments before the add can wait once for the pool to write it out
-     (`zfs_bclone_wait_dirty`),
+     (while the pool's `zfs_bclone_wait_dirty` is 1,
+     its default),
      by up to the pool's transaction timeout.
      A ZFS destination whose pool has block cloning off (`zfs_bclone_enabled` reads 0) is declined before the proof,
      because every clone into that dataset would be refused.
