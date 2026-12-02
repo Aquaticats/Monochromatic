@@ -176,6 +176,8 @@ pub(crate) fn delete_subvolume_of_with(
 /// with the reading that failed as its reason and no branch,
 /// because the registration is what says which branch the worktree holds
 /// (issue 6355).
+/// A record that names no absolute path is the one that no notice names,
+/// because no notice could name the worktree such a record means.
 ///
 /// `proc_root` is the process table the holder scan reads:
 /// the release hands in this machine's `/proc`,
