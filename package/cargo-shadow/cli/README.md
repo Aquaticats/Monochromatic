@@ -2598,6 +2598,32 @@ Six mechanisms
   measured on a rented machine
   (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
   section "Step 4").
+  Three arms of that question cannot be asked at all,
+  and each of them answers that a file system is mounted there,
+  so the reading of the table stands and nothing is removed on that arm's account:
+  a refusal other than `ENOENT`,
+  which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
+  a kernel or a file system whose mask does not report the mount-root attribute;
+  and an automount point,
+  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  The decision over what `statx` returned stands in two functions of that file,
+  one over a whole return value and one over the two attributes,
+  so a control hands in an answer and needs no kernel of another age:
+  the refusals and the missing folder by an error code,
+  the mask by clearing the mask of a real answer,
+  and the automount point by holding the flag the one lookup is made with
+  (`src/lean_mounts/is_a_file_system_mounted_there_now.rs`,
+  and its tests beside it).
+  A further control asks about a real folder of mode `0o000` below which this account may not search,
+  and it is the one control of them that depends on the account it runs as:
+  root holds `CAP_DAC_OVERRIDE`,
+  so the fixture is a folder root may search,
+  and the control takes the crate's skip there rather than asserting
+  (`doc/the-round-that-holds-three-arms-of-the-question-about-a-mount-2026-12-01.md`).
+  A lookup below an automount point does trigger it,
+  because the flag covers the last component only;
+  this question is asked about folders the mount table names and never about a folder below one,
+  and a read of a workspace below such a point is such a lookup.
   What is left open is the window between that question and the removal:
   the locks,
   the second activity read,
@@ -3409,6 +3435,24 @@ and each of the two long passes continues where it stopped:
   it is named in that one line,
   its lines are no folder a pass saw a file system mounted at,
   and nothing is written over it.
+  That line also says what a person can do about the state the pass met,
+  because the states are not one and no later pass reads any of them differently
+  (`src/lean_mounts/remembered_mount_points.rs`):
+  a link may lead to a file the person can read,
+  and then its text is copied into a file at the record's name and the link is taken away;
+  a folder,
+  a pipe,
+  a device,
+  a socket or a file whose bytes are not text is not a record,
+  so it is moved away or removed and the next pass writes a new record from the mount table it reads;
+  a file this user may not read is made readable or moved away;
+  and a read that failed for a moment,
+  with no descriptor left or an input error,
+  is read again by the next pass,
+  which asks nothing of a person.
+  A text a write cut short is the one state whose repair the line has always named:
+  the last line is removed if the record should not hold it,
+  and the mark of a whole record is added at the end of the file.
   A folder that cannot stand on one line is left out of the record and named in one line instead:
   a path that holds a line feed,
   a path whose own last character is a carriage return,
