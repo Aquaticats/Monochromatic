@@ -8383,31 +8383,25 @@ and a copy that ended always leaves its record.
     Rounds C4 and C7 of the unmount build are not briefed until that answer.
     Rule `YKZ` in `AGENTS.md` now names each program and service the repository already runs,
     by the owner's choice.
-  - Rounds running at 2026-12-01T17:31:33-05:00:
-    the design round;
-    round B4 of the unmount build;
-    the rounds on issues 6821,
-    6831 and 6833;
-    the rounds on issues 6850 to 6853,
-    filed by the session from the merge owners' notes
-    (a write of the progress file that lands after the one that says done,
-    a control that fails on a wall-clock bound,
-    the rented gate's `checks` call and its name prefix left on `main`,
-    seven sentences on test-only switches);
-    for `cargo-shadow` the rounds on issues 6843,
-    6845 and 6849,
-    and the round that corrects the clock-flag proposal;
-    the round that moves the afternoon's choices into the questions file;
-    and the round that brings the OpenSnitch record up to the runs of 2026-12-01.
-    Held for the next pass of the unit that starts batches:
-    the rounds on issues 6859 and 6860.
+  - Rounds running at 2026-12-01T20:42:31-05:00:
+    round C2 of the unmount build;
+    the rounds on issues 6816,
+    6833 and 6855 (the last decides which image a rented gate machine is made from);
+    the round on issue 6831,
+    resumed with a note because its one-pass selection dropped entries below a directory name
+    (the entries `a.txt` then `a/x` with the name `a`);
+    for `cargo-shadow` the rounds on issues 6849,
+    6854 and 6857.
+    Held for the next passes of the unit that starts batches:
+    the rounds on issues 6861 to 6864.
+    Two gate reads on Claude Sonnet are running:
+    of the page on which process carries the rest of a two-force removal,
+    and the second read of the `cargo-shadow` clock-flag proposal.
   - Waiting on a merge,
     each behind a unit:
-    round C2 (after round B4 and issue 6821),
-    the rounds on issues 6816 (after round B4),
-    6854 (after 6845),
-    6855 (after 6852),
-    6857 (after 6843) and 6856 (after 6857).
+    the round on issue 6856 (after 6857),
+    which the shadow tools' merge owner holds for the session's acceptance when it ends,
+    and the round on issue 6865 (after 6856).
   - What the merges of 17:19:18 and 17:21:32 brought and left:
     the resumed rounds on issues 6832 and 6835 are merged
     (`2fe6b78011` and `c0809408c7`),
@@ -8421,17 +8415,30 @@ and a copy that ended always leaves its record.
     and 6860 (the namespace walk's refusal says an errno came from `listns` when the `NS_GET_ID` ioctl answered it).
     Until the round on issue 6859 has merged,
     a whole run of the `source_guard` module fails by that one test on every branch that holds `main`.
-  - No gate is started from `main` until the round on issue 6852 has merged:
-    `RENTED_GATE_NAME_PREFIX` stands at a finished round's prefix there.
-  - A `cargo-shadow` release waits for the merges of issues 6843,
-    6845 and 6849.
-    The round on issue 6842 merged as `37170653dd`
-    (a file system that leaves during a pass no longer reads as mounted).
-    What it left has two issues with a round each,
-    held behind the round on issue 6843 because all change the same files:
-    6857 (three arms of its question to the kernel that no control holds)
-    and then 6856 (the window between that question and a tree's rename);
-    neither holds the release.
+  - A gate may be started from `main` again since the merge of issue 6852 (`18572368da`,
+    2026-12-01T18:47:38-05:00):
+    a rented gate's machines are named by the call's own `--prefix`,
+    and a call that gives none is refused before any machine is made.
+    The round on issue 6855 decides the gate machine's image first;
+    then the question of where the gate runs goes to the owner,
+    and the wrapper's `0.6.1-alpha.60` follows a gate.
+    Fifty-four branches on origin still hold an edit of the constant that round removed:
+    each meets the removal when it merges `main` and passes `--prefix` on its command line.
+  - A `cargo-shadow` release waits for the merge of issue 6849 alone:
+    the rounds on issues 6843 and 6845 are merged (`faa9d91cd6`,
+    `ebdfd0a5ff`),
+    the first accepted by the session with one stated limit
+    (a tree whose workspace was deleted below a dataset's bare mount point and is shown through a bind is kept until a person removes the record's line).
+    The round on issue 6849 sat silent from 16:48:08 to 20:33:41 on 2026-12-01 in one call to its rented machine:
+    `mvm exec` joins its words and the guest's shell reads the line again,
+    so its `bash -c` word of several words ran as `bash -c bash`,
+    a shell that read the connection's standard input for ever.
+    The session placed a note and ended that one connection by process number;
+    every result that round reports from a call of that shape is not a result of the script it names,
+    and the merge owner asks for each such result again.
+    Issue 6861 has a round on `mvm exec` itself.
+    The rounds on issues 6857,
+    6856 and 6865 (a staging sweep that asks one PID namespace whether a writer lives) follow each other and hold no release.
     Issue 6849 was found by the round on issue 6847:
     the mark a bounded start writes,
     `printf x 1>&200`,
@@ -8451,6 +8458,70 @@ and a copy that ended always leaves its record.
     The wrapper's merge owner keeps each round's questions whole;
     a records round moves them into `doc/handover/questions-for-the-owner.md`,
     and it is running.
+  - What the merges of 17:46 to 20:36 on 2026-12-01 brought and left
+    (written at 2026-12-01T20:42:31-05:00):
+    `main` compiles and lints for every target:
+    the round on issue 6859 ran the package's check and its clippy on a tree holding `main` at `a4dd4e9509`,
+    both exit 0,
+    and the whole `source_guard` module there passed 263 of 263;
+    the guard `every_test_wait_is_bounded` is green since `18572368da`.
+    Merged for the wrapper:
+    the rounds on issues 6821 (`516f2eac75`),
+    6850 (`a4dd4e9509`),
+    6851 (`6cfe929284`),
+    6852 (`18572368da`),
+    6853 (`f115ee4771`),
+    6859 (`7cd056bcdd`),
+    6860 (`3fdc8359a6`) and round B4 (`e5242b1ff1`,
+    after a resume that resolved its conflict with issue 6821's merge and compiled the merged tree).
+    Merged as records:
+    the afternoon's choices in `doc/handover/questions-for-the-owner.md` (`58f4e5d910`,
+    with three sentences corrected by the session since),
+    the page on which process carries the rest of a two-force removal (`54839e8ab2`),
+    the OpenSnitch record brought up to the runs of 2026-12-01 (`8a3e7841be`),
+    and the corrected clock-flag proposal with its first gate read beside it (`1b5f604bdb`).
+    Issue 6853 is closed by the session with its second done-sentence read as not covering ten stored inputs of the word merge's control.
+    Issues filed from those merges,
+    each with a round:
+    6861 (`mvm exec` and its words),
+    6862 (a control that expects a push command without the end of its options,
+    and ten failures of the executable's target on a rented machine),
+    6863 (two rented calls share one log name),
+    6864 (no control holds that the progress file's last counter is taken after the join),
+    and 6865.
+    Six more followed from the shadow tools' merge owner's list and the session's own reading,
+    6866 to 6871:
+    rounds are briefed on 6866 (a note that is false of a link),
+    6869 (two files over the linter's line limit),
+    6870 (the cap of starts gets a measurement) and 6871 (a guard over path interpolations,
+    held behind 6869);
+    6867 and 6868 are choices rounds built their own way,
+    written into `doc/handover/questions-for-the-owner.md` as open to the owner's veto.
+    The session made no call between 17:44 and 20:32 that day and the cause is not established;
+    the two merge owners went on,
+    and two rounds waited on the session for that time
+    (the one on issue 6843 for its acceptance,
+    the one on issue 6849 for its hung call).
+  - The page on which process carries the rest of a two-force removal is not ready to ask
+    (written at 2026-12-01T21:02:13-05:00).
+    Its gate read on Claude Sonnet answered "not ready" with 24 corrections.
+    The page ranks one more exception to the rule against the wrapper starting itself first;
+    the reader found that its one reason for that over a fork with no new program is a hazard nobody has observed,
+    and that the page does not say what the rule protects against.
+    With the unmeasured reasons set aside the reader's order begins with the fork with no new program,
+    which is what the child after the plan already is.
+    Three rounds follow:
+    the page corrected against the review,
+    with the review kept under the page's evidence folder
+    (it is scratch until then,
+    in `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/`);
+    the threads a removal has at its hand-over fork,
+    counted;
+    and what a removal carried by the commit service meets,
+    measured with a real service manager.
+    A second gate read follows the corrected page,
+    and no question goes to the owner before it says ready.
+    Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8482,8 +8553,9 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    reading the exit statuses of the check and the clippy that the round on issue 6859 runs on a tree that holds `main`,
-    and routing at once whatever one of them names;
+    reading the two gate reads when they return and correcting each page before any question goes to the owner;
+    a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
+    (fourteen of the twenty were not read sentence by sentence against their sources);
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),

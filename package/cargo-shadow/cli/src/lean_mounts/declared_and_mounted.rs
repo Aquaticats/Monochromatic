@@ -115,7 +115,7 @@ pub fn mounted_mount_points(text: &str) -> DeclaredMounts {
 }
 
 /// What:
-/// `fn unescaped(field: &str) -> String` is one field of either file with the octal escapes both write undone.
+/// `pub(super) fn unescaped(field: &str) -> String` is one field of either file with the octal escapes both write undone.
 /// Why:
 /// A mount point whose name holds a space is written `\040` by both files
 /// (`proc(5)`,
@@ -127,7 +127,7 @@ pub fn mounted_mount_points(text: &str) -> DeclaredMounts {
 /// ```ts
 /// const unescaped = (field: string): string => field.replace(/\\([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)));
 /// ```
-fn unescaped(field: &str) -> String {
+pub(super) fn unescaped(field: &str) -> String {
     let bytes: &[u8] = field.as_bytes();
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut index: usize = 0;

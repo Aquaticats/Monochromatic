@@ -26,8 +26,15 @@
 //! The folders are asked about under the spelling the path was given and under the spelling its symbolic links lead to,
 //! because a link to a folder below a mount point names that folder and stands on neither the mount point nor any folder above it
 //! (H-2 of the second-pass read of `0.1.5-alpha.29`).
+//! A folder that a file system is mounted at now is passed over,
+//! and one whose mount shows a folder of another file system is not:
+//! a bind mount stands on a file system of its own while the folders it shows come from one that may be away,
+//! so the folders at or above where the bind leads are asked about as well
+//! (H-2 of the second-pass read of `0.1.5-alpha.30`).
 //! The rule is written in `src/lean_mounts/absence.rs`,
 //! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
+//! what a line of the mount table says about the folder inside its file system and where a bind mount leads in
+//! `src/lean_mounts/where_a_bind_mount_leads.rs`,
 //! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
 //! because `src/lean_identity.rs` has no code line left to hold them (`rust/max-lines`,
 //! 300).
@@ -127,6 +134,18 @@ mod one_folder_in_two_spellings;
 /// export { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
 /// ```
 mod is_a_file_system_mounted_there_now;
+/// What each line of the mount table says about the folder inside its file system that it shows,
+/// and where a bind mount's line leads.
+/// Why:
+/// A bind mount is a mount point a file system is mounted at now whose folders come from a file system that may be away,
+/// so the kernel's answer about the mount point is `yes` while the folder the workspace lies in is out of reach,
+/// and the line's root field is the only place that folder is named (H-2 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MountLine, WhereTheBindsLead, mountTableLines, whereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
+/// ```
+mod where_a_bind_mount_leads;
 /// Re-exports the answer a control hands in for the question whether a file system is mounted at a folder now,
 /// and the install that makes it this process's.
 /// Why:
@@ -219,6 +238,20 @@ use self::absence::file_system_not_mounted_at;
 /// import { Reading } from './a_reading_prepared_for_the_match.ts'
 /// ```
 use self::a_reading_prepared_for_the_match::Reading;
+/// Imports where a bind mount of one of the mount table's mount points leads.
+/// Why:
+/// The mount table's reading is the one that carries it,
+/// and the two questions that build a reading here are the two that read that table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WhereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
+/// ```
+use self::where_a_bind_mount_leads::{
+    WhereTheBindsLead,
+    mount_table_lines,
+    where_the_binds_lead,
+};
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
 /// Why:
@@ -304,11 +337,47 @@ impl MountTable {
     /// const real = (): MountTable => ...;
     /// ```
     pub fn real() -> MountTable {
-        return MountTable::from_parts(
-            read_mounted(),
-            read_declared(),
-            read_remembered(),
-        );
+        // What: `mounted` and `leads` are one reading of this process's mount table: the folders it names, and where its bind mounts lead.
+        // Why: the file is read once and its two answers are taken together, so the folders the rule asks the record about are the
+        // ones the same reading named.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [mounted, leads] = readMounted()
+        // ```
+        let (mounted, leads): (DeclaredMounts, WhereTheBindsLead) = read_mounted();
+        return MountTable {
+            mounted: Reading::of_with_leads(mounted, leads),
+            declared: Reading::of(read_declared()),
+            remembered: Reading::of(read_remembered()),
+        };
+    }
+
+    /// What:
+    /// `pub fn from_the_text_of_the_mount_table(text: &str, declared: DeclaredMounts, remembered: DeclaredMounts) -> MountTable`
+    /// is the table whose mount table is this text.
+    /// Why:
+    /// The mount table's own text is the only way to write a bind mount without mounting one,
+    /// because the folder inside its file system that a mount shows is a field of its line,
+    /// and a control that handed in mount points alone could not build the state issue 6843 names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const fromTheTextOfTheMountTable = (text: string, declared: DeclaredMounts, remembered: DeclaredMounts): MountTable => ({ mounted: ofWithLeads(mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))), declared: of(declared), remembered: of(remembered) });
+    /// ```
+    pub fn from_the_text_of_the_mount_table(
+        text: &str,
+        declared: DeclaredMounts,
+        remembered: DeclaredMounts,
+    ) -> MountTable {
+        return MountTable {
+            mounted: Reading::of_with_leads(
+                mounted_mount_points(text),
+                where_the_binds_lead(&mount_table_lines(text)),
+            ),
+            declared: Reading::of(declared),
+            remembered: Reading::of(remembered),
+        };
     }
 
     /// What:
@@ -433,21 +502,46 @@ const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 const REGISTER: &str = "/etc/fstab";
 
 /// What:
-/// `fn read_mounted() -> DeclaredMounts` is this process's mount table,
-/// or the reason it could not be read.
+/// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead)` is this process's mount table: the mount points it names, or the reason
+/// it could not be read,
+/// and where the bind mounts among them lead.
 /// Why:
 /// It is read twice in one pass,
 /// once to keep the mount points this pass saw and once by the table every question is asked of,
-/// so the reading is written once.
+/// so the reading is written once,
+/// and the two answers a line of it gives are taken from it together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readMounted = (): DeclaredMounts => { try { return mountedMountPoints(readFileSync(MOUNT_TABLE, 'utf8')); } catch (error) { return { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }; } };
+/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { try { const text = readFileSync(MOUNT_TABLE, 'utf8'); return [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))]; } catch (error) { return [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]; } };
 /// ```
-fn read_mounted() -> DeclaredMounts {
+fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
     return match std::fs::read_to_string(MOUNT_TABLE) {
-        Ok(text) => mounted_mount_points(&text),
-        Err(error) => DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
+        // What: the file's text is read twice by two readers: the one that answers which folders it names and the one that answers
+        // where each mount of a subtree leads.
+        // Why: the two are different questions about the same lines, and each reader keeps the lines it can read and skips the rest
+        // the same way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok: (text) => [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))]
+        // ```
+        Ok(text) => (
+            mounted_mount_points(&text),
+            where_the_binds_lead(&mount_table_lines(&text)),
+        ),
+        // What: a table that could not be read names no folder and leads nowhere, and the reason is the line a person reads.
+        // Why: the rule answers every absence under a table it could not read with that reason, and no folder of it may be
+        // matched with the record.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err: (error) => [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]
+        // ```
+        Err(error) => (
+            DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
+            WhereTheBindsLead::none(),
+        ),
     };
 }
 
@@ -617,7 +711,7 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
             "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
         )];
     };
-    let mounted: DeclaredMounts = read_mounted();
+    let (mounted, _leads): (DeclaredMounts, WhereTheBindsLead) = read_mounted();
     return match &mounted {
         // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
         // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a
