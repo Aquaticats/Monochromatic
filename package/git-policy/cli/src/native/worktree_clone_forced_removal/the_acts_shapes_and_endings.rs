@@ -134,9 +134,20 @@ pub(super) fn end_here(
             // if (holder.spared && !(detached && holder.spared === 'requester-unit')) throw refusal(holder);
             // ```
             if !(detached && half == SparedBy::RequesterUnit) {
+                // What: the sentence of a holder a half of the never-end set spares, with the reason the half gives
+                //       first and the state of the slot after it.
+                // Why:  the reason was the format string's seventh argument while its sixth was the state's clause,
+                //  so a person read the state where the reason belongs and the reason on a line of its own,
+                //  and then a state that claimed nothing else changed of a clone already unmounted
+                //  (the second-pass read of `0.6.1-alpha.59`, finding M2).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const said = `two forces were given, and process ${pid} (${command}) in mount namespace ${ns} holds the clone at ${points} through ${how}, and ${whyNoCountEndsIt(half, group)}: nothing was ended.\n${whatTheRemovalHasChanged(slot, TheCloneLeftItsSlotAndAPlanStands)}`;
+                // ```
                 return Err(AHolderItCannotEnd {
                     said: format!(
-                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended, and nothing else was changed.\n{}",
+                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended.\n{}",
                         holder.proved.pid,
                         shown_so_it_cannot_rewrite_the_line(
                             holder.command.as_str(),
@@ -145,11 +156,11 @@ pub(super) fn end_here(
                         holder.namespace,
                         the_points(holder),
                         holder.how.said(),
+                        why_no_count_ends_it(half, holder.spared_by_group.as_str()),
                         what_the_removal_has_changed(
                             request.slot,
                             WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                        ),
-                        why_no_count_ends_it(half, holder.spared_by_group.as_str())
+                        )
                     ),
                 });
             }

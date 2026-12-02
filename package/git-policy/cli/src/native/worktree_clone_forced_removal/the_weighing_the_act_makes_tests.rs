@@ -6,7 +6,8 @@
 //!  a number the kernel gave another task after the scan,
 //!  the shape the scan really names a holder by,
 //!  and the two reads of one task that this account is refused,
-//!  which the act answers as tasks it could not weigh (issue 6821).
+//!  which the act answers as tasks it could not weigh (issue 6821),
+//!  and the state a refusal made after the plan names.
 //! Why:
 //!  The weighing is where the act decides whom it ends,
 //!  so each answer it must never give is stated here over a fixture process
@@ -1158,5 +1159,79 @@ fn a_task_that_ended_is_skipped_with_no_line() {
         made.could_not_weigh.is_empty(),
         "a task that ended is named nowhere: {:?}",
         made.could_not_weigh
+    );
+}
+
+/// What:
+///  The refusal of a namespace nothing shows to hold the clone,
+///  names the slot the clone left,
+///  the plan that stands,
+///  and the command that puts the clone back.
+/// Why:
+///  This half of the act runs after the entry unmounted the clone and wrote its destruction plan,
+///  so a sentence that said nothing else was changed sent a person to a state nothing had told them about,
+///  and named no act of theirs that reaches it
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
+///  The plan is the thread of the three sentences this round rewrites:
+///  the clone has left its slot,
+///  the plan stands,
+///  what was ended,
+///  and `cancel-worktree-removal`.
+#[test]
+fn a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way_back() {
+    let table: AProcessTable = AProcessTable::under("the-weighing-empty-namespace-sentence");
+    table.holding(1, 0, 1, 1, 1, "a fixture");
+    table.holding(
+        A_HOLDER_PID,
+        1,
+        A_HOLDER_PID,
+        A_HOLDER_PID,
+        A_START,
+        "nobody",
+    );
+    let task: PathBuf = table.task_of(A_HOLDER_PID);
+    let namespaces = AStatedNamespaces {
+        tasks: vec![task.clone()],
+        holds: vec![(task.clone(), TaskHolds::DoesNotHold)],
+        cgroup_line: String::from("0::/user.slice/user-1000.slice/run-8.scope\n"),
+        locked: false,
+        moved: Vec::new(),
+        tasks_error: None,
+        refused_namespace: Vec::new(),
+        refused_control_group: Vec::new(),
+        ended: Vec::new(),
+    };
+    let holders: Vec<AHolderTheScanNamed> = vec![the_holder(task.as_path())];
+    let set: TheNeverEndSet = TheNeverEndSet::of(
+        the_record(&table, 1),
+        None,
+        Some(String::from(THE_HARNESS_GROUP)),
+    );
+    let refused: AHolderItCannotEnd = the_weighing_the_act_makes(
+        &the_act(&table, &namespaces, holders.as_slice()),
+        &|pid| return read_process_record(table.root.as_path(), pid),
+        &a_chain(&table),
+        &set,
+        &namespaces,
+    )
+    .expect_err("a namespace no task of which holds the clone is a refusal");
+    for part in [
+        "no task of that namespace is shown to hold it",
+        "Nothing was ended",
+        "Nothing was destroyed, and the clone has left its slot",
+        "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
+        "cancel-worktree-removal 'fix-flaky-test'",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        !refused.said.contains("nothing else was changed"),
+        "the sentence claims nothing else changed, which is false of a slot already unmounted: {}",
+        refused.said
     );
 }

@@ -354,10 +354,24 @@ where
     let caller = match read(mine) {
         ReadOutcome::Found(record) if !record.has_exited() => record,
         _other => {
+            // What: the sentence of a command whose own record the kernel stopped answering, with what this act had
+            //       already left changed.
+            // Why:  the act runs after the entry unmounted the clone and wrote its plan, so a person reads what stands
+            //  and the command that puts the clone back rather than "nothing else was changed"
+            //  (the second-pass read of `0.6.1-alpha.59`, finding M2).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const said = `the record of the process that asked for the removal of ${request.slot} could not be read, so the processes a removal never ends could not be proved: ${whatTheRemovalHasChanged(request.slot, TheCloneLeftItsSlotAndAPlanStands)}`;
+            // ```
             return Err(AHolderItCannotEnd {
                 said: format!(
-                    "the record of the process that asked for the removal of {} could not be read, so the processes a removal never ends could not be proved: nothing was ended",
-                    request.slot
+                    "the record of the process that asked for the removal of {} could not be read, so the processes a removal never ends could not be proved: nothing was ended.\n{}",
+                    request.slot,
+                    what_the_removal_has_changed(
+                        request.slot,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
+                    )
                 ),
             });
         }
