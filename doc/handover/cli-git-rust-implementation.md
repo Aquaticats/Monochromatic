@@ -8526,7 +8526,13 @@ and a copy that ended always leaves its record.
     (written at 2026-12-01T21:04:05-05:00).
     Its second gate read answered "not ready" and called the revision a real improvement:
     fourteen of the first read's corrections are made and seven partly,
-    and it adds seventeen findings.
+    and it adds eighteen findings and four replacement questions.
+    The session read that review while its reader was still writing,
+    at seventeen findings and three questions;
+    the reader's file was last changed at 21:06:12,
+    and the correction round's brief was written again from the finished file before the round started.
+    A review counts as finished when its reader has returned,
+    not when its file exists.
     The gravest:
     a question's stem says this workstation's flag read synchronized,
     and the one reading behind it was a property built from the kernel's error bound,
@@ -8535,6 +8541,46 @@ and a copy that ended always leaves its record.
     (scratch until then,
     in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
     and a third gate read follows it.
+  - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
+    (written at 2026-12-01T21:38:09-05:00):
+    "Overflow writers to sonnet."
+    and "Avoid running short reviews at all for now to deal with the limited capacity."
+    Their record is the last section of
+    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    and the skill `pi-as-subagent` carries them in its section "Who writes and who reviews".
+    No short review is started by anyone:
+    both merge owners answered that nothing in their cycles starts one,
+    and none of the day's batches names the reviewer.
+    Gate reads on Sonnet go on.
+    The capacity,
+    read from the virtual writer's routing log:
+    since about 20:00 the Neuralwatt flex member answers 98% of the requests,
+    and the three members before it are passed over for retry windows their providers reported.
+    To see it again,
+    count the lines "dispatching to" by member in `node_modules/.monochromatic/<day>/`
+    of the main checkout and of each round's worktree;
+    a round's feed never names the member.
+    No Pi round moved.
+    An overflow writer is a Claude Code subagent on Sonnet that the session starts
+    (Pi has no Claude provider),
+    for a held batch that still waits 400 seconds after it was held,
+    rounds that rent no machine first,
+    never a round the pool cut
+    (the resume loop keeps those),
+    and never the two page corrections that a Sonnet gate reads.
+    None has been started yet:
+    when one is,
+    its agent id,
+    worktree and branch go here,
+    and its merge owner is told at its start and at its end.
+    The unit that starts held batches was mended and started again at 21:37:27:
+    a held file that leaves `waiting/` in the middle of a pass is skipped with a line,
+    so a file may be taken out at any time
+    (the control is kept in `~/temp/agent/starter-skips-a-held-file-that-left-mid-pass-fixture-2026-12-01/`,
+    where the old script hands on a name of no characters and the mended one does not).
+    Open with the owner:
+    whether Sonnet also becomes the last member of Pi's virtual writer,
+    which needs a credential only the owner can add to Pi.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8570,7 +8616,12 @@ and a copy that ended always leaves its record.
     each when its correction round has merged;
     the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
     a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
-    (fourteen of the twenty were not read sentence by sentence against their sources);
+    (fourteen of the twenty were not read sentence by sentence against their sources),
+    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
+    its review goes to
+    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    it is read only after the agent has returned,
+    and after a restart of Claude Code a message to that agent id resumes it;
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),

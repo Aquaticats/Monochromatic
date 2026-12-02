@@ -180,6 +180,15 @@ fn report(
 
 #[test]
 fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-workspace-that-exists");
@@ -303,6 +312,8 @@ fn unit_file(
 
 #[test]
 fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_says_so() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-workspace-that-exists");
@@ -375,6 +386,8 @@ fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_
 
 #[test]
 fn a_named_tree_a_dry_run_would_remove_is_answered_with_the_verb_of_a_dry_run() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let removable: PathBuf = make_tree(&base, "ab/00000000000006", Some(&root.path().join("gone")));
@@ -397,6 +410,8 @@ fn a_named_tree_a_dry_run_would_remove_is_answered_with_the_verb_of_a_dry_run() 
 
 #[test]
 fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let policy: IdlePolicy = IdlePolicy {
@@ -634,6 +649,8 @@ fn the_two_long_passes_keep_a_position_and_the_short_mechanisms_do_not() {
 /// A run of one mechanism over a fixture base.
 #[test]
 fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_without_one() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here");
@@ -721,6 +738,8 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
 /// and leaves no position behind once it finishes the list.
 #[test]
 fn the_units_pass_continues_after_the_recorded_profile_directory() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let earlier: PathBuf = make_tree(&base, "ab/00000000000004", None);
@@ -811,6 +830,8 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
 /// losing their records with the truncated list let the pass delete a tree that holds live sources.
 #[test]
 fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_position() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here");
@@ -948,6 +969,8 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
 /// which judges both trees and records no position.
 #[test]
 fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
@@ -1025,6 +1048,8 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
 /// A dry run and a real pass both print it.
 #[test]
 fn the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative_prerequisites() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
@@ -1189,6 +1214,8 @@ fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
 /// and the counts are what they were.
 #[test]
 fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_trees_are_not_counted() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let alive: PathBuf = root.path().join("a-workspace-that-exists");

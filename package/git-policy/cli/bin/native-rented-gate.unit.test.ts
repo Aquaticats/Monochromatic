@@ -8,6 +8,10 @@
  are the package's stand-in `mvm` (`bin/stand-in-mvm-for-tests.ts`): the step file a `checks` call pushes is read back from
  the fixture's own log folder, and the calls a gate makes are read from the stand-in's record.
 
+ A third group is the image the gate's machine is made from (issue 6855): what word the recipe's `create` step is given,
+ and the two lines a call prints about what it made. The kernel release in that group is the stand-in's own answer and
+ never a claim about a real provider.
+
  No claim about the real provider rests on these controls. The line a failed listing answers with is copied from
  `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`, and every other answer is the
  stand-in's own shape.
@@ -40,6 +44,12 @@ import {
   RentedMachineError,
 } from './native-rented-machine-error.ts';
 import {
+  gateMachineCreateWords,
+  gateMachineImageLineOf,
+  gateMachineKernelLineOf,
+  RENTED_GATE_GUEST_IMAGE,
+} from './native-rented-gate-machine-image.ts';
+import {
   DEFAULT_CHECKS_DEADLINE_SECONDS,
   rentedGateOptionsOf,
 } from './native-rented-gate-options.ts';
@@ -53,6 +63,7 @@ import {
   createMvmStandIn,
   runAStandInDriver,
   standInCalls,
+  standInRecord,
   type StandInAnswer,
 } from './stand-in-mvm-for-tests.ts';
 
@@ -77,6 +88,15 @@ const CALL_NAME = 'zb-r1';
  caught value (`package/mvm/cli/src/cli.ts:459`).
  */
 const PROVIDER_500_LINE = 'mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error';
+
+/**
+ The kernel release the stand-in `mvm` answers for `uname --kernel-release`.
+
+ It is no stand-in's invention: it is the release the machine this round made from the catalogue's `Ubuntu 26.04` answered
+ on 2026-12-02, kept in this round's `probes-...-ubuntu-26.04.txt`, and no claim about a real machine rests on a case that
+ reads it.
+ */
+const STAND_IN_KERNEL_RELEASE = '7.0.0-28-generic';
 
 /**
  The answer a listing gives when the provider refused it: status 1, with the provider's line on standard error.
@@ -137,6 +157,42 @@ try {
 `;
 
 /**
+ The program a case runs to make one machine with the words a gate call gives the recipe's `create` step, which is the
+ step a stand-in `node` records instead of running.
+ */
+const makingTheGateMachineProgram = `
+const { makeTheMachineWhenNoneIsListed } = await import(process.env.RENTED_MACHINE_URL)
+const { gateMachineCreateWords } = await import(process.env.RENTED_GATE_IMAGE_URL)
+try {
+  const made = await makeTheMachineWhenNoneIsListed({
+    chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+    createWords: gateMachineCreateWords(),
+  })
+  process.stderr.write('made ' + String(made) + String.fromCharCode(10))
+} catch (error) {
+  process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
+  process.exitCode = 1
+}
+`;
+
+/**
+ The program a case runs to read the kernel release of a machine through the stand-in `mvm`, and to print the line a gate
+ call prints for it.
+ */
+const readingTheKernelReleaseProgram = `
+const { readTheMachinesKernelRelease, gateMachineKernelLineOf } = await import(process.env.RENTED_GATE_IMAGE_URL)
+try {
+  const release = await readTheMachinesKernelRelease({
+    chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+  })
+  process.stderr.write(gateMachineKernelLineOf({ release }) + String.fromCharCode(10))
+} catch (error) {
+  process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
+  process.exitCode = 1
+}
+`;
+
+/**
  The module a checks case's child imports, taken from this file's own folder so a case never depends on the directory it
  started in.
 
@@ -163,6 +219,56 @@ function gateRunModuleUrl(): string {
  */
 function gateModuleUrl(): string {
   return `file://${join(import.meta.dirname, 'native-rented-gate.ts',)}`;
+}
+
+/**
+ The module the shared rented-machine route's own entry lives in, taken from this file's own folder.
+
+ @returns the URL of the module holding `makeTheMachineWhenNoneIsListed`
+
+ @example
+ ```ts
+ rentedMachineModuleUrl();
+ ```
+ */
+function rentedMachineModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'native-rented-machine.ts',)}`;
+}
+
+/**
+ The module a gate machine's image is chosen in, taken from this file's own folder.
+
+ @returns the URL of the module holding the image's name and the reads about it
+
+ @example
+ ```ts
+ gateMachineImageModuleUrl();
+ ```
+ */
+function gateMachineImageModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'native-rented-gate-machine-image.ts',)}`;
+}
+
+/**
+ The words the stand-in `node` recorded for the recipe's `create` step, one list per call.
+
+ @param path - the record's own path
+
+ @returns each recorded call's words, in the order the stand-in wrote them
+
+ @example
+ ```ts
+ const calls = await recipeCallsOf({ path: standIn.recipeCallsPath });
+ ```
+ */
+async function recipeCallsOf({ path }: { readonly path: string; }): Promise<readonly (readonly string[])[]> {
+  return (await standInRecord({ path, },)).split('\n',)
+    .filter(function isNotEmpty(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parsed(line: string,): readonly string[] {
+      return JSON.parse(line,) as readonly string[];
+    },);
 }
 
 /**
@@ -439,6 +545,91 @@ await describe({
             expect(await recordedCalls({ path: standIn.callsPath, },),).toEqual([],);
           },
         },),
+      ],
+    },),
+    describe({
+      name: 'the image the gate machine is made from',
+      children: [
+        it({
+          name: 'gives the guest recipe the catalogue image, which is a cloud image and not a template',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-gate-image-', },);
+            await using standIn = await createMvmStandIn({ answers: { list: [{ status: 0, stdout: '', },], }, },);
+            /**
+             What the child that made the machine wrote.
+             */
+            const run = await runAStandInDriver({
+              program: makingTheGateMachineProgram,
+              standIn,
+              variables: {
+                RENTED_MACHINE_URL: rentedMachineModuleUrl(),
+                RENTED_GATE_IMAGE_URL: gateMachineImageModuleUrl(),
+                CALL_NAME,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.stderr,).toContain('made true',);
+            expect(run.status,).toBe(0,);
+            /**
+             The words the recipe's `create` step was given, which the stand-in `node` recorded.
+             */
+            const [words] = await recipeCallsOf({ path: standIn.recipeCallsPath, },);
+            expect(words,).toBeDefined();
+            expect(words,).toContain('create',);
+            expect(words,).toContain(CALL_NAME,);
+            // The recipe reads the catalogue name from `--guest-image`, which is a cloud backend's image word; `--image`
+            // names a custom template of this package's own, which a machine with no such template cannot boot.
+            expect(words,).toContain('--guest-image',);
+            expect(words?.[(words.indexOf('--guest-image',) + 1)],).toBe(RENTED_GATE_GUEST_IMAGE,);
+            expect(words,).not.toContain('--image',);
+          },
+        },),
+        it({
+          name: 'names the image and the reason it was chosen in one line a person reads',
+          fn: async () => {
+            expect(gateMachineCreateWords(),).toEqual([
+              '--guest-image',
+              RENTED_GATE_GUEST_IMAGE,
+            ],);
+            /**
+             The line the call prints once the machine is made.
+             */
+            const line = gateMachineImageLineOf({ name: CALL_NAME, },);
+            expect(line,).toContain(`'${CALL_NAME}'`,);
+            expect(line,).toContain(RENTED_GATE_GUEST_IMAGE,);
+            expect(line,).toContain('NS_GET_ID',);
+            expect(line,).toContain('statmount(2)',);
+          },
+        }),
+        it({
+          name: 'reads the kernel release the machine answers and names it in the line a call prints',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-gate-kernel-', },);
+            await using standIn = await createMvmStandIn({ answers: { exec: [{
+              status: 0,
+              stdout: `${STAND_IN_KERNEL_RELEASE}\n`,
+            },], }, },);
+            /**
+             What the child that read the release wrote.
+             */
+            const run = await runAStandInDriver({
+              program: readingTheKernelReleaseProgram,
+              standIn,
+              variables: {
+                RENTED_GATE_IMAGE_URL: gateMachineImageModuleUrl(),
+                CALL_NAME,
+                LOG_DIR: scratch.path,
+              },
+            });
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toContain(`boots kernel ${STAND_IN_KERNEL_RELEASE}`,);
+            // The read is the machine's own `uname --kernel-release` through `mvm exec`, and not a number on this host.
+            expect(await recordedCalls({ path: standIn.callsPath, },),).toEqual([{
+              verb: 'exec',
+              args: ['--backend', 'ovh', 'exec', CALL_NAME, '--', 'uname', '--kernel-release',],
+            },],);
+          },
+        }),
       ],
     },),
   ],

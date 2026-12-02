@@ -370,6 +370,15 @@ fn a_toolchain_directory_spelled_short_is_kept_while_a_long_pin_names_it() {
 
 #[test]
 fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     // What: three checkouts pin a nightly three ways `cargo` and `rustup` accept: a double-quoted channel with a trailing comment, a
     // single-quoted channel, and a plain `rust-toolchain` file whose line carries a comment.
@@ -452,6 +461,8 @@ fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
 
 #[test]
 fn a_nightly_a_checkouts_lock_pins_is_kept() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let kept: PathBuf = toolchain(root.path(), "nightly-2026-11-01", 30 * DAY);
     let checkout: PathBuf = root.path().join("checkout");
@@ -477,6 +488,8 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
 #[test]
 fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_default_and_overrides()
  {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let checkout: PathBuf = root.path().join("checkout");
     fs::create_dir_all(checkout.join(".cache")).expect("cache");
@@ -502,6 +515,15 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
 /// and a nightly it names is one nothing may retire.
 #[test]
 fn a_nightly_rustups_fallback_settings_names_is_kept() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let kept: PathBuf = toolchain(root.path(), "nightly-2026-11-02", 30 * DAY);
     let settings: PathBuf = root.path().join("no-settings.toml");
@@ -593,6 +615,8 @@ fn a_nightly_a_process_names_in_its_environment_is_kept() {
 /// so each assertion above is about the file.
 #[test]
 fn every_form_rustup_reads_pins_its_nightly_including_the_toml_form_of_rust_toolchain() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let forms: [(&str, &str, &str); 6] = [
         (
@@ -678,6 +702,8 @@ fn every_form_rustup_reads_pins_its_nightly_including_the_toml_form_of_rust_tool
 /// so this reader keeps what it could not prove unwanted rather than reading a refusal as "pins nothing".
 #[test]
 fn a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let unreadable: [(&str, &str, &str); 3] = [
         (
@@ -783,6 +809,8 @@ fn a_pin_of_another_triple_keeps_a_folder_spelled_short_and_not_one_spelled_with
 /// which pins one.
 #[test]
 fn a_legacy_line_that_names_an_absolute_path_pins_no_nightly() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let pins: Pins = pins_of(
         root.path(),
@@ -859,6 +887,8 @@ fn keyed_folder_of(
 /// which are retired.
 #[test]
 fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let pinned: &str = "nightly-2026-11-16";
     for (index, shape) in [
         "a-subfolder",
@@ -1009,6 +1039,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
 /// The control is the same file with a key holding no `=`.
 #[test]
 fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let pinned: &str = "nightly-2026-11-16";
     // What: the workspace holds a source, so it is a folder on a mounted file system and not an empty folder a mount point of one that
@@ -1077,6 +1109,8 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
 /// so the bound keeps doing what it is for.
 #[test]
 fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one_is_refused() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let pinned: &str = "nightly-2026-11-16";
     // What: `lock_of` is a real lock's shape padded with spaces to a chosen length.
@@ -1167,6 +1201,8 @@ fn keyed_for(
 
 #[test]
 fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: two workspaces no `git worktree add` registered, each known to the pass only through the ledger of its keyed folder:
@@ -1228,6 +1264,8 @@ fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record()
 
 #[test]
 fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_read() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a workspace whose manifest names `crates/*` as its members, and a pin file in one member's directory.
@@ -1290,6 +1328,8 @@ fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_re
 
 #[test]
 fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a keyed folder whose record is there and denies every read of it, and whose workspace's own pin file names a nightly.
@@ -1335,6 +1375,8 @@ fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it(
 
 #[test]
 fn the_line_that_keeps_a_nightly_names_the_file_that_wrote_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     // What: one checkout whose `rust-toolchain.toml` names a nightly.
     // Why: the keep line named the nightly alone, so a pin file left behind above a gone workspace was found only by searching four
@@ -1391,6 +1433,8 @@ const ELSEWHERE_THAN_THE_TREE: &str = "nightly-2026-11-78";
 /// and a copy whose lock names another nightly than its tree's folder.
 #[test]
 fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_record_above_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let settings: PathBuf = root.path().join("no-settings.toml");
@@ -1609,6 +1653,8 @@ fn a_copy_whose_ledger_names_a_package_folder_pins_through_the_lock_and_the_reco
 /// so the keeping direction wins.
 #[test]
 fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_line_names_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let settings: PathBuf = root.path().join("no-settings.toml");
@@ -1711,6 +1757,8 @@ fn a_folder_of_the_base_that_cannot_be_listed_keeps_every_dated_nightly_and_the_
 
 #[test]
 fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a workspace whose members are `crates/*`, and in one member both records a build in that directory has: a
@@ -1770,6 +1818,8 @@ fn a_members_own_lock_and_environment_record_pin_the_nightly_they_name() {
 
 #[test]
 fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     // What: a registered checkout whose manifest lists `crates/m`, with the pin in the member's directory and no keyed folder anywhere.
     // Why: the member reading ran only for a workspace a keyed folder's ledger named, so a checkout built nowhere through this Cargo home

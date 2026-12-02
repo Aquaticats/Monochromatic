@@ -563,6 +563,8 @@ fn keyed_at(
 
 #[test]
 fn a_ledger_written_for_another_workspace_is_no_record_of_a_keyed_folder() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let live: PathBuf = root.path().join("a-live-workspace");
@@ -597,6 +599,8 @@ fn a_ledger_written_for_another_workspace_is_no_record_of_a_keyed_folder() {
 
 #[test]
 fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let elsewhere: PathBuf = root.path().join("cargo-home-elsewhere");
@@ -701,6 +705,8 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
 #[test]
 fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by_the_unidentified_period()
  {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let registry: PathBuf = registry_source(root.path(), "serde_core-1.0.0");
@@ -737,6 +743,15 @@ fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by
 
 #[test]
 fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() {
+    // What: `_own_state` is a state directory of this test's own, and a record a pass reads is in it.
+    // Why: this tool's state directory is read from the environment, which in a test process is this account's own,
+    // so a verdict that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     for (name, key) in [
@@ -779,6 +794,8 @@ fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() 
 
 #[test]
 fn a_prerequisite_whose_last_character_is_a_backslash_names_the_file_that_holds_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000043", None);
@@ -817,6 +834,8 @@ fn a_prerequisite_whose_last_character_is_a_backslash_names_the_file_that_holds_
 
 #[test]
 fn a_lead_that_exists_keeps_the_tree_whichever_file_the_file_system_lists_first() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let existing: PathBuf = root.path().join("live").join("src").join("lib.rs");
@@ -853,6 +872,8 @@ fn a_lead_that_exists_keeps_the_tree_whichever_file_the_file_system_lists_first(
 
 #[test]
 fn a_tree_whose_every_lead_is_gone_is_removed_so_the_controls_above_can_see_a_removal() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000046", None);
@@ -876,6 +897,8 @@ fn a_tree_whose_every_lead_is_gone_is_removed_so_the_controls_above_can_see_a_re
 
 #[test]
 fn a_prerequisite_of_a_later_rule_is_the_lead() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000022", None);
@@ -912,6 +935,8 @@ fn a_prerequisite_of_a_later_rule_is_the_lead() {
 
 #[test]
 fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000023", None);
@@ -1031,6 +1056,8 @@ fn a_fragment_of_an_escaped_space_prerequisite_names_no_lead() {
 
 #[test]
 fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // One rule whose only prerequisite is longer than the 4096 bytes the reader used to stop at, so a reader that stops there
@@ -1144,6 +1171,8 @@ fn a_dependency_file_that_is_not_a_regular_file_keeps_the_tree() {
 
 #[test]
 fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000002b", None);
@@ -1190,6 +1219,8 @@ fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
 
 #[test]
 fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000002c", None);
@@ -1227,6 +1258,8 @@ fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
 
 #[test]
 fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
@@ -1292,6 +1325,8 @@ fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
 
 #[test]
 fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_the_tree() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000002d", None);
@@ -1386,6 +1421,8 @@ fn a_prerequisite_under_the_base_is_no_lead_however_either_of_them_is_spelled() 
 
 #[test]
 fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a directory whose name holds each character GCC's `munge` and clang's `PrintFilename` escape, written the way they escape it.
@@ -1433,6 +1470,8 @@ fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
 
 #[test]
 fn a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000075", None);
@@ -1457,6 +1496,8 @@ fn a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break
 
 #[test]
 fn a_ledger_names_a_workspace_whose_name_ends_in_a_space() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a workspace directory whose own name ends in a space, and a keyed folder of that workspace with the ledger this tool writes
@@ -1511,6 +1552,8 @@ fn a_ledger_names_a_workspace_whose_name_ends_in_a_space() {
 
 #[test]
 fn a_file_whose_every_prerequisite_is_excluded_sends_the_search_to_the_next_file() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000026", None);
@@ -1553,6 +1596,8 @@ fn a_tree_whose_rules_list_no_prerequisite_is_unidentified() {
 
 #[test]
 fn the_line_about_a_gone_prerequisite_shows_both_paths_whole() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000028", None);
@@ -1593,6 +1638,8 @@ fn the_line_about_a_gone_prerequisite_shows_both_paths_whole() {
 
 #[test]
 fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000029", None);
@@ -1764,6 +1811,8 @@ fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
 /// where the walk enters and finds it.
 #[test]
 fn a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000004", None);
@@ -1877,6 +1926,8 @@ fn a_directory_holding_only_examples_is_a_profile_directory() {
 /// and the control reads the same file with nothing changing it.
 #[test]
 fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000006", None);
@@ -1963,6 +2014,8 @@ fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
 /// which sees the write and keeps the tree inside its period.
 #[test]
 fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_line_names_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let gone: PathBuf = root.path().join("gone-workspace").join("Cargo.toml");
     for (index, inside) in ["deps", "incremental", "examples"].iter().enumerate() {
@@ -2030,6 +2083,8 @@ fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_l
 /// so the control can see both answers.
 #[test]
 fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let live: PathBuf = root.path().join("live-workspace");
     fs::create_dir_all(&live).expect("the live workspace");
@@ -2115,6 +2170,8 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() 
 
 #[test]
 fn the_leading_fragment_of_an_escaped_space_path_names_no_lead() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: a registry source and a toolchain library under a directory whose own name holds a space, written the way both
@@ -2196,6 +2253,8 @@ fn the_leading_fragment_of_an_escaped_space_path_names_no_lead() {
 
 #[test]
 fn a_live_file_whose_name_ends_in_a_backslash_is_the_last_tokens_reading() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     // What: the only prerequisite of a rule is a live file whose own name ends in a backslash.
@@ -2259,6 +2318,8 @@ fn a_live_file_whose_name_ends_in_a_backslash_is_the_last_tokens_reading() {
 
 #[test]
 fn the_leading_fragment_of_a_path_inside_a_build_base_with_a_space_names_no_lead() {
+    // This test's own state directory, so the records the pass reads are its fixtures, never this account's.
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     // What: the build base itself is a directory whose name holds a space, so every path written inside it starts with the absolute
     // fragment up to the space, backslash and all.
