@@ -54,6 +54,22 @@ this note holds.
 - A later round that speaks of a removal handed on is read against this note when it is briefed:
   what it says of a hand-over before the plan falls away,
   and what it says of the child after the plan stays.
+- Round E2 files an entry for every ending,
+  not only the act's
+  (added by hand at 2026-12-02T05:28:27-05:00).
+  Its section names `the_acts_shapes_and_endings.rs` alone.
+  `TheActsJournal::a_blocker_ended` has a second caller on `main`,
+  `the_lines_of_the_endings_before_the_plan.rs`,
+  for the endings made in place before the plan,
+  which round C4 makes the usual path.
+  The round was told by a note:
+  every caller files,
+  through one place where it can,
+  with a control for an ending made before the plan.
+  Round E1's stopped unit,
+  and a task it ends after a stop that failed,
+  are filed the same way,
+  through the function round E2 adds.
 - Round E1 builds the stop
   (added by hand at 2026-12-02T05:08:15-05:00):
   the owner answered "Build the stop (Recommended)" on 2026-12-02T05:07:20-05:00
