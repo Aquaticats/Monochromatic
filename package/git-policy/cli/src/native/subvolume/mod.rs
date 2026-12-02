@@ -645,6 +645,12 @@ pub(crate) mod subvolume_test_support_fixtures;
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod subvolume_test_support;
 
+/// The controls for issue 6420:
+/// the four ways the checkout migration lost a person's data,
+/// and the three faults the same issue names beside them.
+#[cfg(all(test, target_os = "linux"))]
+mod subvolume_no_data_is_lost_tests;
+
 /// The migration controls that need the real btrfs ioctls,
 /// `FICLONE` and exchange.
 #[cfg(all(test, target_os = "linux"))]
