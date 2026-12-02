@@ -4404,6 +4404,31 @@ picked) yourself from now on for this session."
   with the same meaning.
 - `package/test-fixture/data-sequence` keeps a `.` entry serving TypeScript source,
   following issue 1579's acceptance and the `hook-type` precedent.
+- 2026-12-01T18:13:59-05:00,
+  issue 6821,
+  a two-force removal that cannot read a task's namespace link or its control-group line:
+  the removal goes on,
+  the task it could not weigh is not signalled,
+  and the report names it with the file the kernel refused and the kernel's answer
+  (merged as `516f2eac75`).
+  The gate reader of 2026-12-01 recommended stopping the removal instead;
+  the session's reasons are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  in the passage that begins "Issue 6821,".
+  Say "undo" to have the removal refuse when it cannot weigh a task.
+- 2026-12-01T20:44:39-05:00,
+  writer rounds when every member of the virtual writer is held at once:
+  nothing is built inside the plugin for it.
+  A request that finds every member held ends in one failure naming each member
+  (`package/pi-plugin/rate-limit-fallback/README.md`,
+  "When no member answers"),
+  the run ends,
+  and a unit of the session resumes the round at the writer's pace with its conversation kept.
+  The owner's answer of 2026-12-01,
+  carry on with one provider,
+  settled the capacity and not what a run does then.
+  That unit's log names runs cut between 12:05 and 13:45 that day and none from then to the time of this entry.
+  Say "undo" to have a round design a run that waits inside the plugin,
+  with how long a hold lasts measured first.
 
 ## Open: two `AGENTS.md` rules proposed after agent failures, recorded 2026-11-19T22:53:13-05:00
 

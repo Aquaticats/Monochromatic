@@ -8526,9 +8526,8 @@ and a copy that ended always leaves its record.
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
     reading the two gate reads when they return and correcting each page before any question goes to the owner;
-    two entries of the session's own for the questions file
-    (whether the change for a run that every writer member holds at once is still wanted after "Carry on with one provider",
-    and whether anything is left to ask about a holder the kernel refuses to show now that issue 6821 names it in the report);
+    a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
+    (fourteen of the twenty were not read sentence by sentence against their sources);
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),
