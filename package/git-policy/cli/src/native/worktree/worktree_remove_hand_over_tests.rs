@@ -1735,13 +1735,14 @@ fn put_a_record(
 }
 
 /// What:
-///  A record another computation gave its name still removes the worktree it names.
+///  A record of a worktree removal whose name the hand-over did not compute still removes the worktree it names,
+///  which is what makes the second record a look and no harm.
 /// Why:
-///  The record's name is the queue's idempotency key and nothing else:
-///  the service reads a pending record's own fields and the identity the hand-over wrote beside the registration,
-///  so a name the release before this one would have computed costs the queueing of a second record and strands nothing.
-///  This is the control behind the sentence `removal_key`'s doc gives for keeping its bytes,
-///  and behind the choice not to change them.
+///  The service proves which worktree a record is about from the identity the hand-over writes beside the registration,
+///  so the name a record was queued under decides nothing about whether the removal runs;
+///  the name is the queue's idempotency key alone.
+///  This is the issue's third arm, another id after a file made inside the registration,
+///  taken one step further to the removal it would have cost.
 #[test]
 fn a_record_named_by_another_computation_still_removes_its_worktree() {
     let linked: Linked = a_repository_with_a_linked_worktree("worktree-removal-another-name");
