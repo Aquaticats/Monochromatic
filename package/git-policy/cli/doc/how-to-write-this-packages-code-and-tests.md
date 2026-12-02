@@ -2756,3 +2756,32 @@ with `crun: open io.weight for writing: No such file or directory`.
   and the branch for this issue keeps the engine rootful,
   so the change belongs to a round that decides the container's mode and its record,
   not to this one.
+
+## The size budget, and cutting as you go
+
+The project's owner set a budget on 2026-12-02:
+the package's Rust code stays at about 500,000 lines at most,
+counted as `tokei` counts code,
+and test files are exempt.
+The owner's words for how:
+"cut and clean as you go".
+The record is the last section of
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
+Measured on that day,
+the Rust outside test files was 334,569 lines of code in 2,637 files,
+and the test files held 579,883 more.
+A test file is one whose name ends `_tests.rs` or `_test.rs`,
+or one under a folder named `tests`.
+The count is made from the repository's top level:
+
+```sh
+# run from the repository's top level
+tokei package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_test.rs' --exclude 'tests'
+```
+
+How the session applies those words:
+a change that touches an area removes what nothing uses there,
+and its report says how many lines of code it adds and removes outside test files.
+The budget is a ceiling,
+not room to fill.

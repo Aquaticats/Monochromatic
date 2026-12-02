@@ -6434,3 +6434,40 @@ and the reviewer is asked to say how many separate faults each finding needs.
 What it gives up:
 in a state with several faults at once a build folder can be removed wrongly,
 which costs a rebuild.
+
+## The owner's words of 2026-12-02T00:33:54-05:00 on the wrapper's size: about 500,000 lines of code at most, test files exempt
+
+Asked how big the wrapper is,
+the session ran `tokei` on `package/git-policy/cli`:
+914,452 lines of Rust code in 4,345 files,
+beside 442,303 lines of doc comments that `tokei` counts apart.
+The project's owner wrote three messages,
+the last at 2026-12-02T00:33:54-05:00 and the two before it in the minutes before:
+
+> 914k LoC of code.
+> That's ridiculously big.
+
+> Aim for around 500k LoC of code at max and cut and clean as you go.
+
+> Test files are exempt.
+
+What was measured the same hour,
+with the same tool:
+the Rust outside test files is 334,569 lines of code in 2,637 files,
+and the test files hold the other 579,883 lines in 1,708 files.
+A test file here is one whose name ends `_tests.rs` or `_test.rs`,
+or one under a folder named `tests`.
+So the package stands under the owner's bound as the owner set it,
+with about a third of the bound left.
+Written at 2026-12-02T00:35:06-05:00.
+
+The reading taken,
+which is the session's and not the owner's words:
+the bound is on the package's Rust code as `tokei` counts code,
+test files left out,
+and it is a ceiling and not a goal to grow towards.
+"Cut and clean as you go" means that work in an area removes what nothing uses there,
+and that no cutting campaign is started for its own sake.
+The package's guide holds the bound and the command that measures it
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+its last section).
