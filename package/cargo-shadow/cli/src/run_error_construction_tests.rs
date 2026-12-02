@@ -484,53 +484,7 @@ fn a_constructor_stands_in(
 /// const placesThatConstruct = (variant: string): string[] => { const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); const sources = sourceTreeFiles(directory).map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')]); return placesThatConstructIn(variant, sources) }
 /// ```
 fn places_that_construct(variant: &str) -> Vec<String> {
-    // What: `directory` is the folder the crate's shipped code lives in.
-    // Why: the walk takes a folder, and each file is named relative to this one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const directory = join(crateFolder(), SOURCE_FOLDER)
-    // ```
-    let directory: PathBuf = crate_folder().join(SOURCE_FOLDER);
-    // What: `files` is every regular file below that folder, sorted and never through a link.
-    // Why: the walk reads a folder rather than a list, so a file a later split adds is judged without this guard
-    // changing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const files = sourceTreeFiles(directory)
-    // ```
-    let files: Vec<PathBuf> =
-        source_tree_files(&directory).expect("read the crate's source folder");
-    // What: `sources` is one entry per file: the name the crate's docs give it and its whole text.
-    // Why: the walk above reaches the disk and the reading below is the same for a planted file, so a control hands in
-    // the two without a folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sources: [string, string][] = files.map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')])
-    // ```
-    let mut sources: Vec<(String, String)> = Vec::new();
-    for relative in files {
-        // What: `name` is the file as the crate's docs name it: the folder and then its name under it.
-        // Why: the definition's own file is skipped by that name, and a finding names the same shape.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const name = `${SOURCE_FOLDER}/${relative}`
-        // ```
-        let name: String = format!("{SOURCE_FOLDER}/{}", relative.display());
-        // What: `text` is the file's whole text.
-        // Why: the walk of comments and literals reads a file at once, because a block comment may span lines.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const text = readFileSync(join(directory, relative), 'utf8')
-        // ```
-        let text: String = fs::read_to_string(directory.join(&relative)).expect("read a source");
-        sources.push((name, text));
-    }
-    return places_that_construct_in(variant, &sources);
+    return places_that_construct_in(variant, &the_crates_sources());
 }
 
 /// What:
@@ -684,6 +638,126 @@ fn a_variant_that_is_only_matched_or_only_built_in_a_test_is_not_constructed() {
         vec![String::from("src/another_shipped_file.rs:2")],
         "a mention inside a `matches!` pattern is no construction, and the value a `let` takes is one"
     );
+    // What: `verdict` is what the guard would report for a variant built by nothing in `only_matched`.
+    // Why: the guard fails on a name in that answer, so this is the guard's failure itself and not a second
+    // reading of its condition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verdict = variantsWithNoConstructor(['Io'], onlyMatched)
+    // ```
+    let verdict: Vec<String> =
+        variants_with_no_constructor(&[String::from("Io")], &only_matched);
+    assert_eq!(
+        verdict,
+        vec![String::from("Io")],
+        "the guard fails for a variant that is only matched and only built in a test file, and names it"
+    );
+    // What: `built` is what the guard would report for the same variant where a shipped line builds it.
+    // Why: it is the positive control: the same judgement answers nothing, so the answer above is a judgement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const built = variantsWithNoConstructor(['Io'], constructed)
+    // ```
+    let built: Vec<String> = variants_with_no_constructor(&[String::from("Io")], &constructed);
+    assert_eq!(
+        built,
+        Vec::<String>::new(),
+        "the guard reports nothing for a variant a shipped line builds"
+    );
+}
+
+/// What:
+/// `fn the_crates_sources() -> Vec<(String, String)>` is every regular file below the crate's `src/`, sorted, never through
+/// a link,
+/// named the way the crate's docs name it and read whole.
+/// Why:
+/// The walk reads a folder rather than a list, so a file a later split adds is judged without the guard changing,
+/// and a control plants its own list here instead of a file on the disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theCratesSources = (): [string, string][] => sourceTreeFiles(join(crateFolder(), SOURCE_FOLDER)).map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(crateFolder(), SOURCE_FOLDER, relative), 'utf8')])
+/// ```
+fn the_crates_sources() -> Vec<(String, String)> {
+    // What: `directory` is the folder the crate's shipped code lives in.
+    // Why: the walk takes a folder, and each file is named relative to this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = join(crateFolder(), SOURCE_FOLDER)
+    // ```
+    let directory: PathBuf = crate_folder().join(SOURCE_FOLDER);
+    // What: `files` is every regular file below that folder, sorted and never through a link.
+    // Why: the walk is the crate's one, so a guard that listed files itself cannot stop reading a folder a split adds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const files = sourceTreeFiles(directory)
+    // ```
+    let files: Vec<PathBuf> =
+        source_tree_files(&directory).expect("read the crate's source folder");
+    // What: `sources` is one entry per file: the name the crate's docs give it and its whole text.
+    // Why: the walk above reaches the disk and the judgement below is the same for a planted list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources: [string, string][] = files.map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')])
+    // ```
+    let mut sources: Vec<(String, String)> = Vec::new();
+    for relative in files {
+        // What: `name` is the file as the crate's docs name it: the folder and then its name under it.
+        // Why: the definition's own file is skipped by that name, and a finding names the same shape.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = `${SOURCE_FOLDER}/${relative}`
+        // ```
+        let name: String = format!("{SOURCE_FOLDER}/{}", relative.display());
+        // What: `text` is the file's whole text.
+        // Why: the walk of comments and literals reads a file at once, because a block comment may span lines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = readFileSync(join(directory, relative), 'utf8')
+        // ```
+        let text: String = fs::read_to_string(directory.join(&relative)).expect("read a source");
+        sources.push((name, text));
+    }
+    return sources;
+}
+
+/// What:
+/// `fn variants_with_no_constructor(variants: &[String], sources: &[(String, String)]) -> Vec<String>` is the guard's own
+/// judgement: the name of every variant of these that no shipped line of these sources builds.
+/// Why:
+/// The guard fails on a name in this answer, and a control asserts this answer for a planted variant, so the failure the
+/// guard would report is the thing under test rather than a second copy of its condition
+/// (L-4 of the second-pass read of `0.1.5-alpha.31`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const variantsWithNoConstructor = (variants: string[], sources: [string, string][]): string[] => variants.filter((variant) => placesThatConstructIn(variant, sources).length === 0)
+/// ```
+fn variants_with_no_constructor(
+    variants: &[String],
+    sources: &[(String, String)],
+) -> Vec<String> {
+    // What: `unconstructed` collects the names nothing builds.
+    // Why: the guard's answer is a list, so one run names every variant that needs a constructor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unconstructed: string[] = []
+    // ```
+    let mut unconstructed: Vec<String> = Vec::new();
+    for variant in variants {
+        if places_that_construct_in(variant, sources).is_empty() {
+            unconstructed.push(variant.clone());
+        }
+    }
+    return unconstructed;
 }
 
 /// Every variant of the run's error is constructed by the crate's own shipped code.
@@ -706,19 +780,22 @@ fn every_variant_of_the_runs_error_is_constructed_by_the_crates_own_code() {
         variants.len() > 1,
         "the enum's definition was not read: the guard found {variants:?}, and a guard that reads no variant proves nothing"
     );
-    // What: `unconstructed` is one sentence per variant that no shipped line makes.
+    // What: `sources` is every file of the crate's shipped code, named and read once for all the variants.
+    // Why: the judgement below is the one a control makes over planted sources, so both read the same list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources = theCratesSources()
+    // ```
+    let sources: Vec<(String, String)> = the_crates_sources();
+    // What: `unconstructed` is one name per variant that no shipped line builds.
     // Why: the assertion names every such variant at once, so one run mends them all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const unconstructed: string[] = []
+    // const unconstructed: string[] = variantsWithNoConstructor(variants, sources)
     // ```
-    let mut unconstructed: Vec<String> = Vec::new();
-    for variant in &variants {
-        if places_that_construct(variant).is_empty() {
-            unconstructed.push(variant.clone());
-        }
-    }
+    let unconstructed: Vec<String> = variants_with_no_constructor(&variants, &sources);
     assert!(
         unconstructed.is_empty(),
         "these variants of RunError are written in no shipped line of the crate, so their messages describe a state no run reaches: {unconstructed:?} (the definition is {DEFINITION_FILE}, and every other file below {SOURCE_FOLDER}/ was read)"
