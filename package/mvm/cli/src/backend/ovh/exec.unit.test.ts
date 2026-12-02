@@ -95,6 +95,16 @@ const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
 const PRICE_PATH = '/v1/order/catalog/public/cloud?ovhSubsidiary=CA';
 
 /**
+ What a destroy prints once the wait's two reads have both found the machine
+ gone: the project's listing named it no more and its own record answered no
+ machine. The words are `deleteAndWait`'s own
+ (`src/backend/ovh/destroy-and-list.ts`), and a wait that runs to its bound
+ instead prints that it gave up, never this.
+ */
+const DESTROYED_SENTENCE
+  = 'destroyed: the project\'s listing has let it go and its own record answers no machine';
+
+/**
  Sizes the stand-in catalogue offers in the region a run reads: the smallest size
  in stock, which meets neither floor the run asks for; the size those floors
  select; a bigger general-purpose size; and the size the default floors select.
@@ -350,6 +360,11 @@ await describe({
             path: cloudPath('/instance/instance-run',),
           },).length,
         ).toBe(1,);
+        // The destroy's wait settled on two reads that found the machine gone, so
+        // the run printed the sentence only a settled wait prints. A stand-in that
+        // keeps answering the instance record as standing holds the wait to its
+        // whole bound, which prints that it gave up instead.
+        expect(printed,).toContain(DESTROYED_SENTENCE,);
       },
     },),
     it({
@@ -403,6 +418,9 @@ await describe({
           return call.at(-1,) === GUEST_COMMAND;
         },);
         expect(execCall?.at(-2,),).toBe('ubuntu@192.0.2.10',);
+        // This run's destroy answered the same way: a settled wait and not a bound
+        // that passed.
+        expect(printed,).toContain(DESTROYED_SENTENCE,);
       },
     },),
     it({
