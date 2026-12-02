@@ -448,7 +448,7 @@ const PANICKED_MARK = 'panicked at';
 
  @example
  ```ts
- const reason = theCallsOwnReason({ output: "thread 'a::b' (7) panicked at src/a_tests.rs:225:10:\nsocket directory: Os { code: 13 … }\n" });
+ const reason = theCallsOwnReason({ output: "thread 'a_module::tests::a_control' (7) panicked at src/a_tests.rs:225:10:\nsocket directory: Os { code: 13 … }\n" });
  ```
  */
 export function theCallsOwnReason({ output }: { readonly output: string; }): string {
