@@ -348,6 +348,9 @@ and no Kotlin toolchain is installed here (`kotlinc`,
  `ktlint` and `ktfmt` are all absent),
 so the patched files were not even compiled.
 The failure the patch must prevent cannot be reproduced without that build.
+[`.out-of-scope/codeberg.md`](../../.out-of-scope/codeberg.md) also exempts that build while its
+only payoff would be a filing on Codeberg,
+so the run stays owed and unrun rather than pending.
 
 Scope limit found while writing it:
 `mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/ToolbarController.kt` also
