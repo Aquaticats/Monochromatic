@@ -7766,6 +7766,13 @@ the owner chose "Skip own parent chain".
   (`~/temp/agent/notes-to-send/note-for-the-author-of-the-removal-that-refuses-a-busy-worktree-the-owners-decision-on-the-commands-own-parents-2026-11-14T1822.md`),
   who writes it into the guard's own doc.
 
+### A process that hid its working folder before the worktree was made
+
+A process of this account whose working folder cannot be read is judged by its mount table and by when it started:
+one that started before the worktree was made is taken to work outside it,
+and the removal goes on,
+so a file that process opens in the worktree later can be removed under it.
+
 ### The records an add writes for itself
 
 The records of the ZFS clone route above are a different case:
@@ -10712,8 +10719,11 @@ so the recovery refuses and its step word names the reader that answered,
 which is the whole answer the receipt a person reads carries;
 where no row names the folder,
 nothing is staged and the turn proceeds exactly as it did before.
-The wrapper creates and removes the folder;
-the handler never does.
+The wrapper creates the folder and the handler never does;
+only a cancellation removes it,
+so a removal that finishes leaves its staging folder,
+and the handler's record beside it,
+under the account's `~/.cache`.
 The record is written before the first bind of every turn,
 and on a later turn it is
 replaced under the same rule.
@@ -11103,6 +11113,11 @@ How root's finding reaches the account's wrapper is step 17's and unbuilt;
 what this section promises them is a scan that names every holder it can read,
 a nonce per scan to match an answer with its request,
 and the GUID the answer is about.
+A task whose mount-namespace identity link the kernel refuses
+is counted and listed as a read that could not be completed,
+and the scan opens no mount table for that task:
+a copy of the clone mounted in that task's namespace is named by no line,
+though this account could open that task's own `/proc/<pid>/mountinfo` and read the copy there.
 
 ### Post-commit
 
@@ -11998,12 +12013,16 @@ a refusal GitHub answers with `GH006: Protected branch update failed for <ref>`
 is the hosting service's own protected-branch rule,
 which cleared by itself three times in this repository and can also refuse every push,
 so a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all,
-which the default first pause spreads over two and a half minutes,
-and is then reported as failed (owner decision,
+which the default first pause spreads over two and a half minutes (owner decision,
 2026-11-11:
 "Make the wrapper auto retry on GH006").
-A try the push spent on a stall or an offline failure counts too,
-since the plan names a try and not a cause.
+The count is a count of tries and not of one cause:
+a try the push spent on a stall or an offline failure counts too,
+since the plan names a try and not a cause,
+and a plan that reaches the count is reported as failed
+on the first try at or past it that the server answers with `GH006`,
+so a try at the count that came back as a stall,
+an offline failure or another refusal leaves the plan on the schedule that has no count.
 One refusal of GitHub's is read as a retry instead of as a decline,
 and it takes those pauses with no count at all (owner decision,
 2026-11-29:
@@ -15541,6 +15560,10 @@ and the upstream a push follows comes from that one read.
   because those settings push a branch only to the branch it tracks;
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
+  This push is the one after a landed commit:
+  a `git merge` that moves a branch with no upstream is not handed over,
+  because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
+  so such a merge's commits reach the remote at that branch's next landed commit.
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
