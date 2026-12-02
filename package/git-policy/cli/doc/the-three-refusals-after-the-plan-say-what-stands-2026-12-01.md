@@ -487,6 +487,47 @@ destroyed):
 - `format:rust -- --check`,
   exit 0 and no file printed (`merge-format-check-2026-12-01T20-48-00.txt`).
 
+### The second merge: `main` moved twice while this record was written
+
+`origin/main` was fetched again after the first merge and had taken issue 6850's round (the progress file's
+own order) and issue 6852's (a rented gate's checks),
+neither of which touches a file of this round.
+That merge,
+`0c542dad56`,
+conflicted nowhere:
+it took 16 paths,
+all of them other rounds',
+and it brought `main`'s own mend of the one control that failed the earlier check
+(`03166f6988`,
+the wait ledger names the mount-namespace control that holds the wait).
+
+The checks on that tree,
+on a third machine of this round's prefix (`vf-r3`,
+destroyed):
+
+- `native:rented:check`,
+  exit 0,
+  `Finished dev profile in 1m 51s`
+  (`second-merge-check-2026-12-01T21-20-00.txt`);
+- `native:rented:clippy`,
+  exit 0,
+  `Finished dev profile in 1m 29s`
+  (`second-merge-clippy-2026-12-01T21-40-00.txt`);
+- `native:rented:test` over the six modules both sides touch and the whole `source_guard` module,
+  `--no-fail-fast`:
+  322 tests run,
+  322 passed (`second-merge-test-modules-and-source-guard-2026-12-01T21-30-00.txt`).
+  The control that failed before,
+  `every_test_wait_is_bounded`,
+  passes here,
+  so that one failure was `main`'s and `main` has mended it;
+- `format:rust -- --check`,
+  exit 0 and no file printed
+  (`second-merge-format-check-2026-12-01T21-45-00.txt`).
+
+Nothing of this round's files was touched by the second merge,
+so no control of this round stands on text another round wrote.
+
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
 Not verified:
