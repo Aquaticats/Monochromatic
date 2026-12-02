@@ -140,47 +140,38 @@ pub(super) fn end_here(
                 //  so a person read the state where the reason belongs and the reason on a line of its own,
                 //  and then a state that claimed nothing else changed of a clone already unmounted
                 //  (the second-pass read of `0.6.1-alpha.59`, finding M2).
+                //  The words are built by `the_refusal_of_a_holder_a_half_spares`, because the act that ends a path
+                //  holder before the plan refuses the same holder with the same sentence.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const said = `two forces were given, and process ${pid} (${command}) in mount namespace ${ns} holds the clone at ${points} through ${how}, and ${whyNoCountEndsIt(half, group)}: nothing was ended.\n${whatTheRemovalHasChanged(slot, TheCloneLeftItsSlotAndAPlanStands)}`;
+                // throw new AHolderItCannotEnd(refusalOfAHolderAHalfSpares(slot, holder, half, TheCloneLeftItsSlotAndAPlanStands));
                 // ```
                 return Err(AHolderItCannotEnd {
-                    said: format!(
-                        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended.\n{}",
-                        holder.proved.pid,
-                        shown_so_it_cannot_rewrite_the_line(
-                            holder.command.as_str(),
-                            TheWrappingAroundTheName::Parentheses,
-                        ),
-                        holder.namespace,
-                        the_points(holder),
-                        holder.how.said(),
-                        why_no_count_ends_it(half, holder.spared_by_group.as_str()),
-                        what_the_removal_has_changed(
-                            request.slot,
-                            WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                        )
+                    said: the_refusal_of_a_holder_a_half_spares(
+                        request.slot,
+                        holder,
+                        half,
+                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                     ),
                 });
             }
         }
         if holder.protected && !detached {
+            // What: the sentence of a holder this command may not end in place, with the state of the slot after it.
+            // Why:  the session the command prints into and the processes above it are the child's to end and never
+            //  the command's, and the words are built by `the_refusal_of_a_holder_the_command_may_not_end` for the
+            //  same reason the half above is built where it is: the act before the plan refuses the same holder.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new AHolderItCannotEnd(refusalOfAHolderTheCommandMayNotEnd(slot, holder, TheCloneLeftItsSlotAndAPlanStands));
+            // ```
             return Err(AHolderItCannotEnd {
-                said: format!(
-                    "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and that process is this command's own session leader or one of its ancestors, so this command may not end it: nothing was ended.\n{}",
-                    holder.proved.pid,
-                    shown_so_it_cannot_rewrite_the_line(
-                        holder.command.as_str(),
-                        TheWrappingAroundTheName::Parentheses,
-                    ),
-                    holder.namespace,
-                    the_points(holder),
-                    holder.how.said(),
-                    what_the_removal_has_changed(
-                        request.slot,
-                        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands
-                    )
+                said: the_refusal_of_a_holder_the_command_may_not_end(
+                    request.slot,
+                    holder,
+                    WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
                 ),
             });
         }
@@ -343,7 +334,7 @@ fn the_unweighed_and_then_the_endings(
 /// ```ts
 /// const line = `two forces were given, so this removal ended process ${pid} (${command}) in mount namespace ${ns} ...`;
 /// ```
-fn the_line_of_one_ending(
+pub(super) fn the_line_of_one_ending(
     holder: &AHolderTheActWeighed,
     result: EndResult,
 ) -> String {
@@ -396,7 +387,7 @@ fn the_line_of_one_ending(
 /// ```ts
 /// const signals = result === 'killed' ? ['TERM','KILL'] : result === 'gone' ? [] : ['TERM'];
 /// ```
-fn the_signals_of(result: EndResult) -> &'static [&'static str] {
+pub(super) fn the_signals_of(result: EndResult) -> &'static [&'static str] {
     return match result {
         EndResult::Killed => THE_ASK_AND_THE_KILL,
         EndResult::Gone => &[],
@@ -422,7 +413,7 @@ pub(crate) const THE_ASK_AND_THE_KILL: &[&str] = &["TERM", "KILL"];
 /// ```ts
 /// const points = holder.mounts.map((m) => m.mountPoint).join(', ');
 /// ```
-fn the_points(holder: &AHolderTheActWeighed) -> String {
+pub(super) fn the_points(holder: &AHolderTheActWeighed) -> String {
     let mut points: Vec<String> = Vec::with_capacity(holder.mounts.len());
     for mount in &holder.mounts {
         points.push(mount.mount_point.display().to_string());
@@ -455,6 +446,80 @@ fn the_request_it_could_not_serve(
             )
         ),
     };
+}
+
+/// What:
+///  The sentence a person reads when one holder is spared by a half of the never-end set,
+///  with the state the removal is in at the moment the sentence is printed.
+/// Why:
+///  Two acts of one removal refuse this holder:
+///  the act after the plan,
+///  where the clone has left its slot,
+///  and the act that ends the path holders of the command's own namespace before the plan,
+///  where it still stands mounted.
+///  The words are one sentence and the state is the caller's,
+///  so a person never reads a state the removal is not in.
+///  The command word is another program's text,
+///  and it enters the line through the escape for the parenthesis the sentence puts around it
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(refusalOfAHolderAHalfSpares(slot, holder, half, changed));
+/// ```
+pub(super) fn the_refusal_of_a_holder_a_half_spares(
+    slot: &str,
+    holder: &AHolderTheActWeighed,
+    half: SparedBy,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    return format!(
+        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and {}: nothing was ended.\n{}",
+        holder.proved.pid,
+        shown_so_it_cannot_rewrite_the_line(
+            holder.command.as_str(),
+            TheWrappingAroundTheName::Parentheses,
+        ),
+        holder.namespace,
+        the_points(holder),
+        holder.how.said(),
+        why_no_count_ends_it(half, holder.spared_by_group.as_str()),
+        what_the_removal_has_changed(slot, changed)
+    );
+}
+
+/// What:
+///  The sentence a person reads when one holder is the command's own session leader
+///  or one of its ancestors,
+///  with the state the removal is in at the moment the sentence is printed.
+/// Why:
+///  Ending either would end the job that asked,
+///  so the command may not,
+///  and the child it detaches is the one that can;
+///  the two acts that may meet such a holder print one sentence,
+///  and the state clause is the caller's for the reason the half's sentence gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(refusalOfAHolderTheCommandMayNotEnd(slot, holder, changed));
+/// ```
+pub(super) fn the_refusal_of_a_holder_the_command_may_not_end(
+    slot: &str,
+    holder: &AHolderTheActWeighed,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    return format!(
+        "two forces were given, and process {} ({}) in mount namespace {} holds the clone at {} through {}, and that process is this command's own session leader or one of its ancestors, so this command may not end it: nothing was ended.\n{}",
+        holder.proved.pid,
+        shown_so_it_cannot_rewrite_the_line(
+            holder.command.as_str(),
+            TheWrappingAroundTheName::Parentheses,
+        ),
+        holder.namespace,
+        the_points(holder),
+        holder.how.said(),
+        what_the_removal_has_changed(slot, changed)
+    );
 }
 
 /// What:

@@ -2,7 +2,8 @@
 name: pi-as-subagent
 description: >-
   Use before starting any subagent or fork: writing, investigation, routing and brief-writing go to Pi
-  over RPC; a Claude subagent stays for a Sonnet gate or work only this session's context can do.
+  over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
+  session's context can do.
 ---
 
 # Pi as a subagent
@@ -259,6 +260,60 @@ OpenAI's content filter ended GPT runs and no DeepSeek run on record,
 one GPT run declined a decision the project had made,
 and routing around the filter needed relaying refused content to other vendors;
 the audit found no correctness difference either way.
+
+Two instructions of the owner,
+typed at 2026-12-01T21:22:10-05:00,
+change this section until the owner lifts them:
+"Overflow writers to sonnet."
+and "Avoid running short reviews at all for now to deal with the limited capacity."
+So a writer round the Pi pools cannot take runs on Claude Sonnet,
+where "cannot take" means the pool refuses it,
+never that a start had to wait its turn
+(the owner,
+the same evening:
+"Prefer Pi vs Claude Code native subagents,
+because Sonnet draws way more quota."),
+and no short review is started,
+by a Pi run on the reviewer or by any other second reader:
+none is asked of a round,
+and no merge waits for one.
+Gate reviews and audits on Sonnet go on,
+and no read on Sonnet stands in for a paused short review.
+Pi's virtual writer stays a writer's first home,
+and a round the pool cut stays with the loop that resumes it,
+so no branch has two writers.
+Pi has no Claude provider
+(`pi auth check --provider anthropic` answered `not_ready` on 2026-12-01),
+and the owner,
+asked on 2026-12-01 whether Sonnet also becomes the last member of Pi's virtual writer,
+wrote "No, I don't plan to sign in..".
+So an overflow writer is a Claude Code subagent on Sonnet that the coordinating session starts:
+in a worktree made for it under `.claude/worktrees/`,
+with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
+renting no machine,
+named to its merge owner at its start and at its end because it has no `pi-` unit and no run folder,
+and counted among the Claude subagents the session runs at once.
+The driver's guards do not cover it,
+so its brief says in words what the driver enforces for a Pi run:
+no printed environment,
+and no edit outside its worktree.
+A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor:
+label that read a second pass
+(rule `IRW`).
+A Claude subagent that lives long is the costly kind,
+because each of its answers reads its whole context again:
+on 2026-12-01 two merge owners were about 98% of a session's Sonnet draw,
+at 300,000 to 900,000 tokens an answer.
+The owner chose `Sonnet, small context` for them,
+so such an agent keeps a brief of at most 1,500 words that a successor can work from,
+and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
+(`~/temp/agent/records-script-of-2026-12-01/context-a-claude-subagent-reads-with-each-answer.py` reads it from a transcript;
+that folder is scratch,
+and issue 6876 holds the script's text and asks for its place in the repository).
+The record,
+with what the pools were doing that evening:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Two instructions of 2026-12-01T21:22:10-05:00".
 
 - **A writer**, a run that changes code or documents,
   runs on Pi's virtual writer,
