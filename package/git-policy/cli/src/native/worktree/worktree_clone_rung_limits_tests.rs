@@ -911,7 +911,8 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
         .expect("one changed path more than the cut is declined");
     assert!(reason.contains("have changes"), "{reason}");
     assert!(
-        reason.contains(format!("{} of the {} tracked files", cut + 1, files).as_str()),
+        reason
+            .contains(format!("{} of its {} tracked files have changes", cut + 1, files).as_str()),
         "{reason}"
     );
     crate::test_support::remove(root.as_path());
