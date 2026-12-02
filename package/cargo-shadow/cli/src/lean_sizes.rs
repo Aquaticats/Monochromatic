@@ -65,9 +65,23 @@ pub struct Measured {
 /// What:
 /// `pub fn add_tree_bytes(path: &Path, seen: &mut HashSet<Identity>, deadline: &Deadline, count_bytes: ByteCount) -> Measured`
 /// adds the bytes of a tree to a running total,
-/// counting each hard-linked file once across every call that shares `seen`.
+/// counting each hard-linked file once across every call that shares `seen`,
+/// and entering nothing the deletion walk leaves.
 /// Why:
 /// Units that hard-link the same artifact must not count it twice.
+/// A figure this walk answers decides a removal,
+/// so it is the figure of what may be deleted and of nothing else
+/// (L-1 of the second-pass read of `0.1.5-alpha.33`,
+/// issue 6895):
+/// a mount below a measured entry shows a file system that is not the measured folder's,
+/// so an entry on another device than the entry the walk was given is left with everything under it,
+/// and so is a directory the kernel answers that a file system is mounted at
+/// (`crate::lean_mounts::a_mount_begins_at`).
+/// Those are the two things the deletion walk leaves
+/// (`src/lean_removal/deletion_walk.rs`,
+/// `delete_entry`),
+/// and where the kernel cannot say whether a directory is the root of a mount it answers that one is,
+/// so this walk takes the smaller figure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,6 +97,18 @@ pub fn add_tree_bytes(
         bytes: 0,
         complete: true,
     };
+    // What: `device` is the device number of the entry this walk was given, which every entry below it is compared with.
+    // Why: it is the boundary the deletion walk takes from the claimed tree (`walk.device`), because a mount of another file
+    // system shows entries of another device number, and those bytes may not spend a cap whose removals cannot delete them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const device: number = lstatSync(path).dev;
+    // ```
+    let device: u64 = match fs::symlink_metadata(path) {
+        Ok(found) => found.dev(),
+        Err(_) => return total,
+    };
     let mut stack: Vec<std::path::PathBuf> = vec![path.to_path_buf()];
     let mut counter: usize = 0;
     while let Some(current) = stack.pop() {
@@ -94,7 +120,31 @@ pub fn add_tree_bytes(
         let Ok(metadata) = fs::symlink_metadata(&current) else {
             continue;
         };
+        // What: `metadata.dev() != device` asks whether this entry is on another file system than the entry the walk was given.
+        // Why: the deletion walk leaves such an entry and everything under it, so its bytes are not bytes a removal of this
+        // folder frees, and a cap that weighed them would remove units on a figure it cannot free.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (statSync(current).dev !== device) continue;
+        // ```
+        if metadata.dev() != device {
+            continue;
+        }
         if metadata.is_dir() {
+            // What: `crate::lean_mounts::a_mount_begins_at(&current)` asks the kernel whether a file system is mounted at this
+            // directory now.
+            // Why: the device test above stops at nothing when the mount is of the same file system as the measured folder, which
+            // a bind mount of a folder of it is, and the deletion walk asks this same question before it enters a directory.
+            // It is asked before the directory's own bytes are counted, so a directory this walk leaves is counted by nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (aMountBeginsAt(current)) continue;
+            // ```
+            if crate::lean_mounts::a_mount_begins_at(&current) {
+                continue;
+            }
             total.bytes += count_bytes(&metadata);
             if let Ok(children) = fs::read_dir(&current) {
                 for child in children.flatten() {

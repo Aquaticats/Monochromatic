@@ -9585,6 +9585,11 @@ and a copy that ended always leaves its record.
       (the decision record's section "A plain `!git` alias stays judged"),
       so that state of the round does not merge as briefed:
       if the round took the judging out it is returned with a note to put it back.
+      The session read the round's report and branch at 2026-12-02T18:47:52-05:00:
+      it stopped at that state by itself,
+      the alias control file is not in its diff,
+      and the hold is lifted,
+      so the round merges on its bar in its turn.
       Its other state from the same answers,
       a forced clean that deletes a nested repository and logs it,
       may merge:
@@ -9618,12 +9623,55 @@ and a copy that ended always leaves its record.
       and a dialog can hold the session for hours,
       so before one a merge owner past half its context bound is replaced,
       and the dialog is put when few rounds are due to end.
+    - The round on issue 6899 merged as `87f2dad8ac`
+      (written at 2026-12-02T18:34:00-05:00).
+      By the merge's account its one control is red without the second mend and green with it:
+      the kept log at `c369c39fd6` shows the claim file naming the child's process with a birth identity that is not the child's.
+      The issue stays open:
+      the round wrote no closing line.
+      Round E3 of the unmount build plan is queued on that merge at order 135 (prefix `yz`);
+      it also names what force did in the sentence the round on issue 6899 added,
+      and it takes the release read's finding on the hand-over line that calls a file a folder.
+      The shadow tools have a merge owner again,
+      agent `ae4d0ffd92b046680`,
+      started when the fourth run of the round on issue 6895 ended idle.
+    - The round on issue 6900 merged as `f80b731579`
+      (written at 2026-12-02T18:36:59-05:00),
+      so both High findings of the read of `0.6.1-alpha.60` are mended on `main`.
+      Issues 6899 and 6900 stay open on purpose:
+      neither merged tree was rebuilt after `main` moved,
+      and no guest or threaded run was made.
+      Each is closed by the session,
+      with the evidence in its closing comment,
+      when the wrapper's merge owner names the first round whose branch holds both merges
+      and that round's check and suite are green;
+      its merge message then carries a line that begins `FIRST BUILD ON BOTH HIGH MENDS:`.
+      The two merged branches are deleted,
+      local and on origin.
+      One visible change to state when they close:
+      a namespace that is locked,
+      whose evidence process has moved away,
+      now reads as not locked,
+      so the removal refuses after the plan and ends nothing.
+    - The cargo-shadow round on issue 6895 merged as `d03b034dee`
+      (written at 2026-12-02T18:42:04-05:00),
+      and its new control is red on this workstation:
+      the whole suite on the merged tree ran 1457 tests,
+      passed 1456 and failed
+      `lean_size_caps_tests::a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure`.
+      The fixture measures the unit before it makes its two mount-point folders,
+      and on ZFS a directory's size follows its entries;
+      the mend of issue 6895 itself holds.
+      Issue 6903 is filed and a test-only round is queued at order 136 (prefix `za`).
+      The next cargo-shadow alpha waits for that round by the session's choice.
+      The shadow tools' merge owner ended by itself after the merge,
+      with its brief current,
+      because no shadow round was running;
+      a successor is started when the round on issue 6903 ends.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
       accept or return the round on issue 6885 from its ratios;
-      when the round on issue 6899 has merged,
-      brief round E3 of the unmount build plan;
       the hand note and brief for what stays of round C7;
       one small round each for issue 6406,
       for the window issue 6380's merge left,
@@ -9669,7 +9717,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 135;
+    The next free order is 137;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
