@@ -9382,11 +9382,10 @@ and a copy that ended always leaves its record.
     a round on issue 6897:
     the unit run of `package/mvm/cli` takes about half an hour,
     because one file sits idle after its cases pass.
-    Issue 6896's mend is shown by three controls,
-    the package's type check,
-    and one real create that walked past a region without the size;
-    the package's whole unit run has not answered yet,
-    and the issue closes when it has.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
     The wrapper's `0.6.1-alpha.60` is published
     (written at 2026-12-02T09:25:23-05:00):
     dry run 46900108769,
@@ -9397,19 +9396,139 @@ and a copy that ended always leaves its record.
     an alpha is not sent to crates.io.
     Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
     the same on `main` and at the tag.
-    Two second-pass reads of the release run on Sonnet subagents,
-    split as the reads of `0.6.1-alpha.59` were:
-    the removal and what ends processes,
-    and commits,
-    pushes,
-    merges and the rest.
-    Each writes `keep/review.md` in a scratch folder whose name begins
-    `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
-    the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
-    The gate's verdict is recorded here when its unit ends.
+    Its two second-pass reads are in,
+    each a same-vendor read and not an independent review,
+    and each stands under `package/git-policy/cli/doc/` as its reader wrote it
+    (written at 2026-12-02T09:58:36-05:00):
+    `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`
+    and `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-commits-pushes-merges-and-the-rest.md`.
+    The first found two High findings,
+    neither met by a real run on record,
+    and the session read their source lines at the tag:
+    a command that gives up waiting for its detached child releases the slot's claim over the child (issue 6899),
+    and the test for a locked holder namespace reads the scan's evidence process without checking it is still in that namespace (issue 6900).
+    Each has a fix round,
+    sized as the cheapest safe change with one control.
+    Its two Medium findings are states the build plan already gives to rounds C5 and C6,
+    whose briefs carry them.
+    Its finding L1 is the session's own mistake:
+    the release commit's subject says three things that are merged and called by no command,
+    and a corrective comment stands on that commit.
+    The second read found no High and no Medium.
+    Round C4 of the unmount build plan merged as `4c248fb9ff`,
+    and the hold unit released round E1 into the queue.
+    The wrapper area's merge owner was replaced at its context bound;
+    the new one started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-eighth-context.txt`.
+    The round on issue 6385 was told to destroy its machine and take a prefix the tree does not hold,
+    because a page on `main` quotes a destroyed machine's labels of its old prefix and the branch scan read them as live.
+    The drafting round for the owner's questions returned:
+    its draft is in scratch and no fact of it has been checked by the session yet.
+    What followed,
+    written at 2026-12-02T10:16:54-05:00:
+    - The two High rounds left the Pi queue at 2026-12-02T10:07:39-05:00 for overflow writers on Sonnet,
+      by the owner's rule "Overflow writers to sonnet.":
+      they had waited past 400 seconds and the pool cut a run at every pass from 09:52.
+      Issue 6899 is agent `ac17ed9d64ffb4ce9` with machine prefix `yj`,
+      issue 6900 is agent `a49e2fa49e1e8dbd0` with prefix `yk`.
+      Each works in `.claude/worktrees/pi-<its prompt's name>` on the branch `fix/<that name>`,
+      and writes `keep/report.md` in the scratch folder its prompt names.
+      Neither has a folder under `pi-runs`,
+      so the wrapper's merge owner was told at their start and is told by the session when each ends.
+    - Round C5 of the unmount build plan is queued at order 117 (prefix `ym`).
+      What its brief says of `main` after round C4,
+      from the session's own read:
+      one call at the fresh entry does the read,
+      the refusals and the endings,
+      and it stands after the preparation's refusals,
+      so no process is ended before a refusal today;
+      a person's lock is deleted before the read can refuse,
+      which is the release read's M1;
+      and the endings' lines are dropped by the entry,
+      so a removal ends a holder and its report prints no line for it.
+      Round C5 mends M1 by the order and carries the lines.
+    - Round C6 is briefed (prefix `yn`) and held by the user unit
+      `hold-round-c6-of-the-unmount-build-until-round-c5-has-merged-2026-12-02`,
+      which queues it at order 118 when round C5's branch has merged and gives up after 48 hours with a line in its log.
+      Its brief carries both places of M2:
+      the resumed entry,
+      and the entry past a plan that could not be read (`removal_forced_start.rs`).
+    - Round E3 is not briefed.
+      It changes `removal_completion.rs` and `the_childs_act.rs`,
+      which the round on issue 6899 changes now,
+      so it is briefed when that round has merged,
+      and it then also covers the claim left to the child and the release read's L3
+      (the hand-over line that calls a file a folder).
+    - Round C7 is not briefed and its section no longer holds as written:
+      its reader for a removal handed on before the plan fell away with the hand-over.
+      What stays of it is the owner's answer "Only when work is left (Recommended)"
+      for a removal the child after the plan finished with something left to do,
+      and the one clause for a lines file that stands and cannot be read.
+      A hand note in the plan and a brief from the code as it stands are owed.
+    - The Low findings are routed.
+      Five rounds are queued at orders 119 to 123:
+      the removal read's L2,
+      L4 and L7 as words (prefix `yo`);
+      the commit read's L2,
+      L4 and L6 as words,
+      with one SPEC sentence the merge of `6c89154697` named (prefix `yp`);
+      issue 6479,
+      reopened,
+      whose control still has the margin its closing comment said was gone (prefix `yq`);
+      the landing's carry,
+      one stated sentence for its single racy test and one measurement of its cost for a commit of one path (prefix `yr`);
+      and issue 6901,
+      filed for the holder scan's spelling of a path outside ASCII (prefix `ys`).
+      The removal read's L5 and L6 went into round E1's prompt as a note at 2026-12-02T10:14:01-05:00,
+      before that round started.
+    - The alpha's GitHub release is not flagged as a prerelease,
+      as the two alphas before it are not:
+      `package/crate-release/cli/README.md` says a release made by the publish workflow never is.
+    - The round on issue 6380 merged as `6c89154697`,
+      and the issue stays open.
+      Of what its merge named,
+      one thing is owed a small round and has none yet:
+      the window after the new check,
+      where the private index goes between the check and the change list.
+      Nobody has met it,
+      and it is the harm the round mended,
+      so it gets the cheapest safe change and one control.
+      The rest are stated:
+      no control exercises the refusal on the Git-built route,
+      the refusal is an engine failure and not a core finding,
+      and the matrix the issue asks for was not rerun.
+    - The read-only survey of issue 6383 ended with ten states it says need a round;
+      its table is in the scratch folder whose name begins `survey-what-the-unmerged-discarding-guard-branches-of-issue-6383`,
+      and no round is briefed from it yet.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 116;
+    The next free order is 124;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02

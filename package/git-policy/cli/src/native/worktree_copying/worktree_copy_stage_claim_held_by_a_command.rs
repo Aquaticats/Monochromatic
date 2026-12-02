@@ -4,7 +4,7 @@
 //!  the marking of the add it covers as complete,
 //!  the naming of the Git process that add started,
 //!  the binding recorded once Git returned,
-//!  and the release that removes them.
+//!  and the release that removes them once their stage folder is gone or a journal names it.
 //! Why:
 //!  A claim of a live owner is an add or a copy still running,
 //!  and the reaper removes only a dead owner's,
@@ -32,12 +32,16 @@ use crate::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copy_journal::{
+    JournalFile,
+    journal_root,
+    read_listed_journals,
     write_atomic,
     write_atomic_unsynced,
 };
 use crate::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copy_stage_made_object::remove_made;
 use crate::worktree_copy_stage_maker_record::remove_maker;
+use crate::worktree_copy_stage_reaping_proof_and_words::still_there;
 use std::path::{
     Path,
     PathBuf,
@@ -193,19 +197,98 @@ impl StageClaim {
     }
 
     /// What:
-    ///  Removes the claim and its records without flushing the removals.
+    ///  Whether this claim's stage folder may still stand with no pending journal naming it,
+    ///  which is the one state in which nothing of the claim may be removed yet.
+    /// Why:
+    ///   A claim whose records are gone is read as a copy's own by the reaping,
+    ///  and that answer removes the folder with the file a person put in it (issue 6296);
+    ///  so the records and the claim stay while the folder they prove still stands,
+    ///  and a kill at any instruction here leaves the next command the proofs it reads.
+    /// The folder is asked first:
+    ///  "gone" is the answer at the end of an ordinary add,
+    ///  and it costs one lookup.
+    /// A pending journal is the exception,
+    /// because from the moment a copy exists its journal names the folder
+    ///  and settles it,
+    /// which is what the copy's own rung relies on while it stages.
+    /// A lookup that failed is not an answer of absence.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const there = stillThere(claim.container); // true, false, or undefined when the lookup failed
+    /// return there === false ? false : there === undefined ? true : !aJournalNames(claim);
+    /// ```
+    fn the_stage_folder_is_left_to_this_claim(&self) -> bool {
+        match still_there(self.container.as_path()) {
+            // Nothing stands at the name, so the records prove nothing about any folder and may go in any order.
+            Ok(false) => return false,
+            // The folder stands, and the journal root below decides whether something else settles it.
+            Ok(true) => {}
+            // A lookup that failed is not an answer of absence, so the folder is treated as one that may stand.
+            Err(_unreadable) => return true,
+        }
+        return !self.a_journal_names_the_stage();
+    }
+
+    /// What:
+    ///  Whether a pending journal in this claim's journal root names the stage folder this claim names,
+    ///  answering "yes" when that cannot be told.
+    /// Why:
+    ///   The journal is the record that settles the folder once it exists,
+    ///  so the claim may be released while the folder stands only when one names it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const named = pendingJournals(common).some((pending) => pending.journal.stageContainer === claim.container);
+    /// ```
+    fn a_journal_names_the_stage(&self) -> bool {
+        // A claim lives at `<common>/<the journal parent>/<version>/<identifier>.stage`, so the common directory stands
+        // three parents up, and a path this release does not write is no journal root at all.
+        let Some(root) = self.path.parent() else {
+            return true;
+        };
+        let Some(common) = root.parent().and_then(Path::parent) else {
+            return true;
+        };
+        if journal_root(common).as_path() != root {
+            return true;
+        }
+        // A journal root this command cannot read names no journal it knows of, so the folder is treated as one a
+        // journal may name: an answer that did not come is never an answer of absence.
+        let Ok(listed) = read_listed_journals(common) else {
+            return true;
+        };
+        for journal in listed {
+            if let JournalFile::Pending(pending) = journal
+                && pending.journal.stage_container.as_path() == self.container.as_path()
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// What:
+    ///  Removes the claim and its records without flushing the removals,
+    ///  once their stage folder is gone or a pending journal names it.
     /// Why:
     ///   The same reason as [`StageClaim::mark_complete_unsynced`].
     /// Records that return after a crash only make the next command
     ///  settle them:
     /// a marker present means no notice,
     /// and no record means nothing to say.
+    /// While the folder stands and no journal names it,
+    /// nothing is removed,
+    /// for the reason [`StageClaim::the_stage_folder_is_left_to_this_claim`] gives.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// await claim.releaseUnsynced();
     /// ```
     pub fn release_unsynced(self) -> Result<(), WorktreeCopyError> {
+        if self.the_stage_folder_is_left_to_this_claim() {
+            return Ok(());
+        }
         // The same order as the durable release: the record of the object made, the record of the process that made it,
         // the record, the marker, then the claim.
         remove_made(self.path.as_path())?;
@@ -366,20 +449,26 @@ impl StageClaim {
     }
 
     /// What:
-    ///  Removes the claim file and makes the removal durable.
+    ///  Removes the claim file and makes the removal durable,
+    ///  once their stage folder is gone or a pending journal names it.
     /// Why:
     ///   Once a journal names the stage,
     /// or the stage is removed,
     /// the claim must not outlive it.
+    /// While the folder stands and no journal names it,
+    /// nothing is removed,
+    /// for the reason [`StageClaim::the_stage_folder_is_left_to_this_claim`] gives.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// await claim.release();
     /// ```
     pub fn release(self) -> Result<(), WorktreeCopyError> {
-        // The record of the object the stage's creation made goes first, so a kill in between leaves the record of the
-        // process that made the stage to decide the folder, which keeps it unless that process is proved gone; then that
-        // record, the destination record before the marker, and the marker before the claim.
+        if self.the_stage_folder_is_left_to_this_claim() {
+            return Ok(());
+        }
+        // Once the folder is gone the records, the marker and the claim go in that order, so a kill anywhere in it
+        // leaves records that prove nothing about any folder.
         remove_made(self.path.as_path())?;
         remove_maker(self.path.as_path())?;
         if let Some(record) = self.destination_record.as_deref() {
