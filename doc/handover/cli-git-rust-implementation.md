@@ -9080,6 +9080,22 @@ and a copy that ended always leaves its record.
     `~/temp/agent/briefs-script-of-2026-11-29/brief-a-wrapper-round-from-a-kept-prompt.py`,
     which needs no older script.
     The next free order is 89 and the next free prefix is `uy`.
+    The cleaner had taken more than that folder
+    (written at 2026-12-02T05:59:15-05:00).
+    Between 2026-12-02T05:20:55-05:00 and 2026-12-02T05:25:55-05:00 it removed the script that starts a batch,
+    and the unit that starts held batches went on logging "starting the held batch" for eleven batches and started none:
+    the routing rounds over the wrapper's issues that no merge names,
+    slices 3 to 6,
+    the four over labelled issues,
+    and the three fix rounds `uv`,
+    `uw` and `ux`.
+    Found at 05:56 by counting run folders against the log.
+    The launcher was restored from the session's transcript of the command that wrote it,
+    the eleven batch files were put back into `waiting/` at 2026-12-02T05:57:57-05:00,
+    and a user unit named `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`
+    changes the time of the tool files every four hours as a stopgap that ends after seven days.
+    Issue 6893 holds what a real run met and asks for the tools to live in the driver package.
+    Check after 06:16 that each of the eleven has a run folder.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
