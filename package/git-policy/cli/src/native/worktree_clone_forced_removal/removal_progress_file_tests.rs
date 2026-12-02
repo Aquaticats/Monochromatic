@@ -41,16 +41,18 @@
 //! because the last word cannot land while a held write waits there.
 //!
 //! Measured 2026-12-01T21:12:00-05:00 on one rented `c3-16-flex` machine:
-//! the module's ten controls answered `10 tests run: 10 passed`
+//! the module's ten controls answered `10 tests run: 10 passed`,
 //! in one call of this package's rented test task,
 //! and the control added for issue 6864 took 0.058 seconds of that run.
 //! With the last word's number taken just before the join instead,
-//! the same ten answered `10 tests run: 9 passed, 1 failed`
-//! in the next call, at 2026-12-01T21:22:53-05:00,
+//! the same ten answered `10 tests run: 9 passed, 1 failed`,
+//! in the next call,
+//! whose own clock read 2026-12-01T21:22:53-05:00,
 //! and the one that failed is the control added for issue 6864:
 //! the last word's counter read 3 while the heartbeat wrote 4.
-//! The two crossings of issue 6850 spend the watch this file states in the
-//! green run too, 3.120 and 3.122 seconds of it.
+//! The two crossings of issue 6850 spend the watch this file states there,
+//! in the green run too,
+//! 3.120 and 3.122 seconds of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
