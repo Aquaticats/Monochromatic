@@ -509,6 +509,15 @@ the machine built and destroyed by this round):
   with the hold,
   and the positive control).
 
+The machine's label reached this page's commit `780d822ba5` while the machine still stood,
+which is a fault of this round:
+the Git wrapper pushes a commit as it is made,
+so a page that names its own machine must be written after the destroy and not before.
+The listing answered `no VM begins this round's prefix` before this paragraph was written
+(`keep/the-listing-after-the-destroy.log`),
+and the branch's scan found nothing of a refusing class after that
+(`keep/the-branch-scan-second-run.log`).
+
 On the workstation,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
