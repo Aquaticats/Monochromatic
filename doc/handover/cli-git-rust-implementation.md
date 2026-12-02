@@ -8704,7 +8704,18 @@ and a copy that ended always leaves its record.
     Its second-pass read runs on Claude Sonnet as agent `a9bb8a09894e2c5e0`;
     the review goes to `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`
     and is read only after the agent has returned.
-    The shadow tools' merge owner was asked for the guard-message count in a release build.
+    The test-only guard's message is in no release binary,
+    counted twice:
+    by the shadow tools' merge owner in its own release build at the tag
+    (the message 0 times,
+    a line the release prints 1 time),
+    and by the session at 22:17:43 in the published `x86_64-unknown-linux-gnu` archive,
+    whose sha256 matches the published sums
+    (the message 0 times,
+    the same line 1 time,
+    and the message 1 time in the source at the tag,
+    so the pattern can match).
+    The published `aarch64` archive was not read.
     Still owed:
     the nightly update installs the release,
     then the dry run of `lean run` on the real build folder in a unit of its own;
