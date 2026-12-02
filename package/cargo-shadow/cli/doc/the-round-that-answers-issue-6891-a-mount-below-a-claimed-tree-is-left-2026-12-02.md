@@ -553,6 +553,26 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   and in the README the findings it already had and none on a line this round wrote;
 - each of those four files rendered once with `pandoc --from=gfm --to=html5`.
 
+## The branch scan
+
+Every commit of this round was pushed by the Git wrapper's own push after it was made,
+and the repository's scan of the branch was run by hand before the pushes it could see:
+
+- `mise exec -- node package/mvm/cli/src/scan-a-branch.ts --base origin/main --backend ovh`
+  answered 0 before the first three commits and before the commit that carries this page's first version,
+  each time with "nothing of a refusing class";
+- for the two commits that follow it,
+  the scan could not run at all:
+  every read of the provider's project listing answered `500 Internal server error` again,
+  and the scan answers 2 there,
+  which its own words call not scanned rather than clean.
+  Those two commits change nothing but sentences of this page,
+  and the scan reads added lines of the whole branch,
+  so the class it refuses was last read over this branch's text before them.
+
+Nothing of this branch holds a machine's label but the one section above,
+and that machine was gone before the sentence naming it was written.
+
 ## What was not verified, and why
 
 - The automount state of step 6 was not built:
