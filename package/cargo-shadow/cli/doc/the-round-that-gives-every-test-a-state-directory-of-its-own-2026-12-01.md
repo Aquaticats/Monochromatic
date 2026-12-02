@@ -492,21 +492,26 @@ or removed a folder of this workstation.
   and `keep/clippy-3-after-the-first-mend-fixes.log`,
   whose three errors are `shadow_unrelated`,
   because a statement landed inside the test before the one it was meant for.
-- `mise exec -- monochromatic-lint <files>` over the four Rust files this round adds or touches,
-  and over this page:
-  every finding it reports lies outside the lines this round wrote.
-  What it reports is two `markdown/semantic-line-breaks` errors in `src/lean_progress.rs`
-  (prose of the 6845 round,
-  at the same lines when the file is taken from `origin/main`),
-  three `markdown/semantic-line-breaks-at-no-boundary` warnings in `src/test_scratch.rs`
-  (the same,
-  from the file as found),
-  and `rust/avoidable-closure` unable to check the package at all,
-  because `cargo dylint` cannot build `dylint_linting` against this tree's pinned nightly (E0603 in that crate),
-  which is the same on `origin/main`.
-  This is the run `mise run lint:monochromatic-lint` makes
-  (it sets `RUSTUP_TOOLCHAIN` and warms the Dylint driver),
-  and it ends red on that one finding for every file of the package.
+- `mise exec -- monochromatic-lint <files>` over every file this round changed,
+  the thirteen `git diff --name-only origin/main...HEAD` names,
+  and over this page on its own:
+  no finding lies on a line this round wrote,
+  and this page has none at all.
+  What the run reports elsewhere is one finding per line an earlier round wrote
+  (the whole output is `keep/linter-1-on-every-file-this-round-changed.jsonl`):
+  - two `markdown/semantic-line-breaks` errors in `src/lean_progress.rs`,
+    on prose of the 6845 round,
+    at the same lines when the file is taken from `origin/main`
+  - three `markdown/semantic-line-breaks-at-no-boundary` warnings in `src/test_scratch.rs`,
+    on prose of commits `18373068b4` and `24b16306d0` of 2026-11-30
+  - two in `src/lean_idle_trees_tests.rs` and one in `src/lean_rustup_toolchains_tests.rs`,
+    all on prose of those two commits
+  - `rust/avoidable-closure` unable to check the package at all,
+    because `cargo dylint` cannot build `dylint_linting` against this tree's pinned nightly (E0603 in that crate),
+    which is the same on `origin/main`;
+    this is the run `mise run lint:monochromatic-lint` makes
+    (it sets `RUSTUP_TOOLCHAIN` and warms the Dylint driver),
+    and it ends red on that one finding for every file of the package.
 - `pandoc --from=gfm --to=html5` on this page,
   read once rendered.
 - The release build carries no guard:
