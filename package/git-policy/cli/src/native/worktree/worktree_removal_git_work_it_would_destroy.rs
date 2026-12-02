@@ -118,3 +118,40 @@ pub(crate) fn git_work_it_would_destroy(
     // ```
     return Some(reasons.join("; "));
 }
+
+/// The prefix every report of this program carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PREFIX = 'monochromatic-git-policy-cli: ';
+/// ```
+const PREFIX: &str = "monochromatic-git-policy-cli: ";
+
+/// What:
+///  The words a typed `git worktree remove` prints when it keeps the worktree,
+///  naming the worktree,
+///  what stands in the way,
+///  and real Git's own forced command.
+/// Why:
+///  The person typed the removal and has to know how to go on:
+///  `--force` is the one instruction Git itself answers by deleting what it would keep,
+///  so a removal this program stands down for is the removal Git would have made anyway,
+///  and nothing here invents a control of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// typedRefusal(target, reason) // the sentences a refused typed removal prints
+/// ```
+pub(crate) fn typed_refusal(
+    target: &Path,
+    reason: &str,
+) -> String {
+    // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
+    // or a line break otherwise turns that command into another one.
+    let quoted: String = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+    return format!(
+        "{PREFIX}{} keeps Git work that a removal would destroy, so nothing was removed: {reason}. If it must go \
+         anyway, `git worktree remove --force {quoted}` runs as real Git runs it and deletes all of it.",
+        target.display()
+    );
+}
