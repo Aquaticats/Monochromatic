@@ -630,3 +630,73 @@ fn the_second_look_names(fixture: &Fixture) -> Option<String> {
     };
     return why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
 }
+
+/// What:
+///  A worktree registered inside the one being removed keeps it when that worktree's `HEAD` names no branch.
+/// Why:
+///  A detached `HEAD` is a state a worktree has,
+///  and the registration reader the sweep uses keeps only registrations that name a branch.
+///  The nested worktree's files and its own record go with the outer one,
+///  so a reading that drops it destroys Git work no other reading noticed.
+#[test]
+fn a_nested_worktree_whose_head_names_no_branch_keeps_the_outer_one() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-nested-detached", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(".claude/worktrees/b");
+    git(
+        fixture.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let said: String =
+        the_second_look_names(&fixture).expect("a nested worktree with a detached HEAD keeps the outer one");
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "{said}"
+    );
+    assert!(
+        said.contains(inside.display().to_string().as_str()),
+        "the reason names the nested worktree: {said}"
+    );
+    assert!(
+        said.contains("no branch"),
+        "the reason says the nested worktree's HEAD names no branch: {said}"
+    );
+}
+
+/// What:
+///  A registration this program cannot read keeps the outer worktree.
+/// Why:
+///  A `gitdir` record that is not UTF-8 may name a worktree inside the one being removed,
+///  and a reading that passes it over answers "nothing inside" for a tree that holds a worktree.
+#[test]
+fn a_registration_that_cannot_be_read_keeps_the_outer_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-unreadable-registration", ".claude/\n");
+    let inside: PathBuf = fixture.worktree.join(".claude/worktrees/b");
+    git(
+        fixture.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "sub",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let admin: PathBuf = fixture.common.join("worktrees/b");
+    std::fs::write(admin.join("gitdir").as_path(), b"\xff\xfe not text\n")
+        .expect("a record no program can read");
+    let said: String =
+        the_second_look_names(&fixture).expect("a registration that cannot be read keeps the outer worktree");
+    assert!(
+        said.contains("nothing proves no other worktree lies inside this one"),
+        "{said}"
+    );
+}
