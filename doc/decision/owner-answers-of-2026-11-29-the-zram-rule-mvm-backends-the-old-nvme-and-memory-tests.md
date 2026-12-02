@@ -6140,7 +6140,7 @@ because a feed names the virtual writer and never the member that answered.
 What ran as short reviews before the instruction:
 nothing.
 The 240 batch entries written on 2026-12-01 all name the virtual writer and none names the reviewer,
-and each of the two merge owners answered at about 21:30 that nothing in its cycle starts a review run or a second reader.
+and each of the two merge owners answered at 21:31 that nothing in its cycle starts a review run or a second reader.
 
 How an overflow writer runs,
 until the owner says otherwise.
