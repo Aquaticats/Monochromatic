@@ -1908,56 +1908,144 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
     );
 }
 
+/// The unit `ulimit -v` takes,
+/// which the plant's sweep names so its lines can be read against the value a person sets.
+const KIBIBYTE: u64 = 1024;
+
 /// What:
-///  A plant that steps the address-space limit one mebibyte at a time from the smallest limit at
-///  which a commit lands up to twice it,
-///  and says what each case did.
+///  A plant that steps the address-space limit in fine steps across the band just above the
+///  smallest limit at which a commit lands,
+///  prints what each case did,
+///  and traces the first case that aborted.
 /// Why:
-///  The band just above the boundary differs by machine,
-/// so its edges are found by running the same commit at each of a series of limits
-/// rather than by trusting a figure measured elsewhere (issue 6884).
-/// The plant is taken out once the round has its numbers.
+///  The band differs by machine and its cases are not next to each other:
+///  the same commit lands at one limit and aborts at the next,
+///  so a step of one mebibyte both misses cases and cannot say what a case died of.
+///  The trace of one aborting case names the thread whose start or allocation failed (issue 6884).
+///  The plant is taken out once the round has its numbers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const mib of range(landsAt, 2 * landsAt)) { report(await commitUnderAddressSpace(mib)); }
+/// for (const bytes of range(58 << 20, 61 << 20, 32 << 10)) { report(await commitUnderAddressSpace(bytes)); }
 /// ```
 #[test]
-fn a_plant_steps_the_address_space_limit_above_the_smallest_landing() {
-    let Some(lands_at) = smallest_working(1, MOST_MEBIBYTES, &|value| {
-        return lands_with("as-band-probe", value, wrapper_memory);
-    }) else {
-        panic!("a commit landed at none of the address-space sizes the search probed, so the plant has no band to step");
-    };
-    let mut found: String = format!("BAND: the smallest limit at which a commit landed was {lands_at} MiB\n");
-    for value in lands_at..=lands_at.saturating_mul(2) {
-        let (service, wrapper): (Vec<Limit>, Vec<Limit>) = wrapper_memory(value);
-        let case: Case = run_case(
-            format!("as-band-{value}").as_str(),
-            service.as_slice(),
-            wrapper.as_slice(),
-            true,
-            false,
-            None,
-        );
-        let watched: usize = case
-            .stderr
-            .lines()
-            .filter(|line| return line.contains("has no watcher"))
-            .count();
+fn a_plant_steps_the_band_finely_and_traces_the_case_that_aborts() {
+    // The sweep's ends and its step, in bytes.
+    const FROM_MIB: u64 = 58;
+    const TO_MIB: u64 = 61;
+    const STEP_BYTES: u64 = 32 << 10;
+    let mut found: String = String::new();
+    let mut first_abort: Option<u64> = None;
+    let mut bytes: u64 = FROM_MIB * MEBIBYTE;
+    while bytes <= TO_MIB * MEBIBYTE {
+        let case: Case = run_case_at_address_space(bytes, format!("as-fine-{bytes}").as_str());
         let ending: String = match case.status.signal() {
             Some(signal) => format!("signal {signal}"),
             None => format!("exit {:?}", case.status.code()),
         };
-        let last: Vec<&str> = case.stderr.lines().rev().take(2).collect();
+        let mode: &str = if case
+            .stderr
+            .contains("fatal runtime error: failed to initiate panic")
+        {
+            "aborted-by-panic"
+        } else if case.stderr.contains("memory allocation of") {
+            "aborted-by-allocation"
+        } else {
+            "no-abort"
+        };
         found.push_str(
             format!(
-                "BAND: limit {value} MiB landed={} commits {} -> {} {ending} no-watcher-lines={watched} last={last:?}\n",
-                case.landed, case.commits_before, case.commits_after,
+                "FINE: limit {bytes} bytes ({} KiB) landed={} commits {} -> {} {ending} {mode}\n",
+                bytes / KIBIBYTE,
+                case.landed,
+                case.commits_before,
+                case.commits_after
             )
             .as_str(),
         );
+        if case.status.signal().is_some() {
+            if first_abort.is_none() {
+                first_abort = Some(bytes);
+            }
+            for line in case.stderr.lines() {
+                found.push_str(format!("FINE-ERR: {line}\n").as_str());
+            }
+        }
+        bytes += STEP_BYTES;
     }
     eprintln!("{found}");
-    panic!("{found}");
+    let Some(aborting) = first_abort else {
+        panic!("{found}\nno case of the sweep aborted, so the plant has nothing to trace");
+    };
+    let traced: String = trace_one_commit_at_address_space(aborting);
+    eprintln!("TRACE:\n{traced}");
+    panic!("{found}\nTRACE:\n{traced}");
+}
+
+/// One commit with `bytes` of address space on the wrapper,
+/// a fixture of its own,
+/// and no service limit.
+fn run_case_at_address_space(
+    bytes: u64,
+    label: &str,
+) -> Case {
+    let service: Vec<Limit> = Vec::new();
+    let wrapper: Vec<Limit> = vec![soft(LimitKind::AddressSpace, bytes)];
+    return run_case(label, service.as_slice(), wrapper.as_slice(), true, false, None);
+}
+
+/// What:
+///  One commit under `bytes` of address space,
+///  traced,
+///  with the tail of the trace and everything the wrapper said.
+/// Why:
+///  The trace names the thread a start or an allocation failed in,
+///  which is the one fact that says where the wrapper asked for what it could not get.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { stderr, trace } = await traceCommitWithAddressSpace(bytes);
+/// ```
+fn trace_one_commit_at_address_space(bytes: u64) -> String {
+    let fixture: Fixture = fixture("as-fine-trace");
+    let repo: PathBuf = staged_repository(&fixture, "repo");
+    let log: PathBuf = fixture.root.join("trace.txt");
+    // The wrapper's own command, for the words and the environment every control gives it; the tracer wraps it in a shell
+    //  that gives the traced process the limit, so the tracer itself runs without one.
+    let inner: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
+    let mut traced: Command = Command::new(
+        super::strace::strace_program().expect("strace is installed on a rented machine"),
+    );
+    traced
+        .arg("--follow-forks")
+        .arg("--quiet")
+        .arg("--quiet")
+        .arg(format!("--output={}", log.display()))
+        .arg("--trace=clone,clone3,mmap,munmap,mprotect,prctl,rt_sigaction,brk")
+        .arg("/bin/sh")
+        .arg("-c")
+        .arg(format!("ulimit -v {}; exec \"$@\"", bytes / KIBIBYTE))
+        .arg("sh")
+        .arg(inner.get_program());
+    for word in inner.get_args() {
+        traced.arg(word);
+    }
+    for (name, value) in inner.get_envs() {
+        if let Some(value) = value {
+            traced.env(name, value);
+        }
+    }
+    traced.current_dir(repo.as_path());
+    let output: Output = run_watched(&fixture, &mut traced);
+    let trace: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
+    let tail: Vec<&str> = trace.lines().rev().take(40).collect();
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    remove_settled(&fixture);
+    let newest_first: Vec<&str> = tail;
+    let oldest_first: Vec<&str> = newest_first.into_iter().rev().collect();
+    return format!(
+        "at {bytes} bytes the traced command ended {:?}\nstderr:\n{said}\ntrace tail:\n{}",
+        output.status,
+        oldest_first.join("\n")
+    );
 }
