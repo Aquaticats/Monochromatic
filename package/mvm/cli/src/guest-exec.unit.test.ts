@@ -215,8 +215,8 @@ await describe({
           statusFailures: [AGENT_TIMEOUT_STDERR,],
         },);
         const result = await exec({
-          command: 'printf \'still here\'',
           name: guest,
+          words: ['printf \'still here\'',],
         },);
         expect(result,).toEqual({
           exitCode: 0,
@@ -246,7 +246,7 @@ await describe({
           ],
         },);
         const result = await exec({
-          command: 'printf \'fresh output\'; printf \'fresh error\' >&2; exit 3',
+          words: ['printf \'fresh output\'; printf \'fresh error\' >&2; exit 3',],
           name: 'reused-pid',
         },);
         expect(result,).toEqual({
@@ -275,7 +275,7 @@ await describe({
         },);
         const error = await caught(() =>
           exec({
-            command: 'printf \'fresh output\'',
+            words: ['printf \'fresh output\'',],
             name: 'unattributable',
           },)
         );
@@ -302,7 +302,7 @@ await describe({
         await using _fake = await installFakeVirsh({ loseLaunchedEntry: true, },);
         const error = await caught(() =>
           exec({
-            command: 'true',
+            words: ['true',],
             name: 'lost-result',
           },)
         );
@@ -321,7 +321,7 @@ await describe({
       fn: async () => {
         await using _fake = await installFakeVirsh({},);
         const result = await exec({
-          command: 'if then',
+          words: ['if then',],
           name: 'syntax-error',
         },);
         expect(result.exitCode,).not.toBe(0,);
@@ -335,7 +335,7 @@ await describe({
       fn: async () => {
         await using _fake = await installFakeVirsh({},);
         const result = await exec({
-          command: 'kill -KILL $$',
+          words: ['kill -KILL $$',],
           name: 'signalled',
         },);
         expect(result.exitCode,).toBe(137,);
@@ -347,7 +347,7 @@ await describe({
       fn: async () => {
         await using fake = await installFakeVirsh({},);
         const result = await exec({
-          command: 'printf \'%s\' \'h\u00E9llo \u6F22\u5B57 \u{1F600}\'',
+          words: ['printf \'%s\' \'h\u00E9llo \u6F22\u5B57 \u{1F600}\'',],
           name: 'unicode',
         },);
         expect(result.stdout,).toBe('h\u00E9llo \u6F22\u5B57 \u{1F600}',);
@@ -363,7 +363,7 @@ await describe({
         await writeWindowsMeta('win',);
         await using fake = await installFakeVirsh({},);
         const result = await exec({
-          command: '\'hello from windows\'',
+          words: ['\'hello from windows\'',],
           name: 'win',
         },);
         expect(result,).toEqual({
@@ -393,7 +393,7 @@ await describe({
         await using _fake = await installFakeVirsh({},);
         const error = await caught(() =>
           exec({
-            command: 'Get-Thing | <<does-not-parse>>',
+            words: ['Get-Thing | <<does-not-parse>>',],
             name: 'win-parse',
           },)
         );
@@ -415,7 +415,7 @@ await describe({
         },);
         const error = await caught(() =>
           exec({
-            command: 'true',
+            words: ['true',],
             name: 'vanished',
           },)
         );
@@ -444,7 +444,7 @@ await describe({
         },);
         const error = await caught(() =>
           exec({
-            command: 'true',
+            words: ['true',],
             name: guest,
           },)
         );
@@ -522,7 +522,7 @@ await describe({
         },);
         const error = await caught(() =>
           exec({
-            command: 'true',
+            words: ['true',],
             name: 'refused',
           },)
         );
@@ -538,7 +538,7 @@ await describe({
         await using _fake = await installFakeVirsh({ launchFailure: AGENT_TIMEOUT_STDERR, },);
         const error = await caught(() =>
           exec({
-            command: 'true',
+            words: ['true',],
             name: 'unconfirmed',
           },)
         );

@@ -1487,8 +1487,8 @@ await describe({
         },),);
         const error = await errorFrom({
           run: () => ovhExec({
-            command: 'true',
             name: 'dev',
+            words: ['true',],
           },),
         },);
         /**

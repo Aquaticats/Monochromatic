@@ -83,8 +83,8 @@ async function setWindowsHostname({
    Result of the `Rename-Computer` invocation; non-zero exit codes are logged but not fatal.
    */
   const result = await exec({
-    command: `Rename-Computer -NewName '${hostname}' -Force`,
     name,
+    words: [`Rename-Computer -NewName '${hostname}' -Force`,],
   },);
   if (result.exitCode
     !== 0) {
