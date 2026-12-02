@@ -167,6 +167,13 @@ Read-only commands,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,
   "Explicit-path commit").
+  A command that finds that copy gone when it goes on to read what it staged refuses the commit,
+   names the file and says the commit was not made:
+   `git write-tree` answers with the empty tree for an index that is gone,
+   and the change list read from it would name every path of the base as deleted,
+   so the commit would land as a deletion of the whole checkout and report success
+   (`SPEC.md`,
+  "Private preparation").
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
@@ -785,6 +792,10 @@ Read-only commands,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
   and a record written by an earlier release is still read.
+  A claim is released only once its stage folder is gone or a pending journal names that folder,
+  so a kill inside a release leaves the folder's records and the claim for the next command
+  rather than a claim whose records went first;
+  the next command then keeps that folder and names the entry a person put in it.
   A stage a killed `git worktree add` left beside its destination is removed by the next command
   that runs the recovery,
   with one line saying what went,
@@ -1306,6 +1317,10 @@ Read-only commands,
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
+     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
+   before it makes any directory there and again before every workspace it fills,
+     and settles as skipped when it is not,
+     so a worktree a removal took between the queue and the drain does not get its folder put back.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -2979,6 +2994,16 @@ no never-end set,
 no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
+A holder the removal may not end is not handed to a program of its own:
+the command names that process by its number and its command word,
+says which of the four kinds it is,
+which are this command's own process,
+the shell this command was started from,
+a process above it,
+and a job of the unit that asked,
+says the worktree still stands mounted at its slot with no plan written,
+and prints `git worktree remove --force --force <slot>`
+to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
 and one printed after the plan says the clone has left its slot and that the
@@ -8394,6 +8419,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+  The program at that path is the one this build compiled from this checkout's sources,
+  or the task fails naming the path,
+  and it leaves no older program there.
+  It removes the program standing at the path,
+  and this crate's own build units,
+  then builds,
+  because Cargo calls a unit fresh when none of its sources is newer than the state a build recorded,
+  and a worktree or a build directory can arrive holding another checkout's state
+  (`doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`).
+  `native:build:release` does the same for `target/release/monochromatic-git-policy-cli`.
+  Both refuse a target directory Cargo resolves outside this package's own `target/`,
+  because a program built elsewhere would leave the path its tasks name holding an earlier build's.
 - The five `native:rented:*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,

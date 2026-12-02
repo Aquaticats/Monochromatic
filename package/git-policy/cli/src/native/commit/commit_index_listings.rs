@@ -1,5 +1,6 @@
 //! What:
 //!  What the private index says:
+//!  whether it is still the file this command wrote,
 //!  the intended tree written from it,
 //!  the paths with unmerged stages,
 //!  and the paths it changes against the recorded base.
@@ -62,6 +63,26 @@ fn is_nul_byte(byte: &u8) -> bool {
 /// ```
 fn is_tab_byte(byte: &u8) -> bool {
     return *byte == b'\t';
+}
+
+/// What:
+///  Whether the private index is the regular file this command wrote.
+/// Why:
+///   `git write-tree` answers with the empty tree for an index that is gone,
+///  and a listing that compares the base against it names every path of the base as deleted,
+///  so a commit that reads such a copy lands a tree that holds nothing.
+///  The copy is a private file of this command's own,
+///  so a symbolic link or a directory of that name is no index either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePrivateIndexIsThere = (index: string) => lstatSync(index, { throwIfNoEntry: false })?.isFile() ?? false;
+/// ```
+pub(crate) fn the_private_index_is_there(commit_index: &Path) -> bool {
+    return match std::fs::symlink_metadata(commit_index) {
+        Ok(metadata) => metadata.is_file(),
+        Err(_) => false,
+    };
 }
 
 /// What:

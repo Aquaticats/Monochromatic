@@ -4546,6 +4546,11 @@ the ignored-state copy proves before every batch of entries that the directory i
 made for,
 and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
+The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
+makes any directory there and again before every workspace it fills
+(`src/native/repair/package_repair_prewarm_job.rs`),
+and it settles as skipped when that directory is no worktree of this repository any more,
+so a worktree a removal took between the queue and the drain does not get its folder put back.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
@@ -8209,11 +8214,21 @@ the removal it decides is the destroy of a subvolume where the mount allows it.
 A record that cannot be written never fails the add:
 the add is whole,
 and the stage a kill leaves is reported instead of removed.
-A release removes the record first,
-then the destination record,
+A release removes nothing while the stage folder stands and no pending journal names that folder,
+so a kill at any instruction of a release leaves the claim,
+the destination record,
+the record of the object the stage's creation made,
+the record of the process that made the stage and the completion marker,
+which is what the next command reads to keep the folder and name the entry a person put in it.
+Once the folder is gone,
+or a pending journal names it,
+the record of the object goes first,
+then the record of the process that made the stage,
+the destination record,
 the completion marker and the claim,
-so a command killed in between leaves a claim whose stage is reported,
-never a record nothing names.
+so a command killed in between leaves records that prove nothing about any folder,
+never a claim whose proofs went first,
+and never a stage a later command would read as a copy's own (`worktree_copy_stage_claim_held_by_a_command.rs`).
 A record whose claim nothing keeps is removed by the same sweep,
 because it proves nothing about any folder once no claim names one.
 Two commands that sweep one dead claim at the same moment remove nothing twice and neither fails:
@@ -22097,6 +22112,11 @@ It uses:
   removes it
   (see "The commit's scratch directory",
   below);
+  a command that finds that file gone refuses the commit and changes nothing,
+  because `git write-tree` answers with the empty tree for an index that is gone
+  and a listing against it names every path of the base as deleted,
+  which would land a commit that deletes the whole checkout and report success
+  (`the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`);
 - the real object store.
   Every monochromatic-git-policy-cli Git command that writes or reads the private index's objects
   (`read-tree`,
@@ -24769,6 +24789,10 @@ and a tree whose removal never ran is collected by the age sweep of the reposito
 Before the capture reads the index it checks that the file is there:
 `git write-tree` answers with the empty tree for an index that is gone,
 which would rebuild the commit as a deletion of every file and report a conflict naming paths it never changed.
+The preparation a commit makes before it hands that change over reads its private index the same way,
+and refuses the commit when the file went while the command waited,
+with the same sentence a person reads for a capture that is gone.
+Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
 while the time since its first build is under the ceiling;
@@ -29000,7 +29024,11 @@ Before release readiness:
   (the owner's standing rule of 2026-11-11,
   "make the release pipeline avoid running any extra work for alphas"),
   and a `--dry-run` skips the controls and starts the workflow's dry run instead;
-- the release executable builds with `cargo build --release --locked --bin monochromatic-git-policy-cli`;
+- the release executable builds through `mise run //package/git-policy/cli:build`,
+  which removes this crate's own build units and the program at the path before it runs
+  `cargo build --release --locked --offline --bin monochromatic-git-policy-cli`,
+  and fails naming the path and Cargo's directories when the program at
+  `target/release/monochromatic-git-policy-cli` is not the one that build compiled;
 - the `git` that `PATH` resolves first leads to `monochromatic-git-policy-cli`
   (`readlink --canonicalize "$(command -v git)"`);
 - the wrapper and all management commands run through the installed executable;

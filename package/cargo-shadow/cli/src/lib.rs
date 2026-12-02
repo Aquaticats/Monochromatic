@@ -703,3 +703,12 @@ mod path_read_as_text_guard_tests;
 /// it reads the sources through the crate's own walk of them.
 #[cfg(test)]
 mod run_error_construction_tests;
+
+/// The controls of this package's `test` task endings:
+/// a whole run that passed,
+/// a degraded run that passed,
+/// and a degraded run in which a test failed.
+/// It sits here and not beside a module because its subject is the `test` task in this package's `mise.toml`
+/// and not a module of this crate.
+#[cfg(test)]
+mod test_task_endings_tests;
