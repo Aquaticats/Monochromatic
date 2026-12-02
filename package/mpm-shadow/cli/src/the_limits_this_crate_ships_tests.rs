@@ -348,15 +348,15 @@ fn every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_
 }
 
 /// What:
-/// The record each figure this crate ships cites beside its value,
-/// as a pair of the constant's name and the one record its documentation above
-/// the declaration must name.
+/// The record each figure this crate ships cites beside its value:
+/// a pair of the constant's name,
+/// and the one record its documentation above the declaration must name.
 /// Why:
 /// The control above accepts the record marker `doc/` anywhere in a block,
 /// which a block that names a record for another reason also satisfies;
 /// each pair here says which record a figure that has one must name,
-/// so a figure that loses its citation fails the build and not only the sentence
-/// beside it.
+/// so a figure that loses its citation fails the build,
+/// and not only the sentence beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -378,12 +378,11 @@ fn cited_records() -> Vec<(&'static str, &'static str)> {
 }
 
 /// What:
-/// Every figure named in the list above names that record in the documentation
-/// above its own declaration.
+/// Every figure named in the list above names that record in its own documentation:
+/// the text directly above its declaration.
 /// Why:
 /// This is the rule's own reading of a citation,
-/// and it holds the tie between one figure and the one measurement that stands
-/// beside it.
+/// and it holds the tie between one figure and the one measurement that stands beside it.
 #[test]
 fn every_limit_this_round_gave_a_record_cites_it_in_its_own_documentation() {
     for (name, record) in cited_records() {

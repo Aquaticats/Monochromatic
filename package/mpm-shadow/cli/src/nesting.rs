@@ -23,7 +23,8 @@ pub const NESTING_ENV: &str = "MPM_SHADOW_NESTING";
 /// the deepest count a start of the shadow was measured to read is none at all,
 /// and the deepest count such a chain was measured to hand the program it starts is one
 /// (`doc/the-depth-a-chain-of-mpm-starts-reads-and-the-measurement-beside-the-nesting-limit-2026-12-01.md`,
-/// which holds each command, the depth it reached and how it was read).
+/// which holds each command,
+/// the depth it reached and how it was read).
 /// Four is four times that handed count and above every count measured there.
 /// What stands beside it besides the measurement is the shape of an honest chain and the owner's rule that nothing recurses without end:
 /// a person's shell,
@@ -43,7 +44,8 @@ pub const NESTING_ENV: &str = "MPM_SHADOW_NESTING";
 /// so a person whose chain is one they meant to run can go on.
 /// The record of what stands beside this crate's figures also says so
 /// (`doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`,
-/// the section "The depth a chain of `mpm` starts reads, none").
+/// the section "The depth a chain of `mpm` starts reads,
+/// none").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
