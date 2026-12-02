@@ -2147,8 +2147,8 @@ which reads no task's namespace,
 runs there as it does everywhere.
 A control that asks the running kernel states what it does on a kernel without the call.
 
-The gate's machine is the catalogue's `Ubuntu 26.04` (section "The whole gate runs on a rented machine, one command per
-run"),
+The gate's machine is the catalogue's `Ubuntu 26.04`,
+which the section above names and gives the reason for,
 so both walk controls run there and answer ids,
 and a machine of the recipe's own image is the one that prints `CONTROL NOT RUN`.
 
@@ -2497,35 +2497,34 @@ and `statmount(2)`'s source of a mount.
 Measured on 2026-12-02,
 one small machine per image,
 with one probe script of three reads
-(`three-kernel-reads.py`, whose lines are in the round's own log):
+(`three-kernel-reads.py`,
+whose lines are in that record):
 
-- `Ubuntu 22.04.5` booted `5.15.0-186-generic`,
-  which answered `ENOTTY` to `NS_GET_ID`
-  and reported no unique mount number to `statx(2)`,
-  so `statmount(2)` could not even be asked;
-- `Ubuntu 24.04.4`, which is the ZFS guest recipe's own default
-  and what the four everyday actions' machines boot,
-  booted `6.8.0-136-generic`,
-  which answered `ENOTTY` to `NS_GET_ID`
-  and answered `statmount(2)` without the mount's source
-  (mask `0x8`, where the newer kernel answers `0x208`);
+- `Ubuntu 22.04.5` booted `5.15.0-186-generic`:
+  it answered `ENOTTY` to `NS_GET_ID`,
+  and it reported no unique mount number to `statx(2)`,
+  so `statmount(2)` could not even be asked there.
+- `Ubuntu 24.04.4` booted `6.8.0-136-generic`,
+  and that release is the one the recipe's own image carries,
+  which is what the four everyday actions' machines boot:
+  it answered `ENOTTY` to `NS_GET_ID`,
+  and it answered `statmount(2)` without the mount's source,
+  with mask `0x8` where the newer kernel answers `0x208`.
 - `Ubuntu 26.04 LTS` booted `7.0.0-28-generic`,
-  which answered the namespace entry's own id
-  and answered `statmount(2)` with the mount's root and its own source,
-  and whose procfs rule still refused a procfs of a namespace's own
-  in a container of the gate's bounds
-  (both a full procfs and one mounted with `subset=pid`
-  answered `VFS: Mount too revealing`,
-  measured on 2026-12-02,
-  while a tmpfs in a namespace of the process's own mounted).
+  which answered the namespace entry's own id,
+  and which answered `statmount(2)` with the mount's root and its own source.
+  Its procfs rule still refused a procfs of a namespace's own inside a container of the gate's bounds,
+  for a full procfs and for one mounted with `subset=pid`,
+  in the words `VFS: Mount too revealing`,
+  while a tmpfs in a namespace of the process's own mounted there.
 
 The four everyday actions keep the recipe's default image.
 Their controls read none of the three calls,
 so their preparation stays what a round measured it to be,
-and a machine of that image prints `CONTROL NOT RUN` for the one control that asks
-(a kernel answers `NS_GET_ID` with `ENOTTY`,
+and a machine of that image prints `CONTROL NOT RUN` for the one control that asks:
+a kernel answers `NS_GET_ID` with `ENOTTY`,
 which the walk refuses as the design's `holder-unendable`,
-naming the call and its errno).
+naming the call and its errno.
 
 OVHcloud moves a catalogue image without asking,
 so the image's name is what a call chooses
@@ -2537,10 +2536,20 @@ git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the i
 git-policy rented gate: the machine boots kernel <release>, which is the kernel its containers run on and the one the gate's controls ask
 ```
 
-The second line is `uname --kernel-release` asked of the machine through `mvm exec`
-after the preparation,
-so a reader of one run knows what its containers ran on
-rather than what the image's name promised.
+The second line is `uname --kernel-release` asked of the machine through `mvm exec` after the preparation,
+so a reader of one run knows what its containers ran on rather than what the image's name promised.
+
+`doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md` holds the whole measurement:
+the three images' kernels,
+the procfs read inside a container of the gate's own bounds,
+one whole gate's counts and cost on `Ubuntu 26.04`
+(13,488 tests run,
+13,480 passed,
+8 failed,
+and the four stages' lengths),
+the six controls of issue 6855 by name,
+and the ways to make the four that still fail run,
+each with what it lets the container's root reach.
 
 `doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
 a `checks` call as the first call on a fresh machine,
