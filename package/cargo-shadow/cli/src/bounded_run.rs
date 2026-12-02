@@ -440,7 +440,12 @@ pub fn output_within_clean_environment(
 /// What:
 /// `fn configure_stdio(command: &mut Command, has_input: bool)` pipes the standard streams of a command.
 /// Why:
-/// Both the caller's command (the weaker path) and the scope launcher need the same pipes.
+/// Each path configures the command it is about to start: the weaker path its own command, and the scope path the launcher that
+/// becomes the marker and then the command.
+/// The scope path configures no stream of the caller's command,
+/// because a scope start's mark is given the lowest free number from 3 to 9 and the pipes a run makes take numbers of their own:
+/// four of them made before that choice took four numbers of the range, so a caller holding the rest left the start with no mark
+/// (issue 6879).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -506,7 +511,6 @@ pub(crate) fn run_once(
     let deadline: Instant = Instant::now() + bound.limit;
     // The manager's own end for this call's scope, derived from the bound and the waits of the run's own stop.
     let runtime_max: Duration = bound.scope_runtime_max();
-    configure_stdio(command, input.is_some());
     // What:     `cancel` is the flag the pipe workers of this run look at, made before the child so the mark's worker has it too.
     // Why:      The mark is read by the same worker that reads any other pipe of the run, and a run that ends early must leave no
     //           worker behind.

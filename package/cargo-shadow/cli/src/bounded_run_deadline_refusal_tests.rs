@@ -596,141 +596,6 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
 // issue 6879 names.
 
 /// What:
-/// `fn a_holder_of_the_numbers_a_mark_may_be_given() -> OwnedFd` is one open descriptor of `/dev/null` at a number above the nine a
-/// POSIX shell may name in a redirection, and every number a control holds is taken from it.
-/// Why:
-/// `F_DUPFD` answers the lowest free number at or above the one it is asked for, so a control that took its source descriptor at
-/// 3 would first have to make 3 free again before it could hold numbers a mark may be given.
-/// Doing that in the wrong order is how a control ends up asserting about a number it never held.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aHolderOfTheNumbersAMarkMayBeGiven(): FileHandle   // open('/dev/null'), then fcntl(F_DUPFD, 10)
-/// ```
-fn a_holder_of_the_numbers_a_mark_may_be_given() -> std::os::fd::OwnedFd {
-    // What:     `opened` is `/dev/null`, which is a descriptor of this process for as long as the variable lives.
-    // Why:      The numbers the controls hold point at something readable, so nothing they do to them is refused for a reason other
-    //           than the one under test.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const opened = openSync('/dev/null', 'r')
-    // ```
-    let opened: std::fs::File = std::fs::File::open("/dev/null").expect("/dev/null opens");
-    // What:     `high` is a second descriptor of the same file at the lowest number at or above the one asked for, which is above every
-    //           number a POSIX shell can name.
-    // Why:      The source of every number a control holds must sit outside the range under test, or holding 3 would take the very
-    //           number the control is trying to leave free.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const high = fcntlDupFdCloexec(opened, theHighestANameMayReach + 1)
-    // ```
-    let high: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(
-        &opened,
-        crate::scope_start_mark::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER + 1,
-    )
-    .expect("a descriptor above the nine a shell may name can be had");
-    // What:     the statement ends and `opened` is dropped here, closing the number it held.
-    // Why:      That number is below the one `high` sits at, and a control that held it would have taken a number a mark may be given.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // opened.close()
-    // ```
-    drop(opened);
-    // What:     `high` is the answer, and the tail expression is the return value.
-    // Why:      Every held number is a duplicate of it, so the file stays open as long as the caller keeps any of them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return high
-    // ```
-    return high;
-}
-
-/// What:
-/// `fn the_numbers_a_mark_may_be_given() -> RangeInclusive<i32>` is the range of descriptor numbers a POSIX shell can name in a
-/// redirection and no process holds when it starts: 3 to 9.
-/// Why:
-/// A control of the state issue 6879 names holds one of these, or all of them, and it must name the range the run itself can use;
-/// 0, 1 and 2 are the three streams every process holds, and the highest is the number the crate names as the top one a shell's
-/// redirection may reach.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theNumbersAMarkMayBeGiven = (): number[] => [3, 4, 5, 6, 7, 8, 9]
-/// ```
-fn the_numbers_a_mark_may_be_given() -> std::ops::RangeInclusive<i32> {
-    // What:     `above_the_three_streams` is the first number after 0, 1 and 2, which every process holds.
-    // Why:      A mark cannot be given a stream's number, so the range starts above them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const aboveTheThreeStreams = 3
-    // ```
-    let above_the_three_streams: i32 = 3;
-    // What:     the tail expression is the range from that number to the highest a shell may name.
-    // Why:      The two ends are the whole state: one number in it held is one state, all of them held is the other.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return range(aboveTheThreeStreams, THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
-    // ```
-    return above_the_three_streams..=crate::scope_start_mark::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER;
-}
-
-/// What:
-/// `fn hold(source, wanted) -> OwnedFd` takes descriptor `wanted` in this process and answers it, failing the control where the kernel
-/// answered another number.
-/// Why:
-/// The state under test is this process's own descriptor table, so a control that asked for a number and got a different one would
-/// assert about a state it never made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hold(source: FileHandle, wanted: number): FileHandle {
-///   const taken = fcntlDupFdCloexec(source, wanted)
-///   if (taken.fd !== wanted) throw new Error(`wanted ${wanted}, got ${taken.fd}`)
-///   return taken
-/// }
-/// ```
-fn hold(
-    source: &std::os::fd::OwnedFd,
-    wanted: i32,
-) -> std::os::fd::OwnedFd {
-    // What:     `taken` is the number the kernel gave the duplicate, which is `wanted` where nothing else of this process holds it.
-    // Why:      The number itself is the state, so the control reads it instead of assuming it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const taken = fcntlDupFdCloexec(source, wanted)
-    // ```
-    let taken: std::os::fd::OwnedFd =
-        rustix::io::fcntl_dupfd_cloexec(source, wanted).expect("a descriptor number can be taken");
-    // What:     `number` is that duplicate's number.
-    // Why:      It is compared with the one asked for, and nothing else reads it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const number = taken.fd
-    // ```
-    let number: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&taken);
-    assert_eq!(
-        number, wanted,
-        "this control could not take descriptor {wanted} in its own process: the kernel answered {number}, so something else of this process holds it and the state under test was not made"
-    );
-    // What:     the tail expression is the duplicate, still open, which is the number held.
-    // Why:      The caller keeps it alive: dropping it would free the number again, which is the state's whole content.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return taken
-    // ```
-    return taken;
-}
-
-/// What:
 /// `fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once()` is the control of issue 6879:
 /// a caller that holds descriptor 9 (the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom) starts a bounded call whose
 /// launcher is refused the scope's deadline, and the command of that call must run once.
@@ -744,7 +609,7 @@ fn hold(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('a refused start where descriptor 9 is held runs the command once', () => {
-///   const nine = hold(source, 9)
+///   const nine = holdDescriptor(source, 9)
 ///   expect(run(command)).toRunOnce()
 /// })
 /// ```
@@ -766,19 +631,19 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const holder = aHolderOfTheNumbersAMarkMayBeGiven()
+    // const holder = aHolderAboveTheNumbersAShellMayName()
     // ```
-    let holder: std::os::fd::OwnedFd = a_holder_of_the_numbers_a_mark_may_be_given();
+    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
     // What:     `nine` is descriptor 9 itself, held for as long as this control lives.
     // Why:      That is the caller's own idiom, and it is the state issue 6879 names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const nine = hold(holder, THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
+    // const nine = holdDescriptor(holder, THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER)
     // ```
-    let nine: std::os::fd::OwnedFd = hold(
+    let nine: std::os::fd::OwnedFd = crate::cgroup_test_support::hold_descriptor(
         &holder,
-        crate::scope_start_mark::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER,
+        crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER,
     );
     // What:     `script` is the command: it appends one line to the marks file for every run of itself and exits 0.
     // Why:      The count of lines is the only evidence of how often the command ran, and the status says whether the run gave the
@@ -788,7 +653,7 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
     // ```ts
     // const script = `printf 'ran\\n' >> '${marks}'`
     // ```
-    let script: String = format!("printf 'ran\\n' >> '{marks}'\n", marks = marks.display());
+    let script: String = format!("printf 'ran\\n' >> '{marks}'", marks = marks.display());
     crate::bounded_run::use_route_settings_for_test(Some(settings));
     let run = crate::bounded_run::output_within(
         Command::new("sh").args(["-c", &script]),
@@ -858,13 +723,13 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
 /// Why:
 /// A POSIX shell names a redirection's descriptor with one digit, so no number is left to write the mark on, and the run has no
 /// evidence about the command.
-/// That is the state the README and the two doc comments beside `THE_MARKERS_FIRST_DESCRIPTOR_NUMBER` now say the command runs no
+/// That is the state the README and the two doc comments beside `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER` now say the command runs no
 /// time in, so the words and this control have to be the same sentence: the command did not run, and the line says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('a refused start where every number a mark may be given is held runs the command no time', () => {
-///   const held = [3, 4, 5, 6, 7, 8, 9].map((n) => hold(holder, n))
+///   const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
 ///   expect(run(command)).toRunNoTime()
 /// })
 /// ```
@@ -886,19 +751,19 @@ fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_comma
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const holder = aHolderOfTheNumbersAMarkMayBeGiven()
+    // const holder = aHolderAboveTheNumbersAShellMayName()
     // ```
-    let holder: std::os::fd::OwnedFd = a_holder_of_the_numbers_a_mark_may_be_given();
+    let holder: std::os::fd::OwnedFd = crate::cgroup_test_support::a_holder_above_the_numbers_a_shell_may_name();
     // What:     `held` is every number from 3 to 9, held for as long as this control lives.
     // Why:      That is the one state left in which the mark cannot be written at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const held = [3, 4, 5, 6, 7, 8, 9].map((n) => hold(holder, n))
+    // const held = [3, 4, 5, 6, 7, 8, 9].map((n) => holdDescriptor(holder, n))
     // ```
-    let held: Vec<std::os::fd::OwnedFd> = the_numbers_a_mark_may_be_given()
+    let held: Vec<std::os::fd::OwnedFd> = crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
         .map(|wanted| {
-            return hold(&holder, wanted);
+            return crate::cgroup_test_support::hold_descriptor(&holder, wanted);
         })
         .collect();
     // What:     `script` is the command: it appends one line to the marks file for every run of itself and exits 0.

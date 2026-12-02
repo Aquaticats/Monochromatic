@@ -489,6 +489,16 @@ pub(crate) fn start_contained(
                 state.process_group_only.set(true);
             }
             command.process_group(0);
+            // What:     `configure_stdio` gives the command the pipes a run reads its output from, here rather than in `run_once`.
+            // Why:      The scope path configures the launcher's own streams, so the earlier call made four descriptors this path does
+            //           not use, and they took numbers of the 3 to 9 a scope start's mark may be given: a caller holding every one of
+            //           them but those four left the start with no mark (issue 6879).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // configureStdio(command, hasInput)
+            // ```
+            configure_stdio(command, has_input);
             // The child's group is its process id, known only after the spawn: a "starting" line is durable before it, so a
             // wrapper killed in between is seen by a recovery as one that may have a child running.
             if let Some(state) = scope {
