@@ -9200,7 +9200,24 @@ and a copy that ended always leaves its record.
     and both closings stand.
     Four of the five new fix rounds were sent the project records that bear on their subjects,
     kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
-    The next free order is 98 and the next free prefix is `xf`.
+    Three more rounds are queued
+    (written at 2026-12-02T07:40:46-05:00).
+    At order 98,
+    the round on issue 6893 that makes the session's tools for starting,
+    holding and waiting for rounds into tested commands of `package/pi-shared/subagent-driver`;
+    it switches nothing over,
+    and the session switches its units after the merge.
+    At order 99 with the prefix `xf`,
+    a fix round on issue 6385
+    (the gate's throwaway checkout is built by a fixture Git,
+    and no control hands its service the machine's journal).
+    At order 100,
+    a third read-only survey,
+    on issue 6381:
+    which of the rules the project decided on 2026-11-15 for removing old tool versions `mpm-shadow` applies on `main`,
+    where removals run,
+    and where the measured cost of the unmerged branch came from.
+    The next free order is 101 and the next free prefix is `xg`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
