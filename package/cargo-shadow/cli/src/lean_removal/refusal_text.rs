@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Refusal = { changed: { path: string; judged: Identity; found: Identity } } | { gone: string } | { io: { path: string; error: Error } } | { partlyRemoved: { path: string; deleted: Deleted } };
+//! type Refusal = { changed: { path: string; judged: Identity; found: Identity } } | { gone: string } | { io: { path: string; error: Error } } | { partlyRemoved: { path: string; deleted: Deleted } } | { aFileSystemLeft: { path: string; folder: string } };
 //! function modesNamed(modes: string[]): string
 //! ```
 /// Imports what a partly finished deletion did.
@@ -55,6 +55,15 @@ pub enum Refusal {
         path: PathBuf,
         /// What went and what stayed.
         deleted: Deleted,
+    },
+    /// The rule decided this entry was gone below a mount point the pass read as mounted,
+    /// and no file system is mounted at that folder by the time the removal is ready to rename it,
+    /// so the file system left while the pass ran and what is missing below it may be on it.
+    AFileSystemLeft {
+        /// The entry that was kept.
+        path: PathBuf,
+        /// The folder the kernel says no file system is mounted at now.
+        folder: PathBuf,
     },
 }
 
@@ -131,6 +140,15 @@ impl std::fmt::Display for Refusal {
                 deleted.remaining.len(),
                 modes_named(&deleted.modes_added),
                 deleted.remaining.join("; ")
+            ),
+            Refusal::AFileSystemLeft {
+                path,
+                folder,
+            } => write!(
+                formatter,
+                "{} was kept: the mount table this pass read named {} as the mount point of a file system and none is mounted there now, so that file system left while the pass ran and what is missing below it may be on it: mount it and run again, and the next pass reads the mount table when it starts",
+                path.display(),
+                folder.display()
             ),
         };
     }

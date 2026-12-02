@@ -107,6 +107,18 @@ impl EnvMap {
     /// `PATH` is read as operating-system text as well, and a value that is not text is kept there,
     /// because a list of directories is useful whatever its bytes are.
     pub fn from_process() -> EnvMap {
+        // What: this line is compiled for tests only, and it refuses a test that never stated that the process
+        // environment is its subject.
+        // Why: the variables read below name the person's own folders in a test process, so a test that reaches this
+        //  reader would read and write that person's records (issue 6873); `EnvMap::from_pairs` is how a test hands in
+        //  folders of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // refuseUnlessStated();  // test builds only
+        // ```
+        #[cfg(test)]
+        crate::test_scratch::stated_process_environment::refuse_unless_stated();
         let mut values: BTreeMap<String, String> = BTreeMap::new();
         for (name, value) in std::env::vars_os() {
             // What: `name.into_string()` answers `Ok(text)` for a value the text type can hold and

@@ -19,11 +19,13 @@ import {
   map,
   multiple,
   optional,
+  withDefault,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import {
   argument,
   command,
+  flag,
   option,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
@@ -194,6 +196,22 @@ const networkOption = optional(
  */
 const commandToken = string({ metavar: 'COMMAND', },);
 
+/**
+ TODO: deprecate Optique
+ Option parser for `--stdin`, which hands the guest's command this process's input.
+ Absent unless given, and `false` when absent, so a caller reads one boolean.
+ */
+const standardInputOption = withDefault(
+  flag(
+    '--stdin',
+    {
+      description:
+        message`Hand the guest's command this process's standard input, so a command that reads its input can be given one; without it the command reads an input that is already at its end, and a command that reads its input ends at once instead of waiting for input that never comes. Over ssh only: the libvirt backend reaches its guest through the QEMU guest agent, which passes a command no input this host could write to, so that backend refuses this flag`,
+    },
+  ),
+  false,
+);
+
 //endregion Shared value parsers
 
 //region Subcommand parsers
@@ -317,33 +335,41 @@ export const lsCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
- Parser for `exec <name> -- <command...>` -- run a command in an existing VM
+ Parser for `exec [--stdin] <name> -- <words...>` -- run a command in an existing VM
+
+ The words stay words here: the backend that knows the guest's shell builds the
+ line it reads, from one word the whole line or from several words of their own.
  */
 export const execCmd: SubcommandParser = command(
   'exec',
   map(
     object({
       name: argument(name,),
+      standardInput: standardInputOption,
       args: multiple(argument(commandToken,),),
     },),
     function toExecArgs(v: {
       readonly name: string;
+      readonly standardInput: boolean;
       readonly args: readonly string[];
     },): MvmArgs {
       return {
         cmd: 'exec',
         name: v.name,
-        command: v.args
-          .join(' ',),
+        standardInput: v.standardInput,
+        words: v.args,
       };
     },
   ),
-  { brief: message`Run a command inside a named VM via guest agent`, },
+  { brief: message`Run a command inside a named VM: one word is the whole shell line the guest reads, several words are that command's words`, },
 );
 
 /**
  TODO: deprecate Optique
- Parser for `run [--from SOURCE] -- <command...>` -- ephemeral VM
+ Parser for `run [--from SOURCE] -- <words...>` -- ephemeral VM
+
+ The words stay words here too, so both commands read a command of several words
+ the same way.
  */
 export const runCmd: SubcommandParser = command(
   'run',
@@ -358,8 +384,7 @@ export const runCmd: SubcommandParser = command(
     function toRunArgs(v,): MvmArgs {
       return {
         cmd: 'run',
-        command: v.args
-          .join(' ',),
+        words: v.args,
         ...(v.from !== undefined ? { from: v.from, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),

@@ -78,6 +78,17 @@ use std::sync::OnceLock;
 /// type Path = string
 /// ```
 use std::path::Path;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type the mount points a removal rests on are kept in.
+/// Why:
+/// A removal carries the folders its reason rests on from the rule to the rename,
+/// so the list is owned rather than borrowed from a reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
 
 /// The rule,
 /// the three answers it gives,
@@ -160,6 +171,7 @@ mod where_a_bind_mount_leads;
 pub use self::is_a_file_system_mounted_there_now::{
     TheAnswerAProcessIsGiven,
     install_the_answer_about_mounts_now,
+    the_file_system_leaves_now,
 };
 /// The deepest entry at or above a path that is there,
 /// and the deepest folder at or above a path that is there.
@@ -238,6 +250,80 @@ use self::absence::file_system_not_mounted_at;
 /// import { Reading } from './a_reading_prepared_for_the_match.ts'
 /// ```
 use self::a_reading_prepared_for_the_match::Reading;
+/// Imports the prepared mount points of one reading,
+/// which is what the question about the folders a removal rests on looks a folder up in.
+/// Why:
+/// The folders above a path are asked about without scanning the reading's lines for each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Spellings } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// ```
+use self::one_folder_in_two_spellings::Spellings;
+/// Imports the list of folders at or above a path under both its spellings,
+/// which is every folder the rule asks a reading about before it answers that a path is gone.
+/// Why:
+/// The folders a removal's reason rests on are the mount points among exactly those folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// ```
+use self::one_folder_in_two_spellings::ancestors_under_every_spelling;
+/// Imports the kernel's answer about one folder,
+/// and the question that asks it.
+/// Why:
+/// The removal asks the kernel once more about the folders its reason rests on,
+/// as the last act before it renames the tree into the trash (issue 6856).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+use self::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
+};
+/// What:
+/// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with, and the empty mode a descriptor that opens nothing
+/// needs.
+/// Why:
+/// The hold is one `open` of one folder with `O_PATH`,
+/// which is the only descriptor a folder this account may not read answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mode, OFlags } from 'rustix/fs'
+/// ```
+use rustix::fs::{
+    Mode,
+    OFlags,
+};
+/// What:
+/// `use rustix::io::Errno;` imports the operating system's error codes, which the run below offers to `result::Result`'s `let Ok(_)
+/// else` and nothing else reads.
+/// Why:
+/// One of them (`ENOENT`) is the kernel's own answer that the folder is not there,
+/// which is a folder no file system is mounted at,
+/// and every other one is a question this file could not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Errno } from 'rustix/io'
+/// ```
+use rustix::io::Errno;
+/// What:
+/// `use std::os::fd::OwnedFd;` imports the descriptor type that closes its file when it drops.
+/// Why:
+/// The hold ends where its list is dropped,
+/// which is the rename the removal makes,
+/// and an owned descriptor is what makes that the end without a close call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnedFd = number
+/// ```
+use std::os::fd::OwnedFd;
 /// Imports where a bind mount of one of the mount table's mount points leads.
 /// Why:
 /// The mount table's reading is the one that carries it,
@@ -454,6 +540,66 @@ impl MountTable {
     }
 
     /// What:
+    /// `pub fn mount_points_an_absence_rests_on(&self, path: &Path) -> Vec<PathBuf>` is every folder at or above this path,
+    /// under both the spelling the path has and the one its links lead to,
+    /// that this table's mount reading names as a mount point.
+    /// Why:
+    /// The rule answers that a missing path is gone only when every such folder has a file system mounted at it now,
+    /// so those folders are what the answer stands on,
+    /// and a removal that rests on the answer hands them to its last look before the rename (issue 6856).
+    /// The reading answers this without asking the kernel:
+    /// what the rule asked the kernel about is asked once more at the removal's own moment,
+    /// which is the moment that matters.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mountPointsAnAbsenceRestsOn = (t: MountTable, path: string): string[] => { const points: string[] = []; for (const above of ancestorsUnderEverySpelling(path)) { const named = t.mounted.spellings().namedPoint(above); if (named !== undefined && !points.includes(named)) points.push(named); } return points; };
+    /// ```
+    pub fn mount_points_an_absence_rests_on(
+        &self,
+        path: &Path,
+    ) -> Vec<PathBuf> {
+        // What: `names` is the mount points of this pass's mount reading, prepared once, so the walk below is a lookup a folder.
+        // Why: a path has several folders above it under two spellings, and scanning the table's lines for each of them is the work
+        // the alpha.30 round removed from this reader.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const names = t.mounted.spellings()
+        // ```
+        let names: &Spellings = self.mounted.spellings();
+        // What: `points` is the folders the reading names, each at most once, in the order the walk met them.
+        // Why: a mount point asked about once is one `statx` at the removal's last look rather than one a spelling of the path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const points: string[] = []
+        // ```
+        let mut points: Vec<PathBuf> = Vec::new();
+        for above in ancestors_under_every_spelling(path) {
+            // What: `named` is the mount table's own line that names this folder, and `None` when no line names it.
+            // Why: only a folder the table names can be a mount point the rule passed over, and the line's own spelling is what a
+            // person is told to mount.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const named = names.namedPoint(above)
+            // ```
+            let named: Option<&Path> = names.named_point(&above);
+            let Some(point) = named else {
+                continue;
+            };
+            if points.iter().any(|named_already| {
+                return named_already.as_path() == point;
+            }) {
+                continue;
+            }
+            points.push(point.to_path_buf());
+        }
+        return points;
+    }
+
+    /// What:
     /// `pub fn reading_notes(&self) -> Vec<String>` is one line per reading this pass could not make,
     /// saying what that costs the pass,
     /// and what a person can do about it.
@@ -506,7 +652,7 @@ impl MountTable {
         // reading the file again would be false of the first five.
         if let DeclaredMounts::NotRead(why) = self.remembered.reading() {
             notes.push(format!(
-                "mount record: {why}, so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from"
+                "mount record: {why}, so no folder is read as one a file system was mounted at, and every absence the record could have qualified is kept open: nothing is removed or retired on one"
             ));
         }
         return notes;
@@ -520,21 +666,70 @@ const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 const REGISTER: &str = "/etc/fstab";
 
 /// What:
+/// `fn mount_table_text() -> Result<String, DeclaredMounts>` is this process's mount table as the text the kernel wrote, or the
+/// reading that says it could not be read.
+/// Why:
+/// Two callers read the file and only one of them needs where the binds lead,
+/// so the file is opened once here and each caller takes the answers it asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountTableText = (): string | { kind: 'not-read'; why: string } => { try { return readFileSync(MOUNT_TABLE, 'utf8') } catch (error) { return { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` } } }
+/// ```
+fn mount_table_text() -> Result<String, DeclaredMounts> {
+    return match std::fs::read_to_string(MOUNT_TABLE) {
+        // What: the file's text, which both callers read their own answers out of.
+        // Why: one open of the table serves the mount points and the folders the binds lead to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(text) => text
+        // ```
+        Ok(text) => Ok(text),
+        // What: `DeclaredMounts::NotRead` carries the reason and the file's own name.
+        // Why: a table that could not be read names no folder and leads nowhere, and the reason is the line a person reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(error) => { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }
+        // ```
+        Err(error) => Err(DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}"))),
+    };
+}
+
+/// What:
+/// `fn read_mounted_points() -> DeclaredMounts` is the mount points this process's mount table names, or the reason it could not
+/// be read.
+/// Why:
+/// A pass that keeps the mount points it saw asks for nothing else,
+/// and working out where the bind mounts among them lead is a comparison of every line with every other,
+/// which that pass would throw away (L-5 of the second-pass read of `0.1.5-alpha.31`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readMountedPoints = (): DeclaredMounts => { const text = mountTableText(); return typeof text === 'string' ? mountedMountPoints(text) : text }
+/// ```
+fn read_mounted_points() -> DeclaredMounts {
+    return match mount_table_text() {
+        Ok(text) => mounted_mount_points(&text),
+        Err(unread) => unread,
+    };
+}
+
+/// What:
 /// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead)` is this process's mount table: the mount points it names, or the reason
 /// it could not be read,
 /// and where the bind mounts among them lead.
 /// Why:
-/// It is read twice in one pass,
-/// once to keep the mount points this pass saw and once by the table every question is asked of,
-/// so the reading is written once,
-/// and the two answers a line of it gives are taken from it together.
+/// The table every question is asked of needs both answers,
+/// and it needs them taken from one reading of one text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { try { const text = readFileSync(MOUNT_TABLE, 'utf8'); return [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))]; } catch (error) { return [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]; } };
+/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { const text = mountTableText(); return typeof text === 'string' ? [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))] : [text, none()] };
 /// ```
 fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
-    return match std::fs::read_to_string(MOUNT_TABLE) {
+    return match mount_table_text() {
         // What: the file's text is read twice by two readers: the one that answers which folders it names and the one that answers
         // where each mount of a subtree leads.
         // Why: the two are different questions about the same lines, and each reader keeps the lines it can read and skips the rest
@@ -554,12 +749,9 @@ fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Err: (error) => [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]
+        // Err: (unread) => [unread, none()]
         // ```
-        Err(error) => (
-            DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
-            WhereTheBindsLead::none(),
-        ),
+        Err(unread) => (unread, WhereTheBindsLead::none()),
     };
 }
 
@@ -688,6 +880,107 @@ pub fn confirmed_gone(path: &Path) -> bool {
 }
 
 /// What:
+/// `pub fn mount_points_an_absence_rests_on(path: &Path) -> Vec<PathBuf>` is every folder at or above this path,
+/// under the spelling the path was given and under the one its links lead to,
+/// that the mount table of this pass names as a mount point.
+/// Why:
+/// An absence no register and no record leaves open is `Gone` only because every one of those folders has a file system
+/// mounted at it,
+/// so this list is exactly what that answer stands on,
+/// and a removal that rests on the answer asks the kernel about each of them once more just before it renames
+/// (issue 6856).
+/// The list is read from the table and asks the kernel nothing:
+/// the question is the removal's own,
+/// asked at the one moment it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountPointsAnAbsenceRestsOn = (path: string): string[] => table().mountPointsAnAbsenceRestsOn(path);
+/// ```
+pub fn mount_points_an_absence_rests_on(path: &Path) -> Vec<PathBuf> {
+    return table().mount_points_an_absence_rests_on(path);
+}
+
+/// What:
+/// `pub fn the_mount_point_whose_file_system_left(folders: &[PathBuf]) -> Option<PathBuf>` is the first of these folders the
+/// kernel says no file system is mounted at now,
+/// and `None` when a file system is mounted at every one of them or the kernel could not be asked about one.
+/// Why:
+/// It is the last look a removal takes before it renames the tree into the trash,
+/// and it is the only look that lies after every step of the removal's protocol,
+/// so a file system that left since the rule's question keeps the tree here (issue 6856).
+/// A kernel that cannot be asked leaves the reading standing,
+/// as it does in the rule,
+/// so an old kernel is the state before this look rather than a keep of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMountPointWhoseFileSystemLeft = (folders: string[]): string | undefined => { for (const folder of folders) if (isAFileSystemMountedThereNow(folder) === 'not-mounted') return folder; return undefined; };
+/// ```
+pub fn the_mount_point_whose_file_system_left(folders: &[PathBuf]) -> Option<PathBuf> {
+    for folder in folders {
+        if is_a_file_system_mounted_there_now(folder) != MountedNow::NotMounted {
+            continue;
+        }
+        return Some(folder.to_path_buf());
+    }
+    return None;
+}
+
+/// What:
+/// `pub fn hold_the_mounts_at(folders: &[PathBuf]) -> Vec<OwnedFd>` opens one descriptor on each of these folders and answers the
+/// descriptors it got,
+/// so that an ordinary unmount of those file systems is refused while they are held.
+/// Why:
+/// It is the second half of what closes the window between the rule's question and the rename (issue 6856):
+/// the removal asks the kernel again as its last act,
+/// and a file system cannot be detached the ordinary way for as long as a descriptor on it is open,
+/// which was measured on a rented machine
+/// (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
+/// step 2):
+/// `umount(2)` answers `EBUSY` for a descriptor on the mount point and for one on a folder inside it,
+/// and a lazy unmount (`MNT_DETACH`) detaches at once whatever is held.
+/// The descriptor is opened `O_PATH`,
+/// so a folder this account may not read is held too and no permission decides whether a file system is held.
+/// A folder this call cannot open answers no descriptor rather than a refusal:
+/// the look the removal takes just before its rename still decides,
+/// and a keep on a folder that could not be opened would keep trees for a permission state that says nothing about a mount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdTheMountsAt = (folders: string[]): number[] => folders.map((folder) => { try { return open(folder, O_PATH | O_DIRECTORY) } catch { return undefined } }).filter((fd) => fd !== undefined);
+/// ```
+pub fn hold_the_mounts_at(folders: &[PathBuf]) -> Vec<OwnedFd> {
+    // What: `held` is one descriptor for each folder that could be opened.
+    // Why: the descriptors keep their file systems from being detached the ordinary way until they are dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held: number[] = []
+    // ```
+    let mut held: Vec<OwnedFd> = Vec::with_capacity(folders.len());
+    for folder in folders {
+        // What: `opened` is the descriptor, and a folder that cannot be opened answers none.
+        // Why: `O_PATH` needs no permission on the folder itself, and every other refusal is a state the removal's last look decides.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened = tryOpen(folder, O_PATH | O_DIRECTORY | O_CLOEXEC)
+        // ```
+        let opened: Result<OwnedFd, Errno> = rustix::fs::open(
+            folder,
+            OFlags::PATH | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        );
+        let Ok(descriptor) = opened else {
+            continue;
+        };
+        held.push(descriptor);
+    }
+    return held;
+}
+
+/// What:
 /// `pub fn reading_notes() -> Vec<String>` is one line per file the mount table of this process could not read.
 /// Why:
 /// The pass prints them before any mechanism asks about a path,
@@ -729,7 +1022,15 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
             "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
         )];
     };
-    let (mounted, _leads): (DeclaredMounts, WhereTheBindsLead) = read_mounted();
+    // What: `mounted` is the mount points the table names, read without working out where the bind mounts among them lead.
+    // Why: this pass keeps the folders and asks nothing about where a bind leads, so the comparison of every line with every
+    // other is an answer it would throw away (L-5 of the second-pass read of `0.1.5-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounted: DeclaredMounts = readMountedPoints()
+    // ```
+    let mounted: DeclaredMounts = read_mounted_points();
     return match &mounted {
         // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
         // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a

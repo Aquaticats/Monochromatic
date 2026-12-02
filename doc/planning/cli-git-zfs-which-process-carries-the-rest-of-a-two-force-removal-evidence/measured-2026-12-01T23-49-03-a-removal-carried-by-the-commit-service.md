@@ -10,8 +10,11 @@ Nothing of the release changed on this branch:
 the only files here are this record,
 its evidence and the measuring device kept as a patch.
 
-Every figure below is a command's own output,
-copied from the file this folder holds beside it.
+Every figure below is a command's own output.
+Where this folder keeps the output,
+the figure was read from it again by `check-the-second-records-figures.py`;
+where the round's log was not kept,
+the sentence beside the figure says so.
 The guest's name is written `<the round's guest>`,
 every 8-4-4-4-12 identifier and every 32-hex digest is written `<digest>` or `<invocation id>`,
 and every unit name's instance hash likewise,
@@ -48,7 +51,8 @@ OpenZFS   2.4.4, from the e2e recipe's own preparation
 The first `build` compiled the crate and both test targets in 12 m 57 s,
 and the second,
 after the measuring device was added,
-in 6 m 13 s.
+in 6 m 13 s;
+neither build's log was kept.
 
 ## Measurement 1: the session and the control group a started service sits in
 
@@ -91,17 +95,21 @@ measured in the arm that runs as root
 `arm=session` lines in `the-carrier-arms-run-9.txt`):
 
 ```text
-UD-CARRIER arm=session service-main-pid=<service pid> cgroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service cwd=/root
-UD-CARRIER arm=session manager-pid=<manager pid> cgroup=/user.slice/user-0.slice/user@0.service/init.scope
-UD-CARRIER arm=session facts-begin
+UD-CARRIER arm=session service=monochromatic-git-policy-cli@<digest>.service facts-begin
 Type=simple
 TimeoutStopUSec=35s
+MainPID=<service pid>
 Slice=app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
 WorkingDirectory=!/root
 TTYPath=
 PAMName=
 KillMode=mixed
+Id=monochromatic-git-policy-cli@<digest>.service
+ActiveState=active
 UD-CARRIER arm=session facts-end
+UD-CARRIER arm=session service-main-pid=<service pid> cgroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service cwd=/root
+UD-CARRIER arm=session manager-pid=<manager pid> cgroup=/user.slice/user-0.slice/user@0.service/init.scope
 ```
 
 What that answers:
@@ -138,16 +146,20 @@ The service's own landing lines,
 read from the journal of the account's manager on the guest
 (`journalctl -t monochromatic-git-policy-cli-service`,
 bounded with `--since` and `--lines`),
-name the repository and every Git step with its milliseconds:
+name the repository and every Git step with its milliseconds.
+The arm's journal of that run was not kept,
+so the line below is this record's transcript of it:
 
 ```text
 answered request="<id>" branch="HEAD" outcome=landed … repository="/root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test" size=1 … landing_ms=38 … quiet_steps="git config=6.977;git rev-parse=5.542;git update-index=4.057;git update-ref=7.315" steps="git config@1+4;git rev-parse@6+5;git config@11+7;git update-ref@13+7;git rev-parse@18+5;git update-ref@28+4;git update-index@34+4" steps_dropped=0
 ```
 
-So the service does start `git`,
-its steps take 4 to 9 milliseconds each,
-a whole landing takes 13 to 51 milliseconds,
-and the repository those steps run in is the slot itself,
+In the landing quoted above its steps take 4 to 7 milliseconds each,
+and the landing takes 38 milliseconds;
+across that run's journal this round read 4 to 9 milliseconds for a step
+and 13 to 51 milliseconds for a whole landing,
+and that run's log was not kept.
+The repository those steps run in is the slot itself,
 `/root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test`.
 A Git task whose working directory is the slot holds the slot's mount.
 
@@ -166,7 +178,14 @@ UD-CARRIER arm=service-child looks-taken=6998 looks-with-a-child-task=0 looks-wi
 
 that is 6,998 looks over 14.6 seconds of a commit that added 2,000 files of 64 KiB,
 and the service's control group held only its main task at every one of them.
-Two earlier runs of the same arm read 7,259 and 7,295 looks with the same answer.
+Two earlier runs of the same arm read 7,259 and 7,295 looks with the same answer,
+and those two runs' logs were not kept.
+The arm as written asserts that a task of the service stands in the clone,
+and in the kept run that assertion failed:
+`the-carrier-arms-run-7.txt` records `test result: FAILED` for that arm,
+with `no task of the service stood in the clone for any of 6998 looks, so the arm asked nothing`.
+That failure is the finding,
+and it is why the window is not isolated.
 The reader was proved able to see a task (it printed the main task),
 so the count is not a broken read;
 and the landing's own lines above say the window is only tens of milliseconds per landing,
@@ -213,16 +232,20 @@ and then read the same service until the manager reported it gone
 ```text
 UD-CARRIER arm=service-stop removal-exit=Some(0) removal-ms=1300 clone-stands=false mounted=false plans=0
 UD-CARRIER arm=service-stop service-left-active-after-ms=Some(58713) state=ActiveState=inactive facts-begin
+Result=success
+ControlGroup=
 Id=monochromatic-git-policy-cli@<digest>.service
 ActiveState=inactive
 SubState=dead
-ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
 ```
 
-The same arm read 1,284,
-1,286,
-1,289 and 1,300 milliseconds of whole removal in five runs
-and 58,707 and 59,187 milliseconds until the service whose worktree it destroyed stopped itself.
+The same arm read 1,283,
+1,289 and 1,300 milliseconds of whole removal in the three runs
+whose logs this folder keeps,
+and 1,284 and 1,286 milliseconds in two further runs whose logs were not kept.
+It read 58,713 and 59,189 milliseconds until the service whose worktree it destroyed
+stopped itself in the two kept runs that reached that check,
+and 58,707 and 59,187 milliseconds in two runs whose logs were not kept.
 The service's own stop bound is 35 seconds.
 
 What that answers:
@@ -244,14 +267,18 @@ whose command is the same order the command runs:
 ```text
 UD-CARRIER arm=unit start-worked=true start-ms=17 said=Running as unit: ud-carrier-removal.service; invocation ID: <invocation id>
 UD-CARRIER arm=unit facts-at-start-begin
-Id=ud-carrier-removal.service
-ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/ud-carrier-removal.service
 Type=exec
+ControlGroup=/user.slice/user-0.slice/user@0.service/app.slice/ud-carrier-removal.service
+Id=ud-carrier-removal.service
+UD-CARRIER arm=unit facts-at-start-end
 UD-CARRIER arm=unit from-start-to-not-active-ms=Some(1287) state=ActiveState=inactive facts-begin
-ActiveState=inactive
-SubState=dead
 Result=success
 ExecMainStatus=0
+ControlGroup=
+Id=ud-carrier-removal.service
+ActiveState=inactive
+SubState=dead
+UD-CARRIER arm=unit facts-end
 UD-CARRIER arm=unit clone-stands=false mounted=false plans=0
 ```
 
@@ -268,8 +295,10 @@ the whole order,
 including the unmount,
 the plan and the pool's destroys,
 runs to completion in a process that is not the command's child and not in its session;
-the manager starts such a unit in 14 to 18 milliseconds;
-and the order inside it takes 1,275 to 1,287 milliseconds,
+the manager starts such a unit in 15,
+17 and 23 milliseconds in the three kept runs,
+and in 14 and 18 milliseconds in two runs whose logs were not kept;
+and the order inside it takes 1,273 to 1,287 milliseconds in the kept runs,
 which is the same order of magnitude as the command's own 1.3 seconds.
 What it does not show:
 a message on the service's socket,
@@ -303,10 +332,10 @@ the begin phase, 2026-12-02T03:04:11+00:00:
    MainPID=<clock pid> ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/ud-removal-under-way.service
   the clock has written
   3 /home/ubuntu/ud-clock.txt
-  2026-12-02T03:04:11+00:00
+  2026-12-02T03:04:13+00:00
 the begin phase ends, and this session with it, at 2026-12-02T03:04:13+00:00
 
-45 seconds later:
+at 03:05:52, which is 99 seconds after the begin phase ended:
   the clock's last line, which says when the work stopped
   13 /home/ubuntu/ud-clock.txt
   2026-12-02T03:04:21+00:00
@@ -338,7 +367,7 @@ and the clock's file ending at 03:04:23.
 ### With lingering on (`loginctl enable-linger ubuntu`, and `/var/lib/systemd/linger` holds `root` and `ubuntu`)
 
 ```text
-the begin phase, 2026-12-02T03:06:35+00:00 … the begin phase ends … at 03:06:38
+the begin phase, 2026-12-02T03:06:35+00:00 … the begin phase ends … at 03:06:37
 the read phase, 2026-12-02T03:08:43+00:00, which is more than two minutes later:
   the manager's own unit
   MainPID=151498
@@ -485,7 +514,8 @@ It stands in for two things and shows three:
   and the page's item about a takeover inside the command's wait stands open.
 - **Shown**:
   the whole order runs in such a process and finishes (measurement 4),
-  the manager's start costs 14 to 18 ms,
+  the manager's start costs 15,
+  17 and 23 ms in the kept runs,
   and the pool's own answers after it (`clone-stands=false mounted=false plans=0`).
 
 The device also stands in for nothing in measurements 1,
@@ -497,8 +527,11 @@ what it shows is what the manager does to a unit's work when the last session en
 and the removal's own length is measurement 4's 1.3 seconds beside it.
 
 The device's own faults are part of the evidence:
-the first run of the arms (`the-carrier-arms-run-1.txt`) failed on a stand-in that answered a
-`umount` before the service ever landed,
+the first run of the arms (`the-carrier-arms-run-1.txt`) failed all three arms,
+on a stand-in that answered a `umount` before the service ever landed
+and on the two checks that run did not reach;
+the run whose 6,998 looks are quoted above (`the-carrier-arms-run-7.txt`) passed three of its four arms
+and failed the service-child arm on the assertion described there;
 and the runs between then and the last are named in the report and not kept,
 because each was a fault of the device rather than a measurement:
 a wrong hook path,
@@ -547,8 +580,11 @@ and a sampler that ended at the command's own process.
 
 ## What this record rests on, claim by claim
 
-- Every figure in measurements 1 to 5 rests on a real invocation in a rented guest,
-  and the file this folder holds beside it.
+- Every figure in measurements 1 to 5 rests on a real invocation in a rented guest.
+  Where this folder keeps that guest's output,
+  the figure was read from it again by `check-the-second-records-figures.py`;
+  where the round's log was not kept,
+  the sentence beside the figure says so.
 - The service's landing steps rest on the service's own journal lines on that guest,
   quoted above.
 - The session,
@@ -568,10 +604,10 @@ the device was compiled and run only in the guest the measurements were taken in
 
 ```sh
 export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
-mise run //package/git-policy/cli:native:rented:check  -- ud-r2    # exit 0, its cargo line 1 m 53 s
-mise run //package/git-policy/cli:native:rented:clippy -- ud-r2    # exit 0, its cargo line 1 m 33 s
-mise run //package/git-policy/cli:native:rented:test   -- ud-r2 'worktree_clone_forced_removal::'
-mise run //package/git-policy/cli:native:rented:destroy -- ud-r2
+mise run //package/git-policy/cli:native:rented:check  -- <the round's machine>    # exit 0, its cargo line 1 m 53 s
+mise run //package/git-policy/cli:native:rented:clippy -- <the round's machine>    # exit 0, its cargo line 1 m 33 s
+mise run //package/git-policy/cli:native:rented:test   -- <the round's machine> 'worktree_clone_forced_removal::'
+mise run //package/git-policy/cli:native:rented:destroy -- <the round's machine>
 ```
 
 ```text
@@ -583,6 +619,9 @@ test    Summary [6.648s] 320 tests run: 320 passed, 11811 skipped
         7768 MiB in use at its highest
 ```
 
+Those three runs' logs were not kept,
+and the machine they ran on was destroyed after them.
+
 `mise run //package/git-policy/cli:format:rust -- --check` exits 0 at this tree.
 
 ## Revisions
@@ -590,3 +629,17 @@ test    Summary [6.648s] 320 tests run: 320 passed, 11811 skipped
 - First revision,
   written at 2026-12-01T23:44:25-05:00 from `main` at `bbf7cec743`,
   unapproved and non-final.
+- Second revision,
+  in a worktree made from `main` at `bbf7cec743`,
+  which brought every figure to the file this folder keeps for it:
+  the whole removal's range now reads 1,283,
+  1,289 and 1,300 milliseconds in the kept runs,
+  the manager's start 15,
+  17 and 23 milliseconds,
+  the unit's whole order 1,273 to 1,287 milliseconds,
+  and the service's own stop 58,713 and 59,189 milliseconds;
+  a figure whose run was not kept says so;
+  the head no longer claims every figure is copied from a file here,
+  and names `check-the-second-records-figures.py`
+  as the script that reads each kept figure from its file again.
+  Unapproved and non-final.

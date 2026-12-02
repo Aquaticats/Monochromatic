@@ -6417,6 +6417,19 @@ on the same sizing:
 the questions file brought in line,
 and the page of issue 6831.
 
+A correction,
+written at 2026-12-02T01:17:34-05:00:
+the round on issue 6884 had started.
+The starter took its held file at 2026-12-02T00:23:46-05:00 and the round ran from 00:24:28,
+ten seconds before the session moved that file away,
+so the question put to the owner said "not started" of a round that was running.
+The owner's choice for it was that it does not run,
+so the session stopped it at about 01:16 and destroyed the one rented machine of its prefix;
+the provider's listing then showed none.
+Its branch is kept and is not merged.
+The round on issue 6865 and the two docs rounds had not started,
+which the starter's log shows.
+
 ### What the cleanup timer's bar counts
 
 This amends the section "The cleanup timer's bar" of this record,

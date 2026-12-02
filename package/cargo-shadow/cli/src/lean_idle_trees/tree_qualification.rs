@@ -25,9 +25,47 @@ use crate::lean_build_trees::{
 use crate::lean_mounts::{
     Absence,
     absence_of,
+    mount_points_an_absence_rests_on,
 };
 /// Imports the set of names the retired toolchains are held in.
 use std::collections::HashSet;
+/// Imports the owned path type the mount points a reason rests on are kept in.
+/// Why:
+/// A qualified removal carries those mount points to the removal that asks the kernel about them once more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
+
+/// What:
+/// `pub(super) struct QualifiedRemoval` is one tree the rule qualified:
+/// the reason a person reads,
+/// the idle period that judged it,
+/// and the mount points its reason rests on.
+/// Why:
+/// The rule is the only place that knows which folders its reason stands on,
+/// and the removal asks the kernel about them once more just before it renames the tree,
+/// because a file system can leave between the rule's question and that rename (issue 6856).
+/// The list is empty for a reason that rests on no absence:
+/// a retired toolchain goes whatever its workspace holds,
+/// and a tree nothing identifies is judged on its age alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type QualifiedRemoval = { reason: string; needed: number; mountPoints: string[] };
+/// ```
+pub(super) struct QualifiedRemoval {
+    /// The reason a person reads.
+    pub(super) reason: String,
+    /// The idle period this tree was judged by,
+    /// which the removal reads again under the locks.
+    pub(super) needed: i64,
+    /// The mount points the reason rests on,
+    /// which the removal asks the kernel about as its last act before the rename.
+    pub(super) mount_points: Vec<PathBuf>,
+}
 /// What:
 /// `pub(super) fn matters(workspace: &Workspace) -> bool` says whether a tree's leads were not all weighed,
 /// so that no removal and no other reason may be decided for it.
@@ -89,9 +127,9 @@ pub(super) fn stopped_by_the_deadline(workspace: &Workspace) -> Option<KeepReaso
 }
 
 /// What:
-/// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<(String, i64), KeepReason>`
+/// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<QualifiedRemoval, KeepReason>`
 /// decides from the facts whether a tree qualifies:
-/// `Ok((reason, idle period that applied))` when it does,
+/// `Ok(reason, idle period that applied, and the mount points the reason rests on)` when it does,
 /// `Err(why not, under the kind of reason it is)` when it does not.
 /// Why:
 /// The decision is separate from the removal so it can be read and tested alone,
@@ -100,7 +138,7 @@ pub(super) fn stopped_by_the_deadline(workspace: &Workspace) -> Option<KeepReaso
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): { ok: string } | { no: KeepReason }
+/// function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): QualifiedRemoval | KeepReason
 /// ```
 pub(super) fn qualifies(
     tree: &Tree,
@@ -109,13 +147,13 @@ pub(super) fn qualifies(
     policy: &IdlePolicy,
     now: i64,
     activity: i64,
-) -> Result<(String, i64), KeepReason> {
+) -> Result<QualifiedRemoval, KeepReason> {
     let idle: i64 = now - activity;
     let toolchain_retired: bool = match &tree.kind {
         TreeKind::Keyed(name) => retired.contains(name),
         TreeKind::Legacy => false,
     };
-    let (needed, why): (i64, String) = match workspace {
+    let (needed, why, mount_points): (i64, String, Vec<PathBuf>) = match workspace {
         // What: a tree whose ledger is there and could not be read is kept, and the reason names the ledger and why.
         // Why: the folder's own name proves it was made for some workspace, and a ledger nothing could read is no evidence that the
         // workspace is gone, so one gone prerequisite must not decide the removal of a live workspace's cache
@@ -184,7 +222,7 @@ pub(super) fn qualifies(
                 Workspace::Unidentified => String::from(" and nothing names its workspace"),
                 _ => String::from(" and its workspace is unknown"),
             };
-            (policy.idle_seconds, format!("its toolchain is retired{state}"))
+            (policy.idle_seconds, format!("its toolchain is retired{state}"), Vec::new())
         }
         // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
         // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
@@ -219,6 +257,7 @@ pub(super) fn qualifies(
         Workspace::Known(root) => (
             policy.idle_seconds,
             format!("its workspace {} is gone", root.display()),
+            mount_points_an_absence_rests_on(root),
         ),
         Workspace::Lead {
             source,
@@ -247,10 +286,12 @@ pub(super) fn qualifies(
             format!(
                 "the prerequisite {source:?} that the dependency information in {file:?} lists is gone (a lead, not proof)"
             ),
+            mount_points_an_absence_rests_on(source),
         ),
         Workspace::Unidentified => (
             policy.unidentified_idle_seconds,
             String::from("nothing identifies its workspace"),
+            Vec::new(),
         ),
     };
     if idle <= needed {
@@ -273,8 +314,9 @@ pub(super) fn qualifies(
             why: format!("idle for {idle} s, within the {needed} s period ({why})"),
         });
     }
-    return Ok((
-        format!("{why}; idle for {idle} s, longer than {needed} s"),
+    return Ok(QualifiedRemoval {
+        reason: format!("{why}; idle for {idle} s, longer than {needed} s"),
         needed,
-    ));
+        mount_points,
+    });
 }
