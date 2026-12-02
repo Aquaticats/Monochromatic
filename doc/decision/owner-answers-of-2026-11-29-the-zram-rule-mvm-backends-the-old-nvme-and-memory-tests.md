@@ -6799,8 +6799,9 @@ Ranks first:
 it follows your later orders and frees four issues with one answer."
 The other options were "Over,
 except the search" and "Hold stands".
-The four labels were removed at about 18:10 the same day,
-each with a comment that quotes this answer.
+The four labels were removed the same day,
+each with a comment that quotes this answer;
+the comments' own times run from 18:06:55-05:00 to 18:07:04-05:00.
 
 #### A forced checkout in a main worktree runs when the tree holds nothing
 
