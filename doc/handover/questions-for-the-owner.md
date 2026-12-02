@@ -2382,7 +2382,13 @@ Read first beats run now because five signatures are five design choices nobody 
 Run now beats leave because rounds 5 to 7 build on these changes,
 and the files over the budget in `invocation/` and `health/` wait for round 7's move.
 
-## Open: where a worktree removal's Git reads its cache place (issue 6571, recorded 2026-11-27T07:08:00-05:00)
+## Settled, built as `3470293be8` on 2026-11-30: where a worktree removal's Git reads its cache place (issue 6571, recorded 2026-11-27T07:08:00-05:00)
+
+Noted 2026-12-02T05:50:08-05:00:
+the one writer this section calls left was mended by `3470293be8`,
+in the shape of the proposal's option B,
+and issue 6571 is closed with the account of it.
+What follows describes the state before that commit.
 
 Controls whose service runs inside the test process wrote `git-system-attributes-<digest>`
 under the real home cache.
@@ -3731,6 +3737,38 @@ a killed `--breaking` run's manifests;
 whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
+
+### Four choices from the first routing table of the open issues (taken 2026-12-02T05:50:08-05:00, veto open)
+
+Recorded 2026-12-02T05:50:08-05:00 by the coordinating session.
+A routing round read nine open issues of the Git wrapper against `main`;
+six are closed on what it found,
+and four things it left were the session's to take.
+
+- The line about an ignored-state copy owed to a worktree that is gone (issue 6557,
+  its page's Question 2):
+  the owed line stops when its destination is gone and unregistered,
+  and the line about the stage folder stays.
+  The page ranks this first,
+  it deletes no record while a folder stands,
+  and the gate read of 2026-11-29 said it is work and not an answer to choose.
+  A real run met the state on 2026-11-26.
+- The same line said twice in one command (the page's Question 3):
+  one command says it once for one folder.
+  It changes words only,
+  and the routing round saw both emitters fire in one command on 2026-12-02.
+- A stage folder that no claim and no journal names (the page's Question 4):
+  no sweep.
+  No such folder stood at any reading of 2026-11-29,
+  and nothing is lost while one stands,
+  so the README gets one sentence.
+- The gate's container task takes a test filter (issue 6438,
+  entry 1):
+  a control that failed in the gate can then be run by name in the gate's image.
+  The issue calls this a decision and names nobody for it;
+  it removes nothing and changes no default.
+
+One round builds the first three and one the fourth.
 
 - 2026-12-02T04:28:31-05:00,
   what the read of `cargo-shadow` 0.1.5-alpha.32 found,
