@@ -417,10 +417,14 @@ it asks the gate and counts no pool of its own,
 and a batch entry the frame command writes names the virtual writer unless the caller names another.
 - `doc/handover/agents-at-once-on-this-machine.md`,
 section "The cap now":
-"**On the new drive 20 is not a cap.
+"On the new drive 20 is not a cap.
 ... Until that search has found the drive's ceiling,
 no run waits for a disk cap:
-each provider pool's measured limit bounds its own runs.**" So the starter reads no number of its own for the cap;
+each provider pool's measured limit bounds its own runs."
+The page sets that paragraph in bold,
+and the words above are its own,
+so the starter reads no number of its own for the cap,
+which is the page's own reading of what bounds a run now;
 the launcher's `--most-rounds-at-once` is the only place a machine-wide count stands,
 and its default is named below with what it rests on.
 - The project's rule of 2026-11-03,
@@ -762,6 +766,59 @@ or anything under `~/temp/agent`.
 and `concurrent flex request limit` is the provider's 429 body kept in `src/retries-of-a-model-error.unit.test.ts`.
 - The standby the tests rely on for the launcher's reason (a Node program that cannot be found ends with `Error: Cannot find module '<path>'` and a code frame that ends in `}`) is a real capture of this machine's Node,
 read on 2026-12-02 while this round wrote the reason reader.
+
+## The repository's linter on every file this round changed
+
+`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` was run from the worktree's root on the 35 files this branch changes under `package/pi-shared/subagent-driver`.
+It answers 43 findings,
+every one of them on a line this round did not write:
+the package's `README.md` at 66,
+165,
+181,
+300,
+590,
+1095,
+1098,
+1115,
+1424,
+1549,
+1715,
+1766,
+1775,
+1778,
+2117,
+2823,
+2824,
+3234,
+3367,
+3372,
+3389,
+3409,
+3519,
+3541,
+3603,
+3605,
+3877,
+3883,
+3889,
+3894,
+3897,
+3981,
+4083,
+4258,
+4439,
+4446,
+4480,
+4521,
+4696,
+4698,
+4820,
+4823 and 4829,
+which are the same 43 findings the same linter gives the `README.md` of the commit this branch was made from (measured by linting a copy of that file inside the package's folder).
+The section this round added to it,
+from line 2180 to 2619,
+has none,
+and neither does any TypeScript file this round wrote.
 
 ## Which commit of `main` this work rests on
 
