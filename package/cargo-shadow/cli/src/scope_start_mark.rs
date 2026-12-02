@@ -202,7 +202,7 @@ pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";
 /// ```ts
 /// const theMarkersFirstDescriptorNumber = 9
 /// ```
-const THE_MARKERS_FIRST_DESCRIPTOR_NUMBER: i32 = 9;
+pub(crate) const THE_MARKERS_FIRST_DESCRIPTOR_NUMBER: i32 = 9;
 
 /// What:
 /// `pub(crate) enum StartVerdict` is what the end of a start shows about the command:
