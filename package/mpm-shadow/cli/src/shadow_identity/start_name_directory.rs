@@ -314,6 +314,10 @@ thread_local! {
 /// Why:
 /// A test needs a folder of its own,
 /// and a test of the unnamed start needs a machine that gives none.
+/// `None` takes the choice away again,
+/// so a thread states no folder until a test states one;
+/// a start that reads the folders a test stated none of is the account's own folders,
+/// and `root_folder` refuses it (issue 6873).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,6 +348,51 @@ fn chosen_root() -> Option<RootChoice> {
 }
 
 /// What:
+/// `const UNSTATED_ROOT_CHOICE: &str` is the sentence the guard fails a test with:
+/// what the test did,
+/// which folders a start falls back on,
+/// and the two calls that say what the test meant.
+/// Why:
+/// The test runner names the failing test,
+/// so this line has to say why it failed and what to write instead,
+/// and a reader of a red run then needs nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNSTATED_ROOT_CHOICE = 'a test of this crate started a program without stating the folder ...'
+/// ```
+#[cfg(test)]
+const UNSTATED_ROOT_CHOICE: &str = "a test of this crate started a program without stating the folder its name is made in, and the folders a start falls back on are the account's own (`$XDG_RUNTIME_DIR`, `$TMPDIR`, `$HOME/.cache`: issue 6873): state a folder of the test's own (`use_root_for_test(Some(RootChoice::Use(folder)))`) or a machine that gives none (`Some(RootChoice::Unavailable)`)";
+
+/// What:
+/// `fn refuse_unless_stated()` is the guard:
+/// it panics when no test of this thread stated a folder for the start's name.
+/// Why:
+/// `root_folder` calls it before it reads `$XDG_RUNTIME_DIR`, `$TMPDIR` or `$HOME`,
+/// and in a test process those name the account's own folders,
+/// so a test that stated none would read and write the person's own directories (issue 6873).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refuseUnlessStated = (): void => { if (cell.get() === undefined) crash(UNSTATED_ROOT_CHOICE) }
+/// ```
+#[cfg(test)]
+fn refuse_unless_stated() {
+    // What: `stated` is whether this thread's test stated a folder at all; `assert!` prints the guard's sentence
+    // when it did not.
+    // Why: the refusal has to be the one thing a test that reaches the account's own folders meets, and it names
+    //  the two calls that state a folder instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = cell.get() !== undefined;
+    // if (!stated) crash(UNSTATED_ROOT_CHOICE);
+    // ```
+    let stated: bool = ROOT_CHOICE.with(|slot| return slot.borrow().is_some());
+    assert!(stated, "{}", UNSTATED_ROOT_CHOICE);
+}
+
+/// What:
 /// `fn root_folder() -> Option<(PathBuf, u32)>` is the folder every start's folder is made in,
 /// made when it is not there yet,
 /// together with the number of the account it was checked for.
@@ -369,9 +418,13 @@ fn root_folder() -> Option<(PathBuf, u32)> {
             return None;
         }
     };
-    // What: a test's own choice comes first; the `return` inside leaves this function with that answer.
+    // What: the guard comes first in a test build, and then a test's own choice, whose `return` leaves this
+    // function with that answer.
+    // Why: the machine's own folders are read below, and they are the account's, so a test that stated no folder
+    // must not reach them (issue 6873).
     #[cfg(test)]
     {
+        refuse_unless_stated();
         if let Some(choice) = chosen_root() {
             let answered: Option<PathBuf> = match choice {
                 RootChoice::Use(folder) => usable_root(&folder, account),
