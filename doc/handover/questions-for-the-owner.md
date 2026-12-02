@@ -96,9 +96,11 @@ should a second detached act on the same clone replace the first act's answer an
 as it does today,
 or should both stand?
 Today the first act's answer and its lines are gone once the second act files.
-The way not taken is to name each filing by the request's nonce as well,
-or to keep the earlier filing beside it,
-so both answers stand.
+The ways not taken are to name each filing by the request's nonce as well,
+which is how the two files would then stand apart,
+and to keep the earlier filing beside the one current name,
+which leaves every reader's rule as it is and adds a second copy under another name.
+Both let both answers stand.
 
 What each way costs,
 in the round's own words:
@@ -110,6 +112,8 @@ every reader that finds a clone's answer today
 the finish pass,
 `cancel-worktree-removal`) must learn a rule for which file is the act in question,
 and the folder grows one file per act with nothing that removes one.
+The round states no cost for keeping the earlier filing beside the current name,
+and it ranks none of the three.
 
 One example.
 A clone is held by four processes;
@@ -122,8 +126,10 @@ both the second act's,
 and nothing names the four processes the first act ended.
 Under a name per nonce both answers and both lines files stand,
 and each of the three readers above has to learn which of them is the act it is asking about.
+Under a kept earlier filing the same both stand,
+and each reader keeps looking for the one name it knows.
 
-The round gave no ranking of the two ways.
+The round gave no ranking of the three ways.
 
 To answer,
 write under this heading what you want,
