@@ -9121,6 +9121,35 @@ and a copy that ended always leaves its record.
     Six of the fifteen routing tables are acted on and 34 issues are closed on them.
     The next free order is 90 and the next free prefix is `xa`,
     since the series before it are used up.
+    The release gate was red twice and nothing is released
+    (written at 2026-12-02T06:55:21-05:00).
+    Its first call,
+    on the machine it had just made from the gate's own image,
+    ended at the step the gate round built:
+    `PID NAMESPACE CONTROLS RAN: 0 of 4`,
+    each control a compile that failed,
+    two naming `permission denied when opening file` for a crate's source under the account's `.cargo/registry/src`.
+    Its second call on the same machine compiled and ended at the same step with 3 of 4:
+    `service_commit::a_commit_from_a_pid_namespace_lands` failed,
+    and the step's line holds none of the control's own words.
+    So the suite of `main` at `38435caf03` has not run in the gate.
+    The gate round had shown 4 of 4 on a machine it adopted,
+    of another image and an older kernel.
+    It is resumed for a third run (order 90) with both findings in two notes kept under
+    `~/temp/agent/notes-to-held-rounds-2026-12-01/`,
+    and its bar is a kept log of 4 of 4 from a machine its own gate call made from the gate's own image.
+    The package's lint,
+    red in that gate on two regular-expression literals and a module imported twice in one test file,
+    is green again since `2a3a320369`
+    (`lint:oxlint` for the whole package exits 0 with no warning and no error).
+    The session's machine was destroyed through the task's own `destroy` at 2026-12-02T06:54:52-05:00,
+    and the listing then showed no machine without a running round;
+    the gate's worktree stays until the release,
+    and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
+    The round on issue 6892 merged as `62fe449fb1`
+    (cargo-shadow's suite 1452 passed and 29 skipped);
+    the round on issue 6891 still runs and was told to merge `main` again.
+    The next free order is 91.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
