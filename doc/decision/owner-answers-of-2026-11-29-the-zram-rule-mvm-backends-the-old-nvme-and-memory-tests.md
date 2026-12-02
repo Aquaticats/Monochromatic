@@ -6564,3 +6564,49 @@ unused Podman images and volumes among them.
 So the closure changes nothing the owner had not decided.
 The review of the next `cargo-shadow` release is told so,
 and is asked to count the faults a shortened grace needs.
+
+## The second gate read of the carrier page on 2026-12-02: one question for the owner, and what the session adopted
+
+Written at 2026-12-02T02:32:52-05:00.
+The page `doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md` was read a second time at a gate,
+by a Claude Sonnet reader:
+a second pass by a Claude model,
+not an independent review.
+Its verdict is "ready" for its own last section and not for the page's three questions.
+The read is kept in the page's evidence folder.
+
+It sized the state first,
+as rule `SZ3` asks.
+No real run has met a two-force removal whose own command ends because it ended its own shell,
+and no release can produce it,
+because the endings in place that the owner decided on 2026-11-30 are not wired.
+What is lost when it is met is one more command.
+
+The owner had asked on 2026-12-01,
+of how a removal's rest is started:
+
+> Don't we already have the service?
+
+The read's answer:
+the commit service exists and is not the carrier.
+Nobody has run a message to it,
+a claim taken over by it,
+or an ending by it.
+Using it needs a new message and a new protocol version,
+a destroying path in a process that has never unmounted or destroyed anything,
+an instance that does not exist for a worktree that never committed,
+and a second carrier beside it for an account with no service manager.
+What it adds over a smaller way is a control group of its own.
+
+Adopted by the session with the owner's veto open:
+the service does not carry the removal;
+the page's third question is not asked,
+because the owner's answer "Never cut a branch write" already decides it;
+the helper program and a second exception to the rule on a program starting itself are not offered;
+and no further round corrects the page.
+
+One question is left for the owner,
+and it is not asked yet:
+whether the command ends the shell it was typed in and finishes in the same command,
+or stops and names what to close.
+`doc/handover/questions-for-the-owner.md` holds it with both options.
