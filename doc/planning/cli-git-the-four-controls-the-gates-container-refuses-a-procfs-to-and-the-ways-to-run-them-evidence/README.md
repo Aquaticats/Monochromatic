@@ -155,3 +155,14 @@ Nothing else was changed,
 - `machine-fedora-44-the-machine-that-never-came-up.out`:
   the create of a `Fedora 44` machine,
   which stayed in the provider's `BUILD` state and was destroyed unmeasured.
+
+## The second pass read of the page
+
+- `review-of-2026-12-02-a-second-pass-read-that-was-not-ready.md`:
+  the second pass read of 2026-12-02,
+  by a Claude model and not an independent review,
+  which returned "not ready" with nine findings and recommended the way the page's Option 1 names.
+  It was written outside this repository and is kept here unchanged:
+  the only difference is the line breaks the repository's linter asks for,
+  and its words after whitespace normalisation are the ones its writer wrote.
+  The page's note of 2026-12-02T01:52:28-05:00 says which way was taken and that the owner may veto it.

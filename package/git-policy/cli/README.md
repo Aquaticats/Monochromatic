@@ -3026,10 +3026,15 @@ where that namespace kept the clone,
 and what became of it,
 and the act's own `forced-removal blocker-ended` line.
 Both stand in the lines of the removal's report where the act stays in the command,
-and in the lines file the detached child files beside its receipt where the act goes to the child,
-and this build writes no journal for either
+and in the lines file the detached child files beside its receipt where the act goes to the child
 (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-`TheActsJournal::a_blocker_ended`).
+`TheActsJournal::a_blocker_ended`),
+and each ending is also filed as one entry in this account's journal,
+whose message is that same line,
+whose fields are that line's own,
+and a person reads there who a forced removal ended after the terminal is gone,
+with `journalctl --identifier=monochromatic-git-policy-cli`
+(`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,
 before the lines of the endings it made
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
@@ -8329,6 +8334,7 @@ mise run //package/git-policy/cli:native:rented:test:binary -- <machine> <test n
 mise run //package/git-policy/cli:native:rented:destroy -- <machine>
 mise run //package/git-policy/cli:native:release:host-controls
 mise run //package/git-policy/cli:native:test:container
+mise run //package/git-policy/cli:native:test:container -- --test-filter <test name filter>
 mise run //package/git-policy/cli:native:ts-checks
 mise run //package/git-policy/cli:native:install -- --dry-run <version>
 ```
@@ -8651,6 +8657,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   the exit status is still non-zero,
   and nextest prints its summary and the list of failed tests
   last.
+  `--test-filter <name>` after the `--` of the task narrows that run to the tests nextest's own name filter matches,
+  in the same image and with the same build (`bin/native-gate-test-filter.ts`):
+  the filter is appended to the image's own `CMD` words as one argument,
+  so a filtered run compiles and starts what the whole gate compiles and starts.
+  It changes no other step,
+  so Clippy still runs and still fails the gate,
+  and a control that failed once in a gate is rerun in that gate's image
+  rather than against the host's Git (see issue 6438 entry 1).
+  Without the option the task gives the suite's container exactly the arguments it gave before,
+  and the whole gate runs.
+  A filter with no value,
+  an empty one,
+  and an option the task does not know are refused with the option named.
   The image build is layered so that a rebuild reuses everything the change did not reach,
   with no network and
   `--locked` throughout (`bin/native-layered-build.ts`,
@@ -9157,6 +9176,22 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   so the controls that need one print a line naming themselves and pass.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
+- The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
+  outside the containers,
+  as the gate's first step
+  (`bin/native-rented-gate-pid-namespace-controls.ts`):
+  four `cargo nextest` calls,
+  each with one control's own name as its only filter,
+  run as the machine's ordinary account in the tree the call pushed.
+  The suite's container cannot make that mount,
+  because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
+  so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`
+  and each of the four prints one line naming the place it ran and passes.
+  Only those four names are covered,
+  so a fifth control that asks is never acknowledged and runs as it would anywhere else,
+  and a gate whose log holds no `PID NAMESPACE CONTROLS RAN: 4 of 4` line,
+  or one whose count is below four,
+  cannot read as green.
 
 ### The checks and the install
 
@@ -9992,6 +10027,9 @@ mise run //package/git-policy/cli:test:git-image -- --memory 4g
 
 - `native:test:container` accepts all three options,
   and so do `native:mutation:scoped` and `test:git-image`.
+- `native:test:container` also takes `--test-filter <name>` after the `--`,
+  which is not a bound:
+  the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
 - `native:mutation` runs the gate and then the mutation step,
   and mise passes the options to the mutation step only,
   so the gate runs at the defaults.

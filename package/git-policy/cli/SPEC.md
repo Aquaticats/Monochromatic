@@ -7414,10 +7414,15 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   Both stand where the act stays in the command,
   in the lines of the removal's report,
   and where it goes to the child,
-  in the lines file that child files beside its receipt,
-  and this build writes no journal for either
+  in the lines file that child files beside its receipt
   (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-  `TheActsJournal::a_blocker_ended`).
+  `TheActsJournal::a_blocker_ended`),
+  and each ending is also filed as one entry in this account's journal,
+  whose message is that same line,
+  whose fields are that line's own,
+  and a person reads there who a forced removal ended after the terminal is gone,
+  with `journalctl --identifier=monochromatic-git-policy-cli`
+  (`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
   A task the act could not weigh leaves one line of its own in the same two places,
   before the lines of the endings it made
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,

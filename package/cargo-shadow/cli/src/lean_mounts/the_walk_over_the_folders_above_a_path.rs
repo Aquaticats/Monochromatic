@@ -105,6 +105,10 @@ pub enum WhyNotConfirmed {
     /// and the kernel says no file system is mounted there now,
     /// so the file system left while the pass ran.
     AFileSystemLeftSinceThePassStarted,
+    /// The folder is the mount point of an automount trigger and no line of the mount table is mounted over it,
+    /// so the daemon that answers for every lookup below it may be gone,
+    /// and an automount whose daemon is gone answers as an absent folder does.
+    AnAutomountPointNothingIsMountedOver,
     /// The folder holds nothing and is no mount point of a mounted file system,
     /// so a file system that is not mounted there answers as it does.
     TheFolderHoldsNothing,

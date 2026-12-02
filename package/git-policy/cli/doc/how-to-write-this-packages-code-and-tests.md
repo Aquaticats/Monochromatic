@@ -2738,9 +2738,8 @@ with `crun: open io.weight for writing: No such file or directory`.
   (`bin/native-rented-gate-images.ts`).
 - A procfs of a control's own,
   on a machine whose kernel predates the exemption `subset=pid` has.
-  Four controls mount a restricted procfs in a PID namespace of their own,
-  and this machine's Ubuntu 24.04 kernel answers
-  `a procfs of this PID namespace is mounted at /proc: Operation not permitted`,
+  Four controls mount a restricted procfs in a PID namespace of their own:
+  the gate's container answers `a procfs of this PID namespace is mounted at /proc: Operation not permitted`,
   which is the kernel's "mount too revealing" rule over the paths the engine masks
   (`doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`).
   Measured on 2026-12-01 in the gate's own image and bounds:
@@ -2750,12 +2749,20 @@ with `crun: open io.weight for writing: No such file or directory`.
   that kernel rule refuses it;
   and with `--security-opt unmask=ALL` added,
   it passes.
-  That option is not taken here:
+  That option is not taken:
   it hands a gate container's root the host's own `/proc/sys`,
   `/proc/kcore` and `/proc/keys`,
-  and the branch for this issue keeps the engine rootful,
-  so the change belongs to a round that decides the container's mode and its record,
-  not to this one.
+  so no container of the gate changes a start option,
+  a capability or an AppArmor setting for the four.
+  Instead the gate's own program runs exactly those four on the machine itself,
+  outside the containers,
+  as its first step
+  (`bin/native-rented-gate-pid-namespace-controls.ts`),
+  and the suite's image states that they ran there
+  (`CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE`,
+  `src/native/testing/pid_namespace_controls_that_ran_elsewhere.rs`).
+  A round that writes such a control runs it in the gate to see the step's `PASS` line,
+  and runs it threaded on the machine with `native:rented:test` as it runs any other control.
 
 ## The size budget, and cutting as you go
 

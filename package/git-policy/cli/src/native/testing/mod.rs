@@ -88,6 +88,20 @@ pub(crate) mod a_task_of_a_number_the_control_asks_for;
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod mounting_the_proc_of_this_pid_namespace;
 
+/// The four controls that mount a procfs of a PID namespace of their own,
+/// and the one statement that lets a run which cannot make that mount name where they ran instead;
+/// never part of the release executable,
+/// and included by path in the binary controls' crate,
+/// which cannot reach this one.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod pid_namespace_controls_that_ran_elsewhere;
+
+/// The controls of the statement above;
+/// never part of the release executable.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
+pub(crate) mod pid_namespace_controls_that_ran_elsewhere_tests;
+
 /// A writer a nested PID namespace gave the number the control asked for,
 /// and the window the control judges while that writer runs;
 /// never part of the release executable.
@@ -204,6 +218,12 @@ pub(crate) mod descriptor_limit_child_test_support;
 /// never part of the release executable.
 #[cfg(test)]
 pub(crate) mod process_wide_state_child_test_support;
+
+/// The journal socket one control binds to read back the entry a shipped call sends,
+/// and the readers that turn one entry and one line of an act into their pairs;
+/// never part of the release executable.
+#[cfg(test)]
+pub(crate) mod a_journal_socket_of_a_control;
 
 /// The action in place for a signal,
 /// which belongs to the whole process and which a control reads before and after the body it judges;

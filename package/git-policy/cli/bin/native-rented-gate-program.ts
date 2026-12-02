@@ -5,6 +5,11 @@
  The steps are the gate's own modules, in the order `native:test:container` runs them, and they are the reason a rented
  gate means what the workstation's gate means:
 
+ - `bin/native-rented-gate-pid-namespace-controls.ts` runs the four controls that mount a procfs of a PID namespace of
+   their own on the machine itself, outside the containers, before any container starts: the suite's container cannot run
+   them, and the image it runs in states that they ran here
+   (`doc/planning/cli-git-the-four-controls-the-gates-container-refuses-a-procfs-to-and-the-ways-to-run-them.md`,
+   Option 1 of its Question 1);
  - `bin/native-test-base.ts` pulls the CachyOS image this machine's CPU runs and builds the derived base under the
    `localhost/git-policy-native-test-base:<hash>` tag its own inputs name;
  - `bin/native-test-containerfile.ts` is the test image, built from that content-addressed base with the gate's own build
@@ -15,7 +20,7 @@
  - Clippy runs in a container of its own from the repository's locked toolchain, after the suite rather than beside it,
    because this run bought one machine for the day and the suite is what it is for.
 
- The program ends with the gate's answer: zero only when the suite and Clippy both passed.
+ The program ends with the gate's answer: zero only when the four PID-namespace controls, the suite and Clippy all passed.
 
  Unapproved and non-final: the owner declares completion.
 
@@ -55,6 +60,9 @@ import {
   ensureTheBase,
   pullTheBase,
 } from './native-rented-gate-images.ts';
+import {
+  runThePidNamespaceControls,
+} from './native-rented-gate-pid-namespace-controls.ts';
 import {
   rentedGateStepDeadlineMilliseconds,
   stepOf,
@@ -174,6 +182,24 @@ async function clippyStepOf({
 }
 
 /**
+ The status the four PID-namespace controls earned, as the step that runs them reports it.
+
+ @returns zero when all four passed on the machine, one otherwise
+
+ @example
+ ```ts
+ const status = await theFourPidNamespaceControlsStatus();
+ ```
+ */
+async function theFourPidNamespaceControlsStatus(): Promise<number> {
+  /**
+   What the step answered, whose status is the four controls' own.
+   */
+  const outcome = await runThePidNamespaceControls({},);
+  return outcome.status;
+}
+
+/**
  The gate's whole run on this machine, from the pull of the base to Clippy's status.
 
  @returns zero only when the suite and Clippy both passed, which is the gate's answer
@@ -195,6 +221,22 @@ async function main(): Promise<number> {
     scratch,
     { recursive: true, },
   );
+  /**
+   The four controls the suite's container cannot run, run on this machine first.
+
+   The project's answer to that refusal is that the four run on the machine itself, outside the containers, so this is the
+   gate's first step and not one inside a container: it costs the gate the fewest minutes when one of the four is broken,
+   and its status is part of the gate's answer. A step that failed ends the gate here, because a red gate's suite would be
+   an hour spent on a run that cannot publish; the step's own lines are already in the log, one per control.
+   */
+  const pidNamespaceControls = await stepOf({
+    name: 'pid-namespace controls',
+    run: theFourPidNamespaceControlsStatus,
+  },);
+  if (pidNamespaceControls.status !== 0) {
+    console.log('the four PID-namespace controls did not all pass, so the gate fails before its suite container starts',);
+    return 1;
+  }
   /**
    The folder this run's own seccomp profile is written to, which the containers then carry.
    */
