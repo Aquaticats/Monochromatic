@@ -384,8 +384,7 @@ and it is a change of its own rather than a property of the rule:
 a procfs mounted with `subset=pid` skips the visibility check,
 which `fs/proc/root.c` asks for by setting the context's `skip_visibility` when `pidonly` is on,
 and `fs/namespace.c`'s `mount_too_revealing` then answers false for it.
-The series that adds it is Alexey Gladkov's
-`proc: subset=pid: Relax check of mount visibility`,
+The series that adds it is Alexey Gladkov's `proc: subset=pid: Relax check of mount visibility`,
 whose tenth revision is dated 2026-04-27,
 and it is also what adds the documentation section this record quotes.
 Ubuntu 26.04's `7.0.0-28-generic` does not carry it;
@@ -426,17 +425,14 @@ mount: /mnt/f: fsmount() failed: VFS: Mount too revealing.
 exit=32
 ```
 
-and, in the same container,
-a tmpfs in a user and mount namespace of the process's own mounted (`TMPFS_MOUNTED`, exit 0),
+and a tmpfs in a user and mount namespace of the process's own mounted in the same container,
+which answered `TMPFS_MOUNTED` and exit 0,
 so the refusal is the procfs rule over the engine's masking and not the namespace.
 
 So on a kernel that predates the exemption the restricted view is refused exactly as the full one is,
-and the three controls of this crate that mount `subset=pid`
-(the forced act's pin control,
-the stale reference lock's writer control,
-and the service commit's control,
-which mounts a full procfs)
-cannot run there.
+and the three controls of this crate that mount `subset=pid` cannot run there,
+nor can the service commit's,
+which mounts a full procfs.
 The mends that moved them onto `subset=pid` were measured on this workstation's kernel,
 which has the exemption,
 and they do not reach a machine whose kernel is older than the series.
