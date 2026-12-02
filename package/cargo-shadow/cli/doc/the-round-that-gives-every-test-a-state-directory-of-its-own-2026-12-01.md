@@ -19,8 +19,12 @@ and the guard's own message is in the test binary and in no release build.
 
 The work rests on `ebdfd0a5ff362ee8357e150e27cc019c9051e3ce` of `main`
 (`git log --format=%H -1` at the start of the round).
-`origin/main` was merged again before the round ended,
-which brought `e5242b1ff1` and the twenty commits before it into the branch.
+`origin/main` was merged twice before the round ended:
+the first merge brought `e5242b1ff1` and the twenty commits before it into the branch,
+and the second brought fourteen more,
+among them the mount-table round's `where_a_bind_mount_leads` and its thirteen tests.
+The suite ran again on the tree each merge ends on,
+and every count below says which tree it is of.
 
 ## 1. The tests that read or write this account's state directory, and how they were found
 
@@ -273,10 +277,16 @@ and the control of the resolution runs that fallback in both arms and passes.
 ### The run
 
 `keep/test-7-the-whole-suite-with-an-empty-state-directory-on-the-final-tree.log`
-is the suite on the tree this branch ends on,
-with `XDG_STATE_HOME` and `HOME` both naming one empty folder under this round's scratch folder:
+is the suite with `XDG_STATE_HOME` and `HOME` both naming one empty folder under this round's scratch folder,
+on the tree before the second merge of `main`:
 
 `Summary [  76.698s] 1411 tests run: 1411 passed, 29 skipped`
+
+`keep/test-9-the-whole-suite-with-an-empty-state-directory-after-the-second-merge.log`
+is the same arm on the tree this branch ends on,
+after the second merge:
+
+`Summary [  76.330s] 1424 tests run: 1424 passed, 29 skipped`
 
 `keep/test-4-the-whole-suite-with-an-empty-state-directory-for-both-variables.log`
 is the same arm on the tree before the fallback's one-line change,
@@ -292,6 +302,10 @@ so it runs 1411 with the account's directory in place,
 which is the run this round calls test-6,
 `keep/test-6-the-whole-suite-after-the-code-line-budget-fix.log`.
 It runs the same 1411 with both variables naming an empty folder.
+The second merge brings thirteen tests of another round,
+so the tree this branch ends on runs 1424 with the account's directory in place,
+which is `keep/test-8-the-whole-suite-after-the-second-merge-of-main.log`,
+and 1424 with both variables naming an empty folder.
 Every test of the suite passes with no state directory of the account's in sight.
 
 What the empty arm needed beyond the two variables:
@@ -320,6 +334,11 @@ never a path or a name of this account's.
 The count of entries,
 every inode and the newest modification time (to the microsecond) are the same before and after,
 so no file appeared there and no file of it was rewritten during the run.
+The pair around the empty-folder run on the tree this branch ends on agrees the same way,
+at 3 entries and newest modification `2026-12-02T01:35:52.318573+00:00`:
+`keep/account-state-directory-before-the-empty-folder-run-after-the-second-merge.txt`,
+and `keep/account-state-directory-after-the-empty-folder-run-after-the-second-merge.txt`.
+
 The earlier empty-folder run has such a pair too,
 and it agrees the same way:
 `keep/account-state-directory-before-the-empty-folder-run.txt`,
@@ -435,7 +454,7 @@ or removed a folder of this workstation.
   `Finished 'release' profile [optimized] target(s) in 30.13s`
   (`keep/build-1-release-baseline.log`).
 - `mise run //package/cargo-shadow/cli:test`,
-  six whole runs of the suite,
+  nine whole runs of the suite,
   each read for its own summary line and,
   where it failed,
   for the names of the tests that failed:
@@ -454,13 +473,18 @@ or removed a folder of this workstation.
     `1411 tests run: 1411 passed, 29 skipped`
   - `keep/test-7-the-whole-suite-with-an-empty-state-directory-on-the-final-tree.log`:
     `1411 tests run: 1411 passed, 29 skipped`
+  - `keep/test-8-the-whole-suite-after-the-second-merge-of-main.log`:
+    `1424 tests run: 1424 passed, 29 skipped`
+  - `keep/test-9-the-whole-suite-with-an-empty-state-directory-after-the-second-merge.log`:
+    `1424 tests run: 1424 passed, 29 skipped`
 - `mise run //package/cargo-shadow/cli:lint`:
   `Finished 'dev' profile ... in 6.21s`,
   and again `Finished 'dev' profile [unoptimized + partial debuginfo] target(s) in 0.04s`
   (`keep/lint-1-after-the-merge-of-main.log`).
 - `mise run //package/cargo-shadow/cli:lint:clippy`:
   `Finished 'release' profile [optimized] target(s) in 2.90s` (`keep/clippy-1-...`),
-  `... in 4.51s` (`keep/clippy-7-after-the-code-line-budget-fix.log`).
+  `... in 4.51s` (`keep/clippy-7-after-the-code-line-budget-fix.log`),
+  and `... in 4.02s` after the second merge (`keep/clippy-8-after-the-second-merge-of-main.log`).
   Two red runs of it are kept whole rather than written over:
   `keep/clippy-2-after-the-mends.log` (three errors in a test:
   a `&Own` where a `&Path` was asked for,
