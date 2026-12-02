@@ -3995,6 +3995,26 @@ A worktree whose branch a merge landed is removed by those same routes,
  because a batch can meet a reference lock in the whole window and not only before the hand-over.
  The registration the record names must still be the one standing beside that path,
  which is what the next paragraph says the record carries.
+ The time a worktree was made decides every process whose working folder or descriptor table this account may not
+ read,
+ and it is read from the record Git wrote as it added that worktree:
+ the birth time of the registration under `<common Git directory>/worktrees`
+ (`src/native/worktree/worktree_removal_second_look.rs`,
+ `worktree_age`).
+ The worktree folder's own birth time is never that time.
+ A btrfs snapshot keeps the birth time of the subvolume it was taken from,
+ so a worktree this program made as a snapshot reads as old as the checkout it came from,
+ and every process of this account that started after that checkout and before the worktree,
+ the account's service manager above all,
+ kept it for as long as that process lived
+ (reported on 2026-11-13:
+ a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`,
+ five days before it was made).
+ The registration is a directory of the repository's own Git directory,
+ written as Git adds the worktree and outside every snapshot of the checkout,
+ so its birth time is the add's.
+ A file system that records no birth time for it says nothing,
+ and the worktree is then kept as it is kept when a process's own start cannot be read.
  A worktree the service keeps is named in a record under the common Git directory,
  `monochromatic-git-policy-cli/kept-worktree-notices`,
  which the next wrapper command in any worktree of that repository shows once,
