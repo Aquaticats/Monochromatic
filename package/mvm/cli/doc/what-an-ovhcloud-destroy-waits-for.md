@@ -144,6 +144,41 @@ Their four shapes are the four this section's readings show and the rounds befor
   and the listing naming it again;
 - a delete accepted and a read of the machine answering `500`.
 
+## What a stand-in in a unit test has to answer
+
+The wait is not injected through this backend's own code:
+`ovhDestroy` calls `waitUntilDeleted({ instances: deleted })` from `deleteAndWait`
+(`src/backend/ovh/destroy-and-list.ts`),
+so a test that destroys a machine reads with the bound and the pause the source
+states (`DELETE_TIMEOUT_MS` in `src/backend/ovh/delete-wait.ts`,
+`POLL_INTERVAL_MS` in `src/backend/ovh/polling.ts`).
+What ends that wait is the stand-in's answer,
+never the test's clock.
+
+So a stand-in has to stop answering the machine as standing once the provider
+accepted its delete.
+The wait reads the machine's own record,
+and OVHcloud's documentation of the delete,
+quoted in `delete-wait.ts`,
+says to poll it
+"until it returns `InstanceDoesNotExist` (404) to confirm removal".
+A stand-in that answers `ACTIVE` after the delete keeps the wait reading to its
+bound,
+which is fifteen minutes,
+and nothing says so until the case has spent them.
+
+Measured on 2026-12-02 in this package's worktree.
+With the stand-in answering `ACTIVE` for the whole case,
+one run of the file alone failed the suite `ovh one-shot run` at 1801.3 s,
+its two destroying cases read 900.6 s and 900.7 s,
+and the whole unit run of that day read `(1802.9s)` on the suite's own line.
+With the stand-in answering 404 once the delete was accepted,
+the file alone ends at 6.2 s,
+both destroying cases at 3.1 s,
+and each destroy settles on the wait's second read one `POLL_INTERVAL_MS` later,
+which is what the destroy cases of `src/backend/ovh/lifecycle.unit.test.ts`
+already did.
+
 ## What is not answered
 
 - Whether every OVHcloud delete can take a quarter of an hour,
