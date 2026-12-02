@@ -345,25 +345,9 @@ fn lines_that_construct(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const placesThatConstruct = (variant: string): string[] => { const written = `RunError::${variant}`; const findings: string[] = []; const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); for (const relative of sourceTreeFiles(directory)) { const name = `${SOURCE_FOLDER}/${relative}`; if (name === DEFINITION_FILE) continue; const text = readFileSync(join(directory, relative), 'utf8'); for (const line of linesThatConstruct(text, written)) findings.push(`${name}:${line}`) } return findings }
+/// const placesThatConstruct = (variant: string): string[] => { const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); const sources = sourceTreeFiles(directory).map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')]); return placesThatConstructIn(variant, sources) }
 /// ```
 fn places_that_construct(variant: &str) -> Vec<String> {
-    // What: `written` is the path a constructor of this variant spells: the type's name, `::`, and the variant's own name.
-    // Why: the search is for that spelling and not for the variant's name alone, which a field could hold.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const written = `RunError::${variant}`
-    // ```
-    let written: String = format!("RunError::{variant}");
-    // What: `found` is one place per line that writes it in code.
-    // Why: one is enough, and the guard reports none as the finding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found: string[] = []
-    // ```
-    let mut found: Vec<String> = Vec::new();
     // What: `directory` is the folder the crate's shipped code lives in.
     // Why: the walk takes a folder, and each file is named relative to this one.
     //
@@ -382,6 +366,15 @@ fn places_that_construct(variant: &str) -> Vec<String> {
     // ```
     let files: Vec<PathBuf> =
         source_tree_files(&directory).expect("read the crate's source folder");
+    // What: `sources` is one entry per file: the name the crate's docs give it and its whole text.
+    // Why: the walk above reaches the disk and the reading below is the same for a planted file, so a control hands in
+    // the two without a folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sources: [string, string][] = files.map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')])
+    // ```
+    let mut sources: Vec<(String, String)> = Vec::new();
     for relative in files {
         // What: `name` is the file as the crate's docs name it: the folder and then its name under it.
         // Why: the definition's own file is skipped by that name, and a finding names the same shape.
@@ -391,9 +384,6 @@ fn places_that_construct(variant: &str) -> Vec<String> {
         // const name = `${SOURCE_FOLDER}/${relative}`
         // ```
         let name: String = format!("{SOURCE_FOLDER}/{}", relative.display());
-        if name == DEFINITION_FILE {
-            continue;
-        }
         // What: `text` is the file's whole text.
         // Why: the walk of comments and literals reads a file at once, because a block comment may span lines.
         //
@@ -402,11 +392,119 @@ fn places_that_construct(variant: &str) -> Vec<String> {
         // const text = readFileSync(join(directory, relative), 'utf8')
         // ```
         let text: String = fs::read_to_string(directory.join(&relative)).expect("read a source");
-        for line in lines_that_construct(&text, &written) {
+        sources.push((name, text));
+    }
+    return places_that_construct_in(variant, &sources);
+}
+
+/// What:
+/// `fn places_that_construct_in(variant: &str, sources: &[(String, String)]) -> Vec<String>` is one sentence per line of
+/// these sources,
+/// outside the definition's own file,
+/// that writes `RunError::<variant>` in code.
+/// Why:
+/// The crate's own text and a planted one are read by the same walk,
+/// so a control can show what the walk refuses without a file on the disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placesThatConstructIn = (variant: string, sources: [string, string][]): string[] => { const written = `RunError::${variant}`; const found: string[] = []; for (const [name, text] of sources) { if (name === DEFINITION_FILE) continue; for (const line of linesThatConstruct(text, written)) found.push(`${name}:${line}`) } return found }
+/// ```
+fn places_that_construct_in(
+    variant: &str,
+    sources: &[(String, String)],
+) -> Vec<String> {
+    // What: `written` is the path a constructor of this variant spells: the type's name, `::`, and the variant's own name.
+    // Why: the search is for that spelling and not for the variant's name alone, which a field could hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = `RunError::${variant}`
+    // ```
+    let written: String = format!("RunError::{variant}");
+    // What: `found` is one place per line that writes it in code.
+    // Why: one is enough, and the guard reports none as the finding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found: string[] = []
+    // ```
+    let mut found: Vec<String> = Vec::new();
+    for (name, text) in sources {
+        if name == DEFINITION_FILE {
+            continue;
+        }
+        for line in lines_that_construct(text, &written) {
             found.push(format!("{name}:{line}"));
         }
     }
     return found;
+}
+
+/// A variant that is only matched, and one that is only built in a test file, are both refused:
+/// the guard counts a construction in shipped code and nothing else.
+///
+/// The two states are planted here rather than made in the crate's own source,
+/// because a variant removed from the tree to be measured would fail the build the guard runs in.
+/// The positive control beside them is one real construction,
+/// which the walk has to find at the line it stands on,
+/// so an empty answer means "no constructor" and not "the walk read nothing".
+#[test]
+fn a_variant_that_is_only_matched_or_only_built_in_a_test_is_not_constructed() {
+    // What: `only_matched` is a shipped file whose one mention of the variant is a match arm's pattern, and a test file
+    // beside it that builds the variant.
+    // Why: both are the states the finding names, and no line of either is a construction in shipped code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const onlyMatched: [string, string][] = [['src/a_shipped_file.rs', '...match error { error @ RunError::Io { .. } => 1 ...'], ['src/a_shipped_file_tests.rs', '...RunError::Io(...)']]
+    // ```
+    let only_matched: [(String, String); 2] = [
+        (
+            String::from("src/a_shipped_file.rs"),
+            String::from(
+                "fn answered(error: RunError) -> u8 {\n    return match error {\n        error @ RunError::Io { .. } => 1,\n        _ => 0,\n    };\n}\n",
+            ),
+        ),
+        (
+            String::from("src/a_shipped_file_tests.rs"),
+            String::from(
+                "fn built() -> RunError {\n    return RunError::Io(std::io::Error::other(\"a control\"));\n}\n",
+            ),
+        ),
+    ];
+    assert_eq!(
+        places_that_construct_in("Io", &only_matched),
+        Vec::<String>::new(),
+        "a mention in a match arm's pattern and a construction in a test file are no shipped construction"
+    );
+    // What: `constructed` is a shipped file that builds the variant on its second line, and the test file beside it again.
+    // Why: the positive control shows the walk finds a real construction at its line, so the empty answer above is a
+    // judgement and not a walk that read nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const constructed: [string, string][] = [['src/a_shipped_file.rs', 'fn built() -> RunError {\n    RunError::Io(...)\n}'], ['src/a_shipped_file_tests.rs', '...']]
+    // ```
+    let constructed: [(String, String); 2] = [
+        (
+            String::from("src/a_shipped_file.rs"),
+            String::from(
+                "fn built() -> RunError {\n    return RunError::Io(std::io::Error::other(\"a control\"));\n}\n",
+            ),
+        ),
+        (
+            String::from("src/a_shipped_file_tests.rs"),
+            String::from(
+                "fn also_built() -> RunError {\n    return RunError::Io(std::io::Error::other(\"a control\"));\n}\n",
+            ),
+        ),
+    ];
+    assert_eq!(
+        places_that_construct_in("Io", &constructed),
+        vec![String::from("src/a_shipped_file.rs:2")],
+        "the construction in the shipped file is the one place, and the test file's own is not"
+    );
 }
 
 /// Every variant of the run's error is constructed by the crate's own shipped code.
