@@ -42,6 +42,10 @@
 //!  and the report names it.
 //!  Stopping instead would add a refusal,
 //!  which is the direction the owner had declined for the neighbouring state.
+//!  The sentences this act files when it stops,
+//!  and the value of a task it could not weigh,
+//!  stand in the_sentences_of_a_stop_before_the_plan.rs beside it,
+//!  which is where the lines of the tasks it could not weigh are put in front of every one of them.
 //!  No claim of this file rests on a stand-in:
 //!  every read is the kernel's or a fixture's,
 //!  and the controls that show it start children of this account and end them.
