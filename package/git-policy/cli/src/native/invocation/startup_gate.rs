@@ -111,8 +111,7 @@ pub fn legacy_notice(directory: &Path) -> String {
 /// Why:
 ///   The note below gives a command to paste,
 /// and a Git directory can sit under a name with spaces,
-/// quotes or bytes that are
-///  not UTF-8;
+/// quotes or bytes that are not UTF-8;
 /// a word cut by one of them would remove a different path.
 ///  One function decides how such a word is spelled:
 /// `crate::shell_quote::shell_quote`,

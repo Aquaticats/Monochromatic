@@ -184,7 +184,8 @@ pub(crate) fn command_of(
 ///  That one form is the escaped run `"$(printf '\ooo…')"`,
 /// which is read here and evaluated nowhere,
 /// because it is how the quoter writes a control character or a byte that is not UTF-8,
-/// and any other `$(` is refused: it would run.
+/// and any other `$(` is refused:
+///  it would run.
 ///
 /// # Errors
 /// The command text holds a shell construct outside any quoting,
@@ -285,7 +286,8 @@ pub(crate) fn the_words(printed: &str) -> Result<Vec<Vec<u8>>, String> {
 /// and any other command substitution is refused instead of being guessed at.
 ///
 /// # Errors
-/// The text at `at` is not that form, or holds a byte outside an octal escape.
+/// The text at `at` is not that form,
+/// or holds a byte outside an octal escape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,7 +297,8 @@ fn the_escaped_run(
     bytes: &[u8],
     at: usize,
 ) -> Result<(Vec<u8>, usize), String> {
-    /// The words the quoter writes between the dollar and the escapes, and the quote that begins them.
+    /// The words the quoter writes between the dollar and the escapes,
+    /// and the quote that begins them.
     const OPENING: &[u8] = b"$(printf '";
     if bytes.get(at..at + OPENING.len()) != Some(OPENING) {
         return Err(String::from(

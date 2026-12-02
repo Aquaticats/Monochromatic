@@ -41,8 +41,7 @@ const LINE_PREFIX: &str = "monochromatic-git-policy-cli: ";
 ///  This takes the path's bytes to it.
 ///  A plain name is written as it is;
 /// names with other printable characters go in single quotes,
-/// with each single
-///  quote written `\'` and each backslash written `\\` outside the quotes;
+/// with each single quote written `\'` and each backslash written `\\` outside the quotes;
 /// names with a control character or a byte that is not UTF-8 use the escaped run `"$(printf '\ooo…')"`,
 /// which bash,
 ///  zsh,

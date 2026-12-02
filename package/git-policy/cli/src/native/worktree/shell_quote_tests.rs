@@ -1,20 +1,20 @@
 //! Controls for the shell quoting:
 //! the form chosen for each kind of value,
 //! the two builders an operand of a printed command is written through,
-//! a round trip through a real shell for
-//!  hostile values (a separator,
+//! a round trip through a real shell,
+//! for hostile values (a separator,
 //! a substitution,
 //! quotes,
 //! a newline,
 //! bytes that are not UTF-8),
 //! and the control that asks every kind of word of every real shell the printed command is for.
 //!
-//! The shells that control measured, and the versions it found on the round's rented machine
-//! (Ubuntu 24.04):
+//! The shells that control measured on the round's rented machine (Ubuntu 24.04),
+//! and the versions it found:
 //! bash 5.2.21,
 //! zsh 5.9,
-//! ksh 93u+m/1.0.8 and
-//! fish 3.7.0,
+//! ksh 93u+m/1.0.8,
+//! and fish 3.7.0,
 //! with `dash` measured beside them and required by nothing.
 //! On the owner's workstation it found bash 5.3.20,
 //! zsh 5.9.2 and fish 4.9.3.
@@ -26,8 +26,8 @@ use std::process::Command;
 
 /// A value of safe characters is printed as it is,
 /// the empty value as two quotes,
-/// anything else in single quotes
-///  with each single quote spelled `\'`,
+/// anything else in single quotes,
+/// with each single quote spelled `\'`,
 /// and a value that begins with `=` in quotes,
 /// because zsh expands such a word as a program's name.
 #[test]
@@ -233,8 +233,7 @@ fn the_end_of_options_mark_and_the_value_are_the_two_words_a_program_reads() {
 }
 
 /// The folder stands in front of the value,
-/// so the word a program reads begins with a byte that is never
-/// an option,
+/// so the word a program reads begins with a byte that is never an option,
 /// and an absolute path keeps the form it had.
 #[test]
 fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
@@ -274,8 +273,8 @@ fn through_a_shell(printed: &str) -> std::process::Output {
     .expect("bash runs within the ceiling");
 }
 
-/// A worktree whose folder begins with a dash is read by Git as options without the mark and as the folder
-/// with it,
+/// A worktree whose folder begins with a dash is read by Git as options without the mark,
+/// and as the folder with it,
 /// so the builder is the whole difference between the sentence and what the pasted line does.
 ///  The repository and the worktree are this control's own,
 /// under a fixture it removes afterwards.
@@ -356,7 +355,9 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
 //region The control that asks every real shell for every kind of word
 
 /// What:
-///  One kind of word the quoter can meet, named in the words the issue names it by, with one value of it.
+///  One kind of word the quoter can meet,
+///  named in the words the issue names it by,
+///  with one value of it.
 /// Why:
 ///   The form is only as good as the bytes a shell hands the program,
 ///  so each kind stands here with a value a later reader can try in their own shell.
@@ -388,8 +389,9 @@ const KINDS: &[(&str, &[u8])] = &[
     ("beginning with an equals sign", b"=ab"),
 ];
 
-/// The shells the printed command is for: the four the issue names.
-///  The control fails while one of them reads any word to bytes other than the value's.
+/// The shells the printed command is for:
+///  the four the issue names.
+///  The control fails while one of them reads any word to bytes other than the value's bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,10 +400,10 @@ const KINDS: &[(&str, &[u8])] = &[
 const SHELLS_THE_PRINTED_COMMAND_IS_FOR: &[&str] = &["bash", "zsh", "ksh", "fish"];
 
 /// The shells measured beside those four and required by nothing.
-///  `dash` is here because a person whose `/bin/sh` is `dash` reads the printed form differently,
-/// and whether the printed command is also for that shell is the owner's to decide
-/// (`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
-/// fish").
+///  `dash` is here because a person whose `/bin/sh` is `dash` reads the printed form differently;
+/// whether the printed command is also for that shell is the owner's to decide
+/// under the heading `Veto open: a printed command is read the same by bash, zsh, ksh and fish`
+/// of `doc/handover/questions-for-the-owner.md`.
 ///  The control prints what it read and fails on none of it.
 ///
 /// In TS you'd write (pseudocode):
@@ -415,8 +417,8 @@ const SHELLS_MEASURED_BESIDE_THEM: &[&str] = &["dash"];
 ///  each word holding that byte in its first place.
 /// Why:
 ///  A byte a shell reads specially is the whole class a form can get wrong,
-///  and the first place of a word is where zsh reads `=` as a program's name and where a glob or an expansion
-///  begins.
+///  and the first place of a word is where zsh reads `=` as a program's name,
+///  and where a glob or an expansion begins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -532,8 +534,8 @@ fn version_of(shell: &str) -> Option<String> {
 ///   A printed command's whole job is the word the program reads,
 ///  so the control compares those bytes with the value rather than with a typed string,
 ///  and one NUL byte after the word is what tells a word that ends in a line break from one that lost it.
-///  The shell is started through `output_of_within_bound`, which ends it at the ceiling and leaves no child of this
-///  test binary unowned.
+///  The shell is started through `output_of_within_bound`,
+///  which ends it at the ceiling and leaves no child of this test binary unowned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -581,7 +583,8 @@ fn bytes_a_shell_hands_a_program(
 }
 
 /// What:
-///  `fn hexadecimal_of(bytes)` is the bytes as hexadecimal digits, for a log line a reader can compare byte for byte.
+///  `fn hexadecimal_of(bytes)` is the bytes as hexadecimal digits,
+///  for a log line a reader can compare byte for byte.
 /// Why:
 ///  A log that printed the bytes as text would hide exactly the byte a shell read wrongly.
 ///
@@ -594,8 +597,9 @@ fn hexadecimal_of(bytes: &[u8]) -> String {
 }
 
 /// What:
-///  Every kind of word the quoter can print, and every byte from 1 to 127 in a word's first place,
-///  read by every real shell this machine has:
+///  Every kind of word the quoter can print,
+///  and every byte from 1 to 127 in a word's first place,
+///  each read by every real shell this machine has:
 ///  the four shells the printed command is for must give the program the value's own bytes,
 ///  and `dash` is measured beside them and asserted about nowhere.
 /// Why:

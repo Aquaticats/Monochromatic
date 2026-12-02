@@ -13,9 +13,11 @@
 //!  a value of safe characters is printed as it is;
 //!  every other value is a run of three kinds of piece,
 //!  in the value's own byte order:
-//!  a **literal run**, which is the value's bytes inside one pair of single quotes,
+//!  a **literal run**,
+//!  which is the value's bytes inside one pair of single quotes,
 //!  with a line break kept as the line break itself;
-//!  an **escaped run**, which is `"$(printf '\ooo…')"`,
+//!  an **escaped run**,
+//!  which is `"$(printf '\ooo…')"`,
 //!  one three-digit octal escape per byte,
 //!  for every byte a shell may not be handed as text
 //!  (a control character other than the line break,
@@ -24,17 +26,20 @@
 //!  `\'` for a single quote and `\\` for a backslash,
 //!  written outside any quotes.
 //!
-//! The shells measured, and why this form:
+//! The shells this form was measured in,
+//!  and why these pieces:
 //!  bash 5.2.21,
 //!  zsh 5.9,
-//!  ksh 93u+m/1.0.8 and
-//!  fish 3.7.0 read every kind of word to the same bytes through these pieces,
+//!  ksh 93u+m/1.0.8,
+//!  and fish 3.7.0.
+//!  Each of them reads every kind of word to the same bytes through these pieces,
 //!  and so do bash 5.3.20,
 //!  zsh 5.9.2 and fish 4.9.3 on the owner's workstation
 //!  (`worktree/shell_quote_tests.rs`,
 //!  `every_shell_reads_every_kind_of_word_to_the_same_bytes`,
 //!  which prints each shell's version beside its findings).
-//!  Three forms a reader might expect are not here, and each was measured to fail one of the four:
+//!  Three forms a reader might expect are not here,
+//!  and each was measured to fail one of the four:
 //!  the ANSI-C form `$'…'` that this module printed until issue 6833 is read by bash,
 //!  zsh and ksh and by no fish,
 //!  whose own words are `fish: Expected a variable name after this $.` and status 127;
@@ -55,14 +60,17 @@
 //!  because a printed `ESC` or carriage return drives the terminal that prints it.
 //!
 //! The one program the form needs:
-//!  `printf`, which every one of the four shells runs as its own builtin,
+//!  `printf`,
+//!  which every one of the four shells runs as its own builtin,
 //!  so no program outside the shell is started.
 //!  fish reads this substitution from 3.4.0 on
-//!  (`fish-shell/CHANGELOG.rst`, "fish 3.4.0",
+//!  (`fish-shell/CHANGELOG.rst`,
+//!  "fish 3.4.0",
 //!  where `$(cmd)` was given the meaning of `(cmd)` inside double quotes);
 //!  in a shell without a `printf` the pasted word writes its escapes as text instead,
 //!  which is the wrong name rather than no command.
-//!  A NUL byte is no word a program can receive, so no spelling of one is offered.
+//!  A NUL byte is no word a program can receive,
+//!  so no spelling of one is offered.
 //!
 //! What the four shells are for:
 //!  the printed command is for bash,
@@ -70,9 +78,9 @@
 //!  ksh and fish.
 //!  `dash` reads these pieces too,
 //!  and nothing here is built for it:
-//!  whether the wrapper's printed commands are also meant for it is the owner's to decide
-//!  (`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
-//!  fish").
+//!  whether the wrapper's printed commands are also meant for it is the owner's to decide,
+//!  and the open question stands in `doc/handover/questions-for-the-owner.md`
+//!  under the heading `Veto open: a printed command is read the same by bash, zsh, ksh and fish`.
 //!
 //! The same rules as `package/wg/cli-quicker/src/shell-quote.ts`.
 //! The last operand of a command takes one of two builders below,
@@ -127,8 +135,10 @@ fn escaped_byte(byte: u8) -> String {
 ///   A value of only bare bytes needs no quotes,
 ///  except one that begins with `=`,
 ///  which zsh expands as the name of a program in its search path
-///  (`=ls` is `/usr/bin/ls` there, and `=ab` is not found at all):
-///  measured, `printf '%s' =ab` prints nothing in zsh and the three characters in bash,
+///  (`=ls` is `/usr/bin/ls` there,
+///  and `=ab` is not found at all):
+///  measured,
+///  `printf '%s' =ab` prints nothing in zsh and the three characters in bash,
 ///  ksh and fish.
 ///
 /// In TS you'd write (pseudocode):
@@ -158,9 +168,11 @@ fn reads_as_bare(value: &[u8]) -> bool {
 ///  and a run that ends must be closed before the next piece begins,
 ///  so each of the three kinds is appended here rather than in the quoting loop.
 struct SpelledWord {
-    /// The text spelled so far, which is the answer once the value is finished.
+    /// The text spelled so far,
+    /// which is the answer once the value is finished.
     text: String,
-    /// The characters of the literal run that is still open, which are text by construction.
+    /// The characters of the literal run that is still open,
+    /// which are text by construction.
     literal: String,
     /// The bytes of the escaped run that is still open.
     escaped: Vec<u8>,
@@ -254,8 +266,11 @@ impl SpelledWord {
     /// What:
     ///  Add one character of the value to the literal run.
     /// Why:
-    ///   A space, a `$`, a backtick, a line break or a character of text reaches a shell unchanged
-    ///  inside single quotes, so it is the character itself in the run.
+    ///   A space,
+    ///  a `$`,
+    ///  a backtick,
+    ///  a line break or a character of text reaches a shell unchanged inside single quotes,
+    ///  so it is the character itself in the run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
