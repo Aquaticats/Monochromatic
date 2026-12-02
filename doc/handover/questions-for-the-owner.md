@@ -4429,6 +4429,30 @@ picked) yourself from now on for this session."
   That unit's log names runs cut between 12:05 and 13:45 that day and none from then to the time of this entry.
   Say "undo" to have a round design a run that waits inside the plugin,
   with how long a hold lasts measured first.
+- 2026-12-01T20:34:14-05:00,
+  issue 6843 of `cargo-shadow`,
+  a workspace reached through a bind mount:
+  the session accepted the round's mend,
+  merged as `faa9d91cd6`.
+  A build tree is now kept when its workspace's path leads through a bind to a folder below a recorded mount point where no file system is mounted,
+  where the release before removed it;
+  a workspace truly absent below a bind is still removed.
+  The limit it leaves:
+  a tree whose workspace was deleted below a dataset's bare mount point and is shown through a bind is kept until a person removes the record's line.
+  This applies the rule the owner kept on 2026-12-01,
+  "B: keep the rule, accept the limit (Recommended)",
+  to a path that reaches a recorded mount point through a bind,
+  and keeps no absence that the record does not name.
+  Say "undo" to have the bind's source left out of the comparison again.
+- 2026-12-01T20:51:04-05:00,
+  issue 6853,
+  the places that say what the build does with a test-only switch:
+  the session closed the issue although ten stored files of the word merge's control still hold the old sentence.
+  They are the recorded input of a control whose expected answers,
+  held to what Jujutsu 0.46.0 answered,
+  quote the same words,
+  so the session read them as a recorded past state and not as a place where the package tells a reader what the build does.
+  Say "undo" to have a round produce those answers again with that tool and bring the stored input up to date.
 
 ## Open: two `AGENTS.md` rules proposed after agent failures, recorded 2026-11-19T22:53:13-05:00
 
