@@ -100,7 +100,9 @@ all under `keep/`:
 
 The line for a passing read error is not shown through the binary,
 and why is measured rather than guessed:
-`the-binary-cannot-be-given-a-descriptor-limit-low-enough-to-fail-its-own-open.log` records that `ulimit -n 3` ends the binary in the loader (`error while loading shared libraries: libgcc_s.so.1: cannot open shared object file: Error 24`) and `ulimit -n 4` leaves the program one spare descriptor,
+`keep/the-binary-cannot-be-given-a-descriptor-limit-low-enough-to-fail-its-own-open.log` records that
+(the attempts before that measurement are in
+`keep/the-attempts-that-could-not-stage-the-may-pass-line-through-the-binary.log`) `ulimit -n 3` ends the binary in the loader (`error while loading shared libraries: libgcc_s.so.1: cannot open shared object file: Error 24`) and `ulimit -n 4` leaves the program one spare descriptor,
 so its own first open succeeds.
 The state that line is for is held end to end by the control above instead,
 which makes the real `EMFILE` from inside the running process,
