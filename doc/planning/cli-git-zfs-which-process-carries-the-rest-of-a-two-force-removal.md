@@ -12,13 +12,15 @@ Corrected at 2026-12-01T21:38:12-05:00 by a second Pi run on DeepSeek,
 in a worktree made from `main` at `328036081b`,
 against a gate read whose review is kept beside this page
 (`doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/gate-read-of-2026-12-01-a-second-pass-read.md`).
-Revised a third time in a worktree made from `main` at `35344e4a66`,
-which takes in the two measurements of 2026-12-01 and corrects the figures of one of their records
+Revised to its fifth revision,
+by the third round to write it,
+in a worktree made from `main` at `35344e4a66`:
+it takes in the two measurements of 2026-12-01 and corrects the figures of one of their records
 against the logs that record keeps.
-None of the three revisions builds anything or changes a source file,
+None of the rounds that wrote this page builds anything or changes a source file,
 a package README,
 a SPEC or another planning page;
-the third changes this page,
+this round changes this page,
 the evidence folder's `README.md` and one record in that folder.
 
 Every `path:line` citation in this page is a line at the tree of the commit that carries this text,
