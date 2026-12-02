@@ -21,6 +21,7 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,
+    TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
     WhereTheActWasMade,
@@ -44,21 +45,22 @@ pub struct TheArmThatEndsNothing;
 
 impl TheHoldersAForceEnds for TheArmThatEndsNothing {
     /// What:
-    ///  No refusal at all,
+    ///  No refusal and no ending,
     ///  because the kinds this arm simulates are the ones a read never refuses.
     /// Why:
     ///  A control of another subject must not be stopped before the unmount by an arm it is not about,
-    ///  and the release's own refusals are the arm its own controls state.
+    ///  and a control of the order's own lines must not read an ending this arm never made;
+    ///  the release's own refusals and endings are the arm its own controls state.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// return;   // nothing refused
+    /// return { lines: [] };   // nothing refused and nothing ended
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
         _over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<(), AHolderItCannotEnd> {
-        return Ok(());
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        return Ok(TheEndingsItMade::default());
     }
 
     fn before_the_removal_acts(
