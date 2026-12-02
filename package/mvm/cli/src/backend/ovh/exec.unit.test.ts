@@ -162,7 +162,8 @@ const ASKED_VCPUS_BEYOND_EVERY_SIZE = Math.max(
 
 /**
  Stand-in for one run: it holds the machine its create made, so the listing a
- lookup reads carries that machine's own name, and drops it once deleted.
+ lookup reads carries that machine's own name, drops it once deleted, and answers
+ its own record as the provider does once its delete was accepted.
  
  The name an ephemeral run picks carries a random suffix, so a table of fixed
  answers cannot answer a lookup by name. This stand-in reads the created
@@ -225,6 +226,21 @@ function runStandIn(): StandIn {
       return jsonAnswer(held.created,);
     }
     if (route === `GET ${cloudPath('/instance/instance-run',)}`) {
+      // A machine whose delete the provider accepted does not stand, and its own
+      // record is what says so: OVHcloud's delete documentation says to poll this
+      // record "until it returns InstanceDoesNotExist (404) to confirm removal",
+      // which is the answer `waitUntilDeleted` reads as gone
+      // (`src/backend/ovh/delete-wait.ts`). Answering `ACTIVE` here keeps that
+      // wait reading to its own 900 s bound instead, which is what made this
+      // suite take half an hour (issue 6897). Only the status is what the wait
+      // reads; the message is this stand-in's own words.
+      if (held.deleted) {
+        return failureAnswer({
+          errorCode: 'NOT_FOUND',
+          message: 'this stand-in holds no instance of that identifier after its delete',
+          status: 404,
+        },);
+      }
       return jsonAnswer(instanceAnswer({
         flavorId: (held.created?.flavorId ?? ''),
         id: 'instance-run',
