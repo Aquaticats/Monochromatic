@@ -2258,6 +2258,20 @@ nothing of the add had started,
 so its line starts with `monochromatic-git-policy-cli: Git's own checkout wrote this worktree, because `,
 and the cause names the input and the numbers the limit was decided on
 (the size limits and the conversion fence's own decline).
+Each of the three clone limits has a sentence of its own after that lead,
+and each says a copy of the tracked files would have been slower than Git writing them:
+the whole-tree limit says
+`they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`,
+the mean-file limit says they average `<mean>` bytes a file and a copy needs `<edge>` bytes a file or more,
+and the changed-path cut says how many of the tracked files have changes
+and that a copy needs no more than `<cut>` of them changed.
+Such an add exits 0,
+its worktree stands at the source's commit,
+Git's own status there is empty,
+and the source registers it,
+so the words and the status both say the add did what was asked.
+No word of the three is a step of the wrapper's own ladder,
+and none of them reads as a failure or a refusal.
 The causes it tells are:
 uncommitted changes in a source that is not restored by a snapshot (a linked worktree;
 the number of paths `git --no-optional-locks status --porcelain=v1 --untracked-files=normal`
