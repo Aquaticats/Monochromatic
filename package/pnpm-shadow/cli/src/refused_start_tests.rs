@@ -40,7 +40,9 @@ fn test_program() -> PathBuf {
 #[test]
 fn a_refused_start_that_is_a_shadow_says_which_shadow_it_found() {
     let shadow: PathBuf = test_program();
-    let refusal = vet(&shadow, OsStr::new("pnpm")).err().expect("the test program is a shadow");
+    let refusal = vet(&shadow, OsStr::new("pnpm"))
+        .err()
+        .expect("the test program is a shadow");
     // What:     `to_string()` is the refusal's one line of text, which is the whole explanation for a shadow.
     // Why:      The line under test is built from it, so the test reads the same words the start prints.
     let cause: String = refusal.to_string();
@@ -60,7 +62,9 @@ fn a_refused_start_that_is_a_shadow_says_which_shadow_it_found() {
 fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its_kind() {
     let folder: tempfile::TempDir = scratch();
     let missing: PathBuf = folder.path().join("no-such-pnpm");
-    let refusal = vet(&missing, OsStr::new("pnpm")).err().expect("a missing program is refused");
+    let refusal = vet(&missing, OsStr::new("pnpm"))
+        .err()
+        .expect("a missing program is refused");
 
     // What:     `VetRefusal::NotOpened { error }` is the arm for a program the system would not open.
     // Why:      The test reads the system's error itself rather than a text that lost it.
@@ -107,7 +111,10 @@ fn a_program_the_check_accepts_is_started_and_prints_no_line() {
 
     // What:     `is_ok()` is the check's "nothing refused".
     // Why:      The line is only for a refusal; a program the check accepts is started and prints nothing of this.
-    assert!(vet(real, OsStr::new("pnpm")).is_ok(), "a real program was refused");
+    assert!(
+        vet(real, OsStr::new("pnpm")).is_ok(),
+        "a real program was refused"
+    );
     // What: this thread states no folder again, so no later test of it is told a folder by this one.
     // Why: the choice is this thread's, and a test that reuses the thread must state its own.
     //

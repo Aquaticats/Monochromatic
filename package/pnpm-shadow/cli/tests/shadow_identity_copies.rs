@@ -92,12 +92,7 @@ const LISTED_FILES: &[&str] = &[
 /// ```ts
 /// const SHADOW_CRATES = ["cargo-shadow", "mpm-shadow", "pnpm-shadow", "search-shadow"]
 /// ```
-const SHADOW_CRATES: &[&str] = &[
-    "cargo-shadow",
-    "mpm-shadow",
-    "pnpm-shadow",
-    "search-shadow",
-];
+const SHADOW_CRATES: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow", "search-shadow"];
 
 /// What:
 /// `fn this_crate() -> PathBuf` gives this crate's own folder.
@@ -216,8 +211,8 @@ fn compare_copies(
     // let own: Uint8Array
     // try { own = readFileSync(ownPath) } catch (error) { throw new Error(`read ${ownPath}: ${error}`) }
     // ```
-    let own: Vec<u8> = fs::read(&own_path)
-        .unwrap_or_else(|error| panic!("read {}: {error}", own_path.display()));
+    let own: Vec<u8> =
+        fs::read(&own_path).unwrap_or_else(|error| panic!("read {}: {error}", own_path.display()));
     // What: `&own_path` lends the path to the reader; the same call reads the other crate's copy of the file.
     // Why: The path is still needed for the message below, so it is borrowed rather than moved.
     let copy: Vec<u8> = fs::read(&other_path)
@@ -300,8 +295,8 @@ fn files_under(folder: &Path) -> BTreeSet<PathBuf> {
         let here: PathBuf = folder.join(&relative);
         // What: `fs::read_dir` returns a `Result` holding an iterator of the folder's entries, or the operating system's reason.
         // Why: A folder that cannot be read would hide a part from the check, so it ends the program instead.
-        let entries = fs::read_dir(&here)
-            .unwrap_or_else(|error| panic!("read {}: {error}", here.display()));
+        let entries =
+            fs::read_dir(&here).unwrap_or_else(|error| panic!("read {}: {error}", here.display()));
         // What: `for entry in entries` takes one folder entry per round.
         // Why: Every entry is either a file to record or a subfolder to read later.
         for entry in entries {
