@@ -462,12 +462,12 @@ fn a_holder_whose_end_the_kernel_did_not_notice_is_refused() {
         answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
     };
     state_the_task_has_not_ended();
-    let refusal = the_path_holders_the_command_ends(
+    let answered = the_path_holders_the_command_ends(
         &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
         &mut the_windows_wait,
     );
     let_the_task_end_be_noticed();
-    let refusal = refusal.expect_err("a holder the act could not end stops the act");
+    let refusal = answered.expect_err("a holder the act could not end stops the act");
     assert!(
         refusal.said.contains("(survived)"),
         "the sentence names the holder and the ending it gave: {}",

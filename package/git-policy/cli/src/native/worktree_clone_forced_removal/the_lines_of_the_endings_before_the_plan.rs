@@ -81,8 +81,10 @@ pub struct AnEndingBeforeThePlan<'a> {
 /// [ theLineOfOneEnding(holder, result), journal.blockerEnded({ ...holder, foundBy: holder.how, result }) ]
 /// ```
 pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>) -> Vec<String> {
-    // What: the request and the clone every line of one act repeats, which the record's line writes.
-    // Why:  a line without its request could not be tied to the removal that made it.
+    // What: the request and the clone every line of one act repeats,
+    //  which the record's line writes.
+    // Why:
+    //  a line without its request could not be tied to the removal that made it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -92,25 +94,30 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
         dataset: one.dataset,
         nonce: one.nonce,
     };
-    let mut lines: Vec<String> = Vec::with_capacity(2);
-    // What: the sentence a person reads, which is the act's own and not a copy of it.
-    // Why:  the words of an ending are the session's take from the act, so a second wording here would be a second
-    //       sentence for one fact.
+    // What: the sentence a person reads,
+    //  which is the act's own and not a copy of it.
+    // Why:
+    //  the words of an ending are the session's take from the act,
+    //  so a second wording here would be a second sentence for one fact.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // lines.push(theLineOfOneEnding(one.holder, one.result));
+    // const sentence = theLineOfOneEnding(one.holder, one.result);
     // ```
-    lines.push(the_line_of_one_ending(one.holder, one.result));
-    // What: the `blocker-ended` line, with the same read and the same result the sentence names.
-    // Why:  the two lines are the record of one ending, so a reader that compared them must find the same holder,
-    //       the same read and the same ending in both.
+    let sentence: String = the_line_of_one_ending(one.holder, one.result);
+    // What: the `blocker-ended` line,
+    //  with the same holder,
+    //  the same read and the same ending the sentence names.
+    // Why:
+    //  the two lines are the record of one ending,
+    //  so a reader that compared them must find one process in both,
+    //  and a field this line took from another read would describe another holder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // lines.push(journal.blockerEnded({ namespace, mountId: holder.mounts[0]?.mountId, pid, started, session, foundBy: holder.how.word(), signals: theSignalsOf(result), result }));
+    // const record = journal.blockerEnded({ namespace, mountId: holder.mounts[0]?.mountId, pid, started, session, foundBy: holder.how.word(), signals: theSignalsOf(result), result });
     // ```
-    lines.push(journal.a_blocker_ended(&ABlockersEnd {
+    let record: String = journal.a_blocker_ended(&ABlockersEnd {
         namespace: one.holder.namespace.as_str(),
         mount_id: one.holder.mounts.first().map(|mount| return mount.mount_id),
         pid: one.holder.proved.pid,
@@ -119,8 +126,17 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
         found_by: one.holder.how.word(),
         signals: the_signals_of(one.result),
         result: one.result,
-    }));
-    return lines;
+    });
+    // What: the two lines in the act's own order,
+    //  the sentence first and the record's line second.
+    // Why:
+    //  a person reads what happened before the record of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [sentence, record];
+    // ```
+    return vec![sentence, record];
 }
 
 ///  Controls stay out of the release executable.
