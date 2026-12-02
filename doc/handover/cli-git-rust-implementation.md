@@ -8935,6 +8935,13 @@ and a copy that ended always leaves its record.
     334,569 lines of code outside test files and 579,883 in them.
     The package's guide holds the budget and the command;
     every brief for the wrapper from now on asks a round to say how many lines it adds and removes outside test files.
+    The owner added at 2026-12-02T00:35:49-05:00 that this cutting follows the rules on sizing a remedy to its state
+    (written at 2026-12-02T00:36:44-05:00):
+    when work touches an area,
+    code built there for a state nobody has met that loses nothing is cut with the tests that hold only it,
+    and one stated sentence takes its place;
+    the package's guide says so in its last section,
+    and every wrapper brief points at that section.
     The gate's four-controls page came back from its gate read "not ready",
     with one way recommended that is measured and widens nothing:
     the four run on the rented machine itself,

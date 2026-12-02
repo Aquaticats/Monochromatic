@@ -2780,8 +2780,25 @@ The count is made from the repository's top level:
 tokei package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_test.rs' --exclude 'tests'
 ```
 
-How the session applies those words:
-a change that touches an area removes what nothing uses there,
-and its report says how many lines of code it adds and removes outside test files.
+The owner also said that this cutting follows the repository's rules on sizing a remedy to its state
+(`SZ1`,
+`SZ2` and `SZ3` in `AGENTS.md`).
+So a change that touches an area cuts there by the same sizes:
+code that nothing uses goes;
+code built for a state nobody has met that loses nothing goes too,
+with the tests that hold only it,
+and one sentence stating the limit takes its place where its users meet it;
+code built for a state nobody has met that could lose work is cut down to the cheapest change that keeps it safe;
+and code for a state a real run has met stays.
+The cutting is sized the same way:
+it is done while working in an area,
+and no round is started only to cut.
+By "clean" the owner also means refactors:
+a change that touches an area leaves its code simpler where that can be done,
+by merging what is duplicated and straightening what is roundabout,
+in the same proportion and as the work goes.
+A change's report says how many lines of code it adds and removes outside test files,
+names each state whose code it cut,
+and says what it refactored.
 The budget is a ceiling,
 not room to fill.

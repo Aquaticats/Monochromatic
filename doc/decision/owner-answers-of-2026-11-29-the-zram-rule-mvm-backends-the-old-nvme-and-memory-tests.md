@@ -6471,3 +6471,34 @@ and that no cutting campaign is started for its own sake.
 The package's guide holds the bound and the command that measures it
 (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 its last section).
+
+### The owner's word of 2026-12-02T00:35:49-05:00 on what the cutting follows
+
+The owner added:
+
+> And this "clean and cut as you go" also follows the new AGENTS.md rule you just added about scaling effort to rarity.
+
+This corrects the reading taken in this section,
+which said only that work in an area removes what nothing uses there.
+The reading now,
+still the session's:
+what is cut is judged by the rules `SZ1`,
+`SZ2` and `SZ3`,
+the same way a new finding is sized.
+Code built for a state nobody has met that loses nothing is cut when work touches its area,
+with the tests that hold only it,
+and one stated sentence takes its place;
+code built for a state nobody has met that could lose work is cut down to the cheapest change that keeps it safe;
+code for a state a real run has met stays.
+The effort of cutting is scaled the same way,
+so it happens as work goes and no round is started only to cut.
+Written at 2026-12-02T00:36:44-05:00.
+
+The owner added a moment later (written at 2026-12-02T00:36:58-05:00):
+
+> And by "clean" I also meant including refactors.
+
+So "clean" covers refactoring the code an area holds,
+not only removing code:
+a change that touches an area leaves it simpler where that can be done,
+as the work goes and sized the same way.
