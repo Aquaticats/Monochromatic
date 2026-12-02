@@ -392,8 +392,35 @@ and a `cd` into the worktree.
   `Finished dev profile`.
 - `mise run lint:clippy` (`cargo clippy --release --all-targets -- --deny warnings`):
   exit 0.
-- `mise run test`:
-  see below.
+- `mise run test`,
+  which is the package's own `cargo nextest run --release` through the task's own script:
+  exit 0,
+  `1407 tests run: 1407 passed, 29 skipped`,
+  and the whole output is kept in `keep/the-packages-own-test-task-on-the-merged-final-tree.log`.
+  Two whole runs came before it on earlier trees of the branch,
+  `1392 tests run: 1392 passed, 28 skipped` before the first merge of `main`
+  and `1405 tests run: 1405 passed, 29 skipped` after it,
+  each kept in `keep/` under a name of its own.
+  The tests this round wrote,
+  with the suite's own line for each read from that output:
+  `a_write_that_failed_leaves_no_staging_file_behind`,
+  `a_staging_file_left_by_a_process_that_is_gone_is_removed_and_one_a_live_process_made_is_left`,
+  `a_staging_file_a_killed_pass_left_is_removed_by_a_later_pass`,
+  `a_name_is_a_staging_name_only_when_this_tool_would_have_made_it`,
+  `a_state_directory_that_is_not_there_has_no_staging_file_to_remove`,
+  `a_link_at_the_records_name_is_refused_and_the_record_is_not_written_over`,
+  `a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said`,
+  `a_folder_whose_name_is_not_text_is_a_reason_of_its_own`,
+  `a_record_no_later_pass_reads_is_told_to_be_removed`,
+  `a_read_that_failed_for_a_reason_that_passes_says_a_later_pass_reads_it_again`,
+  `a_read_a_mode_or_a_kind_refuses_cannot_pass`,
+  `a_read_that_failed_for_a_moment_may_pass`,
+  `the_two_lines_name_the_file_and_ask_for_what_each_kind_allows`,
+  `every_variant_of_the_runs_error_is_constructed_by_the_crates_own_code`,
+  `a_spelling_inside_a_comment_or_a_literal_is_no_constructor`,
+  and the nine controls of the record of mount points that the round before this one wrote,
+  which still pass.
+  The `PASS` line of every one of them is in that output.
 - `mise exec -- cargo fmt --check` (`format:rust -- --check`):
   nonzero,
   and the report of it is about the crate,
@@ -412,6 +439,15 @@ and a `cd` into the worktree.
   and the one place where a line this round wrote was found
   (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`,
   a list whose comma had to end a line) was mended until it reported none.
+
+### The tree the checks ran on
+
+The branch was made from `main` at `7d88ba79b5`,
+and it merged `origin/main` twice while it worked:
+`5cdc4d4273` merged `a4dd4e9509`,
+and `9dd7f24267` merged `3fdc8359a6`.
+Every check below ran on the tree of the second merge,
+and the whole suite's numbers are that tree's.
 
 ## 9. What this round did not verify
 
@@ -542,3 +578,48 @@ and a guard reads the enum's own declaration and fails on any variant no shipped
 so the state the finding names cannot come back quietly.
 The alternative was to leave no guard and rely on a reader noticing again,
 which is how this finding came to exist.
+
+## 11. What this round did not run, and what it left
+
+- No guest and no container:
+  nothing in this task needs one,
+  and the crate's own suite runs its scopes on this host,
+  as the package's test task requires.
+  No `mvm`,
+  no `virsh`,
+  no provider call of any kind,
+  and no machine rented.
+- No release published,
+  no workflow dispatched,
+  nothing written under `doc/decision/`.
+- No command that needed `sudo`,
+  no clock set or stepped,
+  and no service or timer of the cleanup started,
+  stopped or enabled.
+- `cargo-shadow lean run` never ran against this account's own build folders:
+  the three binary runs had a `HOME`,
+  a `CARGO_HOME`,
+  a `RUSTUP_HOME` and an `XDG_STATE_HOME` of the fixture's own,
+  a checkout of the fixture's own,
+  a stand-in `systemctl` and a stand-in `systemd-run` first on `PATH`,
+  no session bus in the environment,
+  and `--only records` or `lean records` as the command.
+  The account's own state directory was neither read nor written by this round.
+- The environment was never printed,
+  no `/proc/<pid>/environ` was read,
+  no credential file and no Git configuration listing was read.
+- Every deletion path this round wrote into a command was written literally,
+  and the demonstrations moved a state aside by renaming it rather than by removing it.
+- What is left running:
+nothing.
+`ps` names no `cargo-shadow` and no `nextest` process,
+and no process whose working directory is this worktree but the Pi session that is writing this.
+`systemctl --user list-units 'run-p*'` names no scope of this round.
+Three scopes of this round ended in a signal or in their runtime limit:
+two were ended by the tool call at status 143,
+and one held a control that hung for thirty minutes.
+All three were inactive,
+and this round cleared their failed records with `reset-failed` on its own three units.
+The other `run-p*` units that listing shows belong to other rounds' worktrees,
+and this round touched none of them.
+No container and no guest of this round exists.
