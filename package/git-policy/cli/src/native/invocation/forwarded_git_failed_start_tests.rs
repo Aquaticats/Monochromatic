@@ -197,6 +197,17 @@ fn a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words() {
         }
         return;
     }
+    // What: the record of a start another test of this run made, closed before the entry asks about the chain.
+    // Why:  every child of this test binary inherits the memory file the test process holds, and a marker in it names a
+    //       live process above this one, so the guard read that start as this command's own chain and answered with its
+    //       sentence instead of the failed start's words (issue 6665). A command a person runs carries no record of
+    //       another command's start, and the entry makes this process's own record when it asks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // closeTheChainRecordsThisProcessInherited();
+    // ```
+    close_the_chain_records_this_process_inherited();
     // What: the query this child runs, which its parent named, in a directory that is no repository.
     // Why:  a query inside a repository would ask Git for the repository's location first, and that read is
     //       another place's answer.
