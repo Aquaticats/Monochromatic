@@ -8865,6 +8865,40 @@ and a copy that ended always leaves its record.
     The section on the record that answers whether a copy still runs is a defect and not a question:
     the function takes one standing record by name order,
     where a copy still runs when any standing record's owner is alive.
+    Rounds briefed for all of that
+    (written at 2026-12-02T00:17:58-05:00):
+    issue 6886,
+    an add whose clone is declined reads as an add that succeeded,
+    prefix `uj`;
+    issue 6885,
+    the clone rung's limits judged by the checkout a declined add runs,
+    prefix `uk`,
+    waiting in the unit `hold-the-round-on-issue-6885-until-the-round-on-issue-6886-has-merged-2026-12-02`
+    and held for the session's acceptance;
+    the two decisions written beside their values with issue 6808,
+    prefix `ul`;
+    issue 6883,
+    a copy still runs when any standing record's owner is alive,
+    prefix `um`;
+    issue 6884,
+    the wrapper aborts just above the smallest memory limit a commit lands under,
+    prefix `un`,
+    held for the session's acceptance;
+    the questions file brought in line with what the session found;
+    and the page of issue 6831 with a corrective comment on one commit.
+    The round on issue 6861 is queued for a second run with a note.
+    The rounds on issues 6878 and 6879 merged as `29759547fd` and `7c9819b687`,
+    and the whole suite of `cargo-shadow` passed on the tree after both.
+    The round on issue 6862 merged as `fabc2ff89e`.
+    The commit-service measurement merged as `a6e635b8d5`,
+    so both measurements of the carrier page are on `main`;
+    four ranges of that record do not match its own kept logs.
+    One round brings the record to its logs and takes both measurements into the page,
+    queued at order 58 of the held batches;
+    the page's second gate read starts on its merge.
+    The next free order is 59 and the next free prefix is `uo`.
+    Both merge owners were replaced once more at the mark:
+    the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
