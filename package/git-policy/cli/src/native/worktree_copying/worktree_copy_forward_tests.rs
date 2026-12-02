@@ -1310,7 +1310,8 @@ fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
     let registration: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
     let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
-    std::fs::remove_dir_all(worktree.as_path()).expect("the folder is gone, the registration stands");
+    std::fs::remove_dir_all(worktree.as_path())
+        .expect("the folder is gone, the registration stands");
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
         Path::new(REAL_GIT),
         arguments(&[
@@ -1331,7 +1332,11 @@ fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
-    assert_eq!(finished, ForwardedRun::Ran(0), "Git removed the registration");
+    assert_eq!(
+        finished,
+        ForwardedRun::Ran(0),
+        "Git removed the registration"
+    );
     assert!(
         !registration.exists(),
         "an answer made before Git would have left the registration standing"
@@ -1388,7 +1393,9 @@ fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match finished {
-        ForwardedRun::Ran(code) => assert_ne!(code, 0, "Git refused a folder no registration names"),
+        ForwardedRun::Ran(code) => {
+            assert_ne!(code, 0, "Git refused a folder no registration names")
+        }
         other => panic!("Git's own refusal travels, not {other:?}"),
     }
     assert!(worktree.exists(), "nothing removed the folder");
@@ -1483,7 +1490,8 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
 #[test]
 fn a_removal_that_had_already_happened_says_so_in_one_line() {
     let target: &Path = Path::new("/home/person/repository/.claude/worktrees/topic");
-    let line: String = crate::worktree_removal_already_the_state::nothing_left_to_remove_notice(target);
+    let line: String =
+        crate::worktree_removal_already_the_state::nothing_left_to_remove_notice(target);
     assert_eq!(
         line.lines().count(),
         1,
@@ -1498,7 +1506,9 @@ fn a_removal_that_had_already_happened_says_so_in_one_line() {
         "the line names the worktree that is gone: {line}"
     );
     assert!(
-        line.contains("the commit service of this repository removes a landed worktree in its own round"),
+        line.contains(
+            "the commit service of this repository removes a landed worktree in its own round"
+        ),
         "the line says what takes a landed worktree's removal: {line}"
     );
 }

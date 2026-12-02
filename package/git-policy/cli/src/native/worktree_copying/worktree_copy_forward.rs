@@ -386,7 +386,9 @@ fn run_served(
     // removal the person asked for is then the state, and Git's own sentence for a name no registration holds is the
     // failure of a removal that had happened (issue 6648). The answer is made before Git starts, because a forwarded Git
     // writes to this process's own standard error and a line it wrote cannot be unsaid.
-    if let Some(answered) = crate::worktree_removal_already_the_state::the_removal_is_already_the_state(facts) {
+    if let Some(answered) =
+        crate::worktree_removal_already_the_state::the_removal_is_already_the_state(facts)
+    {
         return answered;
     }
     #[cfg(target_os = "linux")]
