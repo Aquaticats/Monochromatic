@@ -38,6 +38,7 @@ use crate::pid_namespace::{
 /// The birth identity that proves a number still names the process it named,
 ///  read for this process and for an owner.
 use crate::process_identity::{
+    ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
 };
@@ -125,7 +126,7 @@ pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
 /// ```
 pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
 -> Result<ClaimRecord, MigrateError> {
-    return own_record_of(None);
+    return own_record_of(current_birth_identity(), None);
 }
 
 /// What:
@@ -141,22 +142,54 @@ pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
 /// const record = ownRecordWith({ forcedActSince: nowIso() });
 /// ```
 pub(crate) fn own_record_of_a_forced_acts_child(moment: &str) -> Result<ClaimRecord, MigrateError> {
-    return own_record_of(Some(String::from(moment)));
+    return own_record_of(
+        the_kernels_birth_identity_of_this_process(),
+        Some(String::from(moment)),
+    );
 }
 
 /// What:
-///  This process's claim record with the moment a forced act began, where it is one.
+///  The birth identity the kernel gives this process now,
+///  asked afresh and never read from the copy `current_birth_identity` keeps.
 /// Why:
-///  One pair of calls names the owner for both shapes,
-///  so a claim written by a child and a claim read by a command cannot disagree about which process
-///  and which birth identity they mean.
+///  `current_birth_identity` computes once per process and keeps the answer,
+///  and a fork copies that memory,
+///  so a forced removal's detached child that asked it would write the command's birth identity
+///  beside its own process number:
+///  a second command then reads a live child as an owner gone with its birth identity
+///  and takes the slot from under it
+///  (issue 6899,
+///  measured on a rented machine:
+///  the claim file named the child's number and the command's birth,
+///  and the kernel's birth identity of that number was another).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ownRecordOf(forcedActSince: string | undefined): ClaimRecord;
+/// const birth = processBirthIdentity(process.pid) ?? throwUnavailable();   // never the cached `currentBirthIdentity()`
 /// ```
-fn own_record_of(forced_act_since: Option<String>) -> Result<ClaimRecord, MigrateError> {
-    let birth: String = match current_birth_identity() {
+fn the_kernels_birth_identity_of_this_process() -> Result<String, ProcessIdentityError> {
+    return process_birth_identity(i64::from(std::process::id()))?
+        .ok_or(ProcessIdentityError::CurrentUnavailable);
+}
+
+/// What:
+///  This process's claim record from the birth identity the caller asked,
+///  with the moment a forced act began where it is one.
+/// Why:
+///  One pair of calls names the owner for both shapes,
+///  so a claim written by a child and a claim read by a command cannot disagree about which process
+///  and which birth identity they mean,
+///  and the caller says where the identity is read from because a forked child may not take the cached one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ownRecordOf(birthAsked: string, forcedActSince: string | undefined): ClaimRecord;
+/// ```
+fn own_record_of(
+    birth_asked: Result<String, ProcessIdentityError>,
+    forced_act_since: Option<String>,
+) -> Result<ClaimRecord, MigrateError> {
+    let birth: String = match birth_asked {
         Ok(identity) => identity,
         Err(error) => {
             return Err(MigrateError::Journal(format!(

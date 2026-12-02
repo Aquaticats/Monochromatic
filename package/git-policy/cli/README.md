@@ -3191,6 +3191,35 @@ files its receipt,
 while the command stops with the line naming the child and the receipt's file,
 and ends `1`,
 the status every removal that did not finish answers with.
+The command waits a bounded time for the child's first line,
+which names the session the child started.
+When that time runs out,
+or the line is empty,
+not text or not one this build reads,
+the child may already be making the act,
+so the command stops with a line of its own:
+it says that the act may be running,
+that the child's receipt and its lines are the record of what it ended and destroyed,
+and that no `cancel-worktree-removal` is to be run until the child has ended,
+and it does not say that nothing was ended
+(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+`the_line_naming_a_child_that_may_be_running`).
+A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
+and it keeps the sentence that says nothing was ended.
+In that state the command leaves the slot's claim as it stands,
+so its return rewrites nothing:
+a child that has taken the claim keeps the slot,
+because its record names its own process number and the birth identity the kernel gives that process
+(read afresh,
+and never the copy the command made before it forked),
+and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
+a child that has not taken the claim yet takes it unless another command took the slot first,
+in which case the child stops without acting;
+and a child that never comes leaves a claim that names the command that forked it,
+which the next command takes over once that command has ended,
+under the claim's own rule that an owner gone with its birth identity holds nothing
+(`src/native/lock/single_owner_claim_liveness.rs`,
+`live_owner`).
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
 so the number the kernel gave one of them once is never taken for it again.
