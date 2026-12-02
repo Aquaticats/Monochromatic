@@ -10,6 +10,16 @@
 //! The line a person reads is built from those answers and from nothing a control typed.
 
 use std::fs;
+/// What:
+/// `use std::io::Read;` imports the trait whose `read` method a file is read through.
+/// Why:
+/// One arm below reads this process's own memory, and that read is the system call whose answer it needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // node:fs readSync(fd, buffer, offset, length, position)
+/// ```
+use std::io::Read;
 use std::path::{
     Path,
     PathBuf,
@@ -88,6 +98,92 @@ fn the_error_of_an_open_at(path: &Path) -> std::io::Error {
     // return openSync(path, 'r')
     // ```
     return fs::File::open(path).expect_err("the open fails");
+}
+
+/// What:
+/// `fn the_error_of_a_read_of_memory_no_page_stands_at() -> std::io::Error` is the kernel's own answer to a read of this
+/// process's memory at an address nothing is mapped at, which is `EIO`.
+/// Why:
+/// The arm that needs an input error needs one a real system call made:
+/// a file system that answers `EIO` on one bad sector cannot be built here without a broken disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theErrorOfAReadOfMemoryNoPageStandsAt = (): Error => { const memory = openSync('/proc/self/mem', 'r'); try { readSync(memory, Buffer.alloc(1), 0, 1, 0) } finally { closeSync(memory) } }
+/// ```
+fn the_error_of_a_read_of_memory_no_page_stands_at() -> std::io::Error {
+    // What: `memory` is this process's own memory as a file, opened for reading.
+    // Why: a read of it at the offset a plain open starts at asks the kernel about the page address zero stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const memory = openSync('/proc/self/mem', 'r')
+    // ```
+    let mut memory: fs::File = fs::File::open("/proc/self/mem").expect("this process's own memory");
+    // What: `first` is the one byte the read asks for, and `.expect_err` fails the control when the read answered.
+    // Why: the failure is the value under test, and a read that worked would silence the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = Buffer.alloc(1); readSync(memory, first, 0, 1, 0) // and the throw is the answer
+    // ```
+    let mut first: [u8; 1] = [0u8; 1];
+    return memory
+        .read(&mut first)
+        .expect_err("a read at an address no page stands at fails");
+}
+
+/// An input error is not a read this tool knows to pass:
+/// the file may be one a bad sector keeps unreadable for ever,
+/// so neither the kind nor the line may say the next pass reads it.
+///
+/// The kind is read from a real failure:
+/// this process reads its own memory where no page stands,
+/// and the kernel answers `EIO` (measured 2026-12-02 in the round's scratch folder;
+/// the read answered `EIO: i/o error, read`).
+#[test]
+fn a_read_that_is_not_known_to_pass_is_not_called_one_that_will() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the line names the record's path inside it.
+    let root = scratch();
+    // What: `input_error` is the kernel's answer to a read of a page nothing is mapped at.
+    // Why: it is the failure of the arm, and it is the kernel's own number rather than one a control typed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inputError = theErrorOfAReadOfMemoryNoPageStandsAt()
+    // ```
+    let input_error: std::io::Error = the_error_of_a_read_of_memory_no_page_stands_at();
+    assert_eq!(
+        input_error.raw_os_error(),
+        Some(rustix::io::Errno::IO.raw_os_error()),
+        "the failure under test is the kernel's own input error: {input_error}"
+    );
+    assert_ne!(
+        whether_a_later_pass_can_read_it(&input_error),
+        WhetherALaterPassCanReadIt::MayPass,
+        "a read that answered an input error is not a read this tool knows the next pass makes: {input_error}"
+    );
+    // What: `line` is what a person is shown for that failure.
+    // Why: the promise the kind makes is printed, so the sentence is where the claim reaches a person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAPassPrints(root, `${inputError}`, whetherALaterPassCanReadIt(inputError))
+    // ```
+    let line: String = the_line_a_pass_prints(
+        Some(root.path()),
+        &input_error.to_string(),
+        whether_a_later_pass_can_read_it(&input_error),
+    );
+    assert!(
+        !line.contains("the next pass reads that file again"),
+        "the line for a failure no pass is known to recover from does not promise that the next pass reads the file: {line}"
+    );
+    assert!(
+        line.contains("look at that file"),
+        "the line for a failure no pass is known to recover from says what to look at instead: {line}"
+    );
 }
 
 /// A mode that refuses this user the read,
