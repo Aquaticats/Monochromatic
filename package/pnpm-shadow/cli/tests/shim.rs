@@ -224,10 +224,22 @@ fn a_signal_that_kills_pnpm_reaches_the_caller_as_that_signal() {
     write_workspace(&world, CLEAN);
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
 
+    // What: this start gets the world's own `HOME` and `XDG_RUNTIME_DIR` and nothing else of this test process's
+    // environment, as every other run in this file does.
+    // Why: a start makes its folder under one of those two, and either is the person's own when the test process's
+    // values reach the child (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawn(join(world.shadowDirectory, 'pnpm'), ['install'], { cwd: world.workspace, clearEnv: true, env: { PATH: path, HOME: world.home, XDG_RUNTIME_DIR: world.runtime, KILL_VARIABLE: '1' } }).output();
+    // ```
     let output = Command::new(world.shadow_directory.join("pnpm"))
         .arg("install")
         .current_dir(&world.workspace)
+        .env_clear()
         .env("PATH", &path)
+        .env("HOME", &world.home)
+        .env("XDG_RUNTIME_DIR", &world.runtime)
         .env(KILL_VARIABLE, "1")
         .output()
         .expect("start the shadow");
@@ -296,16 +308,32 @@ fn started_under_its_own_name_it_answers_version_and_help_and_runs_no_pnpm() {
     write_workspace(&world, LITERAL);
     let path = path_of(&[&world.fake_directory]);
 
+    // What: both starts get the world's own `HOME` and `XDG_RUNTIME_DIR`, and `env_clear` drops the rest.
+    // Why: a version or help request is the one route that waits for pnpm and leaves a notice marker in the runtime
+    // folder, so a runtime folder of the person's would be written by this test (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = { PATH: path, HOME: world.home, XDG_RUNTIME_DIR: world.runtime };
+    // const version = spawn(SHADOW_BINARY, ['--version'], { cwd: world.workspace, clearEnv: true, env }).output();
+    // const help = spawn(SHADOW_BINARY, ['--help'], { cwd: world.workspace, clearEnv: true, env }).output();
+    // ```
     let version = Command::new(SHADOW_BINARY)
         .arg("--version")
         .current_dir(&world.workspace)
+        .env_clear()
         .env("PATH", &path)
+        .env("HOME", &world.home)
+        .env("XDG_RUNTIME_DIR", &world.runtime)
         .output()
         .expect("start the shadow");
     let help = Command::new(SHADOW_BINARY)
         .arg("--help")
         .current_dir(&world.workspace)
+        .env_clear()
         .env("PATH", &path)
+        .env("HOME", &world.home)
+        .env("XDG_RUNTIME_DIR", &world.runtime)
         .output()
         .expect("start the shadow");
 
