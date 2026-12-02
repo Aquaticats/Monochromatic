@@ -173,7 +173,8 @@ fn a_mount_point_with_a_character_outside_ascii_is_written_as_that_character() {
     assert_eq!(read.holders[0].mounts[0].mount_point, awkward);
 }
 
-/// A mount point with a control character outside ASCII and with a line separator
+/// A mount point with a control character outside ASCII,
+/// and with a line separator,
 /// keeps one field and one line:
 /// each is written as the three octal digits of each byte it is written with,
 /// and the reader gives the same path back.
@@ -198,13 +199,13 @@ fn a_mount_point_with_a_character_that_moves_the_line_is_written_escaped() {
 ///  A mount point whose bytes are not text is carried as the replacement character,
 ///  one for the bytes that do not form a character,
 ///  so the field stays one field and the line stays one line,
-///  and the reader gives back the path as that lossy spelling rather than a byte
-///  the writer invented.
+///  and the reader gives back the path as that lossy spelling,
+///  rather than a byte the writer invented.
 /// Why:
-///  This is the one seam where the text crosses a syntax boundary with bytes a
-///  grammar cannot carry:
-///  a byte that is not UTF-8 must not split a field, forge a line or come back as
-///  something it was not,
+///  This is the one seam where the text crosses a syntax boundary,
+///  with bytes a grammar cannot carry:
+///  a byte that is not UTF-8 must not split a field or forge a line,
+///  and must not come back as something it was not,
 ///  and the module doc states the loss as the limit of this spelling.
 #[test]
 fn a_mount_point_that_is_not_text_is_carried_as_the_replacement_character() {
