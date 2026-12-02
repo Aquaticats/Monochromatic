@@ -87,7 +87,8 @@ name the prewarm among the writers that prove their destination.
 ## What was run
 
 On a rented machine of this round,
-with the size the decision fixes:
+with the size the decision fixes,
+and again after the last merge of `origin/main`:
 
 - `native:rented:check` passed,
   exit 0.
@@ -97,10 +98,19 @@ with the size the decision fixes:
   exit 0.
 - `native:rented:test` with `source_guard::` as its filter passed,
   exit 0.
+- `native:rented:test:binary` with the housekeeping measurement as its filter passed,
+  exit 0.
+- `mise run //package/git-policy/cli:format:rust -- --check` exited 0.
 
-The three earlier failures of these calls were the provider's own:
+The calls before those failed only on the provider's own answers:
 its instance listing answered 500 while the machine stood,
-and each call was run again.
+and each such call was run again.
+A create in `DE1` reached the provider's `ERROR` status twice,
+and the same size was made in `GRA11` on the next call.
+The branch scan of `package/mvm/cli` named six findings on one file this round did not change,
+`package/git-policy/cli/doc/the-five-controls-of-the-executables-target-where-the-fixture-root-can-snapshot-or-reflink.md`,
+whose lines name machines of other rounds that stand now;
+nothing this round added was named by it.
 
 ## What is open
 
