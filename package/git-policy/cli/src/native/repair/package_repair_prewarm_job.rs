@@ -22,6 +22,10 @@
 //! a lock such a clean refuses is resolved by Cargo first,
 //! and the checked-out bytes go back only when the file still holds exactly what that resolution wrote,
 //! so a write of the person's lands in their own file and stays there.
+//! Nothing of the filling starts before the directory the record names is proved to be a registration of this
+//! repository,
+//! and the proof is made again before every workspace,
+//! so a worktree a removal took between the queue and the drain is left exactly as it is and its folder is not put back.
 //! A destination that exists means a build got there first,
 //! so the staging copy is dropped and the build keeps everything it made.
 //! The staging directory,
@@ -67,12 +71,16 @@ use crate::package_repair_prewarm::{
     PrewarmEntry,
     decode,
 };
+/// Import what one refusal of a worktree's registration settles this item as.
+use crate::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
 use crate::package_repair_request::RepairEnvironment;
 /// Import what one work item came to.
 use crate::service_work_handlers_replanning_and_acceptance::Verdict;
 /// Import the one item a record of the service holds.
 use crate::work_item::WorkItem;
+/// Import the proof that a directory is still one of this repository's registrations.
+use crate::worktree_registration_proof::registration_of;
 /// Import native paths.
 use std::path::{
     Path,
@@ -112,6 +120,31 @@ fn cargo_for(
     }
     let own: PathBuf = root.join(OWN_CARGO_LINK);
     return if own.is_file() { Some(own) } else { None };
+}
+
+/// What:
+///  Why this record is not acted on now:
+///  the directory it names is no longer a registration of this repository.
+/// Why:
+///   A record outlives the worktree it was written for:
+///  a service that died holds a claim,
+///  a claim that ran out is queued again,
+///  and a person may remove the worktree and put their own directory at that path meanwhile.
+///  The filling makes the worktree's own directories again and publishes a build directory into it,
+///  so a directory this repository no longer registers there is left exactly as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = (item) => registrationOf(item.gitDir, item.repository)?.error;
+/// ```
+fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> Option<Verdict> {
+    return match registration_of(item.git_dir.as_path(), item.repository.as_path()) {
+        // The directory is this repository's registration at the path the record carries, so the filling goes on.
+        Ok(_registration) => None,
+        // What was left is worded as the relink words it: a directory that is no worktree of this repository any more
+        //  settles this record, and one that could not be read now is tried again when its claim runs out.
+        Err(refusal) => Some(verdict_for_a_refusal(refusal)),
+    };
 }
 
 /// What:
@@ -172,6 +205,12 @@ async fn prewarm_awaiting_with(
     let mut kept: usize = 0;
     let mut failures: Vec<String> = Vec::new();
     for entry in &entries {
+        // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
+        //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
+        //  left exactly as it is, and the folder that removal freed is not put back.
+        if let Some(refusal) = refusal_of_a_worktree_this_repository_does_not_register(item) {
+            return refusal;
+        }
         match fill_one(&fill, entry).await {
             Ok(Filled::Published) => published += 1,
             Ok(Filled::Kept) => kept += 1,
