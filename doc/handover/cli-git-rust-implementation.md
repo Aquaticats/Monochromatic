@@ -9537,6 +9537,10 @@ and a copy that ended always leaves its record.
       started at 2026-12-02T18:06:13-05:00 from
       `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-ninth-context.txt`
       and takes them oldest end first.
+      It merged three rounds (`191242ba0e`,
+      `782d52e4e4`,
+      `8133ffb5a2`) and was itself replaced at its context bound by agent `ab81428b89f4d63c1`,
+      whose start prompt stands beside the ninth's under a name ending `tenth-context.txt`.
       No rented machine stood at the listing the session made when the dialog closed.
     - Both overflow writers ended.
       Each was refused its own write of `keep/report.md`,
@@ -9577,9 +9581,10 @@ and a copy that ended always leaves its record.
       `c578ff0c80`),
       built after a release read found that the alias spelling reset a dirty main checkout,
       so the code is newer than the answer the brief quoted.
-      Whether that judging stays is a question for the owner,
-      not asked yet;
-      until then that one state does not merge.
+      The owner was asked and answered "Keep judging plain !git (Recommended)"
+      (the decision record's section "A plain `!git` alias stays judged"),
+      so that state of the round does not merge as briefed:
+      if the round took the judging out it is returned with a note to put it back.
       Its other state from the same answers,
       a forced clean that deletes a nested repository and logs it,
       may merge:
