@@ -30,6 +30,7 @@
 //! const why = whyTheWorktreeStays({ context, commonDir, procRoot, source }, worktree, admin); // string | undefined
 //! ```
 
+use crate::lock_birth_times::birth_time_of;
 use crate::merge_isolation_run_types::IN_PROGRESS_MARKERS;
 use crate::transaction_git::GitContext;
 use crate::worktree_landed_ignored_files::ignored_entries_alone_here;
@@ -168,9 +169,12 @@ pub(crate) fn why_the_worktree_stays(
     if let Some(why) = git_work_it_would_destroy(look.context, look.common_dir, worktree, admin) {
         return Some(why);
     }
-    // How long the worktree has existed, which is what tells a process that hides its working folder whether it could be
-    // inside at all: a process older than the directory cannot have changed into it.
-    if let Some(working) = process_working_inside(worktree, admin, look.proc_root, age_of(worktree))
+    // How long ago the worktree was made, which is what tells a process that hides its working folder whether it could
+    // be inside at all: a process older than the worktree cannot have changed into it. The time is the one the record Git
+    // wrote as it added the worktree names, never the birth time of the worktree's folder, which a btrfs snapshot copies
+    // from the subvolume it was taken from.
+    if let Some(working) =
+        process_working_inside(worktree, admin, look.proc_root, worktree_age(admin))
     {
         return Some(working.why());
     }
@@ -364,52 +368,34 @@ fn bisect_mark_in(admin: &Path) -> Option<String> {
 }
 
 /// What:
-///  How long a directory has existed,
-///  as the filesystem records when it was made.
+///  How long ago the worktree whose registration is `admin` was made,
+///  as the record Git wrote when it added that worktree says.
 /// Why:
-///   A process that hides its working folder can only be working inside a directory that existed when it started,
-///  so the worktree's age is what separates the services that start at login from a process this worktree's own work began.
-///  A filesystem that records no birth time says nothing,
-///  and the hidden process then keeps the worktree.
+///   A process that hides its working folder can only be working inside a worktree that existed when it started,
+///  so the time the worktree was made is what separates the services that start at login from a process this worktree's
+///  own work began.
+///  The worktree's own folder does not say that time:
+///  a btrfs snapshot keeps the birth time of the subvolume it was taken from,
+///  so a worktree this program made as a snapshot reads as old as the checkout it came from,
+///  and every process of this account that started after that checkout and before the worktree,
+///  the account's service manager above all,
+///  kept it for as long as that process lived
+///  (the issue records on 2026-11-13:
+///  a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`).
+///  The registration is a directory of the repository's own Git directory,
+///  written as Git adds the worktree and outside every snapshot of the checkout,
+///  so its birth time is when the add happened.
+///  A file system that records no birth time for it says nothing,
+///  and the hidden process then keeps the worktree,
+///  as it keeps it when the process's own start cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// ageOf(directory) // Duration | undefined
+/// worktreeAge(admin) // Duration | undefined
 /// ```
-#[cfg(target_os = "linux")]
-pub(crate) fn age_of(directory: &Path) -> Option<Duration> {
-    use std::os::unix::ffi::OsStrExt as _;
-    let name: std::ffi::CString = std::ffi::CString::new(directory.as_os_str().as_bytes()).ok()?;
-    // SAFETY: an all-zero `statx` is a valid value for the call to fill.
-    let mut found: libc::statx = unsafe { std::mem::zeroed() };
-    // SAFETY: `name` outlives the call, `found` is a live `statx`, and `AT_FDCWD` with an absolute path names the directory.
-    let called: libc::c_int = unsafe {
-        libc::statx(
-            libc::AT_FDCWD,
-            name.as_ptr(),
-            0,
-            libc::STATX_BTIME,
-            &mut found,
-        )
-    };
-    if called != 0 || found.stx_mask & libc::STATX_BTIME == 0 {
-        return None;
-    }
-    let seconds: u64 = u64::try_from(found.stx_btime.tv_sec).ok()?;
-    let made: SystemTime = SystemTime::UNIX_EPOCH + Duration::new(seconds, found.stx_btime.tv_nsec);
+pub(crate) fn worktree_age(admin: &Path) -> Option<Duration> {
+    let made: SystemTime = birth_time_of(admin)?;
     return SystemTime::now().duration_since(made).ok();
-}
-
-// UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
-/// No birth time to read on a platform without `statx`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ageOf(directory) // undefined
-/// ```
-#[cfg(not(target_os = "linux"))]
-pub(crate) fn age_of(_directory: &Path) -> Option<Duration> {
-    return None;
 }
 
 /// Controls of the proof made again stay out of the release executable.
