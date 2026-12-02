@@ -62,10 +62,26 @@ pub const IDENTITY_RECORD_NAME: &str = "monochromatic-git-policy-cli-removal-ide
 /// inode and change time,
 ///  exactly as the release before this one computed them:
 ///  a record queued while that release ran is still the record this one finds under its id,
-///  and a change of the name here would have left it queued for a worktree nothing removes.
-///  What proves which worktree the record was written for is not this name:
+///  and a change of the name here would have left it queued for a worktree nothing removes,
+///  because a record that release wrote carries no identity beside the registration
+///  and its name is then the only proof of which worktree it was written for
+///  (`why_this_is_another_worktree`).
+///  What proves which worktree a record of this release was written for is not this name:
 ///  it is the identity the hand-over writes beside the registration
 ///  (`identity_standing_there`).
+///  Two landings of one worktree are one record only while nothing moved the registration's change time:
+///  the hand-over writes nothing beside a registration that already holds its records,
+///  so a second landing straight after the first finds the first one's name,
+///  while a Git command run in the worktree writes the worktree's index inside the registration
+///  and moves that change time,
+///  and a landing after one is a second removal and not a repeat of the first
+///  (`a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal`,
+///  `two_landings_with_nothing_between_them_are_one_removal`).
+///  That second record costs one look and one `done` record per extra name:
+///  whichever record runs first removes the worktree,
+///  and every later one finds the path gone and settles `done`,
+///  because the identity beside the registration decides which worktree a record may remove
+///  and the worktree it names is not there any more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

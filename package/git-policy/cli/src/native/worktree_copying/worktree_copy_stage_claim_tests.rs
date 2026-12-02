@@ -2597,13 +2597,15 @@ fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
         notices.is_empty(),
         "a live add's own stage is nobody else's to report: {notices:?}"
     );
+    // The add finishes by moving its stage into the worktree, so the folder goes before the claim does: a release over
+    // a standing folder keeps the claim and its records (issue 6296).
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the stage installed");
     claim.settle().expect("the add finishes");
     assert!(
         !stage_claims_exist(common.as_path()).expect("claims"),
         "the add's records go as its own release removes them"
     );
-    assert!(container.exists(), "the stage stays for the add to install");
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -2716,11 +2718,12 @@ fn two_adds_at_once_leave_the_live_adds_stage_whole() {
         }),
         "no line names the live add's stage: {notices:?}"
     );
+    // The live add finishes by installing its stage, so the folder goes before its records do (issue 6296).
+    make_removable(live_container.as_path());
+    std::fs::remove_dir_all(live_container.as_path()).expect("the live stage installed");
     live.settle().expect("the live add finishes");
     assert!(!stage_claims_exist(common.as_path()).expect("claims"));
-    assert!(live_container.exists(), "its stage stays to be installed");
     make_removable(dead_container.as_path());
-    make_removable(live_container.as_path());
     remove(root.as_path());
 }
 
@@ -2922,7 +2925,7 @@ fn the_record_of_an_object_whose_claim_is_gone_is_swept() {
 
 /// The record of the object a stage's creation made names the container,
 /// that object's identity and the instant after which nothing of the wrapper's is in the folder,
-/// and a release takes it with the claim.
+/// and a release takes it with the claim once the folder is gone.
 #[test]
 fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
     let (root, common, destination) = scene("claim-made-record");
@@ -2960,12 +2963,15 @@ fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
         Some(Some(object)),
         "a raised cut-off keeps the object the record proves"
     );
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder the way the
+    // rung that served this add does before it releases what it took.
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
     claim.release().expect("release");
     assert!(
         !record.exists(),
         "the release takes the record with the claim"
     );
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -3635,12 +3641,15 @@ fn a_record_written_before_the_container_exists_names_no_object() {
         "a record an earlier release wrote names the container and the instant, and no object"
     );
     let record: PathBuf = made_record_beside_claim(claim.path.as_path());
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder the way the
+    // rung that served this add does before it releases what it took.
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
     claim.release().expect("release");
     assert!(
         !record.exists(),
         "the release takes the record with the claim"
     );
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -3677,8 +3686,10 @@ fn a_record_written_before_the_container_exists_names_the_snapshot_it_will_make(
         }),
         "the record names the container, the instant, and the source and transaction the snapshot must follow"
     );
-    claim.release().expect("release");
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder first.
     make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
+    claim.release().expect("release");
     remove(root.as_path());
 }
 
