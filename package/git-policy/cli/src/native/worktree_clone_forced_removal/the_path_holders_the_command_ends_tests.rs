@@ -45,6 +45,7 @@
 use super::TheHoldersTheCommandEndsBeforeThePlan;
 use super::the_acts_word;
 use super::the_path_holders_the_command_ends;
+use crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::member_signalled_through_its_pidfd::{
     let_the_task_end_be_noticed,
@@ -97,6 +98,15 @@ const A_MOUNT: u64 = 47;
 
 ///  The clone's mount point in the command's own namespace.
 const A_MOUNT_POINT: &str = "/srv/slot";
+
+///  The clone's mounts in the command's own namespace,
+///  as one scan read them.
+fn the_mounts() -> &'static [AHeldMount] {
+    return &[AHeldMount {
+        mount_id: A_MOUNT,
+        mount_point: PathBuf::from(A_MOUNT_POINT),
+    }];
+}
 
 ///  The request the act answers,
 ///  which is the plan's own unmount nonce.
@@ -436,7 +446,7 @@ fn a_request<'a>(
         slot: SLOT,
         dataset: A_DATASET,
         namespace: A_NAMESPACE,
-        mount_id: A_MOUNT,
+        mounts: the_mounts(),
         holders,
         requester,
         records_root: Path::new(THE_PROCESS_TABLE),
@@ -1273,4 +1283,144 @@ fn the_two_new_words_are_spelled_the_same_in_both_tables() {
         HowItHolds::Socket,
         "the read's own word is the act's word"
     );
+}
+
+/// What:
+///  The chain one control states of a walk whose caller is the holder itself,
+///  so the holder is this command's own process.
+/// Why:
+///  A control cannot make the test process stand in the clone,
+///  because a working directory is the whole process's and the controls hold as threads of one,
+///  so the walk's answer is stated and its subject is the row the read weighed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// CallerChain({ caller: holderRecord, ancestors: [] })
+/// ```
+fn a_chain_whose_caller_is(record: &ProcessRecord) -> CallerChain {
+    return CallerChain {
+        caller: record.clone(),
+        ancestors: Vec::new(),
+    };
+}
+
+///  The chain one control states of a walk whose session leader is `leader`.
+fn a_chain_whose_session_leader_is(leader: i32) -> CallerChain {
+    let mut caller: ProcessRecord = the_record_of(std::process::id() as i32);
+    caller.session = leader;
+    return CallerChain {
+        caller,
+        ancestors: Vec::new(),
+    };
+}
+
+///  The chain one control states of a walk one of whose ancestors is `ancestor`.
+fn a_chain_whose_ancestor_is(ancestor: &ProcessRecord) -> CallerChain {
+    return CallerChain {
+        caller: the_record_of(std::process::id() as i32),
+        ancestors: vec![ancestor.clone()],
+    };
+}
+
+/// What:
+///  Each kind of holder this command may not end is refused by name,
+///  in the words of the kind,
+///  with the line to run again,
+///  and nothing is signalled to it.
+/// Why:
+///  The owner's answer of 2026-12-02 makes this a refusal and not a hand-over:
+///  a person reads which process to move and which line to type,
+///  and the worktree stays mounted with no plan written
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "A two-force removal stops and names its own shell").
+///  The three chains are the walk's three answers,
+///  and the fourth kind is the command's own process.
+///  Red before the round:
+///  the same holder was refused in one sentence for both of the first two kinds,
+///  which named no line to run and nothing a person could move.
+#[test]
+fn every_kind_of_holder_the_command_may_not_end_is_refused_by_name_with_the_line_to_run_again() {
+    // What: one holder per kind, each a child of this control, with the chain that names it.
+    // Why:  the sentence is built from the chain's own answer,
+    //  so each kind needs a holder that stands for it and a walk that proves only it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [kind, chain] of [['own', chainOfSelf], ['shell', chainOfLeader], ['above', chainOfAncestor]]) { … }
+    // ```
+    let (this_command, this_command_child) = start_child("exec sleep 30");
+    let (shell, shell_child) = start_child("exec sleep 30");
+    let (above, above_child) = start_child("exec sleep 30");
+    let cases: Vec<(&str, CallerChain, ProcessRecord, Child)> = vec![
+        (
+            "this command's own process",
+            a_chain_whose_caller_is(&this_command),
+            this_command,
+            this_command_child,
+        ),
+        (
+            "the shell this command was started from",
+            a_chain_whose_session_leader_is(shell.pid),
+            shell,
+            shell_child,
+        ),
+        (
+            "a process this command was started from",
+            a_chain_whose_ancestor_is(&above),
+            above,
+            above_child,
+        ),
+    ];
+    for (kind, chain, record, mut child) in cases {
+        let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+            &record,
+            AReadThatShowsAPathHolder::WorkingDirectory,
+        )];
+        let requester: CallerIdentity = the_one_that_asks();
+        let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+        let namespaces: AStatedControlGroup = AStatedControlGroup {
+            answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+        };
+        let refusal = the_path_holders_the_command_ends(
+            &a_request(
+                holders.as_slice(),
+                &requester,
+                &chain,
+                &set,
+                &namespaces,
+                &the_kernels_records,
+            ),
+            &mut the_windows_wait,
+        )
+        .expect_err("a holder the command may not end stops the act");
+        for part in [
+            kind,
+            "so this command ended nothing",
+            "Nothing was changed and nothing was ended",
+            "the worktree stands mounted at 'fix-flaky-test'",
+            "and no destruction plan was written",
+            "git worktree remove --force --force 'fix-flaky-test'",
+        ] {
+            assert!(
+                refusal.said.contains(part),
+                "the sentence of the kind `{kind}` says `{part}`: {}",
+                refusal.said
+            );
+        }
+        assert!(
+            refusal
+                .said
+                .contains(format!("process {} ", record.pid).as_str()),
+            "the sentence names the holder: {}",
+            refusal.said
+        );
+        assert!(
+            child
+                .try_wait()
+                .expect("the holder's state reads")
+                .is_none(),
+            "no signal reached the holder of the kind `{kind}`"
+        );
+        let _killed: std::io::Result<()> = child.kill();
+    }
 }

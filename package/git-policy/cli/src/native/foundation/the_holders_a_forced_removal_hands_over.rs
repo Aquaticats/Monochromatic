@@ -21,13 +21,18 @@
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
 //!  the methods are answered by the arm,
-//!  and the arm this build has answers `before_the_clone_leaves_its_slot` with the refusals a read can make,
+//!  and the arm this build has answers `before_the_clone_leaves_its_slot` with every refusal a read can make
+//!  and then with the endings of the holders that command may end,
 //!  `before_the_removal_acts` with the act's own caller
 //!  and answers the destroy's re-ask bound with its own two numbers.
+//!  The endings before the plan are here and not after it
+//!  because the owner's answer of 2026-11-30 puts them there,
+//!  and the lines they leave travel back through this seam as `TheEndingsItMade`,
+//!  because the removal's folder may not read the forced folder's own shapes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! interface TheHoldersAForceEnds { beforeTheCloneLeavesItsSlot(request: TheHoldersAForceAsksAbout): void; endTheHolders(request: TheActToMake): TheEndingsItMade; }
+//! interface TheHoldersAForceEnds { beforeTheCloneLeavesItsSlot(request: TheHoldersAForceAsksAbout): TheEndingsItMade; endTheHolders(request: TheActToMake): TheEndingsItMade; }
 //! ```
 
 /// What:
@@ -83,15 +88,23 @@ pub struct AHolderTheScanNamed {
 }
 
 /// What:
-///  Everything one two-force removal tells the arm about the holders it met.
+///  Everything one two-force removal tells the arm about the holders it met
+///  before the clone leaves its slot.
 /// Why:
 ///  The slot and the dataset are what the sentence names,
 ///  and the holders are what the table is asked about,
 ///  so one value carries the whole question and a caller cannot hand a sentence one clone and the table another.
+///  The command's own mount namespace and the mounts the clone has in it travel too,
+///  because the holders that keep this clone from unmounting are the processes of that namespace
+///  that reach those mounts through a path,
+///  and a scan of the other namespaces names none of them:
+///  the mount point is the one path a person recognizes,
+///  and the namespace is what tells a copy in another
+///  namespace from this command's own folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersAForceAsksAbout = { slot: string; dataset: string; holders: AHolderTheScanNamed[] };
+/// type TheHoldersAForceAsksAbout = { slot: string; dataset: string; holders: AHolderTheScanNamed[]; ownNamespace?: string; ownMounts: AHeldMount[] };
 /// ```
 pub struct TheHoldersAForceAsksAbout<'a> {
     /// The slot the removal is about.
@@ -101,6 +114,13 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     pub dataset: &'a str,
     /// One entry per holder namespace the scan found.
     pub holders: &'a [AHolderTheScanNamed],
+    /// The mount namespace this command runs in,
+    /// as the removal's own scan read it,
+    /// or nothing when that read could not be made.
+    pub own_namespace: Option<&'a str>,
+    /// Every mount of the clone in that namespace,
+    /// which is what a holder of it reaches through a path.
+    pub own_mounts: &'a [AHeldMount],
 }
 
 /// What:
@@ -110,6 +130,12 @@ pub struct TheHoldersAForceAsksAbout<'a> {
 ///  A removal that ended something says so in its report,
 ///  and a removal that ended nothing answers with no line,
 ///  so the two are told apart by the value rather than by a caller's guess.
+///  Both placements of the act answer with this value:
+///  the endings before the plan through `before_the_clone_leaves_its_slot`,
+///  and the ones after it through `before_the_removal_acts`,
+///  so one list of lines reaches the report whichever side of the plan they fell on.
+///  The lines of a read the arm could not make stand before the lines of its endings,
+///  because such a read may be of the process that still holds the clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,79 +208,33 @@ pub struct TheBoundsOnTheDestroysReAsk {
 /// ```
 pub trait TheHoldersAForceEnds {
     /// What:
-    ///  Make the refusals the account's own reads can make before the clone leaves its slot.
+    ///  Make every refusal the account's own reads can make before the clone leaves its slot,
+    ///  and then end in place the holders of the command's own mount namespace that force may end,
+    ///  answering the lines the removal's report prints for them.
     /// Why:
     ///  A removal that reads a holder it can prove it cannot finish with refuses while the worktree
     ///  still stands mounted at its slot,
     ///  with no destruction plan written and no process ended,
-    ///  and the endings stay after the plan,
-    ///  where the project's answer puts them.
+    ///  and every refusal comes before the first ending,
+    ///  so a removal with one holder it may end and one it may not ends nothing.
+    ///  The endings are here and not after the plan because the owner's answer of 2026-11-30 puts them there:
+    ///  a shell standing in the clone keeps its unmount refused,
+    ///  so the removal ends that process before it asks for the unmount.
+    ///  A holder the command may not end does not travel to a program of its own:
+    ///  the owner's answer of 2026-12-02 makes that a refusal naming the holder and the line to run again,
+    ///  which is one a person's terminal answers with the status of an unfinished removal.
     ///  The act is asked again after the plan,
     ///  so a holder that appears in between is still met.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders });   // throws AHolderItCannotEnd
+    /// const made = arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, ownNamespace, ownMounts });   // throws AHolderItCannotEnd
+    /// made.lines;   // one line per ending, and one per read that could not be made
     /// ```
     fn before_the_clone_leaves_its_slot(
         &self,
         over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<(), AHolderItCannotEnd>;
-
-    /// What:
-    ///  Where the act of a two-force removal stands before the plan,
-    ///  once every refusal its own reads can make has been made:
-    ///  in this command,
-    ///  or in a program of its own that the command hands the rest to.
-    /// Why:
-    ///  The owner's answer puts the read of this account's holders,
-    ///  the endings force may make,
-    ///  and the process that carries the rest past the command's own shell
-    ///  before the destruction plan
-    ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-    ///  "When a two-force removal looks for the processes that stop the clone's own unmount:
-    ///  the owner's answer"),
-    ///  and a process that ends the command's own session leader or an ancestor
-    ///  cannot be one this command starts in place,
-    ///  so the answer travels as the sentence a person's terminal reads
-    ///  rather than as a value the command could act on itself.
-    ///  The sentence is a `String` and not a word of this seam
-    ///  because it names the program,
-    ///  the session it started,
-    ///  the status the command ends with
-    ///  and where that program files its answer,
-    ///  and the stop the removal makes of it is the removal's own
-    ///  (`RemovalStop::TheActWentToAChildOfItsOwnSession`,
-    ///  which ends the command with `REFUSED_EXIT_CODE` and not with the status of a removal that finished).
-    ///  The question is asked over the same value the refusals above are asked over,
-    ///  because both sit at one moment of the order:
-    ///  after the claim and before the plan,
-    ///  with nothing ended before the last refusal a read can make.
-    ///  A default answer is here rather than a method every arm must spell,
-    ///  because the live arm of this build,
-    ///  and every stand-in another round's controls state,
-    ///  keeps the act in the command until a round asks this question for real.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const line = arm.thePlaceOfTheActBeforeThePlan({ slot, dataset, holders, blind });
-    /// // undefined: the act goes on in this command
-    /// // a string: the terminal reads it, and the rest of the removal runs in the program it names
-    /// ```
-    fn the_place_of_the_act_before_the_plan(
-        &self,
-        _over: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Option<String> {
-        // What: the answer that the act goes on in this command, with the question left unread.
-        // Why:  an arm that says nothing about the placement keeps the rest of the removal where it already runs,
-        //  so the question changes nothing for it and no caller has to ask whether its arm answered at all.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return None;
-    }
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd>;
 
     fn before_the_removal_acts(
         &self,
