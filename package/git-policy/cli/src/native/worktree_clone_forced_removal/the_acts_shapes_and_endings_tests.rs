@@ -5,7 +5,8 @@
 //!  a holder the never-end set spared refuses the act,
 //!  a holder that went on its own does not stop the removal,
 //!  the two lines each ending leaves name the process and its command,
-//!  and a task the act could not weigh is named before them (issue 6821).
+//!  a task the act could not weigh is named before them (issue 6821),
+//!  and the refusal of a half no force count ends says the reason before the state of the slot.
 //! Why:
 //!  These are the answers a person's command prints,
 //!  so each is held here over children this control started
@@ -965,4 +966,86 @@ fn the_two_commands_the_sentence_prints_name_the_slot_as_one_word() {
             });
         }
     }
+}
+
+/// What:
+///  The child's refusal of a half no force count ends says the reason where the reason belongs,
+///  and the state of the slot where the state belongs.
+/// Why:
+///  The sentence's format string ended `and {}: nothing was ended, and nothing else was changed.`
+///  with the state's clause as its sixth argument and the reason as its seventh,
+///  so a person read the state in the reason's place
+///  and the reason on a line of its own
+///  and then a state that was false of a clone already unmounted
+///  (the gate read's item on this file,
+///  and the second-pass read's finding M2).
+///  Each clause is asserted by the words that clause alone has,
+///  in the order the sentence prints them:
+///  the reason before `nothing was ended`,
+///  and the state after it.
+#[test]
+fn the_refusal_of_a_half_no_count_ends_says_the_reason_then_the_state() {
+    let common: PathBuf = fixture("the-act-half-no-count-ends-sentence");
+    let (mut holder, proved) = a_holder_of_this_control();
+    let mut spared: AHolderTheActWeighed = weighed(proved, "bash");
+    spared.spared = Some(SparedBy::Caller);
+    let refused: AHolderItCannotEnd = end_here(
+        &the_detached_act(common.as_path()),
+        &[spared],
+        &[],
+        &a_requester(),
+        true,
+    )
+    .expect_err("the child ends none of the halves no force count ends");
+    // What: where each clause of the sentence stands, in bytes from its first one.
+    // Why:  the two clauses are each true in this state and were swapped, so only their places tell the defect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reasonAt = said.indexOf('that process is a task of the unit');
+    // const endedAt = said.indexOf('nothing was ended');
+    // const stateAt = said.indexOf('the clone has left its slot');
+    // ```
+    let reason_at: usize = refused
+        .said
+        .find("that process is a task of the unit")
+        .expect("the sentence gives the reason the half's own words");
+    let ended_at: usize = refused
+        .said
+        .find("nothing was ended")
+        .expect("the sentence says what was ended");
+    let state_at: usize = refused
+        .said
+        .find("the clone has left its slot")
+        .expect("the sentence names the state of the slot");
+    assert!(
+        reason_at < ended_at,
+        "the reason stands in the sentence's reason place, before what was ended: {}",
+        refused.said
+    );
+    assert!(
+        ended_at < state_at,
+        "the state of the slot stands after what was ended, and not in the reason's place: {}",
+        refused.said
+    );
+    for part in [
+        "Nothing was destroyed",
+        "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
+        "cancel-worktree-removal 'fix-flaky-test'",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the state's clause says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        !refused.said.contains("nothing else was changed"),
+        "the sentence claims nothing else changed, which is false of a slot already unmounted: {}",
+        refused.said
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "nothing signalled the holder the child refused to end"
+    );
 }
