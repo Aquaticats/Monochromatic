@@ -9309,7 +9309,35 @@ and a copy that ended always leaves its record.
     The round on issue 6557 merged as `0df636a062`
     (the owed line stops for a worktree that is gone and unregistered),
     and the session closed the issue with its sentences read one by one.
-    The next free order is 113;
+    The gate round's third run merged as `dabdcedcdd`
+    (written at 2026-12-02T08:54:46-05:00):
+    on a machine the gate's own call makes its script ran as root,
+    so the account's compile was refused its own registry;
+    the script now hands that work to the account,
+    and its kept log holds `PID NAMESPACE CONTROLS RAN: 4 of 4`.
+    That gate's suite answered status 100 on two controls of `service_index_machine_tests.rs`,
+    which were stale and not a matter of the machine:
+    `8e9bae349d` prints a removal's path bare where it needs no quotes,
+    and the two controls still asserted quotes.
+    The session mended them as `c35cd2adce`
+    (test-only,
+    the layout checked,
+    not compiled on the workstation),
+    and a whole gate of that tree runs on a freshly made machine of the session's own prefix `yi`,
+    in a user unit that destroys the machine when the gate ends;
+    its logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    The round on issue 6885 (the clone rung's limits) still runs.
+    At 2026-12-02T08:50:38-05:00 its worktree held seven changed files and one new page and no commit,
+    of which the session keeps a copy under `~/temp/agent/kept-uncommitted-work-of-the-round-on-issue-6885-2026-12-02/`.
+    Its report moves the changed-path cut for every file system on readings of XFS and btrfs alone,
+    so a note asks it to commit,
+    to measure the cut on ZFS before it moves there,
+    and to correct one sentence that says the opposite of its code;
+    the session accepts its limits only with that reading.
+    Two follow-up rounds of the routing are queued:
+    at order 113 a docs round that writes every stated sentence where its table names,
+    and at order 114 a read-only round that drafts the questions for the issues waiting on the owner.
+    The next free order is 115;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
