@@ -1,0 +1,44 @@
+[//package/git-policy/cli:native:rented:test] $ node bin/native-rented-machine.ts test ue-r1 worktree_clone_forced_removal::blocker_end::tests::the_stage_ends_nothing_whose_number_another_task_took
+git-policy rented machine: 'ue-r1' is listed already, so this call uses it
+git-policy rented machine: preparing 'ue-r1', whose log of this call is /mnt/shared/rented-prepare-b634def852a17cb7d5dd2b5929686feb.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.23.0
+OpenSSH_10.6p2, OpenSSL 3.5.5 27 Jan 2026
+OpenSSH_10.2p1 Ubuntu-2ubuntu3.5, OpenSSL 3.5.5 27 Jan 2026
+info: syncing channel updates for nightly-2026-11-30-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-30 for version 1.102.0-nightly (2be539647 2026-11-29)
+info: component clippy is up to date
+
+  nightly-2026-11-30-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (2be539647 2026-11-29)
+
+info: using existing install for nightly-2026-11-30-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-11-30-x86_64-unknown-linux-gnu
+
+  nightly-2026-11-30-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (2be539647 2026-11-29)
+
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running test on 'ue-r1', whose log of this call is /mnt/shared/rented-action-test-b634def852a17cb7d5dd2b5929686feb.log
+RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 25.05s
+────────────
+ Nextest run ID <an identifier> with nextest profile: default
+    Starting 0 tests across 1 binary (12122 tests skipped)
+────────────
+     Summary [   0.010s] 0 tests run: 0 passed, 12122 skipped
+error: no tests to run
+(hint: use `--no-tests` to customize)
+git-policy rented machine: 'ue-r1' had 5128 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'ue-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy ue-r1
+[//package/git-policy/cli:native:rented:test] ERROR task failed

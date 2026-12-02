@@ -1,0 +1,100 @@
+# One row per line of `src` that spells a path's text, and why that spelling cannot add a line to the lines this tool prints.
+# The columns are cut by a tab, and every row holds five of them:
+# the file, how many of that file's flagged lines hold the text, that text, the kind of route, and the why.
+# The kinds are `shown-at-the-line` (the line is one `notices::say` or `notices::report_line` writes, and those show
+# the whole line through `shown_in_a_sentence` where it becomes bytes), `not-printed` (the text is no line this tool
+# prints at all), and `not-a-path` (an account's own name rather than a path, which this check's rule does not cover).
+# A row is deleted when its line is routed through `shown_in_a_sentence` or `quoted_for_a_shell`, and the second test
+# fails while a row stands for a number of lines the source does not hold.
+src/main.rs	1	argument.to_string_lossy()	not-printed	an argument of this run's own command line, turned into text for the parser that reads it; a sentence about a command line is built from the arguments themselves, by `start_failure::command_line`
+src/shim.rs	1	file_name.to_string_lossy()	not-printed	the name this process was started under, taken from `argv[0]` and compared with the shadowed name to decide what this program is
+src/shadow_identity/arrival_stops.rs	1	{path:?}	shown-at-the-line	this line is the showing rule itself: `path_text` spells a path with `{:?}`, which escapes every byte a reader cannot see, and `shown_in_a_sentence` is a copy of that spelling
+src/shadow_identity/vetted_program.rs	2	program.display()	shown-at-the-line	a refusal and a sentence of the start's own check of the program, and both reach `notices::say` through `describe_start_failure`
+src/start_failure.rs	1	argument.to_string_lossy()	shown-at-the-line	an argument of the command line a start-failure message names, and that message reaches `notices::say`
+src/start_failure/cause_and_remedy.rs	2	program.display()	shown-at-the-line	the cause and the remedy of a start failure, which reach `notices::say` through `describe_start_failure`
+src/start_failure/path_commands.rs	1	candidate.path.display()	shown-at-the-line	the step sentences about the programs on `PATH`, which reach `notices::say` inside the start failure's message
+src/toolchain/archive_staging/leftovers_of_a_killed_install.rs	1	entry.file_name().to_string_lossy()	not-printed	a hidden sibling's own name, read as the text whose parser splits it into a version, a purpose and an owner
+src/toolchain/bin_paths.rs	1	directory.to_string_lossy()	not-printed	a string of the JSON document `bin --json` prints, which the document's own writer escapes
+src/toolchain/bin_paths.rs	1	link.to_string_lossy()	not-printed	the same JSON document's string for the link a bin is exposed by
+src/toolchain/cargo_git.rs	1	directory.display()	shown-at-the-line	a refusal about a build from a Git source, which reaches `notices::say`
+src/toolchain/cargo_installs.rs	2	entry.file_name().to_string_lossy()	not-printed	the crate's and the version's own directory names, which the prune compares against the lock's rows
+src/toolchain/commands/the_bin_verb.rs	1	scope.exposure_dir.display()	shown-at-the-line	the whole product of `bin`, which `notices::report_line` writes and shows as one line
+src/toolchain/commands/what_every_verb_prints.rs	1	scope.lock_file.display()	not-printed	a label handed to `parse_lock`, whose refusal names it in a line `notices::say` shows
+src/toolchain/exposure.rs	1	program.to_string_lossy()	not-printed	the installed program's own file name, looked up in the plan and used as the name of the link
+src/toolchain/exposure/a_control_plants_the_order_the_folder_is_read_in.rs	1	file_name().to_string_lossy()	not-printed	the names a control hands the folder reader in a chosen order
+src/toolchain/exposure/the_links_no_row_declares.rs	1	entry.file_name().to_string_lossy()	not-printed	an entry's own name, compared with the plan's rows and with the shape of a temporary link
+src/toolchain/exposure/the_postinstall_steps.rs	1	return path.to_string_lossy()	not-printed	the `PATH` a postinstall command is given, which is an environment value
+src/toolchain/exposure/the_postinstall_steps.rs	1	command: target.to_string_lossy()	not-printed	a postinstall program's own command, handed to the child process
+src/toolchain/fixture_programs.rs	1	path.display()	not-printed	an assertion's message in the helper this crate's tests write their fixture programs with, which the test harness prints and no line of this tool carries
+src/toolchain/fixture_programs.rs	1	from.display()	not-printed	the same helper's message for the copy of a program it makes
+src/toolchain/fixture_programs.rs	1	to.display()	not-printed	the same message's second path
+src/toolchain/install_argument/adding_them_to_the_plan.rs	1	scope.plan_file.display()	shown-at-the-line	the plan's own path in the refusals this step builds, which reach `notices::say`
+src/toolchain/install_bin.rs	1	download_dir.to_string_lossy()	not-printed	a string of the install's JSON record
+src/toolchain/install_bin.rs	1	ctx.scope.home.to_string_lossy()	not-printed	a value of the environment the child is given
+src/toolchain/install_bin.rs	1	ctx.scope.bin_config_file.to_string_lossy()	not-printed	the environment value `BIN_CONFIG` the child is given
+src/toolchain/install_bin.rs	1	command: cli.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/install_cargo.rs	1	root.to_string_lossy()	not-printed	an argument of the `cargo binstall` command this step starts
+src/toolchain/install_cargo.rs	1	staging.to_string_lossy()	not-printed	an argument of the `cargo install --git` command this step starts
+src/toolchain/install_managers.rs	1	pnpm.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/install_managers.rs	1	uv.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/install_managers.rs	1	wheel_path.to_string_lossy()	not-printed	an argument of the `uv tool install` command this step starts
+src/toolchain/install_managers.rs	2	gobin.display()	shown-at-the-line	the refusal of the Go route, in the line that makes the folder and the line that reads it back, and both reach `notices::say`
+src/toolchain/install_managers.rs	1	gobin.to_string_lossy()	not-printed	the environment value `GOBIN` the child is given
+src/toolchain/install_managers.rs	1	command: go.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/install_rust_android.rs	1	marker.display()	shown-at-the-line	a refusal of the Android route, which reaches `notices::say`
+src/toolchain/install_rust_android.rs	1	sdk_root.join("cmdline-tools").display()	shown-at-the-line	a refusal of the Android route, which reaches `notices::say`
+src/toolchain/install_rust_android.rs	1	destination.display()	shown-at-the-line	a refusal of the Android route, which reaches `notices::say`
+src/toolchain/install_rust_android.rs	2	sdk_root.to_string_lossy()	not-printed	the environment values `ANDROID_HOME` and `ANDROID_SDK_ROOT` the child is given
+src/toolchain/install_rust_android.rs	1	android_cli.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/install_support/the_archive_an_installer_unpacks.rs	2	archive_text	not-printed	an argument of the `tar` command this step starts, in two of its calls
+src/toolchain/install_support/the_archive_an_installer_unpacks.rs	2	into_text	not-printed	an argument of the `tar` command this step starts, in two of its calls
+src/toolchain/install_support/the_archive_an_installer_unpacks.rs	1	staging_text	not-printed	an argument of the `tar` command this step starts
+src/toolchain/install_support/the_archive_an_installer_unpacks.rs	1	payload_text	not-printed	an argument of the `tar` command this step starts
+src/toolchain/launcher.rs	1	record.lock_file.to_string_lossy()	not-printed	a value of the launcher's JSON record
+src/toolchain/launcher.rs	1	record.real.to_string_lossy()	not-printed	a value of the launcher's JSON record
+src/toolchain/launcher.rs	1	program.display()	shown-at-the-line	the older-lock warning the launcher says before it starts the program, which `notices::say` writes
+src/toolchain/launcher_current_link.rs	1	name.to_string_lossy()	not-printed	a name the link's own folder is searched for
+src/toolchain/launcher_source.rs	1	path.display()	shown-at-the-line	a refusal that the running program's file is gone, which reaches `notices::say`
+src/toolchain/launcher_source.rs	1	name.to_string_lossy()	not-printed	a name the link's own folder is searched for
+src/toolchain/load.rs	1	scope.plan_file.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
+src/toolchain/load.rs	1	scope.lock_file.display()	not-printed	a label handed to `parse_lock`, whose refusals name it in lines `notices::say` shows
+src/toolchain/manager_installs/the_manager_answer.rs	2	found.to_string_lossy()	not-printed	a manager program found in a folder, handed on as the text of a command to start
+src/toolchain/manager_installs/the_manager_answer.rs	1	bin_config_file.to_string_lossy()	not-printed	the environment value `BIN_CONFIG` the child is given
+src/toolchain/manager_installs/the_record.rs	1	root.to_string_lossy()	not-printed	one side of a comparison with the scope text an old record holds
+src/toolchain/manager_installs/the_record.rs	1	physical_path(&ctx.scope.root)	not-printed	a value of the record's JSON
+src/toolchain/manager_installs/the_removal.rs	2	.to_string_lossy()	not-printed	an argument of the `bin remove` command this step starts, and the environment value `BIN_CONFIG` the child is given
+src/toolchain/manager_installs/what_nothing_records.rs	1	component.as_os_str().to_string_lossy()	not-a-path	a rustup toolchain's own directory name, which is a name and not a path: it stands in a sentence of the status report, and that report writes its text as given, so a name holding a line end would add a line there; the round's report records the gap and the mend it needs
+src/toolchain/manager_installs/what_nothing_records.rs	1	entry.file_name().to_string_lossy()	not-printed	a name the scan compares against the plan's rows and the records it has read
+src/toolchain/manager_installs/what_the_known_locks_name.rs	1	file.display()	not-printed	a label handed to the parser of a lock, whose refusals name it in lines `notices::say` shows
+src/toolchain/observe/what_a_program_prints.rs	1	bin_config_file.to_string_lossy()	not-printed	the environment value `BIN_CONFIG` the child is given
+src/toolchain/observe/what_a_program_prints.rs	1	RunRequest::new(&cli.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/observe/what_a_program_prints.rs	1	&pnpm.to_string_lossy()	not-printed	an argument of the `pnpm list` command this step starts
+src/toolchain/observe/what_a_program_prints.rs	1	ctx.request(&uv.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/observe/what_a_program_prints.rs	1	ctx.request(&rustc.to_string_lossy()	not-printed	a child program's own command
+src/toolchain/observe/what_the_file_system_holds.rs	1	entry.file_name().to_string_lossy()	not-printed	a name the observation compares against the plan's bins
+src/toolchain/old_copy_places.rs	1	entry.file_name().to_string_lossy()	not-printed	a name the versions of the old copies are read from
+src/toolchain/old_copy_remove.rs	1	cargo_home.to_string_lossy()	not-printed	an argument of the `cargo uninstall` command this step starts
+src/toolchain/plan.rs	1	path.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
+src/toolchain/postinstall_links.rs	1	path.to_string_lossy()	not-printed	a key of the postinstall record's JSON
+src/toolchain/postinstall_links.rs	1	target.to_string_lossy()	not-printed	a value of the postinstall record's JSON, which the document's own writer escapes
+src/toolchain/postinstall_links.rs	1	parent.display()	shown-at-the-line	the refusal that the record's folder cannot be made, which reaches `notices::say`
+src/toolchain/publish.rs	1	scope.plan_file.display()	shown-at-the-line	the drift refusal that names the files which moved while the command ran, which reaches `notices::say`
+src/toolchain/publish.rs	1	scope.lock_file.display()	shown-at-the-line	the other half of the same refusal
+src/toolchain/prune_cargo/the_prune_itself.rs	1	entry.file_name().to_string_lossy()	not-printed	a name the version directories are compared under
+src/toolchain/prune_cargo/the_version_directories_under_the_toolchain_root.rs	1	entry.file_name().to_string_lossy()	not-printed	a name collected into the set of directories the toolchain root holds
+src/toolchain/prune_cargo/the_versions_on_disk.rs	2	file_name().to_string_lossy()	not-printed	the crate's and the version's own directory names, which the prune compares
+src/toolchain/prune_cargo/what_a_failed_run_says_it_removed.rs	1	path.display()	shown-at-the-line	the list of directories a failed prune already removed, inside the refusal `notices::say` writes
+src/toolchain/prune_cargo/what_the_known_locks_name.rs	3	file.display()	not-printed	the label handed to each of the three parsers of a known lock, whose refusals name it in lines `notices::say` shows
+src/toolchain/published_archive.rs	1	entry.file_name().to_string_lossy()	not-printed	a name compared with the plan's bins
+src/toolchain/runner/the_environment_a_program_gets.rs	1	scope.home.to_string_lossy()	not-printed	the environment value `HOME` the child is given
+src/toolchain/runner/the_environment_a_program_gets.rs	1	joined.to_string_lossy()	not-printed	the environment value `PATH` built for the child
+src/toolchain/runner/the_environment_a_program_gets.rs	1	inherited.to_string_lossy()	not-printed	the account's own `PATH`, passed on to the child as an environment value
+src/toolchain/runner/the_environment_a_program_gets.rs	1	physical_home.to_string_lossy()	not-printed	the environment value `HOME` the child is given, resolved through links
+src/toolchain/tool_env.rs	1	.to_string_lossy()	not-printed	an environment value a plan declares, checked for the characters mise cannot export and handed on as text
+src/toolchain/util.rs	1	name.to_string_lossy()	not-printed	a path's own last component as a name, which the callers compare or read as a version
+src/toolchain/util.rs	1	entry.file_name().to_string_lossy()	not-printed	a name compared with the prefix a temporary file of this tool is written under
+src/toolchain/worktrees.rs	1	self.file.display()	shown-at-the-line	the refusal of an unreadable worktree lock, which reaches `notices::say`
+src/toolchain/worktrees.rs	1	root.to_string_lossy()	not-printed	an argument of the `git worktree list` command this step starts
+src/toolchain/worktrees.rs	5	worktree.directory.display()	shown-at-the-line	the sentences of an unreadable worktree lock, which reach `notices::say` through the refusal and through the prune's own lines
+src/toolchain/update/the_update_entry_points.rs	1	&scope.plan_file.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
+src/toolchain/update/the_update_entry_points.rs	1	let label: String = scope.plan_file.display()	shown-at-the-line	the refusal that names the plan which holds no such tool, which reaches `notices::say`
