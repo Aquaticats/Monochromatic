@@ -387,7 +387,7 @@ await describe({
             /**
              A call that printed more than a control's own line holds is cut, so the line stays readable.
              */
-            const long = theCallsOwnReason({ output: `${'x'.repeat(2000)}\n`, },);
+            const long = theCallsOwnReason({ output: `${'x'.repeat(2_000)}\n`, },);
             expect(long.length,).toBeLessThanOrEqual(400,);
           },
         },),
@@ -395,8 +395,11 @@ await describe({
           name: 'states the count it measured, in a line the verdict finds',
           fn: async () => {
             expect(controlsRanLineOf({ passed: 4, },),).toBe(`${CONTROLS_RAN_MARK} 4 of 4`,);
-            expect(controlsRanCountOf({ text: `${CONTROLS_RAN_MARK} 3 of 4\n`, },),).toBe(3,);
-            expect(controlsRanCountOf({ text: 'stage suite: 10 s, status 0\n', },),).toBeUndefined();
+            expect(controlsRanCountOf({ text: `${CONTROLS_RAN_MARK} 3 of 4\n`, },),).toEqual({
+              kind: 'stated',
+              count: 3,
+            },);
+            expect(controlsRanCountOf({ text: 'stage suite: 10 s, status 0\n', },),).toEqual({ kind: 'absent', },);
           },
         },),
         it({
@@ -404,7 +407,10 @@ await describe({
           fn: async () => {
             expect(controlsRanCountOf({
               text: `${CONTROLS_RAN_MARK} 1 of 4\n${CONTROLS_RAN_MARK} 4 of 4\n`,
-            },),).toBe(4,);
+            },),).toEqual({
+              kind: 'stated',
+              count: 4,
+            },);
           },
         },),
         it({

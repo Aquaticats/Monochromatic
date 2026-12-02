@@ -182,6 +182,24 @@ async function clippyStepOf({
 }
 
 /**
+ The status the four PID-namespace controls earned, as the step that runs them reports it.
+
+ @returns zero when all four passed on the machine, one otherwise
+
+ @example
+ ```ts
+ const status = await theFourPidNamespaceControlsStatus();
+ ```
+ */
+async function theFourPidNamespaceControlsStatus(): Promise<number> {
+  /**
+   What the step answered, whose status is the four controls' own.
+   */
+  const outcome = await runThePidNamespaceControls({},);
+  return outcome.status;
+}
+
+/**
  The gate's whole run on this machine, from the pull of the base to Clippy's status.
 
  @returns zero only when the suite and Clippy both passed, which is the gate's answer
@@ -213,9 +231,7 @@ async function main(): Promise<number> {
    */
   const pidNamespaceControls = await stepOf({
     name: 'pid-namespace controls',
-    run: async function runTheFour(): Promise<number> {
-      return (await runThePidNamespaceControls({},)).status;
-    },
+    run: theFourPidNamespaceControlsStatus,
   },);
   if (pidNamespaceControls.status !== 0) {
     console.log('the four PID-namespace controls did not all pass, so the gate fails before its suite container starts',);

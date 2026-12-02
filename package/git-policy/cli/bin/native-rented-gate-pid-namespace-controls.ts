@@ -70,7 +70,10 @@ const LIBRARY_TARGET_WORDS: readonly string[] = ['--lib'];
 /**
  The executable's target's words, which the commit control is compiled into.
  */
-const BINARY_TARGET_WORDS: readonly string[] = ['--test', 'native_binary'];
+const BINARY_TARGET_WORDS: readonly string[] = [
+  '--test',
+  'native_binary',
+];
 
 /**
  The four controls, in the order the step runs them.
@@ -129,24 +132,55 @@ const NEXTEST_PASS_MARK = 'PASS [';
 
 /**
  What the count line says when the step ran all four controls and every one passed.
+
+ @param passed - how many controls the step measured as passed
+
+ @returns the count line, as the gate's own verdict reads it
+
+ @example
+ ```ts
+ controlsRanLineOf({ passed: 4 }); // 'PID NAMESPACE CONTROLS RAN: 4 of 4'
+ ```
  */
 export function controlsRanLineOf({ passed }: { readonly passed: number; }): string {
   return `${CONTROLS_RAN_MARK} ${String(passed,)} of ${String(PID_NAMESPACE_CONTROLS.length,)}`;
 }
 
 /**
- The number a run's count line holds, or nothing when the text holds no count line.
+ The count a run's own line states, or that the text holds no such line.
+
+ The two are told apart by a `kind` rather than by a number that can also be nothing, because a count of zero and a line
+ that was never written mean different things to the gate's verdict.
+ */
+export type StatedControlCount = {
+  /**
+   Marks a text whose count line states a number.
+   */
+  readonly kind: 'stated';
+  /**
+   The count the line states.
+   */
+  readonly count: number;
+} | {
+  /**
+   Marks a text no count line of which states a number.
+   */
+  readonly kind: 'absent';
+};
+
+/**
+ The count a run's count line holds, or that the text holds no count line.
 
  @param text - the gate's own log, or the step's own output
 
- @returns the count the line states, absent when no line states one
+ @returns the count the line states, or that no line states one
 
  @example
  ```ts
- controlsRanCountOf({ text: 'PID NAMESPACE CONTROLS RAN: 4 of 4\n' }); // 4
+ controlsRanCountOf({ text: 'PID NAMESPACE CONTROLS RAN: 4 of 4\n' }); // { kind: 'stated', count: 4 }
  ```
  */
-export function controlsRanCountOf({ text }: { readonly text: string; }): number | undefined {
+export function controlsRanCountOf({ text }: { readonly text: string; }): StatedControlCount {
   /**
    Every line of the text, so the count line is found by its own words rather than by a pattern over the whole file.
    */
@@ -154,12 +188,12 @@ export function controlsRanCountOf({ text }: { readonly text: string; }): number
   /**
    The count line's own line, which is the last one written when a log holds more than one run of the step.
    */
-  const stated = lines.filter(function states(text: string,): boolean {
-    return text.includes(CONTROLS_RAN_MARK,);
+  const stated = lines.filter(function states(line: string,): boolean {
+    return line.includes(CONTROLS_RAN_MARK,);
   },)
     .at(-1,);
   if (stated === undefined)
-    return undefined;
+    return { kind: 'absent', };
   /**
    What follows the mark: the count, the word `of` and the number of controls.
    */
@@ -174,7 +208,12 @@ export function controlsRanCountOf({ text }: { readonly text: string; }): number
    The count read as a number, which is `NaN` for a first word that is not one.
    */
   const number = Number(count,);
-  return Number.isSafeInteger(number,) ? number : undefined;
+  if (!Number.isSafeInteger(number,))
+    return { kind: 'absent', };
+  return {
+    kind: 'stated',
+    count: number,
+  };
 }
 
 //endregion What a run's own lines say
@@ -191,6 +230,11 @@ export function controlsRanCountOf({ text }: { readonly text: string; }): number
  and the build folder sits beside the tree rather than inside it, so replacing the tree costs the machine no build.
 
  @returns the words after `env` that name each variable
+
+ @example
+ ```ts
+ stepEnvironmentWords(); // ['HOME=/home/ubuntu', 'CARGO_HOME=/home/ubuntu/.cargo', ...]
+ ```
  */
 export function stepEnvironmentWords(): readonly string[] {
   return [
@@ -250,6 +294,23 @@ export function runningAsRoot(): boolean {
 }
 
 /**
+ The program one control's call starts, and the words after its own name.
+
+ The two travel together because the program decides whether the words begin with `runuser`'s own account arguments or
+ with `env`'s first variable.
+ */
+export type ControlProgramWords = {
+  /**
+   The program to start, which is `runuser` for a step that runs as root and `env` for one that does not.
+   */
+  readonly program: string;
+  /**
+   The words after that program's own name, in the order it takes them.
+   */
+  readonly args: readonly string[];
+};
+
+/**
  The words one control is run by: the machine's account when this process is root, the environment above, and one `cargo
  nextest` call whose only filter is the control's own name.
 
@@ -270,7 +331,7 @@ export function controlProgramWordsOf({
 }: {
   readonly control: PidNamespaceControl;
   readonly runAsRoot: boolean;
-},): { readonly program: string; readonly args: readonly string[]; } {
+},): ControlProgramWords {
   /**
    The words that put the call in the account's hands, which are `runuser`'s own and nothing when this process already
    is that account.
@@ -370,11 +431,14 @@ export function theCallsOwnReason({ output }: { readonly output: string; }): str
   const tail = held.slice(-FAILED_CALL_TAIL_LINES,);
   if (tail.length === 0)
     return 'it printed nothing at all';
-  return tail.join(' | ',)
-    .slice(
-      0,
-      FAILED_CALL_REASON_LIMIT,
-    );
+  /**
+   The tail as one line, cut to the length a control's own line holds.
+   */
+  const said = tail.join(' | ',);
+  return said.slice(
+    0,
+    FAILED_CALL_REASON_LIMIT,
+  );
 }
 
 /**
@@ -421,6 +485,9 @@ export function outcomeOf({
    Whether any line names a failure, which nextest tags with its own words.
    */
   const failures = lines.filter(function failedSomething(line: string,): boolean {
+    /**
+     The line without the progress indent nextest prints in front of a status line.
+     */
     const trimmed = line.trimStart();
     return trimmed.startsWith('FAIL [',)
       || trimmed.startsWith('TIMEOUT [',)
@@ -493,6 +560,52 @@ export type StepOutcome = {
 };
 
 /**
+ What one control's own call of nextest proved, run in the crate's folder as the account its program names.
+
+ @param control - the control to run
+
+ @param crateDirectory - the crate's folder inside the tree this call pushed
+
+ @returns what the output proved, and why not when it proved nothing
+
+ @example
+ ```ts
+ const outcome = await outcomeOfOneControl({ control: PID_NAMESPACE_CONTROLS[0], crateDirectory: '/work/cli' });
+ ```
+ */
+async function outcomeOfOneControl({
+  control,
+  crateDirectory,
+}: {
+  readonly control: PidNamespaceControl;
+  readonly crateDirectory: string;
+},): Promise<ControlOutcome> {
+  /**
+   The program and the words this call takes, which hand the control to the account when this step is root.
+   */
+  const words = controlProgramWordsOf({
+    control,
+    runAsRoot: runningAsRoot(),
+  },);
+  /**
+   What the call of nextest answered, with both streams read as one text.
+   */
+  const ran = await runCommand({
+    command: words.program,
+    args: words.args,
+    capture: true,
+    cwd: crateDirectory,
+    allowFailure: true,
+    deadlineMilliseconds: CONTROL_DEADLINE_MILLISECONDS,
+  },);
+  return outcomeOf({
+    control: control.control,
+    status: ran.status ?? 1,
+    output: `${ran.stdout}${ran.stderr}`,
+  },);
+}
+
+/**
  Run the four controls on this machine, outside any container, and answer the status they earned.
 
  Every line the step prints goes to this process's own standard output, which the gate's script stamps into the gate's
@@ -514,48 +627,51 @@ export async function runThePidNamespaceControls({
   readonly crateDirectory?: string;
 } = {},): Promise<StepOutcome> {
   /**
-   The lines this step printed, in order.
+   What each control's own call of nextest proved, in the order the step ran them.
    */
-  const lines: string[] = [];
+  const outcomes: ControlOutcome[] = [];
   /**
-   The controls that passed, which is the count the last line states.
+   Each control, one call of nextest at a time: the four compile against one build folder, so two at once would only wait
+   on cargo's own lock, and a failure of the first is read before the second starts.
    */
-  let passed = 0;
   for (const control of PID_NAMESPACE_CONTROLS) {
-    /**
-     The program and the words this call takes, which hand the control to the account when this step is root.
-     */
-    const { program, args, } = controlProgramWordsOf({
-      control,
-      runAsRoot: runningAsRoot(),
-    },);
     /**
      What this control's call of nextest answered, with both streams read as one text.
      */
-    const ran = await runCommand({
-      command: program,
-      args,
-      capture: true,
-      cwd: crateDirectory,
-      allowFailure: true,
-      deadlineMilliseconds: CONTROL_DEADLINE_MILLISECONDS,
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the four share one build folder, so each call is read before the next starts
+    const outcome = await outcomeOfOneControl({
+      control,
+      crateDirectory,
     },);
-    /**
-     What the output proved about this control.
-     */
-    const outcome = outcomeOf({
-      control: control.control,
-      status: ran.status ?? 1,
-      output: `${ran.stdout}${ran.stderr}`,
-    },);
-    if (outcome.passed) {
-      passed += 1;
-      lines.push(`${CONTROL_PASSED_MARK} ${outcome.passLine.trim()}`,);
-      continue;
-    }
-    lines.push(`${CONTROL_FAILED_MARK} ${control.control} (${outcome.failedBecause})`,);
+    outcomes.push(outcome,);
   }
-  lines.push(controlsRanLineOf({ passed, },),);
+  /**
+   The controls that passed, which is the count the last line states.
+   */
+  const passing = outcomes.filter(function passedIt(outcome: ControlOutcome,): boolean {
+    return outcome.passed;
+  },);
+  /**
+   How many of the four passed, which is the count the step's last line states.
+   */
+  const passed = passing.length;
+  /**
+   Every line the step printed: one per control, then the count.
+   */
+  const lines: readonly string[] = [
+    ...outcomes.map(function lineOf(outcome: ControlOutcome,): string {
+      if (outcome.passed) {
+        /**
+         Nextest's own pass line without the indent it prints in front of it.
+         */
+        const said = outcome.passLine
+          .trim();
+        return `${CONTROL_PASSED_MARK} ${said}`;
+      }
+      return `${CONTROL_FAILED_MARK} ${outcome.control} (${outcome.failedBecause})`;
+    },),
+    controlsRanLineOf({ passed, },),
+  ];
   for (const line of lines)
     console.log(line,);
   return {

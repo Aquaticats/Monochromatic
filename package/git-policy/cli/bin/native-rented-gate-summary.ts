@@ -283,25 +283,25 @@ export function stageLinesOf({
  */
 export function pidNamespaceControlLinesOf({ gateText }: { readonly gateText: string; },): readonly string[] {
   /**
-   The count the step's own line states, absent when the log holds no such line.
+   The count the step's own line states, or that the log holds no such line.
    */
-  const count = controlsRanCountOf({ text: gateText, },);
+  const stated = controlsRanCountOf({ text: gateText, },);
   /**
    How many controls the step runs, which its count line is read against.
    */
   const expected = PID_NAMESPACE_CONTROLS.length;
-  if (count === undefined) {
+  if (stated.kind === 'absent') {
     return [
       `pid-namespace controls: not shown by this run, whose log holds no ${CONTROLS_RAN_MARK} line, so this gate is not green`,
     ];
   }
-  if (count !== expected) {
+  if (stated.count !== expected) {
     return [
-      `pid-namespace controls: ${String(count,)} of ${String(expected,)} passed outside the containers, so this gate is not green`,
+      `pid-namespace controls: ${String(stated.count,)} of ${String(expected,)} passed outside the containers, so this gate is not green`,
     ];
   }
   return [
-    `pid-namespace controls: ${String(count,)} of ${String(expected,)} passed outside the containers on the machine, before the suite's container started`,
+    `pid-namespace controls: ${String(stated.count,)} of ${String(expected,)} passed outside the containers on the machine, before the suite's container started`,
   ];
 }
 
@@ -318,7 +318,11 @@ export function pidNamespaceControlLinesOf({ gateText }: { readonly gateText: st
  ```
  */
 export function pidNamespaceControlsRan({ gateText }: { readonly gateText: string; },): boolean {
-  return controlsRanCountOf({ text: gateText, },) === PID_NAMESPACE_CONTROLS.length;
+  /**
+   The count the step's own line states, or that the log holds no such line.
+   */
+  const stated = controlsRanCountOf({ text: gateText, },);
+  return (stated.kind === 'stated') && (stated.count === PID_NAMESPACE_CONTROLS.length);
 }
 
 /**
