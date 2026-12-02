@@ -24,6 +24,10 @@ use crate::lean_mounts::{
     WhyNotConfirmed,
 };
 use crate::lean_policy::DAY_SECONDS;
+use crate::lean_test_support::{
+    a_descriptor_limit_nothing_may_open_past,
+    make_pipe,
+};
 use crate::test_scratch::scratch;
 
 /// What:
@@ -1056,6 +1060,346 @@ fn a_link_at_the_records_name_is_refused_and_the_record_is_not_written_over() {
             .file_type()
             .is_symlink(),
         "a pass writes nothing through a link that names nothing, so the link is still there"
+    );
+}
+
+/// What:
+/// `fn the_line_about_a_record_that_cannot_be_read(root: &Path) -> String` is the one line a pass prints about the record
+/// of the state directory it is given,
+/// built the way a pass builds it.
+/// Why:
+/// The reader's own reason is only part of what a person reads:
+/// the line joins that reason with what the pass did without the record,
+/// and the issue this control serves is about the sentence of the line,
+/// so a control that asserted on the reason alone would hold half of the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theLineAboutARecordThatCannotBeRead = (root: string): string => { const why = readApart(root).unread; assert(why !== undefined); const table = MountTable.fromParts(names([]), names([]), notRead(why)); const notes = table.readingNotes(); assert(notes.length === 1); return notes[0]; }
+/// ```
+fn the_line_about_a_record_that_cannot_be_read(root: &Path) -> String {
+    // What: `record` is what this version's reader makes of the record's name in that state directory.
+    // Why: the reason a person reads is the one this reader answered, from the entry the control made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = readApart(root)
+    // ```
+    let record: Record = read_apart(Some(root));
+    // What: `why` is the reason the reader gave, and `.expect` fails the control when the reader read the record as a whole.
+    // Why: every state below is one a pass may not read as a record, so a reason is owed in each of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = record.unread ?? panic('the record could not be read')
+    // ```
+    let why: String = record
+        .unread
+        .expect("the record could not be read");
+    // What: `table` is a mount table whose record is that reason and whose other two readings name nothing.
+    // Why: the line is built by the table from the three readings, and only the record's is under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = MountTable.fromParts({ kind: 'names', names: [] }, { kind: 'names', names: [] }, { kind: 'not-read', why })
+    // ```
+    let table: MountTable = MountTable::from_parts(
+        DeclaredMounts::Names(Vec::new()),
+        DeclaredMounts::Names(Vec::new()),
+        DeclaredMounts::NotRead(why),
+    );
+    // What: `notes` is every line the pass prints about a reading it could not make, and `assert_eq!` fails the control when
+    // that is not the record's one line.
+    // Why: a second line would mean one of the other two readings answered a state the control did not build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const notes = table.readingNotes(); assert(notes.length === 1)
+    // ```
+    let notes: Vec<String> = table.reading_notes();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    return notes
+        .into_iter()
+        .next()
+        .expect("the record's one line");
+}
+
+/// What:
+/// `fn the_clause_this_note_no_longer_carries() -> &'static str` is the clause the note of a record that cannot be read used
+/// to end with.
+/// Why:
+/// The clause is false of a link, a folder, a pipe, a device, a mode and a text that is not text,
+/// because each of those is refused for what it is and no later pass reads it differently,
+/// so every control below asserts that the line a person reads does not carry it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theClauseThisNoteNoLongerCarries = (): string => 'run the pass again where that file can be read'
+/// ```
+fn the_clause_this_note_no_longer_carries() -> &'static str {
+    return "run the pass again where that file can be read";
+}
+
+/// A link, a folder and a pipe at the record's name are refused for what they are,
+/// so the note says what a person does about each of them and never sends them to read the file again.
+/// Each state is made by a real system call under one scratch folder,
+/// and the line each one prints is the pass's own composition of the reader's reason.
+/// A device node needs privilege to make and a socket cannot be bound at a name this long here
+/// (`path must be shorter than SUN_LEN`, measured in this control's own scratch folder),
+/// so the fourth kind the reader refuses as not a regular file is held by the sentence the pipe prints,
+/// which names a pipe, a device and a socket together.
+#[test]
+fn a_link_a_folder_and_a_pipe_each_say_what_a_person_can_do_about_it() {
+    // What: `root` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the state directory of the account is not a control's to write.
+    let root = scratch();
+    // What: `elsewhere` is a file of the user's beside the record's name, which the link below leads to.
+    // Why: a link is refused for being a link whatever it leads to, and a file that is there is what a person can read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elsewhere = join(root, 'a-file-of-the-user')
+    // ```
+    let elsewhere: PathBuf = root.path().join("a-file-of-the-user");
+    fs::write(&elsewhere, "not a record").expect("a file beside the record's name");
+    // What: `record` is the name this tool's record has inside the state directory.
+    // Why: every state below is one state of that one name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = theRecord(root)
+    // ```
+    let record: PathBuf = the_record(root.path());
+    // What: `std::os::unix::fs::symlink` makes a symbolic link at the second path that names the first.
+    // Why: a link at the record's name is the state the issue names, and there is no other way to make one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(elsewhere, record)
+    // ```
+    std::os::unix::fs::symlink(&elsewhere, &record).expect("a link at the record's name");
+    // What: `the_link` is the line the pass prints about that name.
+    // Why: the line is what a person reads, and the sentence it says about a link is the issue's subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theLink = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_link: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    assert!(
+        the_link.contains("is a symbolic link") && the_link.contains("never through a link"),
+        "the line says what is at the name and that this tool does not read its record through it: {the_link}"
+    );
+    assert!(
+        the_link.contains("copy its text into a file at the name and take the link away"),
+        "the line says what a person does about a link: {the_link}"
+    );
+    assert!(
+        !the_link.contains(the_clause_this_note_no_longer_carries()),
+        "the line does not send a person to read a file that can be read and is refused for what it is: {the_link}"
+    );
+    // What: `fs::remove_file(&record)` takes the link away, so the next state can be made at the same name.
+    // Why: one name is one state at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlinkSync(record)
+    // ```
+    fs::remove_file(&record).expect("the link goes");
+    // What: `fs::create_dir(&record)` puts a folder at the record's name.
+    // Why: a folder is one of the kinds the reader refuses before reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(record)
+    // ```
+    fs::create_dir(&record).expect("a folder at the record's name");
+    // What: `the_folder` is the line the pass prints about that folder.
+    // Why: a folder holds no record, and the sentence has to say so and what a person does with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theFolder = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_folder: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    assert!(
+        the_folder.contains("is a folder") && the_folder.contains("move it away or remove it"),
+        "the line says what is at the name and what a person does about it: {the_folder}"
+    );
+    assert!(
+        !the_folder.contains("symbolic link") && !the_folder.contains(the_clause_this_note_no_longer_carries()),
+        "the line says nothing a folder makes untrue: {the_folder}"
+    );
+    // What: `fs::remove_dir(&record)` takes the folder away, so the next state can be made at the same name.
+    // Why: the three states below share one name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmdirSync(record)
+    // ```
+    fs::remove_dir(&record).expect("the folder goes");
+    // What: `make_pipe(&record)` makes a named pipe at the record's name.
+    // Why: a pipe is the kind a plain read would wait on, and the reader refuses it by the kind of the entry it opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // makePipe(record)
+    // ```
+    make_pipe(&record);
+    // What: `the_pipe` is the line the pass prints about that pipe.
+    // Why: the sentence for a pipe is the one a device and a socket print too, so it is the one line held here for three kinds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thePipe = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_pipe: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    assert!(
+        the_pipe.contains("a pipe, a device or a socket") && the_pipe.contains("move it away or remove it"),
+        "the line names the kinds that are not a regular file and what a person does about them: {the_pipe}"
+    );
+    assert!(
+        !the_pipe.contains(the_clause_this_note_no_longer_carries()),
+        "the line does not send a person to read a pipe, a device or a socket again: {the_pipe}"
+    );
+}
+
+/// A mode that refuses the read, a file whose bytes are not text and a read that failed for a moment are the three kinds a
+/// regular file can answer,
+/// and the note sends a person to a different repair in each: a mode to change,
+/// a file to take away,
+/// and a moment that the next pass reads again.
+/// All three are real: the mode is made with `chmod`,
+/// the bytes are written,
+/// and the moment is a process with no descriptor left to open a file with.
+#[test]
+fn a_mode_a_text_that_is_not_text_and_a_moment_each_say_what_a_person_can_do_about_it() {
+    // What: `root` is one empty folder of this control's own.
+    // Why: each of the three kinds is a state of the record's name inside a state directory of its own.
+    let root = scratch();
+    // What: `record` is the name this tool's record has inside that folder.
+    // Why: the three states are three states of that one name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = theRecord(root)
+    // ```
+    let record: PathBuf = the_record(root.path());
+    // What: the text is a whole record of this version's shape, which the mode below refuses to this user.
+    // Why: a mode and not the text is the state under test, so the text is one a later pass would read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(record, `${theHeader()}\n${theMark()}\n`)
+    // ```
+    fs::write(&record, format!("{}\n{}\n", the_header(), the_mark())).expect("a whole record");
+    // What: `permissions` is that file's mode, taken to `0o000` for this user and put back with `set_permissions`.
+    // Why: a mode is the one kind of a regular file a person changes in place, and the line has to say so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o000)
+    // ```
+    let mut permissions: fs::Permissions = fs::metadata(&record).expect("the record").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
+    fs::set_permissions(&record, permissions).expect("a mode that refuses the read");
+    // What: `the_mode` is the line the pass prints about that mode.
+    // Why: the old clause sent a person to a place this account's own record cannot be read in, and the line now names the mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theMode = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_mode: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    assert!(
+        the_mode.contains("this user may not read") && the_mode.contains("make it readable by you"),
+        "the line names the mode and what a person does about it: {the_mode}"
+    );
+    assert!(
+        !the_mode.contains(the_clause_this_note_no_longer_carries()),
+        "the line does not send a person to read the same file somewhere else: {the_mode}"
+    );
+    // What: `fs::set_permissions` puts the file's mode back, so the next state can write over it.
+    // Why: a file this user may not write is a file the control cannot put the next state into.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(record, 0o600)
+    // ```
+    let mut readable: fs::Permissions = fs::metadata(&record).expect("the record").permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut readable, 0o600);
+    fs::set_permissions(&record, readable).expect("a mode this user can read");
+    // What: the two bytes `0xff` and `0xfe` are not UTF-8, so the reader answers a text the decoder refused.
+    // Why: a regular file whose bytes are not text is a state a person repairs by taking the file away, not by reading it again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(record, Buffer.from([0xff, 0xfe]))
+    // ```
+    fs::write(&record, [0xff_u8, 0xfe_u8]).expect("bytes that are not text");
+    // What: `the_bytes` is the line the pass prints about that file.
+    // Why: the sentence has to send a person to remove a file no pass reads, and not to read it again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theBytes = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_bytes: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    assert!(
+        the_bytes.contains("bytes that are not text") && the_bytes.contains("move it away or remove it"),
+        "the line says what the file holds and what a person does about it: {the_bytes}"
+    );
+    assert!(
+        !the_bytes.contains(the_clause_this_note_no_longer_carries()),
+        "the line does not send a person to read bytes no pass reads as text: {the_bytes}"
+    );
+    // What: `fs::write` puts a whole record of this version's shape back at the name.
+    // Why: the moment below is a failure of the read and not of the file, so the file is one a pass would read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(record, `${theHeader()}\n${theMark()}\n`)
+    // ```
+    let whole: String = format!("{}\n{}\n", the_header(), the_mark());
+    fs::write(&record, &whole).expect("a whole record");
+    // What: `under` is the value that has taken this process's descriptors away, and holds the answer that puts them back.
+    // Why: the record's reader opens the file, so a process with no descriptor left answers the failure of the moment under
+    // test, and the limit is put back when the value is dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const under = aDescriptorLimitNothingMayOpenPast()
+    // ```
+    let under = a_descriptor_limit_nothing_may_open_past();
+    // What: `the_moment` is the line the pass prints for that read, taken while the limit is still away.
+    // Why: the reader's own answer is the error of the moment, and the sentence has to say the next pass reads the file again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theMoment = theLineAboutARecordThatCannotBeRead(root)
+    // ```
+    let the_moment: String = the_line_about_a_record_that_cannot_be_read(root.path());
+    // What: `drop(under)` puts the limit back before any assertion can panic unwinding through it.
+    // Why: a limit of zero left behind would fail every later open of this test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(under)
+    // ```
+    drop(under);
+    assert!(
+        the_moment.contains("the next pass reads that file again")
+            && the_moment.contains("leaves it exactly as it was"),
+        "the line says the next pass reads the file again and this pass leaves it as it was: {the_moment}"
+    );
+    assert!(
+        !the_moment.contains("move it away") && !the_moment.contains("make it readable"),
+        "the line asks nothing of a person for a failure of the moment: {the_moment}"
+    );
+    assert_eq!(
+        fs::read_to_string(&record).expect("the file the line names"),
+        whole,
+        "the file is left exactly as it was"
     );
 }
 
