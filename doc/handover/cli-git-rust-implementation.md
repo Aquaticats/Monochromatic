@@ -9285,7 +9285,31 @@ and a copy that ended always leaves its record.
     its steps are in the session's task list and no round is started for it.
     The batch starter stood at its cap of 25 rounds when these were queued,
     so they start as running rounds end.
-    The next free order is 112;
+    The survey on issue 6373 ended
+    (written at 2026-12-02T08:46:58-05:00).
+    The issue's own three losses are guarded on `main` on both removal routes,
+    by controls of 2026-11-12.
+    What `main` does not keep is what the unmerged branches were built for after that,
+    and the project decided it on 2026-11-12
+    (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+    "How far the protection of a worktree being removed reaches"):
+    a commit that only a name dying with the worktree reaches,
+    an edit under `assume-unchanged` or `skip-worktree`,
+    a commit only a nested detached worktree holds,
+    and a typed unforced removal that does not ask what the two landed routes ask.
+    One fix round is queued at order 112 with the prefix `yh`,
+    in seven states,
+    each with a control that fails first;
+    the issue closes after a wrapper release carries the guards,
+    and the session's task list holds the rest.
+    The survey ran three probes with real Git by an absolute path,
+    in throwaway repositories with a home of their own,
+    which every brief forbids;
+    nothing of this account was touched.
+    The round on issue 6557 merged as `0df636a062`
+    (the owed line stops for a worktree that is gone and unregistered),
+    and the session closed the issue with its sentences read one by one.
+    The next free order is 113;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
