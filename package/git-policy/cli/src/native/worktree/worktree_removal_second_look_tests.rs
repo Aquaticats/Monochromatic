@@ -512,3 +512,121 @@ fn a_commit_on_a_detached_head(
     let shown: Vec<u8> = git(worktree, &["rev-parse", "HEAD"]).stdout;
     return String::from_utf8(shown).expect("a printed object name").trim().to_owned();
 }
+
+/// What:
+///  An edit an `assume-unchanged` mark hides keeps the worktree,
+///  and the reason names the file.
+/// Why:
+///  The mark tells every command of Git to believe the index entry rather than the file,
+///  so `git status` calls the worktree clean,
+///  Git's own removal deletes it without a word,
+///  and the wrapper's proof of cleanliness hands the removal to Git.
+///  An edit to a tracked file is Git work no removal destroys, however it is hidden.
+#[test]
+fn an_edit_behind_assume_unchanged_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-assume-unchanged", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--assume-unchanged", "--", "README.md"],
+    );
+    std::fs::write(tracked.as_path(), b"# fixture, edited behind a mark\n")
+        .expect("an edit to a tracked file");
+    let said: String = the_second_look_names(&fixture)
+        .expect("an edit assume-unchanged hides keeps the worktree");
+    assert!(said.contains("README.md"), "the reason names the file: {said}");
+    assert!(
+        said.contains("assume-unchanged"),
+        "the reason names the mark: {said}"
+    );
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the bytes of the edit"),
+        b"# fixture, edited behind a mark\n"
+    );
+}
+
+/// What:
+///  An edit a `skip-worktree` mark hides keeps the worktree,
+///  and the reason names the file.
+/// Why:
+///  `git sparse-checkout` writes that mark by itself,
+///  so the state is one a person reaches without ever typing a flag,
+///  and the removal then deletes bytes no command of Git has seen.
+#[test]
+fn an_edit_behind_skip_worktree_keeps_the_worktree() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-skip-worktree", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--skip-worktree", "--", "README.md"],
+    );
+    std::fs::write(tracked.as_path(), b"# fixture, edited behind a sparse mark\n")
+        .expect("an edit to a tracked file");
+    let said: String =
+        the_second_look_names(&fixture).expect("an edit skip-worktree hides keeps the worktree");
+    assert!(said.contains("README.md"), "the reason names the file: {said}");
+    assert!(
+        said.contains("skip-worktree"),
+        "the reason names the mark: {said}"
+    );
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the bytes of the edit"),
+        b"# fixture, edited behind a sparse mark\n"
+    );
+}
+
+/// What:
+///  The loss the two controls above prevent:
+///  a removal that asks nothing deletes the bytes a mark hides.
+/// Why:
+///  Git's own refusal reads what the index says, and the mark is what keeps it from looking.
+#[test]
+fn an_edit_behind_a_mark_is_gone_once_a_removal_asks_nothing() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-hidden-edit-taken", ".claude/\n");
+    let tracked: PathBuf = fixture.worktree.join("README.md");
+    git(
+        fixture.worktree.as_path(),
+        &["update-index", "--assume-unchanged", "--", "README.md"],
+    );
+    std::fs::write(tracked.as_path(), b"# fixture, edited behind a mark\n")
+        .expect("an edit to a tracked file");
+    git(
+        fixture.main.as_path(),
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
+    );
+    assert!(
+        !tracked.exists(),
+        "the removal took the bytes no command of Git saw: {}",
+        tracked.display()
+    );
+}
+
+/// What:
+///  The answer of the proof a removal makes again,
+///  read with an empty process table.
+/// Why:
+///  Every control above asks one question of one fixture,
+///  and the proof reads a process table the caller names,
+///  so the empty table is what keeps this machine's programs out of the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const why = theSecondLookNames(fixture); // string | undefined
+/// ```
+fn the_second_look_names(fixture: &Fixture) -> Option<String> {
+    let context: crate::transaction_git::GitContext = git_context();
+    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: table.as_path(),
+        source: Some(fixture.main.as_path()),
+    };
+    return why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+}
