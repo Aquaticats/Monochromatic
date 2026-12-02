@@ -65,28 +65,31 @@ import {
 
  @param log - the log's name inside the log directory
 
+ @param backend - the backend this run drives, which decides where `mvm push` puts the file and what makes the folder
+
  @throws GuestDriverError when the push exited nonzero
 
  @example
  ```ts
- await pushIntoSharedFolder({ chosen, from: '/logs/build.log.step.sh', log: 'guest-push-build.log' });
+ await pushIntoSharedFolder({ chosen, from: '/logs/build.log.step.sh', log: 'guest-push-build.log', backend });
  ```
  */
 async function pushIntoSharedFolder({
   chosen,
   from,
   log,
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly from: string;
   readonly log: string;
+  readonly backend: GuestBackend;
 },): Promise<void> {
-  /**
-   The backend this run drives, which decides where `mvm push` puts the file.
-   */
-  const backend = guestBackend();
   // A backend that mounts no share has no folder for the push to land in until this makes one.
-  await ensureTheGuestSharedFolder({ chosen, },);
+  await ensureTheGuestSharedFolder({
+    chosen,
+    backend,
+  },);
   await runRequiredStepCommand({
     logDirectory: chosen.logDir,
     program: 'mvm',
@@ -187,11 +190,13 @@ export async function startDetachedGuestScript({
     chosen,
     from: stepPath,
     log: `guest-push-${log}.log`,
+    backend,
   },);
   await pushIntoSharedFolder({
     chosen,
     from: launchPath,
     log: `guest-push-${log}.log`,
+    backend,
   },);
   // The launcher's text ends with `exit 0`, so a status other than zero is the launcher's own refusal: either the guest
   // it names is not the machine the command reached, or `mvm` could not ask the guest at all. What the script went on to

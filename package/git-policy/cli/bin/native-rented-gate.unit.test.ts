@@ -186,11 +186,13 @@ const CHECKS_ANSWERS: Readonly<Record<string, readonly StandInAnswer[]>> = {
  It prints the status the call ended with, and the status the child exits with is the call's own.
  */
 const checksDriverProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_GATE_RUN_URL))
 const { runTheChecks } = await import(process.env.RENTED_GATE_RUN_URL)
 try {
   const status = await runTheChecks({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
     checksDeadlineSeconds: Number(process.env.CHECKS_DEADLINE_SECONDS),
+    backend: guestBackend(),
   })
   process.stderr.write('status ' + String(status) + String.fromCharCode(10))
 } catch (error) {
@@ -217,11 +219,13 @@ try {
  step a stand-in `node` records instead of running.
  */
 const makingTheGateMachineProgram = `
+const { guestBackend } = await import(process.env.GUEST_BACKEND_URL)
 const { makeTheMachineWhenNoneIsListed } = await import(process.env.RENTED_MACHINE_URL)
 const { gateMachineCreateWords } = await import(process.env.RENTED_GATE_IMAGE_URL)
 try {
   const made = await makeTheMachineWhenNoneIsListed({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+    backend: guestBackend(),
     createWords: gateMachineCreateWords(),
   })
   process.stderr.write('made ' + String(made) + String.fromCharCode(10))
@@ -236,10 +240,12 @@ try {
  call prints for it.
  */
 const readingTheKernelReleaseProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_GATE_IMAGE_URL))
 const { readTheMachinesKernelRelease, gateMachineKernelLineOf } = await import(process.env.RENTED_GATE_IMAGE_URL)
 try {
   const release = await readTheMachinesKernelRelease({
     chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR },
+    backend: guestBackend(),
   })
   process.stderr.write(gateMachineKernelLineOf({ release }) + String.fromCharCode(10))
 } catch (error) {
@@ -247,6 +253,21 @@ try {
   process.exitCode = 1
 }
 `;
+
+/**
+ The module a case's child reads the backend record from, taken from this file's own folder, so a child of a case hands
+ the backend its own process names rather than a step reading one for itself.
+
+ @returns the URL of the module holding the backend records
+
+ @example
+ ```ts
+ guestBackendModuleUrl();
+ ```
+ */
+function guestBackendModuleUrl(): string {
+  return `file://${join(import.meta.dirname, 'mvm-guest-backend.ts',)}`;
+}
 
 /**
  The module a checks case's child imports, taken from this file's own folder so a case never depends on the directory it
@@ -820,6 +841,7 @@ await describe({
               variables: {
                 RENTED_MACHINE_URL: rentedMachineModuleUrl(),
                 RENTED_GATE_IMAGE_URL: gateMachineImageModuleUrl(),
+                GUEST_BACKEND_URL: guestBackendModuleUrl(),
                 CALL_NAME,
                 LOG_DIR: scratch.path,
               },

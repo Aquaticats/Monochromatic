@@ -34,7 +34,7 @@ import {
   actionLogOf,
   callTokenOf,
   prepareLogOf,
-} from './native-rented-machine.ts';
+} from './native-rented-machine-log-names.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import { createMvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
 import type { MvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
@@ -133,6 +133,7 @@ const THIS_CALL_SCRIPT = [
  Written as one program for every case, so a case's own difference is a variable it hands over.
  */
 const callProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_MODULE_URL))
 const { runInTheMachine } = await import(process.env.RENTED_MODULE_URL)
 try {
   const status = await runInTheMachine({
@@ -140,6 +141,7 @@ try {
     script: process.env.CALL_SCRIPT,
     log: process.env.CALL_LOG,
     timeoutMilliseconds: Number(process.env.CALL_BOUND_MS),
+    backend: guestBackend(),
   })
   process.stderr.write('status ' + String(status) + String.fromCharCode(10))
 } catch (error) {

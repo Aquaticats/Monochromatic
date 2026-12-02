@@ -114,12 +114,16 @@ const missingProgramSearchPath = '/nonexistent';
 /**
  The program a case runs to ask one question of `makeTheMachineWhenNoneIsListed`: what it answered, and what it printed
  while answering.
+
+ It hands the backend its own environment names, which is the record its caller resolved: the step is handed a backend and
+ never reads one for itself (`bin/mvm-guest-backend.ts`, `guestBackend`).
  */
 const makeTheMachineDriverProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_MODULE_URL))
 const { makeTheMachineWhenNoneIsListed } = await import(process.env.RENTED_MODULE_URL)
 const chosen = { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR }
 try {
-  const made = await makeTheMachineWhenNoneIsListed({ chosen })
+  const made = await makeTheMachineWhenNoneIsListed({ chosen, backend: guestBackend() })
   process.stderr.write('made: ' + String(made) + String.fromCharCode(10))
 } catch (error) {
   process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
@@ -129,10 +133,13 @@ try {
 
 /**
  The program a case runs to ask one question of `machineListing`, which prints the whole answer as JSON.
+
+ It hands the backend its own environment names, for the reason the program above gives.
  */
 const machineListingDriverProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.LISTING_MODULE_URL))
 const { machineListing } = await import(process.env.LISTING_MODULE_URL)
-const listing = await machineListing({ chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR } })
+const listing = await machineListing({ chosen: { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR }, backend: guestBackend() })
 process.stdout.write(JSON.stringify(listing))
 `;
 
