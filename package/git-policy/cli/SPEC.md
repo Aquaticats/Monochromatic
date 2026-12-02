@@ -5090,6 +5090,13 @@ From lines 49296 to 49316 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
+One state of this was seen once and no run has reproduced it since (issue 6438,
+entry 3):
+a volume that goes away after the pass has listed it stops the removal with exit 2
+and a reason that names a path that is no longer there.
+The same command run again finishes the removal,
+and nothing is lost.
+
 ### The add that registers a ZFS clone before it fills the slot
 
 Designs and decisions:
