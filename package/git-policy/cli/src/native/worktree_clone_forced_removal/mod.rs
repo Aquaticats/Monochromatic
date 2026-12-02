@@ -256,11 +256,13 @@
 //!   makes the rest of the removal,
 //!   and files the answer a person reads once the terminal is gone.
 //! - `the_unit_a_two_force_removal_reads.rs`:
-//!   the unit a two-force removal spares,
-//!   and the refusal a command the service manager started answers when its own line names none.
+//!   the two answers of the command's own control-group file a two-force removal reads,
+//!   the unit and the control group it spares,
+//!   and the refusals a line that names no unit or could not be read answers.
 //! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
 //!   the refusals the account's own reads make before the removal asks for the unmount:
 //!   the unit guard,
+//!   the command's own control group,
 //!   a holder's record this account may not read,
 //!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:
@@ -274,6 +276,14 @@
 //!   its `before_the_removal_acts`,
 //!   which asks the act's own caller,
 //!   and the trait the removal's order reaches it by.
+//! - `the_lines_of_the_endings_before_the_plan.rs`:
+//!   the two lines one ending made before the plan leaves,
+//!   built from the act's own sentence and its own `blocker-ended` line.
+//! - `the_path_holders_the_command_ends.rs`:
+//!   the path holders of the command's own namespace that a two-force removal ends before its plan,
+//!   weighed against the never-end set,
+//!   refused in the act's own sentence when it may not end one,
+//!   and answered with the act's own two lines for each ending it makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -439,6 +449,12 @@ pub mod the_act_the_removal_asks_for;
 
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
+
+/// The two lines one ending made before the plan leaves.
+pub mod the_lines_of_the_endings_before_the_plan;
+
+/// The path holders of the command's own namespace that a two-force removal ends before its plan.
+pub mod the_path_holders_the_command_ends;
 
 /// The forced removal's test modules:
 /// the guest arms' fixture,

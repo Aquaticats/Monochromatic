@@ -72,6 +72,20 @@ pub(crate) mod probe_test_in_a_child;
 /// ```
 pub(crate) mod fixture_root_taking_any_name;
 
+/// What:
+/// `mod stated_state_directory;` declares the state directory a test states for its own process,
+/// and the guard that refuses a test which lets the tool resolve it from the environment.
+/// Why:
+/// Every test that reads or writes one of this tool's records needs a directory of its own,
+/// and a test that never states one is the read of the account's own directory this crate's controls must not make
+/// (issue 6854).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-scratch/stated-state-directory.ts, imported by the tests that read or write this tool's records
+/// ```
+pub(crate) mod stated_state_directory;
+
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{

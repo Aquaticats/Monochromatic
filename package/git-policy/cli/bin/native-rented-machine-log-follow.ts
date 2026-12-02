@@ -180,7 +180,7 @@ export type PageReader = (page: { readonly fromLine: number; },) => Promise<stri
 
  @example
  ```ts
- const read = aPageOfTheLog({ chosen, log: 'rented-action.log' });
+ const read = aPageOfTheLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log' });
  ```
  */
 export function aPageOfTheLog({
@@ -232,7 +232,7 @@ export function aPageOfTheLog({
 
  @example
  ```ts
- const status = await followGuestLog({ chosen, log: 'rented-action.log', finishTimeoutMilliseconds: 2_580_000, write });
+ const status = await followGuestLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log', finishTimeoutMilliseconds: 2_580_000, write });
  ```
  */
 export async function followGuestLog({

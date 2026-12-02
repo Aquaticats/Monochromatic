@@ -4,7 +4,6 @@ import {
   mkdtempDisposable,
   readdir,
   readFile,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -80,7 +79,12 @@ await describe({
           },
         );
         expect(await readdir(evidence)).toEqual([plantedControlsRecordName]);
-        await symlink('/usr/bin/false', join(bin, 'sync'));
+        // What: a `sync` of the fixture's own that answers 1, in place of the distribution's `false`.
+        // Why: on Ubuntu 26.04 every name under `/usr/bin` is a symbolic link into one coreutils program that runs
+        // whichever program its own name selects, so a link called `sync` pointing at `false` prints that program's
+        // name and runs `sync` itself, which answers 0 (measured on a rented machine on 2026-12-02, where this arm
+        // answered "the writer did NOT reject").
+        await writeFile(join(bin, 'sync'), `#!/bin/sh\nexit 1\n`, { mode: 0o700 });
         await rejects(
           writePlantedControlsRecord({ evidence, record: { replacement: true } }),
           function failedSync(error: unknown) {
