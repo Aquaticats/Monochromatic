@@ -6,6 +6,54 @@ Unapproved and non-final:
 the owner declares completion.
 This page is a plan and builds nothing:
 it changes no source file and no test.
+
+Amended by hand at 2026-12-02T03:38:54-05:00 by the coordinating session,
+to the owner's answer of 2026-12-02T03:27:12-05:00,
+"Stop and name it (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "A two-force removal stops and names its own shell").
+Nothing below this note is rewritten;
+where the two disagree,
+this note holds.
+
+- No round hands a removal to another process before the plan.
+  Where round C4 would have handed on,
+  for a holder that is the command's own session leader,
+  an ancestor,
+  or a task of the unit that asked,
+  the command refuses:
+  it names the holder and the line to run again,
+  and exits 1.
+- That refusal is one the removal makes from a read,
+  so by the owner's answer of 2026-11-30,
+  "Refuse first (Recommended)",
+  it comes before any ending:
+  the worktree stays mounted,
+  no plan is written and no process is ended.
+- The endings in place of round C2 stay as planned,
+  for every holder the command may end.
+- The child after the plan,
+  which the owner chose on 2026-11-28,
+  stays as it is.
+- Round C3 merged a seat and no start
+  (this entry corrected at 2026-12-02T03:43:38-05:00,
+  from a read of the source at `main`'s `1b41d0e50b`):
+  one defaulted method,
+  `the_place_of_the_act_before_the_plan` in `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+  which answers that the act goes on in this command.
+  Its other answer is the line of a hand-over.
+  No release code calls it:
+  only its definition and one test file name it.
+  Round C4 either gives it the refusal's line,
+  or removes it and makes the refusal beside the other refusals a read makes,
+  whichever leaves less code outside test files
+  (the package's guide,
+  "The size budget,
+  and cutting as you go"),
+  and says which.
+- A later round that speaks of a removal handed on is read against this note when it is briefed:
+  what it says of a hand-over before the plan falls away,
+  and what it says of the child after the plan stays.
 It was written by a Pi run at 2026-12-01T06:40:13-05:00,
 read at `main`'s `e348b80d20` (2026-12-01T06:38:06-05:00).
 

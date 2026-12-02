@@ -8936,13 +8936,16 @@ and a copy that ended always leaves its record.
     The carrier page's fold round merged as `6ddcea7808`,
     and the page's second gate read returned "ready" for one question only
     (written at 2026-12-02T02:32:52-05:00).
-    The read is kept in the page's evidence folder,
-    and the question stands in `doc/handover/questions-for-the-owner.md`:
-    whether a two-force removal ends the shell it was typed in and finishes,
-    or stops and names what to close.
+    The read is kept in the page's evidence folder.
+    The owner answered its question at 2026-12-02T03:27:12-05:00 with "Stop and name it (Recommended)":
+    a two-force removal names a holder that is its own shell and exits,
+    and no carrier is built.
     The session adopted with the owner's veto open that the commit service does not carry the removal.
-    Rounds C4 to C7 of the build of the read before the first unmount stay unbriefed until the owner answers,
-    because the answer decides whether round C4 hands anything over.
+    The owner then wrote "You don't need a planning round for something this small.",
+    so the build plan carries the answer as a short note under its status,
+    written by hand,
+    and round C4 is briefed from that note
+    (rule `SZ4` in `AGENTS.md`).
     The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
     The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
     four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
@@ -8958,11 +8961,21 @@ and a copy that ended always leaves its record.
     It is not held behind the mend,
     and a collision is settled by resuming whichever of the two merges second.
     GitHub's own hosts did not answer from this machine from about 02:13 to 02:21:59;
-    `doc/troubleshooting/github-hosts-do-not-answer-through-the-vpn-link-while-other-sites-do.md` has the measurements.
-    The next dialog the session opens is due once the release of `cargo-shadow` 0.1.5-alpha.32 is out and its review started.
-    It carries the carrier question and two items beside it:
-    that this build writes no journal where the owner chose the journal on 2026-11-22,
-    and the two readings of the owner's answer for the round on issue 6884.
+    `doc/troubleshooting/github-hosts-do-not-answer-for-nine-minutes-while-other-sites-do.md` has the measurements.
+    The dialog of 2026-12-02T03:25:42-05:00 settled the round on issue 6884 as well:
+    it stays stopped.
+    The journal of a forced removal needed no question:
+    the owner's choice of 2026-11-22 stands and round E2 of the same plan builds it.
+    The owner's network was down that night
+    (written at 2026-12-02T03:35:58-05:00):
+    the rounds' model requests failed from about 03:00 to 03:18:18,
+    two rounds had ended on provider errors at 02:33 and were resumed by the resume loop at 02:56,
+    and nothing was lost.
+    The owner's VPN has been down since 01:38:02 and a reconnect on the owner's word did not bring it up;
+    `doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md` has the measurements.
+    The session's traffic and the rounds' do not use the tunnel.
+    The format round on issue 6877 had its own checker script loop for 48 minutes on one core;
+    the session left a note in its inbox and ended that one process.
     The next free order of the held batches is 66 and the next free machine prefix is `up`.
     The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
     (written at 2026-12-02T00:35:06-05:00):

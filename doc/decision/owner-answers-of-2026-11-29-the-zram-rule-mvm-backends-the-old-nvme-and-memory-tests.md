@@ -6610,3 +6610,97 @@ and it is not asked yet:
 whether the command ends the shell it was typed in and finishes in the same command,
 or stops and names what to close.
 `doc/handover/questions-for-the-owner.md` holds it with both options.
+
+## Three answers of 2026-12-02T03:27:12-05:00: the removal's own shell, the round on issue 6884, and the VPN
+
+Asked through the question tool at 2026-12-02T03:25:42-05:00 and answered at 2026-12-02T03:27:12-05:00.
+Recorded at 2026-12-02T03:35:58-05:00.
+
+### A two-force removal stops and names its own shell
+
+The question:
+what the command does when the thing that keeps the clone mounted is the shell it was typed in,
+a program above that shell,
+or a job of the command's own unit.
+The owner chose "Stop and name it (Recommended)".
+How it works,
+as the option stated:
+before it touches the clone the command names the holder and the line to run again,
+and exits 1;
+the person closes that shell or leaves the folder and runs the same line,
+which then finishes.
+What it changes for good:
+the words of one refusal and one sentence in the package's `README.md`;
+no carrier is built,
+and the rounds planned for one are dropped.
+What it gives up:
+the owner's answer of 2026-11-28,
+"Detach first (Recommended)",
+for these three kinds of holder;
+the clone stays mounted until the person acts,
+with nothing destroyed and no plan written in between.
+The other option was to end the shell and finish in the same command.
+
+The endings in place that the owner decided on 2026-11-30,
+"End it before the plan (Recommended)",
+are untouched by this answer and stay planned work.
+
+### The round on issue 6884 stays stopped
+
+The owner chose "Leave it stopped (Recommended)".
+Issue 6884 stays closed with its one sentence in the wrapper's `README.md`,
+and the branch stays unmerged.
+The question told the owner what had happened:
+the earlier dialog had said the round had not started,
+it had started 38 seconds before,
+and the session had followed the option's text over its label.
+
+### The VPN is reconnected by the session
+
+The owner chose "Reconnect it (Recommended)".
+The session ran `ivpn disconnect` and `ivpn connect -last` at 2026-12-02T03:27:32-05:00.
+It did not connect,
+and the read-only checks the option named showed that the VPN's server answers nothing from this line:
+`doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md`.
+The session changed no server,
+port or obfuscation setting.
+
+### One choice of the session's is taken back
+
+The session had written that this build's missing journal is a stated limit.
+That was wrong:
+the owner's choice of 2026-11-22,
+"A:
+the journal alone (Recommended)",
+stands,
+and round E2 of `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`
+writes one journal entry for each removal that ended a process.
+It is decided work and no question.
+
+### The owner's word on how the answer is carried into the plan
+
+The session said it would start one planning round to amend the build plan to the answer.
+The owner wrote,
+at about 2026-12-02T03:36-05:00
+(recorded at 2026-12-02T03:38:54-05:00):
+
+> You don't need a planning round for something this small.
+
+So the answer stands in the build plan as a short note written by hand,
+and the build round is briefed from it.
+Rule `SZ4` in `AGENTS.md` holds the general form:
+a decided change that fits a few sentences is noted in its plan by hand and built.
+
+One detail of the question's own example was wrong,
+and the build does not follow it.
+The example said the command ends `make` and then refuses because of the person's own shell.
+The owner's answer of 2026-11-30,
+"Refuse first (Recommended)",
+puts every refusal the removal can make from a read before any ending:
+it stops with the worktree still mounted,
+no plan and no process ended.
+The refusal that names the person's own shell is such a refusal,
+so the first run ends nothing,
+and the second run,
+from outside the worktree,
+ends `make` and destroys the clone.
