@@ -1678,6 +1678,11 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
+   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
+   which is the birth time of the registration Git wrote as it added it,
+   never the birth time of the worktree's own folder,
+   which a snapshot keeps from the subvolume it was taken from:
+   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -1728,6 +1733,16 @@ Either way,
 A removal recorded that way finishes after the merge returned,
  so the worktree stands at the prompt until the service has run it;
  `git worktree remove <path>` removes it now if nothing in it is yours.
+If the service has already finished that removal when your command looks,
+ the command answers success and one line that says nothing was removed here and names the worktree,
+ instead of Git's `fatal: '<path>' is not a working tree` for a removal that happened (issue 6648):
+ the removal you asked for is the state,
+ and the commit service of this repository removes a landed worktree in its own round,
+ while another command of it can remove one sooner.
+That answer is the one state the command reaches without Git:
+ a worktree whose registration still stands is still Git's to empty,
+ a folder that still stands is still Git's to refuse,
+ and a name no registration ever held is still Git's own answer.
 
 The service proves every condition above again,
  in its own process,
