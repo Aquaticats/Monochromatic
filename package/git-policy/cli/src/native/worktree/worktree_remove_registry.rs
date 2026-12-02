@@ -298,19 +298,41 @@ pub(crate) fn a_registration_names(
     common_dir: &Path,
     target: &Path,
 ) -> bool {
+    return a_registration_names_exactly(common_dir, target).unwrap_or(false);
+}
+
+/// What:
+///  Whether Git's own list holds `target` as one of its worktrees,
+///  told apart from a list that could not be read.
+/// Why:
+///  A list that cannot be read is no answer about what it holds,
+///  and a caller that may not act on an unknown list needs the reason;
+///  `a_registration_names` answers the same question for the callers that only decide whether Git serves a removal.
+///  Each listed path is resolved the way Git resolves one,
+///  so a registration that spells the worktree through a symbolic link or relative to itself names the same directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listed: boolean = aRegistrationNamesExactly('/repo/.git', '/repo/.claude/worktrees/gone');
+/// ```
+pub(crate) fn a_registration_names_exactly(
+    common_dir: &Path,
+    target: &Path,
+) -> Result<bool, String> {
     let worktrees: PathBuf = common_dir.join("worktrees");
-    let Ok(registered) = registered_paths(common_dir, worktrees.as_path()) else {
-        return false;
-    };
-    return registered.iter().any(|listed| {
+    let registered: Vec<RegisteredPath> = registered_paths(common_dir, worktrees.as_path())?;
+    for listed in &registered {
         let spelled: PathBuf = PathBuf::from(OsStr::from_bytes(listed.path.as_slice()));
         let resolved: PathBuf =
             crate::path_git_resolves_an_operand_to::path_git_resolves_an_operand_to(
                 spelled.as_path(),
             )
             .unwrap_or(spelled);
-        return resolved == target;
-    });
+        if resolved == target {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
 }
 
 /// What:
