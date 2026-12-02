@@ -1401,3 +1401,28 @@ The folder holds no listing of any machine but this round's own,
 A reader who wants to repeat a measurement starts at the README,
  which names the script,
  the image and the arguments for each.
+
+## The way that was taken, and who took it (note of 2026-12-02T01:52:28-05:00)
+
+The round named by the branch
+ `fix/git-policy-cli-the-gate-runs-its-four-pid-namespace-controls-on-the-rented-machine-outside-the-containers`
+ took the way Option 1 of Question 1 names,
+ which is the way W3 and Option B of "Step 2" and "Step 3" name:
+ the four run on the rented machine itself,
+ outside the containers,
+ as a named step of the gate,
+ and the suite's image states the absence of the place it cannot give them,
+ as its btrfs and ZFS controls already do.
+The owner may veto this choice,
+ and nothing of the other ways this page measures is foreclosed by it:
+ no start option,
+ no capability and no AppArmor setting of any container changes,
+ and a later way that puts the four back inside a container of the gate's bounds removes one step and one variable.
+
+The second pass read of 2026-12-02,
+ kept beside this page as `review-of-2026-12-02-a-second-pass-read-that-was-not-ready.md`,
+ returned "not ready" with nine findings and recommended this way as the one that is measured and widens nothing.
+Its other findings were left as they are because the choice is made:
+the round corrected no line of this page,
+ added this note and nothing else,
+ and the review's nine findings remain open for the page a later round rewrites.

@@ -16,6 +16,10 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::pid_namespace_controls_that_ran_elsewhere::{
+    THE_COMMIT_CONTROL,
+    the_run_states_this_control_ran_elsewhere,
+};
 use super::support::in_a_fixture_root_taking_any_name;
 use super::support::{
     Fixture,
@@ -1086,6 +1090,19 @@ fn commit_from_inside_the_namespace() {
 fn a_commit_from_a_pid_namespace_lands() {
     if std::env::var_os(IN_THE_NAMESPACE_VARIABLE).is_some() {
         commit_from_inside_the_namespace();
+        return;
+    }
+    // What: the run's own statement that this control ran outside the container which reads it, which is the gate's suite
+    //       image.
+    // Why: that image's engine lays files over parts of the container's `/proc`, so the kernel refuses the procfs the
+    //      child would mount; the gate runs this control on the machine itself and states the place. The inner half above
+    //      is read first, so a child that is in the namespace still runs its work whichever value this variable holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theRunStatesThisControlRanElsewhere(THE_COMMIT_CONTROL)) return;
+    // ```
+    if the_run_states_this_control_ran_elsewhere(THE_COMMIT_CONTROL) {
         return;
     }
     let fixture: Fixture = fixture("service-pidns");
