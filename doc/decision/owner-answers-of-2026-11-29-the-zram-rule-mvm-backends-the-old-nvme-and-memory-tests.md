@@ -6878,3 +6878,40 @@ and "Land without record".
 This is an explicit exception of the owner's to "Commits should never fail.",
 of the same shape as the exception of 2026-11-10,
 "Stop with a named reason (Recommended)".
+
+### Three issues the session settled on 2026-12-02 without a question
+
+These are the coordinating session's own choices and not answers of the owner.
+The session made them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto.
+
+- Issue 6407,
+  the unmerged copy-in-service branch:
+  the branch stays.
+  Two answers of the owner bear on it,
+  and the later one,
+  ticked as confirmed on 2026-11-15,
+  is "Port three fixes,
+  leave the branch" (`doc/decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md`).
+  Leaving destroys nothing.
+  The issue is closed as not planned,
+  with a comment that says the veto is open.
+- Issue 6403,
+  the landing's stat data proof that reads files with no bound in time:
+  one stated sentence in the specification and no code.
+  No run has met a mount that stalls under a worktree,
+  and what is lost when one does is a wait with an end,
+  not work:
+  the client's own ceiling ends it.
+  The repository's sizing rule gives such a state one sentence.
+- Issue 6406,
+  a push refused because `git-lfs` or its upload plan is missing:
+  the service keeps its usual retry schedule,
+  and its record says what is missing and that the push goes by itself once it is found.
+  The nearest answer of the owner is that of 2026-11-20 for a host key this machine does not know,
+  "Keep retrying",
+  which `package/git-policy/cli/SPEC.md` quotes where it describes that refusal;
+  a missing program is likewise a cause the person clears without making a commit.
+  The state was found by reading the code and no run has met it.
