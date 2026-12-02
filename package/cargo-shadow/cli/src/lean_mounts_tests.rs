@@ -1820,7 +1820,8 @@ fn a_workspace_below_a_bind_mount_of_a_folder_mounted_now_is_still_gone_when_the
 /// The state issue 6892 names is a workspace below an automount point whose daemon is gone,
 /// and the kernel then answers every lookup below the point `ENOENT` while the table still names the point,
 /// because the trigger is a mount of its own;
-/// no control may mount anything, so the line is the one this machine's table writes for its own trigger.
+/// no control may mount anything,
+/// so the line is the one this machine's table writes for its own trigger.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

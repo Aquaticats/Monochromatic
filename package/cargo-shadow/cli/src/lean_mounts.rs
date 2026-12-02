@@ -109,7 +109,8 @@ mod absence;
 /// Why:
 /// The kernel answers that such a point is the root of a mount while the daemon that answers for every lookup below it may be gone,
 /// so an absence below one is no evidence that a workspace was deleted
-/// (L-1 of the second-pass read of `0.1.5-alpha.32`, issue 6892).
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`,
+/// issue 6892).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -744,8 +745,9 @@ fn read_mounted_points() -> DeclaredMounts {
 }
 
 /// What:
-/// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead, AutomountPointsNothingIsMountedOver)` is this process's mount table: the
-/// mount points it names, or the reason it could not be read,
+/// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead, AutomountPointsNothingIsMountedOver)` is this process's mount table:
+/// the mount points it names,
+/// or the reason it could not be read,
 /// where the bind mounts among them lead,
 /// and which of those points are triggers nothing is mounted over.
 /// Why:

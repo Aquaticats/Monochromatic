@@ -115,8 +115,10 @@ pub(super) struct MountLine {
 /// Why:
 /// The rule asks the record of mount points about the folder a bind mount leads into,
 /// and that folder is read from these three fields and no others;
-/// the type after the separator is read beside them because the one thing the rule tells by it
-/// is an automount point, whose trigger is a mount of its own and whose daemon answers for every lookup below the point
+/// the type after the separator is read beside them for one reason:
+/// the one thing the rule tells by it is an automount point,
+/// whose trigger is a mount of its own,
+/// and whose daemon answers for every lookup below the point
 /// (L-1 of the second-pass read of `0.1.5-alpha.32`).
 /// A line with fewer than five fields names no mount point and is skipped,
 /// which is the same answer `mounted_mount_points` gives the same line.

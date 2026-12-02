@@ -1,8 +1,10 @@
 //! What:
 //! One reading of mount points,
 //! with the lookups its lines answer built once,
-//! and, for the mount table's own reading, the folders its bind mounts lead into and the points that are automount triggers nothing is
-//! mounted over.
+//! and,
+//! for the mount table's own reading,
+//! the folders its bind mounts lead into
+//! and the points that are automount triggers nothing is mounted over.
 //! Why:
 //! The three readings of a pass are read once,
 //! and each of them is asked about the folders above every path,

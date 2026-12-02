@@ -5,20 +5,23 @@
 //! A trigger is itself a mount,
 //! so the kernel answers that its point is the root of a mount
 //! whether or not anything is mounted over it,
-//! and when the daemon that answers for the trigger is gone
+//! and when the daemon that answers for the trigger is gone,
 //! the kernel answers `ENOENT` to every lookup below the point
-//! (`fs/autofs/waitq.c`, the catatonic mode)
-//! while the table still names it.
+//! while the table still names it (`fs/autofs/waitq.c`,
+//! its catatonic mode).
 //! An absence below such a point therefore reads exactly as one below a bare mount point does,
 //! and a pass that read it as a workspace that is gone removed the tree
 //! (L-1 of the second-pass read of `0.1.5-alpha.32`,
 //! issue 6892).
 //! The table tells that state from a trigger that did mount something
 //! in the two fields the reader of its lines already keeps the neighbours of:
-//! the mount point, which a file system mounted over the trigger names a second time
+//! the mount point itself,
+//! which a file system mounted over the trigger names a second time
 //! (`proc_pid_mountinfo(5)`,
-//! field (2): a mount stacked on another has the one below it as its parent),
-//! and the file system's type, which is `autofs` for a trigger and is the field after the separator
+//! field (2):
+//! a mount stacked on another has the one below it as its parent),
+//! and the file system's type,
+//! which is `autofs` for a trigger and is the field after the separator
 //! (`proc_pid_mountinfo(5)`,
 //! field (9)).
 //! The type of no other file system is read here,
