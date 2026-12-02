@@ -160,6 +160,7 @@ mod where_a_bind_mount_leads;
 pub use self::is_a_file_system_mounted_there_now::{
     TheAnswerAProcessIsGiven,
     install_the_answer_about_mounts_now,
+    the_file_system_leaves_now,
 };
 /// The deepest entry at or above a path that is there,
 /// and the deepest folder at or above a path that is there.

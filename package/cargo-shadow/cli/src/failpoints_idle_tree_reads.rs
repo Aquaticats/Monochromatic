@@ -78,6 +78,10 @@ thread_local! {
     /// when a control armed the clock (`arm_lean_clock_after_trees`),
     /// or `None` on an ordinary run.
     static LEAN_CLOCK_TREES: Cell<Option<(usize, usize)>> = const { Cell::new(None) };
+    /// Whether the file system the rule asked about has left by the time the removal of the tree it qualified begins,
+    /// when a control armed it (`arm_a_file_system_leaving_at_the_removal`),
+    /// or `false` on an ordinary run.
+    static A_FILE_SYSTEM_LEAVES_AT_THE_REMOVAL: Cell<bool> = const { Cell::new(false) };
 }
 
 /// What:
@@ -199,6 +203,45 @@ pub(crate) fn lean_clock_has_moved() -> Option<bool> {
     return LEAN_CLOCK_TREES.with(Cell::get).map(|(read, after)| {
         return read >= after;
     });
+}
+
+/// What:
+/// `pub(crate) fn arm_a_file_system_leaving_at_the_removal()` makes the file system the rule asked about leave at the moment the
+/// removal of the tree it qualified begins.
+/// Why:
+/// The window between the rule's question and the removal's last look is the state issue 6856 is about,
+/// and no control can time an unmount into it:
+/// the two moments are one protocol apart,
+/// and a control may not mount anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armAFileSystemLeavingAtTheRemoval(): void
+/// ```
+pub(crate) fn arm_a_file_system_leaving_at_the_removal() {
+    A_FILE_SYSTEM_LEAVES_AT_THE_REMOVAL.with(|slot| {
+        slot.set(true);
+    });
+}
+
+/// What:
+/// `pub(crate) fn the_removal_of_a_qualified_tree_begins()` makes the file system the rule asked about leave,
+/// when a control armed that departure.
+/// Why:
+/// The answer about mounts now is what the removal's last look reads,
+/// so the one moment a control needs to reach is the start of that protocol,
+/// which is after the rule's question and before the rename.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRemovalOfAQualifiedTreeBegins(): void
+/// ```
+pub(crate) fn the_removal_of_a_qualified_tree_begins() {
+    let armed: bool = A_FILE_SYSTEM_LEAVES_AT_THE_REMOVAL.with(Cell::take);
+    if !armed {
+        return;
+    }
+    crate::lean_mounts::the_file_system_leaves_now();
 }
 
 /// What:

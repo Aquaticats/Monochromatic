@@ -458,6 +458,17 @@ pub fn collect_idle_trees(
             });
             continue;
         }
+        // What: `the_removal_of_a_qualified_tree_begins()` lets a control make the file system the tree's reason rests on leave at the
+        // moment this removal starts.
+        // Why: the window the finding of issue 6856 is about lies between the rule's question and the last look before the rename,
+        // and no control can time an unmount into it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // theRemovalOfAQualifiedTreeBegins();
+        // ```
+        #[cfg(test)]
+        crate::failpoints::idle_tree_reads::the_removal_of_a_qualified_tree_begins();
         let verdict: TreeVerdict = collect_one(
             tree,
             &reason,
