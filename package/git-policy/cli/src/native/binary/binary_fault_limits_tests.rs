@@ -1907,3 +1907,57 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
         case.stderr
     );
 }
+
+/// What:
+///  A plant that steps the address-space limit one mebibyte at a time from the smallest limit at
+///  which a commit lands up to twice it,
+///  and says what each case did.
+/// Why:
+///  The band just above the boundary differs by machine,
+/// so its edges are found by running the same commit at each of a series of limits
+/// rather than by trusting a figure measured elsewhere (issue 6884).
+/// The plant is taken out once the round has its numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const mib of range(landsAt, 2 * landsAt)) { report(await commitUnderAddressSpace(mib)); }
+/// ```
+#[test]
+fn a_plant_steps_the_address_space_limit_above_the_smallest_landing() {
+    let Some(lands_at) = smallest_working(1, MOST_MEBIBYTES, &|value| {
+        return lands_with("as-band-probe", value, wrapper_memory);
+    }) else {
+        panic!("a commit landed at none of the address-space sizes the search probed, so the plant has no band to step");
+    };
+    let mut found: String = format!("BAND: the smallest limit at which a commit landed was {lands_at} MiB\n");
+    for value in lands_at..=lands_at.saturating_mul(2) {
+        let (service, wrapper): (Vec<Limit>, Vec<Limit>) = wrapper_memory(value);
+        let case: Case = run_case(
+            format!("as-band-{value}").as_str(),
+            service.as_slice(),
+            wrapper.as_slice(),
+            true,
+            false,
+            None,
+        );
+        let watched: usize = case
+            .stderr
+            .lines()
+            .filter(|line| return line.contains("has no watcher"))
+            .count();
+        let ending: String = match case.status.signal() {
+            Some(signal) => format!("signal {signal}"),
+            None => format!("exit {:?}", case.status.code()),
+        };
+        let last: Vec<&str> = case.stderr.lines().rev().take(2).collect();
+        found.push_str(
+            format!(
+                "BAND: limit {value} MiB landed={} commits {} -> {} {ending} no-watcher-lines={watched} last={last:?}\n",
+                case.landed, case.commits_before, case.commits_after,
+            )
+            .as_str(),
+        );
+    }
+    eprintln!("{found}");
+    panic!("{found}");
+}
