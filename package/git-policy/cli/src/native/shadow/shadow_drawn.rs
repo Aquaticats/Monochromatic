@@ -305,8 +305,7 @@ fn note_refusal(
 ///  because a drawn tree is held exactly as long as the tree a commit would have made in its scratch:
 ///  a commit that runs for two hours is the bound both rules are written against.
 ///  A tree is marked as used twice before the command that holds it renews it at all:
-///  when it is drawn (`draw`)
-///  and when it is taken (`HandedShadow::hold`,
+///  when it is drawn (`draw`) and when it is taken (`HandedShadow::hold`,
 ///  `service_scratch_renewal.rs`,
 ///  whose first renewal is at once and never a whole `SCRATCH_REFRESH_EVERY` later),
 ///  so a tree that is somebody's is at most one renewal span old whatever age it arrived with,
