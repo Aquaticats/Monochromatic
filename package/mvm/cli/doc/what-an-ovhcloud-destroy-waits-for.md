@@ -155,15 +155,13 @@ states (`DELETE_TIMEOUT_MS` in `src/backend/ovh/delete-wait.ts`,
 What ends that wait is the stand-in's answer,
 never the test's clock.
 
-So a stand-in has to stop answering the machine as standing once the provider
-accepted its delete.
+So a stand-in has to stop answering the machine as standing once the provider accepted its delete.
 The wait reads the machine's own record,
 and OVHcloud's documentation of the delete,
 quoted in `delete-wait.ts`,
 says to poll it
 "until it returns `InstanceDoesNotExist` (404) to confirm removal".
-A stand-in that answers `ACTIVE` after the delete keeps the wait reading to its
-bound,
+A stand-in that answers `ACTIVE` after the delete keeps the wait reading to its bound,
 which is fifteen minutes,
 and nothing says so until the case has spent them.
 
@@ -176,8 +174,7 @@ With the stand-in answering 404 once the delete was accepted,
 the file alone ends at 6.2 s,
 both destroying cases at 3.1 s,
 and each destroy settles on the wait's second read one `POLL_INTERVAL_MS` later,
-which is what the destroy cases of `src/backend/ovh/lifecycle.unit.test.ts`
-already did.
+which is what the destroy cases of `src/backend/ovh/lifecycle.unit.test.ts` already did.
 
 ## What is not answered
 
