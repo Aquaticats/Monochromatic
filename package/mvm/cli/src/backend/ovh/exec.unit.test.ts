@@ -95,6 +95,16 @@ const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
 const PRICE_PATH = '/v1/order/catalog/public/cloud?ovhSubsidiary=CA';
 
 /**
+ What a destroy prints once the wait's two reads have both found the machine
+ gone: the project's listing named it no more and its own record answered no
+ machine. The words are `deleteAndWait`'s own
+ (`src/backend/ovh/destroy-and-list.ts`), and a wait that runs to its bound
+ instead prints that it gave up, never this.
+ */
+const DESTROYED_SENTENCE
+  = 'destroyed: the project\'s listing has let it go and its own record answers no machine';
+
+/**
  Sizes the stand-in catalogue offers in the region a run reads: the smallest size
  in stock, which meets neither floor the run asks for; the size those floors
  select; a bigger general-purpose size; and the size the default floors select.
@@ -152,7 +162,8 @@ const ASKED_VCPUS_BEYOND_EVERY_SIZE = Math.max(
 
 /**
  Stand-in for one run: it holds the machine its create made, so the listing a
- lookup reads carries that machine's own name, and drops it once deleted.
+ lookup reads carries that machine's own name, drops it once deleted, and answers
+ its own record as the provider does once its delete was accepted.
  
  The name an ephemeral run picks carries a random suffix, so a table of fixed
  answers cannot answer a lookup by name. This stand-in reads the created
@@ -215,6 +226,21 @@ function runStandIn(): StandIn {
       return jsonAnswer(held.created,);
     }
     if (route === `GET ${cloudPath('/instance/instance-run',)}`) {
+      // A machine whose delete the provider accepted does not stand, and its own
+      // record is what says so: OVHcloud's delete documentation says to poll this
+      // record "until it returns InstanceDoesNotExist (404) to confirm removal",
+      // which is the answer `waitUntilDeleted` reads as gone
+      // (`src/backend/ovh/delete-wait.ts`). Answering `ACTIVE` here keeps that
+      // wait reading to its own 900 s bound instead, which is what made this
+      // suite take half an hour (issue 6897). Only the status is what the wait
+      // reads; the message is this stand-in's own words.
+      if (held.deleted) {
+        return failureAnswer({
+          errorCode: 'NOT_FOUND',
+          message: 'this stand-in holds no instance of that identifier after its delete',
+          status: 404,
+        },);
+      }
       return jsonAnswer(instanceAnswer({
         flavorId: (held.created?.flavorId ?? ''),
         id: 'instance-run',
@@ -350,6 +376,11 @@ await describe({
             path: cloudPath('/instance/instance-run',),
           },).length,
         ).toBe(1,);
+        // The destroy's wait settled on two reads that found the machine gone, so
+        // the run printed the sentence only a settled wait prints. A stand-in that
+        // keeps answering the instance record as standing holds the wait to its
+        // whole bound, which prints that it gave up instead.
+        expect(printed,).toContain(DESTROYED_SENTENCE,);
       },
     },),
     it({
@@ -403,6 +434,9 @@ await describe({
           return call.at(-1,) === GUEST_COMMAND;
         },);
         expect(execCall?.at(-2,),).toBe('ubuntu@192.0.2.10',);
+        // This run's destroy answered the same way: a settled wait and not a bound
+        // that passed.
+        expect(printed,).toContain(DESTROYED_SENTENCE,);
       },
     },),
     it({
