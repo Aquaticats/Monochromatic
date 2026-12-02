@@ -5,6 +5,7 @@
 //!  the heartbeat moves it on its own and stops when the act ends,
 //!  a write the act's end overtakes never lands after the last word,
 //!  the count a reader sees never goes back (issue 6850),
+//!  the last word's counter is taken after the heartbeat is joined (issue 6864),
 //!  a file that answers another request,
 //!  another mode or another owner is refused,
 //!  and the give-up window is whole heartbeat periods.
@@ -18,6 +19,12 @@
 //!  would pass whenever it missed it,
 //!  so the file's own hold stops one publish between its staging write and its rename,
 //!  and lets it go after the act's end ran.
+//!  Issue 6864's crossing is a number the heartbeat takes,
+//!  after the act's end took the last word's,
+//!  which a hold inside a publish cannot make,
+//!  so the file holds a second seam over the heartbeat before that number and a
+//!  third over the act's end before its join,
+//!  and the last control below makes that crossing every run.
 //!
 //! Measured 2026-12-01T18:04:59-05:00 on one rented `c3-16-flex` machine:
 //! the module's nine controls answered `9 tests run: 9 passed`
@@ -433,6 +440,210 @@ fn what_one_crossing_leaves(folder_name: &str) -> WhatTheCrossingLeft {
         said_done_while_held,
         watched,
     };
+}
+
+/// What:
+///  One crossing of issue 6864's window,
+///  made on purpose:
+///  the heartbeat stopped before it takes its next number,
+///  the act's end stopped just before it joins the heartbeat,
+///  and the two let go in the order that window needs.
+/// Why:
+///  A control that waited for a heartbeat publish to cross the act's end by
+///  itself would pass whenever it missed the crossing,
+///  so both sides are held and this control decides the order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheCrossingBeforeTheJoinLeft = { after: ProgressReading; theHeartbeatsNumber: number; aReadWentBack: boolean };
+/// ```
+struct WhatTheCrossingBeforeTheJoinLeft {
+    /// The file's reading once the act's end returned.
+    after: ProgressReading,
+    /// The counter the heartbeat's held publish carried,
+    /// once it landed.
+    the_heartbeats_number: u64,
+    /// Whether a read of the crossing read a counter below one read before it.
+    a_read_went_back: bool,
+}
+
+/// What:
+///  Make issue 6864's crossing on purpose:
+///  hold the heartbeat before its next number,
+///  hold the act's end before its join,
+///  let the heartbeat publish while the end waits there,
+///  and read the file between that publish and the last word.
+/// Why:
+///  The number the last word carries sits either above a number the heartbeat
+///  took after the end had passed its own line or below it,
+///  and which way it lies is what the guard on that line decides.
+/// Gotcha:
+///  The heartbeat's number is read from the file rather than from the counter,
+///  because the counter belongs to the act's own value,
+///  and this control has no copy of it;
+///  the wait for that number is bounded,
+///  and its absence fails the control rather than passing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatOneCrossingBeforeTheJoinLeaves(folderName: string): WhatTheCrossingBeforeTheJoinLeft
+/// ```
+fn what_one_crossing_before_the_join_leaves(folder_name: &str) -> WhatTheCrossingBeforeTheJoinLeft {
+    let folder: std::path::PathBuf = fixture(folder_name);
+    let file: ProgressFile = a_file(folder);
+    let writing = file
+        .begin()
+        .expect("the fixture folder is the designed one");
+    writing.stage(Stage::Unmount).expect("a stage is published");
+    // What: the four pipes the two holds talk through: the heartbeat's said and release, and the end's said and
+    //       release.
+    // Why:  each held moment needs a control that sees it arrive and a control that lets it go, and no pipe is shared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [heartbeatSaidRead, heartbeatSaidWrite] = makePipe(); const [heartbeatLetGoRead, heartbeatLetGoWrite] = makePipe();
+    // const [endSaidRead, endSaidWrite] = makePipe(); const [endLetGoRead, endLetGoWrite] = makePipe();
+    // ```
+    let (heartbeat_said_read, heartbeat_said_write) = a_pipe();
+    let (heartbeat_let_go_read, heartbeat_let_go_write) = a_pipe();
+    let (end_said_read, end_said_write) = a_pipe();
+    let (end_let_go_read, end_let_go_write) = a_pipe();
+    // What: the end this control lets the held heartbeat go through, and the end it lets the held act's end go through.
+    // Why:  a control that panicked before either let go would leave a thread of the run waiting out its whole span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heartbeatLetGo = { release: heartbeatLetGoWrite }; const endLetGo = { release: endLetGoWrite };
+    // ```
+    let mut heartbeat_let_go: TheHeldPublishesGo = TheHeldPublishesGo {
+        release: Some(heartbeat_let_go_write),
+    };
+    let mut end_let_go: TheHeldPublishesGo = TheHeldPublishesGo {
+        release: Some(end_let_go_write),
+    };
+    // What: the hold planted over the heartbeat's next number, which it meets before it takes that number.
+    // Why:  the crossing needs a heartbeat number taken after the act's end took its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // file.holdTheHeartbeatsNextNumber({ said: heartbeatSaidWrite, release: heartbeatLetGoRead, span: HOW_LONG_THE_HOLD_MAY_LAST });
+    // ```
+    file.hold_the_heartbeats_next_number(APublishAControlHolds {
+        said: heartbeat_said_write.as_raw_fd(),
+        release: heartbeat_let_go_read.as_raw_fd(),
+        span: HOW_LONG_THE_HOLD_MAY_LAST,
+    });
+    assert!(
+        a_byte_arrives_within(&heartbeat_said_read, A_CONTROLS_DEADLINE),
+        "the heartbeat met the hold before its next number within {A_CONTROLS_DEADLINE:?}"
+    );
+    // What: the hold planted over the act's end just before it joins the heartbeat.
+    // Why:  the control reads the file while the end waits there, and the end cannot publish its last word until then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // file.holdTheEndBeforeItJoins({ said: endSaidWrite, release: endLetGoRead, span: HOW_LONG_THE_HOLD_MAY_LAST });
+    // ```
+    file.hold_the_end_before_it_joins(APublishAControlHolds {
+        said: end_said_write.as_raw_fd(),
+        release: end_let_go_read.as_raw_fd(),
+        span: HOW_LONG_THE_HOLD_MAY_LAST,
+    });
+    // What: the act's end on a thread of its own, which stops at the hold above.
+    // Why:  the control has to read the file while the end waits, and a call made in place would hold its own thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = spawnNamed('the-acts-end-before-its-join', () => writing.finish());
+    // ```
+    let ended =
+        crate::foundation::scoped_start::spawn_named("the-acts-end-before-its-join", move || {
+            return writing.finish();
+        })
+        .expect("the act's end runs on a thread of its own");
+    assert!(
+        a_byte_arrives_within(&end_said_read, A_CONTROLS_DEADLINE),
+        "the act's end met the hold before it joined the heartbeat within {A_CONTROLS_DEADLINE:?}"
+    );
+    // What: the counter the file holds while the end waits, which is the highest one the file has shown so far.
+    // Why:  the held heartbeat's number has to be measured against it, and a made-up start would call the first real
+    //       reading a climb.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = file.read().counter;
+    // ```
+    let before: u64 = file
+        .read()
+        .expect("the file is read while the end waits")
+        .counter;
+    heartbeat_let_go.let_go();
+    // What: the moment this control stops watching for the heartbeat's publish, which is a bound and not a guess.
+    // Why:  a released heartbeat must publish, so the file changes within it, and a control that saw nothing fails.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deadline = Instant.now() + A_CONTROLS_DEADLINE;
+    // ```
+    let deadline: Instant = Instant::now() + A_CONTROLS_DEADLINE;
+    let mut the_heartbeats_number: u64 = before;
+    while the_heartbeats_number == before && Instant::now() < deadline {
+        pause(A_CONTROLS_HEARTBEAT);
+        the_heartbeats_number = file
+            .read()
+            .expect("the file is read while the end waits")
+            .counter;
+    }
+    assert!(
+        the_heartbeats_number > before,
+        "the heartbeat's held publish landed within {A_CONTROLS_DEADLINE:?}, and the file read {before} then \
+         {the_heartbeats_number}"
+    );
+    end_let_go.let_go();
+    let the_end: Result<(), ProgressRefusal> = ended
+        .join()
+        .expect("the act's end's thread answered rather than panicked");
+    the_end.expect("the act's end published its last word");
+    let after: ProgressReading = file.read().expect("the file is read once the act ended");
+    let a_read_went_back: bool = after.counter < the_heartbeats_number;
+    // What: the three facts this crossing left, as one value.
+    // Why:  the control below reads the number's order and the reader's view out of the same crossing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { after, theHeartbeatsNumber, aReadWentBack };
+    // ```
+    return WhatTheCrossingBeforeTheJoinLeft {
+        after,
+        the_heartbeats_number,
+        a_read_went_back,
+    };
+}
+
+#[test]
+fn the_last_words_counter_is_taken_after_the_heartbeat_is_joined() {
+    let left: WhatTheCrossingBeforeTheJoinLeft =
+        what_one_crossing_before_the_join_leaves("removal_progress_crossing_before_the_join");
+    assert_eq!(
+        left.after.stage,
+        Stage::Done,
+        "the file's last word is the act's end and it read {:?}",
+        left.after.stage
+    );
+    assert!(
+        left.after.counter > left.the_heartbeats_number,
+        "the last word's counter sits above the one the heartbeat published while the act's end waited: it read \
+         {after} and the heartbeat wrote {heartbeat}",
+        after = left.after.counter,
+        heartbeat = left.the_heartbeats_number
+    );
+    assert!(
+        !left.a_read_went_back,
+        "a read of the file read a counter below one read before it: the last word read {after} and the heartbeat \
+         wrote {heartbeat}",
+        after = left.after.counter,
+        heartbeat = left.the_heartbeats_number
+    );
 }
 
 #[test]

@@ -160,6 +160,42 @@ pub struct ProgressFile {
     /// ```
     #[cfg(test)]
     pub(super) hold: Arc<std::sync::Mutex<Option<APublishAControlHolds>>>,
+
+    /// What:
+    ///  The hold a control plants over the heartbeat's next number,
+    ///  or nothing in every other build and every other run.
+    /// Why:
+    ///  Issue 6864's crossing is a number the heartbeat takes,
+    ///  which the act's end has already taken its own number before,
+    ///  so a control needs a seam above that number,
+    ///  where issue 6850's hold stands below it,
+    ///  between a staging write and its rename.
+    ///  The value is shared with the heartbeat's copy of this file,
+    ///  for the same reason.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly holdBeforeTheHeartbeatsNumber: { value: PublishHeld | undefined };
+    /// ```
+    #[cfg(test)]
+    pub(super) hold_before_the_heartbeats_number:
+        Arc<std::sync::Mutex<Option<APublishAControlHolds>>>,
+
+    /// What:
+    ///  The hold a control plants over the act's end,
+    ///  before that end joins the heartbeat,
+    ///  or nothing in every other build and every other run.
+    /// Why:
+    ///  A control reads the file while the end waits there,
+    ///  and the last word's number can then be compared with that reading,
+    ///  which is what tells whether it was taken above a heartbeat publish.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly holdBeforeTheEndsJoin: { value: PublishHeld | undefined };
+    /// ```
+    #[cfg(test)]
+    pub(super) hold_before_the_ends_join: Arc<std::sync::Mutex<Option<APublishAControlHolds>>>,
 }
 
 /// What:
@@ -217,6 +253,24 @@ impl ProgressFile {
             // ```
             #[cfg(test)]
             hold: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the heartbeat's next number either, for the reason the publish's own hold names.
+            // Why:  a control plants one after it has the file to plant it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheHeartbeatsNumber: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_heartbeats_number: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the act's end before its join, for the same reason.
+            // Why:  a control plants one after it has the file to plant it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheEndsJoin: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_ends_join: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
@@ -245,6 +299,24 @@ impl ProgressFile {
             // ```
             #[cfg(test)]
             hold: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the heartbeat's next number, for the reason this file's holds share.
+            // Why:  a control plants one after it has the file to plant it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheHeartbeatsNumber: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_heartbeats_number: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the act's end before its join, for the same reason.
+            // Why:  a control plants one after it has the file to plant it on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheEndsJoin: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_ends_join: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
@@ -273,6 +345,24 @@ impl ProgressFile {
             // ```
             #[cfg(test)]
             hold: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the heartbeat's next number, for the reason the publish's own hold names.
+            // Why:  a hold belongs to the file value it was planted on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheHeartbeatsNumber: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_heartbeats_number: Arc::new(std::sync::Mutex::new(None)),
+            // What: no hold over the act's end before its join, for the same reason.
+            // Why:  a hold belongs to the file value it was planted on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // holdBeforeTheEndsJoin: { value: undefined },
+            // ```
+            #[cfg(test)]
+            hold_before_the_ends_join: Arc::new(std::sync::Mutex::new(None)),
         };
     }
 
