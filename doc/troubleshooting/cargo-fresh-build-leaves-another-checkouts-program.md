@@ -51,8 +51,7 @@ and `cargo clean --help` names the profile it cleans.
 Cargo's source was not cloned or read for this record,
 and its book's "Build cache" page describes the two directories and the deposition of artifacts there
 without stating the freshness rule.
-So what is written here is what two real runs of
-`cargo 1.102.0-nightly (39eba940b 2026-11-27)` showed,
+So what is written here is what two real runs of `cargo 1.102.0-nightly (39eba940b 2026-11-27)` showed,
 and that is what the case rests on.
 
 So nothing upstream is wrong,
