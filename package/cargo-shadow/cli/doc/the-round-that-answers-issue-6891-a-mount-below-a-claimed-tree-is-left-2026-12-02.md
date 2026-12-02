@@ -132,11 +132,16 @@ which is the finding:
 both files of the bound folder were deleted,
 and what stayed is the mount point's own directory.
 The same arm on this workstation is red with the same assertion and the same words,
-and there the run needed no root and mounted nothing on the host.
+and its mount was made inside the private namespace of the test's own child.
 
 Green,
 at the mend (`486a48a840`),
-is the section below.
+on the same machine:
+
+```text
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.07s
+the control lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays ran inside a user and mount namespace of its own, mounting a bind mount of a folder of the same file system below a claimed tree, which no other namespace sees
+```
 
 ### Where the control runs, and where it does not
 
