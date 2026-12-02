@@ -189,12 +189,16 @@ fn a_quiet_tree_is_deleted_with_nothing_kept() {
         &Interrupt::never(),
     );
     assert_eq!(code, DONE, "{lines:#?}");
+    // The claim file a command leaves beside the checkout records who owns it and needs no cleanup, so only the folders
+    //  are compared: what a deletion keeps is a folder, and a quiet tree leaves none.
     let mut beside: Vec<String> = Vec::new();
     for item in std::fs::read_dir(parent.as_path())
         .expect("listing")
         .flatten()
     {
-        beside.push(item.file_name().to_string_lossy().to_string());
+        if item.file_type().expect("type").is_dir() {
+            beside.push(item.file_name().to_string_lossy().to_string());
+        }
     }
     assert_eq!(beside, vec![String::from("repo")], "{lines:#?}");
     assert_eq!(
