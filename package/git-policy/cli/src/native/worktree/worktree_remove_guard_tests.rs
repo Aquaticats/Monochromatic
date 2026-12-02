@@ -2189,7 +2189,8 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
 /// Why:
 ///  The proof of cleanliness starts Git and walks every tracked file,
 ///  so a commit made on a detached `HEAD` in that window is Git work the destroy would leave named by nothing.
-///  The person needs no force for it: the sweep and the service remove a landed worktree whenever its branch landed.
+///  The person needs no force for it:
+///  the sweep and the service remove a landed worktree whenever its branch landed.
 ///  The question is asked again where the removal already asks its caller's last look,
 ///  which is the moment before the destroy,
 ///  so this control plants the commit exactly there.

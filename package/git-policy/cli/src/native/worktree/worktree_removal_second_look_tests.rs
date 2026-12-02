@@ -418,9 +418,12 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
 /// Why:
 ///  A removal deletes the worktree's own Git directory,
 ///  and with it the detached `HEAD` and the reflog that name a commit made there:
-///  Git's own removal answers 0 and takes the commit, and one collection then removes it for good.
-///  The first arm is the state the question is about, and the second is what a removal that asks nothing does with
-///  it, so the control says both what is kept and what the loss is.
+///  Git's own removal answers 0 and takes the commit,
+///  and one collection then removes it for good.
+///  The first arm is the state the question is about,
+///  and the second is what a removal that asks nothing does with
+///  it,
+///  so the control says both what is kept and what the loss is.
 #[test]
 fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
     let fixture: Fixture =
@@ -455,7 +458,8 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
 
 /// What:
 ///  The loss the question above prevents:
-///  a removal that asks nothing takes the commit, and one collection removes it.
+///  a removal that asks nothing takes the commit,
+///  and one collection removes it.
 /// Why:
 ///   A control of a guard is worth what the state it keeps loses without it,
 ///  so this arm runs real Git's own removal and the collection on the same state.
@@ -529,7 +533,8 @@ fn a_commit_on_a_detached_head(
 ///  so `git status` calls the worktree clean,
 ///  Git's own removal deletes it without a word,
 ///  and the wrapper's proof of cleanliness hands the removal to Git.
-///  An edit to a tracked file is Git work no removal destroys, however it is hidden.
+///  An edit to a tracked file is Git work no removal destroys,
+///  however it is hidden.
 #[test]
 fn an_edit_behind_assume_unchanged_keeps_the_worktree() {
     let fixture: Fixture =
@@ -597,7 +602,8 @@ fn an_edit_behind_skip_worktree_keeps_the_worktree() {
 ///  The loss the two controls above prevent:
 ///  a removal that asks nothing deletes the bytes a mark hides.
 /// Why:
-///  Git's own refusal reads what the index says, and the mark is what keeps it from looking.
+///  Git's own refusal reads what the index says,
+///  and the mark is what keeps it from looking.
 #[test]
 fn an_edit_behind_a_mark_is_gone_once_a_removal_asks_nothing() {
     let fixture: Fixture =

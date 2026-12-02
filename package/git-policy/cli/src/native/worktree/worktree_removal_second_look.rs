@@ -306,8 +306,9 @@ pub(crate) fn nested_worktree_reason(inside: &[&Registration]) -> String {
 ///  A detached `HEAD` is a worktree state like any other,
 ///  and a person who reads which worktree stands in the way has to know that nothing there says which branch its
 ///  commits belong to:
-///  the sweep's early reading names only the paths, and the reading made inside the removal is the one that answers for
-///  the worktree a destroy would take.
+///  the sweep's early reading names only the paths,
+///  and the reading made inside the removal is the
+///  one that answers for the worktree a destroy would take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

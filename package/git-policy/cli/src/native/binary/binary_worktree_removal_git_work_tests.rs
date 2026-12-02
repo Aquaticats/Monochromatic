@@ -9,9 +9,11 @@
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
 //!  "Same rule for both"),
 //!  and the two ways a typed removal reaches real Git are the copy run and the plain forward the
-//!  `--no-worktree-copy` skip leaves: a guard asked only of the first would leave the second deleting a commit only
+//!  `--no-worktree-copy` skip leaves:
+//!  a guard asked only of the first would leave the second deleting a commit only
 //!  the worktree's `HEAD` names.
-//!  Every arm reads the worktree after the command, so a step that removed it fails here.
+//!  Every arm reads the worktree after the command,
+//!  so a step that removed it fails here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -153,10 +155,15 @@ fn a_typed_unforced_removal_through_the_executable_keeps_git_work() {
 ///  `--no-worktree-copy` is a control of this program and not of Git,
 ///  and a removal carrying it is one the copy run does not carry out.
 ///  Two measurements settle what happens there:
-///  without the ask this route now makes, the command reached Git with the word in it and Git answered
-///  `unknown option 'no-worktree-copy'` with status 129, so no removal ran;
-///  with it, this program's own refusal answers first, in the words every removal of Git work prints.
-///  Either way no commit is destroyed, which is what this control holds.
+///  without the ask this route now makes,
+///  the command reached Git with the word in it and Git answered
+///  `unknown option 'no-worktree-copy'` with status 129,
+///  so no removal ran;
+///  with it,
+///  this program's own refusal answers first,
+///  in the words every removal of Git work prints.
+///  Either way no commit is destroyed,
+///  which is what this control holds.
 #[test]
 fn a_removal_that_carries_the_copy_skip_keeps_git_work_and_names_it() {
     let made: FixtureWithStrandedCommit =
@@ -184,7 +191,9 @@ fn a_removal_that_carries_the_copy_skip_keeps_git_work_and_names_it() {
 }
 
 /// What:
-///  Real Git's own forced removal, typed through the executable, goes through and takes the worktree.
+///  Real Git's own forced removal,
+///  typed through the executable,
+///  goes through and takes the worktree.
 /// Why:
 ///  `--force` is the instruction Git itself answers by deleting what it would keep,
 ///  so a wrapper that refused it would do more than real Git does,

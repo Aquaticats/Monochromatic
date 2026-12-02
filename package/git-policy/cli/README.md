@@ -1831,12 +1831,23 @@ and the reason names the object and the one command that keeps it,
 which is `git -C <worktree> branch <a name you choose> <the commit>`.
 The names a removal deletes with a worktree's own Git directory are the ones it asks about:
 a detached `HEAD`,
-the references Git keeps per worktree (`refs/worktree/`, `refs/bisect/`, `refs/rewritten/`),
+the references Git keeps per worktree (`refs/worktree/`,
+`refs/bisect/`,
+`refs/rewritten/`),
 the logs below `logs`,
 and the records an operation leaves
-(`ORIG_HEAD`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `MERGE_AUTOSTASH`,
-`BISECT_LOG`, `BISECT_EXPECTED_REV`, `BISECT_START`, `FETCH_HEAD`,
-and the files of `rebase-merge/`, `rebase-apply/` and `sequencer/`).
+(`ORIG_HEAD`,
+`MERGE_HEAD`,
+`CHERRY_PICK_HEAD`,
+`REVERT_HEAD`,
+`REBASE_HEAD`,
+`MERGE_AUTOSTASH`,
+`BISECT_LOG`,
+`BISECT_EXPECTED_REV`,
+`BISECT_START`,
+`FETCH_HEAD`,
+and the files of `rebase-merge/`,
+`rebase-apply/` and `sequencer/`).
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names,

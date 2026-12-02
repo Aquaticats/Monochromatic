@@ -175,8 +175,8 @@ fn registered_worktree(admin: &Path) -> Option<PathBuf> {
 ///  because only those can land,
 ///  and it passes over a record it cannot read:
 ///  a reading that answered with that list missed a nested worktree on a detached `HEAD`,
-///  whose tracked edit and whose own record then went with the outer worktree
-///  (issue 6428, reproduced),
+///  whose tracked edit and whose own record then went with the outer worktree (issue 6428,
+///  reproduced),
 ///  and one whose record is not text at all.
 ///  So this reading refuses rather than passing an entry over,
 ///  and it keeps the branch where the record names one.
@@ -233,8 +233,10 @@ pub(crate) fn registrations_a_removal_takes(
 ///  or the reason that record cannot be read.
 /// Why:
 ///  The record is the only thing that says where the worktree is,
-///  and one that is not text, or one that cannot be read at all, may name a worktree inside the one being removed:
-///  answering "not there" for it deletes that worktree's files and its own record with the outer one.
+///  and one that is not text,
+///  or one that cannot be read at all,
+///  may name a worktree inside the one being removed:
+///  a reading that answered "not there" for it deletes that worktree's files and its own record with the outer one.
 ///  A path whose directory has gone is kept as recorded,
 ///  because a registration Git has not pruned yet may stand for a worktree that is still there.
 ///

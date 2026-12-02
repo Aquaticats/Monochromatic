@@ -501,6 +501,10 @@
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
+//! - `worktree_removal_keeps_git_work.rs`:
+//!   the Git work a removal would leave named by nothing:
+//!   an object only the worktree's own state names,
+//!   and the worktrees whose state that removal takes with the one it names.
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
@@ -508,10 +512,6 @@
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
 //!   asked by every route at the moment it decides.
-//! - `worktree_removal_keeps_git_work.rs`:
-//!   the Git work a removal would leave named by nothing:
-//!   an object only the worktree's own state names,
-//!   and the worktrees whose state that removal takes with the one it names.
 //! - `worktree_removal_only_deletions.rs`:
 //!   whether everything Git reports about a worktree is an entry missing from it,
 //!   which is the state a removal that was killed in the middle leaves.

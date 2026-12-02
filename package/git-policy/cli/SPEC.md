@@ -3988,12 +3988,23 @@ Both routes above delete the worktree's own Git directory,
  and it reads the names a removal deletes with that directory:
  a detached `HEAD`,
  the three reference namespaces Git keeps per worktree (Git's `REFS_PER_WORKTREE`:
- `refs/worktree/`, `refs/bisect/`, `refs/rewritten/`),
+ `refs/worktree/`,
+ `refs/bisect/`,
+ `refs/rewritten/`),
  the logs below `logs`,
  and the records an operation leaves
- (`ORIG_HEAD`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `MERGE_AUTOSTASH`,
- `BISECT_LOG`, `BISECT_EXPECTED_REV`, `BISECT_START`, `FETCH_HEAD`,
- and the sixteen files of `rebase-merge/`, `rebase-apply/` and `sequencer/`).
+ (`ORIG_HEAD`,
+ `MERGE_HEAD`,
+ `CHERRY_PICK_HEAD`,
+ `REVERT_HEAD`,
+ `REBASE_HEAD`,
+ `MERGE_AUTOSTASH`,
+ `BISECT_LOG`,
+ `BISECT_EXPECTED_REV`,
+ `BISECT_START`,
+ `FETCH_HEAD`,
+ and the sixteen files of `rebase-merge/`,
+ `rebase-apply/` and `sequencer/`).
  What outlives the removal is read beside them:
  every reference outside those namespaces,
  and every object a reflog under the common `logs` directory names,
@@ -4035,7 +4046,8 @@ Both routes above delete the worktree's own Git directory,
  `src/native/invocation/entry_forward_action_planning.rs`).
  A worktree this repository registers inside the one being removed is asked about too,
  and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
- names no branch, which is the state issue 6428 reproduced.
+ names no branch,
+ which is the state issue 6428 reproduced.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
  and nothing here logs its path or the tips of its branches.
@@ -17926,7 +17938,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 Every line starts with `monochromatic-git-policy-cli: `,
 and every path is quoted for a shell (a plain name as it is,
 other printable names in single
-quotes with `\'` for a quote and `\\` for a backslash, spelled outside them,
+quotes with `\'` for a quote and `\\` for a backslash,
+spelled outside them,
 names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
 so the command can be
 pasted and a terminal escape in a file name is never printed raw.

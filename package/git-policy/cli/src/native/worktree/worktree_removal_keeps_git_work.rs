@@ -10,7 +10,9 @@
 //!  (`refs/worktree/`,
 //!  `refs/bisect/`,
 //!  `refs/rewritten/`),
-//!  the logs under `logs` (the `HEAD` reflog, which names the commit after every amend, reset and rebase made in
+//!  the logs under `logs` (the `HEAD` reflog,
+//!  which names the commit after every amend,
+//!  reset and rebase made in
 //!  the worktree),
 //!  and the records of an operation that stopped
 //!  (`ORIG_HEAD`,
@@ -22,7 +24,8 @@
 //!  `BISECT_LOG`,
 //!  `BISECT_EXPECTED_REV`,
 //!  `FETCH_HEAD`,
-//!  and the files inside `rebase-merge/`, `rebase-apply/` and `sequencer/`).
+//!  and the files inside `rebase-merge/`,
+//!  `rebase-apply/` and `sequencer/`).
 //!  The owner's rule is that a removal never destroys Git work:
 //!  "a commit that no reference holds" is never destroyed by a removal
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
@@ -152,8 +155,10 @@ const NAME_RECORD_LIMIT: u64 = 8 << 20;
 ///  `CHERRY_PICK_HEAD` and `REVERT_HEAD`,
 ///  `REBASE_HEAD` of a stopped rebase,
 ///  `MERGE_AUTOSTASH` of a merge whose autostash waits,
-///  `BISECT_LOG`, `BISECT_EXPECTED_REV` and `BISECT_START` of a bisect,
-///  and `FETCH_HEAD`, which `git-fetch(1)` writes for what it brought here.
+///  `BISECT_LOG`,
+/// `BISECT_EXPECTED_REV` and `BISECT_START` of a bisect,
+///  and `FETCH_HEAD`,
+/// which `git-fetch(1)` writes for what it brought here.
 ///  A commit made here and fetched by its object name is named by nothing else,
 ///  so a question that left `FETCH_HEAD` out let a collection take it.
 ///
@@ -174,9 +179,12 @@ const NAMING_RECORDS: [&str; 10] = [
     "FETCH_HEAD",
 ];
 
-/// The records inside the directories an operation in progress keeps, with the directory each stands in.
+/// The records inside the directories an operation in progress keeps,
+/// with the directory each stands in.
 /// Why:
-///  A rebase, an `am`, a cherry-pick of several commits and a bisect keep their place in a directory,
+///  A rebase,
+/// an `am`,
+/// a cherry-pick of several commits and a bisect keep their place in a directory,
 ///  and these are the files there that name a commit;
 ///  the messages and patch bodies beside them are text a person wrote,
 ///  and a name read out of those would keep a worktree for a commit nothing names.
@@ -235,7 +243,8 @@ pub(crate) struct Taken {
 ///  made once,
 ///  keeps every question of a removal about the same set:
 ///  a question that walked its own list would keep or miss a worktree the others do not know about.
-///  The outer worktree comes first, so a report about it reads first.
+///  The outer worktree comes first,
+///  so a report about it reads first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -291,7 +300,9 @@ struct Held {
     /// as Git prints its full name.
     object: String,
     /// What Git says it is:
-    /// `commit`, `tag`, `tree` or `blob`.
+    /// `commit`,
+    /// `tag`,
+    /// `tree` or `blob`.
     kind: String,
     /// What names it here,
     /// as the person reads it.
@@ -317,7 +328,8 @@ struct Held {
 ///
 /// # Errors
 ///
-/// The words for a log, a record or a Git answer this cannot read.
+/// The words for a log,
+/// a record or a Git answer this cannot read.
 pub(crate) fn git_work_a_removal_would_strand(
     context: &GitContext,
     common_dir: &Path,
@@ -592,7 +604,8 @@ fn per_worktree_references(
 ///  with the record that names it.
 /// Why:
 ///  These are the names a reflog is:
-///  the `HEAD` reflog after an amend, a reset or a rebase in the worktree,
+///  the `HEAD` reflog after an amend,
+///  a reset or a rebase in the worktree,
 ///  a reference's own log,
 ///  and the records of an operation that stopped.
 ///  A log line Git would not read as a reflog entry names nothing,
@@ -657,7 +670,8 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
 ///  A record that cannot be read may hold the only surviving name of a commit,
 ///  and answering "no record" for it would delete that name with the worktree.
 ///  Only a name that is not there is no name:
-///  every other refusal, from a permission to a named pipe,
+///  every other refusal,
+///  from a permission to a named pipe,
 ///  is the reason the removal stops.
 ///
 /// In TS you'd write (pseudocode):
@@ -730,7 +744,8 @@ fn log_holder(
 }
 
 /// What:
-///  Every object name in `text`, with `holder` as what names it.
+///  Every object name in `text`,
+///  with `holder` as what names it.
 /// Why:
 ///  A record's text is a word beside a commit at most,
 ///  so the names in it are read by shape alone.
@@ -956,7 +971,8 @@ fn surviving_names(
 ///  The names of the references a removal leaves alone.
 /// Why:
 ///  Every reference outside the namespaces Git keeps per worktree lives in the common directory and survives,
-///  while `refs/worktree`, `refs/bisect` and `refs/rewritten` die with the worktree.
+///  while `refs/worktree`,
+///  `refs/bisect` and `refs/rewritten` die with the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1007,7 +1023,8 @@ fn surviving_reference_names(
 /// Why:
 ///  Git's own collection keeps what a reflog names,
 ///  and the reflog of a branch is where the commits an amend or a rebase took off it stay named.
-///  The worktree's own logs are not read here: they are in its own Git directory and die with it.
+///  The worktree's own logs are not read here:
+///  they are in its own Git directory and die with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1105,7 +1122,8 @@ fn complete_lines(text: &[u8]) -> Vec<&[u8]> {
 }
 
 /// What:
-///  The two object names of one reflog line, when Git reads that line as a reflog entry.
+///  The two object names of one reflog line,
+///  when Git reads that line as a reflog entry.
 /// Why:
 ///  Git writes `old new name <email> time zone<TAB>message` and reads only a line of that shape,
 ///  so a line of any other shape names nothing and is skipped rather than refused:
@@ -1175,7 +1193,9 @@ fn take_a_reflog_name(bytes: &[u8]) -> Option<(String, &[u8])> {
 ///  Git prints object names in small hexadecimal letters,
 ///  while a record Git wrote may hold the same name in capitals,
 ///  and Git itself reads both as the same object:
-///  a text comparison dropped such a commit, the removal went ahead, and a collection took it.
+///  a text comparison dropped such a commit,
+///  the removal went ahead,
+///  and a collection took it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
