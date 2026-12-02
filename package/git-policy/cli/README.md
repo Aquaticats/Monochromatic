@@ -9861,7 +9861,11 @@ through `.github/actions/rust-toolchain-setup`:
 The compiler a release is built with is therefore the one the gate ran,
 and each job's log carries the compiler's own version line.
 `mise run //package/git-policy/cli:test:git-image` prints that compiler's version line,
-and the release of each tool the base image got;
+and the release of each tool the base image got.
+Measured on 2026-12-02,
+that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
+`nightly-2026-11-30`,
+and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
 the wrapper's
 `MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
 The CachyOS x86-64 image is a slimmed copy:
