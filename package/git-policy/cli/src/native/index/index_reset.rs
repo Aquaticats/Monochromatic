@@ -35,6 +35,10 @@ use crate::index_full::{
     SKIP_WORKTREE,
 };
 use crate::index_reset_path_names::path_is_plain;
+use crate::index_reset_selection::{
+    first_at,
+    selected_paths,
+};
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 use crate::index_settings::{
     IndexSettings,
@@ -71,40 +75,6 @@ fn index_mode(mode: u32) -> u32 {
     } else {
         MODE_FILE
     };
-}
-
-/// Whether the path is one a literal pathspec `name` selects:
-/// the name itself or anything below it.
-fn selected(
-    path: &[u8],
-    names: &[Vec<u8>],
-) -> bool {
-    for name in names {
-        if path == name.as_slice()
-            || (path.starts_with(name.as_slice()) && path.get(name.len()) == Some(&b'/'))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// The position of the first entry whose path is not before `path`.
-fn first_at(
-    entries: &[FullEntry],
-    path: &[u8],
-) -> usize {
-    // A binary search over the sorted entries, the same split `partition_point` finds.
-    let (mut low, mut high): (usize, usize) = (0, entries.len());
-    while low < high {
-        let middle: usize = low + (high - low) / 2;
-        if entries[middle].path.as_slice() < path {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low;
 }
 
 /// Whether the entry at `position` exists and has exactly the path `path`.
@@ -350,11 +320,8 @@ pub fn reset_paths(
     for entry in tree {
         paths.push(entry.path.clone());
     }
-    for entry in &index.entries {
-        if selected(entry.path.as_slice(), names) {
-            paths.push(entry.path.clone());
-        }
-    }
+    // The index's own entries the change list takes, appended beside the tree's, which the sort below puts in one order.
+    paths.extend(selected_paths(index.entries.as_slice(), names));
     paths.sort();
     paths.dedup();
     let mut edit: Edit<'_> = Edit {

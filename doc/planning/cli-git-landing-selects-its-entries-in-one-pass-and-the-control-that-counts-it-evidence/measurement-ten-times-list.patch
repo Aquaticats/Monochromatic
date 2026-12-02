@@ -1,0 +1,88 @@
+--- a/package/git-policy/cli/src/native/index/index_reset_selection_tests.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_selection_tests.rs
+@@ -416,3 +416,85 @@
+         );
+     }
+ }
++
++/// What:
++///  The entries a landing of the plain shapes updates:
++///  `a.txt` and the 4,097 paths under `many/` the walk round's fixture commits.
++/// Why:
++///  The measurement of the change list ten times as long has to read the index side of the plain shapes,
++///  and the walk that reaches it for a landing is the one that refuses that list.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const plainEntries = (): FullEntry[] => [entry('a.txt'), ...Array.from({ length: 4097 }, (_, number) => entry(`many/f${number}.txt`))];
++/// ```
++fn plain_entries() -> Vec<FullEntry> {
++    // The plain fixture's paths in the index's own order: `a.txt` first, then every file below `many/`.
++    let mut entries: Vec<FullEntry> = vec![entry("a.txt")];
++    for number in 0..4_097 {
++        entries.push(entry(format!("many/f{number}.txt").as_str()));
++    }
++    return entries;
++}
++
++/// What:
++///  The change list ten times as long as the plain shape's 4,097 names:
++///  the paths under `gone/` its long shape deletes in one commit.
++/// Why:
++///  Ten times 4,097 is the list issue 6831's first done-sentence asks the scan to be timed over,
++///  and no entry of the index stands under `gone/`,
++///  so the scan alone is what the measurement spends.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// const tenTimesTheNames = (): Uint8Array[] => Array.from({ length: 4097 * 10 }, (_, number) => utf8(`gone/g${number}.txt`));
++/// ```
++fn ten_times_the_names() -> Vec<Vec<u8>> {
++    // The paths the long shape's commit deletes, which are ten times the plain shape's change list.
++    let mut names: Vec<Vec<u8>> = Vec::with_capacity(4_097 * 10);
++    for number in 0..4_097 * 10 {
++        names.push(format!("gone/g{number}.txt").into_bytes());
++    }
++    return names;
++}
++
++/// What:
++///  The selection over the change list ten times as long,
++///  timed and counted five times.
++/// Why:
++///  Issue 6831's first done-sentence asks for the scan's own time on that list,
++///  and the landing cannot reach it:
++///  the walk refuses a change list that long before the scan,
++///  so the scan is reached by its own two lists here.
++///  A measurement-only control: a patch adds it and it is never committed.
++///
++/// In TS you'd write (pseudocode):
++/// ```ts
++/// for (const pass of [0,1,2,3,4]) { const began = performance.now(); const taken = selectedPaths(plainEntries(), tenTimesTheNames()); console.error(`SCRATCH-MEASURE-TEN pass=${pass} scan_us=${(performance.now() - began) * 1000}`); }
++/// ```
++#[test]
++fn the_selection_over_ten_times_the_names_is_measured() {
++    // The index side of the plain shapes, in path order.
++    let entries: Vec<FullEntry> = plain_entries();
++    // The change list ten times as long.
++    let names: Vec<Vec<u8>> = ten_times_the_names();
++    for pass in 0..5 {
++        // What this thread had counted before this scan, so its own questions can be told from another control's.
++        let before: u64 = selection_questions();
++        // The moment the scan starts, which its microseconds are read from.
++        let began: std::time::Instant = std::time::Instant::now();
++        // The entries the list takes, which is nothing: no entry stands under `gone/`.
++        let taken: Vec<Vec<u8>> = selected_paths(entries.as_slice(), names.as_slice());
++        // How long the scan took, in microseconds because the shapes before it took milliseconds.
++        let elapsed: std::time::Duration = began.elapsed();
++        // How many comparisons the scan asked.
++        let asked: u64 = selection_questions() - before;
++        eprintln!(
++            "SCRATCH-MEASURE-TEN pass={pass} entries={} names={} scan_us={:.1} questions={asked}",
++            entries.len(),
++            names.len(),
++            elapsed.as_secs_f64() * 1_000_000.0,
++        );
++        assert!(taken.is_empty(), "no entry of the plain shapes stands under `gone/`");
++    }
++}

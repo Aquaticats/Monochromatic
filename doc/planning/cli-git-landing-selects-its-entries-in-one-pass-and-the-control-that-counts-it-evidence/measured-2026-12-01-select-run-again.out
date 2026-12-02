@@ -1,0 +1,1065 @@
+MEASURE: 2026-12-02T03:09:23+00:00 starts, as ubuntu
+MEASURE: the per-name-search tree is ready
+MEASURE: the every-entry tree is ready
+MEASURE: the two instrumented selection files differ in this:
+--- /home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-02 03:09:24.660121381 +0000
++++ /home/ubuntu/git-policy-cli-rented/per-name/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-02 03:09:24.171128098 +0000
+@@ -7,9 +7,19 @@
+ //! and the index holds one entry for every file of the checkout,
+ //! so a question asked of every name about every entry grows with the entries times the names:
+ //! issue 6744 counted 8,398,848 questions for a landing of 4,097 staged paths.
+-//!  This module owns that question,
+-//! so one function answers the reset's scan and a control can count it and compare its answer with the rule the
+-//! selection replaces.
++//!  Every name's entries stand in one run of the index,
++//! so each name is answered by searching the entries rather than by reading them:
++//! the paths equal to the name,
++//! and the paths from the name and a slash up to,
++//! and not including,
++//! the name and the byte after a slash,
++//! which are exactly the paths below the name as a directory.
++//!  A name is never dropped at the first path that stands after it,
++//! which is the mistake this file was first written with,
++//! and the reason is the index's own byte order:
++//! the dot and the dash sort below the slash,
++//! so `a.txt` stands before `a/x` in one index,
++//! and the name `a` still has an entry to take after that file.
+ //!
+ //! In TS you'd write (pseudocode):
+ //! ```ts
+@@ -58,105 +68,140 @@
+ }
+ 
+ /// What:
+-///  Whether the path is one a literal pathspec `name` selects:
+-///  the name itself or anything below it.
++///  The position of the first entry whose path is not before `path`,
++///  which is where the run of entries a name takes begins in the index's byte order.
+ /// Why:
+-///  This is the rule a landing's literal pathspecs follow,
+-///  and it is what the controls below compare the selection against.
++///   A name's entries are one run of the index,
++///  so one search answers where that run starts rather than one read of the index for each name.
++///  The entries arrive in the index file's own path order,
++///  which every lookup in the reset relies on already.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// function selectedOneName(path: Uint8Array, name: Uint8Array): boolean
++/// function firstAt(entries: FullEntry[], path: Uint8Array): number // the first index whose path is not before `path`
+ /// ```
+-fn selected_one_name(
++pub(crate) fn first_at(
++    entries: &[FullEntry],
+     path: &[u8],
+-    name: &[u8],
+-) -> bool {
+-    // One name asked about this entry's path, which the controls count.
+-    note_selection_question();
+-    return path == name
+-        || (path.starts_with(name) && path.get(name.len()) == Some(&b'/'));
++) -> usize {
++    // The two ends of the stretch the search has not looked at yet, which each turn halves.
++    let (mut low, mut high): (usize, usize) = (0, entries.len());
++    while low < high {
++        // The middle of the stretch, which is where the search asks.
++        let middle: usize = low + (high - low) / 2;
++        // One entry's path compared against the key, which the controls count.
++        note_selection_question();
++        if entries[middle].path.as_slice() < path {
++            low = middle + 1;
++        } else {
++            high = middle;
++        }
++    }
++    return low;
+ }
+ 
+ /// What:
+-///  Whether the path is one some name of `names` selects.
++///  The key the run of entries below a name begins at:
++///  the name and the byte `last`.
+ /// Why:
+-///  The scan answers every entry of the index from the whole change list,
+-///  and it is the shape this round measures.
++///  The paths below a name as a directory are the paths from the name and a slash to,
++///  and not including,
++///  the name and the byte after a slash,
++///  and both ends of that run are keys this builds.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// const taken = (path: Uint8Array, names: Uint8Array[]) => names.some((name) => selectedOneName(path, name));
++/// const keyBelow = (name: Uint8Array, last: number): Uint8Array => Uint8Array.from([...name, last]);
+ /// ```
+-fn selected(
+-    path: &[u8],
+-    names: &[Vec<u8>],
+-) -> bool {
+-    for name in names {
+-        if selected_one_name(path, name.as_slice()) {
+-            return true;
+-        }
+-    }
+-    return false;
++fn key_below(
++    name: &[u8],
++    last: u8,
++) -> Vec<u8> {
++    // The name's bytes and the one that closes its run, which is the first byte past everything below it.
++    let mut key: Vec<u8> = Vec::with_capacity(name.len() + 1);
++    key.extend_from_slice(name);
++    key.push(last);
++    return key;
+ }
+ 
+ /// What:
+ ///  The paths of the entries of `entries` that a name of `names` takes,
+-///  in the order the entries stand in.
++///  in the order the entries stand in,
++///  answered by searching the entries once for each distinct name rather than by reading them once for each name.
+ /// Why:
+-///  The reset above needs exactly those paths,
+-///  and one function owns the question so a control can count the scan and compare its answer with the rule it
+-///  replaces.
++///  The entries are in path order,
++///  so a name's entries are one run of them,
++///  and each end of that run is a search:
++///  the paths equal to the name,
++///  and the paths from the name and a slash up to,
++///  and not including,
++///  the name and the byte after a slash.
++///  A name therefore costs three searches over the entries and not the entries themselves,
++///  and what it takes is copied once.
++///  The names are put in one order and de-duplicated first:
++///  a landing's change list arrives already sorted and without repeats,
++///  so that step is one scan of it,
++///  and a caller's list that is not in order pays names times the logarithm of names.
++///  The rule reads the two ends of a run and never compares a whole path with a name to decide which stands first,
++///  which is what keeps it right in the index's byte order:
++///  the dot and the dash sort below the slash,
++///  so a file whose name begins a directory's name stands between the name and its entries.
++///  What bounds it:
++///  a call asks at most three searches for each distinct name,
++///  and a search over the entries asks at most the logarithm of the entries.
+ ///
+ /// In TS you'd write (pseudocode):
+ /// ```ts
+-/// function selectedPaths(entries: FullEntry[], names: Uint8Array[]): Uint8Array[]
++/// function selectedPaths(entries: FullEntry[], names: Uint8Array[]): Uint8Array[] {
++///   const ordered = distinctSorted(names);
++///   const taken: Uint8Array[] = [];
++///   for (const name of ordered) {
++///     for (let at = firstAt(entries, name); at < entries.length && entries[at].path.equals(name); at += 1) taken.push(entries[at].path);
++///     const low = firstAt(entries, keyBelow(name, 0x2f));
++///     const high = firstAt(entries, keyBelow(name, 0x30));
++///     for (const entry of entries.slice(low, high)) taken.push(entry.path);
++///   }
++///   return taken;
++/// }
+ /// ```
+ pub(crate) fn selected_paths(
+     entries: &[FullEntry],
+     names: &[Vec<u8>],
+ ) -> Vec<Vec<u8>> {
+-    // The entries one name of the change list takes, in path order, which is the order the reset needs below.
++    // The names as borrowed slices, which the searches below read without copying a byte of them.
++    let mut ordered: Vec<&[u8]> = Vec::with_capacity(names.len());
++    for name in names {
++        ordered.push(name.as_slice());
++    }
++    // Whether the names already stand in path order, which a caller's list need not and a landing's own does.
++    if !ordered.is_sorted() {
++        // An unsorted list pays one sort, which is the only step here that is not a search.
++        ordered.sort_unstable();
++    }
++    // A name given twice takes one set of entries, so the list is read once for each distinct name.
++    ordered.dedup();
++    // The entries a name takes, in the order the entries stand in, which is the order the reset needs below.
+     let mut taken: Vec<Vec<u8>> = Vec::new();
+-    for entry in entries {
+-        if selected(entry.path.as_slice(), names) {
++    for name in ordered {
++        // The first entry whose path is not before the name, which is where the entries equal to it begin.
++        let mut at: usize = first_at(entries, name);
++        while let Some(entry) = entries.get(at) {
++            if entry.path.as_slice() != name {
++                break;
++            }
+             taken.push(entry.path.clone());
++            at += 1;
+         }
+-    }
+-    return taken;
+-}
+-
+-/// What:
+-///  The position of the first entry whose path is not before `path`,
+-///  which is where the run of entries a name takes begins in the index's byte order.
+-/// Why:
+-///   A name's entries are one run of the index,
+-///  so one search answers where that run starts rather than one read of the index for each name.
+-///  The entries arrive in the index file's own path order,
+-///  which every lookup in the reset relies on already.
+-///
+-/// In TS you'd write (pseudocode):
+-/// ```ts
+-/// function firstAt(entries: FullEntry[], path: Uint8Array): number // the first index whose path is not before `path`
+-/// ```
+-pub(crate) fn first_at(
+-    entries: &[FullEntry],
+-    path: &[u8],
+-) -> usize {
+-    // The two ends of the stretch the search has not looked at yet, which each turn halves.
+-    let (mut low, mut high): (usize, usize) = (0, entries.len());
+-    while low < high {
+-        // The middle of the stretch, which is where the search asks.
+-        let middle: usize = low + (high - low) / 2;
+-        // One entry's path compared against the key, which the controls count.
+-        note_selection_question();
+-        if entries[middle].path.as_slice() < path {
+-            low = middle + 1;
+-        } else {
+-            high = middle;
++        // The entries below the name as a directory: the run from the name and a slash to the name and the byte after it.
++        let below: Vec<u8> = key_below(name, b'/');
++        let after: Vec<u8> = key_below(name, b'0');
++        let low: usize = first_at(entries, below.as_slice());
++        let high: usize = first_at(entries, after.as_slice());
++        for entry in &entries[low..high] {
++            taken.push(entry.path.clone());
+         }
+     }
+-    return low;
++    return taken;
+ }
+ 
+ #[cfg(test)]
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/per-name/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 1m 01s
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 1m 02s
+MEASURE: both builds made at 2026-12-02T03:11:29+00:00
+measure label=the-rule-that-asked-every-entry-twice one-pass=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-one-pass.log
+measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-every-entry.log
+measure shape=a arm=one-pass pass=0 side=direct ms=545.2
+measure shape=a arm=one-pass pass=0 side=wrapped ms=1561.5
+measure shape=a arm=one-pass pass=0 scan_ms=40.514 entries=4098 names=4096 questions=8398848 index_update_ms=78 lock_hold_ms=83
+
+measure shape=a arm=every-entry pass=0 side=direct ms=545.1
+measure shape=a arm=every-entry pass=0 side=wrapped ms=1592.7
+measure shape=a arm=every-entry pass=0 scan_ms=42.285 entries=4098 names=4096 questions=8398848 index_update_ms=71 lock_hold_ms=75
+
+measure shape=a arm=every-entry pass=1 side=wrapped ms=1455.7
+measure shape=a arm=every-entry pass=1 side=direct ms=497.1
+measure shape=a arm=every-entry pass=1 scan_ms=40.550 entries=4098 names=4096 questions=16998412 index_update_ms=69 lock_hold_ms=74
+
+measure shape=a arm=one-pass pass=1 side=wrapped ms=1430.2
+measure shape=a arm=one-pass pass=1 side=direct ms=494.8
+measure shape=a arm=one-pass pass=1 scan_ms=41.777 entries=4098 names=4096 questions=16998412 index_update_ms=67 lock_hold_ms=72
+
+measure shape=a arm=one-pass pass=2 side=direct ms=506.2
+measure shape=a arm=one-pass pass=2 side=wrapped ms=1465.2
+measure shape=a arm=one-pass pass=2 scan_ms=44.891 entries=4098 names=4096 questions=25597976 index_update_ms=71 lock_hold_ms=77
+
+measure shape=a arm=every-entry pass=2 side=direct ms=475.3
+measure shape=a arm=every-entry pass=2 side=wrapped ms=1435.2
+measure shape=a arm=every-entry pass=2 scan_ms=46.994 entries=4098 names=4096 questions=25597976 index_update_ms=76 lock_hold_ms=81
+
+{
+  "shape": "a",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    545.2,
+    494.8,
+    506.2
+  ],
+  "wrapped_ms": [
+    1561.5,
+    1430.2,
+    1465.2
+  ],
+  "delta_ms": [
+    1016.3,
+    935.4,
+    959.0
+  ],
+  "ratio": [
+    2.864,
+    2.891,
+    2.894
+  ],
+  "scan_ms": [
+    40.514,
+    41.777,
+    44.891
+  ],
+  "scan_ms_range": [
+    40.514,
+    44.891
+  ],
+  "questions": [
+    8398848,
+    16998412,
+    25597976
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+{
+  "shape": "a",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    545.1,
+    497.1,
+    475.3
+  ],
+  "wrapped_ms": [
+    1592.7,
+    1455.7,
+    1435.2
+  ],
+  "delta_ms": [
+    1047.6,
+    958.7,
+    959.8
+  ],
+  "ratio": [
+    2.922,
+    2.929,
+    3.019
+  ],
+  "scan_ms": [
+    42.285,
+    40.55,
+    46.994
+  ],
+  "scan_ms_range": [
+    40.55,
+    46.994
+  ],
+  "questions": [
+    8398848,
+    16998412,
+    25597976
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-one-pass.log
+measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-every-entry.log
+measure shape=b arm=one-pass pass=0 side=direct ms=16.9
+measure shape=b arm=one-pass pass=0 side=wrapped ms=884.4
+measure shape=b arm=one-pass pass=0 scan_ms=41.956 entries=4098 names=4097 questions=8398850 index_update_ms=59 lock_hold_ms=64
+
+measure shape=b arm=every-entry pass=0 side=direct ms=17.3
+measure shape=b arm=every-entry pass=0 side=wrapped ms=920.3
+measure shape=b arm=every-entry pass=0 scan_ms=38.640 entries=4098 names=4097 questions=8398850 index_update_ms=57 lock_hold_ms=77
+
+measure shape=b arm=every-entry pass=1 side=wrapped ms=942.7
+measure shape=b arm=every-entry pass=1 side=direct ms=23.2
+measure shape=b arm=every-entry pass=1 scan_ms=42.959 entries=4098 names=4097 questions=16846869 index_update_ms=59 lock_hold_ms=63
+
+measure shape=b arm=one-pass pass=1 side=wrapped ms=903.0
+measure shape=b arm=one-pass pass=1 side=direct ms=41.4
+measure shape=b arm=one-pass pass=1 scan_ms=42.835 entries=4098 names=4097 questions=16846869 index_update_ms=59 lock_hold_ms=80
+
+measure shape=b arm=one-pass pass=2 side=direct ms=41.9
+measure shape=b arm=one-pass pass=2 side=wrapped ms=924.5
+measure shape=b arm=one-pass pass=2 scan_ms=42.660 entries=4098 names=4097 questions=25294888 index_update_ms=59 lock_hold_ms=67
+
+measure shape=b arm=every-entry pass=2 side=direct ms=17.2
+measure shape=b arm=every-entry pass=2 side=wrapped ms=903.2
+measure shape=b arm=every-entry pass=2 scan_ms=42.397 entries=4098 names=4097 questions=25294888 index_update_ms=59 lock_hold_ms=67
+
+{
+  "shape": "b",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    16.9,
+    41.4,
+    41.9
+  ],
+  "wrapped_ms": [
+    884.4,
+    903.0,
+    924.5
+  ],
+  "delta_ms": [
+    867.5,
+    861.5,
+    882.6
+  ],
+  "ratio": [
+    52.24,
+    21.798,
+    22.057
+  ],
+  "scan_ms": [
+    41.956,
+    42.835,
+    42.66
+  ],
+  "scan_ms_range": [
+    41.956,
+    42.835
+  ],
+  "questions": [
+    8398850,
+    16846869,
+    25294888
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+{
+  "shape": "b",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    17.3,
+    23.2,
+    17.2
+  ],
+  "wrapped_ms": [
+    920.3,
+    942.7,
+    903.2
+  ],
+  "delta_ms": [
+    903.0,
+    919.5,
+    886.0
+  ],
+  "ratio": [
+    53.334,
+    40.697,
+    52.567
+  ],
+  "scan_ms": [
+    38.64,
+    42.959,
+    42.397
+  ],
+  "scan_ms_range": [
+    38.64,
+    42.959
+  ],
+  "questions": [
+    8398850,
+    16846869,
+    25294888
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-one-pass.log
+measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-every-entry.log
+measure shape=c arm=one-pass pass=0 side=direct ms=39.4
+measure shape=c arm=one-pass pass=0 side=wrapped ms=911.4
+measure shape=c arm=one-pass pass=0 scan_ms=45.718 entries=4201 names=4200 questions=8830498 index_update_ms=62 lock_hold_ms=69
+
+measure shape=c arm=every-entry pass=0 side=direct ms=42.5
+measure shape=c arm=every-entry pass=0 side=wrapped ms=921.8
+measure shape=c arm=every-entry pass=0 scan_ms=45.603 entries=4201 names=4200 questions=8830498 index_update_ms=62 lock_hold_ms=71
+
+measure shape=c arm=every-entry pass=1 side=wrapped ms=892.9
+measure shape=c arm=every-entry pass=1 side=direct ms=38.9
+measure shape=c arm=every-entry pass=1 scan_ms=44.728 entries=4201 names=4200 questions=17711594 index_update_ms=61 lock_hold_ms=65
+
+measure shape=c arm=one-pass pass=1 side=wrapped ms=958.7
+measure shape=c arm=one-pass pass=1 side=direct ms=41.1
+measure shape=c arm=one-pass pass=1 scan_ms=45.648 entries=4201 names=4200 questions=17711594 index_update_ms=60 lock_hold_ms=64
+
+measure shape=c arm=one-pass pass=2 side=direct ms=40.7
+measure shape=c arm=one-pass pass=2 side=wrapped ms=940.2
+measure shape=c arm=one-pass pass=2 scan_ms=45.686 entries=4201 names=4200 questions=26592690 index_update_ms=60 lock_hold_ms=85
+
+measure shape=c arm=every-entry pass=2 side=direct ms=41.1
+measure shape=c arm=every-entry pass=2 side=wrapped ms=1016.0
+measure shape=c arm=every-entry pass=2 scan_ms=45.263 entries=4201 names=4200 questions=26592690 index_update_ms=59 lock_hold_ms=68
+
+{
+  "shape": "c",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    39.4,
+    41.1,
+    40.7
+  ],
+  "wrapped_ms": [
+    911.4,
+    958.7,
+    940.2
+  ],
+  "delta_ms": [
+    872.1,
+    917.6,
+    899.5
+  ],
+  "ratio": [
+    23.155,
+    23.342,
+    23.093
+  ],
+  "scan_ms": [
+    45.718,
+    45.648,
+    45.686
+  ],
+  "scan_ms_range": [
+    45.648,
+    45.718
+  ],
+  "questions": [
+    8830498,
+    17711594,
+    26592690
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+{
+  "shape": "c",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    42.5,
+    38.9,
+    41.1
+  ],
+  "wrapped_ms": [
+    921.8,
+    892.9,
+    1016.0
+  ],
+  "delta_ms": [
+    879.4,
+    854.0,
+    975.0
+  ],
+  "ratio": [
+    21.693,
+    22.982,
+    24.747
+  ],
+  "scan_ms": [
+    45.603,
+    44.728,
+    45.263
+  ],
+  "scan_ms_range": [
+    44.728,
+    45.603
+  ],
+  "questions": [
+    8830498,
+    17711594,
+    26592690
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+MEASURE: the spread run ended at 2026-12-02T03:12:19+00:00
+measure label=two-builds one-pass=/home/ubuntu/git-policy-cli-rented/per-name-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/per-name-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-one-pass.log
+measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-every-entry.log
+measure shape=a arm=one-pass pass=0 side=direct ms=515.2
+measure shape=a arm=one-pass pass=0 side=wrapped ms=1503.6
+measure shape=a arm=one-pass pass=0 scan_ms=1.202 entries=4098 names=4096 questions=147468 index_update_ms=37 lock_hold_ms=42
+
+measure shape=a arm=every-entry pass=0 side=direct ms=509.2
+measure shape=a arm=every-entry pass=0 side=wrapped ms=1452.5
+measure shape=a arm=every-entry pass=0 scan_ms=37.228 entries=4098 names=4096 questions=8398848 index_update_ms=65 lock_hold_ms=93
+
+measure shape=a arm=every-entry pass=1 side=wrapped ms=1401.2
+measure shape=a arm=every-entry pass=1 side=direct ms=475.1
+measure shape=a arm=every-entry pass=1 scan_ms=39.545 entries=4098 names=4096 questions=16998412 index_update_ms=65 lock_hold_ms=70
+
+measure shape=a arm=one-pass pass=1 side=wrapped ms=1391.7
+measure shape=a arm=one-pass pass=1 side=direct ms=470.4
+measure shape=a arm=one-pass pass=1 scan_ms=1.334 entries=4098 names=4096 questions=495652 index_update_ms=26 lock_hold_ms=43
+
+measure shape=a arm=one-pass pass=2 side=direct ms=467.0
+measure shape=a arm=one-pass pass=2 side=wrapped ms=1378.9
+measure shape=a arm=one-pass pass=2 scan_ms=1.287 entries=4098 names=4096 questions=843836 index_update_ms=26 lock_hold_ms=31
+
+measure shape=a arm=every-entry pass=2 side=direct ms=466.3
+measure shape=a arm=every-entry pass=2 side=wrapped ms=1445.3
+measure shape=a arm=every-entry pass=2 scan_ms=41.754 entries=4098 names=4096 questions=25597976 index_update_ms=69 lock_hold_ms=84
+
+{
+  "shape": "a",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    515.2,
+    470.4,
+    467.0
+  ],
+  "wrapped_ms": [
+    1503.6,
+    1391.7,
+    1378.9
+  ],
+  "delta_ms": [
+    988.4,
+    921.3,
+    911.9
+  ],
+  "ratio": [
+    2.919,
+    2.959,
+    2.952
+  ],
+  "scan_ms": [
+    1.202,
+    1.334,
+    1.287
+  ],
+  "scan_ms_range": [
+    1.202,
+    1.334
+  ],
+  "questions": [
+    147468,
+    495652,
+    843836
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+{
+  "shape": "a",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    509.2,
+    475.1,
+    466.3
+  ],
+  "wrapped_ms": [
+    1452.5,
+    1401.2,
+    1445.3
+  ],
+  "delta_ms": [
+    943.3,
+    926.1,
+    979.0
+  ],
+  "ratio": [
+    2.853,
+    2.949,
+    3.099
+  ],
+  "scan_ms": [
+    37.228,
+    39.545,
+    41.754
+  ],
+  "scan_ms_range": [
+    37.228,
+    41.754
+  ],
+  "questions": [
+    8398848,
+    16998412,
+    25597976
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4096
+  ]
+}
+measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/per-name-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-one-pass.log
+measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-every-entry.log
+measure shape=b arm=one-pass pass=0 side=direct ms=16.9
+measure shape=b arm=one-pass pass=0 side=wrapped ms=834.1
+measure shape=b arm=one-pass pass=0 scan_ms=1.366 entries=4098 names=4097 questions=147505 index_update_ms=18 lock_hold_ms=39
+
+measure shape=b arm=every-entry pass=0 side=direct ms=16.8
+measure shape=b arm=every-entry pass=0 side=wrapped ms=832.8
+measure shape=b arm=every-entry pass=0 scan_ms=42.622 entries=4098 names=4097 questions=8398850 index_update_ms=59 lock_hold_ms=85
+
+measure shape=b arm=every-entry pass=1 side=wrapped ms=835.0
+measure shape=b arm=every-entry pass=1 side=direct ms=17.4
+measure shape=b arm=every-entry pass=1 scan_ms=42.371 entries=4098 names=4097 questions=16846869 index_update_ms=58 lock_hold_ms=63
+
+measure shape=b arm=one-pass pass=1 side=wrapped ms=861.4
+measure shape=b arm=one-pass pass=1 side=direct ms=16.8
+measure shape=b arm=one-pass pass=1 scan_ms=1.489 entries=4098 names=4097 questions=344179 index_update_ms=17 lock_hold_ms=24
+
+measure shape=b arm=one-pass pass=2 side=direct ms=17.4
+measure shape=b arm=one-pass pass=2 side=wrapped ms=879.5
+measure shape=b arm=one-pass pass=2 scan_ms=1.489 entries=4098 names=4097 questions=540853 index_update_ms=18 lock_hold_ms=23
+
+measure shape=b arm=every-entry pass=2 side=direct ms=21.7
+measure shape=b arm=every-entry pass=2 side=wrapped ms=859.7
+measure shape=b arm=every-entry pass=2 scan_ms=39.743 entries=4098 names=4097 questions=25294888 index_update_ms=56 lock_hold_ms=60
+
+{
+  "shape": "b",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    16.9,
+    16.8,
+    17.4
+  ],
+  "wrapped_ms": [
+    834.1,
+    861.4,
+    879.5
+  ],
+  "delta_ms": [
+    817.3,
+    844.6,
+    862.1
+  ],
+  "ratio": [
+    49.426,
+    51.378,
+    50.638
+  ],
+  "scan_ms": [
+    1.366,
+    1.489,
+    1.489
+  ],
+  "scan_ms_range": [
+    1.366,
+    1.489
+  ],
+  "questions": [
+    147505,
+    344179,
+    540853
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+{
+  "shape": "b",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    16.8,
+    17.4,
+    21.7
+  ],
+  "wrapped_ms": [
+    832.8,
+    835.0,
+    859.7
+  ],
+  "delta_ms": [
+    816.0,
+    817.6,
+    838.0
+  ],
+  "ratio": [
+    49.544,
+    47.979,
+    39.608
+  ],
+  "scan_ms": [
+    42.622,
+    42.371,
+    39.743
+  ],
+  "scan_ms_range": [
+    39.743,
+    42.622
+  ],
+  "questions": [
+    8398850,
+    16846869,
+    25294888
+  ],
+  "entries": [
+    4098
+  ],
+  "names": [
+    4097
+  ]
+}
+measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/per-name-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-one-pass.log
+measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-every-entry.log
+measure shape=c arm=one-pass pass=0 side=direct ms=42.3
+measure shape=c arm=one-pass pass=0 side=wrapped ms=867.8
+measure shape=c arm=one-pass pass=0 scan_ms=1.376 entries=4201 names=4200 questions=151830 index_update_ms=18 lock_hold_ms=21
+
+measure shape=c arm=every-entry pass=0 side=direct ms=41.8
+measure shape=c arm=every-entry pass=0 side=wrapped ms=991.3
+measure shape=c arm=every-entry pass=0 scan_ms=46.161 entries=4201 names=4200 questions=8830498 index_update_ms=61 lock_hold_ms=65
+
+measure shape=c arm=every-entry pass=1 side=wrapped ms=914.3
+measure shape=c arm=every-entry pass=1 side=direct ms=40.7
+measure shape=c arm=every-entry pass=1 scan_ms=45.775 entries=4201 names=4200 questions=17711594 index_update_ms=60 lock_hold_ms=64
+
+measure shape=c arm=one-pass pass=1 side=wrapped ms=923.0
+measure shape=c arm=one-pass pass=1 side=direct ms=17.3
+measure shape=c arm=one-pass pass=1 scan_ms=1.396 entries=4201 names=4200 questions=354258 index_update_ms=18 lock_hold_ms=22
+
+measure shape=c arm=one-pass pass=2 side=direct ms=41.8
+measure shape=c arm=one-pass pass=2 side=wrapped ms=888.6
+measure shape=c arm=one-pass pass=2 scan_ms=1.326 entries=4201 names=4200 questions=556686 index_update_ms=16 lock_hold_ms=48
+
+measure shape=c arm=every-entry pass=2 side=direct ms=17.5
+measure shape=c arm=every-entry pass=2 side=wrapped ms=932.0
+measure shape=c arm=every-entry pass=2 scan_ms=45.596 entries=4201 names=4200 questions=26592690 index_update_ms=61 lock_hold_ms=68
+
+{
+  "shape": "c",
+  "arm": "one-pass",
+  "passes": 3,
+  "direct_ms": [
+    42.3,
+    17.3,
+    41.8
+  ],
+  "wrapped_ms": [
+    867.8,
+    923.0,
+    888.6
+  ],
+  "delta_ms": [
+    825.5,
+    905.7,
+    846.8
+  ],
+  "ratio": [
+    20.514,
+    53.454,
+    21.282
+  ],
+  "scan_ms": [
+    1.376,
+    1.396,
+    1.326
+  ],
+  "scan_ms_range": [
+    1.326,
+    1.396
+  ],
+  "questions": [
+    151830,
+    354258,
+    556686
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+{
+  "shape": "c",
+  "arm": "every-entry",
+  "passes": 3,
+  "direct_ms": [
+    41.8,
+    40.7,
+    17.5
+  ],
+  "wrapped_ms": [
+    991.3,
+    914.3,
+    932.0
+  ],
+  "delta_ms": [
+    949.5,
+    873.7,
+    914.5
+  ],
+  "ratio": [
+    23.709,
+    22.491,
+    53.117
+  ],
+  "scan_ms": [
+    46.161,
+    45.775,
+    45.596
+  ],
+  "scan_ms_range": [
+    45.596,
+    46.161
+  ],
+  "questions": [
+    8830498,
+    17711594,
+    26592690
+  ],
+  "entries": [
+    4201
+  ],
+  "names": [
+    4200
+  ]
+}
+MEASURE: the landings' run ended at 2026-12-02T03:13:08+00:00
+MEASURE: the ten-times list, arm per-name, call 0, at 2026-12-02T03:13:08+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/per-name/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 10s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=12684.8 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=13081.9 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=11728.1 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=8801.2 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8599.0 questions=1597830
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 0.06s
+
+        PASS [   0.072s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   0.088s] 1 test run: 1 passed, 12109 skipped
+MEASURE: the ten-times list, arm every-entry, call 0, at 2026-12-02T03:16:19+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 11s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=579561.0 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=558069.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=553166.3 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=567464.5 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=553795.0 questions=167895060
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 2.82s
+
+        PASS [   2.826s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   2.837s] 1 test run: 1 passed, 12109 skipped
+MEASURE: the ten-times list, arm every-entry, call 1, at 2026-12-02T03:19:34+00:00
+    Finished `release` profile [optimized] target(s) in 0.13s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=556206.7 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=551283.1 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=561492.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=562255.4 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=562373.5 questions=167895060
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 2.80s
+
+        PASS [   2.807s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   2.818s] 1 test run: 1 passed, 12109 skipped
+MEASURE: the ten-times list, arm per-name, call 1, at 2026-12-02T03:19:37+00:00
+    Finished `release` profile [optimized] target(s) in 0.28s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=8739.5 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=8648.6 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=8336.7 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=8384.0 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8415.1 questions=1597830
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 0.05s
+
+        PASS [   0.058s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   0.068s] 1 test run: 1 passed, 12109 skipped
+MEASURE: the ten-times list, arm per-name, call 2, at 2026-12-02T03:19:38+00:00
+    Finished `release` profile [optimized] target(s) in 0.13s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=9375.9 questions=1597830
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=9439.0 questions=1597830
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=9068.3 questions=1597830
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=9096.1 questions=1597830
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=8889.9 questions=1597830
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 0.05s
+
+        PASS [   0.059s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   0.070s] 1 test run: 1 passed, 12109 skipped
+MEASURE: the ten-times list, arm every-entry, call 2, at 2026-12-02T03:19:38+00:00
+    Finished `release` profile [optimized] target(s) in 0.13s
+────────────
+ Nextest run ID <identifier> with nextest profile: default
+    Starting 1 test across 1 binary (12109 tests skipped)
+       START [         ] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+
+running 1 test
+SCRATCH-MEASURE-TEN pass=0 entries=4098 names=40970 scan_us=563138.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=1 entries=4098 names=40970 scan_us=564406.2 questions=167895060
+SCRATCH-MEASURE-TEN pass=2 entries=4098 names=40970 scan_us=552768.1 questions=167895060
+SCRATCH-MEASURE-TEN pass=3 entries=4098 names=40970 scan_us=558965.8 questions=167895060
+SCRATCH-MEASURE-TEN pass=4 entries=4098 names=40970 scan_us=560946.4 questions=167895060
+test index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12109 filtered out; finished in 2.81s
+
+        PASS [   2.814s] (1/1) monochromatic-git-policy-cli index::index_reset_selection::tests::the_selection_over_ten_times_the_names_is_measured
+────────────
+     Summary [   2.825s] 1 test run: 1 passed, 12109 skipped
+MEASURE: 2026-12-02T03:19:42+00:00 ends
