@@ -239,8 +239,10 @@ fn a_lock_file_beside_the_directory() -> Vec<FullEntry> {
 #[test]
 fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
     // The dot is 0x2E and the slash is 0x2F, so `a.txt` stands before `a/x` in the index.
-    let taken: Vec<Vec<u8>> =
-        selected_paths(a_file_beside_the_directory().as_slice(), &[b"a".to_vec()]);
+    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
+        a_file_beside_the_directory().as_slice(),
+        &[b"a".to_vec()],
+    ));
     assert_eq!(
         taken,
         vec![b"a/x".to_vec()],
@@ -258,8 +260,10 @@ fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
     );
     // Two names where one begins the other: the entry the shorter one takes must not hide the longer one's entry.
     let entries: Vec<FullEntry> = vec![entry("a"), entry("a.txt"), entry("a/x")];
-    let taken: Vec<Vec<u8>> =
-        selected_paths(entries.as_slice(), &[b"a".to_vec(), b"a.txt".to_vec()]);
+    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
+        entries.as_slice(),
+        &[b"a".to_vec(), b"a.txt".to_vec()],
+    ));
     assert_eq!(
         taken,
         vec![b"a".to_vec(), b"a.txt".to_vec(), b"a/x".to_vec()],
