@@ -1881,3 +1881,126 @@ fn a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_remov
 }
 
 //endregion
+
+//region A workspace reached through a bind mount of a path written another way
+
+/// What:
+/// `fn a_bind_table(folder: &str, bind_point: &Path) -> String` is a mount table's own text in which the root file system is
+/// mounted at `/` and that file system's folder `folder` is bound onto `bind_point`.
+/// Why:
+/// The state issue 6843 names is a bind mount of a folder below a mount point whose file system is away,
+/// and the table's own text is the only way a control can write one without mounting anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aBindTable = (folder: string, bindPoint: string): string => `36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 ${folder} ${bindPoint} rw,relatime - ext4 /dev/sda1 rw\n`;
+/// ```
+fn a_bind_table(
+    folder: &str,
+    bind_point: &Path,
+) -> String {
+    return format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n106 46 8:1 {folder} {bind_point} rw,relatime - ext4 /dev/sda1 rw\n",
+        bind_point = bind_point.display()
+    );
+}
+
+#[test]
+fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_an_away_dataset_is_kept() {
+    // What: the workspace is named below a bind mount of a folder of the root file system, made while the dataset that holds the
+    // workspace was away, and the record names that dataset.
+    // Why: the bind mount point is the root of a mount now, so the rule answered `Gone` before it asked the record, and the tree went
+    // at its seven days while the workspace was only away (H-2 of the second-pass read of `0.1.5-alpha.30`, issue 6843).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bind = mkdirSyncUnder(root, 'a-bind-mount'); const tree = agedTree(base, 'ab/00000000000108', join(bind, 'ws'), 10 * DAY); install(fromTheTextOfTheMountTable(aBindTable('/data/x/y', bind), names([]), names(['/data']))); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: ['/', bind] }); assert(verdictOf(collect(base, [], false), tree).keep.cause === 'workspace-present');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let bind_point: PathBuf = root.path().join("a-bind-mount");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000108", &bind_point.join("ws"), 10 * DAY);
+    let table: String = a_bind_table("/data/x/y", &bind_point);
+    crate::lean_mounts::install(
+        crate::lean_mounts::MountTable::from_the_text_of_the_mount_table(
+            &table,
+            crate::lean_test_support::named(&[]),
+            crate::lean_test_support::named(&[Path::new("/data")]),
+        ),
+    );
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![
+        PathBuf::from("/"),
+        bind_point.clone(),
+    ]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => {
+            assert_eq!(
+                why.cause,
+                KeepCause::WorkspacePresent,
+                "a workspace reached through a bind mount of the dataset that is away keeps its tree: {outcomes:?}"
+            );
+            assert!(
+                why.why.contains("/data"),
+                "the line names the folder a person mounts: {why:?}"
+            );
+        }
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(tree.exists(), "the tree whose workspace is only away is not removed");
+}
+
+#[test]
+fn a_tree_whose_workspace_is_reached_through_a_bind_mount_of_a_mounted_dataset_is_still_removed() {
+    // What: the control of the state above: the dataset at `/data` is mounted, so the folder the bind shows is a folder of a live file
+    // system, and the workspace below it was deleted.
+    // Why: a mend that kept every absence under a bind mount would never remove a tree whose workspace was deleted from inside a
+    // mounted file system, and a container's root mounted at a folder of its own would keep every tree below it for good.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bind = mkdirSyncUnder(root, 'a-bind-mount'); const tree = agedTree(base, 'ab/00000000000109', join(bind, 'ws'), 10 * DAY); const table = `36 35 8:1 / / rw - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw - ext4 /dev/loop0 rw\n106 46 8:2 /x/y ${bind} rw - ext4 /dev/loop0 rw\n`; install(fromTheTextOfTheMountTable(table, names([]), names(['/data']))); installTheAnswerAboutMountsNow({ kind: 'only-these', mounted: ['/', '/data', bind] }); assert('removed' in verdictOf(collect(base, [], false), tree));
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let bind_point: PathBuf = root.path().join("a-bind-mount");
+    fs::create_dir_all(&bind_point).expect("the bind mount point");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000109", &bind_point.join("ws"), 10 * DAY);
+    let table: String = format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n200 36 8:2 / /data rw,relatime - ext4 /dev/loop0 rw\n106 46 8:2 /x/y {bind_point} rw,relatime - ext4 /dev/loop0 rw\n",
+        bind_point = bind_point.display()
+    );
+    crate::lean_mounts::install(
+        crate::lean_mounts::MountTable::from_the_text_of_the_mount_table(
+            &table,
+            crate::lean_test_support::named(&[]),
+            crate::lean_test_support::named(&[Path::new("/data")]),
+        ),
+    );
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::OnlyThese(vec![
+        PathBuf::from("/"),
+        PathBuf::from("/data"),
+        bind_point.clone(),
+    ]));
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => assert!(
+            reason.contains(&format!(
+                "its workspace {} is gone",
+                bind_point.join("ws").display()
+            )),
+            "the line says the workspace is gone: {reason}"
+        ),
+        other => panic!("{} got {other:?}", tree.display()),
+    }
+    assert!(
+        !tree.exists(),
+        "a workspace gone from inside the file system a bind mount leads into still loses its tree"
+    );
+}
+
+//endregion
