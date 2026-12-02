@@ -28991,7 +28991,11 @@ Before release readiness:
   (the owner's standing rule of 2026-11-11,
   "make the release pipeline avoid running any extra work for alphas"),
   and a `--dry-run` skips the controls and starts the workflow's dry run instead;
-- the release executable builds with `cargo build --release --locked --bin monochromatic-git-policy-cli`;
+- the release executable builds through `mise run //package/git-policy/cli:build`,
+  which removes this crate's own build units and the program at the path before it runs
+  `cargo build --release --locked --offline --bin monochromatic-git-policy-cli`,
+  and fails naming the path and Cargo's directories when the program at
+  `target/release/monochromatic-git-policy-cli` is not the one that build compiled;
 - the `git` that `PATH` resolves first leads to `monochromatic-git-policy-cli`
   (`readlink --canonicalize "$(command -v git)"`);
 - the wrapper and all management commands run through the installed executable;
