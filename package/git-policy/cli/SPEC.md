@@ -15820,6 +15820,13 @@ and the upstream a push follows comes from that one read.
   so the line states where the merge was published and nothing about what the branch tracks.
   A detached `HEAD` has no branch to name and keeps the tracked ref's short name
   (`wording_of` in `src/native/push/auto_push_reconcile_plan.rs`).
+  An explicit push that lost a race is worded for the branch its refspec updated and never for the branch this
+  worktree has checked out,
+  so `git push origin <branch>` while another branch is checked out publishes a merge whose subject names `<branch>`,
+  and its body says that the remote ref had commits `<branch>` did not have,
+  because no commit of the person's landed and the remote did not advance after one.
+  The branch that follows the merge is that same branch,
+  so a push never moves a branch it did not publish to.
   The merge is pushed with a plain push to `<remote> <merge>:<merge ref>`,
   never forced.
   A conflict (merge-tree exit `1`) that the second pass cannot resolve in every file publishes nothing and names the conflicting paths,

@@ -465,7 +465,7 @@ fn a_typed_push_of_a_branch_that_is_not_checked_out_is_named_after_that_branch()
         "the line names the branch that was pushed: {stderr}"
     );
     assert!(
-        stderr.contains("git merge --ff-only -- origin/feat/topic from a checkout of feat/topic"),
+        stderr.contains("git merge --ff-only -- origin/feat/topic` from a checkout of feat/topic"),
         "the recipe names the branch it would move: {stderr}"
     );
     assert_eq!(

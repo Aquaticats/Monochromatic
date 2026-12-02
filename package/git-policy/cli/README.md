@@ -748,9 +748,11 @@ Read-only commands,
    at most ten times.
   A conflict is reported with the conflicting paths and publishes nothing,
   after the same second pass.
-  The checked-out branch follows the published merge under the same conditions as after a commit;
-   a detached HEAD stays where it is,
-  and the report says so.
+  The branch the push updated follows the published merge when this worktree has it checked out at the pushed tip
+   and no uncommitted change is on a path the merge writes;
+   any other branch stays where it is,
+  and the report says so,
+   naming the command that brings it to the merge from a checkout of that branch.
   Forced,
   deleting,
   mirroring,
