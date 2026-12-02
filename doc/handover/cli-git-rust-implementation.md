@@ -9156,27 +9156,31 @@ and a copy that ended always leaves its record.
     in both published archives the two guard sentences count 0 and the control sentence counts 1.
     Its one release read,
     by Claude Sonnet,
-    is running,
-    and its output is `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
-    the cleanup timer stays off until that read says the bar is met.
-    No merge owner of the shadow tools runs now:
-    the last one ended with its brief rewritten for a successor,
-    and a fresh one is started with the next shadow round.
-    Thirteen of the fifteen routing tables are acted on
-    (written at 2026-12-02T07:18:05-05:00):
-    63 issues closed on them,
-    and 56 left open with a verdict in the ledger beside the tool
-    (14 that wait on the owner or on another issue,
-    24 partly done,
-    9 sized as fixes,
-    8 that get one stated sentence,
-    1 with no verdict reached).
-    Five more fix rounds are queued at orders 91 to 95 with the prefixes `xa` to `xe`,
-    for issues 6420 (the checkout migration loses a person's data in four ways),
-    6380,
-    6648,
-    6665 and 6296;
-    each brief quotes its routing table's section whole as a reading to confirm.
+    says DOES NOT MEET THE BAR
+    (written at 2026-12-02T07:59:36-05:00;
+    0 High,
+    0 Medium,
+    3 Low;
+    kept at `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`).
+    One finding counts,
+    at one fault:
+    the walk that measures a unit counts what a mount inside it shows,
+    so the size cap can remove older units on that figure;
+    what is lost is compiler output a build makes again,
+    and no run has met it.
+    Both findings of the read before are mended.
+    Issue 6895 holds the findings,
+    and one fix round is queued at order 101 with the prefix `xg`;
+    it also lists every walk of the crate once,
+    so that the next read finds no third walk that crosses a mount.
+    The cleanup timer stays off,
+    and the owner is not asked
+    (the standing answer:
+    asked again only if the pool passes 75% full).
+    Both merge owners were replaced with fresh ones on Claude Sonnet:
+    the wrapper area's passed 250,000 tokens,
+    and the shadow tools' had been ended while no shadow round ran.
+    Their start prompts are kept beside their briefs.
     Six closing comments that cite commits of unmerged branches were read by hand
     (written at 2026-12-02T07:35:13-05:00),
     and four of the six verdicts did not stand.
@@ -9226,7 +9230,34 @@ and a copy that ended always leaves its record.
     which the plan's hand notes name.
     The merge owner of the shadow tools was told to end,
     since no shadow round runs.
-    The next free order is 101 and the next free prefix is `xg`.
+    All fifteen routing tables are in
+    (written at 2026-12-02T07:59:36-05:00).
+    The last two,
+    over held work of November,
+    close nothing by themselves:
+    nine issues are sized as fixes
+    (6446,
+    6445,
+    6441,
+    6439,
+    6435,
+    6358,
+    6355,
+    6353 and 6316),
+    three done or gone verdicts wait for a read by hand
+    (6347,
+    6426 and 6428),
+    and six wait on the owner or on another issue.
+    The session read both tables without posting
+    (`keep/dry-*.txt` beside the tool).
+    A machine prefix the session handed out,
+    `xb`,
+    was also the example label `main` prints in the wrapper's README and in `bin/native-rented-gate*.ts`,
+    so the branch scan read `main`'s own example as a standing machine's name.
+    The round on issue 6380 was told to destroy its machine and take `xh`,
+    the example on `main` stays,
+    and the session's allocator now skips every label the tree holds.
+    The next free order is 102 and the next free prefix is `xi`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
