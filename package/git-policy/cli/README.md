@@ -3022,10 +3022,15 @@ where that namespace kept the clone,
 and what became of it,
 and the act's own `forced-removal blocker-ended` line.
 Both stand in the lines of the removal's report where the act stays in the command,
-and in the lines file the detached child files beside its receipt where the act goes to the child,
-and this build writes no journal for either
+and in the lines file the detached child files beside its receipt where the act goes to the child
 (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-`TheActsJournal::a_blocker_ended`).
+`TheActsJournal::a_blocker_ended`),
+and each ending is also filed as one entry in this account's journal,
+whose message is that same line,
+whose fields are that line's own,
+and a person reads there who a forced removal ended after the terminal is gone,
+with `journalctl --identifier=monochromatic-git-policy-cli`
+(`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,
 before the lines of the endings it made
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
