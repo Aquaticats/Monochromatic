@@ -336,6 +336,44 @@ fn the_bound_record_names_the_destination_too() {
     remove(root.as_path());
 }
 
+/// What:
+///  One record of a copy that ended in `destination`,
+///  under the journal name `identifier`,
+///  names `owner` as the process that wrote it.
+/// Why:
+///  A control about several records of one worktree writes each of them the way a copy does,
+///  so what it judges is the reader and not a record of its own shape.
+fn ended_record_of(
+    common: &Path,
+    identifier: &str,
+    destination: &Path,
+    identity: ObjectId,
+    owner: &CopyOwner,
+) {
+    let journal: PathBuf = ensure_journal_root(common)
+        .expect("journal root")
+        .join(format!("{identifier}.json"));
+    let token: String = owner.token();
+    remember_unfilled(
+        journal.as_path(),
+        destination,
+        identity,
+        Path::new("/elsewhere/main"),
+        Some(token.as_str()),
+    )
+    .expect("remembered");
+}
+
+/// What:
+///  The object identity of a worktree,
+///  which is what a record of a copy that ended in it captured.
+/// Why:
+///  Two records of one worktree must name the same object,
+///  or a reader treats them as two worktrees.
+fn identity_of(worktree: &Path) -> ObjectId {
+    return crate::worktree_add_binding::path_identity(worktree).expect("the worktree's identity");
+}
+
 /// A copy that ended before it was whole leaves its record naming the worktree it did not fill,
 /// and no journal and no claim stand beside it,
 /// so the record is the only sign that this source holds less than its own source ignores.
@@ -406,6 +444,140 @@ fn a_moved_source_a_copy_ended_in_is_not_staged_from() {
         source_is_still_being_filled(common.as_path(), moved_root.as_path()).expect("judged"),
         Some(UnfinishedCopy::LeftUnfilled),
         "the record still names the worktree Git moved"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  One record of a copy whose owner still runs is a copy filling this source now,
+///  which is the answer a journal of a live owner gives.
+/// Why:
+///  A record is written before the copy's first entry,
+///  so a record whose owner lives names a copy that has not finished and is still working.
+#[cfg(unix)]
+#[test]
+fn a_record_of_a_live_owner_means_the_source_is_being_filled() {
+    let root: PathBuf = fixture("source-readiness-unfilled-live");
+    let (source, _main, common) = repository_with_a_source(root.as_path());
+    ended_record_of(
+        common.as_path(),
+        "0123456789abcdef",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &current_copy_owner().expect("owner"),
+    );
+    assert_eq!(
+        source_is_still_being_filled(common.as_path(), source.as_path()).expect("judged"),
+        Some(UnfinishedCopy::Running),
+        "the record's owner still runs, so its copy is filling this source"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Two standing records of one worktree,
+///  the dead owner's written under the name record-name order lists first:
+///  the live owner's copy fills this source,
+///  so the source is not the one left unfilled.
+/// Why:
+///  A record's name begins with a random identifier,
+///  so the dead owner's record may be the one a directory lists first,
+///  which is the state the answer must not be taken from.
+#[cfg(unix)]
+#[test]
+fn a_dead_owners_record_named_first_does_not_answer_for_the_worktree() {
+    let root: PathBuf = fixture("source-readiness-unfilled-dead-first");
+    let (source, _main, common) = repository_with_a_source(root.as_path());
+    // What: the dead owner's record under the name record-name order lists first,
+    // and the live owner's under the last.
+    // Why: the two names are what the fixture is about:
+    // the name order that picks the dead owner's record is the one such a command answers from.
+    ended_record_of(
+        common.as_path(),
+        "0000000000000000",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &dead_copy_owner(),
+    );
+    ended_record_of(
+        common.as_path(),
+        "ffffffffffffffff",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &current_copy_owner().expect("owner"),
+    );
+    assert_eq!(
+        source_is_still_being_filled(common.as_path(), source.as_path()).expect("judged"),
+        Some(UnfinishedCopy::Running),
+        "one of the two records names a live owner, so a copy fills this source now"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The same two records with the names the other way round:
+///  the live owner's record listed first answers for the worktree too,
+///  which is the order a command that takes one record already answered from.
+/// Why:
+///  The control shows the answer is the same in both name orders;
+///  an answer that held in one order alone would still be the defect.
+#[cfg(unix)]
+#[test]
+fn a_live_owners_record_named_first_still_answers_that_the_source_is_being_filled() {
+    let root: PathBuf = fixture("source-readiness-unfilled-live-first");
+    let (source, _main, common) = repository_with_a_source(root.as_path());
+    ended_record_of(
+        common.as_path(),
+        "0000000000000000",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &current_copy_owner().expect("owner"),
+    );
+    ended_record_of(
+        common.as_path(),
+        "ffffffffffffffff",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &dead_copy_owner(),
+    );
+    assert_eq!(
+        source_is_still_being_filled(common.as_path(), source.as_path()).expect("judged"),
+        Some(UnfinishedCopy::Running),
+        "the live owner's record is the one this order lists first, and it answers for the worktree"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Every owner of the two records is dead,
+///  so nothing fills this source any more and it was left unfilled,
+///  which is the only state that answers so.
+/// Why:
+///  The mend reads every record's owner,
+///  and this is the answer that needs all of them to be dead.
+#[cfg(unix)]
+#[test]
+fn records_whose_owners_are_all_dead_leave_the_source_unfilled() {
+    let root: PathBuf = fixture("source-readiness-unfilled-every-dead");
+    let (source, _main, common) = repository_with_a_source(root.as_path());
+    ended_record_of(
+        common.as_path(),
+        "1111111111111111",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &dead_copy_owner(),
+    );
+    ended_record_of(
+        common.as_path(),
+        "2222222222222222",
+        source.as_path(),
+        identity_of(source.as_path()),
+        &dead_copy_owner(),
+    );
+    assert_eq!(
+        source_is_still_being_filled(common.as_path(), source.as_path()).expect("judged"),
+        Some(UnfinishedCopy::LeftUnfilled),
+        "no owner of the two records runs, so nothing fills this source"
     );
     remove(root.as_path());
 }

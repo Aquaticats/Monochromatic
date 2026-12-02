@@ -54,6 +54,14 @@ this note holds.
 - A later round that speaks of a removal handed on is read against this note when it is briefed:
   what it says of a hand-over before the plan falls away,
   and what it says of the child after the plan stays.
+- Round C7 also gives the receipt's sentence one clause
+  (added by hand at 2026-12-02T04:53:10-05:00):
+  where a forced act's lines file stands and could not be read,
+  the sentence says so,
+  with the reader's own reason and the file's name,
+  and no longer says the act filed none
+  (`doc/handover/questions-for-the-owner.md`,
+  the section on a lines file that stands and cannot be read).
 It was written by a Pi run at 2026-12-01T06:40:13-05:00,
 read at `main`'s `e348b80d20` (2026-12-01T06:38:06-05:00).
 
