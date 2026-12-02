@@ -2680,6 +2680,10 @@ Six mechanisms
   and a workspace below a bind mount of a folder the record names is kept while the file system it lies in is away
   (`src/lean_mounts/where_a_bind_mount_leads.rs`,
   H-2 of the second-pass read of `0.1.5-alpha.30`);
+  that question is one a record this pass could not read is asked of,
+  so such a workspace is kept then too,
+  and the arm that answers for a folder the table names asks the record before it answers `Gone`
+  (H-1 of the second-pass read of `0.1.5-alpha.31`);
   a bind mount of a folder of a file system that is mounted now answers nothing new,
   so a workspace deleted from inside such a folder is still removed,
   and one whose line no other mount of its file system places answers nothing either,
