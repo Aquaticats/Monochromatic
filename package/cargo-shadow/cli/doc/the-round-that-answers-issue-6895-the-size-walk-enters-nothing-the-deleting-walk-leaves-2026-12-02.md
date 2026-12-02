@@ -1078,7 +1078,9 @@ point by point:
    The page's step 3 item 3 and step 6 say so.
 6. **`origin/main` was merged twice**:
    `cf87b5872c` into `29db637625` before anything was changed,
-   and again before this resume's last commit.
+   and `6672c0409c` into `47996397ce` before this resume's last commit,
+   which touched no file of this crate
+   (`git diff --name-only 235eacc4c1..47996397ce -- package/cargo-shadow package/dependency-catalog` printed nothing).
    The crate changed between the last merge of the earlier pass and this one in `src/lib.rs`,
    `mise.toml` and one test file (the round on issue 6439),
    and none of those is a file this branch changes.
