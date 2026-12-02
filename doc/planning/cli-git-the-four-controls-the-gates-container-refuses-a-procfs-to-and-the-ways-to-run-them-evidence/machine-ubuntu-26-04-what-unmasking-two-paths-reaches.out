@@ -1,0 +1,54 @@
+
+################ L1: only /proc/sys and /proc/sysrq-trigger unmasked
+apparmor label: unconfined
+capabilities: CapEff:	00000000800405fb
+-- the mounts over /proc
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,nosuid,nodev,size=3196648k,nr_inodes=819200,mode=755,inode64
+/proc/scsi tmpfs ro,nosuid,nodev,size=3196648k,nr_inodes=819200,mode=755,inode64
+/proc/kcore tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/keys tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/latency_stats tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/timer_list tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/interrupts tmpfs ro,nosuid,size=65536k,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+-- what each masked path is now
+/proc/kcore=present
+/proc/keys=present
+/proc/timer_list=present
+/proc/acpi=present
+/proc/scsi=present
+/proc/latency_stats=present
+/proc/interrupts=present
+/proc/sys=present
+/proc/sysrq-trigger=present
+-- reading the machine own ns_last_pid from this container
+6
+read exit=0
+-- writing it from this container root, which is not in a namespace of its own
+write exit=1
+-- writing it from a user namespace and PID namespace of the process own
+namespace-write exit=0
+-- the restricted procfs of a namespace of the process own
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+subset exit=32
+################ L1 container exit=0
+
+################ L2: the gate own start, nothing unmasked, for the same lines
+-- what each masked path is now
+/proc/kcore=present
+/proc/keys=present
+/proc/timer_list=present
+/proc/acpi=present
+/proc/scsi=present
+/proc/latency_stats=present
+/proc/interrupts=present
+/proc/sys=present
+/proc/sysrq-trigger=present
+-- writing the machine own ns_last_pid from this container root
+write exit=2
+/bin/sh: 7: cannot create /proc/sys/kernel/ns_last_pid: Read-only file system
+################ L2 container exit=0

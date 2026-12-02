@@ -1506,7 +1506,8 @@ For a time service that stopped,
 "What the kernel says,
 with the lines read",
 "Set"),
-so this way names the stopped service after minutes rather than after the flag's 8 h 53 min.
+so this way names the stopped service after minutes rather than after the flag's 8 h 53 min,
+which is arithmetic from the kernel's sources and not a measurement.
 That advantage exists only where the question is asked,
 and on the three arms the record is intact and the clocks agree only in the stopped-service state,
 where the pass does not ask at all.
@@ -2690,27 +2691,23 @@ already said once per withhold state and is unchanged.
 
 #### C11: arithmetic, and the stopped service separated from the unreachable source
 
-Not made.
-The review's finding holds,
-and the change this entry would claim is not in the page:
-two uses of 8 h 53 min still carry no label.
-One is the second sentence of the stopped-service state under "Way F:
+Made.
+Every use of 8 h 53 min now carries the label arithmetic,
+in the words the stopped-service state under "Way C:
+read the flag on every pass and withhold whenever it is set" already used when it called the figure arithmetic from the kernel's sources and not a measurement.
+The two that did not are now labelled:
+the second sentence of the stopped-service state under "Way F:
 read the kernel's own error bound instead of the bit",
-which gives the figure and does not call it arithmetic.
-The other is the second sentence of the unreachable-source item under "What nobody measured",
-which gives the kernel's own growth as setting the mark after that figure and does not call it arithmetic.
-The other two uses the review named are as it asked:
+and the second sentence of the unreachable-source item under "What nobody measured".
+The other two the review named are as it asked:
 Way K's example,
 under "Way K:
 read the time service's own report",
 carries the label,
-and the first-workload entry for Way G no longer gives the figure at all,
+and the first-workload entry for Way G no longer gives the figure,
 so it has nothing to label.
 The stopped service and the running service with no reachable source are separated where both appear,
 which is the other half of the finding.
-Both remaining places are inside sections a round may edit;
-this entry records the gap rather than closing it,
-because this revision's brief allows no change outside this section.
 
 #### C16: reconcile with the README and the clock page
 
@@ -3089,7 +3086,8 @@ or listed here as unread.
   and neither was produced by it.
 - What a time service does when its sources become unreachable while it runs.
   A stopped service does not set the flag (state C's 20 readings),
-  and the kernel's own growth sets it after 8 h 53 min,
+  and the kernel's own growth sets it after 8 h 53 min of arithmetic from the kernel's sources,
+  not a measurement,
   but nothing measured what `chrony` or `systemd-timesyncd` writes to the kernel while it runs and reaches nothing.
   What would settle it:
   the same rented machine,
