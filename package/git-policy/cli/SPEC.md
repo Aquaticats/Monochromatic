@@ -1313,11 +1313,16 @@ a source that is itself the destination of a copy still in progress holds only p
 so nothing is staged from it.
 The wrapper decides this from the durable items it already judges:
 a journal whose record names the source,
-and an add's stage claim whose record beside it names the source.
-A live owner of either is a copy into the source that has not finished;
+an add's stage claim whose record beside it names the source,
+and a record of a worktree whose ignored-state copy did not finish.
+A live owner of any of them is a copy into the source that has not finished;
 a dead owner's item is not,
 and neither is a copy's own claim,
 whose record names no destination.
+One source can hold several of those records,
+so the answer is taken over all of them and never from the one a directory lists first:
+a copy still runs there while the owner of any of its records is alive,
+and the source counts as left unfilled only when every owner of its records is dead.
 A creating command that finds such a source still runs real Git,
 creates its worktree,
 copies nothing into it,
@@ -4923,7 +4928,11 @@ and removes the record once the worktree is gone or a different object stands at
 so a moved worktree is still the one the record names:
 the record is kept and its line and commands name the path the registration gives it now.
 A readiness check holds a copy back from a source that is itself the destination of a record that still stands,
-whether that worktree was moved or not.
+whether that worktree was moved or not,
+and its answer is taken over every record that stands for that source rather than from one of them:
+a copy still runs in the source while any record's owner is alive,
+and the source counts as left unfilled only when every owner of its records is dead,
+because the name of a record begins with a random identifier and so says nothing about which of them a command wrote.
 A registration that cannot be read for a moment proves nothing about the worktree it registered,
 so the record it might name is kept and named by a later pass,
 never settled on a guess.
