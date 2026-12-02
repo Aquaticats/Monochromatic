@@ -2,6 +2,7 @@
 //!  The shapes the act's caller and its child both speak in,
 //!  and the signal stage that ends the ones the command may end here,
 //!  with the line a person reads and the `blocker-ended` line for each ending,
+//!  the entry the account's journal keeps of that line,
 //!  and a line for each task the weighing could not read (issue 6821).
 //! Why:
 //!  The act and the child that takes the protected set out of the command's session
@@ -40,6 +41,7 @@ use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
     ABlockersEnd,
     TheActsJournal,
 };
+use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_line_and_its_entry;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
@@ -89,11 +91,14 @@ use std::path::Path;
 ///  the namespace it stood in and the read that showed it held
 ///  the clone,
 ///  and the `blocker-ended` line,
-///  which the design makes the record of who a forced removal ended,
-///  and which the report prints or the child's lines file carries,
-///  because this build writes no journal.
-///  A task the weighing could not read is one of those lines too, and it comes
-///  first:
+///  which the report prints or the child's lines file carries,
+///  and which is also the one entry the account's journal keeps of that ending,
+///  because the project made the journal the record of who a forced removal ended
+///  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110`).
+///  The line and the entry are built from one value,
+///  so the two cannot disagree about who was ended.
+///  A task the weighing could not read is one of those lines too,
+///  and it comes first:
 ///  it says nothing was ended for it,
 ///  so a person reads what was passed over before what was done
 ///  (issue 6821).
@@ -243,7 +248,15 @@ pub(super) fn end_here(
             // ```
             EndResult::ExitedAfterTheAsk | EndResult::Killed | EndResult::Gone => {
                 ended.push(the_line_of_one_ending(holder, *result));
-                ended.push(journal.a_blocker_ended(&ABlockersEnd {
+                // What: the one value every fact of this ending comes from.
+                // Why:  the line the report prints and the entry the journal keeps are both built from it,
+                //       so the two cannot name another process, another read or another end.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const one = { namespace: holder.namespace, mountId: holder.mounts[0]?.mountId, pid: holder.proved.pid, started: holder.proved.started, session: holder.session, foundBy: holder.how.word(), signals: theSignalsOf(result), result };
+                // ```
+                let one: ABlockersEnd<'_> = ABlockersEnd {
                     namespace: holder.namespace.as_str(),
                     mount_id: holder.mounts.first().map(|mount| return mount.mount_id),
                     pid: holder.proved.pid,
@@ -252,7 +265,17 @@ pub(super) fn end_here(
                     found_by: holder.how.word(),
                     signals: the_signals_of(*result),
                     result: *result,
-                }));
+                };
+                // What: the `blocker-ended` line of this ending, and the one journal entry that records it.
+                // Why:  one call builds the line and files the entry, so this act cannot print the line and
+                //       leave the project's record of who it ended with a hole in it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const line = theLineAndItsEntry(journal, one);
+                // ```
+                let line: String = the_line_and_its_entry(&journal, &one);
+                ended.push(line);
             }
             // What: a holder the act could not end, which is a signal that was refused, a task that outlived the
             //       kill, or a proof that failed.

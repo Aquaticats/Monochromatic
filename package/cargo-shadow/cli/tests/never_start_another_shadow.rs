@@ -18,12 +18,12 @@
 //! assert(outcome.kind === 'finished');
 //! ```
 
+#[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]
+mod a_copy_that_cannot_read_its_own_file;
 #[path = "never_start_another_shadow/shadow_path_fixtures.rs"]
 mod shadow_path_fixtures;
 #[path = "never_start_another_shadow/the_arrival_marker.rs"]
 mod the_arrival_marker;
-#[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]
-mod a_copy_that_cannot_read_its_own_file;
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

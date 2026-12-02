@@ -310,10 +310,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     }
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
-        say(
-            &mut summary,
-            vec![deadline_note(options, state.as_deref())],
-        );
+        say(&mut summary, vec![deadline_note(options, state.as_deref())]);
     }
     return 0;
 }

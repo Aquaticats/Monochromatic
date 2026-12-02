@@ -167,6 +167,13 @@ Read-only commands,
    and an assume-unchanged or skip-worktree entry sends the build to the preparation base instead
    (`SPEC.md`,
   "Explicit-path commit").
+  A command that finds that copy gone when it goes on to read what it staged refuses the commit,
+   names the file and says the commit was not made:
+   `git write-tree` answers with the empty tree for an index that is gone,
+   and the change list read from it would name every path of the base as deleted,
+   so the commit would land as a deletion of the whole checkout and report success
+   (`SPEC.md`,
+  "Private preparation").
   The service is started by the operating system on the first commit (socket activation),
    from the link above,
    so the release that last pointed it runs;
@@ -775,11 +782,20 @@ Read-only commands,
   and a copy a dead process left is recovered by the next command run in the worktree the copy fills,
   because staging that state costs what the source's ignored tree costs and a command in another worktree gains nothing
   from it;
-  such a command names the worktree whose files are missing instead.
+  such a command names the worktree whose files are missing instead,
+  while a registration of this repository still names that worktree:
+  a worktree that is gone and that nothing registers has no command left to run in it,
+  so no line speaks of a copy it was owed,
+  and one command names a worktree once,
+  however many of its records it reads.
   A destination,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
   and a record written by an earlier release is still read.
+  A claim is released only once its stage folder is gone or a pending journal names that folder,
+  so a kill inside a release leaves the folder's records and the claim for the next command
+  rather than a claim whose records went first;
+  the next command then keeps that folder and names the entry a person put in it.
   A stage a killed `git worktree add` left beside its destination is removed by the next command
   that runs the recovery,
   with one line saying what went,
@@ -1311,6 +1327,10 @@ Read-only commands,
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
+     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
+   before it makes any directory there and again before every workspace it fills,
+     and settles as skipped when it is not,
+     so a worktree a removal took between the queue and the drain does not get its folder put back.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -1748,6 +1768,15 @@ The record names one worktree and not a path:
  and the service recomputes that name before it removes anything.
 A worktree you removed by hand and added again at the same path is therefore a different worktree,
  and the record of the earlier one leaves it exactly as it is.
+A Git command you run in a handed-over worktree between two landings of its branch
+ writes that worktree's own index inside the registration,
+ which moves the registration's change time,
+ so the second landing is keyed by another name and queues a second record for the same worktree.
+That second record is a second removal and not a repeat of the first:
+ whichever record the service takes first removes the worktree,
+ and every later one finds the path gone and settles `done`.
+So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
+ and no worktree is removed twice and no other worktree is touched.
 
 **What goes with the worktree.**
 The files Git ignores in it go too,
@@ -2985,6 +3014,16 @@ no never-end set,
 no requester and no plan,
 so the removal reads the holders twice for two forces,
 once before the unmount and once after the plan.
+A holder the removal may not end is not handed to a program of its own:
+the command names that process by its number and its command word,
+says which of the four kinds it is,
+which are this command's own process,
+the shell this command was started from,
+a process above it,
+and a job of the unit that asked,
+says the worktree still stands mounted at its slot with no plan written,
+and prints `git worktree remove --force --force <slot>`
+to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
 and one printed after the plan says the clone has left its slot and that the
@@ -3033,10 +3072,15 @@ where that namespace kept the clone,
 and what became of it,
 and the act's own `forced-removal blocker-ended` line.
 Both stand in the lines of the removal's report where the act stays in the command,
-and in the lines file the detached child files beside its receipt where the act goes to the child,
-and this build writes no journal for either
+and in the lines file the detached child files beside its receipt where the act goes to the child
 (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-`TheActsJournal::a_blocker_ended`).
+`TheActsJournal::a_blocker_ended`),
+and each ending is also filed as one entry in this account's journal,
+whose message is that same line,
+whose fields are that line's own,
+and a person reads there who a forced removal ended after the terminal is gone,
+with `journalctl --identifier=monochromatic-git-policy-cli`
+(`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,
 before the lines of the endings it made
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
@@ -8081,6 +8125,10 @@ make the directories writable first,
 with `chmod -R u+w --` on the quoted path the line names,
 and remove it then,
 or use `btrfs subvolume delete` on the quoted path when the line says it is a snapshot.
+A `.cli-git-worktree-copy-*` folder that no claim and no journal names is swept for by no command:
+nothing looks for one,
+so it stands until a person removes it,
+and the two steps above are how.
 A stage whose line says it stands because its name does not hold a private directory of this account is not one of these:
 nothing about it is the wrapper's to remove.
 Each file the copy installs reaches its destination name only when it holds the source's bytes and permission bits.
@@ -8118,7 +8166,10 @@ because a removal leaves the branch and an add with `-b` would refuse.
 A command in another worktree never pays for that copy:
 it names the worktree whose files are missing,
 that the first command run there makes the copy,
-and that it does not wait for it.
+and that it does not wait for it,
+while a registration of this repository still names that worktree;
+one that is gone is named by no command,
+and one command names a worktree once.
 Nothing the worktree gained since the add is ever replaced:
 an entry whose bytes differ from the source's is left alone and named,
 and the same line comes again from every later command.
@@ -8336,6 +8387,7 @@ mise run //package/git-policy/cli:native:rented:test:binary -- <machine> <test n
 mise run //package/git-policy/cli:native:rented:destroy -- <machine>
 mise run //package/git-policy/cli:native:release:host-controls
 mise run //package/git-policy/cli:native:test:container
+mise run //package/git-policy/cli:native:test:container -- --test-filter <test name filter>
 mise run //package/git-policy/cli:native:ts-checks
 mise run //package/git-policy/cli:native:install -- --dry-run <version>
 ```
@@ -8343,6 +8395,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+  The program at that path is the one this build compiled from this checkout's sources,
+  or the task fails naming the path,
+  and it leaves no older program there.
+  It removes the program standing at the path,
+  and this crate's own build units,
+  then builds,
+  because Cargo calls a unit fresh when none of its sources is newer than the state a build recorded,
+  and a worktree or a build directory can arrive holding another checkout's state
+  (`doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`).
+  `native:build:release` does the same for `target/release/monochromatic-git-policy-cli`.
+  Both refuse a target directory Cargo resolves outside this package's own `target/`,
+  because a program built elsewhere would leave the path its tasks name holding an earlier build's.
 - The five `native:rented:*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,
@@ -8658,6 +8722,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   the exit status is still non-zero,
   and nextest prints its summary and the list of failed tests
   last.
+  `--test-filter <name>` after the `--` of the task narrows that run to the tests nextest's own name filter matches,
+  in the same image and with the same build (`bin/native-gate-test-filter.ts`):
+  the filter is appended to the image's own `CMD` words as one argument,
+  so a filtered run compiles and starts what the whole gate compiles and starts.
+  It changes no other step,
+  so Clippy still runs and still fails the gate,
+  and a control that failed once in a gate is rerun in that gate's image
+  rather than against the host's Git (see issue 6438 entry 1).
+  Without the option the task gives the suite's container exactly the arguments it gave before,
+  and the whole gate runs.
+  A filter with no value,
+  an empty one,
+  and an option the task does not know are refused with the option named.
   The image build is layered so that a rebuild reuses everything the change did not reach,
   with no network and
   `--locked` throughout (`bin/native-layered-build.ts`,
@@ -9164,6 +9241,22 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   so the controls that need one print a line naming themselves and pass.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
+- The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
+  outside the containers,
+  as the gate's first step
+  (`bin/native-rented-gate-pid-namespace-controls.ts`):
+  four `cargo nextest` calls,
+  each with one control's own name as its only filter,
+  run as the machine's ordinary account in the tree the call pushed.
+  The suite's container cannot make that mount,
+  because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
+  so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`
+  and each of the four prints one line naming the place it ran and passes.
+  Only those four names are covered,
+  so a fifth control that asks is never acknowledged and runs as it would anywhere else,
+  and a gate whose log holds no `PID NAMESPACE CONTROLS RAN: 4 of 4` line,
+  or one whose count is below four,
+  cannot read as green.
 
 ### The checks and the install
 
@@ -9999,6 +10092,9 @@ mise run //package/git-policy/cli:test:git-image -- --memory 4g
 
 - `native:test:container` accepts all three options,
   and so do `native:mutation:scoped` and `test:git-image`.
+- `native:test:container` also takes `--test-filter <name>` after the `--`,
+  which is not a bound:
+  the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
 - `native:mutation` runs the gate and then the mutation step,
   and mise passes the options to the mutation step only,
   so the gate runs at the defaults.

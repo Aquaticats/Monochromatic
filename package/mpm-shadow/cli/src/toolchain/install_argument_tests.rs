@@ -11,7 +11,6 @@
 
 use std::fs;
 
-use super::scope::ScopeKind;
 use super::context::{
     Context,
     Host,
@@ -44,6 +43,7 @@ use super::plan::{
     parse_plan,
 };
 use super::publish::revision_of;
+use super::scope::ScopeKind;
 use super::scope::{
     EnvMap,
     Scope,
@@ -174,7 +174,8 @@ impl Fixture {
         env: EnvMap,
         plan_text: &str,
     ) -> Fixture {
-        let plan = parse_plan(ScopeKind::Repo, plan_text, "the fixture plan").expect("the fixture plan parses");
+        let plan = parse_plan(ScopeKind::Repo, plan_text, "the fixture plan")
+            .expect("the fixture plan parses");
         fs::write(&scope.plan_file, plan_text).expect("write the plan");
         fs::write(&scope.lock_file, render_lock(&lock_for(&plan))).expect("write the lock");
         return Fixture {
@@ -186,7 +187,7 @@ impl Fixture {
             host: Host {
                 platform: "linux-x64".to_string(),
                 family: Some(OsFamily::Linux),
-            rustup_host: std::cell::RefCell::new(None),
+                rustup_host: std::cell::RefCell::new(None),
             },
         };
     }
@@ -446,7 +447,8 @@ fn two_tools_in_one_command_are_both_added_in_the_order_given() {
         report.added_ids(),
         vec!["cargo:fastmod".to_string(), "npm:is-odd".to_string()]
     );
-    let plan = parse_plan(ScopeKind::Repo, &fixture.plan_text(), "the plan").expect("the new text parses");
+    let plan =
+        parse_plan(ScopeKind::Repo, &fixture.plan_text(), "the plan").expect("the new text parses");
     let ids: Vec<&str> = plan
         .tools
         .iter()
@@ -981,7 +983,8 @@ fn a_run_stopped_between_the_plans_write_and_the_locks_leaves_files_a_later_run_
             .any(|(id, _)| return id == "cargo:fastmod"),
         "{synced:?}"
     );
-    let plan = parse_plan(ScopeKind::Repo, &fixture.plan_text(), "the plan").expect("the plan parses");
+    let plan =
+        parse_plan(ScopeKind::Repo, &fixture.plan_text(), "the plan").expect("the plan parses");
     let lock: serde_json::Value =
         serde_json::from_str(&fixture.lock_text()).expect("the lock is JSON");
     for declaration in &plan.tools {

@@ -33,97 +33,47 @@
 //! export function leftoversNothingRecords(ctx: Context): string[]
 //! ```
 
-/// The record files,
-/// and the write a successful install makes to one.
-mod the_record;
 /// What a manager answers when it is asked what it holds.
 mod the_manager_answer;
 /// What would leave,
 /// what stays and why.
 mod the_plan;
+/// The record files,
+/// and the write a successful install makes to one.
+mod the_record;
 /// The installs the known locks still name,
 /// read from the locks the version cleanup already reads.
 mod what_the_known_locks_name;
 
+/// Whether a rustup channel is a dated nightly,
+/// whose retirement belongs to `cargo-shadow lean`.
+mod a_dated_nightly_belongs_to_lean;
+/// The removal through the manager that installed it.
+mod the_removal;
+/// The sentences a retirement says about one install.
+mod the_sentences;
+/// The one name uv knows a tool by,
+/// which every uv comparison here goes through.
+mod the_uv_name;
+/// The unit tests of uv's name rule.
+#[cfg(test)]
+mod the_uv_name_tests;
 /// What one lock row's own fields name,
 /// which is the operating systems,
 /// the package or channel,
 /// and the programs a row declares.
 mod what_a_rows_fields_name;
-/// Whether a rustup channel is a dated nightly,
-/// whose retirement belongs to `cargo-shadow lean`.
-mod a_dated_nightly_belongs_to_lean;
 /// The channel a name `rustup toolchain list` printed stands for,
 /// which is how a rustup row is asked whether its toolchain is still there.
 mod what_a_rustup_name_names;
-/// The one name uv knows a tool by,
-/// which every uv comparison here goes through.
-mod the_uv_name;
 /// The unit tests of the channel a listed rustup toolchain's name stands for.
 #[cfg(test)]
 mod what_a_rustup_name_names_tests;
-/// The unit tests of uv's name rule.
-#[cfg(test)]
-mod the_uv_name_tests;
-/// The sentences a retirement says about one install.
-mod the_sentences;
-/// The removal through the manager that installed it.
-mod the_removal;
 /// The programs a manager put on the machine that no record names.
 mod what_nothing_records;
 
-/// Re-exports the record's entry,
-/// the managers it names,
-/// the table of their spellings,
-/// and the write one install makes.
-pub use self::the_record::{
-    Entry,
-    HeldRecord,
-    Manager,
-    Record,
-    held_records,
-    physical_path,
-    read_record,
-    record_an_install,
-    record_file,
-    the_same_install,
-    the_unreadable_record_sentence,
-    this_scope,
-    write_record,
-    write_record_at,
-};
-/// Re-exports the table of manager spellings,
-/// which a control reads to prove every one reads back.
-pub use self::the_record::MANAGER_NAMES;
-/// Re-exports the sentences a retirement says about one install,
-/// including the one a removal prints when the manager could not be asked.
-pub use self::the_sentences::{
-    UnansweredRemoval,
-    the_command_of,
-    the_removal_sentence,
-    the_unanswered_removal_sentence,
-};
 /// Re-exports the predicate that leaves a dated nightly's retirement to `cargo-shadow lean`.
 pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
-/// Re-exports the channel a listed rustup toolchain's name stands for.
-pub use self::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
-/// Re-exports the channel text rustup settles a version on (`1.8` reads `1.8.0`),
-/// which the `rustup-components` route compares a listed toolchain with,
-/// kept crate-internal because no caller outside needs it.
-pub(crate) use self::what_a_rustup_name_names::the_channel_rustup_settles_on;
-/// Re-exports uv's own name rule,
-/// which the listing,
-/// the record and the raw lock reader share.
-pub use self::the_uv_name::the_uv_name;
-/// Re-exports what the known locks still name,
-/// which is the question the plan asks before any removal.
-pub use self::what_the_known_locks_name::{
-    NamedInstalls,
-    named_installs,
-    names_in_lock,
-    the_remedy_for_a_lock_that_cannot_be_read,
-    the_remedy_for_a_lock_that_is_not_a_lock,
-};
 /// Re-exports what a manager answered,
 /// and what a `list` prints about the records,
 /// which is the same plan without the removal.
@@ -145,6 +95,29 @@ pub use self::the_plan::{
     the_record_in,
     the_removal_of,
 };
+/// Re-exports the table of manager spellings,
+/// which a control reads to prove every one reads back.
+pub use self::the_record::MANAGER_NAMES;
+/// Re-exports the record's entry,
+/// the managers it names,
+/// the table of their spellings,
+/// and the write one install makes.
+pub use self::the_record::{
+    Entry,
+    HeldRecord,
+    Manager,
+    Record,
+    held_records,
+    physical_path,
+    read_record,
+    record_an_install,
+    record_file,
+    the_same_install,
+    the_unreadable_record_sentence,
+    this_scope,
+    write_record,
+    write_record_at,
+};
 /// Re-exports the plan the retirement works from,
 /// and what the removal did with it.
 pub use self::the_removal::{
@@ -152,5 +125,32 @@ pub use self::the_removal::{
     retire_with,
     the_record_after,
 };
+/// Re-exports the sentences a retirement says about one install,
+/// including the one a removal prints when the manager could not be asked.
+pub use self::the_sentences::{
+    UnansweredRemoval,
+    the_command_of,
+    the_removal_sentence,
+    the_unanswered_removal_sentence,
+};
+/// Re-exports uv's own name rule,
+/// which the listing,
+/// the record and the raw lock reader share.
+pub use self::the_uv_name::the_uv_name;
+/// Re-exports the channel a listed rustup toolchain's name stands for.
+pub use self::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+/// Re-exports the channel text rustup settles a version on (`1.8` reads `1.8.0`),
+/// which the `rustup-components` route compares a listed toolchain with,
+/// kept crate-internal because no caller outside needs it.
+pub(crate) use self::what_a_rustup_name_names::the_channel_rustup_settles_on;
 /// Re-exports the sentences about programs no record names.
 pub use self::what_nothing_records::leftovers_nothing_records;
+/// Re-exports what the known locks still name,
+/// which is the question the plan asks before any removal.
+pub use self::what_the_known_locks_name::{
+    NamedInstalls,
+    named_installs,
+    names_in_lock,
+    the_remedy_for_a_lock_that_cannot_be_read,
+    the_remedy_for_a_lock_that_is_not_a_lock,
+};

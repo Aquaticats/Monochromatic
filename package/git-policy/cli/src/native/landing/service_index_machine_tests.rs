@@ -573,7 +573,7 @@ fn the_words_for_a_file_of_another_machine_give_the_removal() {
         "batch 7",
         "process 4242",
         "another machine",
-        "rm -- '/repo/.git/index.lock'",
+        "rm -- /repo/.git/index.lock",
     ] {
         assert!(words.contains(needed), "missing {needed}: {words}");
     }
@@ -608,8 +608,13 @@ fn a_landing_names_the_lock_of_another_machine() {
     );
     assert!(lock.exists());
     let lines: String = said.borrow().join("\n");
+    // The removal is printed through the crate's one quoter, which leaves a path that needs no quotes bare.
+    let removal: String = format!(
+        "rm -- {}",
+        crate::stale_ref_lock_message::shell_quote(&lock)
+    );
     assert!(
-        lines.contains("another machine") && lines.contains(&format!("rm -- '{}'", lock.display())),
+        lines.contains("another machine") && lines.contains(&removal),
         "{lines}"
     );
     remove(root.as_path());

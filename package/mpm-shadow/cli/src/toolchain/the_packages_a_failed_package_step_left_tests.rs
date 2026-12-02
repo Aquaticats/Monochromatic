@@ -169,7 +169,10 @@ fn the_step_places_both_packages(
 /// with the tools' unpacking stood in.
 fn a_rig_whose_archive_is_served() -> Rig {
     let mut rig: Rig = Rig::new();
-    serve_the_command_line_tools_archive(&mut rig, b"the bytes the command-line tools' archive holds");
+    serve_the_command_line_tools_archive(
+        &mut rig,
+        b"the bytes the command-line tools' archive holds",
+    );
     rig.runner.on("tar", unpacking_the_tools());
     return rig;
 }
@@ -223,7 +226,9 @@ fn a_package_step_that_failed_after_its_last_program_landed_ends_the_install_wit
     let error = install_tool(&rig.context(), &tool).expect_err("the package step failed");
 
     assert!(
-        error.message.contains("android sdk install failed for android-sdk"),
+        error
+            .message
+            .contains("android sdk install failed for android-sdk"),
         "the install's failure is the package step's own: {error}"
     );
     assert!(

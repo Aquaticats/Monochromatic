@@ -34,10 +34,12 @@ import {
   actionLogOf,
   callTokenOf,
   prepareLogOf,
-} from './native-rented-machine.ts';
+} from './native-rented-machine-log-names.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
-import { createMvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
-import type { MvmFolderMachineStandIn, } from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
+import {
+  createMvmFolderMachineStandIn,
+  type MvmFolderMachineStandIn,
+} from './stand-in-mvm-that-runs-in-a-folder-for-tests.ts';
 import { runAStandInDriver, } from './stand-in-mvm-for-tests.ts';
 
 //region Fixtures
@@ -46,6 +48,50 @@ import { runAStandInDriver, } from './stand-in-mvm-for-tests.ts';
  The machine every case drives, which no provider is ever asked about.
  */
 const MACHINE = 'zh-r1';
+
+/**
+ The characters a log's file name is made of: lowercase letters, digits, a dot and a dash, none of which a shell or a
+ path reads as a separator.
+ */
+const FILE_NAME_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789.-';
+
+/**
+ The characters a call's token is made of: the digits of base sixteen in lowercase.
+ */
+const HEX_DIGITS = '0123456789abcdef';
+
+/**
+ Whether a word is not empty and every character of it is one of a set.
+
+ A case asks this where a pattern of one repeated class would, in one pass over the word and with no pattern to read.
+
+ @param options - word asked about and set its characters are looked up in
+
+ @returns whether word holds a character, and none outside set
+
+ @example
+ ```ts
+ isMadeOnlyOf({ word: 'a1', characters: HEX_DIGITS, },); // true
+ isMadeOnlyOf({ word: 'a/1', characters: HEX_DIGITS, },); // false
+ ```
+ */
+function isMadeOnlyOf({
+  word,
+  characters,
+}: {
+  readonly word: string;
+  readonly characters: string;
+},): boolean {
+  if (word === '') {
+    return false;
+  }
+  for (const character of word) {
+    if (!characters.includes(character,)) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  The folder of a case's own that stands in for the log folder one worktree keeps its step logs in.
@@ -133,6 +179,7 @@ const THIS_CALL_SCRIPT = [
  Written as one program for every case, so a case's own difference is a variable it hands over.
  */
 const callProgram = `
+const { guestBackend } = await import(new URL('./mvm-guest-backend.ts', process.env.RENTED_MODULE_URL))
 const { runInTheMachine } = await import(process.env.RENTED_MODULE_URL)
 try {
   const status = await runInTheMachine({
@@ -140,6 +187,7 @@ try {
     script: process.env.CALL_SCRIPT,
     log: process.env.CALL_LOG,
     timeoutMilliseconds: Number(process.env.CALL_BOUND_MS),
+    backend: guestBackend(),
   })
   process.stderr.write('status ' + String(status) + String.fromCharCode(10))
 } catch (error) {
@@ -307,7 +355,7 @@ await describe({
               action: 'test-binary',
               callToken: callTokenOf(),
             },);
-            expect(name,).toMatch(/^[a-z0-9.-]+$/,);
+            expect(isMadeOnlyOf({ word: name, characters: FILE_NAME_CHARACTERS, },),).toBe(true,);
             expect(name,).not.toContain('/',);
           },
         },),
@@ -349,7 +397,7 @@ await describe({
         it({
           name: 'writes a word of hex digits, which a shell and a file name read whole',
           fn: async () => {
-            expect(callTokenOf(),).toMatch(/^[0-9a-f]+$/,);
+            expect(isMadeOnlyOf({ word: callTokenOf(), characters: HEX_DIGITS, },),).toBe(true,);
           },
         },),
       ],

@@ -619,8 +619,13 @@ mise run //package/pnpm-shadow/cli:test
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `mise run //package/pnpm-shadow/cli:format:rust -- --check` prints every file it would rewrite,
 changing nothing.
-As of 2026-12-01 the crate's Rust is not laid out by it yet,
-and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
+As of 25f292e3c8 the crate's Rust is laid out by it:
+that commit holds the formatter's output for 12 files and 73 hunks.
+The check above exits 0 on it.
+The reformat was issue 6877's round,
+which changed no line by hand.
+What the check printed before it is kept,
+at `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md`.
 
 ### No test reads or writes a folder of the account's own
 

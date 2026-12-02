@@ -105,5 +105,8 @@ fn cannot_walk(
     directory: &Path,
     error: &std::io::Error,
 ) -> ToolchainError {
-    return ToolchainError::failure(format!("cannot read {}: {error}", shown_in_a_sentence(directory)));
+    return ToolchainError::failure(format!(
+        "cannot read {}: {error}",
+        shown_in_a_sentence(directory)
+    ));
 }

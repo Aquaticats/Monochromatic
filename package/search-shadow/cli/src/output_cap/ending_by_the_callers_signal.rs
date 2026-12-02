@@ -104,7 +104,5 @@ pub fn end_by_the_signal(signal: libc::c_int) -> ! {
     // ```ts
     // process.exit(128 + signal);
     // ```
-    unsafe {
-        libc::_exit(128 + signal)
-    }
+    unsafe { libc::_exit(128 + signal) }
 }

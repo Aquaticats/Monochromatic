@@ -68,7 +68,10 @@ fn the_path_dependencies_of_the_root_and_of_a_member_are_read_inside_the_workspa
         root.path(),
         "[workspace]\nmembers = [\"app\"]\n[workspace.dependencies]\ntooling = { path = \"tooling\" }\n",
     );
-    package(&ws.join("app"), "[package]\nname = \"app\"\n[dependencies]\ninner = { path = \"../vendored/inner\" }\n");
+    package(
+        &ws.join("app"),
+        "[package]\nname = \"app\"\n[dependencies]\ninner = { path = \"../vendored/inner\" }\n",
+    );
     package(&ws.join("tooling"), "[package]\nname = \"tooling\"\n");
     package(
         &ws.join("vendored").join("inner"),
@@ -103,8 +106,14 @@ fn two_members_that_name_each_other_end_the_walk_and_a_manifest_it_cannot_read_s
     // const ws = workspace(root.path(), '[workspace]\nmembers = ["one"]\n'); package(join(ws,'one'), '...path = "../two"...'); package(join(ws,'two'), '...path = "../one"...')
     // ```
     let ws: PathBuf = workspace(root.path(), "[workspace]\nmembers = [\"one\"]\n");
-    package(&ws.join("one"), "[package]\nname = \"one\"\n[dependencies]\ntwo = { path = \"../two\" }\n");
-    package(&ws.join("two"), "[package]\nname = \"two\"\n[dependencies]\none = { path = \"../one\" }\n");
+    package(
+        &ws.join("one"),
+        "[package]\nname = \"one\"\n[dependencies]\ntwo = { path = \"../two\" }\n",
+    );
+    package(
+        &ws.join("two"),
+        "[package]\nname = \"two\"\n[dependencies]\none = { path = \"../one\" }\n",
+    );
     let mut visited: usize = 0;
     let found: Vec<PathBuf> = implicit_member_directories(&ws, &[ws.join("one")], &mut visited)
         .expect("a walk of two folders that name each other");

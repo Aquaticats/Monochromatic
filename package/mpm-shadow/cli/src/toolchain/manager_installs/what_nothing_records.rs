@@ -32,12 +32,6 @@ use std::path::{
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
-/// Imports the record and the file it lives in,
-/// so a program an entry already covers is not called one nothing records.
-use super::the_record::{
-    HeldRecord,
-    held_records,
-};
 /// Imports the managers' own directories from `super::super::layout`.
 use super::super::layout::{
     pnpm_home_dir,
@@ -45,6 +39,12 @@ use super::super::layout::{
 };
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
+/// Imports the record and the file it lives in,
+/// so a program an entry already covers is not called one nothing records.
+use super::the_record::{
+    HeldRecord,
+    held_records,
+};
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -296,14 +296,15 @@ pub fn leftovers_nothing_records(ctx: &Context) -> Vec<String> {
     let mut sentences: Vec<String> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.')
-            || a_row_declares(ctx.tools, &name)
-            || recorded.contains(&name)
-        {
+        if name.starts_with('.') || a_row_declares(ctx.tools, &name) || recorded.contains(&name) {
             continue;
         }
         // Only a symbolic link is a name this tool wrote; anything else at the name is a person's.
-        if !entry.file_type().map(|kind| return kind.is_symlink()).unwrap_or(false) {
+        if !entry
+            .file_type()
+            .map(|kind| return kind.is_symlink())
+            .unwrap_or(false)
+        {
             continue;
         }
         let Ok(target) = fs::read_link(entry.path()) else {

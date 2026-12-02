@@ -16,13 +16,6 @@
 //! describe('the machine-wide lock that is not there', () => { it('keeps what a lock behind a link to nothing names', ...); });
 //! ```
 
-/// Imports the rule under test,
-/// which is the module this test file belongs to.
-use super::{
-    TheFolderAbove,
-    the_folder_above,
-    the_word_for_a_machine_wide_lock_that_is_not_there,
-};
 /// Imports the record of locks read or written the rule asks about,
 /// and the record a machine-wide run leaves of the lock it wrote.
 use super::super::the_locks_this_tool_has_read::{
@@ -36,28 +29,32 @@ use super::super::the_mounts_this_process_sees::{
     TheMountsThisProcessSees,
     read as read_the_mounts,
 };
-/// Imports the two recorders,
-/// which are the fact the keeps below rest on,
-/// the read one the removal steps of both scopes call,
-/// and the failure a writing run reports when the record does not name the lock it left.
-use super::super::{
-    record_the_machine_wide_lock_a_writing_run_left,
-    record_that_this_run_read_the_machine_wide_lock,
-    record_that_this_run_wrote_the_machine_wide_lock,
-};
-/// Imports the failure type the last of them answers with.
-use crate::toolchain::error::ToolchainError;
-/// Imports the trait that sets a fixture's mode,
-/// which is how a state folder a run may not write into is planted.
-use std::os::unix::fs::PermissionsExt;
 /// Imports the lock behind a link,
 /// which answers for itself before the rule is asked.
 use super::super::{
     UnreadableLock,
     the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
+/// Imports the two recorders,
+/// which are the fact the keeps below rest on,
+/// the read one the removal steps of both scopes call,
+/// and the failure a writing run reports when the record does not name the lock it left.
+use super::super::{
+    record_that_this_run_read_the_machine_wide_lock,
+    record_that_this_run_wrote_the_machine_wide_lock,
+    record_the_machine_wide_lock_a_writing_run_left,
+};
+/// Imports the rule under test,
+/// which is the module this test file belongs to.
+use super::{
+    TheFolderAbove,
+    the_folder_above,
+    the_word_for_a_machine_wide_lock_that_is_not_there,
+};
 /// Imports the scratch-directory helper.
 use crate::test_scratch::scratch;
+/// Imports the failure type the last of them answers with.
+use crate::toolchain::error::ToolchainError;
 /// Imports the environment a record's place is computed from,
 /// the scope whose machine-wide lock the rule names,
 /// and the plan's file name, which the keep line names for the folder that holds no plan.
@@ -68,6 +65,9 @@ use crate::toolchain::scope::{
     global_scope,
     repo_scope,
 };
+/// Imports the trait that sets a fixture's mode,
+/// which is how a state folder a run may not write into is planted.
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
 /// The command a run in a checkout that reads the machine-wide lock was,
@@ -170,15 +170,22 @@ fn a_lock_that_was_never_there_names_nothing() {
         .expect("the config folder")
         .to_path_buf();
     fs::create_dir_all(&config).expect("make the config folder and nothing below it");
-    fs::write(config.join("mimeapps.list"), "a file another program keeps here").expect("write a file");
+    fs::write(
+        config.join("mimeapps.list"),
+        "a file another program keeps here",
+    )
+    .expect("write a file");
     let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
         &lock,
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    assert!(word.is_none(), "a lock nobody wrote names nothing: {word:?}");
+    assert!(
+        word.is_none(),
+        "a lock nobody wrote names nothing: {word:?}"
+    );
 }
 
 /// A lock this tool read before and cannot reach now keeps what it may name,
@@ -195,7 +202,10 @@ fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone()
     let folder: PathBuf = the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
     let recorded: Option<String> = record(&scope.state_dir, &lock, &the_command_of_this_prune());
-    assert_eq!(recorded, None, "the record of locks read or written is written");
+    assert_eq!(
+        recorded, None,
+        "the record of locks read or written is written"
+    );
     fs::remove_dir_all(&folder).expect("the folder is gone, its lock with it");
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
@@ -203,16 +213,21 @@ fn a_lock_this_tool_read_before_keeps_what_it_may_name_when_its_folder_is_gone()
         &TheMountsThisProcessSees::Names(Default::default()),
         &read_apart(record_file.as_deref()),
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    let read_before: UnreadableLock = word.expect("a lock this tool read before is a lock it cannot read now");
+    let read_before: UnreadableLock =
+        word.expect("a lock this tool read before is a lock it cannot read now");
     assert!(
-        read_before.state.contains("this tool has recorded a lock below"),
+        read_before
+            .state
+            .contains("this tool has recorded a lock below"),
         "the line says the record is why: {}",
         read_before.state
     );
     assert!(
-        read_before.remedy.contains("mount the file system that holds it"),
+        read_before
+            .remedy
+            .contains("mount the file system that holds it"),
         "the remedy names the way out: {}",
         read_before.remedy
     );
@@ -244,7 +259,7 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
         &TheMountsThisProcessSees::Names(Default::default()),
         &read_locks,
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     assert!(
         kept.is_some(),
@@ -257,7 +272,7 @@ fn a_folder_the_record_names_is_a_mount_point_whose_file_system_is_away() {
         &TheMountsThisProcessSees::Names(mounted_now),
         &read_locks,
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     assert!(
         named.is_none(),
@@ -295,7 +310,8 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     // What: the tool's own config area removed, which takes the lock's folder and the lock with it,
     //  so the deepest folder above the lock that is there is the mount point itself.
-    fs::remove_dir_all(mounted.join("monochromatic-dev")).expect("the tool's own area is gone, the lock with it");
+    fs::remove_dir_all(mounted.join("monochromatic-dev"))
+        .expect("the tool's own area is gone, the lock with it");
     assert!(
         fs::symlink_metadata(&held).is_err(),
         "the folder that held the lock is not there: {}",
@@ -316,12 +332,14 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         &TheMountsThisProcessSees::Names(mounted_now.clone()),
         &read_locks,
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     let read_before: UnreadableLock = kept
         .expect("a mount point above the lock's own folder does not hide a lock the record names");
     assert!(
-        read_before.state.contains("this tool has recorded a lock below"),
+        read_before
+            .state
+            .contains("this tool has recorded a lock below"),
         "the line says the record is why: {}",
         read_before.state
     );
@@ -338,7 +356,11 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     // ```ts
     // const lastWord = readBefore.state.split(' ').at(-1)!;
     // ```
-    let last_word: &str = read_before.state.split(' ').next_back().expect("the state has words");
+    let last_word: &str = read_before
+        .state
+        .split(' ')
+        .next_back()
+        .expect("the state has words");
     assert!(
         !last_word.ends_with('/') && !Path::new(last_word).is_absolute(),
         "the state ends in a word and not in a folder's path: {}",
@@ -348,8 +370,12 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     // Why: the fixture's mount point is there, so the line must not tell a person to mount a file system this run
     //  already reads, and the answer for the unmounted folder is asked beside it.
     assert!(
-        read_before.state.contains("a file system is mounted at that folder now")
-            && !read_before.state.contains("a mount point whose file system is not mounted"),
+        read_before
+            .state
+            .contains("a file system is mounted at that folder now")
+            && !read_before
+                .state
+                .contains("a mount point whose file system is not mounted"),
         "the line names a mount point that is there: {}",
         read_before.state
     );
@@ -367,7 +393,9 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     // expect(readBefore.remedy.slice(0, readBefore.remedy.indexOf('`mpm-shadow install --global`'))).toContain('write the machine-wide plan at');
     // ```
     assert!(
-        read_before.remedy.contains("write the machine-wide plan at"),
+        read_before
+            .remedy
+            .contains("write the machine-wide plan at"),
         "the remedy names the plan before the command: {}",
         read_before.remedy
     );
@@ -386,14 +414,17 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         &TheMountsThisProcessSees::Names(Default::default()),
         &read_locks,
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    let unmounted_kept: UnreadableLock = unmounted.expect("a folder nothing is mounted at keeps too");
+    let unmounted_kept: UnreadableLock =
+        unmounted.expect("a folder nothing is mounted at keeps too");
     assert!(
         unmounted_kept
             .state
             .contains("a mount point whose file system is not mounted")
-            && unmounted_kept.remedy.contains("mount the file system that holds it"),
+            && unmounted_kept
+                .remedy
+                .contains("mount the file system that holds it"),
         "the unmounted folder keeps with the remedy that mounts it: {} / {}",
         unmounted_kept.state,
         unmounted_kept.remedy
@@ -408,7 +439,7 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
         &TheMountsThisProcessSees::Names(mounted_now.clone()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     assert!(
         no_lock_named.is_none(),
@@ -417,17 +448,18 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     // What: the same mount point and a record this run cannot read.
     // Why: a record that cannot be read says nothing about whether a lock was read below the folder, so the keep is
     //  the answer every other state gives too.
-    let unreadable_record: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
-        &lock,
-        &TheMountsThisProcessSees::Names(mounted_now),
-        &TheLocksThisToolHasRead::CouldNotBeRead(String::from(
-            "/x/state/monochromatic-dev/mpm-shadow/read-locks: Permission denied (os error 13)",
-        )),
-        record_file.as_deref(),
-                &the_command_of_this_prune(),
-    );
-    let unread_record_kept: UnreadableLock = unreadable_record
-        .expect("a record this run cannot read keeps what the lock may name");
+    let unreadable_record: Option<UnreadableLock> =
+        the_word_for_a_machine_wide_lock_that_is_not_there(
+            &lock,
+            &TheMountsThisProcessSees::Names(mounted_now),
+            &TheLocksThisToolHasRead::CouldNotBeRead(String::from(
+                "/x/state/monochromatic-dev/mpm-shadow/read-locks: Permission denied (os error 13)",
+            )),
+            record_file.as_deref(),
+            &the_command_of_this_prune(),
+        );
+    let unread_record_kept: UnreadableLock =
+        unreadable_record.expect("a record this run cannot read keeps what the lock may name");
     assert!(
         unread_record_kept
             .state
@@ -439,7 +471,9 @@ fn a_mount_point_above_the_locks_own_folder_does_not_hide_a_lock_the_record_name
     // Why: a record holds the locks a run read and the locks a run wrote, so a person told "no lock was ever read"
     //  could delete the line `install --global` left and lose the installs only that lock names.
     assert!(
-        unread_record_kept.remedy.contains("never read or written a lock"),
+        unread_record_kept
+            .remedy
+            .contains("never read or written a lock"),
         "the remedy says when a person may delete the record: {}",
         unread_record_kept.remedy
     );
@@ -461,12 +495,13 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     let empty_keeps: UnreadableLock =
         word.expect("an empty folder inside the tool's own area is not a lock that names nothing");
     assert!(
-        empty_keeps.state.contains(&folder.display().to_string()) && empty_keeps.state.contains("is empty"),
+        empty_keeps.state.contains(&folder.display().to_string())
+            && empty_keeps.state.contains("is empty"),
         "the line names the folder and what it holds: {}",
         empty_keeps.state
     );
@@ -520,9 +555,12 @@ fn an_empty_home_folder_is_not_an_unmounted_disk() {
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    assert!(word.is_none(), "a fresh account has no machine-wide lock: {word:?}");
+    assert!(
+        word.is_none(),
+        "a fresh account has no machine-wide lock: {word:?}"
+    );
 }
 
 /// A folder above the lock that is a file is a lock no run can read.
@@ -539,11 +577,14 @@ fn a_file_where_a_folder_belongs_is_a_lock_that_cannot_be_read() {
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    let a_file_in_the_way: UnreadableLock = word.expect("a file where a folder belongs is a state no run may pass");
+    let a_file_in_the_way: UnreadableLock =
+        word.expect("a file where a folder belongs is a state no run may pass");
     assert!(
-        a_file_in_the_way.state.contains("is a file and not a folder"),
+        a_file_in_the_way
+            .state
+            .contains("is a file and not a folder"),
         "the line says what stands in the way: {}",
         a_file_in_the_way.state
     );
@@ -562,8 +603,13 @@ fn a_link_to_nothing_is_the_readers_state_and_not_the_rules() {
     let folder: PathBuf = lock.parent().expect("a folder").to_path_buf();
     let area: PathBuf = folder.parent().expect("a folder above").to_path_buf();
     fs::create_dir_all(area.parent().expect("the config folder")).expect("make the config folder");
-    std::os::unix::fs::symlink(fs::canonicalize(area.parent().expect("the config folder")).expect("the config folder resolves").join("a-disk-that-is-not-mounted"), &area)
-        .expect("link the area away");
+    std::os::unix::fs::symlink(
+        fs::canonicalize(area.parent().expect("the config folder"))
+            .expect("the config folder resolves")
+            .join("a-disk-that-is-not-mounted"),
+        &area,
+    )
+    .expect("link the area away");
     let above: TheFolderAbove = the_folder_above(&lock);
     assert!(
         matches!(above, TheFolderAbove::LinkToNothing { .. }),
@@ -574,14 +620,15 @@ fn a_link_to_nothing_is_the_readers_state_and_not_the_rules() {
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     assert!(word.is_none(), "the reader names this state: {word:?}");
     // What: the reader's own answer for the same path, which is the line a person reads.
     // Why: `read_to_string` on a path below a link to nothing answers "no such file or directory", which is the answer
     //  the reader has to tell from an absent lock.
     let error: std::io::Error = fs::read_to_string(&lock).expect_err("the path reads as not there");
-    let state: Option<String> = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(&lock, &error);
+    let state: Option<String> =
+        the_state_of_a_lock_that_is_there_and_cannot_be_read_through(&lock, &error);
     let readers_line: String = state.expect("the link is there, so the reader names it");
     assert!(
         readers_line.contains("which is a symbolic link whose target")
@@ -609,11 +656,14 @@ fn a_mount_table_that_cannot_be_read_keeps_what_the_lock_may_name() {
         )),
         &TheLocksThisToolHasRead::Names(Default::default()),
         None,
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
-    let no_table: UnreadableLock = word.expect("a table this run cannot read is a state it may not pass");
+    let no_table: UnreadableLock =
+        word.expect("a table this run cannot read is a state it may not pass");
     assert!(
-        no_table.state.contains("whether a file system is mounted at")
+        no_table
+            .state
+            .contains("whether a file system is mounted at")
             && no_table.state.contains("cannot be told"),
         "the line says which question went unanswered: {}",
         no_table.state
@@ -629,8 +679,10 @@ fn a_record_that_cannot_be_read_keeps_what_the_lock_may_name() {
     let lock: PathBuf = scope.other_scope_lock.expect("a repository scope names it");
     let folder: PathBuf = the_folders_made(&lock);
     let record_file: PathBuf = the_file_in(&scope.state_dir);
-    fs::create_dir_all(record_file.parent().expect("the state folder")).expect("make the state folder");
-    fs::write(&record_file, "a text that is not this tool's record\n").expect("write a record of another shape");
+    fs::create_dir_all(record_file.parent().expect("the state folder"))
+        .expect("make the state folder");
+    fs::write(&record_file, "a text that is not this tool's record\n")
+        .expect("write a record of another shape");
     let word: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
         &lock,
         &TheMountsThisProcessSees::Names(Default::default()),
@@ -638,14 +690,19 @@ fn a_record_that_cannot_be_read_keeps_what_the_lock_may_name() {
         Some(&record_file),
         &the_command_of_this_prune(),
     );
-    let no_record: UnreadableLock = word.expect("a record this run cannot read is a state it may not pass");
+    let no_record: UnreadableLock =
+        word.expect("a record this run cannot read is a state it may not pass");
     assert!(
-        no_record.state.contains("record of the locks this tool has read or written cannot be read"),
+        no_record
+            .state
+            .contains("record of the locks this tool has read or written cannot be read"),
         "the line says which record and why: {}",
         no_record.state
     );
     assert!(
-        no_record.remedy.contains(&record_file.display().to_string()),
+        no_record
+            .remedy
+            .contains(&record_file.display().to_string()),
         "the remedy names the file to mend: {}",
         no_record.remedy
     );
@@ -678,14 +735,23 @@ fn the_record_names_the_locks_a_run_read_or_wrote() {
         "the record names the lock: {text}"
     );
     // A second run that read the same lock writes nothing: the file keeps its own modification time.
-    let before: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
+    let before: std::time::SystemTime = fs::metadata(&file)
+        .expect("the record's metadata")
+        .modified()
+        .expect("a time");
     assert_eq!(
         record(&state, &lock, &the_command_of_this_prune()),
         None,
         "the second record is a no-op"
     );
-    let after: std::time::SystemTime = fs::metadata(&file).expect("the record's metadata").modified().expect("a time");
-    assert_eq!(before, after, "a lock already recorded is not written again");
+    let after: std::time::SystemTime = fs::metadata(&file)
+        .expect("the record's metadata")
+        .modified()
+        .expect("a time");
+    assert_eq!(
+        before, after,
+        "a lock already recorded is not written again"
+    );
     assert!(
         matches!(read_apart(Some(&file)), TheLocksThisToolHasRead::Names(names) if names.contains(&lock)),
         "the record reads back as the lock it names"
@@ -705,7 +771,9 @@ fn the_mount_table_reader_names_the_mount_points_of_this_process() {
         "the root file system is mounted in every namespace: {points:?}"
     );
     assert!(
-        points.iter().all(|point| return !point.to_string_lossy().contains("\\040")),
+        points
+            .iter()
+            .all(|point| return !point.to_string_lossy().contains("\\040")),
         "a mount point whose name holds a space is read as the folder it is: {points:?}"
     );
 }
@@ -743,7 +811,10 @@ fn the_global_scope_of_a_fresh_account_is_not_a_mount_point_state() {
 fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_nothing_is_mounted() {
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
-    let lock: PathBuf = scope.other_scope_lock.clone().expect("a repository scope names it");
+    let lock: PathBuf = scope
+        .other_scope_lock
+        .clone()
+        .expect("a repository scope names it");
     let global = global_scope(&env).expect("a machine-wide scope");
     // What: the lock a person's `install --global` writes, at the path the checkout reads it at.
     // Why: the record's line and the rule's question have to name one path, or the keep is about a file no run wrote.
@@ -762,29 +833,39 @@ fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_noth
     // Why: a folder that holds entries is the state the empty-folder answer cannot reach, so this is the one the
     //  record has to close.
     fs::remove_file(&lock).expect("the lock is out of reach");
-    fs::write(folder.join("mimeapps.list"), "a file another program keeps here\n").expect("write into the mount point");
+    fs::write(
+        folder.join("mimeapps.list"),
+        "a file another program keeps here\n",
+    )
+    .expect("write into the mount point");
     let record_file: Option<PathBuf> = Some(the_file_in(&scope.state_dir));
     let kept: Option<UnreadableLock> = the_word_for_a_machine_wide_lock_that_is_not_there(
         &lock,
         &TheMountsThisProcessSees::Names(Default::default()),
         &read_apart(record_file.as_deref()),
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     let a_lock_the_tool_wrote: UnreadableLock =
         kept.expect("a lock this tool recorded below that folder is a lock this run cannot read");
     assert!(
-        a_lock_the_tool_wrote.state.contains("this tool has recorded a lock below"),
+        a_lock_the_tool_wrote
+            .state
+            .contains("this tool has recorded a lock below"),
         "the line says the record is why: {}",
         a_lock_the_tool_wrote.state
     );
     assert!(
-        a_lock_the_tool_wrote.state.contains("its record of the locks it has read or written names"),
+        a_lock_the_tool_wrote
+            .state
+            .contains("its record of the locks it has read or written names"),
         "the line says what the record holds, for a lock a run wrote and one it read: {}",
         a_lock_the_tool_wrote.state
     );
     assert!(
-        a_lock_the_tool_wrote.state.contains("a mount point whose file system is not mounted"),
+        a_lock_the_tool_wrote
+            .state
+            .contains("a mount point whose file system is not mounted"),
         "the line says what stands in the lock's place: {}",
         a_lock_the_tool_wrote.state
     );
@@ -797,7 +878,7 @@ fn a_lock_a_global_install_wrote_is_kept_when_its_folder_holds_an_entry_and_noth
         &TheMountsThisProcessSees::Names(Default::default()),
         &TheLocksThisToolHasRead::Names(Default::default()),
         record_file.as_deref(),
-                &the_command_of_this_prune(),
+        &the_command_of_this_prune(),
     );
     assert!(
         unrecorded.is_none(),
@@ -841,7 +922,10 @@ fn a_checkouts_own_lock_is_not_the_machine_wide_lock_a_run_records() {
 fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     let (_directory, root, env, _home) = an_account();
     let scope = repo_scope(&root, &env).expect("a scope");
-    let lock: PathBuf = scope.other_scope_lock.clone().expect("a repository scope names it");
+    let lock: PathBuf = scope
+        .other_scope_lock
+        .clone()
+        .expect("a repository scope names it");
     let global = global_scope(&env).expect("a machine-wide scope");
     the_folders_made(&lock);
     fs::write(&lock, a_lock_text()).expect("write the lock");
@@ -849,7 +933,11 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     // Why: the machine-wide scope names no other scope's lock, so a recorder that asked only for that field recorded
     //  nothing at all for this run.
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(&global, true, "mpm-shadow prune -g --toolchain"),
+        record_that_this_run_read_the_machine_wide_lock(
+            &global,
+            true,
+            "mpm-shadow prune -g --toolchain"
+        ),
         None,
         "the machine-wide run records the lock it read"
     );
@@ -864,7 +952,11 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     //  that ignored the caller's answer would break it here.
     fs::remove_file(&record_file).expect("the record is removed for the dry-run arm");
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(&global, false, "mpm-shadow prune -g --toolchain"),
+        record_that_this_run_read_the_machine_wide_lock(
+            &global,
+            false,
+            "mpm-shadow prune -g --toolchain"
+        ),
         None,
         "a dry run records nothing"
     );
@@ -876,7 +968,11 @@ fn a_removal_step_of_either_scope_records_the_machine_wide_lock_it_read() {
     // What: the checkout's own non-dry removal step, which reads the machine-wide lock as the other scope's.
     // Why: that is the run the record existed for before this change, and it must keep writing it.
     assert_eq!(
-        record_that_this_run_read_the_machine_wide_lock(&scope, true, "mpm-shadow prune --toolchain"),
+        record_that_this_run_read_the_machine_wide_lock(
+            &scope,
+            true,
+            "mpm-shadow prune --toolchain"
+        ),
         None,
         "a checkout's removal step records the machine-wide lock it read"
     );
@@ -900,22 +996,31 @@ fn a_lock_that_cannot_be_read_after_the_write_is_a_sentence_and_not_silence() {
     // Why: the recorder answers a failure for it, and the sentence has to name the lock and what to do, because the
     //  alternative is a run that reports success with the record of its own lock missing.
     let mode_before: u32 = std::os::unix::fs::PermissionsExt::mode(
-        &fs::metadata(&global.lock_file).expect("the lock's metadata").permissions(),
+        &fs::metadata(&global.lock_file)
+            .expect("the lock's metadata")
+            .permissions(),
     );
-    let mut locked = fs::metadata(&global.lock_file).expect("the lock's metadata").permissions();
+    let mut locked = fs::metadata(&global.lock_file)
+        .expect("the lock's metadata")
+        .permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut locked, 0o000);
     fs::set_permissions(&global.lock_file, locked).expect("take the lock's permissions away");
-    let said: Option<String> = record_that_this_run_wrote_the_machine_wide_lock(&global, "mpm-shadow install -g");
-    let mut restored = fs::metadata(&global.lock_file).expect("the lock's metadata").permissions();
+    let said: Option<String> =
+        record_that_this_run_wrote_the_machine_wide_lock(&global, "mpm-shadow install -g");
+    let mut restored = fs::metadata(&global.lock_file)
+        .expect("the lock's metadata")
+        .permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut restored, mode_before);
     fs::set_permissions(&global.lock_file, restored).expect("give the lock its permissions back");
     let sentence: String = said.expect("a lock this run cannot read is a failure it says");
     assert!(
-        sentence.contains(&global.lock_file.display().to_string()) && sentence.contains("cannot be read"),
+        sentence.contains(&global.lock_file.display().to_string())
+            && sentence.contains("cannot be read"),
         "the sentence names the lock and the state: {sentence}"
     );
     assert!(
-        sentence.contains("check that this account may read that file") && sentence.contains("then run"),
+        sentence.contains("check that this account may read that file")
+            && sentence.contains("then run"),
         "the sentence says what a person does and then what to run: {sentence}"
     );
     assert!(
@@ -937,13 +1042,19 @@ fn a_record_a_writing_run_could_not_write_is_a_sentence_about_the_locks_a_run_re
     //  unrecorded, and a later run in a checkout would read that lock's absence as a lock that names nothing.
     let state: PathBuf = global.state_dir.clone();
     fs::create_dir_all(&state).expect("make the state folder");
-    fs::set_permissions(&state, fs::Permissions::from_mode(0o500)).expect("take its write bit away");
-    let said: Result<(), ToolchainError> = record_the_machine_wide_lock_a_writing_run_left(&global, "mpm-shadow install -g");
-    fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).expect("give the folder its write bit back");
-    let failure: ToolchainError = said.expect_err("a record this run cannot write is a failure it reports");
+    fs::set_permissions(&state, fs::Permissions::from_mode(0o500))
+        .expect("take its write bit away");
+    let said: Result<(), ToolchainError> =
+        record_the_machine_wide_lock_a_writing_run_left(&global, "mpm-shadow install -g");
+    fs::set_permissions(&state, fs::Permissions::from_mode(0o700))
+        .expect("give the folder its write bit back");
+    let failure: ToolchainError =
+        said.expect_err("a record this run cannot write is a failure it reports");
     assert!(
-        failure.message.contains("the record of the locks this tool has read or written does not name the machine-wide \
-                                  lock"),
+        failure.message.contains(
+            "the record of the locks this tool has read or written does not name the machine-wide \
+                                  lock"
+        ),
         "the failure names what the record holds: {}",
         failure.message
     );

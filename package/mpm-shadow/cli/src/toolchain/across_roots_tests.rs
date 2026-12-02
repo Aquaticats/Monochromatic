@@ -167,7 +167,10 @@ impl Duo {
         version: &str,
     ) -> Lock {
         let mut tools: Vec<LockedTool> = Vec::new();
-        for declaration in parse_plan(ScopeKind::Repo, plan, "plan").expect("the plan parses").tools {
+        for declaration in parse_plan(ScopeKind::Repo, plan, "plan")
+            .expect("the plan parses")
+            .tools
+        {
             tools.push(LockedTool {
                 declaration,
                 version: version.to_string(),
@@ -1078,7 +1081,9 @@ fn a_release_archive_tool_installed_only_in_the_other_root_is_found_and_observed
         tools: &lock.tools,
     };
     assert_eq!(
-        observe_tool(&context, &lock.tools[0]).expect("the observer answers").as_deref(),
+        observe_tool(&context, &lock.tools[0])
+            .expect("the observer answers")
+            .as_deref(),
         Some("0.2.1")
     );
 }

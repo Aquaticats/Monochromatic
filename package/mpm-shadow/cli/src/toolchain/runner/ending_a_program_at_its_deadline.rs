@@ -149,12 +149,8 @@ pub(in crate::toolchain) fn end_the_program_at_its_deadline(
     // ```ts
     // const status = waitForTheSystemToReportItGone(child, THE_BOUND_ON_ENDING_A_PROGRAM, now);
     // ```
-    let status: Option<ExitStatus> = wait_for_the_system_to_report_it_gone(
-        child,
-        THE_BOUND_ON_ENDING_A_PROGRAM,
-        now,
-        asked,
-    )?;
+    let status: Option<ExitStatus> =
+        wait_for_the_system_to_report_it_gone(child, THE_BOUND_ON_ENDING_A_PROGRAM, now, asked)?;
     // What:
     // how long the wait lasted,
     // read from the clock handed in,

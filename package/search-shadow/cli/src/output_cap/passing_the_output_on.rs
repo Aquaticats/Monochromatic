@@ -322,7 +322,9 @@ impl<'a> Passing<'a> {
         // ```ts
         // const wanted = Math.min(Number(remaining), buffer.length);
         // ```
-        let wanted: usize = usize::try_from(remaining).unwrap_or(READ_CHUNK).min(buffer.len());
+        let wanted: usize = usize::try_from(remaining)
+            .unwrap_or(READ_CHUNK)
+            .min(buffer.len());
         // What:     `self.take_into(wanted, buffer)` reads at most `wanted` bytes into the borrowed buffer, and the
         // `match` picks the branch for each of the four answers.
         // Why:      One place decides what a read meant, so each branch below only says what the step did.

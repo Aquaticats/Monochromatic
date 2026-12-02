@@ -42,7 +42,7 @@ import {
   FOLDER_MODE,
 } from './mvm-guest-bounds.ts';
 import {
-  guestBackend,
+  type GuestBackend,
   guestBackendWordOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
@@ -84,6 +84,8 @@ import {
 import {
   checkLinesOf,
   gateTailOf,
+  pidNamespaceControlLinesOf,
+  pidNamespaceControlsRan,
   stageLinesOf,
 } from './native-rented-gate-summary.ts';
 
@@ -166,7 +168,10 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     },
   );
   if (options.step === 'destroy') {
-    await runDestroy({ chosen, },);
+    await runDestroy({
+      chosen,
+      backend,
+    },);
     console.error(`git-policy rented gate: '${chosen.name}' is destroyed and nothing of it is left`,);
     return 0;
   }
@@ -182,6 +187,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
    */
   const madeNow = await makeTheMachineWhenNoneIsListed({
     chosen,
+    backend,
     createWords: gateMachineCreateWords(),
   },);
   if (madeNow)
@@ -192,11 +198,21 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   console.error(gateMachineImageLineOf({ name: chosen.name, },),);
   // The shared preparation comes first, because the gate's own pieces stand on it: the same account, the same Git, the
   // same Rust toolchain, and the fixture filesystem the crate's controls ask for.
-  await prepareTheMachine({ chosen, },);
-  await prepareTheGate({ chosen, },);
-  console.error(gateMachineKernelLineOf({ release: await readTheMachinesKernelRelease({ chosen, },), },),);
+  await prepareTheMachine({
+    chosen,
+    backend,
+  },);
+  await prepareTheGate({
+    chosen,
+    backend,
+  },);
+  console.error(gateMachineKernelLineOf({ release: await readTheMachinesKernelRelease({
+    chosen,
+    backend,
+  },), },),);
   await pushTheGateSnapshot({
     chosen,
+    backend,
     root: WORKTREE_ROOT,
   },);
   /**
@@ -205,19 +221,25 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   const status = options.step === 'checks'
     ? await runTheChecks({
       chosen,
+      backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
     },)
     : await runTheGate({
       chosen,
+      backend,
       checksDeadlineSeconds: options.checksDeadlineSeconds,
     },);
-  for (const line of await evidenceLinesOf({ chosen, },))
+  for (const line of await evidenceLinesOf({
+    chosen,
+    backend,
+  },))
     console.error(line,);
   /**
    The gate's own log, as the machine wrote it, which the report and a failed run's own tail are both read from.
    */
   const gateText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_LOG,
   },);
   /**
@@ -225,6 +247,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
    */
   const samplesText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_SAMPLES_FILE,
   },);
   /**
@@ -232,6 +255,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
    */
   const checksText = await readMachineFile({
     chosen,
+    backend,
     path: RENTED_GATE_CHECKS_LOG,
   },);
   for (const line of stageLinesOf({
@@ -239,6 +263,11 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     samplesText,
   },))
     console.log(line,);
+  // A `checks` call starts no gate, so it has no PID-namespace step to report and its own three answers are its whole
+  // verdict; a gate's answer gains the step's count beside theirs.
+  if (options.step === 'gate')
+    for (const line of pidNamespaceControlLinesOf({ gateText, },))
+      console.log(line,);
   for (const line of checkLinesOf({ checksText, },))
     console.log(line,);
   // A run that ended before its first stage is read from its own last lines: the machine may be one a reader no longer
@@ -253,7 +282,12 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     name: chosen.name,
     removeWords: backend.mvmArgumentWords,
   },)}`,);
-  return status;
+  // The four controls the suite's container cannot run are part of a gate's answer: a log whose step did not state that
+  // all four passed is no green gate, whatever the suite printed. A `checks` call starts no gate at all, so its status is
+  // the three checks' own.
+  if (options.step === 'checks')
+    return status;
+  return ((status === 0) && pidNamespaceControlsRan({ gateText, },)) ? 0 : 1;
 }
 
 /**
@@ -261,14 +295,22 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
 
  @param chosen - the machine the call drives
 
+ @param backend - the backend this call drives, whose words select the machine on every `mvm`
+
  @returns one line per file, naming it and its own length in bytes
 
  @example
  ```ts
- const lines = await evidenceLinesOf({ chosen });
+ const lines = await evidenceLinesOf({ chosen, backend });
  ```
  */
-async function evidenceLinesOf({ chosen, }: { readonly chosen: GuestFacts; },): Promise<readonly string[]> {
+async function evidenceLinesOf({
+  chosen,
+  backend,
+}: {
+  readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
+},): Promise<readonly string[]> {
   /**
    Each file of the run's evidence, in the order the reader names them.
    */
@@ -281,6 +323,7 @@ async function evidenceLinesOf({ chosen, }: { readonly chosen: GuestFacts; },): 
   return await Promise.all(files.map(async function size(path: string,): Promise<string> {
     return `${path}=${String((await readMachineFile({
       chosen,
+      backend,
       path,
     },)).length,)} bytes`;
   },),);

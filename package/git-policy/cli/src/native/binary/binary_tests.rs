@@ -263,6 +263,14 @@ mod support_a_fillings_record_moves;
 #[path = "../testing/root_namespace_test_support.rs"]
 mod root_namespace_test_support;
 
+/// The four controls that mount a procfs of a PID namespace of their own,
+/// and the one statement that lets a run which cannot make that mount name where they ran instead;
+/// the same file the unit tests use,
+/// which this crate includes because the library's own modules are private to it.
+#[cfg(target_os = "linux")]
+#[path = "../testing/pid_namespace_controls_that_ran_elsewhere.rs"]
+mod pid_namespace_controls_that_ran_elsewhere;
+
 /// Whether this crate's fixture root takes a name that is not UTF-8,
 /// and the tmpfs a control mounts at it inside a namespace of its own when it does not;
 /// the same file the unit tests use.
@@ -975,6 +983,13 @@ mod service_upgrade_one_executable;
 /// then a plain failure.
 #[path = "binary_service_pruned_tests.rs"]
 mod service_pruned;
+
+/// A commit whose private index went while it was staged:
+/// the index file removed,
+/// its scratch tree emptied or replaced,
+/// and the same loss under `--amend`.
+#[path = "binary_private_index_lost_tests.rs"]
+mod private_index_lost;
 
 /// Two commits of one file in one worktree,
 /// the second landing behind the first:

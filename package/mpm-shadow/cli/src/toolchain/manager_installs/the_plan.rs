@@ -40,25 +40,25 @@
 //! export function leftovers(ctx: Context): Preview;  // throws
 //! ```
 
-/// What `list` prints about the records,
-/// which is the same plan without the removal.
-mod the_preview;
 /// One entry a run judges by the locks and the manager.
 mod the_entries_it_judges;
-/// What the plan is made of:
-/// why an entry is judged,
-/// the removal it plans,
-/// and the plan itself.
-mod what_the_plan_is_made_of;
 /// The host tuple this run compares a rustup channel with,
 /// and the line it prints when that answer could not be read.
 mod the_host_tuple_it_compares_with;
 /// What a run says and keeps when the host tuple could not be read.
 mod the_notice_about_a_question_that_could_not_be_read;
+/// What `list` prints about the records,
+/// which is the same plan without the removal.
+mod the_preview;
 /// What this run's own install step did,
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
 mod the_row_that_still_asks;
+/// What the plan is made of:
+/// why an entry is judged,
+/// the removal it plans,
+/// and the plan itself.
+mod what_the_plan_is_made_of;
 
 /// Imports what the plan's judgement pass reads.
 use self::the_entries_it_judges::{
@@ -69,17 +69,6 @@ use self::the_entries_it_judges::{
     this_run_installed_it,
 };
 
-/// Re-exports this run's installs,
-/// the row test,
-/// and the entry brought to the row's version,
-/// so callers keep importing them from `the_plan`.
-pub use self::the_row_that_still_asks::{
-    ThisRun,
-    the_entry_brought_to,
-    the_lock_still_asks,
-};
-/// Re-exports the version comparison the plan asks of a listing.
-use self::the_row_that_still_asks::the_listing_is_the_recorded_one;
 /// Re-exports what `list` prints,
 /// the sentence one planned removal reads as,
 /// and the record a control reads back.
@@ -89,12 +78,31 @@ pub use self::the_preview::{
     the_record_in,
     the_removal_of,
 };
+/// Re-exports the version comparison the plan asks of a listing.
+use self::the_row_that_still_asks::the_listing_is_the_recorded_one;
+/// Re-exports this run's installs,
+/// the row test,
+/// and the entry brought to the row's version,
+/// so callers keep importing them from `the_plan`.
+pub use self::the_row_that_still_asks::{
+    ThisRun,
+    the_entry_brought_to,
+    the_lock_still_asks,
+};
 
 /// Imports the sorted map the plan's records hold.
 use std::collections::BTreeMap;
 /// Imports the path type the records are held by.
 use std::path::PathBuf;
 
+/// Imports the host tuple,
+/// what it said when it could not be read,
+/// and its line.
+use self::the_host_tuple_it_compares_with::{
+    TheHostTupleItComparesWith,
+    any_entry_needs_the_tuple,
+    the_host_tuple_it_compares_with,
+};
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`.
@@ -110,6 +118,11 @@ use super::super::worktrees::{
 };
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
+/// Imports what the plan asks a manager.
+use super::the_manager_answer::{
+    ManagerAnswer,
+    ask_the_manager,
+};
 /// Imports the entry and record types,
 /// the managers,
 /// and the scope test the records are read by.
@@ -121,25 +134,12 @@ use super::the_record::{
     physical_path,
     this_scope,
 };
-/// Imports what the plan asks a manager.
-use super::the_manager_answer::{
-    ManagerAnswer,
-    ask_the_manager,
-};
-/// Imports the host tuple,
-/// what it said when it could not be read,
-/// and its line.
-use self::the_host_tuple_it_compares_with::{
-    TheHostTupleItComparesWith,
-    any_entry_needs_the_tuple,
-    the_host_tuple_it_compares_with,
-};
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
     the_changed_sentence,
-    the_install_is_not_this_tools_sentence,
     the_forgotten_sentence,
     the_held_sentence,
+    the_install_is_not_this_tools_sentence,
     the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
     the_lock_declares_the_row_sentence,
@@ -215,7 +215,10 @@ pub fn plan_the_retirement(
                 //  and carried through untouched otherwise.
                 // Why: a record copied into a new worktree still names the checkout's installs,
                 //  and erasing them would erase the only memory of those installs.
-                if roots.iter().any(|root| return this_scope(&entry.scope, root)) {
+                if roots
+                    .iter()
+                    .any(|root| return this_scope(&entry.scope, root))
+                {
                     installs.insert(id.clone(), entry.clone());
                 } else {
                     judged.push(Judged {
@@ -294,7 +297,8 @@ pub fn plan_the_retirement(
                 continue;
             }
             if this_run.is_none() {
-                plan.left.push(the_replacement_needs_install_sentence(entry, row));
+                plan.left
+                    .push(the_replacement_needs_install_sentence(entry, row));
                 installs.insert(id.clone(), entry.clone());
                 continue;
             }
@@ -309,8 +313,10 @@ pub fn plan_the_retirement(
                 // ```ts
                 // if (!thisRunInstalledIt(thisRun, id)) { plan.kept.push(theInstallIsNotThisToolsSentence(entry, theEntryBroughtTo(entry, row))); continue; }
                 // ```
-                plan.left
-                    .push(the_install_is_not_this_tools_sentence(entry, &the_entry_brought_to(entry, row)));
+                plan.left.push(the_install_is_not_this_tools_sentence(
+                    entry,
+                    &the_entry_brought_to(entry, row),
+                ));
                 installs.insert(id.clone(), entry.clone());
                 continue;
             }
@@ -326,7 +332,10 @@ pub fn plan_the_retirement(
         }
         for entry in &one.record.superseded {
             if !this_scope(&entry.scope, &one.root) {
-                if roots.iter().any(|root| return this_scope(&entry.scope, root)) {
+                if roots
+                    .iter()
+                    .any(|root| return this_scope(&entry.scope, root))
+                {
                     superseded.push(entry.clone());
                 } else {
                     judged.push(Judged {
@@ -405,10 +414,12 @@ pub fn plan_the_retirement(
     // ```ts
     // plan.notices.extend(theNoticeAboutAQuestionThatCouldNotBeRead(host.whyNot));
     // ```
-    plan.notices.extend(self::the_notice_about_a_question_that_could_not_be_read::the_notice(
-        ctx.scope.kind,
-        host.why_not.as_deref(),
-    ));
+    plan.notices.extend(
+        self::the_notice_about_a_question_that_could_not_be_read::the_notice(
+            ctx.scope.kind,
+            host.why_not.as_deref(),
+        ),
+    );
     let named: NamedInstalls = named_installs(&locks, ctx.host.family, host.tuple.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
@@ -450,7 +461,8 @@ pub fn plan_the_retirement(
         }
         if !one.own && named.declares_the_row(&one.entry.id).is_some() {
             plan.keep(&one.entry, one.slot);
-            plan.left.push(the_lock_declares_the_row_sentence(&one.entry));
+            plan.left
+                .push(the_lock_declares_the_row_sentence(&one.entry));
             plan.kept_by_a_lock += 1;
             continue;
         }
@@ -458,7 +470,8 @@ pub fn plan_the_retirement(
             // What: a dated nightly's record is forgotten and the toolchain is left in place.
             // Why: `cargo-shadow lean` owns that retirement, and its test is stricter than a lock, so this crate
             //  must not uninstall what another command keeps.
-            plan.forgotten.push(the_lean_retires_it_sentence(&one.entry));
+            plan.forgotten
+                .push(the_lean_retires_it_sentence(&one.entry));
             continue;
         }
         // What: the line for a rustup entry no comparison could decide, or nothing when this entry is not one.
@@ -484,7 +497,8 @@ pub fn plan_the_retirement(
             ManagerAnswer::Listed {
                 version,
             } => {
-                if the_listing_is_the_recorded_one(one.entry.manager, &version, &one.entry.version) {
+                if the_listing_is_the_recorded_one(one.entry.manager, &version, &one.entry.version)
+                {
                     plan.removals.push(PlannedRemoval {
                         file: one.file,
                         entry: one.entry,

@@ -2633,16 +2633,30 @@ Six mechanisms
   measured on a rented machine
   (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
   section "Step 4").
-  Three arms of that question cannot be asked at all,
+  Two arms of that question cannot be asked at all,
   and each of them answers that a file system is mounted there,
   so the reading of the table stands on that arm:
   a refusal other than `ENOENT`,
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
-  a kernel or a file system whose mask does not report the mount-root attribute;
-  and an automount point,
-  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  a kernel or a file system whose mask does not report the mount-root attribute.
   On such a host the mend of issue 6842 does not reach:
   a file system that left during a pass is not seen to have left.
+  An automount point is no arm of that kind:
+  the kernel does answer about it,
+  and the answer is that a file system is mounted there,
+  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
+  and which is the root of a mount whether or not anything is mounted over it,
+  because the trigger is a mount of its own.
+  The folders below such a point are the daemon's and not a mounted file system's,
+  so an absence below a point the table names once,
+  whose own line is an `autofs` mount,
+  is kept,
+  and its line says that an automount whose daemon is gone answers as an absent folder does
+  (`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`;
+  L-1 of the second-pass read of `0.1.5-alpha.32`,
+  issue 6892);
+  a file system the trigger mounted over its own point names that point a second time,
+  and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
   A mount point the table names answers `Mounted` there whatever became of its file system,
   the folders where a bind mount of it leads are asked of the register and of the record,
   and when the register names no folder there and the record can be read and names none either,
@@ -3127,12 +3141,32 @@ An image is asked for by every tag it carries,
 because Podman refuses an image with more than one tag when it is named by its id,
 and a refusal that says the image is not known counts it as gone,
 because removing one image also removes an ancestor that only it referenced.
+An image's age is its own creation time,
+and `podman images --format json` reports that time in an image's `Created` field
+(`src/lean_podman_real.rs`).
+For an image built here that is when it was built,
+and for an image pulled from a registry it is when that image was built upstream,
+not when it arrived here:
+an image pulled today that was built a month ago is past the grace period the moment it is pulled,
+and is removed if no container holds it,
+no current source names a tag of it,
+and a newer image of its repository exists.
 A volume's age is when it was created and never when anything last used it:
 the account keeps no access times,
 so a data volume an occasional `--rm` container mounts looks dangling between two runs,
 and the line that removes one names its creation time and says that creation and not last use is what was read
 (Medium 4 of the alpha.20 read,
 amended 2026-11-28).
+A removed volume takes its contents with it,
+and nothing makes those again:
+a volume is Podman's own record of a folder that holds whatever a container wrote into it,
+so what it holds is the one thing of this pair whose loss a rebuild does not undo,
+where an image is a build or a pull that a command makes again.
+`podman volume rm` is given no `--force` (`src/lean_podman_real.rs`),
+so only a volume no container mounts goes,
+and what it goes for is its creation time and nothing else
+(Low 2 of the second-pass read of `0.1.5-alpha.32`,
+issue 6891).
 Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
 and only the references that still name the judged id are asked for:
 the listing a judgement is made from may be up to `LIST_LIMIT` old,
@@ -3579,6 +3613,19 @@ and each of the two long passes continues where it stopped:
   with no descriptor left or an input error,
   is read again by the next pass,
   which asks nothing of a person.
+  One line of a pass is a stated limit here:
+  under a path whose absence the record would have qualified,
+  the pass says of every one of these states that the next pass reads the record again
+  (`src/lean_mounts/absence.rs`,
+  the remedy of `TheRecordCouldNotBeRead`),
+  which is true only of a read that failed for a moment.
+  For a link,
+  a folder,
+  a pipe or a file this user may not read,
+  the record's own line is the one that says what to do.
+  No pass has met such a record but the one made to show it,
+  and nothing is removed or retired in any of these states
+  (issue 6872).
   A text a write cut short is the one state whose repair the line has always named:
   the last line is removed if the record should not hold it,
   and the mark of a whole record is added at the end of the file.
@@ -3870,6 +3917,23 @@ recorded in the log line of every removal:
   this removal changes no mode it does not own.
   Only a directory the walk enters is changed and a symbolic link is removed as a link,
   so nothing outside the claimed entry is touched.
+  A directory a file system is mounted at is not entered:
+  the walk leaves it and everything under it,
+  whatever device the mount is on,
+  and the line names it.
+  The device alone does not find such a mount,
+  because a bind mount of a folder of the claimed tree's own file system carries the tree's own device number,
+  so the walk asks the kernel about each directory it would enter,
+  with the question this tool already asks about a folder,
+  and one `statx` of each directory is what that costs
+  (M-1 of the second-pass read of `0.1.5-alpha.32`,
+  issue 6891).
+  Where the kernel cannot say whether a directory is the root of a mount
+  (a kernel before Linux 5.8,
+  a refusal such as `EACCES`,
+  or an answer whose mask does not report that attribute),
+  the walk leaves the directory too,
+  because leaving a directory removes less than entering one.
 
 Nothing waits without end:
 every walk obeys the run's deadline and every `podman`,
@@ -4013,8 +4077,13 @@ mise run //package/cargo-shadow/cli:format:rust
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `mise run //package/cargo-shadow/cli:format:rust -- --check` prints every file it would rewrite,
 changing nothing.
-As of 2026-12-01 the crate's Rust is not laid out by it yet,
-and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
+As of 7a3f027ca7 the crate's Rust is laid out by it:
+that commit holds the formatter's output for 118 files and 646 hunks.
+The check above exits 0 on it.
+The reformat was issue 6877's round,
+which changed no line by hand.
+What the check printed before it is kept,
+at `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md`.
 
 Unit tests sit beside the modules as `*_tests.rs`,
 declared by the module they test:
@@ -4388,6 +4457,7 @@ and this closing line:
 ```text
 cargo-shadow tests: 805 tests ran here (805 passed, 0 failed), and nextest counted the 67 that did not run as skipped, not as passed.
 cargo-shadow tests: this run is a degraded run: it is no evidence for the tests named above.
+cargo-shadow tests: ending: the tests named above were left out, and none of the tests that ran failed; sysexits' EX_UNAVAILABLE says a support program these tests need is not here, so this is neither success nor a failed test, and a caller that can accept it must name this status itself (status 69).
 ```
 
 The task then checks that accounting before it exits:
@@ -4397,6 +4467,10 @@ A run that fails that check exits non-zero rather than reporting a pass nobody e
 `cargo nextest list` cannot be asked which tests need a scope,
 so there is nothing cheaper than the first run,
 and the cost is one more pass over the suite on a host that cannot delegate.
+A run that left tests out and failed none ends `69`,
+and one in which a test ran and failed ends nextest's `100`;
+every ending prints a last line naming its status and what it means,
+and the list of statuses is under [What the test task's status says](#what-the-test-tasks-status-says).
 
 The same line is used by a control that needs more than a scope.
 `journal::journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly` makes a directory whose name is not UTF-8,
@@ -4442,6 +4516,9 @@ exit status 0,
 `Summary [  20.375s] 805 tests run: 805 passed, 88 skipped`,
 67 names listed,
 and no per-test line naming any of them.
+A run in that state now ends `69` where every test that ran passed,
+which is the status of the tests it left out and not a failure;
+the runs of the mended task are under [The real runs of the mended task](#the-real-runs-of-the-mended-task).
 Before this change that host reported `872 tests run: 872 passed` with the same 67 tests never executed.
 
 Two controls of the `/proc` scan (`lean_proc_scan_tests`) build a tree that a process of another user must be able to
@@ -4456,6 +4533,135 @@ The fixtures therefore stand in a temporary folder of their own below a folder e
 then `/var/tmp`),
 and where the host has neither,
 each control prints the `not run` line above with its reason and the `test` task leaves it out of its totals.
+
+### What the test task's status says
+
+Every ending of the `test` task prints one last line saying what its status means,
+and the endings differ in the status itself,
+so a caller that reads only the status cannot take a run which left tests out for a run of all of them:
+
+- `0`:
+  every test this host can run ran here,
+  and all of them passed.
+- `69`:
+  tests were left out,
+  and none of the tests that ran failed.
+  It is sysexits' `EX_UNAVAILABLE` (`/usr/include/sysexits.h`),
+  which says that a support program the run needed is not here,
+  so it is neither success nor a failed test.
+  The owner chose that answer on 2026-11-15
+  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  "cargo-shadow's test task on a machine with no user service manager:
+  'Its own non-zero status (Recommended)'"),
+  and issue 6439 carries it.
+- `100`:
+  a test failed.
+  That is nextest's own status for it (`TEST_RUN_FAILED`),
+  and a degraded run in which a test did run and failed ends with it too,
+  because a failed test outranks the tests that were left out.
+- `1`:
+  the task's own error:
+  either its accounting did not check out,
+  or it found no test that said it did not run.
+- any other status the run ended with,
+  where the question itself could not be asked:
+  such a run left nothing out.
+
+`mise` passes a task's status through unchanged,
+measured 2026-12-02 with mise `2026.11.14`:
+a task whose own command ended `69` ended the `mise run` at `69`,
+one that ended `100` at `100`,
+and a `mise run` naming no such task at `1`.
+nextest's own documented statuses are `0`,
+`4`,
+`5`,
+`10`,
+`70`,
+`80` to `82`,
+`90`,
+`92` to `96`,
+`100` to `106` and `110`,
+with `1` for any failure it did not expect
+([`NextestExitCode` in `nextest_metadata`](https://nexte.st/rustdoc/nextest_metadata/enum.NextestExitCode.html),
+read 2026-12-02),
+so `69` is none of them either.
+
+The endings are held by `src/test_task_endings_tests.rs`,
+which runs the task's own program out of `mise.toml` with a stand-in for the suite:
+a whole run that passed ends `0`,
+a degraded run whose tests passed ends `69` and says how many tests it left out,
+and a run in which a test failed keeps the failure's status.
+
+A caller that can treat a run with tests left out as acceptable says so itself,
+by name,
+instead of reading the task's success as a run of every test:
+
+```sh
+# package/cargo-shadow/cli/README.md
+mise run //package/cargo-shadow/cli:test || [ $? -eq 69 ]
+```
+
+The repository's root `test` task does not accept it:
+its package fanout names every package whose task ended non-zero as a failed package
+(`mise.toml`,
+  the `test:packages` task),
+so on a host without a user manager a root run names `//package/cargo-shadow/cli:test` as failed,
+where before it passed with the tests that need a scope never executed.
+
+### The real runs of the mended task
+
+Measured 2026-12-02 against the build of this branch,
+three runs of the whole `test` task,
+each output kept for the round that measured them.
+
+On this machine,
+which can give the tests a delegated control group
+(`systemd-run --user --scope`,
+no `Delegate=yes`):
+`Summary [ 110.257s] 1456 tests run: 1456 passed, 29 skipped`,
+and the task ended `0` with
+`cargo-shadow tests: ending: every test this host can run ran here, and all of them passed (status 0).`
+
+On this machine with neither `$XDG_RUNTIME_DIR` nor `$DBUS_SESSION_BUS_ADDRESS` set,
+the state a check with no user manager has:
+170 tests were left out,
+`Summary [  42.075s] 1286 tests run: 1285 passed, 1 failed, 199 skipped`,
+and the task ended `100` with the ending line that names a failed test.
+So the ending this section is about,
+`69`,
+was not reached here:
+one control of the left-out route fails where no scope can be had,
+`control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`
+(`src/control_group_sweep_tests.rs:780`).
+That control asks `bounded_run::contain()` for this host's own route,
+and then checks that the run swept a leftover through its stand-in manager;
+a host with no manager gives `contain()` the weaker path,
+so nothing sweeps.
+Its own message says a control in that state proves nothing about the wiring,
+and it carries no guard line of the other controls,
+so on such a host it is named failed rather than left out.
+The `69` ending is held by `src/test_task_endings_tests.rs`,
+which drives the task's own program with a stand-in for the suite.
+
+On a rented `b3-8-flex` machine of Ubuntu 26.04,
+put there for this round and destroyed after it,
+the same two states were measured:
+with the account's user manager,
+inside `systemd-run --user --scope --property=Delegate=yes`,
+`Summary [  81.748s] 1456 tests run: 1418 passed, 38 failed, 29 skipped`
+and status `100`;
+and with that manager stopped and masked,
+170 tests left out,
+`Summary [  40.599s] 1286 tests run: 1241 passed, 45 failed, 199 skipped`,
+and status `100`.
+The failures there are the image's and not this branch's:
+the file system refuses a length of `9223372036854775807` bytes (`E27`),
+one control that moves a wrapper reports `PermissionDenied`,
+and 27 controls more fail there once no scope can be had at all,
+by their names ones about a folder or a record this account may not read
+(that cause is read from their names and not measured).
+So a degraded run whose tests all passed was not reachable on that machine either,
+and the `69` ending rests on the controls above.
 
 ### Which host each check runs on
 

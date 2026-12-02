@@ -38,17 +38,6 @@ use super::{
     reading_of_rust_toolchain,
 };
 /// What:
-/// `use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;` imports the variable a checkout's environment file names its toolchain
-/// in.
-/// Why:
-/// The environment file is a pin of the same kind as a pin file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TOOLCHAIN_VARIABLE = 'RUSTUP_TOOLCHAIN'
-/// ```
-use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;
-/// What:
 /// `use crate::lean_build_trees::{NotRead, directories_read};` imports the listing of a folder's subfolders that answers a folder it
 /// could not list,
 /// and that answer.
@@ -95,6 +84,17 @@ use crate::lean_mounts::{
     Absence,
     absence_of,
 };
+/// What:
+/// `use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;` imports the variable a checkout's environment file names its toolchain
+/// in.
+/// Why:
+/// The environment file is a pin of the same kind as a pin file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOLCHAIN_VARIABLE = 'RUSTUP_TOOLCHAIN'
+/// ```
+use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;
 /// What:
 /// `use std::collections::HashSet;` imports the set of workspace roots already read.
 /// Why:
@@ -498,7 +498,10 @@ pub(super) fn pins_of_settings(
     {
         pins.add_from(default, file);
     }
-    let Some(overrides) = document.get("overrides").and_then(toml_edit::Item::as_table_like) else {
+    let Some(overrides) = document
+        .get("overrides")
+        .and_then(toml_edit::Item::as_table_like)
+    else {
         return;
     };
     for (_, value) in overrides.iter() {

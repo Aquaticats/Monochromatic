@@ -256,8 +256,7 @@ fn takes_over_a_dangling_link_that_points_at_a_search_shadow_program() {
     fs::create_dir(&links_directory).expect("make the links directory");
     // The version directory the older link named is gone, as a prune leaves it.
     let gone = world.path().join("gone/search-shadow");
-    std::os::unix::fs::symlink(&gone, links_directory.join("rg"))
-        .expect("write the dangling link");
+    std::os::unix::fs::symlink(&gone, links_directory.join("rg")).expect("write the dangling link");
     let path_variable = format!("{}:{}", links_directory.display(), tools.display());
 
     let report =
@@ -329,8 +328,9 @@ fn a_directory_name_the_file_system_may_refuse_is_never_replaced_by_a_different_
     // ```
     if let Some(probe_refusal) = refusal {
         // `.expect_err(...)` asks for the error case and stops the test with that message when the call succeeded.
-        let error = link_shadows(&argument, &executable, "")
-            .expect_err("the file system refused the name, so the link run cannot make the directory");
+        let error = link_shadows(&argument, &executable, "").expect_err(
+            "the file system refused the name, so the link run cannot make the directory",
+        );
         // The link run must fail for the very same reason the file system gave the probe: the bytes reached it.
         assert_eq!(error.raw_os_error(), probe_refusal.raw_os_error());
         assert!(

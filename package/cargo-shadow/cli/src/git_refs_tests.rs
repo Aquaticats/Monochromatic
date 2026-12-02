@@ -575,8 +575,11 @@ fn a_repository_that_asks_for_reftable_or_an_extension_this_reader_does_not_foll
         Some("true")
     );
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    fs::write(path.join(".git/config.worktree"), "\tworktreeConfig = true\n")
-        .expect("worktree config file");
+    fs::write(
+        path.join(".git/config.worktree"),
+        "\tworktreeConfig = true\n",
+    )
+    .expect("worktree config file");
     // Borrow `&layout`: lends the value without copying or giving it away.
     // Typed binding: `from_the_per_worktree_file: String`.
     let from_the_per_worktree_file: String = read_config(

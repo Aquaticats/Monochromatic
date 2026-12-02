@@ -84,7 +84,8 @@ fn a_machine_wide_run_moves_the_link_when_the_record_does_not_outrank_the_manage
     for record in [Some(MANAGED), None] {
         let (fixture, printed, local_git) = install_and_read(record);
         assert!(
-            !printed.contains("cargo's record says it is") && !printed.contains("set the request of"),
+            !printed.contains("cargo's record says it is")
+                && !printed.contains("set the request of"),
             "a record at {record:?} does not outrank the managed {MANAGED}, so no upgrade is named: {printed}"
         );
         assert!(

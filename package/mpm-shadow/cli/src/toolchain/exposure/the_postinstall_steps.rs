@@ -307,7 +307,9 @@ pub fn run_postinstall_commands(
         let answer: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
             Ok(answer) => answer,
             Err(error) => {
-                report.failed.push((tool.declaration.id.clone(), error.message));
+                report
+                    .failed
+                    .push((tool.declaration.id.clone(), error.message));
                 continue;
             }
         };

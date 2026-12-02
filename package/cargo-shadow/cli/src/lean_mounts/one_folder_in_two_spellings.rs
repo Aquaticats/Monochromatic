@@ -137,10 +137,8 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
         // ```
         if let Some(answer) = resolved_through_its_parent(path) {
             ANSWERS.with(|slot| {
-                slot.borrow_mut().insert(
-                    path.to_path_buf(),
-                    Some(answer.clone()),
-                );
+                slot.borrow_mut()
+                    .insert(path.to_path_buf(), Some(answer.clone()));
             });
             return Some((*answer).clone());
         }
@@ -172,10 +170,8 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
         // ```
         let shared: Rc<PathBuf> = Rc::new(found);
         ANSWERS.with(|slot| {
-            slot.borrow_mut().insert(
-                path.to_path_buf(),
-                Some(shared.clone()),
-            );
+            slot.borrow_mut()
+                .insert(path.to_path_buf(), Some(shared.clone()));
         });
         return Some((*shared).clone());
     }
@@ -187,10 +183,7 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
     // ANSWERS.set(path, undefined); return undefined;
     // ```
     ANSWERS.with(|slot| {
-        slot.borrow_mut().insert(
-            path.to_path_buf(),
-            None,
-        );
+        slot.borrow_mut().insert(path.to_path_buf(), None);
     });
     return None;
 }
@@ -209,10 +202,7 @@ pub(super) fn resolved(path: &Path) -> Option<PathBuf> {
 /// ```
 fn known_answer(path: &Path) -> Option<Rc<PathBuf>> {
     return ANSWERS.with(|slot| {
-        return slot.borrow()
-            .get(path)
-            .cloned()
-            .flatten();
+        return slot.borrow().get(path).cloned().flatten();
     });
 }
 
@@ -452,7 +442,6 @@ impl Spellings {
             return point.as_path();
         });
     }
-
 }
 
 /// What:

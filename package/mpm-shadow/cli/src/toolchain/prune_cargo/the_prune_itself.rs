@@ -89,8 +89,12 @@ use super::the_rule_that_decides_what_goes::{
     plan_prune,
     stays,
 };
-/// Imports every version directory the scan found.
-use super::the_versions_on_disk::present_versions;
+/// Imports the tool folders no known lock names,
+/// and the line this command says about each before it deletes anything.
+use super::the_tool_folders_no_known_lock_names::{
+    the_line,
+    the_tool_folders_no_known_lock_names,
+};
 /// Imports the removal of the version directories the other routes install into,
 /// with the listing of them the walk judges,
 /// the copies that walk judges,
@@ -105,6 +109,8 @@ use super::the_version_directories_under_the_toolchain_root::{
     the_copies_the_walk_judges,
     the_kept_copy_line,
 };
+/// Imports every version directory the scan found.
+use super::the_versions_on_disk::present_versions;
 /// Imports the words a failed run leaves behind.
 use super::what_a_failed_run_says_it_removed::{
     after_removing,
@@ -115,12 +121,6 @@ use super::what_a_failed_run_says_it_removed::{
 use super::what_the_known_locks_name::{
     NamedByTheLocks,
     named_by_all,
-};
-/// Imports the tool folders no known lock names,
-/// and the line this command says about each before it deletes anything.
-use super::the_tool_folders_no_known_lock_names::{
-    the_line,
-    the_tool_folders_no_known_lock_names,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -261,8 +261,9 @@ pub fn prune_toolchain(
     // ```ts
     // const listed = listedVersionDirectories(scope.toolchainRoot);  // before any lock is read
     // ```
-    let listed: Vec<ListedVersionDirectories> = listed_version_directories(&scope.toolchain_root)
-        .map_err(|error| return after_removing(error, &[]))?;
+    let listed: Vec<ListedVersionDirectories> =
+        listed_version_directories(&scope.toolchain_root)
+            .map_err(|error| return after_removing(error, &[]))?;
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
@@ -330,12 +331,9 @@ pub fn prune_toolchain(
     // ```ts
     // for (const folder of theToolFoldersNoKnownLockNames(present, listed, names, scope.toolchainRoot)) say(theLine(folder));
     // ```
-    for folder in the_tool_folders_no_known_lock_names(
-        &present,
-        &listed,
-        &names,
-        &scope.toolchain_root,
-    ) {
+    for folder in
+        the_tool_folders_no_known_lock_names(&present, &listed, &names, &scope.toolchain_root)
+    {
         crate::notices::say(&the_line(&folder));
     }
     // What: the copies the walk over the root judges, and the ones it keeps because none of them carries the
@@ -349,7 +347,8 @@ pub fn prune_toolchain(
     // const copiesTheWalkJudges = theCopiesTheWalkJudges(listed, names);
     // const keptCopies = theCopiesKeptForWantOfAMarker(copiesTheWalkJudges);
     // ```
-    let copies_the_walk_judges: Vec<ACopyTheWalkJudges> = the_copies_the_walk_judges(&listed, &names);
+    let copies_the_walk_judges: Vec<ACopyTheWalkJudges> =
+        the_copies_the_walk_judges(&listed, &names);
     let kept_copies: Vec<PathBuf> = the_copies_kept_for_want_of_a_marker(&copies_the_walk_judges);
     // What: one line on standard error for each of those copies, said before the first deletion of this run.
     // Why: a copy kept without a word is the silence this line ends, and it changes no decision:
@@ -531,7 +530,10 @@ fn remove_current_link(
         }
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
         Err(error) => Err(after_removing(
-            ToolchainError::failure(format!("cannot remove {}: {error}", shown_in_a_sentence(&link))),
+            ToolchainError::failure(format!(
+                "cannot remove {}: {error}",
+                shown_in_a_sentence(&link)
+            )),
             unlinked,
         )),
     };

@@ -745,7 +745,8 @@ fn a_plain_file_at_a_bus_address_is_not_a_transport_the_ask_takes() {
     // const named = path.join(dir, 'a-bus-address-that-is-a-plain-file')
     // ```
     let named: PathBuf = directory.path().join("a-bus-address-that-is-a-plain-file");
-    fs::write(&named, "a plain file where a driver would find a socket").expect("write the plain file");
+    fs::write(&named, "a plain file where a driver would find a socket")
+        .expect("write the plain file");
     // The settings of this control: the stand-in for `systemctl`, no runtime directory, and the address above.
     let settings: RouteSettings = RouteSettings {
         systemctl: a_stand_in_that_only_writes_down_each_ask(directory.path(), &log)

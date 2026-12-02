@@ -13,15 +13,15 @@
 //! export function emptiedBy(ctx: Context, plan: LoserPlan): boolean
 //! ```
 
-/// Imports `find_tool` from the util module,
-/// which finds a tool's lock row by the id the plan names.
-use super::super::util::find_tool;
 /// Imports `finished_versions_of` from the cargo installs module,
 /// the versions of the tool in the plan's root whose install finished.
 use super::super::cargo_installs::finished_versions_of;
 /// Imports `Context` from the toolchain context module,
 /// whose tools the plan's tool id is looked up in.
 use super::super::context::Context;
+/// Imports `find_tool` from the util module,
+/// which finds a tool's lock row by the id the plan names.
+use super::super::util::find_tool;
 /// Imports `LoserPlan` from the sibling file that holds the shapes of a plan,
 /// the decision this question is asked about.
 use super::the_shapes_a_plan_is_made_of::LoserPlan;

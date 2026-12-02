@@ -54,6 +54,85 @@ this note holds.
 - A later round that speaks of a removal handed on is read against this note when it is briefed:
   what it says of a hand-over before the plan falls away,
   and what it says of the child after the plan stays.
+- Round E2 files an entry for every ending,
+  not only the act's
+  (added by hand at 2026-12-02T05:28:27-05:00).
+  Its section names `the_acts_shapes_and_endings.rs` alone.
+  `TheActsJournal::a_blocker_ended` has a second caller on `main`,
+  `the_lines_of_the_endings_before_the_plan.rs`,
+  for the endings made in place before the plan,
+  which round C4 makes the usual path.
+  The round was told by a note:
+  every caller files,
+  through one place where it can,
+  with a control for an ending made before the plan.
+  Round E1's stopped unit,
+  and a task it ends after a stop that failed,
+  are filed the same way,
+  through the function round E2 adds.
+- Round E2 merged as `ed1e6867ff`
+  (2026-12-02T07:45:14-05:00;
+  added by hand at 2026-12-02T07:47:18-05:00).
+  Both callers of `TheActsJournal::a_blocker_ended` now go through one new file,
+  `the_journal_entry_of_one_ending.rs`,
+  which also files the line as one journal entry;
+  its controls were red first and bind a socket of their own.
+  Two things it left go to round E1,
+  whose brief names them as a step of its own:
+  the module doc of `the_acts_journal_lines.rs` still says that no journal is written,
+  and no run has read an entry back from a real journal.
+  Not shown by the round:
+  a detached child's entry read from a journal,
+  and the release path of the act before the plan,
+  whose builder has no release caller until round C4 merges.
+- Round C4 merged as `4c248fb9ff`
+  (2026-12-02T09:54:01-05:00;
+  added by hand at 2026-12-02T09:58:36-05:00),
+  in the shape the project chose on 2026-12-02:
+  before the plan the arm ends in place what it may,
+  and refuses by name what it may not,
+  with nothing handed on to another program there.
+  By its merge note:
+  the refusal's words are quoted for each kind of holder the command may not end;
+  one control with a holder it may end beside one it may not shows both alive after the refusal;
+  `removal_entry.rs` and `removal_resume.rs` are not in its diff;
+  and round C3's seat is removed with its control.
+  Left for round C5,
+  by the same note:
+  until the entry carries the arm's lines into the forced acts' lines,
+  a holder is ended and the report does not print its line.
+  Not shown by the round:
+  a guest arm,
+  and a red run committed first
+  (a kept red patch stands in for it).
+- The read of `0.6.1-alpha.60` gives two of its findings to rounds this plan already holds
+  (`package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`;
+  added by hand at 2026-12-02T09:58:36-05:00):
+  its M1,
+  a person's lock deleted before any read while the refusal says nothing was changed,
+  to round C5;
+  and its M2,
+  the resumed entry's refusal saying no plan was written while one stands,
+  to round C6.
+  Its two High findings are outside the plan's rounds and have issues and rounds of their own,
+  6899 and 6900.
+- Round E1 builds the stop
+  (added by hand at 2026-12-02T05:08:15-05:00):
+  the owner answered "Build the stop (Recommended)" on 2026-12-02T05:07:20-05:00
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section of that time).
+  The stop comes after every refusal a read can make,
+  it never stops the unit the command itself runs in,
+  and a guest arm on a rented machine watches a real stop.
+  It starts when round C4 has merged.
+- Round C7 also gives the receipt's sentence one clause
+  (added by hand at 2026-12-02T04:53:10-05:00):
+  where a forced act's lines file stands and could not be read,
+  the sentence says so,
+  with the reader's own reason and the file's name,
+  and no longer says the act filed none
+  (`doc/handover/questions-for-the-owner.md`,
+  the section on a lines file that stands and cannot be read).
 It was written by a Pi run at 2026-12-01T06:40:13-05:00,
 read at `main`'s `e348b80d20` (2026-12-01T06:38:06-05:00).
 

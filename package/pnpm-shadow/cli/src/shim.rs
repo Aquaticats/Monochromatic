@@ -96,14 +96,14 @@ use crate::guard::{
     is_meant_for,
     parse_guard,
 };
+/// Imports the list of entries the lookup passed over.
+use crate::lookup_skip::PassedOver;
 /// Imports the notice handshake.
 use crate::notice_marker::{
     claim_marker_in,
     leave_marker_in,
     runtime_dir,
 };
-/// Imports the list of entries the lookup passed over.
-use crate::lookup_skip::PassedOver;
 /// Imports the words printed for each of those entries.
 use crate::passed_over_line::passed_over_line;
 /// Imports the PATH lookup and the answer it gives.
@@ -126,9 +126,9 @@ use crate::scan::{
 /// Imports the arrival and vetting rules a start goes through.
 use crate::shadow_identity::{
     ARRIVAL_EXIT_CODE,
+    ArrivalStop,
     StartMode,
     Vetted,
-    ArrivalStop,
     arrival_at_this_process,
     arrival_handed_on_at_its_cap,
     arrival_line,

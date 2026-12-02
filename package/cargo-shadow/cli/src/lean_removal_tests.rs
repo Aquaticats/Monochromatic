@@ -1,6 +1,7 @@
 //! The tests of the removal primitive:
 //! the identity is checked before the move and again before the unlink,
 //! a swapped entry is never deleted,
+//! nothing reached through a mount below a claimed tree is removed,
 //! and a directory this user may not write is made writable first when this user owns it,
 //! or left alone and named when it does not.
 
@@ -18,6 +19,16 @@ use std::{
 
 use rustix::process::geteuid;
 
+/// What:
+/// `TheAnswerAProcessIsGiven` and its install are how a build of the tests says what the kernel answers about a folder,
+/// and `AsTheKernelAnswers` is the answer that asks the kernel itself.
+/// Why:
+/// The control that binds a folder below a claimed tree builds a real mount inside a private mount namespace,
+/// and inside it the kernel's own answer is the state under test.
+use crate::lean_mounts::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::lean_removal::{
     Deleted,
     Item,
@@ -29,6 +40,16 @@ use crate::lean_removal::{
     item_of,
     modes_named,
     widened_mode,
+};
+/// What:
+/// `start_the_same_test_inside_a_namespace` and `this_process_is_the_inner_half` are the re-execution that gives this
+/// control a mount namespace of its own.
+/// Why:
+/// A state that needs a mount is built on a machine where one may be made,
+/// and this suite mounts nothing in the namespace this machine's other work sees.
+use crate::test_scratch::in_a_private_mount_namespace::{
+    start_the_same_test_inside_a_namespace,
+    this_process_is_the_inner_half,
 };
 
 /// The modes a claimed tree of this issue holds:
@@ -75,14 +96,19 @@ fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
     // const anotherDevice = lstatSync('/proc').dev;
     // ```
     let another_device: u64 = fs::metadata("/proc").expect("the procfs").dev();
-    assert_ne!(another_device, item.identity.device, "the fixture is not on the procfs");
+    assert_ne!(
+        another_device, item.identity.device,
+        "the fixture is not on the procfs"
+    );
     let outcome = delete_within(&claimed, another_device, geteuid().as_raw(), length_bytes);
     let deleted: Deleted = match outcome {
         Err(Refusal::PartlyRemoved {
             deleted,
             ..
         }) => deleted,
-        other => panic!("a claimed tree on another device than the walk's is a partial removal: {other:?}"),
+        other => panic!(
+            "a claimed tree on another device than the walk's is a partial removal: {other:?}"
+        ),
     };
     assert!(
         claimed.join("inner").join("file").exists(),
@@ -101,10 +127,17 @@ fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
     // ```ts
     // const removed = deleteWithin(claimed, item.identity.device, uid, lengthBytes);
     // ```
-    let own_device: Result<Deleted, Refusal> =
-        delete_within(&claimed, item.identity.device, geteuid().as_raw(), length_bytes);
+    let own_device: Result<Deleted, Refusal> = delete_within(
+        &claimed,
+        item.identity.device,
+        geteuid().as_raw(),
+        length_bytes,
+    );
     assert!(own_device.is_ok(), "{own_device:?}");
-    assert!(!claimed.exists(), "the claimed tree goes when the device is its own");
+    assert!(
+        !claimed.exists(),
+        "the claimed tree goes when the device is its own"
+    );
 }
 
 #[test]
@@ -376,4 +409,176 @@ fn a_widened_directory_gets_this_users_read_write_and_search_and_keeps_every_oth
     ] {
         assert_eq!(widened_mode(found), widened, "mode {found:04o}");
     }
+}
+
+/// What:
+/// The variable the outer half of the control below sets for the child it starts,
+/// so the re-executed test knows which half of itself it is.
+/// Why:
+/// One name serves this control,
+/// because the child is started with `--exact` for exactly one test,
+/// so no other test of the same binary ever reads it.
+const INSIDE_A_MOUNT_NAMESPACE: &str = "CARGO_SHADOW_LEAN_REMOVAL_MOUNT_NAMESPACE";
+
+/// What:
+/// The phrase this control gives the re-execution as what it mounts and why,
+/// which the failure lines of `in_a_private_mount_namespace.rs` carry.
+/// Why:
+/// The reason is a folder of the same file system bound below a claimed tree,
+/// and the reader of a log needs to know what the mount was for.
+const WHY_A_NAMESPACE: &str =
+    "a bind mount of a folder of the same file system below a claimed tree";
+
+/// What:
+/// `fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays()` builds the state of M-1 of the
+/// second-pass read of `0.1.5-alpha.32`
+/// (issue 6891)
+/// on a machine where a mount may be made:
+/// a claimed tree with a bind mount of a folder of the same file system below it,
+/// the removal run through `delete_claimed`,
+/// every file of the bound folder still there afterwards,
+/// and the line the removal prints naming what stayed.
+/// Why:
+/// The walk's only boundary is the device number,
+/// and a bind mount of a folder of the same file system carries the tree's own device number,
+/// so a walk that tested the device alone deleted a person's folder through the mount point.
+/// No control may mount anything in the namespace this machine's other work sees,
+/// so the outer half of this test starts the same test again inside a user and mount namespace of its own and the
+/// inner half makes the mount there
+/// (`src/test_scratch/in_a_private_mount_namespace.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a folder bound below a claimed tree is left and every file of it stays', () => { ... });
+/// ```
+#[test]
+fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
+    if !this_process_is_the_inner_half(INSIDE_A_MOUNT_NAMESPACE) {
+        start_the_same_test_inside_a_namespace(INSIDE_A_MOUNT_NAMESPACE, WHY_A_NAMESPACE);
+        return;
+    }
+    // What: `AsTheKernelAnswers` makes every question about a folder this process's own `statx`, inside the namespace the mount
+    // was made in.
+    // Why: the state under test is a real mount, so the answer has to be the kernel's and not a control's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installTheAnswerAboutMountsNow('as-the-kernel-answers');
+    // ```
+    install_the_answer_about_mounts_now(TheAnswerAProcessIsGiven::AsTheKernelAnswers);
+    let root = scratch();
+    let bound: PathBuf = root.path().join("bound");
+    fs::create_dir_all(&bound).expect("the bound folder");
+    let a_persons_file: PathBuf = bound.join("a-person's-own-file");
+    fs::write(
+        &a_persons_file,
+        b"a person's own file, which no build makes again",
+    )
+    .expect("the bound folder's file");
+    fs::write(bound.join("and-another"), b"and another")
+        .expect("a second file of the bound folder");
+    let tree: PathBuf = root.path().join("tree");
+    fs::create_dir_all(tree.join("inner")).expect("the tree");
+    fs::write(tree.join("inner").join("build-output"), vec![1_u8; 4096])
+        .expect("the tree's own file");
+    let mount_point: PathBuf = tree.join("mounted");
+    fs::create_dir_all(&mount_point).expect("the folder the mount goes on");
+    // What: `mount_bind(&bound, &mount_point)` is the kernel's `mount --bind`: it mounts the bound folder at the mount point.
+    // Why: it is the state the walk cannot tell from an ordinary directory, because both are on one device.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mountBind(bound, mountPoint);
+    // ```
+    rustix::mount::mount_bind(&bound, &mount_point)
+        .expect("a folder of this file system is bound below the tree");
+    // What: the two device numbers are equal, and the mount point shows the bound folder's file, which is the state of the
+    // finding: the walk's device test cannot tell this directory from an ordinary one.
+    // Why: without them the control would prove nothing about the device the walk tests.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(statSync(mountPoint).dev).toBe(statSync(tree).dev);
+    // expect(existsSync(join(mountPoint, "a-person's-own-file"))).toBe(true);
+    // ```
+    assert_eq!(
+        fs::metadata(&mount_point)
+            .expect("the mount point's own metadata")
+            .dev(),
+        fs::metadata(&tree).expect("the tree's own metadata").dev(),
+        "a bind mount of a folder of the claimed tree's own file system is on the tree's own device"
+    );
+    assert!(
+        mount_point.join("a-person's-own-file").exists(),
+        "the mount point shows what the bound folder holds"
+    );
+    let item: Item = item_of(&tree).expect("the tree's identity");
+    let claimed: PathBuf =
+        claim_into_trash(&item, &root.path().join("trash"), 1).expect("the claim");
+    let outcome: Result<Deleted, Refusal> = delete_claimed(&claimed, item.identity, length_bytes);
+    let deleted: Deleted = match outcome {
+        Err(Refusal::PartlyRemoved {
+            deleted,
+            ..
+        }) => deleted,
+        other => panic!(
+            "a claimed tree with a folder of the same file system bound below it is a partial removal, and this run \
+             answered {other:?}; a claim refused with a busy device is a kernel that refuses to rename a directory holding \
+             a mount point, where nothing below the mount is reached through it"
+        ),
+    };
+    // What: every file of the bound folder is where it was.
+    // Why: this is the property the issue is about: nothing reached through a mount below a claimed tree is removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(existsSync(aPersonsFile)).toBe(true);
+    // ```
+    assert!(
+        a_persons_file.exists(),
+        "the file of the bound folder is still there: {deleted:?}"
+    );
+    assert!(
+        bound.join("and-another").exists(),
+        "every file of the bound folder is still there: {deleted:?}"
+    );
+    // What: what the tree held that the mount does not show is gone, so the walk removed the rest of the tree and not all of
+    // nothing.
+    // Why: a walk that kept the whole tree would pass the two assertions above and remove far more than this issue asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(existsSync(join(claimed, 'inner'))).toBe(false);
+    // ```
+    assert!(
+        !claimed.join("inner").exists(),
+        "what the tree held and the mount does not show is removed: {deleted:?}"
+    );
+    // What: `named` is the path of the mount point as the removal saw it, which is the trash the tree was claimed into.
+    // Why: the line the removal prints has to name what stayed, and the path it names is the one under the claim.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = join(claimed, 'mounted');
+    // ```
+    let named: String = claimed.join("mounted").display().to_string();
+    assert!(
+        deleted.remaining.iter().any(|reason| {
+            return reason.contains(named.as_str()) && reason.contains("is the root of a mount");
+        }),
+        "the removal's line names {named} and says why it stayed: {deleted:?}"
+    );
+    // What: `unmount` takes the bind mount away inside this namespace, so the fixture goes as it was found.
+    // Why: a mount left on the trash folder would refuse the removal of the scratch folder a test's own `TempDir` makes at the
+    // end of its body.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unmount(join(claimed, 'mounted'));
+    // ```
+    rustix::mount::unmount(
+        claimed.join("mounted"),
+        rustix::mount::UnmountFlags::empty(),
+    )
+    .expect("the bind mount is taken away again");
 }

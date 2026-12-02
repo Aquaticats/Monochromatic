@@ -303,9 +303,14 @@ fn both_streams_under_their_caps_arrive_whole_and_the_copy_is_complete() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"messages");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
     assert!(matches!(found, Forwarding::Complete), "{found:?}");
     assert_eq!(to_output, b"short");
@@ -331,9 +336,14 @@ fn a_stream_that_ends_exactly_at_its_cap_is_complete() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abc");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
     assert!(matches!(found, Forwarding::Complete), "{found:?}");
     assert_eq!(to_output, b"12345678");
@@ -358,11 +368,19 @@ fn standard_output_past_its_cap_is_the_stream_the_answer_names() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abc");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
-    assert!(matches!(found, Forwarding::Capped(Stream::StandardOutput)), "{found:?}");
+    assert!(
+        matches!(found, Forwarding::Capped(Stream::StandardOutput)),
+        "{found:?}"
+    );
     assert_eq!(to_output, b"12345678");
     assert_eq!(to_error, b"abc");
 }
@@ -385,11 +403,19 @@ fn standard_error_past_its_cap_is_the_stream_the_answer_names() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"123456789");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
-    assert!(matches!(found, Forwarding::Capped(Stream::StandardError)), "{found:?}");
+    assert!(
+        matches!(found, Forwarding::Capped(Stream::StandardError)),
+        "{found:?}"
+    );
     assert_eq!(to_output, b"abc");
     assert_eq!(to_error, b"12345678");
 }
@@ -411,9 +437,14 @@ fn a_stream_that_ends_before_the_other_keeps_the_other_copying() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"later");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
     assert!(matches!(found, Forwarding::Complete), "{found:?}");
     assert!(to_output.is_empty());
@@ -435,7 +466,8 @@ fn a_run_with_only_one_stream_piped_copies_that_stream_alone() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abcabcabcabc");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP + 4, NO_PIPE);
+        let mut error: InFlight<'_> =
+            InFlight::new(&mut from_error, &mut to_error, CAP + 4, NO_PIPE);
         copy_until_a_cap_or_an_end(None, Some(&mut error), &both_streams_have_bytes)
     };
     assert!(matches!(found, Forwarding::Complete), "{found:?}");
@@ -459,9 +491,14 @@ fn a_wait_a_signal_cut_short_is_an_interruption() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abc");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &the_wait_was_interrupted)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &the_wait_was_interrupted,
+        )
     };
     assert!(matches!(found, Forwarding::Interrupted), "{found:?}");
 }
@@ -482,7 +519,8 @@ fn a_wait_that_failed_is_a_failed_copy() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abc");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
         copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &the_wait_failed)
     };
@@ -509,9 +547,14 @@ fn a_writer_that_refuses_ends_the_copy_with_its_error() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abc");
     let mut to_error: RefusingWriter = RefusingWriter;
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
     match found {
         Forwarding::Failed(error) => assert_eq!(error.kind(), io::ErrorKind::BrokenPipe, "{error}"),
@@ -562,9 +605,14 @@ fn each_stream_counts_its_own_cap() {
     let mut from_error: Cursor<&[u8]> = Cursor::new(b"abcdefgh");
     let mut to_error: Vec<u8> = Vec::new();
     let found: Forwarding = {
-        let mut output: InFlight<'_> = InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
+        let mut output: InFlight<'_> =
+            InFlight::new(&mut from_output, &mut to_output, CAP, NO_PIPE);
         let mut error: InFlight<'_> = InFlight::new(&mut from_error, &mut to_error, CAP, NO_PIPE);
-        copy_until_a_cap_or_an_end(Some(&mut output), Some(&mut error), &both_streams_have_bytes)
+        copy_until_a_cap_or_an_end(
+            Some(&mut output),
+            Some(&mut error),
+            &both_streams_have_bytes,
+        )
     };
     assert!(matches!(found, Forwarding::Complete), "{found:?}");
     assert_eq!(to_output, b"12345678");

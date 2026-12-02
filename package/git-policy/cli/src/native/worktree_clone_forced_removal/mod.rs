@@ -184,8 +184,14 @@
 //!   the lines the design gives the handler's journal,
 //!   which the records record makes the record of
 //!   who a forced removal ended,
-//!   and which this build puts in the report or the child's lines file
-//!   because its act writes no journal.
+//!   and which this build puts in the report or the child's lines file,
+//!   and files as one journal entry through `the_journal_entry_of_one_ending.rs`.
+//! - `the_journal_entry_of_one_ending.rs`:
+//!   the one journal entry an ending owes:
+//!   the `blocker-ended` line as its message,
+//!   one field per fact of that line,
+//!   and the send that fails nothing,
+//!   which both acts that print the line ask for it.
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints.
 //! - `the_recorded_set_a_forced_act_may_end.rs`:
@@ -271,22 +277,30 @@
 //!   the requester's own record,
 //!   the request that ends the holders a fresh scan named,
 //!   and the fork a holder of the command's own session asks for.
-//! - `the_holders_a_force_ends.rs`:
-//!   the arm this build answers a two-force removal with:
-//!   its `before_the_removal_acts`,
-//!   which asks the act's own caller,
-//!   and the trait the removal's order reaches it by.
 //! - `the_lines_of_the_endings_before_the_plan.rs`:
 //!   the two lines one ending made before the plan leaves,
 //!   built from the act's own sentence and its own `blocker-ended` line.
 //! - `the_sentences_of_a_stop_before_the_plan.rs`:
 //!   the sentences the act that ends the holders in place files when it stops before the plan,
-//!   each with the lines of the tasks it could not weigh in front of it.
+//!   each with the lines of the tasks it could not weigh in front of it,
+//!   and the sentence that names a holder this command may not end with the line a person runs again.
 //! - `the_path_holders_the_command_ends.rs`:
 //!   the path holders of the command's own namespace that a two-force removal ends before its plan,
 //!   weighed against the never-end set,
-//!   refused in the act's own sentence when it may not end one,
+//!   refused by name when the command may not end one,
 //!   and answered with the act's own two lines for each ending it makes.
+//! - `the_holders_the_arm_ends_before_the_plan.rs`:
+//!   the arm's whole work before the plan:
+//!   the refusals a read can make,
+//!   the path holders of the command's own namespace,
+//!   and the endings of the ones force may end.
+//! - `the_holders_a_force_ends.rs`:
+//!   the arm this build answers a two-force removal with:
+//!   its `before_the_clone_leaves_its_slot`,
+//!   which makes the refusals and the endings before the plan,
+//!   its `before_the_removal_acts`,
+//!   which asks the act's own caller,
+//!   and the trait the removal's order reaches it by.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -404,6 +418,10 @@ pub mod forced_receipt;
 /// which this build prints.
 pub mod the_acts_journal_lines;
 
+/// The one journal entry an ending owes,
+/// which both acts that print the `blocker-ended` line file.
+pub mod the_journal_entry_of_one_ending;
+
 /// The sentences a forced removal prints.
 pub mod the_refusal_sentences;
 
@@ -450,9 +468,6 @@ pub(crate) mod the_refusals_before_the_clone_leaves_its_slot;
 /// the request and the detached child.
 pub mod the_act_the_removal_asks_for;
 
-/// The holders a two-force removal reaches this folder by.
-pub mod the_holders_a_force_ends;
-
 /// The two lines one ending made before the plan leaves.
 pub mod the_lines_of_the_endings_before_the_plan;
 
@@ -462,6 +477,15 @@ pub mod the_sentences_of_a_stop_before_the_plan;
 
 /// The path holders of the command's own namespace that a two-force removal ends before its plan.
 pub mod the_path_holders_the_command_ends;
+
+/// The arm's whole work before the plan:
+/// the refusals,
+/// the path holders of the command's own namespace,
+/// and their endings.
+pub mod the_holders_the_arm_ends_before_the_plan;
+
+/// The holders a two-force removal reaches this folder by.
+pub mod the_holders_a_force_ends;
 
 /// The forced removal's test modules:
 /// the guest arms' fixture,

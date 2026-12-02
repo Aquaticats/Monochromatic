@@ -370,7 +370,8 @@ pub fn wait_on_pipes(
     // ```ts
     // const answered = poll(watched, -1);
     // ```
-    let answered: libc::c_int = unsafe { libc::poll(watched.as_mut_ptr(), WATCHED as libc::nfds_t, NO_DEADLINE) };
+    let answered: libc::c_int =
+        unsafe { libc::poll(watched.as_mut_ptr(), WATCHED as libc::nfds_t, NO_DEADLINE) };
     // What:     `answered < 0` is the system refusing to answer, and `io::Error::last_os_error()` is its own reason,
     // whose kind is `Interrupted` when a signal arrived.
     // Why:      The caller tells a signal apart from a broken pipe by that kind, so the reason must be the kernel's.
@@ -553,7 +554,9 @@ fn copy_the_streams_that_have_bytes<'a>(
         // ```
         let ready: Ready = match wait(descriptors[0], descriptors[1]) {
             Ok(ready) => ready,
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => return Forwarding::Interrupted,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {
+                return Forwarding::Interrupted;
+            }
             Err(error) => return Forwarding::Failed(error),
         };
         for stream in STREAMS {

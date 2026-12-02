@@ -78,7 +78,16 @@ The round gave no ranking.
 To change it,
 write under this heading which way.
 
-## Open: whether issue 6836 counts as done while the transition that made a task non-dumpable is not established (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: issue 6836 is closed on the state it names (recorded 2026-12-01T16:56:12-05:00)
+
+The session closed issue 6836 at 2026-12-02T04:53:10-05:00:
+the control is mended,
+the state that refused the read is named,
+and which transition put the task into that state on the rented machine's kernel is stated as not established.
+By rule `SZ1` that unknown is one stated sentence and no round:
+a control met it once,
+and the removal's refusal for a hold it cannot read stands as it did.
+Say "undo" and the issue is opened again.
 
 Issue 6836 is a control of the forced arm that failed once in a whole-folder run on a rented machine,
 on the sentence for a hold the removal could not read.
@@ -383,7 +392,16 @@ To veto,
 write under this heading what you want,
 or say so in the session.
 
-## Open: should the guard refuse the systemd manager's private socket by name (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the guard leaves the systemd manager's private socket as it is (recorded 2026-12-01T16:56:12-05:00)
+
+The session took the first way at 2026-12-02T04:53:10-05:00:
+the private socket is left as it is,
+and nothing is built.
+By rule `SZ1` a state nobody has met that loses nothing gets one stated sentence:
+no run has met a connection of the wrapper to that socket,
+the file's own mode refuses every account but root,
+and refusing it by name would add a second constant to keep true.
+Say "undo" and the other way is briefed.
 
 The guard that keeps the wrapper off the machine's system bus refuses every name that leads to that one socket:
 the same text,
@@ -476,7 +494,15 @@ measure a finished removal's report lines and the lines of a removal with tasks 
 derive the bound from the largest of every kind the writer files,
 and add the control that a maximal act's file reads back whole.
 
-## Open: should a lines file that stands and cannot be read be told apart from one never filed (recorded 2026-12-01T16:56:12-05:00)
+## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the clause for a lines file that stands and cannot be read goes into round C7 (recorded 2026-12-01T16:56:12-05:00)
+
+The session took the round's own ranking at 2026-12-02T04:53:10-05:00:
+the sentence gains one clause for a file that stands and could not be read.
+No round is started for it.
+The two files it touches are round C7's in the build plan of the read before the first unmount,
+so the plan's note under its status now names the clause,
+and round C7's brief carries it when that round is briefed.
+Say "undo" and the sentence stays as it is.
 
 When a forced act's lines file cannot be read,
 the sentence a person reads says the act filed none.
@@ -2356,7 +2382,13 @@ Read first beats run now because five signatures are five design choices nobody 
 Run now beats leave because rounds 5 to 7 build on these changes,
 and the files over the budget in `invocation/` and `health/` wait for round 7's move.
 
-## Open: where a worktree removal's Git reads its cache place (issue 6571, recorded 2026-11-27T07:08:00-05:00)
+## Settled, built as `3470293be8` on 2026-11-30: where a worktree removal's Git reads its cache place (issue 6571, recorded 2026-11-27T07:08:00-05:00)
+
+Noted 2026-12-02T05:50:08-05:00:
+the one writer this section calls left was mended by `3470293be8`,
+in the shape of the proposal's option B,
+and issue 6571 is closed with the account of it.
+What follows describes the state before that commit.
 
 Controls whose service runs inside the test process wrote `git-system-attributes-<digest>`
 under the real home cache.
@@ -3706,6 +3738,61 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### Four choices from the first routing table of the open issues (taken 2026-12-02T05:50:08-05:00, veto open)
+
+Recorded 2026-12-02T05:50:08-05:00 by the coordinating session.
+A routing round read nine open issues of the Git wrapper against `main`;
+six are closed on what it found,
+and four things it left were the session's to take.
+
+- The line about an ignored-state copy owed to a worktree that is gone (issue 6557,
+  its page's Question 2):
+  the owed line stops when its destination is gone and unregistered,
+  and the line about the stage folder stays.
+  The page ranks this first,
+  it deletes no record while a folder stands,
+  and the gate read of 2026-11-29 said it is work and not an answer to choose.
+  A real run met the state on 2026-11-26.
+- The same line said twice in one command (the page's Question 3):
+  one command says it once for one folder.
+  It changes words only,
+  and the routing round saw both emitters fire in one command on 2026-12-02.
+- A stage folder that no claim and no journal names (the page's Question 4):
+  no sweep.
+  No such folder stood at any reading of 2026-11-29,
+  and nothing is lost while one stands,
+  so the README gets one sentence.
+- The gate's container task takes a test filter (issue 6438,
+  entry 1):
+  a control that failed in the gate can then be run by name in the gate's image.
+  The issue calls this a decision and names nobody for it;
+  it removes nothing and changes no default.
+
+One round builds the first three and one the fourth.
+
+- 2026-12-02T04:28:31-05:00,
+  what the read of `cargo-shadow` 0.1.5-alpha.32 found,
+  and two older issues.
+  The read does not meet the cleanup timer's bar,
+  so the timer stays off.
+  Its Medium (a mount of the same file system below a claimed tree is walked into,
+  issue 6891) could lose a person's own files and no run has met it,
+  so by rule `SZ2` it gets the smallest change that removes less and one control.
+  Its Low on an automount point whose daemon is gone (issue 6892) loses only a rebuild and no run has met it,
+  which rule `SZ1` would size as one sentence;
+  the session gave it a fix round all the same,
+  because the bar counts a wrong removal that needs one fault
+  and the owner's answer "Keep the bar,
+  ask less (Recommended)" sends every finding the bar counts to a fix round without a question.
+  That reading of two rules against each other is the session's.
+  Issue 6872 was closed as a stated limit with one README sentence,
+  and issue 6875 got a comment that sizes it and no round:
+  neither state has lost anything.
+- 2026-12-02T04:28:31-05:00,
+  issue 6890 was mended by the session itself and not by a round.
+  It stalled every rented check of the wrapper,
+  the change is two lines of TypeScript and their controls,
+  and every running round was waiting on it.
 - 2026-12-02T02:32:52-05:00,
   the page on which process carries the rest of a two-force removal.
   Its second gate read found it ready for one question only,

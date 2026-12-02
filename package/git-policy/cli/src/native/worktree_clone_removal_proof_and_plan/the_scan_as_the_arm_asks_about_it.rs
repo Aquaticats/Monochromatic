@@ -25,12 +25,38 @@
 //! const rows = theHoldersTheScanNamed(scan);   // AHolderTheScanNamed[]
 //! ```
 
+use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
 };
+
+/// What:
+///  The mounts of one scan,
+///  in the shape the forced arm is asked about them.
+/// Why:
+///  A scan's mounts are the kernel's own rows,
+///  and the arm reads the processes of the command's own namespace that reach those paths,
+///  so the removal's own mounts and a holder namespace's mounts travel in one shape.
+///  One function builds both,
+///  so a control and a release cannot disagree about a mount's number or its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mounts = theMountsTheScanNamed(scan.ownMounts);   // AHeldMount[]
+/// ```
+pub(crate) fn the_mounts_the_scan_named(mounts: &[HeldMount]) -> Vec<AHeldMount> {
+    let mut rows: Vec<AHeldMount> = Vec::with_capacity(mounts.len());
+    for mount in mounts {
+        rows.push(AHeldMount {
+            mount_id: mount.mount_id,
+            mount_point: mount.mount_point.clone(),
+        });
+    }
+    return rows;
+}
 
 /// What:
 ///  One scan as the forced arm is asked about it:
@@ -59,15 +85,9 @@ pub(crate) fn the_holders_the_scan_named(scan: &HolderScan) -> Vec<AHolderTheSca
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const mounts = holder.mounts.map((m) => ({ mountId: m.mountId, mountPoint: m.mountPoint }));
+        // const mounts = theMountsTheScanNamed(holder.mounts);
         // ```
-        let mut mounts: Vec<AHeldMount> = Vec::with_capacity(holder.mounts.len());
-        for mount in &holder.mounts {
-            mounts.push(AHeldMount {
-                mount_id: mount.mount_id,
-                mount_point: mount.mount_point.clone(),
-            });
-        }
+        let mounts: Vec<AHeldMount> = the_mounts_the_scan_named(holder.mounts.as_slice());
         rows.push(AHolderTheScanNamed {
             at: the_scan_line(holder),
             namespace: String::from(holder.namespace()),

@@ -41,31 +41,31 @@ use std::{
 
 /// The deadline of walks and the lock file name.
 use crate::lean_identity::Deadline;
-/// The question whether a lead's absence is one a removal may rest on.
-use crate::lean_mounts::confirmed_gone;
 /// The ledger and the answer it gives that tells a folder with no record from one whose record could not be read.
 use crate::lean_keyed_folder::{
     Ledger,
     read_ledger_answer,
     workspace_key,
 };
+/// The question whether a lead's absence is one a removal may rest on.
+use crate::lean_mounts::confirmed_gone;
 /// The final component of a path as text.
 use crate::lean_text::name_of;
 
 /// The dependency information a lead is read from.
 mod dependency_information;
-/// The trees of both layouts of the base,
-/// and the folders of it this pass could not list.
-mod list_trees;
 /// The listing of one directory,
 /// and the answer a folder this pass could not list gives.
 mod directory_listing;
-/// The tokens one prerequisite is written as and the ways its bytes can be read.
-mod token_readings;
+/// The trees of both layouts of the base,
+/// and the folders of it this pass could not list.
+mod list_trees;
 /// Which directories of a tree are profile directories.
 mod profile_directories;
 /// The source scopes a lead is read with.
 mod source_scopes;
+/// The tokens one prerequisite is written as and the ways its bytes can be read.
+mod token_readings;
 
 /// Re-exports the directory listing,
 /// the listing that answers a folder it could not list,
@@ -286,7 +286,8 @@ pub fn last_activity(
                 newest_in(&unit, &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
             }
         }
-        for package in directories_read(&profile.join("build")).map_err(ActivityUnknown::FolderNotRead)?
+        for package in
+            directories_read(&profile.join("build")).map_err(ActivityUnknown::FolderNotRead)?
         {
             if deadline.passed() {
                 return Err(ActivityUnknown::DeadlinePassed);
@@ -417,7 +418,7 @@ pub fn workspace_of(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const known = ledgerOf(tree); if (known !== undefined && 'unreadLedger' in known) return known; if (known !== undefined) return { known }; 
+    // const known = ledgerOf(tree); if (known !== undefined && 'unreadLedger' in known) return known; if (known !== undefined) return { known };
     // ```
     match ledger_of(tree) {
         Ok(Some(root)) => return Workspace::Known(root),

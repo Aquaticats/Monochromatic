@@ -168,7 +168,10 @@ fn a_tool_that_ends_by_itself_keeps_its_own_status() {
     // ```
     let status: ExitStatus = match ended {
         HowTheToolEnded::ByItself(given) => given,
-        HowTheToolEnded::Killed | HowTheToolEnded::DidNotGo { .. } => panic!("the stand-in ended by itself"),
+        HowTheToolEnded::Killed
+        | HowTheToolEnded::DidNotGo {
+            ..
+        } => panic!("the stand-in ended by itself"),
     };
     assert_eq!(status.code(), Some(7));
 }
@@ -226,7 +229,10 @@ fn a_tool_that_outlives_the_grace_is_killed_and_reports_no_status() {
     // expect(child.tryWait()).toBeDefined();
     // ```
     let collected: Option<ExitStatus> = child.try_wait().expect("ask about the killed stand-in");
-    assert!(collected.is_some(), "the killed stand-in must have been collected");
+    assert!(
+        collected.is_some(),
+        "the killed stand-in must have been collected"
+    );
 }
 
 /// A tool the system does not report gone inside the bound is answered as still there,
@@ -284,7 +290,9 @@ fn a_tool_the_bound_does_not_report_gone_is_answered_as_still_there_with_its_pro
     // child.kill(); child.wait();
     // ```
     let _ = child.kill();
-    let _: ExitStatus = child.wait().expect("collect the stand-in the control started");
+    let _: ExitStatus = child
+        .wait()
+        .expect("collect the stand-in the control started");
     // What:     The `match` takes the process number out of the state that says the tool did not go.
     // Why:      The state without its number could not be looked up, which is the whole of what the line gives a reader.
     //

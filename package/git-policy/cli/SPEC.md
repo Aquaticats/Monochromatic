@@ -1321,11 +1321,16 @@ a source that is itself the destination of a copy still in progress holds only p
 so nothing is staged from it.
 The wrapper decides this from the durable items it already judges:
 a journal whose record names the source,
-and an add's stage claim whose record beside it names the source.
-A live owner of either is a copy into the source that has not finished;
+an add's stage claim whose record beside it names the source,
+and a record of a worktree whose ignored-state copy did not finish.
+A live owner of any of them is a copy into the source that has not finished;
 a dead owner's item is not,
 and neither is a copy's own claim,
 whose record names no destination.
+One source can hold several of those records,
+so the answer is taken over all of them and never from the one a directory lists first:
+a copy still runs there while the owner of any of its records is alive,
+and the source counts as left unfilled only when every owner of its records is dead.
 A creating command that finds such a source still runs real Git,
 creates its worktree,
 copies nothing into it,
@@ -4039,6 +4044,17 @@ inode and
  and a mismatch leaves the worktree and names it.
  The record's own name keeps that earlier spelling for the same reason,
  because a record queued while that release ran must still be the record this one finds under its id.
+ Two landings of one worktree are one record only while nothing moved the registration's change time between them.
+ The hand-over writes nothing beside a registration that already holds its records,
+ so a landing straight after another finds the first one's record under its name,
+ while a Git command run in the worktree writes the worktree's own index inside the registration
+ and moves that change time,
+ and a landing handed over after one is keyed by another name and queues a second record for one worktree.
+ That second record is a second removal and not a repeat of the first:
+ whichever record the service takes first removes the worktree,
+ and every later one finds the path gone and settles `done`,
+ so what a second landing after a Git command costs is one look and one `done` record per extra name,
+ and no worktree is removed twice and no other worktree is touched.
  The worktree the ignored files were compared with is written beside the registration as well
  (the file `monochromatic-git-policy-cli-removal-compared-with`):
  no command of the merge is there any more to name it,
@@ -4529,6 +4545,11 @@ the ignored-state copy proves before every batch of entries that the directory i
 made for,
 and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
+The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
+makes any directory there and again before every workspace it fills
+(`src/native/repair/package_repair_prewarm_job.rs`),
+and it settles as skipped when that directory is no worktree of this repository any more,
+so a worktree a removal took between the queue and the drain does not get its folder put back.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
@@ -4981,7 +5002,11 @@ and removes the record once the worktree is gone or a different object stands at
 so a moved worktree is still the one the record names:
 the record is kept and its line and commands name the path the registration gives it now.
 A readiness check holds a copy back from a source that is itself the destination of a record that still stands,
-whether that worktree was moved or not.
+whether that worktree was moved or not,
+and its answer is taken over every record that stands for that source rather than from one of them:
+a copy still runs in the source while any record's owner is alive,
+and the source counts as left unfilled only when every owner of its records is dead,
+because the name of a record begins with a random identifier and so says nothing about which of them a command wrote.
 A registration that cannot be read for a moment proves nothing about the worktree it registered,
 so the record it might name is kept and named by a later pass,
 never settled on a guess.
@@ -5101,6 +5126,13 @@ so a killed write of this record is a file of that shape and is swept when its w
 From lines 49296 to 49316 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
+
+One state of this was seen once and no run has reproduced it since (issue 6438,
+entry 3):
+a volume that goes away after the pass has listed it stops the removal with exit 2
+and a reason that names a path that is no longer there.
+The same command run again finishes the removal,
+and nothing is lost.
 
 ### The add that registers a ZFS clone before it fills the slot
 
@@ -7414,10 +7446,15 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   Both stand where the act stays in the command,
   in the lines of the removal's report,
   and where it goes to the child,
-  in the lines file that child files beside its receipt,
-  and this build writes no journal for either
+  in the lines file that child files beside its receipt
   (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
-  `TheActsJournal::a_blocker_ended`).
+  `TheActsJournal::a_blocker_ended`),
+  and each ending is also filed as one entry in this account's journal,
+  whose message is that same line,
+  whose fields are that line's own,
+  and a person reads there who a forced removal ended after the terminal is gone,
+  with `journalctl --identifier=monochromatic-git-policy-cli`
+  (`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
   A task the act could not weigh leaves one line of its own in the same two places,
   before the lines of the endings it made
   (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
@@ -7883,7 +7920,11 @@ staging or installing a source's ignored state costs what that tree costs,
 so a command in another worktree never pays for it and never waits while another worktree is filled.
 Such a command writes one line naming the worktree whose files are missing,
 that the first command run in that worktree makes the copy,
-and that this command does not wait for it.
+and that this command does not wait for it,
+while a registration of this repository still names that worktree:
+no line speaks of a copy owed to a worktree that is gone and that nothing registers,
+and one command writes that line once for one worktree,
+however many of its records that command reads.
 The discards and the keeps stay open to every command,
 because they read a few records and remove the files of a transaction nothing may resume;
 a worktree that is gone has no command left to run in it.
@@ -8172,11 +8213,21 @@ the removal it decides is the destroy of a subvolume where the mount allows it.
 A record that cannot be written never fails the add:
 the add is whole,
 and the stage a kill leaves is reported instead of removed.
-A release removes the record first,
-then the destination record,
+A release removes nothing while the stage folder stands and no pending journal names that folder,
+so a kill at any instruction of a release leaves the claim,
+the destination record,
+the record of the object the stage's creation made,
+the record of the process that made the stage and the completion marker,
+which is what the next command reads to keep the folder and name the entry a person put in it.
+Once the folder is gone,
+or a pending journal names it,
+the record of the object goes first,
+then the record of the process that made the stage,
+the destination record,
 the completion marker and the claim,
-so a command killed in between leaves a claim whose stage is reported,
-never a record nothing names.
+so a command killed in between leaves records that prove nothing about any folder,
+never a claim whose proofs went first,
+and never a stage a later command would read as a copy's own (`worktree_copy_stage_claim_held_by_a_command.rs`).
 A record whose claim nothing keeps is removed by the same sweep,
 because it proves nothing about any folder once no claim names one.
 Two commands that sweep one dead claim at the same moment remove nothing twice and neither fails:
@@ -22060,6 +22111,11 @@ It uses:
   removes it
   (see "The commit's scratch directory",
   below);
+  a command that finds that file gone refuses the commit and changes nothing,
+  because `git write-tree` answers with the empty tree for an index that is gone
+  and a listing against it names every path of the base as deleted,
+  which would land a commit that deletes the whole checkout and report success
+  (`the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`);
 - the real object store.
   Every monochromatic-git-policy-cli Git command that writes or reads the private index's objects
   (`read-tree`,
@@ -24732,6 +24788,10 @@ and a tree whose removal never ran is collected by the age sweep of the reposito
 Before the capture reads the index it checks that the file is there:
 `git write-tree` answers with the empty tree for an index that is gone,
 which would rebuild the commit as a deletion of every file and report a conflict naming paths it never changed.
+The preparation a commit makes before it hands that change over reads its private index the same way,
+and refuses the commit when the file went while the command waited,
+with the same sentence a person reads for a capture that is gone.
+Both ask `the_private_index_is_there` in `src/native/commit/commit_index_listings.rs`.
 A commit Git built without an editor is built again on the new tip,
 signed again by Git,
 while the time since its first build is under the ceiling;
@@ -28963,7 +29023,11 @@ Before release readiness:
   (the owner's standing rule of 2026-11-11,
   "make the release pipeline avoid running any extra work for alphas"),
   and a `--dry-run` skips the controls and starts the workflow's dry run instead;
-- the release executable builds with `cargo build --release --locked --bin monochromatic-git-policy-cli`;
+- the release executable builds through `mise run //package/git-policy/cli:build`,
+  which removes this crate's own build units and the program at the path before it runs
+  `cargo build --release --locked --offline --bin monochromatic-git-policy-cli`,
+  and fails naming the path and Cargo's directories when the program at
+  `target/release/monochromatic-git-policy-cli` is not the one that build compiled;
 - the `git` that `PATH` resolves first leads to `monochromatic-git-policy-cli`
   (`readlink --canonicalize "$(command -v git)"`);
 - the wrapper and all management commands run through the installed executable;
