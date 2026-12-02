@@ -36,6 +36,17 @@
 //! ```
 
 /// What:
+/// `use super::where_a_bind_mount_leads::MountLine;` imports one line of the mount table,
+/// with its mount point and the type of the file system it is a mount of.
+/// Why:
+/// The two fields this file is the whole of are the two fields of that reader's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountLine } from './where_a_bind_mount_leads.ts'
+/// ```
+use super::where_a_bind_mount_leads::MountLine;
+/// What:
 /// `use std::collections::{HashMap, HashSet};` imports the hash table that counts the lines naming one mount point and the set that
 /// answers one mount point's question.
 /// Why:
@@ -68,17 +79,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `use super::where_a_bind_mount_leads::MountLine;` imports one line of the mount table,
-/// with its mount point and the type of the file system it is a mount of.
-/// Why:
-/// The two fields this file is the whole of are the two fields of that reader's own answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MountLine } from './where_a_bind_mount_leads.ts'
-/// ```
-use super::where_a_bind_mount_leads::MountLine;
 
 /// What:
 /// `const AUTOMOUNT_FILE_SYSTEM: &str` is the type the kernel writes for the trigger of an automount point.

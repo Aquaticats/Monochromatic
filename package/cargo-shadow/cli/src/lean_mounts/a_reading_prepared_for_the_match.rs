@@ -26,6 +26,19 @@
 //! ```
 
 /// What:
+/// `use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;` imports the mount points of the table
+/// whose own line is an automount trigger that nothing is mounted over.
+/// Why:
+/// The kernel calls such a point the root of a mount while the daemon that answers for it may be gone,
+/// so the reading that names it is the one place that can say an absence below it is no deletion
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AutomountPointsNothingIsMountedOver } from './an_automount_point_nothing_is_mounted_over.ts'
+/// ```
+use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
+/// What:
 /// `use super::declared_and_mounted::DeclaredMounts;` imports what one file said:
 /// the mount points it names or the reason it could not be read.
 /// Why:
@@ -61,19 +74,6 @@ use super::one_folder_in_two_spellings::Spellings;
 /// import { WhereTheBindsLead } from './where_a_bind_mount_leads.ts'
 /// ```
 use super::where_a_bind_mount_leads::WhereTheBindsLead;
-/// What:
-/// `use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;` imports the mount points of the table
-/// whose own line is an automount trigger that nothing is mounted over.
-/// Why:
-/// The kernel calls such a point the root of a mount while the daemon that answers for it may be gone,
-/// so the reading that names it is the one place that can say an absence below it is no deletion
-/// (L-1 of the second-pass read of `0.1.5-alpha.32`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AutomountPointsNothingIsMountedOver } from './an_automount_point_nothing_is_mounted_over.ts'
-/// ```
-use super::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
 
 /// What:
 /// `pub(super) struct Reading` is one reading of mount points,

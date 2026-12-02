@@ -1926,10 +1926,7 @@ fn a_workspace_below_an_automount_point_nothing_is_mounted_over_is_kept() {
     let automount_point: PathBuf = root.path().join("an-automount-point");
     fs::create_dir_all(&automount_point).expect("the automount point");
     let table: String = an_automount_table(&automount_point);
-    installed_from(&table, &[
-        Path::new("/"),
-        &automount_point,
-    ]);
+    installed_from(&table, &[Path::new("/"), &automount_point]);
     // What: `workspace` is the folder a ledger of the tree names, one folder below the automount point, and nothing below the point answers.
     // Why: the read of the workspace is the `lstat` whose `ENOENT` the kernel answers for every lookup that needs the trigger's daemon.
     //
@@ -1978,13 +1975,12 @@ fn a_workspace_below_an_automount_point_with_a_file_system_mounted_over_it_is_st
     // installedFrom(anAutomountTableWithAFileSystemOverIt(point), ['/', point]); assert(absenceOf(join(point, 'ws')) === 'gone'); assert(confirmedGone(join(point, 'ws')))
     // ```
     let root = scratch();
-    let automount_point: PathBuf = root.path().join("an-automount-point-a-file-system-is-mounted-over");
+    let automount_point: PathBuf = root
+        .path()
+        .join("an-automount-point-a-file-system-is-mounted-over");
     fs::create_dir_all(&automount_point).expect("the automount point");
     let table: String = an_automount_table_with_a_file_system_over_it(&automount_point);
-    installed_from(&table, &[
-        Path::new("/"),
-        &automount_point,
-    ]);
+    installed_from(&table, &[Path::new("/"), &automount_point]);
     let workspace: PathBuf = automount_point.join("ws");
     assert_eq!(super::absence_of(&workspace), Absence::Gone);
     assert!(super::confirmed_gone(&workspace));
