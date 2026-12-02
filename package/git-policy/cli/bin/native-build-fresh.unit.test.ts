@@ -265,18 +265,22 @@ async function printedBy({ program, }: { readonly program: string; }): Promise<s
 
  @param crate - the crate directory to write and build twice
 
+ @param profileDirectory - the profile's directory under `target` that the state is planted in
+
  @param environment - the environment Cargo runs with
 
  @example
  ```ts
- await plantABuildStateNewerThanTheSources({ crate: '/w', environment: cargoEnvironment() });
+ await plantABuildStateNewerThanTheSources({ crate: '/w', profileDirectory: 'debug', environment: cargoEnvironment() });
  ```
  */
 async function plantABuildStateNewerThanTheSources({
   crate,
+  profileDirectory,
   environment,
 }: {
   readonly crate: string;
+  readonly profileDirectory: string;
   readonly environment: NodeJS.ProcessEnv;
 }): Promise<void> {
   await writeCrate({
@@ -289,6 +293,7 @@ async function plantABuildStateNewerThanTheSources({
     args: [
       'build',
       '--offline',
+      ...(profileDirectory === 'release' ? ['--release',] : []),
     ],
     capture: true,
     cwd: crate,
@@ -736,36 +741,46 @@ await describe({
 
     //region What this step leaves at the path
 
-    it({
-      name: 'leaves the program of these sources at the path even when the build state was written after they were',
-      fn: async () => {
-        await using scratch = await scratchDirectory();
-        /**
-         The environment Cargo runs with.
-         */
-        const environment = cargoEnvironment();
-        /**
-         The crate whose state is newer than its sources.
-         */
-        const crate = join(scratch.path, 'crate',);
-        await plantABuildStateNewerThanTheSources({
-          crate,
-          environment,
-        },);
-        /**
-         What the step came to.
-         */
-        const built = await builtThroughTheStep({
-          crate,
-          profileDirectory: 'debug',
-          environment,
-        },);
-        expect(built.artifactPath,).toBe(artifactOf({
-          crate,
-          profileDirectory: 'debug',
-        }),);
-        expect(await printedBy({ program: built.artifactPath, }),).toBe(theseSources,);
+    ...[
+      {
+        profileDirectory: 'debug',
       },
+      {
+        profileDirectory: 'release',
+      },
+    ].map(function leavesTheseSources(planted: { readonly profileDirectory: string; },): ReturnType<typeof it> {
+      return it({
+        name: `leaves the program of these sources in the ${planted.profileDirectory} directory even when the build state there was written after they were`,
+        fn: async () => {
+          await using scratch = await scratchDirectory();
+          /**
+           The environment Cargo runs with.
+           */
+          const environment = cargoEnvironment();
+          /**
+           The crate whose state is newer than its sources.
+           */
+          const crate = join(scratch.path, 'crate',);
+          await plantABuildStateNewerThanTheSources({
+            crate,
+            profileDirectory: planted.profileDirectory,
+            environment,
+          },);
+          /**
+           What the step came to.
+           */
+          const built = await builtThroughTheStep({
+            crate,
+            profileDirectory: planted.profileDirectory,
+            environment,
+          },);
+          expect(built.artifactPath,).toBe(artifactOf({
+            crate,
+            profileDirectory: planted.profileDirectory,
+          }),);
+          expect(await printedBy({ program: built.artifactPath, }),).toBe(theseSources,);
+        },
+      },);
     },),
     it({
       name: 'leaves this crate\'s own program at the path when nothing was built there before',
