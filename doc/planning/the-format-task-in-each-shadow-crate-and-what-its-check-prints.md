@@ -5,10 +5,12 @@ This round gave each of the four shadow crates the `format:rust` task the Git wr
 said so in each crate's README,
 and measured what each crate's check prints today.
 It formatted no Rust:
-about a dozen rounds work in these crates,
+about a dozen rounds worked in these crates,
 and a reformat under them would collide with each.
-The owner decides when the reformat is made,
-and the last section names the files each crate's reformat would rewrite.
+The owner decided when the reformat ran,
+and a later round made it.
+"The reformat is made" says what that round did,
+and "What each check printed on 2026-12-01" is the file list it read.
 
 ## The task each crate now holds
 
@@ -508,8 +510,10 @@ one parameter per line and one struct field per line;
 without it,
 one line each.
 
-## The reformat that is not made
+## The reformat of that round, and why it waited
 
+A later round made the reformat.
+This section is what this one decided about it.
 Running the task without `-- --check` rewrites each of those files in place,
 and the check prints nothing afterwards.
 It is not run in this round,
@@ -568,16 +572,132 @@ Not measured:
   line counts and the linter's budget in these crates,
   which the reformat's own round measures.
 
+## The reformat is made
+
+Recorded 2026-12-02.
+The round for issue 6877 ran each crate's `format:rust` task once,
+committed its output alone per crate,
+and changed no line by hand.
+It began after the rounds working in these crates had merged,
+so that no round has to merge a whole-file reformat into its work.
+
+The formatter was the one measured above,
+`rustfmt 1.12.0-nightly (2be539647f 2026-11-29)`,
+which is the lock's `nightly-2026-11-30` row,
+read with `mise exec -- cargo fmt --version` in one of the four package folders.
+
+Each crate holds its own commit,
+and each commit's own message names the files in it:
+
+- `package/cargo-shadow/cli`:
+  the check exited 1 with 118 files and 646 hunks before,
+  `7a3f027ca7` holds the formatter's output,
+  and the check and the clippy task both exit 0 after it.
+- `package/mpm-shadow/cli`:
+  exit 1 with 168 files and 917 hunks before,
+  `9a8cfa9b63`,
+  both exit 0 after.
+- `package/pnpm-shadow/cli`:
+  exit 1 with 12 files and 73 hunks before,
+  `25f292e3c8`,
+  both exit 0 after.
+- `package/search-shadow/cli`:
+  exit 1 with 40 files and 231 hunks before,
+  `d7575e6a7c`,
+  both exit 0 after.
+
+Nothing but layout changed,
+and it was shown two ways.
+The pinned `rustfmt` was run on each file as the commit's parent holds it,
+with the root `rustfmt.toml` and `skip_children`,
+and its output was compared byte for byte with the file the commit holds.
+The two are equal in all 338 files,
+so each commit holds exactly what the formatter writes.
+
+Read as a diff,
+the run of `git diff --ignore-all-space --ignore-blank-lines` over those files holds two classes:
+a moved whole item,
+which is a `use` item or a `mod` declaration rustfmt sorts,
+or a re-wrap of the same bytes onto other lines.
+The first class is 317 of the 338 files.
+The second class is a body the formatter bracketed,
+which is a match arm or an `if` guard whose body moves onto its own lines and gains `{` and `}`.
+So the whole of what is not a move and not a re-wrap is that second class.
+That is 21 files in all:
+
+- 17 of `cargo-shadow`'s 118 files and 101 without it;
+- 10 of `mpm-shadow`'s 168 and 158 without it;
+- 5 of `search-shadow`'s 40 and 35 without it;
+- none of `pnpm-shadow`'s 12.
+
+Each crate's commit names its own list of them.
+
+The four copies of each file the crates share are still byte for byte the same:
+the files of `src/shadow_identity/`,
+and each of these three.
+
+- `src/shadow_identity.rs`
+- `src/shadow_identity_tests.rs`
+- `tests/shadow_identity_copies.rs`
+
+Each of the 11 files is one blob in all four crates,
+read with `git hash-object` before and after.
+Three of the 11 moved to a new blob,
+because each was in every crate's rewrite list,
+and identical bytes formatted by one formatter give identical bytes.
+
+Two files crossed the linter's 300-code-line budget because of the reformat,
+measured with the repository linter:
+
+- `package/cargo-shadow/cli/src/control_group_sweep.rs`,
+  at 301 code lines;
+- `package/mpm-shadow/cli/src/toolchain/archive_staging/leftovers_of_a_killed_install.rs`,
+  also at 301 code lines.
+
+Both are over by one line,
+and the owner's decision above has them split by role in a round of their own.
+This round made no hand-written change,
+so it did not split them.
+
+The repository linter's closure rule could not run:
+`cargo dylint` fails to build that library on the pinned compiler,
+with `rustc_session::config::ErrorOutputType` no longer resolving (E0603).
+So the linter exits 2 for every crate,
+as it did before the reformat.
+What it does report is unchanged,
+and these are the four counts before the reformat:
+
+- 2140 findings in `cargo-shadow`
+- 1349 in `mpm-shadow`
+- 530 in `pnpm-shadow`
+- 272 in `search-shadow`
+
+Each of the first two gained one finding after it,
+and that finding is the `rust/max-lines` finding named above,
+reported at a line the reformat moved.
+
+What this section rests on:
+the four commits' own numbers,
+the formatter-equality comparison named above,
+the two blob-identity tables,
+and the linter's output read per crate before and after.
+
+Not measured by it:
+what the reformat does to token content beyond the classes named,
+and whether any round still in flight in these crates has to merge a reformat into its work.
+
 ## What is open
 
-- The reformat of the four crates is not made.
-  The owner decides when it runs,
-  and the counts above are what that decision weighs.
+- The reformat of the four crates is made;
+  the section above names the four commits.
+  The counts above are what the decision to run it weighed.
 - One commit message on this branch is inaccurate in a way its own body can be read past,
   and it was not amended because the commit was pushed before the mistake was seen:
   `379ffae0a5` prints its check as `mise run //package/<crate>/cli:format:rust --- --check`,
   where the task takes `-- --check`;
   this record's own commands carry the right text,
   and this branch's later commits hold the corrected command.
-- No issue is closed by this record,
-  and no commit of this branch carries a closing keyword.
+- This record closes no issue on its own.
+  The commit that adds it closes issue 6877,
+  and its message says which sentences of that issue's "Done means" hold
+  and which one is the merge owner's rather than this branch's.
