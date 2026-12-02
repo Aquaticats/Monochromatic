@@ -481,6 +481,21 @@ pub fn remove_with(
     if let Err(reason) = last_look::before_the_destroy(request, target) {
         return RemoveOutcome::Refused(reason);
     }
+    // The proof of cleanliness above starts Git and walks every tracked file, and the caller's own last look came after
+    // it: a commit made on a detached `HEAD`, or a file written behind an `assume-unchanged` mark, in that window is Git
+    // work this destroy would leave named by nothing. An unforced removal may not destroy it, and a forced one is the
+    // person's own `--force`, which deletes the same set Git's own does.
+    if !request.plan.force
+        && let Some(reason) =
+            crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                request.context,
+                request.common_dir,
+                target,
+                registration.admin.as_path(),
+            )
+    {
+        return RemoveOutcome::Refused(reason);
+    }
     if goes_around {
         return crate::worktree_remove_around::go_around(request, &held, &registration);
     }

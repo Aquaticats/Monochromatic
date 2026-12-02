@@ -1,0 +1,113 @@
+//! What:
+//!  The one question a removal asks about the Git work its destroy would destroy,
+//!  in the words a person reads:
+//!  a commit or another object only the worktree's own state names,
+//!  and an edit a mark hides from Git.
+//! Why:
+//!  Two readings answer it (`worktree_removal_keeps_git_work.rs` and `worktree_removal_hidden_edits.rs`),
+//!  and a removal asks it in more than one place:
+//!  the proof both landed routes make before they destroy anything,
+//!  the moment the destroy is decided,
+//!  and the person's own `git worktree remove`.
+//!  Each of those sites asks the same two readings in the same order,
+//!  so the sentences cannot drift apart between the route that keeps a worktree and the route that destroys it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
+//! ```
+
+// What:     `use crate::transaction_git::GitContext;` imports how a Git is started.
+// Why:      Both readings start Git, so the caller's context travels into them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { GitContext } from '../transaction/transaction_git';
+// ```
+use crate::transaction_git::GitContext;
+// What:     `use crate::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
+//           mark hides from Git.
+// Why:      An edit no command of Git sees is Git work, and the destroy would delete its bytes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { hidden_edits_beneath } from './worktree_removal_hidden_edits';
+// ```
+use crate::worktree_removal_hidden_edits::hidden_edits_beneath;
+// What:     `use crate::worktree_removal_keeps_git_work::{Taken, git_work_a_removal_would_strand,
+//           the_worktrees_it_takes};` imports the reading of the objects only a dying name reaches, and the list of
+//           worktrees a removal takes.
+// Why:      A removal of an outer worktree takes the Git directories of the worktrees registered inside it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { git_work_a_removal_would_strand, the_worktrees_it_takes, type Taken } from './worktree_removal_keeps_git_work';
+// ```
+use crate::worktree_removal_keeps_git_work::{
+    Taken,
+    git_work_a_removal_would_strand,
+    the_worktrees_it_takes,
+};
+// What:     `use std::path::Path;` imports the borrowed path type.
+// Why:      The worktree and its Git directory are lent to the question, never kept.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Path } from '../paths';
+// ```
+use std::path::Path;
+
+/// What:
+///  Why a removal of `target` may not destroy anything now,
+///  or nothing when the Git work it takes is all named by something that outlives it.
+/// Why:
+///  The two readings are asked of the same list of worktrees and in one order,
+///  so the reason a person reads is the same whichever route asked,
+///  and a reason that cannot be proven keeps the worktree rather than reading as clear.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reasons = []; ... ; return reasons.length === 0 ? undefined : reasons.join('; ');
+/// ```
+pub(crate) fn git_work_it_would_destroy(
+    context: &GitContext,
+    common_dir: &Path,
+    target: &Path,
+    admin: &Path,
+) -> Option<String> {
+    let taken: Vec<Taken> = the_worktrees_it_takes(target, admin);
+    let mut reasons: Vec<String> = match git_work_a_removal_would_strand(
+        context,
+        common_dir,
+        taken.as_slice(),
+    ) {
+        Ok(stranded) => stranded,
+        Err(reason) => vec![format!(
+            "nothing proves no commit of this worktree is named by nothing: {reason}"
+        )],
+    };
+    match hidden_edits_beneath(context, taken.as_slice(), common_dir) {
+        Ok(mut edits) => reasons.append(&mut edits),
+        Err(reason) => reasons.push(format!(
+            "nothing proves no edit there is hidden from Git: {reason}"
+        )),
+    }
+    if reasons.is_empty() {
+        // What:     nothing of the person's is at stake, which is what lets the removal go on.
+        // Why:      this is the ordinary case of a finished worktree whose commits a branch holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What:     the reasons, joined into the one sentence a kept worktree prints.
+    // Why:      a person reads one line about their worktree, and each reason names the object or the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return reasons.join('; ');
+    // ```
+    return Some(reasons.join("; "));
+}

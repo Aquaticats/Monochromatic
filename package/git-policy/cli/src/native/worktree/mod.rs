@@ -504,6 +504,10 @@
 //! - `worktree_removal_hidden_edits.rs`:
 //!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 //!   which keep the worktree a removal would otherwise take.
+//! - `worktree_removal_git_work_it_would_destroy.rs`:
+//!   the one question a removal asks about the Git work its destroy would destroy,
+//!   in the words a person reads,
+//!   asked by every route at the moment it decides.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -833,6 +837,11 @@ pub mod worktree_removal_keeps_git_work;
 /// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 /// which keep the worktree a removal would otherwise take.
 pub mod worktree_removal_hidden_edits;
+
+/// The one question a removal asks about the Git work its destroy would destroy,
+/// in the words a person reads,
+/// asked by every route at the moment it decides.
+pub mod worktree_removal_git_work_it_would_destroy;
 
 /// The option table of `git worktree add`,
 /// and the rules that read a long word,

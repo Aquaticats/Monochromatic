@@ -38,12 +38,7 @@ use crate::worktree_landed_registrations::{
     registrations_of,
 };
 use crate::worktree_process_inside::process_working_inside;
-use crate::worktree_removal_hidden_edits::hidden_edits_beneath;
-use crate::worktree_removal_keeps_git_work::{
-    Taken,
-    git_work_a_removal_would_strand,
-    the_worktrees_it_takes,
-};
+use crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::worktree_removal_rescue::snapshot_one;
 use std::path::Path;
 use std::time::{
@@ -162,28 +157,15 @@ pub(crate) fn why_the_worktree_stays(
             "a bisect is unfinished there, and its {mark} is still in the worktree"
         ));
     }
-    // A commit only this worktree's own state names dies with it, and that is Git work no removal may destroy:
-    // the question is Git's own reachability reading, made over every name the removal deletes.
-    let taken: Vec<Taken> = the_worktrees_it_takes(worktree, admin);
-    match git_work_a_removal_would_strand(look.context, look.common_dir, taken.as_slice()) {
-        Ok(stranded) if stranded.is_empty() => {}
-        Ok(stranded) => return Some(stranded.join("; ")),
-        Err(reason) => {
-            return Some(format!(
-                "nothing proves no commit of this worktree is named by nothing: {reason}"
-            ));
-        }
-    }
-    // An edit a mark hides from Git is Git work too, and Git's own removal deletes it without a word: the mark is what
-    // keeps Git's proof of cleanliness from seeing the file at all.
-    match hidden_edits_beneath(look.context, taken.as_slice(), look.common_dir) {
-        Ok(edits) if edits.is_empty() => {}
-        Ok(edits) => return Some(edits.join("; ")),
-        Err(reason) => {
-            return Some(format!(
-                "nothing proves no edit there is hidden from Git: {reason}"
-            ));
-        }
+    // A commit only this worktree's own state names dies with it, and an edit a mark hides goes with it unseen: both are
+    // Git work no removal destroys, and one question asks about both.
+    if let Some(why) = git_work_it_would_destroy(
+        look.context,
+        look.common_dir,
+        worktree,
+        admin,
+    ) {
+        return Some(why);
     }
     // How long the worktree has existed, which is what tells a process that hides its working folder whether it could be
     // inside at all: a process older than the directory cannot have changed into it.
