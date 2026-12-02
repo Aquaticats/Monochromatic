@@ -8891,14 +8891,10 @@ and a copy that ended always leaves its record.
     and the whole suite of `cargo-shadow` passed on the tree after both.
     The round on issue 6862 merged as `fabc2ff89e`.
     The commit-service measurement merged as `a6e635b8d5`,
-    so both measurements of the carrier page are on `main`;
-    four ranges of that record do not match its own kept logs.
-    One round brings the record to its logs and takes both measurements into the page,
-    queued at order 58 of the held batches;
-    the page's second gate read starts on its merge.
-    The next free order is 59 and the next free prefix is `uo`.
-    Both merge owners were replaced once more at the mark:
-    the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
+    so both measurements of the carrier page are on `main`.
+    The wrapper's merge owner is agent `a536159fe7ccf6a21` since 2026-12-02T01:15,
+    its fifth context,
+    and the shadow tools' is agent `a077ffdf13e0360ae`.
     The owner said at 2026-12-02T00:22:48-05:00 that the session builds for edge cases of edge cases
     where effort should match their rareness
     (written at 2026-12-02T00:28:10-05:00),
@@ -8931,6 +8927,37 @@ and a copy that ended always leaves its record.
     The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
     and closed the clock-flag proposal with no change after its third gate read;
     it still owes a corrective comment on commit `7ff84d5994`.
+    State at 2026-12-02T02:24:43-05:00,
+    after the merges of 01:10 to 02:13:
+    the round on issue 6861 merged as `aad39e05a0`,
+    and the one create it saw fail is issue 6889 with no round.
+    The round on issue 6856 merged as `57d766a680`;
+    the instant only a lazy unmount reaches is sized as a stated limit.
+    The carrier page's fold round merged as `6ddcea7808`,
+    and the page's second gate read runs as agent `ac019ff3264bca295`.
+    Its review goes to the scratch folder
+    `~/temp/agent/second-gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-02/keep/`
+    and is read only after the agent returns.
+    The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
+    The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
+    four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
+    The round is resumed with a note to state a folder in those four tests,
+    as the batch `one-round-resumed-with-a-note-issue-6873-four-cargo-shadow-tests-trip-the-new-guard`.
+    The release of `cargo-shadow` 0.1.5-alpha.32 has not gone out:
+    its dry run was green at `0eb0480c5c`,
+    and the session ended the real dispatch before it reached GitHub when `main` went red.
+    It goes out after the mend merges,
+    with a new dry run first.
+    The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
+    released by its hold when the round on issue 6873 merged.
+    It is not held behind the mend,
+    and a collision is settled by resuming whichever of the two merges second.
+    GitHub's own hosts did not answer from this machine from about 02:13 to 02:21:59;
+    `doc/troubleshooting/github-hosts-do-not-answer-through-the-vpn-link-while-other-sites-do.md` has the measurements.
+    The next dialog the session opens carries two items beside its own:
+    that this build writes no journal where the owner chose the journal on 2026-11-22,
+    and the two readings of the owner's answer for the round on issue 6884.
+    The next free order of the held batches is 66 and the next free machine prefix is `up`.
     The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
     (written at 2026-12-02T00:35:06-05:00):
     about 500,000 lines of Rust code at most,

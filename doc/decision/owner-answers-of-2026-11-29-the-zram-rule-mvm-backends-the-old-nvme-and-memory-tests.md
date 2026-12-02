@@ -6423,10 +6423,25 @@ the round on issue 6884 had started.
 The starter took its held file at 2026-12-02T00:23:46-05:00 and the round ran from 00:24:28,
 ten seconds before the session moved that file away,
 so the question put to the owner said "not started" of a round that was running.
-The owner's choice for it was that it does not run,
-so the session stopped it at about 01:16 and destroyed the one rented machine of its prefix;
-the provider's listing then showed none.
-Its branch is kept and is not merged.
+The option the owner chose said of this round,
+in its own text:
+
+> How:
+> 6884 and 6865 never start;
+> each issue gets one sentence stating the limit and closes.
+
+Its label read `Withdraw unstarted, finish running (Recommended)`,
+and the round was running when the question was put at 2026-12-02T00:25:06-05:00.
+So the answer has two readings for this round
+(written at 2026-12-02T02:24:43-05:00):
+by the option's text it does not run,
+and by its label a round that runs finishes.
+The session followed the text:
+it stopped the round at about 01:16 and destroyed the one rented machine of its prefix,
+and the provider's listing then showed none.
+Its branch is kept and is not merged,
+so the other reading stays reachable by resuming the round from that branch.
+The session puts both readings to the owner in the next dialog it opens.
 The round on issue 6865 and the two docs rounds had not started,
 which the starter's log shows.
 
@@ -6536,3 +6551,16 @@ Its third gate read found it ready only for one question whose first option is n
 The three clock states the owner accepted as stated limits on 2026-12-01 stay as they are,
 and a clock stepped back and then forward between two passes joins them as a stated limit in the package's `README.md`.
 The read is kept beside the page.
+
+The third gate read of the clock-flag page adds one caution,
+written here at 2026-12-02T02:24:43-05:00:
+a Podman volume no container mounts is removed seven days after its creation whatever the clock says,
+and a forward step of the clock shortens that grace by the step.
+The removal by creation age is the owner's decision of 2026-11-07,
+which `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md` restates in the words
+"a Podman volume no container mounts is removed by its creation age".
+The owner's answer of 2026-11-28 in the same record covers the unit's five cleanups as a whole,
+unused Podman images and volumes among them.
+So the closure changes nothing the owner had not decided.
+The review of the next `cargo-shadow` release is told so,
+and is asked to count the faults a shortened grace needs.
