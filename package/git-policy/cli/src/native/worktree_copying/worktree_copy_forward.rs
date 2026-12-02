@@ -381,6 +381,16 @@ fn run_served(
             overlay,
         ));
     }
+    // The worktree this command planned a removal of can be gone before Git is started for it: the commit service of this
+    // repository removes a landed one in its own round, and another command of this repository removes one sooner. The
+    // removal the person asked for is then the state, and Git's own sentence for a name no registration holds is the
+    // failure of a removal that had happened (issue 6648). The answer is made before Git starts, because a forwarded Git
+    // writes to this process's own standard error and a line it wrote cannot be unsaid.
+    if let Some(answered) =
+        crate::worktree_removal_already_the_state::the_removal_is_already_the_state(facts)
+    {
+        return answered;
+    }
     #[cfg(target_os = "linux")]
     if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
         return served;
@@ -399,6 +409,8 @@ fn run_served(
 ///  that destroyed the files but could not remove the registration fails the command with the repair steps and is never
 ///  handed to Git,
 /// whose removal would find the worktree already gone.
+///  A removal that finds the worktree and its registration gone already is answered before this function is asked
+///  (`worktree_removal_already_the_state.rs`).
 ///  Every removal this function performs looks at the name it freed before it answers,
 ///  and the answer it returns says so,
 ///  so no later step reads the disk to learn that.
