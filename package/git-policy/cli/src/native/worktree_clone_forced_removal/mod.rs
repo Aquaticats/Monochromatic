@@ -256,11 +256,13 @@
 //!   makes the rest of the removal,
 //!   and files the answer a person reads once the terminal is gone.
 //! - `the_unit_a_two_force_removal_reads.rs`:
-//!   the unit a two-force removal spares,
-//!   and the refusal a command the service manager started answers when its own line names none.
+//!   the two answers of the command's own control-group file a two-force removal reads,
+//!   the unit and the control group it spares,
+//!   and the refusals a line that names no unit or could not be read answers.
 //! - `the_refusals_before_the_clone_leaves_its_slot.rs`:
 //!   the refusals the account's own reads make before the removal asks for the unmount:
 //!   the unit guard,
+//!   the command's own control group,
 //!   a holder's record this account may not read,
 //!   and a holder of a kind the table does not end.
 //! - `the_act_the_removal_asks_for.rs`:

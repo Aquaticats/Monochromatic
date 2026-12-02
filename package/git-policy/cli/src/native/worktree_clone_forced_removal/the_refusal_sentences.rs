@@ -4,7 +4,8 @@
 //!  one for a holder the act could not end,
 //!  one for a locked holder,
 //!  one for the holders a two-force removal reaches the forced act with,
-//!  and the one a command prints when its own control-group line names no unit.
+//!  and the one a command prints when its own control-group line names no unit,
+//!  and the one it prints when that line could not be read.
 //! Why:
 //!  The design fixes each text whole,
 //!  and a person reads the sentence rather than a word,
@@ -29,6 +30,10 @@
 //!  because a sentence is a line a person reads and this module holds all of them;
 //!  the read it names is `the_requesters_unit.rs`'s,
 //!  and the act's own caller asks it.
+//!  The sentence about a line the removal could not read
+//!  (`the_refusal_of_a_line_this_removal_cannot_read`) is here for the same reason:
+//!  both placements of the removal ask it,
+//!  and neither builds a sentence of its own.
 //!  The other four answer no caller in this release:
 //!  the two about a holding folder belong to the preflight,
 //!  which no command reads,
@@ -53,7 +58,11 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
 // ```
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
-use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
+use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    NoGroupNamesThisCommand,
+    NoUnitNamesThisCommand,
+    OWN_CONTROL_GROUP_LINE,
+};
 
 /// What:
 ///  The process or unit a locked holder's sentence names.
@@ -439,6 +448,72 @@ pub fn the_refusal_text(
         "the removal of {} was asked to end the holders, and this command's own control-group line names no unit to take the processes it never ends from: {found}.\n\
          {changed}\n\
          A forced removal spares every task of the unit its own control-group line names, so run it under `systemd-run --user --scope` from the shell that wants it, which names the removal's own scope, or run it from inside the unit whose tasks the removal must spare.\n",
+        quoted(slot),
+        changed = what_the_removal_has_changed(slot, changed)
+    );
+}
+
+/// What:
+///  The sentence a person reads,
+///  when a two-force removal cannot read the control group its own command's line prints.
+/// Why:
+///  Every sentence on the removal's path says what is true at the moment it is printed,
+///  and this refusal is made at both placements of the removal,
+///  so the clause that says what the removal has changed is the caller's.
+///  It names the file the kernel writes the process's own memberships in,
+///  and what the kernel answered,
+///  because that is what a person checks next,
+///  and it says why the removal stops:
+///  without that line nothing says which control groups stand above the command,
+///  and the account's own service manager and every group above it are processes no force count ends.
+///  The kernel's own text reaches the line through the escape for the backticks the sentence wraps it in,
+///  so no byte of an error's text can start a line this program never wrote
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theRefusalOfALineThisRemovalCannotRead(slot, refusal, changed));
+/// ```
+pub(crate) fn the_refusal_of_a_line_this_removal_cannot_read(
+    slot: &str,
+    refusal: &NoGroupNamesThisCommand,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    // What: what the read found, in the sentence's own words for that cause.
+    // Why:  a file the kernel refused is a read to make again,
+    //  a file larger than the bound asks what wrote it,
+    //  and a file with no unified line names another hierarchy's text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = refusal.kind === 'no-unified-line' ? '...' : `\`/proc/self/cgroup\` could not be read (${refusal.said})`;
+    // ```
+    let found: String = match refusal {
+        NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+            said,
+        } => {
+            let shown: String = shown_so_it_cannot_rewrite_the_line(
+                said.as_str(),
+                TheWrappingAroundTheName::Backticks,
+            );
+            format!("`{OWN_CONTROL_GROUP_LINE}` could not be read ({shown})")
+        }
+        NoGroupNamesThisCommand::NoUnifiedLine => String::from(
+            "`/proc/self/cgroup` held no line of the form `0::<path>`, which is the one line the unified hierarchy is printed in",
+        ),
+    };
+    // What: the whole sentence a person reads, with the slot quoted as a shell word.
+    // Why:  it says what the read found, why nothing above the command can be told apart, and what the removal had already changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the removal of ${quoted(slot)} was asked to end the holders, and this command's own control-group line could not be read: ${found}.\nWithout it ...\n${changed}\nThe line ...`;
+    // ```
+    return format!(
+        "the removal of {} was asked to end the holders, and this command's own control-group line could not be read: {found}.\n\
+         That line is the one fact that says which control groups stand above this command, and the account's own service manager and every group above it are processes no force count ends, so this removal cannot tell which of the holders it must never end.\n\
+         {changed}\n\
+         The line is the file the kernel prints this process's own control-group memberships in, and this removal can go on once that file can be read.\n",
         quoted(slot),
         changed = what_the_removal_has_changed(slot, changed)
     );
