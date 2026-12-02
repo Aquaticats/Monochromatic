@@ -510,12 +510,12 @@ the same three commands:
   with the eleven tests of this module counted in it
   (`grep -c is_a_file_system_mounted_there_now_tests` of that log prints `11`).
 
-The output of the two `lint` runs carries the shadow's own line,
+Both `lint` runs carry the shadow's own line,
 `lockfile already satisfies its manifests`,
 so no lockfile of this crate moved.
 
 Two passing checks before the merge,
-the two `lint` tasks,
+the `lint` and the `lint:clippy` tasks,
 were not kept in a file:
 their output went to the terminal,
 and this page reports them from it.
