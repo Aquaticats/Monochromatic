@@ -443,6 +443,11 @@ SZ3:
  say whether a real run has met its state and what is lost when it is;
  a review's Low defaults to one stated sentence.
 
+SZ4:
+ Size the planning to the change:
+ a decided change that fits a few sentences is noted in its plan by hand and built,
+ never given a planning round or a page of its own.
+
 XIC:
  Similar or concurrent symptoms stay separate incidents until user-visible boundaries match.
 Component removal,
