@@ -235,37 +235,38 @@ fn a_lock_file_beside_the_directory() -> Vec<FullEntry> {
 
 /// The name `a` takes the path below it as a directory even though a file whose name begins the name stands between
 /// them in the index's byte order,
-/// which is the order the index file holds.
+/// which is the order the index file holds,
+/// and the rule it replaces takes the same three entries.
 #[test]
 fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
     // The dot is 0x2E and the slash is 0x2F, so `a.txt` stands before `a/x` in the index.
-    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
+    let taken_beside_a_file: Vec<Vec<u8>> = in_one_order(selected_paths(
         a_file_beside_the_directory().as_slice(),
         &[b"a".to_vec()],
     ));
     assert_eq!(
-        taken,
+        taken_beside_a_file,
         vec![b"a/x".to_vec()],
         "the name `a` takes `a/x` and not `a.txt`"
     );
     // The same shape at a name a checkout holds beside a lock file.
-    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
+    let taken_beside_a_lock_file: Vec<Vec<u8>> = in_one_order(selected_paths(
         a_lock_file_beside_the_directory().as_slice(),
         &[b"package".to_vec()],
     ));
     assert_eq!(
-        taken,
+        taken_beside_a_lock_file,
         vec![b"package/x".to_vec()],
         "the name `package` takes `package/x` and not `package-lock.json`"
     );
     // Two names where one begins the other: the entry the shorter one takes must not hide the longer one's entry.
-    let entries: Vec<FullEntry> = vec![entry("a"), entry("a.txt"), entry("a/x")];
-    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
-        entries.as_slice(),
+    let two_names: Vec<FullEntry> = vec![entry("a"), entry("a.txt"), entry("a/x")];
+    let taken_by_two_names: Vec<Vec<u8>> = in_one_order(selected_paths(
+        two_names.as_slice(),
         &[b"a".to_vec(), b"a.txt".to_vec()],
     ));
     assert_eq!(
-        taken,
+        taken_by_two_names,
         vec![b"a".to_vec(), b"a.txt".to_vec(), b"a/x".to_vec()],
         "the names `a` and `a.txt` take every one of those three entries"
     );
@@ -304,8 +305,9 @@ fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
 const DRAWN_CASES: usize = 2_000;
 
 /// The generator's seed,
+/// written as 68 312 026,
 /// so a reader draws the same cases again.
-const DRAWN_SEED: u64 = 6_831_2026;
+const DRAWN_SEED: u64 = 68_312_026;
 
 /// The bytes a drawn path may hold:
 /// the two letters the round's first model used,
