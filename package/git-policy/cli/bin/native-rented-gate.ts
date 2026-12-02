@@ -6,13 +6,17 @@
  workstation runs it, with the package's three TypeScript checks beside it. The call streams the machine's own output and
  ends with the gate's status.
 
+ Every step is told the round's own prefix with `--prefix`, and the machine's name begins with it: no source file is
+ edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the pushed
+ tree down itself, so it is a round's first call on a fresh machine as well as a call on a machine a gate has run on.
+
  ```sh
- # package/git-policy/cli: the size the question is measured at, and the round's own machine name
- mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --flavor c3-16-flex xb-r1
+ # package/git-policy/cli: the round's prefix, the size the question is measured at, and the machine's name
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- --backend ovh --flavor c3-16-flex xb-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- checks xb-r1
  # package/git-policy/cli: and this takes the machine away
- mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- destroy xb-r1
  ```
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
