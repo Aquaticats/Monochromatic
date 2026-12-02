@@ -6,9 +6,10 @@ Written by a Pi run on DeepSeek,
 started in the worktree
 `/home/user/Monochromatic/.claude/worktrees/pi-planning-git-policy-cli-the-page-on-which-process-carries-a-removals-rest-is-corrected-against-its-gate-read-of-2026-12-01-and-the-read-is-kept-beside-it`,
 made from `main` at `328036081b`.
-The work rests on `main` at `85ce34dfd5`,
-which is what `origin/main` held when the last merge
-(`42c31121e1`) was made;
+The work rests on `main` at `1c83cc6e70`,
+which is what `origin/main` held at the last merge of it into this branch;
+the merge before that one was of `main` at `85ce34dfd5`,
+and its commit is `42c31121e1`;
 the page's own head still names the base its first revision was written at,
 `3247ad8457`.
 
@@ -634,7 +635,8 @@ code block or table broke.
 ## What changed, and nothing else
 
 Four commits carried the work before this report,
-and the commit that adds this report is the fifth and last;
+the commit that adds this report is the fifth,
+and the last merge of `origin/main` is the sixth;
 the branch's own log names the tip.
 All of them are pushed.
 
@@ -651,6 +653,8 @@ All of them are pushed.
   1 file of the evidence folder.
 - the commit that adds this report:
   1 file of the evidence folder.
+- the last merge of `origin/main` at `1c83cc6e70`,
+  after which the three checkers were run once more and `the-checkers-run.txt` keeps those runs.
 
 Nothing but the page and its evidence folder changed:
 `git show --stat` on each commit of this round lists nothing else,
