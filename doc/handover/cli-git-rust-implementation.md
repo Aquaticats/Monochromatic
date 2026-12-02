@@ -9156,27 +9156,31 @@ and a copy that ended always leaves its record.
     in both published archives the two guard sentences count 0 and the control sentence counts 1.
     Its one release read,
     by Claude Sonnet,
-    is running,
-    and its output is `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`;
-    the cleanup timer stays off until that read says the bar is met.
-    No merge owner of the shadow tools runs now:
-    the last one ended with its brief rewritten for a successor,
-    and a fresh one is started with the next shadow round.
-    Thirteen of the fifteen routing tables are acted on
-    (written at 2026-12-02T07:18:05-05:00):
-    63 issues closed on them,
-    and 56 left open with a verdict in the ledger beside the tool
-    (14 that wait on the owner or on another issue,
-    24 partly done,
-    9 sized as fixes,
-    8 that get one stated sentence,
-    1 with no verdict reached).
-    Five more fix rounds are queued at orders 91 to 95 with the prefixes `xa` to `xe`,
-    for issues 6420 (the checkout migration loses a person's data in four ways),
-    6380,
-    6648,
-    6665 and 6296;
-    each brief quotes its routing table's section whole as a reading to confirm.
+    says DOES NOT MEET THE BAR
+    (written at 2026-12-02T07:59:36-05:00;
+    0 High,
+    0 Medium,
+    3 Low;
+    kept at `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`).
+    One finding counts,
+    at one fault:
+    the walk that measures a unit counts what a mount inside it shows,
+    so the size cap can remove older units on that figure;
+    what is lost is compiler output a build makes again,
+    and no run has met it.
+    Both findings of the read before are mended.
+    Issue 6895 holds the findings,
+    and one fix round is queued at order 101 with the prefix `xg`;
+    it also lists every walk of the crate once,
+    so that the next read finds no third walk that crosses a mount.
+    The cleanup timer stays off,
+    and the owner is not asked
+    (the standing answer:
+    asked again only if the pool passes 75% full).
+    Both merge owners were replaced with fresh ones on Claude Sonnet:
+    the wrapper area's passed 250,000 tokens,
+    and the shadow tools' had been ended while no shadow round ran.
+    Their start prompts are kept beside their briefs.
     Six closing comments that cite commits of unmerged branches were read by hand
     (written at 2026-12-02T07:35:13-05:00),
     and four of the six verdicts did not stand.
@@ -9217,7 +9221,244 @@ and a copy that ended always leaves its record.
     which of the rules the project decided on 2026-11-15 for removing old tool versions `mpm-shadow` applies on `main`,
     where removals run,
     and where the measured cost of the unmerged branch came from.
-    The next free order is 101 and the next free prefix is `xg`.
+    Round E2 of the unmount build plan merged as `ed1e6867ff`
+    (written at 2026-12-02T07:47:18-05:00):
+    every ending a forced removal makes is also filed as one journal entry.
+    Round C4 still runs,
+    and round E1 stays held until it merges;
+    E1's brief gained a step for the two things E2 left,
+    which the plan's hand notes name.
+    The merge owner of the shadow tools was told to end,
+    since no shadow round runs.
+    All fifteen routing tables are in
+    (written at 2026-12-02T07:59:36-05:00).
+    The last two,
+    over held work of November,
+    close nothing by themselves:
+    nine issues are sized as fixes
+    (6446,
+    6445,
+    6441,
+    6439,
+    6435,
+    6358,
+    6355,
+    6353 and 6316),
+    three done or gone verdicts wait for a read by hand
+    (6347,
+    6426 and 6428),
+    and six wait on the owner or on another issue.
+    The session read both tables without posting
+    (`keep/dry-*.txt` beside the tool).
+    A machine prefix the session handed out,
+    `xb`,
+    was also the example label `main` prints in the wrapper's README and in `bin/native-rented-gate*.ts`,
+    so the branch scan read `main`'s own example as a standing machine's name.
+    The round on issue 6380 was told to destroy its machine and take `xh`,
+    the example on `main` stays,
+    and the session's allocator now skips every label the tree holds.
+    From the last two tables the session queued,
+    at orders 102 to 111
+    (written at 2026-12-02T08:03:56-05:00):
+    seven wrapper fix rounds
+    (issues 6355,
+    6353,
+    6441,
+    6445,
+    6446,
+    6435 and 6358,
+    with the prefixes `xi`,
+    `xj`,
+    `ya`,
+    `yb`,
+    `yc`,
+    `ye` and `yf`),
+    one cargo-shadow fix round
+    (issue 6439,
+    prefix `yg`),
+    and two more read-only surveys
+    (issues 6426 and 6428,
+    whose gone verdicts the session did not accept).
+    Issue 6347 is closed as a limit the project decided to record.
+    Issue 6316 waits for a design talk with the owner,
+    which the owner's own comment on it asks for;
+    its steps are in the session's task list and no round is started for it.
+    The batch starter stood at its cap of 25 rounds when these were queued,
+    so they start as running rounds end.
+    The survey on issue 6373 ended
+    (written at 2026-12-02T08:46:58-05:00).
+    The issue's own three losses are guarded on `main` on both removal routes,
+    by controls of 2026-11-12.
+    What `main` does not keep is what the unmerged branches were built for after that,
+    and the project decided it on 2026-11-12
+    (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+    "How far the protection of a worktree being removed reaches"):
+    a commit that only a name dying with the worktree reaches,
+    an edit under `assume-unchanged` or `skip-worktree`,
+    a commit only a nested detached worktree holds,
+    and a typed unforced removal that does not ask what the two landed routes ask.
+    One fix round is queued at order 112 with the prefix `yh`,
+    in seven states,
+    each with a control that fails first;
+    the issue closes after a wrapper release carries the guards,
+    and the session's task list holds the rest.
+    The survey ran three probes with real Git by an absolute path,
+    in throwaway repositories with a home of their own,
+    which every brief forbids;
+    nothing of this account was touched.
+    The round on issue 6557 merged as `0df636a062`
+    (the owed line stops for a worktree that is gone and unregistered),
+    and the session closed the issue with its sentences read one by one.
+    The gate round's third run merged as `dabdcedcdd`
+    (written at 2026-12-02T08:54:46-05:00):
+    on a machine the gate's own call makes its script ran as root,
+    so the account's compile was refused its own registry;
+    the script now hands that work to the account,
+    and its kept log holds `PID NAMESPACE CONTROLS RAN: 4 of 4`.
+    That gate's suite answered status 100 on two controls of `service_index_machine_tests.rs`,
+    which were stale and not a matter of the machine:
+    `8e9bae349d` prints a removal's path bare where it needs no quotes,
+    and the two controls still asserted quotes.
+    The session mended them as `c35cd2adce`
+    (test-only,
+    the layout checked,
+    not compiled on the workstation),
+    and a whole gate of that tree runs on a freshly made machine of the session's own prefix `yi`,
+    in a user unit that destroys the machine when the gate ends;
+    its logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    The round on issue 6885 (the clone rung's limits) still runs.
+    At 2026-12-02T08:50:38-05:00 its worktree held seven changed files and one new page and no commit,
+    of which the session keeps a copy under `~/temp/agent/kept-uncommitted-work-of-the-round-on-issue-6885-2026-12-02/`.
+    Its report moves the changed-path cut for every file system on readings of XFS and btrfs alone,
+    so a note asks it to commit,
+    to measure the cut on ZFS before it moves there,
+    and to correct one sentence that says the opposite of its code;
+    the session accepts its limits only with that reading.
+    Two follow-up rounds of the routing are queued:
+    at order 113 a docs round that writes every stated sentence where its table names,
+    and at order 114 a read-only round that drafts the questions for the issues waiting on the owner.
+    A correction to that sentence,
+    written at 2026-12-02T09:05:07-05:00:
+    when it was first written the two were not queued,
+    because the brief script had stopped on one of its own checks and the session had not read its output;
+    they were queued at 2026-12-02T09:03 after the check was corrected.
+    The gate's first call of that morning made no machine:
+    `mvm` refused its create in 28 seconds,
+    because a create that names a size ended at the first region that does not have it in stock
+    (issue 6896;
+    the first region of the list had no room and the second did not have the size).
+    The session mended `mvm` on `main`,
+    its three controls red first:
+    a named size now asks each region of the list in turn,
+    and the refusal lists what a region has in stock by name.
+    The gate runs again on a machine made with two regions named in `MVM_OVH_REGIONS`,
+    a workaround that the next gate call drops.
+    A note tells each running round that has no machine yet to merge `origin/main` before its next create.
+    The round on issue 6894 merged as `595e71d447`,
+    so the gate takes its backend from the flag alone.
+    The round on issue 6895 ended once when every writer route was held,
+    and the resume loop started its second run within a minute.
+    The wrapper's `0.6.1-alpha.60` no longer waits for a gate
+    (written at 2026-12-02T09:18:29-05:00):
+    the session had held it for a green whole gate,
+    and no record supports that hold.
+    The project's answer is "Gate after release."
+    (`package/git-policy/cli/README.md`,
+    "The wrapper's full gate runs after each release"):
+    a release is dispatched and awaited,
+    the gate then runs on `main`,
+    and a failure the known red list does not explain becomes a finding for a round and holds no release.
+    The release runs in the user unit `wrapper-release-of-0.6.1-alpha.60-dry-run-then-release-then-wait-2026-12-02`,
+    its dry run first;
+    its steps write under `~/temp/agent/wrapper-release-of-0.6.1-alpha.60-2026-12-02/keep/`.
+    The gate of `c35cd2adce` goes on beside it;
+    between that tree and `main` the wrapper package changed only under `bin/`.
+    The writer pool refuses new rounds for now
+    (it ended a run about every ten minutes from 08:46,
+    each resumed by the loop),
+    so by the owner's overflow rule the question-drafting round left the queue for a Sonnet subagent,
+    and the docs round (order 113) waits for the pool.
+    Beside it waits order 115,
+    a round on issue 6897:
+    the unit run of `package/mvm/cli` takes about half an hour,
+    because one file sits idle after its cases pass.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
+    The wrapper's `0.6.1-alpha.60` is published
+    (written at 2026-12-02T09:25:23-05:00):
+    dry run 46900108769,
+    release run 46900425015,
+    publish run 46900693971,
+    tag `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
+    with an archive for each of the two Linux targets and a checksum file;
+    an alpha is not sent to crates.io.
+    Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
+    the same on `main` and at the tag.
+    Its two second-pass reads are in,
+    each a same-vendor read and not an independent review,
+    and each stands under `package/git-policy/cli/doc/` as its reader wrote it
+    (written at 2026-12-02T09:58:36-05:00):
+    `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`
+    and `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-commits-pushes-merges-and-the-rest.md`.
+    The first found two High findings,
+    neither met by a real run on record,
+    and the session read their source lines at the tag:
+    a command that gives up waiting for its detached child releases the slot's claim over the child (issue 6899),
+    and the test for a locked holder namespace reads the scan's evidence process without checking it is still in that namespace (issue 6900).
+    Each has a fix round queued at order 116,
+    sized as the cheapest safe change with one control.
+    Its two Medium findings are states the build plan already gives to rounds C5 and C6,
+    whose briefs carry them.
+    Its finding L1 is the session's own mistake:
+    the release commit's subject says three things that are merged and called by no command,
+    and a corrective comment stands on that commit.
+    The second read found no High and no Medium.
+    The Low findings of both reads are not routed yet:
+    one page that gives each a state,
+    and one round for those that need one,
+    are owed.
+    Round C4 of the unmount build plan merged as `4c248fb9ff`,
+    and the hold unit released round E1 into the queue.
+    The wrapper area's merge owner was replaced at its context bound;
+    the new one started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-eighth-context.txt`.
+    The round on issue 6385 was told to destroy its machine and take a prefix the tree does not hold,
+    because a page on `main` quotes a destroyed machine's labels of its old prefix and the branch scan read them as live.
+    The drafting round for the owner's questions returned:
+    its draft is in scratch and no fact of it has been checked by the session yet.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
+    The session still runs wrapper `0.6.1-alpha.57`,
+    the release `toolchain.lock.json` names.
+    The next free order is 116;
+    the next free prefix is whatever the brief helper's `fresh()` hands out,
+    which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):

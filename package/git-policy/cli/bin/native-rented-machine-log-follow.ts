@@ -22,9 +22,8 @@ import {
   endedLineHolds,
   type DoneStatus,
 } from './mvm-guest-command-line.ts';
-import {
-  type GuestBackend,
-  guestBackend,
+import type {
+  GuestBackend,
 } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { HOST_COMMAND_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
@@ -180,17 +179,17 @@ export type PageReader = (page: { readonly fromLine: number; },) => Promise<stri
 
  @example
  ```ts
- const read = aPageOfTheLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log' });
+ const read = aPageOfTheLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log', backend });
  ```
  */
 export function aPageOfTheLog({
   chosen,
   log,
-  backend = guestBackend(),
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
-  readonly backend?: GuestBackend;
+  readonly backend: GuestBackend;
 },): PageReader {
   return async function readPage({ fromLine, },): Promise<string> {
     return await captureHostCommand({
@@ -224,6 +223,9 @@ export function aPageOfTheLog({
 
  @param write - where the lines go, which the driver points at its own standard output
 
+ @param backend - the backend this run drives, which decides the folder the log is read from and the words that select
+   the machine
+
  @param readPage - how the next page is asked for, which a control replaces to read a fixture
 
  @returns the status the script wrote before it ended
@@ -232,7 +234,7 @@ export function aPageOfTheLog({
 
  @example
  ```ts
- const status = await followGuestLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log', finishTimeoutMilliseconds: 2_580_000, write });
+ const status = await followGuestLog({ chosen, log: 'rented-action-clippy-9f2c1d0e5b7a4c3f.log', finishTimeoutMilliseconds: 2_580_000, write, backend });
  ```
  */
 export async function followGuestLog({
@@ -240,15 +242,18 @@ export async function followGuestLog({
   log,
   finishTimeoutMilliseconds,
   write,
+  backend,
   readPage = aPageOfTheLog({
     chosen,
     log,
+    backend,
   },),
 }: {
   readonly chosen: GuestFacts;
   readonly log: string;
   readonly finishTimeoutMilliseconds: number;
   readonly write: (text: string,) => void;
+  readonly backend: GuestBackend;
   readonly readPage?: PageReader;
 },): Promise<number> {
   return await followed({

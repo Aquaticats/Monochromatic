@@ -70,6 +70,52 @@ this note holds.
   and a task it ends after a stop that failed,
   are filed the same way,
   through the function round E2 adds.
+- Round E2 merged as `ed1e6867ff`
+  (2026-12-02T07:45:14-05:00;
+  added by hand at 2026-12-02T07:47:18-05:00).
+  Both callers of `TheActsJournal::a_blocker_ended` now go through one new file,
+  `the_journal_entry_of_one_ending.rs`,
+  which also files the line as one journal entry;
+  its controls were red first and bind a socket of their own.
+  Two things it left go to round E1,
+  whose brief names them as a step of its own:
+  the module doc of `the_acts_journal_lines.rs` still says that no journal is written,
+  and no run has read an entry back from a real journal.
+  Not shown by the round:
+  a detached child's entry read from a journal,
+  and the release path of the act before the plan,
+  whose builder has no release caller until round C4 merges.
+- Round C4 merged as `4c248fb9ff`
+  (2026-12-02T09:54:01-05:00;
+  added by hand at 2026-12-02T09:58:36-05:00),
+  in the shape the project chose on 2026-12-02:
+  before the plan the arm ends in place what it may,
+  and refuses by name what it may not,
+  with nothing handed on to another program there.
+  By its merge note:
+  the refusal's words are quoted for each kind of holder the command may not end;
+  one control with a holder it may end beside one it may not shows both alive after the refusal;
+  `removal_entry.rs` and `removal_resume.rs` are not in its diff;
+  and round C3's seat is removed with its control.
+  Left for round C5,
+  by the same note:
+  until the entry carries the arm's lines into the forced acts' lines,
+  a holder is ended and the report does not print its line.
+  Not shown by the round:
+  a guest arm,
+  and a red run committed first
+  (a kept red patch stands in for it).
+- The read of `0.6.1-alpha.60` gives two of its findings to rounds this plan already holds
+  (`package/git-policy/cli/doc/second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`;
+  added by hand at 2026-12-02T09:58:36-05:00):
+  its M1,
+  a person's lock deleted before any read while the refusal says nothing was changed,
+  to round C5;
+  and its M2,
+  the resumed entry's refusal saying no plan was written while one stands,
+  to round C6.
+  Its two High findings are outside the plan's rounds and have issues and rounds of their own,
+  6899 and 6900.
 - Round E1 builds the stop
   (added by hand at 2026-12-02T05:08:15-05:00):
   the owner answered "Build the stop (Recommended)" on 2026-12-02T05:07:20-05:00

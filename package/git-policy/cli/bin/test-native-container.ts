@@ -26,6 +26,11 @@ import { runGateChecks, } from './native-gate-checks.ts';
 import { gateClippyToolchain, } from './native-gate-clippy-toolchain.ts';
 import { runGateContainer, } from './native-gate-container.ts';
 import { gateRunLineOf, } from './native-gate-container-identity.ts';
+import {
+  gateTestFilterOf,
+  suiteCommandOf,
+  unknownOptionRefusal,
+} from './native-gate-test-filter.ts';
 import { gateRunContainersOf, } from './native-gate-run-containers.ts';
 import { gateRunManifestOf, } from './native-gate-run-manifest.ts';
 import {
@@ -68,13 +73,14 @@ import { wrapperCrates, } from './native-wrapper-snapshot.ts';
 // Resource limits default to the repository's test-container bounds, with the gate's own CPU count; `--memory`, `--cpus`
 // and `--pids-limit` after the `--` of the task override them, except that the process bound never goes below what the
 // test threads need, the image build takes its own measured memory bound rather than the suite's, and Clippy takes one of
-// its own for the same reason (bin/native-gate-container-limits.ts).
+// its own for the same reason (bin/native-gate-container-limits.ts). `--test-filter <name>` narrows the suite's container
+// to one test's name and changes no other step (bin/native-gate-test-filter.ts).
 /**
- The limits the parser read, the arguments left over, which are a usage error, and which limit options it read.
+ The limits the parser read, the arguments left over, and which limit options it read.
  */
 const {
   limits: givenLimits,
-  rest: unknownOptions,
+  rest: leftoverOptions,
   givenFlags: givenLimitFlags,
 } = parseContainerLimitOptions({
   // The gate's own bounds come first, so a person's option after them wins: the parser keeps the last repeat.
@@ -85,8 +91,16 @@ const {
   ],
   acceptPidsLimit: true,
 });
+/**
+ The test filter this run was given, and every argument the task does not know.
+ */
+const gateTestFilter = gateTestFilterOf({ options: leftoverOptions, },);
+/**
+ Every argument the task does not know, each with the token beside it.
+ */
+const unknownOptions = gateTestFilter.unknown;
 if (unknownOptions.length > 0)
-  throw new NativeVerificationError(`Only --memory <size>, --cpus <count> and --pids-limit <count> are accepted, got ${unknownOptions.join(' ')}.`);
+  throw new NativeVerificationError(unknownOptionRefusal({ unknown: unknownOptions, },),);
 /**
  The limits this gate's containers run under, with the process bound raised to what its test threads need, Clippy's own
  memory bound, and the bound its image build runs under.
@@ -356,6 +370,8 @@ await runGateChecks({
       args: [
         ...fixtureRootArguments(),
         image,
+        // Empty when no filter was given, so the image's own `CMD` runs exactly as it did before this option existed.
+        ...suiteCommandOf(gateTestFilter,),
       ],
       onStarted: evidenceManifest.recorded('suite',),
     },);

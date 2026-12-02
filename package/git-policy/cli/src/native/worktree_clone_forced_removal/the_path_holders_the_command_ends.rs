@@ -52,7 +52,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const made = thePathHoldersTheCommandEnds({ slot, dataset, namespace, mountId, holders, requester, recordsRoot, window, read, namespaces, chain, set }, sleep);
+//! const made = thePathHoldersTheCommandEnds({ slot, dataset, namespace, mounts, holders, requester, recordsRoot, window, read, namespaces, chain, set }, sleep);
 //! made.lines; // [ 'two forces were given, so this removal ended process 4242 (...) …', "forced-removal blocker-ended …" ]
 //! ```
 
@@ -79,10 +79,7 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ProcessRecord,
     ReadOutcome,
 };
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
-    the_refusal_of_a_holder_a_half_spares,
-    the_refusal_of_a_holder_the_command_may_not_end,
-};
+use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_refusal_of_a_holder_a_half_spares;
 use crate::worktree_clone_forced_removal::the_lines_of_the_endings_before_the_plan::{
     AnEndingBeforeThePlan,
     the_lines_of_the_endings_before_the_plan,
@@ -98,6 +95,9 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::the_path_the_line_prints;
 use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::{
+    AHolderTheCommandMayNotEnd,
+    the_kind_the_command_may_not_end,
+    the_refusal_of_a_holder_the_command_may_not_end_by_name,
     the_sentence_before_the_plan,
     the_sentence_of_an_ending_that_did_not_finish,
     the_stop,
@@ -158,10 +158,10 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
     ///  such as `mnt:[4026532001]`,
     ///  which every line about an ending names.
     pub(super) namespace: &'a str,
-    ///  The mount the command's own namespace keeps the clone at,
-    ///  as the caller read it,
-    ///  which the `blocker-ended` line carries.
-    pub(super) mount_id: u64,
+    ///  Every mount the command's own namespace keeps the clone at,
+    ///  as the caller read them,
+    ///  of which each ending names the one its holder stood under.
+    pub(super) mounts: &'a [AHeldMount],
     ///  One row per holder round C1's read answered for this clone.
     pub(super) holders: &'a [APathHolderTheCommandsNamespaceHas],
     ///  The process that asks,
@@ -482,6 +482,20 @@ fn the_one_holder_weighed(
         }
     };
     let where_it_runs: String = the_path_the_line_prints(line.as_str()).unwrap_or_default();
+    // What: the mounts of the clone this row stood under, as this command's own namespace spells them.
+    // Why:  a sentence and a `blocker-ended` line name the mount an ending happened under, and a clone mounted at two
+    //  paths is held under either, so the row's own mount point picks the row's mount rather than the first one read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = request.mounts.filter((mount) => mount.mountPoint === holder.mountPoint);
+    // ```
+    let mut mounts: Vec<AHeldMount> = Vec::with_capacity(1);
+    for mount in request.mounts {
+        if mount.mount_point == holder.mount_point {
+            mounts.push(mount.clone());
+        }
+    }
     let one: AHolderTheActWeighed = AHolderTheActWeighed {
         at: format!(
             "this command's own mount namespace {} keeps the clone at {}",
@@ -489,10 +503,7 @@ fn the_one_holder_weighed(
             holder.mount_point.display()
         ),
         namespace: String::from(request.namespace),
-        mounts: vec![AHeldMount {
-            mount_id: request.mount_id,
-            mount_point: holder.mount_point.clone(),
-        }],
+        mounts,
         proved: holder.proved,
         command: holder.command.clone(),
         session: holder.session,
@@ -502,21 +513,34 @@ fn the_one_holder_weighed(
             .map(|(_pid, half)| return half),
         spared_by_group: String::from(request.set.the_group_a_sentence_names()),
     };
+    // What: the kind of holder this command may not end, which is the command itself, the shell it was started from, a
+    //       process above it, or a job of the unit that asked.
+    // Why:  the owner's answer of 2026-12-02 makes each of those a refusal that names the holder and the line to run
+    //  again, and not a hand-over to a program of the removal's own, so the sentence a person reads says which process
+    //  to move and which line to type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kind = theKindTheCommandMayNotEnd(request.chain, record, one.spared);
+    // ```
+    let may_not_end: Option<AHolderTheCommandMayNotEnd> =
+        the_kind_the_command_may_not_end(request.chain, &record, one.spared);
+    if let Some(kind) = may_not_end {
+        return Err(AHolderItCannotEnd {
+            said: the_refusal_of_a_holder_the_command_may_not_end_by_name(
+                request.slot,
+                &one,
+                kind,
+                WhatTheRemovalHasChanged::NothingYet,
+            ),
+        });
+    }
     if let Some(half) = one.spared {
         return Err(AHolderItCannotEnd {
             said: the_refusal_of_a_holder_a_half_spares(
                 request.slot,
                 &one,
                 half,
-                WhatTheRemovalHasChanged::NothingYet,
-            ),
-        });
-    }
-    if one.protected {
-        return Err(AHolderItCannotEnd {
-            said: the_refusal_of_a_holder_the_command_may_not_end(
-                request.slot,
-                &one,
                 WhatTheRemovalHasChanged::NothingYet,
             ),
         });
