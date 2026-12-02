@@ -202,6 +202,15 @@ Each of the three ways the record can be unreadable is built as a state of the f
 and the reason the rule is handed is the one that file's own reader answered,
 not a reason a control wrote.
 
+What those controls answered on 2026-12-01,
+with `cargo nextest run --no-fail-fast a_workspace_below_a_bind_mount` on the machine this round rented:
+`4 tests run: 1 passed, 3 failed` on the tree before the mend,
+each failure saying `left: Gone`,
+and `4 tests run: 4 passed` on the tree after it.
+The crate's whole suite answered `1442 tests run: 1442 passed, 29 skipped` on the workstation,
+with the four among the tests that passed,
+and `cargo check` and `cargo clippy --release --all-targets -- --deny warnings` answered status 0.
+
 ## The two sentences of the README
 
 `README.md` says "A record this pass cannot read keeps every absence it would have qualified open",
