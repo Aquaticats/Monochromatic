@@ -9149,7 +9149,32 @@ and a copy that ended always leaves its record.
     The round on issue 6892 merged as `62fe449fb1`
     (cargo-shadow's suite 1452 passed and 29 skipped);
     the round on issue 6891 still runs and was told to merge `main` again.
-    The next free order is 91.
+    Thirteen of the fifteen routing tables are acted on
+    (written at 2026-12-02T07:18:05-05:00):
+    63 issues closed on them,
+    and 56 left open with a verdict in the ledger beside the tool
+    (14 that wait on the owner or on another issue,
+    24 partly done,
+    9 sized as fixes,
+    8 that get one stated sentence,
+    1 with no verdict reached).
+    Five more fix rounds are queued at orders 91 to 95 with the prefixes `xa` to `xe`,
+    for issues 6420 (the checkout migration loses a person's data in four ways),
+    6380,
+    6648,
+    6665 and 6296;
+    each brief quotes its routing table's section whole as a reading to confirm.
+    Six closing comments are held for a read by hand,
+    because they cite commits that exist only on unmerged branches
+    (issues 6384,
+    6383,
+    6381,
+    6379,
+    6376 and 6373);
+    issue 6373,
+    on a removal that can destroy work,
+    is read first.
+    The next free order is 96 and the next free prefix is `xf`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):

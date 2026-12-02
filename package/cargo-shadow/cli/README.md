@@ -2633,13 +2633,17 @@ Six mechanisms
   measured on a rented machine
   (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
   section "Step 4").
-  Three arms of that question cannot be asked at all,
+  Two arms of that question cannot be asked at all,
   and each of them answers that a file system is mounted there,
   so the reading of the table stands on that arm:
   a refusal other than `ENOENT`,
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
-  a kernel or a file system whose mask does not report the mount-root attribute;
-  and an automount point,
+  a kernel or a file system whose mask does not report the mount-root attribute.
+  On such a host the mend of issue 6842 does not reach:
+  a file system that left during a pass is not seen to have left.
+  An automount point is no arm of that kind:
+  the kernel does answer about it,
+  and the answer is that a file system is mounted there,
   which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
   and which is the root of a mount whether or not anything is mounted over it,
   because the trigger is a mount of its own.
@@ -2653,8 +2657,6 @@ Six mechanisms
   issue 6892);
   a file system the trigger mounted over its own point names that point a second time,
   and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
-  On such a host the mend of issue 6842 does not reach:
-  a file system that left during a pass is not seen to have left.
   A mount point the table names answers `Mounted` there whatever became of its file system,
   the folders where a bind mount of it leads are asked of the register and of the record,
   and when the register names no folder there and the record can be read and names none either,
@@ -3139,12 +3141,32 @@ An image is asked for by every tag it carries,
 because Podman refuses an image with more than one tag when it is named by its id,
 and a refusal that says the image is not known counts it as gone,
 because removing one image also removes an ancestor that only it referenced.
+An image's age is its own creation time,
+and `podman images --format json` reports that time in an image's `Created` field
+(`src/lean_podman_real.rs`).
+For an image built here that is when it was built,
+and for an image pulled from a registry it is when that image was built upstream,
+not when it arrived here:
+an image pulled today that was built a month ago is past the grace period the moment it is pulled,
+and is removed if no container holds it,
+no current source names a tag of it,
+and a newer image of its repository exists.
 A volume's age is when it was created and never when anything last used it:
 the account keeps no access times,
 so a data volume an occasional `--rm` container mounts looks dangling between two runs,
 and the line that removes one names its creation time and says that creation and not last use is what was read
 (Medium 4 of the alpha.20 read,
 amended 2026-11-28).
+A removed volume takes its contents with it,
+and nothing makes those again:
+a volume is Podman's own record of a folder that holds whatever a container wrote into it,
+so what it holds is the one thing of this pair whose loss a rebuild does not undo,
+where an image is a build or a pull that a command makes again.
+`podman volume rm` is given no `--force` (`src/lean_podman_real.rs`),
+so only a volume no container mounts goes,
+and what it goes for is its creation time and nothing else
+(Low 2 of the second-pass read of `0.1.5-alpha.32`,
+issue 6891).
 Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
 and only the references that still name the judged id are asked for:
 the listing a judgement is made from may be up to `LIST_LIMIT` old,
@@ -3895,6 +3917,23 @@ recorded in the log line of every removal:
   this removal changes no mode it does not own.
   Only a directory the walk enters is changed and a symbolic link is removed as a link,
   so nothing outside the claimed entry is touched.
+  A directory a file system is mounted at is not entered:
+  the walk leaves it and everything under it,
+  whatever device the mount is on,
+  and the line names it.
+  The device alone does not find such a mount,
+  because a bind mount of a folder of the claimed tree's own file system carries the tree's own device number,
+  so the walk asks the kernel about each directory it would enter,
+  with the question this tool already asks about a folder,
+  and one `statx` of each directory is what that costs
+  (M-1 of the second-pass read of `0.1.5-alpha.32`,
+  issue 6891).
+  Where the kernel cannot say whether a directory is the root of a mount
+  (a kernel before Linux 5.8,
+  a refusal such as `EACCES`,
+  or an answer whose mask does not report that attribute),
+  the walk leaves the directory too,
+  because leaving a directory removes less than entering one.
 
 Nothing waits without end:
 every walk obeys the run's deadline and every `podman`,

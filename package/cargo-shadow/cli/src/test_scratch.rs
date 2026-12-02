@@ -73,6 +73,24 @@ pub(crate) mod probe_test_in_a_child;
 pub(crate) mod fixture_root_taking_any_name;
 
 /// What:
+/// `mod in_a_private_mount_namespace;` declares the re-execution that puts one control inside a user and mount namespace of
+/// its own,
+/// where a mount it makes is seen by no other namespace.
+/// Why:
+/// Two controls of this crate mount something,
+/// and no control may mount anything in the namespace this machine's other work sees:
+/// the one that makes a name the fixture root's file system refuses,
+/// and the one that binds a folder of the same file system below a claimed tree (issue 6891).
+/// The two differ only in what they mount and why,
+/// so the re-execution stands here once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-scratch/in-a-private-mount-namespace.test-support.ts, imported by the controls that mount something
+/// ```
+pub(crate) mod in_a_private_mount_namespace;
+
+/// What:
 /// `mod stated_state_directory;` declares the state directory a test states for its own process,
 /// and the guard that refuses a test which lets the tool resolve it from the environment.
 /// Why:
