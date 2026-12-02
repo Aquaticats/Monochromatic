@@ -425,6 +425,43 @@ each in its own log under the name this page gives:
 - `keep/run-the-refusal-control-as-root.sh`,
    which is step 4's two root runs.
 
+## No behaviour changed, and what that rests on
+
+The three arms answer at the end what they answered at `origin/main`,
+and each pair of lines is copied from the two files:
+
+- the folder that is not there is `Err(Errno::NOENT) => return MountedNow::NotMounted` on both
+  (`origin/main`'s line 217 and this branch's line 259);
+- the refusal arm is `Err(_) => return MountedNow::Mounted` on both
+  (line 226 and line 268);
+- the mask arm answers `Mounted` when the mask does not report the attribute and lets the attribute decide otherwise,
+  on both,
+  and only the variable the answer is held in is renamed from `found` to `answered`;
+- the one lookup is asked with `AtFlags::NO_AUTOMOUNT` on both,
+  which was the call's third argument at line 202 and is the value of `the_flags_the_lookup_is_made_with` at line 302.
+
+What that rests on:
+the diff of that file,
+the whole suite green on both sides of the merge,
+and the fact that no test of the pass was edited.
+`git diff --stat origin/main...HEAD` names no line of these:
+
+- `src/lean_mounts_tests.rs`
+- `src/lean_idle_trees_tests.rs`
+- `src/lean_mounts/absence.rs`
+- `src/lean_mounts/the_walk_over_the_folders_above_a_path.rs`
+
+The only test file this branch changes is the question's own.
+
+What this is not:
+a measurement of a build of `origin/main` beside this branch's build.
+A second build of main's crate in a worktree of its own is that way,
+and this round did not take it.
+It also makes no claim about cost:
+the shipped path makes one `statx` of one path with the same flags as before,
+and what the split adds is two calls of this file's own,
+which this round did not time.
+
 ## Step 7: the gate, and the merge
 
 The branch is merged with `origin/main` at `b17a8f45f2`,
