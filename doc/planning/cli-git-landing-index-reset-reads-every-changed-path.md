@@ -1353,7 +1353,7 @@ It answers the Low finding that the carry reads,
 checksums and parses the whole staging index inside the landing's index lock
 and that no record measures what that costs a small commit.
 Every file it used is in the evidence folder:
-the two rounds' logs,
+the three rounds' logs,
 the harness,
 the runner and the summary script.
 
