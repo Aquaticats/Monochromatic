@@ -57,6 +57,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
 };
+use crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
     AnEmptyNamespace,
@@ -177,21 +178,15 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // theUnitsATwoForceRemovalKeeps(slot, readTheRequestersUnit(), theManagerStartedThisCommand(recordsRoot, getpid()));
+    // const keptUnit = theUnitsATwoForceRemovalKeeps(slot, line.unit, theManagerStartedThisCommand(recordsRoot, getpid()), WhatTheRemovalHasChanged.NothingYet);
     // ```
-    let unit: Result<
-        Option<crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit>,
-        AHolderItCannotEnd,
-    > = the_units_a_two_force_removal_keeps(
+    let kept_unit: Option<TheRequestersUnit> = the_units_a_two_force_removal_keeps(
         request.slot,
         line.unit,
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::NothingYet,
-    );
-    let unit = match unit {
-        Err(refusal) => return Err(the_refusal_before_the_unmount(request.slot, refusal)),
-        Ok(unit) => unit,
-    };
+    )
+    .map_err(|refusal| return the_refusal_before_the_unmount(request.slot, refusal))?;
     // What: the control group the command's own line prints, which the set's other two halves are measured from.
     // Why:  a removal that cannot read it cannot tell which control groups stand above the command, and the account's
     //  manager and every group above it are processes no force count ends; so the same refusal the act makes after the
@@ -199,12 +194,12 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // theCommandsOwnGroupATwoForceRemovalKeeps(request.slot, line.ownGroup, unit === undefined, WhatTheRemovalHasChanged.NothingYet);
+    // theCommandsOwnGroupATwoForceRemovalKeeps(request.slot, line.ownGroup, keptUnit === undefined, WhatTheRemovalHasChanged.NothingYet);
     // ```
     the_commands_own_group_a_two_force_removal_keeps(
         request.slot,
         line.own_group,
-        unit.is_none(),
+        kept_unit.is_none(),
         WhatTheRemovalHasChanged::NothingYet,
     )?;
     // What: every task of every holder namespace the scan named, read whole, with nothing ended.
