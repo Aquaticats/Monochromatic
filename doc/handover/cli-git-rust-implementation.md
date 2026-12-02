@@ -8489,11 +8489,52 @@ and a copy that ended always leaves its record.
     6863 (two rented calls share one log name),
     6864 (no control holds that the progress file's last counter is taken after the join),
     and 6865.
+    Six more followed from the shadow tools' merge owner's list and the session's own reading,
+    6866 to 6871:
+    rounds are briefed on 6866 (a note that is false of a link),
+    6869 (two files over the linter's line limit),
+    6870 (the cap of starts gets a measurement) and 6871 (a guard over path interpolations,
+    held behind 6869);
+    6867 and 6868 are choices rounds built their own way,
+    written into `doc/handover/questions-for-the-owner.md` as open to the owner's veto.
     The session made no call between 17:44 and 20:32 that day and the cause is not established;
     the two merge owners went on,
     and two rounds waited on the session for that time
     (the one on issue 6843 for its acceptance,
     the one on issue 6849 for its hung call).
+  - The page on which process carries the rest of a two-force removal is not ready to ask
+    (written at 2026-12-01T21:02:13-05:00).
+    Its gate read on Claude Sonnet answered "not ready" with 24 corrections.
+    The page ranks one more exception to the rule against the wrapper starting itself first;
+    the reader found that its one reason for that over a fork with no new program is a hazard nobody has observed,
+    and that the page does not say what the rule protects against.
+    With the unmeasured reasons set aside the reader's order begins with the fork with no new program,
+    which is what the child after the plan already is.
+    Three rounds follow:
+    the page corrected against the review,
+    with the review kept under the page's evidence folder
+    (it is scratch until then,
+    in `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/`);
+    the threads a removal has at its hand-over fork,
+    counted;
+    and what a removal carried by the commit service meets,
+    measured with a real service manager.
+    A second gate read follows the corrected page,
+    and no question goes to the owner before it says ready.
+    Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
+  - The `cargo-shadow` clock-flag proposal is not ready to ask either
+    (written at 2026-12-01T21:04:05-05:00).
+    Its second gate read answered "not ready" and called the revision a real improvement:
+    fourteen of the first read's corrections are made and seven partly,
+    and it adds seventeen findings.
+    The gravest:
+    a question's stem says this workstation's flag read synchronized,
+    and the one reading behind it was a property built from the kernel's error bound,
+    so nobody has read the flag here.
+    A second correction round keeps that review beside the first
+    (scratch until then,
+    in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
+    and a third gate read follows it.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8525,7 +8566,9 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    reading the two gate reads when they return and correcting each page before any question goes to the owner;
+    a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
+    each when its correction round has merged;
+    the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
     a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
     (fourteen of the twenty were not read sentence by sentence against their sources);
     and two untracked files in the checkout's root that are not the session's
