@@ -34,10 +34,13 @@
 //!  which is what tells a locked holder,
 //!  and the task's own control-group line,
 //!  which the sparing comparison reads,
-//!  as the locked-unit refusal and the ancestor walk do too.
-//!  A locked holder that is a service unit of this account's own user manager refuses the act
+//!  as the unit half of the never-end set and the ancestor walk do too.
+//!  A locked holder that is a service unit of this account's own user manager is the one kind
+//!  whose ending is that manager's stop,
+//!  made after every refusal the act can prove
 //!  (`the_tasks_the_act_weighs.rs`,
-//!  `names_the_accounts_own_unit`).
+//!  `names_the_accounts_own_unit`,
+//!  and `the_stops_the_act_makes.rs`).
 //!  The structural stage and the unmount stage of one holder namespace answer no caller,
 //!  and the rounds beside this one build those.
 //!  A holder whose kind this build cannot name refuses,

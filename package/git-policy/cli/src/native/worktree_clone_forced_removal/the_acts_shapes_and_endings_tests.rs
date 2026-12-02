@@ -530,7 +530,7 @@ fn the_child_refuses_the_halves_no_force_count_ends() {
     for (half, reason) in [
         (
             SparedBy::Caller,
-            "runs the removal and whose tasks a removal never ends",
+            "this command may not end the job that asked it",
         ),
         (
             SparedBy::AboveTheRequesterUnit,
