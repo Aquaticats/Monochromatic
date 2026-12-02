@@ -145,7 +145,7 @@ impl StandIn {
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let taken = std::sync::Arc::clone(&received);
         let stop = std::sync::Arc::clone(&ending);
-        std::thread::spawn(move || {
+        let _reader: std::thread::JoinHandle<()> = std::thread::spawn(move || {
             let mut page: Vec<u8> = vec![0; 1 << 16];
             while !stop.load(std::sync::atomic::Ordering::SeqCst) {
                 if let Ok(count) = socket.recv(page.as_mut_slice()) {

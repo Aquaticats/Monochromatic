@@ -327,12 +327,12 @@ const WORK_STATES: &[&str] = &[
 ///  and a queue read by one state's folder would miss a record the service has already claimed.
 fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();
-    for state in WORK_STATES {
+    for &state in WORK_STATES {
         let Ok(listing) = std::fs::read_dir(work.join(state)) else {
             continue;
         };
         for entry in listing.flatten() {
-            found.push((String::from(*state), entry.path()));
+            found.push((String::from(state), entry.path()));
         }
     }
     return found;

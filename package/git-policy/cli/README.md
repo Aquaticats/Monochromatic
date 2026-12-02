@@ -11384,6 +11384,10 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
+A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
+and a journal socket name nothing listens at,
+so no test's words reach the journal of the machine running it
+(`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).
 The journal then dates the line by the moment it was sent,
 not by the moment it got round to reading it,
 which on a loaded machine could be seconds later and out of order with the manager's own lines.

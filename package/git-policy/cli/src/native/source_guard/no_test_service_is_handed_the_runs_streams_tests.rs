@@ -154,7 +154,7 @@ fn test_only_sources() -> Vec<(String, String)> {
 fn findings(
     sources: &[(String, String)],
     stays: &[MayHold],
-) -> (Vec<String>, Vec<(String, String)>) {
+) -> (Vec<String>, Vec<String>) {
     let mut found: Vec<String> = Vec::new();
     let mut used: Vec<bool> = vec![false; stays.len()];
     for (path, text) in sources {
@@ -163,7 +163,7 @@ fn findings(
         }
         for (number, line) in lines_holding_the_token(text.as_str()) {
             let excuse = stays.iter().position(|entry| {
-                return entry.file == path.as_str() && entry.text == line;
+                return entry.file == path.as_str() && entry.text == line.as_str();
             });
             match excuse {
                 Some(index) => used[index] = true,
@@ -171,13 +171,18 @@ fn findings(
             }
         }
     }
-    let unused: Vec<(String, String)> = stays
+    let unused: Vec<String> = stays
         .iter()
         .zip(used)
         .filter(|(_entry, taken)| {
             return !taken;
         })
-        .map(|(entry, _taken)| (String::from(entry.file), String::from(entry.text)))
+        .map(|(entry, _taken)| {
+            return format!(
+                "{}: `{}` was excused because {}, and no line of that file holds it now",
+                entry.file, entry.text, entry.why
+            );
+        })
         .collect();
     return (found, unused);
 }
@@ -207,7 +212,7 @@ fn no_test_source_hands_a_child_the_streams_of_the_run() {
     );
     assert_eq!(
         unused,
-        Vec::<(String, String)>::new(),
+        Vec::<String>::new(),
         "an entry of `STAYS` takes no line of its file, so the site it excused moved or went: remove the entry"
     );
 }
@@ -256,10 +261,10 @@ fn the_scan_reports_a_start_and_reads_no_prose() {
 #[test]
 fn the_support_every_fixture_service_is_started_through_gives_it_a_stream_of_its_own() {
     let sources: Vec<(String, String)> = test_only_sources();
-    for anchor in ANCHORS {
+    for anchor in ANCHORS.iter().copied() {
         assert!(
             sources.iter().any(|(path, _text)| {
-                return path == anchor;
+                return path.as_str() == anchor;
             }),
             "the scope no longer reaches {anchor}, so this guard would pass a tree that started a service on the run's \
              stream"
@@ -268,7 +273,7 @@ fn the_support_every_fixture_service_is_started_through_gives_it_a_stream_of_its
     let (_path, support) = sources
         .iter()
         .find(|(path, _text)| {
-            return path == THE_SERVICE_SUPPORT;
+            return path.as_str() == THE_SERVICE_SUPPORT;
         })
         .expect("the support that starts every fixture's service");
     assert!(
