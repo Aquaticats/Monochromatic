@@ -70,6 +70,21 @@ this note holds.
   and a task it ends after a stop that failed,
   are filed the same way,
   through the function round E2 adds.
+- Round E2 merged as `ed1e6867ff`
+  (2026-12-02T07:45:14-05:00;
+  added by hand at 2026-12-02T07:47:18-05:00).
+  Both callers of `TheActsJournal::a_blocker_ended` now go through one new file,
+  `the_journal_entry_of_one_ending.rs`,
+  which also files the line as one journal entry;
+  its controls were red first and bind a socket of their own.
+  Two things it left go to round E1,
+  whose brief names them as a step of its own:
+  the module doc of `the_acts_journal_lines.rs` still says that no journal is written,
+  and no run has read an entry back from a real journal.
+  Not shown by the round:
+  a detached child's entry read from a journal,
+  and the release path of the act before the plan,
+  whose builder has no release caller until round C4 merges.
 - Round E1 builds the stop
   (added by hand at 2026-12-02T05:08:15-05:00):
   the owner answered "Build the stop (Recommended)" on 2026-12-02T05:07:20-05:00

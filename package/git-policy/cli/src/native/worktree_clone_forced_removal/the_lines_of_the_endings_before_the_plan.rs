@@ -1,7 +1,8 @@
 //! What:
-//!  The two lines one ending made before the plan leaves for the removal's report:
+//!  The two lines one ending made before the plan leaves for the removal's report,
 //!  the sentence a person reads,
-//!  and the `blocker-ended` line the design makes the record of who a forced removal ended.
+//!  and the `blocker-ended` line the design makes the record of who a forced removal ended,
+//!  with the one journal entry that records the same ending.
 //! Why:
 //!  A two-force removal ends the path holders of the command's own namespace before it asks for the clone's unmount,
 //!  and those endings print exactly what an ending after the plan prints:
@@ -15,9 +16,12 @@
 //!  So this file builds them by calling the act's own two builders (`the_line_of_one_ending`) and its `blocker-ended` line's `TheActsJournal::a_blocker_ended`,
 //!  and copies neither:
 //!  a second copy of a sentence is the drift the second point of that record exists to avoid.
-//!  Nothing here ends anything and nothing here writes a file:
+//!  Nothing here ends anything:
 //!  the value is text,
 //!  and the act that ended the holder answers both lines from one read of that holder.
+//!  The one act this file makes is the entry the account's journal keeps of that ending,
+//!  which goes out with the line through the act's own journal-entry file,
+//!  so an ending made before the plan is filed exactly as one made after it is.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,6 +39,7 @@ use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::{
     the_line_of_one_ending,
     the_signals_of,
 };
+use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_line_and_its_entry;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
@@ -107,26 +112,32 @@ pub fn the_lines_of_the_endings_before_the_plan(one: &AnEndingBeforeThePlan<'_>)
     let sentence: String = the_line_of_one_ending(one.holder, one.result);
     // What: the `blocker-ended` line,
     //  with the same holder,
-    //  the same read and the same ending the sentence names.
+    //  the same read and the same ending the sentence names,
+    //  and the one journal entry that records the same ending.
     // Why:
     //  the two lines are the record of one ending,
     //  so a reader that compared them must find one process in both,
-    //  and a field this line took from another read would describe another holder.
+    //  and a field this line took from another read would describe another holder;
+    //  the entry goes out with the line, so an ending made before the plan is filed as well
+    //  as one made after it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const record = journal.blockerEnded({ namespace, mountId: holder.mounts[0]?.mountId, pid, started, session, foundBy: holder.how.word(), signals: theSignalsOf(result), result });
+    // const record = theLineAndItsEntry(journal, { namespace, mountId: holder.mounts[0]?.mountId, pid, started, session, foundBy: holder.how.word(), signals: theSignalsOf(result), result });
     // ```
-    let record: String = journal.a_blocker_ended(&ABlockersEnd {
-        namespace: one.holder.namespace.as_str(),
-        mount_id: one.holder.mounts.first().map(|mount| return mount.mount_id),
-        pid: one.holder.proved.pid,
-        started: one.holder.proved.started,
-        session: one.holder.session,
-        found_by: one.holder.how.word(),
-        signals: the_signals_of(one.result),
-        result: one.result,
-    });
+    let record: String = the_line_and_its_entry(
+        &journal,
+        &ABlockersEnd {
+            namespace: one.holder.namespace.as_str(),
+            mount_id: one.holder.mounts.first().map(|mount| return mount.mount_id),
+            pid: one.holder.proved.pid,
+            started: one.holder.proved.started,
+            session: one.holder.session,
+            found_by: one.holder.how.word(),
+            signals: the_signals_of(one.result),
+            result: one.result,
+        },
+    );
     // What: the two lines in the act's own order,
     //  the sentence first and the record's line second.
     // Why:
