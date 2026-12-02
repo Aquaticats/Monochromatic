@@ -439,11 +439,12 @@ This page names the machine only after that,
 because a commit is pushed the moment it is made,
 and a label pushed while its machine stands is a fault.
 
-The provider's listing answered `500 Internal server error` to eleven reads in a row
-while the first destroy attempts ran,
+The provider's listing answered `500 Internal server error` to every read the first five destroy commands made,
+fifteen reads from 10:44:13 to 10:53:50,
 so no destroy could be made for eleven minutes and the machine billed on;
-the fifth attempt found the listing and the machine went.
-Every attempt and its answer are in the round's own log of it.
+the sixth command found the listing and the machine went.
+Each destroy command's attempts and its answer are in the round's own log of them,
+and three separate `mvm list` commands answered the same 500 in that time.
 
 ## What this round did not decide
 
