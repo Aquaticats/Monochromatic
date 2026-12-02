@@ -8696,11 +8696,47 @@ and a copy that ended always leaves its record.
     a background command of the session follows it through `release:wait`,
     and a restart of Claude Code stops that command and not the release:
     read `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.31` and the kept logs before repeating anything.
-    Still owed after it is published:
-    the dry run of `lean run` on the real build folder in its own unit,
-    the guard-message count by the shadow tools' merge owner,
-    a second-pass read on Claude Sonnet,
+    It is published:
+    `monochromatic-cargo-shadow-v0.1.5-alpha.31`,
+    at 2026-12-01T22:14:34-05:00,
+    with logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.31-2026-12-01/keep/`
+    (written at 2026-12-01T22:16:04-05:00).
+    Its second-pass read runs on Claude Sonnet as agent `a9bb8a09894e2c5e0`;
+    the review goes to `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`
+    and is read only after the agent has returned.
+    The test-only guard's message is in no release binary,
+    counted twice:
+    by the shadow tools' merge owner in its own release build at the tag
+    (the message 0 times,
+    a line the release prints 1 time),
+    and by the session at 22:17:43 in the published `x86_64-unknown-linux-gnu` archive,
+    whose sha256 matches the published sums
+    (the message 0 times,
+    the same line 1 time,
+    and the message 1 time in the source at the tag,
+    so the pattern can match).
+    The published `aarch64-unknown-linux-gnu` archive was read the same way at 22:18:12:
+    its sha256 matches the published sums,
+    the message is in it 0 times and the same line 1 time.
+    Those two archives and the sums file are every asset of the release.
+    Still owed:
+    the nightly update installs the release,
+    then the dry run of `lean run` on the real build folder in a unit of its own;
+    the read's findings go to rounds;
+    the round on issue 6875;
     and the veto-open section on descriptor 9 in the questions file.
+    The round on issue 6857 merged as `edefcdce04` after the release
+    (written at 2026-12-01T22:21:37-05:00):
+    each arm of the question a pass puts to the kernel about a mount is held by a control,
+    and no arm answers differently.
+    It states one limit and does not close it:
+    a lookup below an automount point still triggers the automount,
+    which the crate's `README.md` now says.
+    That limit goes into the questions file beside descriptor 9,
+    as a stated limit the owner may keep or have mended.
+    Its merge released the round on issue 6856,
+    held at order 38 of the held batches at 22:18:56;
+    that round is held for the session's acceptance when it ends.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
