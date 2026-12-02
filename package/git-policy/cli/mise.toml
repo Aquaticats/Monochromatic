@@ -102,12 +102,16 @@ description = "Ask cargo whether every manifest the gate builds still resolves a
 run = "node bin/native-lock-check.ts"
 
 [tasks."native:build"]
-description = "Build the crate's one executable on the host, for differential runs that start it by path"
-run = "cargo build --locked --offline --bins"
+description = "Build the crate's one executable on the host from this checkout's own sources, for differential runs that start it by path: `target/debug/monochromatic-git-policy-cli` is the program this build compiled, or the task fails naming the path and leaves no older program there"
+# `bin/native-build-fresh.ts` removes this crate's own build units, and the program at the path, before it builds: a bare
+# `cargo build` calls a unit fresh by modification time alone, so a worktree holding another checkout's build state left
+# that checkout's program at this path while it said `Finished`
+# (doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md).
+run = "node bin/native-build-fresh.ts"
 
 [tasks."native:build:release"]
-description = "Build the crate's one optimised executable on the host, for timing runs that start it by path (`target/release/monochromatic-git-policy-cli`, whose root modes the words `monochromatic-git-policy-cli zfs-root <mode>` select); nothing is installed"
-run = "cargo build --locked --offline --release --bins"
+description = "Build the crate's one optimised executable on the host from this checkout's own sources, for timing runs that start it by path (`target/release/monochromatic-git-policy-cli`, whose root modes the words `monochromatic-git-policy-cli zfs-root <mode>` select): the program at that path is the one this build compiled, or the task fails naming it, and nothing is installed"
+run = "node bin/native-build-fresh.ts --release"
 
 [tasks."native:check"]
 description = "Type-check the native wrapper library, executable and test targets without running them"
