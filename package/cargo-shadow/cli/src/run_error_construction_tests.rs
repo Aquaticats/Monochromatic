@@ -472,22 +472,6 @@ fn a_constructor_stands_in(
 }
 
 /// What:
-/// `fn places_that_construct(variant: &str) -> Vec<String>` is one sentence per line of the crate's shipped code,
-/// outside the definition's own file,
-/// that writes `RunError::<variant>` in code.
-/// Why:
-/// A variant nothing constructs is a message about a state the code cannot reach,
-/// and the finding has to say where the constructor would go if there is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const placesThatConstruct = (variant: string): string[] => { const root = crateFolder(); const directory = join(root, SOURCE_FOLDER); const sources = sourceTreeFiles(directory).map((relative) => [`${SOURCE_FOLDER}/${relative}`, readFileSync(join(directory, relative), 'utf8')]); return placesThatConstructIn(variant, sources) }
-/// ```
-fn places_that_construct(variant: &str) -> Vec<String> {
-    return places_that_construct_in(variant, &the_crates_sources());
-}
-
-/// What:
 /// `fn is_a_test_file(name: &str) -> bool` says whether this source is a control's rather than shipped code.
 /// Why:
 /// A construction written in a control is a construction no run reaches,
