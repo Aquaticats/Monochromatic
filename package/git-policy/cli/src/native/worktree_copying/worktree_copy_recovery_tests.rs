@@ -2170,7 +2170,8 @@ fn the_owed_line_still_names_a_claim_whose_worktree_stands() {
 /// Why:
 ///  A kill during the installation leaves the add's claim and the copy's journal for one destination,
 ///  and both passes name it;
-///  the person reads one line per worktree, not the same line twice.
+///  the person reads one line per worktree,
+///  not the same line twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
