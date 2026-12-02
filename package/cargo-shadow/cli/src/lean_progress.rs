@@ -122,12 +122,58 @@ pub struct Progress {
 /// Why:
 /// The position outlives a run and a reboot,
 /// and the runtime directory a login owns does not.
+/// What it does under test:
+/// it answers the directory the test stated,
+/// and it refuses the environment when the test stated none,
+/// because the environment of a test process names the account's own directory (issue 6854).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stateDirectory = (): string | undefined => { const base = process.env.XDG_STATE_HOME || (process.env.HOME ? join(process.env.HOME, '.local/state') : undefined); return base ? join(base, 'cargo-shadow') : undefined; };
+/// const stateDirectory = (): string | undefined => { const stated = ofThisProcess(); if (stated.kind === 'names') return stated.directory; if (stated.kind === 'none') return undefined; const base = process.env.XDG_STATE_HOME || (process.env.HOME ? join(process.env.HOME, '.local/state') : undefined); return base ? join(base, 'cargo-shadow') : undefined; };
 /// ```
 pub fn state_directory() -> Option<PathBuf> {
+    // What: `stated` is the answer this process's test gave, and this block is not compiled into the tool.
+    // Why: a test's verdict must not rest on the account's own directory,
+    // and this is the one place this tool's directory is resolved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = ofThisProcess();
+    // if (stated.kind === 'names') return stated.directory;
+    // if (stated.kind === 'none') return undefined;
+    // // 'read-from-the-environment' falls through to the two variables.
+    // ```
+    #[cfg(test)]
+    match crate::test_scratch::stated_state_directory::of_this_process() {
+        // What: the test stated a directory of its own, and that directory is the answer.
+        // Why: the records a pass writes go into the test's scratch folder and nowhere else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return chosen.clone();
+        // ```
+        crate::test_scratch::stated_state_directory::Stated::Names(chosen) => {
+            return Some(chosen.clone());
+        }
+        // What: the test stated that this process has no state directory, and nothing is the answer.
+        // Why: a pass with no directory prints the lines this arm's test is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        crate::test_scratch::stated_state_directory::Stated::None => {
+            return None;
+        }
+        // What: the environment is this test's subject, so the two variables below are read as the tool reads them.
+        // Why: the resolution is the one thing a stated directory cannot stand for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // falls through
+        // ```
+        crate::test_scratch::stated_state_directory::Stated::ReadFromTheEnvironment => {}
+    }
     if let Some(chosen) = std::env::var_os("XDG_STATE_HOME").filter(is_named) {
         return Some(PathBuf::from(chosen).join(STATE_DIRECTORY_NAME));
     }
