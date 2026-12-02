@@ -2566,7 +2566,12 @@ and mvm names none.
    not server types**:
    `--server-type` takes an OVHcloud flavor name or identifier and
   `MVM_OVH_FLAVOR` sets it for a run,
-   and a size named that way is made exactly as typed;
+   and a size named that way is made exactly as typed,
+   in the first region of the list that has it in stock and has room:
+   a region that does not have it is skipped for the next one,
+   and when no region has it one refusal names every region tried
+   and the sizes each has in stock,
+   by name;
    without it and without a floor the smallest in-stock flavor of a kept family
   is used,
   by virtual CPUs and then memory,
