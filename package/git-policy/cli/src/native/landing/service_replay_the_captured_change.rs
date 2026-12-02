@@ -303,11 +303,7 @@ pub fn captured_tree(
     commit_index: &Path,
     object_directory: &Path,
 ) -> Result<String, TransactionStop> {
-    let present: bool = match std::fs::symlink_metadata(commit_index) {
-        Ok(metadata) => metadata.is_file(),
-        Err(_) => false,
-    };
-    if !present {
+    if !crate::commit_index_listings::the_private_index_is_there(commit_index) {
         return Err(failed(format!(
             "The change this commit captured cannot be read back: the private index of the attempt that captured it, {}, is not there, \
              so this commit was not made. Run the commit again. {NOTHING_CHANGED}",
