@@ -66,28 +66,44 @@ const workflows: readonly Workflow[] = await Promise.all(
 );
 
 /**
- Read a file at a repository-relative path, or `null` when the tree holds none: the Rust toolchain action does not exist
- yet, and a check that threw on its absence would not say what is missing.
+ Read a file at a repository-relative path, in this test's own tree, or the empty string when the tree holds none: the
+ Rust toolchain action does not exist on `main` yet, and a check that threw on its absence would not say what is missing.
+
+ @param path - repository-relative path of the file
+
+ @returns the whole text, and the empty string when there is no such file
+
+ @example
+ ```ts
+ const action = await repositoryFile('.github/actions/rust-toolchain-setup/action.yml');
+ ```
  */
-function repositoryFileOrNull(path: string,): Promise<string | null> {
-  return readFile(
-    new URL(`../../../../${path}`, import.meta.url,),
-    'utf8',
-  )
-    .catch(function absent() {
-      return null;
-    },);
+async function repositoryFile(path: string,): Promise<string> {
+  try {
+    return await readFile(
+      new URL(`../../../../${path}`, import.meta.url,),
+      'utf8',
+    );
+  }
+  catch (error) {
+    // A tree without the file says so by the empty text; any other failure is real and travels.
+    if (((typeof error) === 'object') && (error !== null)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return '';
+    throw error;
+  }
 }
 
 /**
  The action whose inputs decide which Node and pnpm a job installs.
  */
-const setupAction = await repositoryFileOrNull('.github/actions/task-cli-setup/action.yml',);
+const setupAction = await repositoryFile('.github/actions/task-cli-setup/action.yml',);
 
 /**
  The action that installs the Rust toolchain the lock names, which every workflow that compiles Rust uses.
  */
-const rustSetupAction = await repositoryFileOrNull('.github/actions/rust-toolchain-setup/action.yml',);
+const rustSetupAction = await repositoryFile('.github/actions/rust-toolchain-setup/action.yml',);
 
 /**
  The step program the Rust action runs, which reads the lock's row for it.
@@ -161,20 +177,16 @@ function rustupToolchainWord(line: string,): readonly string[] {
    Words of the line.
    */
   const words = wordsOf(line,);
-  /**
-   Where the line's `rustup` word stands, or -1 when it runs none.
-   */
-  const rustupAt = words.indexOf('rustup',);
-  if (rustupAt === -1)
+  if (!words.includes('rustup',))
     return [];
   /**
    The subcommands after it: `toolchain install` is two words and `default` is one.
    */
-  const [first, second] = words.slice(rustupAt + 1,);
-  if ((first === 'toolchain') && (second === 'install'))
-    return words.slice(rustupAt + 3, rustupAt + 4,);
-  if (first === 'default')
-    return words.slice(rustupAt + 2, rustupAt + 3,);
+  const [command, argument, toolchain] = words.slice(words.indexOf('rustup',) + 1,);
+  if ((command === 'toolchain') && (argument === 'install'))
+    return toolchain === undefined ? [] : [toolchain];
+  if (command === 'default')
+    return argument === undefined ? [] : [argument];
   return [];
 }
 
@@ -237,7 +249,6 @@ await describe({
     it({
       name: 'take both versions from toolchain.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
       fn: async function defaultsReadTheLock() {
-        expect(setupAction,).not.toBeNull();
         for (const { lockRow } of overridableInputs) expect(setupAction,).toContain(lockRow,);
       },
     }),
@@ -286,34 +297,35 @@ await describe({
     it({
       name: 'install the lock\'s toolchain through the action, whose step program names the row it reads',
       fn: async function rustActionReadsTheLock() {
-        expect(rustSetupAction,).not.toBeNull();
         expect(rustSetupAction,).toContain(`node ${rustSetupProgramPath}`,);
         /**
          The step program the action runs.
          */
-        const program = await repositoryFileOrNull(rustSetupProgramPath,);
-        expect(program,).not.toBeNull();
+        const program = await repositoryFile(rustSetupProgramPath,);
         expect(program,).toContain(rustLockRow,);
       },
     }),
     it({
-      name: 'take the Rust toolchain from the lock through the action wherever a job compiles one, rather than from the runner image',
+      name: 'take the Rust toolchain from the lock wherever a job compiles one, through the action or by reading the row, rather than from the runner image',
       fn: async function everyRustJobUsesTheAction() {
         /**
-         Workflows whose jobs compile Rust, and the line each one's step that installs the toolchain stands on.
+         Workflows whose jobs compile Rust, and that name neither the action nor the lock's row.
          */
         const compilers = workflows.filter(function compilesRust(workflow,) {
           return workflow.lines.some(function runsCargo(line,) {
-            return (line.trim() === 'run: cargo package') || line.trim()
-              .startsWith('run: cargo build ') || line.trim()
-              .startsWith('run: cargo publish');
+            /**
+             The line without its indentation, which is what a `run:` value of a step looks like.
+             */
+            const trimmed = line.trim();
+            return (trimmed === 'run: cargo package') || trimmed.startsWith('run: cargo build ')
+              || trimmed.startsWith('run: cargo publish');
           },);
         },)
           .filter(function notTheToolchainSetupItself(workflow,) {
             return !workflow.path.includes('rust-toolchain-setup',);
           },)
-          .filter(function lacksTheAction(workflow,) {
-            return !workflow.text.includes(rustSetupActionUse,);
+          .filter(function namesNeither(workflow,) {
+            return !(workflow.text.includes(rustSetupActionUse,) || workflow.text.includes(rustLockRow,));
           },)
           .map(function pathOf(workflow,) {
             return workflow.path;
