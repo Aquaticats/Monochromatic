@@ -3526,6 +3526,27 @@ whose one task the act ends by its number so the destroy finishes.
 The third of those three facts is false of every release since `420f1a8050`,
 as the section below records from a run of this round.
 
+Note of 2026-12-02T05:56:22-05:00,
+taken from the source and not from a run,
+because this round ran no guest:
+the first two rows above are readings of the wrapper `012c437ae4` and are kept as they were read,
+and the tree this round's branch leaves changes what a person typing those lines meets.
+The arm now reads the path holders of the command's own mount namespace before it
+asks for the clone's unmount,
+and ends the ones force may end there
+(`src/native/worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan.rs`),
+so arm `7a`'s holder is the process that is asked out before the plan rather than a process two forces never list.
+A holder of that namespace that this command may not end,
+which is the command's own process,
+the shell it was started from,
+a process above it,
+or a job of the unit that asked,
+is refused by name with the line to run again and exits 1
+(`package/git-policy/cli/README.md`,
+the paragraph on a two-force removal).
+The two rows' `act-line=none` and `exit=1` are therefore not what a run of the arm's own wrapper prints for them,
+and the arms need re-taking in a guest of a later round.
+
 ### What the arm asserts now: the weighing refuses a copy no task holds
 
 The third arm was measured again on 2026-12-01,

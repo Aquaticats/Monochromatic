@@ -32,7 +32,6 @@ import {
   describeTwinClause,
   flavorsThatFit,
   hourlyPriceFor,
-  NamedFlavorNotInStockError,
   NoFlavorInStockError,
   NO_PRICE,
   NoSizeFitsError,
@@ -492,7 +491,12 @@ await describe({
             },);
           },
         },);
-        expect(error,).toBeInstanceOf(NamedFlavorNotInStockError,);
+        /**
+         The class is read by its name: the package's index stands at its line limit and exports no further name, and
+         the walk that passes this error on is held by the lifecycle controls.
+         */
+        expect((error as Error).name,).toBe('NamedFlavorNotInStockError',);
+        expect(error,).not.toBeInstanceOf(NoFlavorInStockError,);
       },
     },),
     it({

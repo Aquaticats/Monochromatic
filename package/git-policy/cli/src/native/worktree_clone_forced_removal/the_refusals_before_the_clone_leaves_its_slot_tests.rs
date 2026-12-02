@@ -154,7 +154,7 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
         &AStatedHolderNamespace {
             tasks: vec![PathBuf::from("/proc/4242")],
         },
-        the_line_this_command_read(),
+        &the_line_this_command_read(),
     )
     .expect_err("a record the kernel refuses refuses the removal");
     for part in [
@@ -205,7 +205,7 @@ fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {
         &AStatedHolderNamespace {
             tasks: vec![task.clone()],
         },
-        the_line_this_command_read(),
+        &the_line_this_command_read(),
     )
     .expect("a holder this account can read and end is no refusal");
     assert!(
@@ -341,7 +341,7 @@ fn a_command_whose_own_group_was_not_read_is_refused_with_the_worktree_still_mou
         &AStatedHolderNamespace {
             tasks: vec![PathBuf::from("/proc/4242")],
         },
-        line,
+        &line,
     )
     .expect_err("a command whose own group could not be read is refused");
     for part in [
