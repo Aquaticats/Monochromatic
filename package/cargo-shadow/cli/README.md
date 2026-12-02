@@ -2640,7 +2640,19 @@ Six mechanisms
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
   a kernel or a file system whose mask does not report the mount-root attribute;
   and an automount point,
-  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
+  and which is the root of a mount whether or not anything is mounted over it,
+  because the trigger is a mount of its own.
+  The folders below such a point are the daemon's and not a mounted file system's,
+  so an absence below a point the table names once,
+  whose own line is an `autofs` mount,
+  is kept,
+  and its line says that an automount whose daemon is gone answers as an absent folder does
+  (`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`;
+  L-1 of the second-pass read of `0.1.5-alpha.32`,
+  issue 6892);
+  a file system the trigger mounted over its own point names that point a second time,
+  and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
   On such a host the mend of issue 6842 does not reach:
   a file system that left during a pass is not seen to have left.
   A mount point the table names answers `Mounted` there whatever became of its file system,
