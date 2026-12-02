@@ -52,6 +52,18 @@ on one rented machine it made and destroyed,
 and the page's section "The carry's own read,
 measured for a commit of one path and for a commit of many" holds its figures.
 
+Unlike the files above,
+the round of 2026-12-02's three logs name the machine that round rented,
+which it destroyed before its last push,
+and no other machine;
+a destroyed machine's label may stand in evidence
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A destroyed machine's label may stay in evidence").
+Every identifier of the version-4 shape in them is masked as `<identifier>`,
+and none of them holds an address,
+a project,
+an account or a key.
+
 ## What each file holds
 
 - `carried-stat-measure.py`:
