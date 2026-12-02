@@ -598,9 +598,11 @@ fn staging_file_process(name: &str) -> Option<u32> {
     // ```ts
     // if (count.length === 0 || ![...count].every((c) => c >= '0' && c <= '9')) return undefined
     // ```
-    if count.is_empty() || !count.bytes().all(|byte| {
-        return byte.is_ascii_digit();
-    }) {
+    if count.is_empty()
+        || !count.bytes().all(|byte| {
+            return byte.is_ascii_digit();
+        })
+    {
         return None;
     }
     // What: `record` and `number` are what is left split at its last dot, or the absence the `?` passes on when there is none.

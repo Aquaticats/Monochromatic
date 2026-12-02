@@ -554,9 +554,8 @@ fn judge_this_pass(
         // ```ts
         // const note = theLineAPassPrints(state, why, whether)
         // ```
-        let note: String = crate::lean_clock_record_reading::the_line_a_pass_prints(
-            state, why, *whether,
-        );
+        let note: String =
+            crate::lean_clock_record_reading::the_line_a_pass_prints(state, why, *whether);
         return Judgement {
             now: wall,
             skew: 0,
@@ -568,7 +567,10 @@ fn judge_this_pass(
     // Why: `judge` is the rule over two passes' readings, and its first-pass arm is the ordinary pass of an account that has none.
     let previous: Option<ClockRecord> = match reading {
         ClockReading::Record(found) => Some(found),
-        ClockReading::NotThere | ClockReading::Unreadable { .. } => None,
+        ClockReading::NotThere
+        | ClockReading::Unreadable {
+            ..
+        } => None,
     };
     let mut answer: Judgement = judge(previous.as_ref(), wall, boot);
     let Some(directory): Option<&Path> = state else {

@@ -1163,6 +1163,40 @@ fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said
         read.points, wanted,
         "the reader names the folder the record holds and no half of the one it cannot: {text:?}"
     );
+    // What: `carriage` is a folder whose own last character is a carriage return, made under the scratch folder.
+    // Why: the reader of a line takes that character for part of the line's end, so a writer that wrote it would lose it and
+    // name another folder silently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carriage = join(root, 'c\r'); mkdirSync(carriage)
+    // ```
+    let carriage: PathBuf = root.path().join("c\r");
+    fs::create_dir(&carriage).expect("a folder whose name ends with a carriage return");
+    // What: `more_notes` is what a second pass says about the folder it cannot write either.
+    // Why: the two characters are one rule with two reasons, and each reason has to be said.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moreNotes = remember(root, [carriage])
+    // ```
+    let more_notes: Vec<String> = remember(Some(root.path()), &[carriage]);
+    assert_eq!(more_notes.len(), 1, "{more_notes:?}");
+    assert!(
+        more_notes[0].contains("carriage return"),
+        "the line names the character the record cannot hold: {more_notes:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(the_record(root.path()))
+            .expect("the record")
+            .lines()
+            .filter(|line| {
+                return line.starts_with("mount ");
+            })
+            .count(),
+        1,
+        "the record still holds the one folder it can write, and not the one whose last character a line cannot keep"
+    );
     // What: `release_read` is what the reader of `0.1.5-alpha.29` makes of the same text.
     // Why: the record is shared with the copies of the releases a person has installed, and a line this writer writes has to
     // be a folder that release reads, whole.

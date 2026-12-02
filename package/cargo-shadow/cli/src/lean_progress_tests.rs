@@ -688,3 +688,205 @@ fn a_staging_file_left_by_a_process_that_is_gone_is_removed_and_one_a_live_proce
         "a pass removes the staging files of processes that are gone and leaves every other file where it was: {names:?}"
     );
 }
+
+/// A name in the state directory is a staging name only when it is one of the four records a pass writes,
+/// a dot,
+/// a process number,
+/// a hyphen and a count,
+/// and `.new`.
+/// Everything else is another program's file,
+/// and the sweep leaves it exactly where it is.
+#[test]
+fn a_name_is_a_staging_name_only_when_this_tool_would_have_made_it() {
+    // What: `answers` is one name of the state directory and whether the sweep reads a process number out of it.
+    // Why: the sweep's own reading is the only thing that decides what it may remove, so it is held on its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answers: [string, boolean][] = [...]
+    // ```
+    let answers: [(&str, bool); 9] = [
+        ("lean-progress.4194305-0.new", true),
+        ("lean-clock.1-12.new", true),
+        ("lean-access-times.9-0.new", true),
+        ("lean-mount-points.7-3.new", true),
+        ("lean-progress.new", false),
+        ("someone-elses-file.4194305-0.new", false),
+        ("lean-progress.4194305.new", false),
+        ("lean-progress.4194305-0.old", false),
+        ("lean-progress.abc-0.new", false),
+    ];
+    for (name, wanted) in answers {
+        // What: `found` is the process number the sweep reads out of this name, and `None` when the name is not one of this tool's.
+        // Why: a name it does not read is a name it never removes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = stagingFileProcess(name) !== undefined
+        // ```
+        let found: bool = super::staging_file_process(name).is_some();
+        assert_eq!(found, wanted, "{name}");
+    }
+    assert_eq!(
+        super::staging_file_process("lean-clock.1-12.new"),
+        Some(1),
+        "the number the name carries is the process that made it"
+    );
+}
+
+/// A state directory that is not there holds no staging file,
+/// and a pass that cannot list it removes nothing and fails nothing.
+#[test]
+fn a_state_directory_that_is_not_there_has_no_staging_file_to_remove() {
+    // What: `root` is one empty folder of this control's own, and `absent` a name inside it that nothing is at.
+    // Why: a pass with no state directory is the ordinary first pass, and the sweep must not turn it into a failure.
+    let root = scratch();
+    // What: `absent` is a path inside that folder that no entry is at.
+    // Why: the sweep reads a folder, and a folder that is not there answers no entry at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absent = join(root, 'not-there')
+    // ```
+    let absent: PathBuf = root.path().join("not-there");
+    assert_eq!(
+        super::remove_the_staging_files_of_processes_that_are_gone(&absent),
+        Vec::<String>::new(),
+        "a folder nothing is at holds no staging file"
+    );
+}
+
+/// The environment variable that gives the killed-pass fixture the directory it stages a record into.
+const FIXTURE_KILLED_DIRECTORY: &str = "CARGO_SHADOW_FIXTURE_KILLED_DIRECTORY";
+
+/// The name of the record the killed-pass fixture stages,
+/// so the file it leaves is named after a record this tool writes.
+const FIXTURE_KILLED_NAME: &str = "lean-progress";
+
+/// The helper process of the killed-pass control:
+/// it makes a staging name through the production function,
+/// writes half a record into it,
+/// and kills itself,
+/// which is the state a pass that is killed between its open and its rename leaves.
+/// Run on its own it does nothing.
+#[test]
+#[ignore = "the helper process of a_staging_file_a_killed_pass_left_is_removed_by_a_later_pass"]
+fn staging_file_left_by_a_killed_pass_fixture() {
+    // What: `directory` is the folder the control hands this fixture, and the `let Ok(..) else` returns when it was handed none.
+    // Why: the fixture runs as an ordinary test in every other run, and it must do nothing then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = process.env.CARGO_SHADOW_FIXTURE_KILLED_DIRECTORY; if (directory === undefined) return
+    // ```
+    let Ok(directory) = std::env::var(FIXTURE_KILLED_DIRECTORY) else {
+        return;
+    };
+    // What: `staging` is the name the production staging function makes for this process, which carries this process's number.
+    // Why: the control reads the number out of the name, and only the production function can promise that shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staging = stagingName(directory, FIXTURE_KILLED_NAME)
+    // ```
+    let staging: PathBuf = super::staging_name(Path::new(&directory), FIXTURE_KILLED_NAME);
+    // What: `fs::write(staging, ...)` leaves half a record at that name, as a write killed in the middle does.
+    // Why: the file's bytes are not what the control is about, and a half record is what a kill leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(staging, 'half a record\n')
+    // ```
+    fs::write(&staging, "half a record\n").expect("half a record at the staging name");
+    // What: `rustix::process::kill_process(getpid(), SIGKILL)` ends this process with a signal no handler can catch, and
+    // `.expect` panics with the kernel's reason if it cannot.
+    // Why: a pass that is killed leaves its staging file, and only a real signal makes that state.
+    // Gotcha: this never returns; the parent's answer is the child's signal, and the code below it is dead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.kill(process.pid, 'SIGKILL')
+    // ```
+    rustix::process::kill_process(rustix::process::getpid(), rustix::process::Signal::KILL)
+        .expect("kill this process");
+}
+
+/// A pass that is killed between its open of the staging name and the rename that publishes the record leaves that file,
+/// and no reader of a record opens a staging name,
+/// so a later pass is the only thing that can ever take it away.
+/// This control makes the state with a real killed process:
+/// a copy of this test binary runs the fixture above,
+/// which stages half a record under a name carrying its own process number and then kills itself,
+/// and the control reads the signal and then sweeps the folder.
+#[test]
+fn a_staging_file_a_killed_pass_left_is_removed_by_a_later_pass() {
+    // What: `directory` is one empty folder of this control's own, which stands in for the tool's state directory.
+    // Why: the fixture writes into it and the sweep reads it.
+    let directory = scratch();
+    // What: `status` is how the fixture process ended.
+    // Why: a kill by signal is the state under test, and an ordinary exit would mean the fixture never staged its record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = spawnSync(process.execPath, [__filename, '--ignored', '--exact', 'lean_progress::lean_progress_tests::staging_file_left_by_a_killed_pass_fixture', '--nocapture'], { env: { ...process.env, CARGO_SHADOW_FIXTURE_KILLED_DIRECTORY: directory } })
+    // ```
+    let status: std::process::ExitStatus = std::process::Command::new(
+        std::env::current_exe().expect("this test executable"),
+    )
+    .args([
+        "--ignored",
+        "--exact",
+        "lean_progress::lean_progress_tests::staging_file_left_by_a_killed_pass_fixture",
+        "--nocapture",
+    ])
+    .env(FIXTURE_KILLED_DIRECTORY, directory.path())
+    .status()
+    .expect("the fixture runs");
+    // What: `.signal()` is the number of the signal that ended the process, which `std::os::unix::process::ExitStatusExt`
+    // offers on Unix.
+    // Why: only a process a signal ended can be the state a killed pass leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const signal = status.signal
+    // ```
+    let signal: Option<i32> = std::os::unix::process::ExitStatusExt::signal(&status);
+    assert_eq!(
+        signal,
+        Some(rustix::process::Signal::KILL.as_raw()),
+        "the fixture staged its half record and was then killed: {status:?}"
+    );
+    // What: `left` is every staging file the killed fixture left in the folder, sorted.
+    // Why: the control sweeps exactly what the kill left, and a name it did not expect would make the next assertion say so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = namesIn(directory).filter((name) => name.endsWith('.new'))
+    // ```
+    let mut left: Vec<String> = names_in(directory.path())
+        .into_iter()
+        .filter(|name| {
+            return name.ends_with(".new");
+        })
+        .collect();
+    left.sort();
+    assert_eq!(
+        left.len(),
+        1,
+        "the killed fixture left one staging file: {left:?}"
+    );
+    assert!(
+        left[0].starts_with(&format!("{FIXTURE_KILLED_NAME}.")),
+        "the file is named after the record the fixture staged: {left:?}"
+    );
+    assert_eq!(
+        super::remove_the_staging_files_of_processes_that_are_gone(directory.path()),
+        left,
+        "a later pass removes the staging file a killed pass left"
+    );
+    assert!(
+        names_in(directory.path()).is_empty(),
+        "the folder holds nothing after the sweep: {:?}",
+        names_in(directory.path())
+    );
+}

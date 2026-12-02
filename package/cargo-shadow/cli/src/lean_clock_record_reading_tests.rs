@@ -116,7 +116,11 @@ fn a_read_a_mode_or_a_kind_refuses_cannot_pass() {
     // ```ts
     // writeFileSync(record, 'cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew 3\n'); chmodSync(record, 0o000)
     // ```
-    fs::write(&record, "cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew 3\n").expect("a record");
+    fs::write(
+        &record,
+        "cargo-shadow lean clock 1\nwall 1\nuptime 2\nskew 3\n",
+    )
+    .expect("a record");
     let mut permissions = fs::metadata(&record).expect("the record").permissions();
     std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o000);
     fs::set_permissions(&record, permissions).expect("a mode that refuses the read");
@@ -336,10 +340,7 @@ fn the_two_lines_name_the_file_and_ask_for_what_each_kind_allows() {
         .display()
         .to_string();
     for line in [&cannot_pass, &may_pass] {
-        assert!(
-            line.contains(&record),
-            "the line names the record: {line}"
-        );
+        assert!(line.contains(&record), "the line names the record: {line}");
         assert!(
             line.contains("weighs no age and removes nothing"),
             "the line says this pass removes nothing: {line}"

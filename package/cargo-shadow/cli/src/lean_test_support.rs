@@ -149,7 +149,8 @@ pub fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit {
     // ```ts
     // const saved = getrlimit(RLIMIT_NOFILE)
     // ```
-    let saved: rustix::process::Rlimit = rustix::process::getrlimit(rustix::process::Resource::Nofile);
+    let saved: rustix::process::Rlimit =
+        rustix::process::getrlimit(rustix::process::Resource::Nofile);
     // What: `setrlimit` gives the kernel both numbers of the limit at once, so the hard maximum is handed back unchanged and
     // the working limit is set to zero.
     // Why: only the working limit is a control's to take away, and zero is a number no open can be had past.
@@ -158,10 +159,13 @@ pub fn a_descriptor_limit_nothing_may_open_past() -> DescriptorLimit {
     // ```ts
     // setrlimit(RLIMIT_NOFILE, { current: 0, maximum: saved.maximum })
     // ```
-    rustix::process::setrlimit(rustix::process::Resource::Nofile, rustix::process::Rlimit {
-        current: Some(0),
-        maximum: saved.maximum,
-    })
+    rustix::process::setrlimit(
+        rustix::process::Resource::Nofile,
+        rustix::process::Rlimit {
+            current: Some(0),
+            maximum: saved.maximum,
+        },
+    )
     .expect("take this process's limit on open files away");
     // What: the value is the tail expression, so it is the answer, and the caller holds it while its read has to fail.
     // Why: the limit is put back when that value is dropped.

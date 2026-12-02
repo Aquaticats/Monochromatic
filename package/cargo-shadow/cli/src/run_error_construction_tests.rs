@@ -218,7 +218,8 @@ fn places_that_construct(variant: &str) -> Vec<String> {
     // ```ts
     // const files = sourceTreeFiles(directory)
     // ```
-    let files: Vec<PathBuf> = source_tree_files(&directory).expect("read the crate's source folder");
+    let files: Vec<PathBuf> =
+        source_tree_files(&directory).expect("read the crate's source folder");
     for relative in files {
         // What: `name` is the file as the crate's docs name it: the folder and then its name under it.
         // Why: the definition's own file is skipped by that name, and a finding names the same shape.
