@@ -90,11 +90,12 @@ fn a_repository_with_a_worktree(
 ///  That repository,
 ///  with the worktree's own folder made `made_before` ahead of the add.
 /// Why:
-///   Git makes the folder as it adds a worktree and writes the registration a moment later,
-///  so the folder is always the older of the two, by a few milliseconds;
-///  a control that reads what a folder's birth time decides needs that window wide enough to place a process inside it.
-///  A directory that exists and is empty is a path Git adds into (`git worktree add` answers the same way as for one that
-///  does not exist yet).
+///   Git makes the folder as it adds a worktree,
+///  and writes the registration a moment later,
+///  so the folder is always the older of the two.
+///  A control that reads what a folder's birth time decides needs that window wide enough to place a process inside it,
+///  and a directory that exists and is empty is a path Git adds into,
+///  which is the shape `git worktree add` answers the same way as for one that does not exist yet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,13 +407,14 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
 ///  started at `started`,
 ///  and a process table that holds it.
 /// Why:
-///   A snapshot-made worktree reads, by its folder, as old as the checkout it came from,
-///  so the only fact that separates a process that could be inside it from one that cannot is its start against the time
-///  the worktree was really made;
-///  a control states that start instead of waiting for a program to be born at the moment it needs,
-///  and the machine is said to have been up for `UPTIME_SECONDS` so a start written as ticks of a second stays small.
-///  A file where a link belongs is a working folder nothing can read, which is this account's answer to a hidden one,
-///  and no mount table is written, so the process's start is the only reading left about where it stands.
+///   The time a worktree was made is the only fact that separates a process that could be inside it from one that cannot,
+///  so a control states that start rather than waiting for a program to be born at the moment it needs.
+///  A file where a link belongs is a working folder nothing can read:
+///  this account's answer to a folder a program hides.
+///  No mount table is written,
+///  which leaves the process's start the only reading about where it stands,
+///  and the machine is said to have been up for `UPTIME_SECONDS`,
+///  so a start written as ticks of a second stays small.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -499,7 +501,7 @@ fn a_worktree_whose_folder_is_older_than_its_registration_is_judged_by_the_regis
         + made
             .duration_since(folder_born)
             .expect("the registration is younger than the folder")
-        / 2;
+            / 2;
     let between_table: PathBuf =
         a_table_with_a_hidden_process_started_at(fixture.root.as_path(), 6767, between);
     let between_look: SecondLook<'_> = SecondLook {
@@ -530,8 +532,11 @@ fn a_worktree_whose_folder_is_older_than_its_registration_is_judged_by_the_regis
         proc_root: after_table.as_path(),
         source: Some(fixture.main.as_path()),
     };
-    let why: Option<String> =
-        why_the_worktree_stays(&after_look, fixture.worktree.as_path(), fixture.admin().as_path());
+    let why: Option<String> = why_the_worktree_stays(
+        &after_look,
+        fixture.worktree.as_path(),
+        fixture.admin().as_path(),
+    );
     let said: String =
         why.expect("a process that started after the worktree was made may be working inside it");
     assert!(
@@ -551,7 +556,8 @@ fn a_worktree_whose_folder_is_older_than_its_registration_is_judged_by_the_regis
 ///  worktree for as long as that process lived
 ///  (reported on 2026-11-13:
 ///  a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`,
-///  and the account's service manager, which started eleven hours before the worktree, kept it).
+///  and the account's service manager had started eleven hours before it,
+///  so that process kept the worktree).
 ///  The record Git writes as it adds a worktree is not inside a snapshot,
 ///  so the time it names separates the worktree's own work from every process older than the worktree.
 ///  The worktree here is one the ladder's own btrfs rung made,
@@ -601,8 +607,9 @@ fn btrfs_a_worktree_made_as_a_snapshot_is_judged_by_when_the_worktree_was_made()
         + made
             .duration_since(source_born)
             .expect("the record is younger than the source")
-        / 2;
-    let older_table: PathBuf = a_table_with_a_hidden_process_started_at(root.as_path(), 6666, older);
+            / 2;
+    let older_table: PathBuf =
+        a_table_with_a_hidden_process_started_at(root.as_path(), 6666, older);
     let older_look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: common.as_path(),
@@ -689,7 +696,12 @@ fn a_snapshot_worktree(
         &mut std::io::sink(),
         &mut std::io::sink(),
     );
-    assert_eq!(result.git, GitStatus { code: Some(0) });
+    assert_eq!(
+        result.git,
+        GitStatus {
+            code: Some(0)
+        }
+    );
     assert!(
         is_subvolume_root(destination.as_path()).expect("the destination is probed"),
         "the destination is the snapshot's own subvolume"

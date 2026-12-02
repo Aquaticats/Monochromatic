@@ -1658,6 +1658,11 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
+   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
+   which is the birth time of the registration Git wrote as it added it,
+   never the birth time of the worktree's own folder,
+   which a snapshot keeps from the subvolume it was taken from:
+   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
