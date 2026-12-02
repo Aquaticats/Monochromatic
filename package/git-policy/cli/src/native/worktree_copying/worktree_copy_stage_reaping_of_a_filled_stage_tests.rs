@@ -422,8 +422,8 @@ fn a_stage_folder_a_person_put_a_file_into(
     create_private_directory(container).expect("the stage folder");
     // What: the object this folder is, as the record of its creation names it.
     // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
-    let object = crate::worktree_add_binding::path_identity(container)
-        .expect("the folder's identity");
+    let object =
+        crate::worktree_add_binding::path_identity(container).expect("the folder's identity");
     crate::worktree_copy_stage_made_object::record_made(common, container, object)
         .expect("the record of the object the creation made");
     let person: PathBuf = container.join("person-keep.txt");
@@ -448,17 +448,22 @@ fn a_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_the_pers
     let path: PathBuf = claim.path.clone();
     let record: PathBuf = claim.path.with_extension("add");
     let container: PathBuf = claim.container().to_path_buf();
-    let made: PathBuf = crate::worktree_copy_stage_made_object::made_record_beside_claim(
-        claim.path.as_path(),
-    );
+    let made: PathBuf =
+        crate::worktree_copy_stage_made_object::made_record_beside_claim(claim.path.as_path());
     // The release a swapped add takes, which is the one the creating command runs after its own swap.
     claim.release_unsynced().expect("the release");
     assert!(path.exists(), "the claim stands while its folder does");
     assert!(record.exists(), "the destination record stands too");
-    assert!(made.exists(), "and the record of the object the creation made");
+    assert!(
+        made.exists(),
+        "and the record of the object the creation made"
+    );
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
     assert!(container.exists(), "the folder is not removed: {notices:?}");
-    assert!(person.exists(), "the person's file is not removed: {notices:?}");
+    assert!(
+        person.exists(),
+        "the person's file is not removed: {notices:?}"
+    );
     assert!(
         notices.iter().any(|notice: &String| {
             return notice.contains("was not changed")
@@ -487,9 +492,15 @@ fn a_durable_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_
     claim.release().expect("the release");
     assert!(path.exists(), "the claim stands while its folder does");
     assert!(record.exists(), "the destination record stands too");
-    assert!(container.join("person-keep.txt").exists(), "and the file in the folder");
+    assert!(
+        container.join("person-keep.txt").exists(),
+        "and the file in the folder"
+    );
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
-    assert!(person.exists(), "the person's file is not removed: {notices:?}");
+    assert!(
+        person.exists(),
+        "the person's file is not removed: {notices:?}"
+    );
     remove(root.as_path());
 }
 
@@ -511,7 +522,10 @@ fn a_release_of_a_claim_whose_stage_folder_is_gone_removes_its_records() {
     claim.release_unsynced().expect("the release");
     assert!(!path.exists(), "the claim goes with its folder");
     assert!(!record.exists(), "and the destination record with it");
-    assert!(!maker.exists(), "and the record of the process that made the stage");
+    assert!(
+        !maker.exists(),
+        "and the record of the process that made the stage"
+    );
     remove(root.as_path());
 }
 
@@ -550,9 +564,15 @@ fn a_release_of_a_claim_a_journal_names_removes_its_records_while_the_folder_sta
     let record: PathBuf = claim.path.with_extension("add");
     let container: PathBuf = claim.container().to_path_buf();
     claim.release().expect("the release");
-    assert!(container.exists(), "the journal owns the folder from here on");
+    assert!(
+        container.exists(),
+        "the journal owns the folder from here on"
+    );
     assert!(pending.path.exists(), "the journal stands");
-    assert!(!path.exists(), "the claim is released though its folder stands");
+    assert!(
+        !path.exists(),
+        "the claim is released though its folder stands"
+    );
     assert!(!record.exists(), "and the destination record with it");
     remove(root.as_path());
 }

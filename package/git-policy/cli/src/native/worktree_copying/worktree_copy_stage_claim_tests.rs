@@ -2922,7 +2922,7 @@ fn the_record_of_an_object_whose_claim_is_gone_is_swept() {
 
 /// The record of the object a stage's creation made names the container,
 /// that object's identity and the instant after which nothing of the wrapper's is in the folder,
-/// and a release takes it with the claim.
+/// and a release takes it with the claim once the folder is gone.
 #[test]
 fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
     let (root, common, destination) = scene("claim-made-record");
@@ -2960,12 +2960,15 @@ fn recording_the_object_writes_the_container_the_identity_and_the_instant() {
         Some(Some(object)),
         "a raised cut-off keeps the object the record proves"
     );
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder the way the
+    // rung that served this add does before it releases what it took.
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
     claim.release().expect("release");
     assert!(
         !record.exists(),
         "the release takes the record with the claim"
     );
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -3635,12 +3638,15 @@ fn a_record_written_before_the_container_exists_names_no_object() {
         "a record an earlier release wrote names the container and the instant, and no object"
     );
     let record: PathBuf = made_record_beside_claim(claim.path.as_path());
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder the way the
+    // rung that served this add does before it releases what it took.
+    make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
     claim.release().expect("release");
     assert!(
         !record.exists(),
         "the release takes the record with the claim"
     );
-    make_removable(container.as_path());
     remove(root.as_path());
 }
 
@@ -3677,8 +3683,10 @@ fn a_record_written_before_the_container_exists_names_the_snapshot_it_will_make(
         }),
         "the record names the container, the instant, and the source and transaction the snapshot must follow"
     );
-    claim.release().expect("release");
+    // A folder that stands keeps the claim and its records (issue 6296), so the control clears the folder first.
     make_removable(container.as_path());
+    std::fs::remove_dir_all(container.as_path()).expect("the folder the control made");
+    claim.release().expect("release");
     remove(root.as_path());
 }
 
