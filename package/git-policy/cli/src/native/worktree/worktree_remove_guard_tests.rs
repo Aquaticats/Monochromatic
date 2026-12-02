@@ -2250,7 +2250,7 @@ fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
         );
         std::fs::write(planted.join("tracked.txt"), b"written while the proof ran\n")
             .expect("an edit to a tracked file");
-    }));
+    })));
     let outcome: RemoveOutcome = run(
         &stand,
         repo.as_path(),
