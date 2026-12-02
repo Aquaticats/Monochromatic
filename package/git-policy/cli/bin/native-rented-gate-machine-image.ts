@@ -63,7 +63,10 @@ export const RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04';
  ```
  */
 export function gateMachineCreateWords(): readonly string[] {
-  return ['--guest-image', RENTED_GATE_GUEST_IMAGE,];
+  return [
+    '--guest-image',
+    RENTED_GATE_GUEST_IMAGE,
+  ];
 }
 
 /**
