@@ -274,6 +274,7 @@ A same-vendor subagent is a second pass:
 XVW:
  Delegated writing runs through Pi on DeepSeek,
  started by `package/pi-shared/subagent-driver`;
+ a writer its pools cannot take runs on Claude Sonnet;
  never the official `deepseek` provider.
 
 KRV:

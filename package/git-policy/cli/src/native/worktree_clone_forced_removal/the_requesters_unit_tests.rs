@@ -314,3 +314,88 @@ fn the_read_answers_for_this_processs_own_line() {
         }
     }
 }
+
+//region the control group the command's own file prints (issue 6816)
+
+/// What:
+///  A file larger than the bound this command reads answers the read that failed,
+///  a text with no unified line answers its own refusal,
+///  and a text the kernel would print answers the path it prints.
+/// Why:
+///  These are the three states the command's own file can be in,
+///  and the issue asks a control that drives the read's own failure rather than stating it:
+///  a file of `THE_LINE_LIMIT` bytes plus one is past the bound the read is made with,
+///  and the message the sentence carries is the one `read_plain_file_with` builds for it
+///  (`package/git-policy/cli/src/native/foundation/plain_file.rs`,
+///  the line that says `it is larger than this command reads`).
+///  The control writes its own files,
+///  because the kernel answers this machine's own file only one way.
+#[test]
+fn a_file_past_the_bound_a_text_with_no_unified_line_and_a_kernels_own_line_answer_each_their_own_way()
+ {
+    let owner: std::path::PathBuf = crate::test_support::fixture("the-command-own-group-read");
+    // What: one file larger than the bound, filled after the unified line so only the size decides.
+    // Why:  the reader refuses any file past its limit before it parses a line of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(path, Buffer.concat([Buffer.from('0::/run-1.scope\n'), Buffer.alloc(THE_LINE_LIMIT)]));
+    // ```
+    let oversized: std::path::PathBuf = owner.join("an-oversized-cgroup");
+    let mut bytes: Vec<u8> = Vec::from("0::/user.slice/user-1000.slice/run-1.scope\n");
+    bytes.resize(THE_LINE_LIMIT as usize + 1, b'/');
+    std::fs::write(oversized.as_path(), bytes).expect("the control's own oversized file");
+    // What: the refusal of a file past the bound, with the reader's own message.
+    // Why:  the sentence a person reads quotes it, so the control holds the two together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theCommandOwnGroupAt(oversized)).toEqual({ kind: 'the-line-could-not-be-read', said: 'it is larger than this command reads' });
+    // ```
+    assert_eq!(
+        the_command_own_group_at(oversized.as_path()),
+        Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+            said: String::from("it is larger than this command reads"),
+        }),
+        "a file past the bound is the read that failed, with the reader's own words"
+    );
+    // What: a text of two other hierarchies and no `0::` line.
+    // Why:  the unified hierarchy is the only line whose path is a control-group path in this namespace,
+    //  so a text without one names no group.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(other, '1:net_cls:/\n2:cpu:/\n'); expect(theCommandOwnGroupAt(other)).toEqual({ kind: 'no-unified-line' });
+    // ```
+    let other_hierarchies: std::path::PathBuf = owner.join("a-cgroup-with-no-unified-line");
+    std::fs::write(other_hierarchies.as_path(), "1:net_cls:/\n2:cpu:/\n")
+        .expect("the control's own file of other hierarchies");
+    assert_eq!(
+        the_command_own_group_at(other_hierarchies.as_path()),
+        Err(NoGroupNamesThisCommand::NoUnifiedLine),
+        "a text with no unified line names no group"
+    );
+    // What: a text of the shape the kernel prints, whose path is the group the set spares.
+    // Why:  the read answers the path itself and no refusal, which is the half the controls above build a set from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(aKernels, '0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash\n');
+    // expect(theCommandOwnGroupAt(aKernels)).toBe('/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash');
+    // ```
+    let a_kernels: std::path::PathBuf = owner.join("a-kernels-own-cgroup");
+    std::fs::write(
+        a_kernels.as_path(),
+        "0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash\n",
+    )
+    .expect("the control's own control-group line");
+    assert_eq!(
+        the_command_own_group_at(a_kernels.as_path()),
+        Ok(String::from(
+            "/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash"
+        )),
+        "a text the kernel would print answers the path it printed"
+    );
+}
+
+//endregion

@@ -50,6 +50,14 @@
 //!  (the release read's finding M4).
 //!  A requester the kernel no longer answers for ends nothing:
 //!  the request's authority is the requester's own pin.
+//!  The set's own-group half and its above-the-command half are both measured
+//!  from the group the command's own control-group line prints,
+//!  so a command no service manager started whose line could not be read
+//!  refuses the act before it weighs or signals anything
+//!  (`the_commands_own_group_a_two_force_removal_keeps`,
+//!  issue 6816):
+//!  a removal that cannot read that path cannot tell which groups stand above the command,
+//!  and the account's manager is one no force count ends.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -86,10 +94,11 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     what_the_removal_has_changed,
     why_no_count_ends_it,
 };
-use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_command_own_cgroup_path;
-use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    TheCommandOwnLine,
+    the_command_own_line,
+    the_commands_own_group_a_two_force_removal_keeps,
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
 };
@@ -261,12 +270,13 @@ pub(crate) fn make_the_act(
     request: &TheActTheArmMakes<'_>
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd> {
     let read = |pid: i32| return read_process_record(request.records_root, pid);
-    return make_the_act_of_one_requester(request, read);
+    return make_the_act_of_one_requester(request, read, the_command_own_line());
 }
 
 /// What:
 ///  Make the act for the process that is asking now,
-///  whose own record is the request's authority.
+///  whose own record is the request's authority,
+///  over the two answers of the command's own control-group file a caller states.
 /// Why:
 ///  The command records itself before it forks,
 ///  and the child records itself in its own session,
@@ -279,14 +289,19 @@ pub(crate) fn make_the_act(
 ///  which the child can end where the command cannot.
 ///  A holder of the set's other half is refused here and in the child,
 ///  because no force count ends it.
+///  The file's two answers come from the caller,
+///  because a control states them:
+///  the kernel answers this account's own file one way,
+///  and no fixture can make it refuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const where = makeTheActOfOneRequester(request, readProcessRecord);   // throws AHolderItCannotEnd
+/// const where = makeTheActOfOneRequester(request, readProcessRecord, theCommandOwnLine());   // throws AHolderItCannotEnd
 /// ```
 fn make_the_act_of_one_requester<Read>(
     request: &TheActTheArmMakes<'_>,
     read: Read,
+    line: TheCommandOwnLine,
 ) -> Result<WhereTheActWasMade, AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
@@ -328,7 +343,7 @@ where
         })?;
     let unit = the_units_a_two_force_removal_keeps(
         request.slot,
-        read_the_requesters_unit(),
+        line.unit,
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
     )?;
@@ -376,7 +391,24 @@ where
             });
         }
     };
-    let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, read_the_command_own_cgroup_path());
+    // What: the control group the command's own line prints, which the set's other two halves are measured from, and
+    //       the refusal a removal that cannot read it asks for before it weighs or signals anything.
+    // Why:  the set spares the manager and every group above the command by a comparison with this path, so a removal
+    //  that cannot read it cannot tell what it must never end, and it refuses whole rather than sparing less than the
+    //  README promises (issue 6816, and the answer under "Four Low findings of the forced removal").
+    //  A unit that was read is the same comparison's reference, so a failed own-group read beside one costs no half.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownGroup = theCommandsOwnGroupATwoForceRemovalKeeps(request.slot, line.ownGroup, unit === undefined, WhatTheRemovalHasChanged.TheCloneLeftItsSlotAndAPlanStands);
+    // ```
+    let own_group: Option<String> = the_commands_own_group_a_two_force_removal_keeps(
+        request.slot,
+        line.own_group,
+        unit.is_none(),
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands,
+    )?;
+    let set: TheNeverEndSet = TheNeverEndSet::of(caller, unit, own_group);
     let weighing: TheWeighingTheActMade =
         the_weighing_the_act_makes(request, &read, &chain, &set, request.namespaces)?;
     let weighed: Vec<AHolderTheActWeighed> = weighing.weighed;

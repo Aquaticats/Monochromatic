@@ -488,6 +488,160 @@ impl Drop for AChildHeldBeforeItsClaim {
     }
 }
 
+// What:
+//  The file a control's reading of this process's threads at the fork is written into,
+//  or nothing.
+// Why:
+//  `fork(2)` says that after a fork in a multithreaded program the child may call only async-signal-safe
+//  functions until it calls `execve(2)`,
+//  so how many threads this process has at the line of the fork is the whole fact that hazard is read from,
+//  and no release build answers it.
+//  One cell is what the fork reads and what a release build leaves empty,
+//  so the read costs a release nothing at all.
+//  The cell is a thread's own,
+//  because the fork is made on the thread that called `detach`
+//  and a control plants its reading there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let theFileAReadingGoesIn: string | undefined; // undefined in every build a person runs
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The file one control's reading of the threads at the fork goes into,
+    /// or nothing.
+    static THE_FILE_A_READING_OF_THE_THREADS_GOES_IN: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  A control's reading of this process's threads at the fork,
+///  put back when this value goes.
+/// Why:
+///  A guard puts the cell back however the control ends,
+///  so a failed assertion does not leave the next removal of this thread writing a reading nobody asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reading = aControlReadsTheThreadsAtTheFork(file); try { runTheRemoval() } finally { reading.restore() }
+/// ```
+#[cfg(test)]
+pub(crate) struct AReadingOfTheThreadsAtTheFork {
+    /// What the thread's cell held before this control planted a file.
+    before: Option<PathBuf>,
+}
+
+/// What:
+///  Write this process's threads into `into` at the line of the fork,
+///  until the returned value goes.
+/// Why:
+///  The count at that line is what `fork(2)` and this module's own doc are about,
+///  and nothing outside the process can read it at that moment:
+///  the reading is taken there by the code that forks,
+///  so a control reads what the fork really saw rather than what a process had a moment before or after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aControlReadsTheThreadsAtTheFork(into: string): AReadingOfTheThreadsAtTheFork;
+/// ```
+#[cfg(test)]
+pub(crate) fn a_control_reads_the_threads_at_the_fork(
+    into: &Path
+) -> AReadingOfTheThreadsAtTheFork {
+    return AReadingOfTheThreadsAtTheFork {
+        before: THE_FILE_A_READING_OF_THE_THREADS_GOES_IN.with(|file| {
+            return file.replace(Some(into.to_path_buf()));
+        }),
+    };
+}
+
+#[cfg(test)]
+impl Drop for AReadingOfTheThreadsAtTheFork {
+    /// Put the thread's cell back,
+    /// which is the only thing this value does.
+    fn drop(&mut self) {
+        THE_FILE_A_READING_OF_THE_THREADS_GOES_IN.with(|file| {
+            let _put_back: Option<PathBuf> = file.replace(self.before.clone());
+        });
+    }
+}
+
+/// What:
+///  The names of the threads this process has now,
+///  one per thread and sorted,
+///  as the kernel lists them under `THE_RECORDS_ROOT`.
+/// Why:
+///  A name is what tells a worker of the process's runtime from the thread that writes its diagnostics from the
+///  thread a control's own harness runs its test on,
+///  which is the difference a reader of the count needs;
+///  sorted,
+///  because two readings of one process are compared and the kernel's order is its own business.
+///  A thread that ended between the listing and the read of its own name is left out,
+///  and the count a reading states is the number of names it holds,
+///  so a reading never counts a thread it cannot name.
+/// Gotcha:
+///  The kernel cuts a name to fifteen bytes,
+///  so a name read here is a prefix of the one its starter gave it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesOfTheThreadsThisProcessHas(): string[] { return readdir(`/proc/self/task`).map((t) => read(`/proc/self/task/${t}/comm`).trim()).sort(); }
+/// ```
+#[cfg(test)]
+pub(crate) fn the_threads_this_process_has() -> Vec<String> {
+    let folder: PathBuf = Path::new(THE_RECORDS_ROOT).join("self").join("task");
+    let listing: std::fs::ReadDir = match std::fs::read_dir(folder.as_path()) {
+        Ok(listing) => listing,
+        Err(_refused) => return Vec::new(),
+    };
+    let mut names: Vec<String> = Vec::new();
+    for entry in listing {
+        let Ok(task) = entry else { continue };
+        let comm: PathBuf = task.path().join("comm");
+        // What: the kernel's own name of that thread, read through this crate's own plain read.
+        // Why:  a file read that opens for reading waits for a writer a named pipe may never send, so the crate reads
+        //  every file through `plain_file`'s open that does not block; the source guard refuses any other read in a
+        //  release file, a build for a control included.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = readPlainText(`/proc/self/task/${task}/comm`); if (name !== undefined) names.push(name.trimEnd());
+        // ```
+        if let Ok(name) = crate::plain_file::read_plain_text(comm.as_path()) {
+            names.push(String::from(name.trim_end()));
+        }
+    }
+    names.sort();
+    return names;
+}
+
+/// What:
+///  Write this process's threads where the control's reading goes,
+///  when a control planted a file and never in a release build.
+/// Why:
+///  The fork calls this on its way to `fork(2)`,
+///  so a build that is not a test holds the call as nothing at all and pays no read of `/proc` for a fact only a
+///  measurement asks about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeTheThreadsAtTheFork(): void { const planted = theFileAReadingGoesIn; if (planted === undefined) return; writeFile(planted, names()); }
+/// ```
+#[cfg(test)]
+fn write_the_threads_at_the_fork() {
+    let planted: Option<PathBuf> = THE_FILE_A_READING_OF_THE_THREADS_GOES_IN.with(|file| {
+        return file.borrow().clone();
+    });
+    let Some(at) = planted else { return };
+    let names: Vec<String> = the_threads_this_process_has();
+    let mut text: String = format!("count {}\n", names.len());
+    for name in names {
+        text.push_str(name.as_str());
+        text.push('\n');
+    }
+    let _written: std::io::Result<()> = std::fs::write(at.as_path(), text);
+}
+
 /// What:
 ///  Fork one child that takes the act out of this command's session and makes it.
 /// Why:
@@ -569,6 +723,16 @@ where
     }
     let read_end: RawFd = ends[0];
     let write_end: RawFd = ends[1];
+    // What: a control's reading of this process's threads at the line of the fork, and nothing in a release build.
+    // Why:  the count here is what `fork(2)`'s rule about a multithreaded program is about, so a control reads it
+    //  where the fork is made and not a moment before or after it; a release build holds no read and no cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTheThreadsAtTheFork(); // nothing at all unless a control planted a file
+    // ```
+    #[cfg(test)]
+    write_the_threads_at_the_fork();
     // SAFETY: `fork` takes no argument, and the child below runs its own copy of this process.
     let child: libc::pid_t = unsafe { libc::fork() };
     if child < 0 {

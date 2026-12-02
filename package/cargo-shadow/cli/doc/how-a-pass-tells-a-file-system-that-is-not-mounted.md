@@ -49,7 +49,7 @@ and a guard that asked the register froze nothing here
   Read wrongly,
   it names no folder and the absence stays removal.
 - **`statx(2)`**,
-  with `STATX_ATTR_MOUNT_ROOT` (Linux 6.11 and later),
+  with `STATX_ATTR_MOUNT_ROOT` (Linux 5.8 and later),
   or by comparing the folder's `st_dev` with its parent's,
   says whether a folder is a mount root *now*,
   and nothing about what should be.
