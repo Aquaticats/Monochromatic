@@ -6,7 +6,8 @@
 //!  a holder that went on its own does not stop the removal,
 //!  the two lines each ending leaves name the process and its command,
 //!  a task the act could not weigh is named before them (issue 6821),
-//!  and the refusal of a half no force count ends says the reason before the state of the slot.
+//!  the refusal of a half no force count ends says the reason before the state of the slot,
+//!  and an ending files exactly one journal entry whose fields are the `blocker-ended` line's.
 //! Why:
 //!  These are the answers a person's command prints,
 //!  so each is held here over children this control started
@@ -46,11 +47,25 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
+use crate::journald_native::{
+    CLIENT_IDENTIFIER,
+    Priority,
+    TEST_SOCKET_VARIABLE,
+};
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::test_support::{
     fixture,
     spawn_owned,
 };
+use crate::testing::a_journal_socket_of_a_control::{
+    THE_PROTOCOLS_OWN_FIELDS,
+    a_socket_name,
+    nothing_more_arrived,
+    the_one_entry,
+    the_pairs_of_a_blocker_line,
+    the_socket_of_the_entry,
+};
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
@@ -67,6 +82,8 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use std::collections::BTreeMap;
+use std::os::unix::net::UnixDatagram;
 use std::path::{
     Path,
     PathBuf,
@@ -1047,5 +1064,210 @@ fn the_refusal_of_a_half_no_count_ends_says_the_reason_then_the_state() {
     assert!(
         holder.try_wait().expect("the holder answers").is_none(),
         "nothing signalled the holder the child refused to end"
+    );
+}
+
+/// What:
+///  The field the journal entry carries each fact of the `blocker-ended` line under,
+///  one line of this list per fact.
+/// Why:
+///  The project's answer is that the account's journal is the record of who a forced removal ended,
+///  so the entry and the line a person reads have to say the same thing about the same ending;
+///  one list names both of every fact,
+///  and the control below compares the two by it,
+///  so a fact the line prints and the entry does not carry fails here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIELDS_THE_LINE_HAS: [string, string][] = [['dataset', 'CLI_GIT_FORCED_DATASET'], /* … */];
+/// ```
+const THE_FIELDS_THE_LINE_HAS: &[(&str, &str)] = &[
+    ("dataset", "CLI_GIT_FORCED_DATASET"),
+    ("nonce", "CLI_GIT_FORCED_NONCE"),
+    ("namespace", "CLI_GIT_FORCED_NAMESPACE"),
+    ("mount", "CLI_GIT_FORCED_MOUNT"),
+    ("pid", "CLI_GIT_FORCED_PID"),
+    ("started", "CLI_GIT_FORCED_STARTED"),
+    ("session", "CLI_GIT_FORCED_SESSION"),
+    ("found-by", "CLI_GIT_FORCED_FOUND_BY"),
+    ("signals", "CLI_GIT_FORCED_SIGNALS"),
+    ("result", "CLI_GIT_FORCED_RESULT"),
+];
+
+/// What:
+///  An ending of a holder files exactly one journal entry,
+///  of the warning priority,
+///  under the wrapper's own identifier,
+///  its message is the `blocker-ended` line the report prints,
+///  and every fact that line has is a field of the entry with that line's value.
+/// Why:
+///  The project chose that the journal is the record of who a forced removal ended
+///  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:108-110`),
+///  and a second place that spelled the same facts its own way could name another process,
+///  another read or another end;
+///  one ending therefore owes one entry built from the values the line was built from.
+///  The body runs in a child of this test binary because the socket's name reaches a shipped call through
+///  this process's environment,
+///  which no control of a threaded run may set in the run's own process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheBodyWithAnEnvironmentOfItsOwn(module, 'an_ending_files_one_entry_whose_fields_are_the_lines', [[SOCKET_SWITCH, '@name']], [], () => {
+///   const socket = bind(name);
+///   const made = endHere(act, [holder], [], requester, false);
+///   const entry = read(socket);
+///   expect(entry.get('MESSAGE')).toBe(made.lines[1]);
+/// });
+/// ```
+#[test]
+fn an_ending_files_one_entry_whose_fields_are_the_lines() {
+    let named: String = a_socket_name("one-ending");
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "an_ending_files_one_entry_whose_fields_are_the_lines",
+        &[(TEST_SOCKET_VARIABLE, std::ffi::OsStr::new(named.as_str()))],
+        &[],
+        || {
+            let socket: UnixDatagram = the_socket_of_the_entry();
+            let common: PathBuf = fixture("the-act-files-the-entry-of-one-ending");
+            let (mut holder, proved) = a_holder_of_this_control();
+            let pid: i32 = proved.pid;
+            let made: WhereTheActWasMade = end_here(
+                &the_act(common.as_path()),
+                &[weighed(proved, "sleep")],
+                &[],
+                &a_requester(),
+                false,
+            )
+            .expect("a holder in a session of its own is ended");
+            let WhereTheActWasMade::InThisCommand {
+                lines,
+            } = made
+            else {
+                panic!("the holder is ended here, not {made:?}");
+            };
+            let entry: BTreeMap<String, String> = the_one_entry(&socket);
+            assert!(
+                nothing_more_arrived(&socket),
+                "one ending files one entry and no second one: {entry:?}"
+            );
+            assert_eq!(
+                entry.get("SYSLOG_IDENTIFIER").map(String::as_str),
+                Some(CLIENT_IDENTIFIER),
+                "the entry is the wrapper's own, and a person finds it under that identifier: {entry:?}"
+            );
+            // What: the priority the entry carries, as the protocol writes it: the number of the word.
+            // Why:  an ending is something a person was told about once, so the entry is a warning and not
+            //       an error, which would say the removal failed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const priority = String(Priority.Warning);
+            // ```
+            let priority: String = Priority::Warning.number().to_string();
+            assert_eq!(
+                entry.get("PRIORITY").map(String::as_str),
+                Some(priority.as_str()),
+                "the entry says the priority a warning has: {entry:?}"
+            );
+            assert_eq!(
+                entry.get("MESSAGE").map(String::as_str),
+                Some(lines[1].as_str()),
+                "the entry's message is the line the report prints: {entry:?} against {}",
+                lines[1]
+            );
+            let printed: BTreeMap<String, String> = the_pairs_of_a_blocker_line(lines[1].as_str());
+            assert_eq!(
+                printed.len(),
+                THE_FIELDS_THE_LINE_HAS.len(),
+                "the line prints one fact per entry of the list: {printed:?}"
+            );
+            assert_eq!(
+                entry.len(),
+                THE_FIELDS_THE_LINE_HAS.len() + THE_PROTOCOLS_OWN_FIELDS,
+                "the entry carries one field per fact of the line and the protocol's own three: {entry:?}"
+            );
+            for (key, field) in THE_FIELDS_THE_LINE_HAS {
+                assert_eq!(
+                    entry.get(*field),
+                    printed.get(*key),
+                    "the entry's {field} is the line's own {key}, and the line reads {}",
+                    lines[1]
+                );
+            }
+            assert!(
+                printed
+                    .get("pid")
+                    .and_then(|value| return value.parse::<i32>().ok())
+                    == Some(pid),
+                "the entry names the process this act ended: {printed:?}"
+            );
+            assert!(
+                ended_within(&mut holder),
+                "the holder the control started ended after the ask"
+            );
+        },
+    );
+}
+
+/// What:
+///  A removal whose act ended no holder files no journal entry at all.
+/// Why:
+///  An entry is the record of an ending,
+///  so an act that ended nothing and wrote one would tell a reader
+///  that this removal ended a process nobody heard of;
+///  the act still owes the report its line for a task it could not weigh,
+///  which is no ending and no entry.
+///  The body runs in a child of this test binary for the reason the control above gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheBodyWithAnEnvironmentOfItsOwn(module, 'a_removal_that_ended_nothing_files_no_entry', [[SOCKET_SWITCH, '@name']], [], () => {
+///   const socket = bind(name);
+///   const made = endHere(act, [], [], requester, false);
+///   expect(made.lines).toEqual([]);
+///   expect(nothingArrived(socket)).toBe(true);
+/// });
+/// ```
+#[test]
+fn a_removal_that_ended_nothing_files_no_entry() {
+    let named: String = a_socket_name("no-ending");
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_removal_that_ended_nothing_files_no_entry",
+        &[(TEST_SOCKET_VARIABLE, std::ffi::OsStr::new(named.as_str()))],
+        &[],
+        || {
+            let socket: UnixDatagram = the_socket_of_the_entry();
+            let common: PathBuf = fixture("the-act-files-nothing-when-it-ends-nothing");
+            let made: WhereTheActWasMade = end_here(
+                &the_act(common.as_path()),
+                &[],
+                &[ATaskTheActCouldNotWeigh {
+                    pid: A_TASK_NOBODY_WEIGHED,
+                    namespace: String::from("mnt:[4026532012]"),
+                    at: String::from("/proc/4243/ns/mnt"),
+                    answer: String::from("Permission denied (os error 13)"),
+                }],
+                &a_requester(),
+                false,
+            )
+            .expect("ending nothing is no refusal");
+            let WhereTheActWasMade::InThisCommand {
+                lines,
+            } = made
+            else {
+                panic!("an act that ends nothing is made in this command, not {made:?}");
+            };
+            assert_eq!(
+                lines.len(),
+                1,
+                "the report prints the one line of the task it could not weigh: {lines:?}"
+            );
+            assert!(
+                nothing_more_arrived(&socket),
+                "a removal that ended nothing files no journal entry"
+            );
+        },
     );
 }
