@@ -14,10 +14,7 @@ use crate::test_support::{
     repository,
 };
 use std::ffi::OsString;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 /// A context that runs the host's Git with no global options.
