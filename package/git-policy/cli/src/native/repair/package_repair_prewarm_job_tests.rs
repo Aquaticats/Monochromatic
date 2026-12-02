@@ -55,13 +55,19 @@ fn entry_of(root: &Path) -> PrewarmEntry {
 ///  the registration's back-link to it,
 ///  and the registration's common directory.
 /// Why:
-///  The service's filling proves the directory its record names is a registration of this repository before it writes
-///  there, so a control whose record names a worktree has to give it one,
+///  The service's filling proves that directory is a registration of this repository before it writes there,
+///  so a control whose record names a worktree has to give it one,
 ///  and this is the shape the relink's own controls write (`package_repair_relink_job_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const registerTheWorktree = (common, worktree, name) => { const admin = join(common, 'worktrees', name); mkdirSync(admin, { recursive: true }); writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`); writeFileSync(join(admin, 'gitdir'), `${join(worktree, '.git')}\n`); writeFileSync(join(admin, 'commondir'), '../..\n'); };
+/// const registerTheWorktree = (common, worktree, name) => {
+///   const admin = join(common, 'worktrees', name);
+///   mkdirSync(admin, { recursive: true });
+///   writeFileSync(join(worktree, '.git'), `gitdir: ${admin}\n`);
+///   writeFileSync(join(admin, 'gitdir'), `${join(worktree, '.git')}\n`);
+///   writeFileSync(join(admin, 'commondir'), '../..\n');
+/// };
 /// ```
 fn register_the_worktree(
     common: &Path,
@@ -1582,7 +1588,13 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
     remove(root.as_path());
 }
 
-/// A repository with one linked worktree, and the prewarm record the add of that worktree queues.
+/// What:
+///  A repository with one linked worktree,
+///  and the prewarm record the add of that worktree queues.
+/// Why:
+///  The two controls below share it,
+///  one draining it after a removal took the worktree and the other as it stands,
+///  so the first cannot pass by filling nothing.
 struct APrewarmedWorktree {
     /// The fixture root,
     /// removed at the end.
@@ -1594,7 +1606,8 @@ struct APrewarmedWorktree {
     worktree: PathBuf,
     /// The one workspace the record fills.
     entry: PrewarmEntry,
-    /// The record, as the add queues it.
+    /// The record,
+    /// as the add queues it.
     item: WorkItem,
 }
 
