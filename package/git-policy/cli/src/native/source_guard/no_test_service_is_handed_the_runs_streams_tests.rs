@@ -90,7 +90,7 @@ const STAYS: &[MayHold] = &[
     },
     MayHold {
         file: "binary/binary_zfs_holder_scan_guest_tests.rs",
-        text: ".stderr(Stdio::inherit()),",
+        text: ".stderr(Stdio::inherit())",
         why: "the guest arm's `unshare` launcher reports a namespace it could not make, which a guest run's log is the \
               only place to read, and the script it runs holds a task and starts no service",
     },

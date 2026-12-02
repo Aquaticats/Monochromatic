@@ -64,7 +64,27 @@ struct Held(Child);
 impl Drop for Held {
     fn drop(&mut self) {
         let _killed = self.0.kill();
-        let _waited = self.0.wait();
+        reap_a_service_this_control_ended(&mut self.0);
+    }
+}
+
+/// What:
+///  Reaps a service this control has just ended, within this file's own patience.
+/// Why:
+///  A control may not wait for a child without a bound
+///  (`source_guard/every_test_wait_is_bounded_tests.rs`),
+///  and a killed service ends at once,
+///  so this loop is the end of the child and never a wait for work.
+///  A service that is still there when the patience passes is left to the harness's own backstop,
+///  which ends the test with the child named.
+fn reap_a_service_this_control_ended(child: &mut Child) {
+    let began: Instant = Instant::now();
+    while began.elapsed() < PATIENCE {
+        match child.try_wait() {
+            Ok(Some(_ended)) => return,
+            Ok(None) => std::thread::sleep(LOOK_EVERY),
+            Err(_unreadable) => return,
+        }
     }
 }
 
@@ -221,11 +241,17 @@ fn until_the_log_says(
     }
 }
 
-/// The address a service listens at, under the fixture's own runtime directory.
-fn socket_in(root: &Path) -> PathBuf {
-    let runtime: PathBuf = root.join("run");
-    std::fs::create_dir_all(runtime.as_path()).expect("the runtime directory");
-    return runtime.join("service.sock");
+/// What:
+///  The name a service of this control listens at, on an abstract socket of its own.
+/// Why:
+///   A socket path must fit one socket address and a fixture root is deep
+///  (`path must be shorter than SUN_LEN`, measured on a rented machine),
+///  so the address is an abstract name built from this process's number and the arm it serves.
+fn listening_name(label: &str) -> String {
+    return format!(
+        "cli-git-test-journal-service-{}-{label}",
+        std::process::id()
+    );
 }
 
 /// What:
@@ -290,8 +316,8 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
 fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     let root: Fixture = fixture("service-journal-roads");
     let stand_in: StandIn = StandIn::bound("roads");
-    let open_socket: PathBuf = socket_in(root.root.as_path()).with_file_name("open.sock");
-    let closed_socket: PathBuf = socket_in(root.root.as_path()).with_file_name("closed.sock");
+    let open_name: String = listening_name("open");
+    let closed_name: String = listening_name("closed");
     // The arm that shows the road carries: the trigger, the stream and the socket are all the service's own.
     let open_log: PathBuf = root.root.join("open.log");
     std::fs::write(open_log.as_path(), b"").expect("the log");
@@ -302,8 +328,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     let mut open: Command = service_command();
     open.args(["--journal"])
         .arg(root.root.join("journal"))
-        .arg("--path")
-        .arg(&open_socket)
+        .arg("--abstract")
+        .arg(&open_name)
         // The two facts a unit of the user manager hands a service, put here by the control because the support takes
         //  them away and a control may not change the process it runs in.
         .env(
@@ -315,7 +341,7 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
             stand_in.address(),
         )
         .stderr(Stdio::from(open_stream));
-    let carried: Held = Held(open.spawn().expect("the service starts"));
+    let carried: Held = Held(super::support::spawn_owned(&mut open).expect("the service starts"));
     let _open_lines: Vec<String> = until_the_log_says(open_log.as_path(), STARTED);
     let began: Instant = Instant::now();
     while stand_in.starts() == 0 {
@@ -344,10 +370,10 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
     closed
         .args(["--journal"])
         .arg(root.root.join("journal"))
-        .arg("--path")
-        .arg(&closed_socket)
+        .arg("--abstract")
+        .arg(&closed_name)
         .stderr(Stdio::from(closed_stream));
-    let quiet: Held = Held(closed.spawn().expect("the service starts"));
+    let quiet: Held = Held(super::support::spawn_owned(&mut closed).expect("the service starts"));
     let said: Vec<String> = until_the_log_says(closed_log.as_path(), STARTED);
     assert!(
         said.iter().any(|line| {
@@ -390,15 +416,16 @@ fn a_fixture_service_still_says_its_release_where_a_control_reads_it() {
         .append(true)
         .open(log.as_path())
         .expect("the stream");
-    let socket: PathBuf = socket_in(root.root.as_path());
+    let name: String = listening_name("speaks");
     let mut command: Command = service_command();
     command
         .args(["--journal"])
         .arg(root.root.join("journal"))
-        .arg("--path")
-        .arg(&socket)
+        .arg("--abstract")
+        .arg(&name)
         .stderr(Stdio::from(stream));
-    let started: Held = Held(command.spawn().expect("the service starts"));
+    let started: Held =
+        Held(super::support::spawn_owned(&mut command).expect("the service starts"));
     let lines: Vec<String> = until_the_log_says(log.as_path(), STARTED);
     assert!(
         lines.iter().any(|line| {
