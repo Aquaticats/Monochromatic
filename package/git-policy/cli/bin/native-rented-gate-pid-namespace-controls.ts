@@ -213,10 +213,19 @@ export function stepEnvironmentWords(): readonly string[] {
 export const RAN_ELSEWHERE_VARIABLE = 'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE';
 
 /**
- The program each control is started by: the machine's own `runuser`, which hands the command to the account the crate's
- controls are written for.
+ The program a control is started by when the step itself runs as root: the machine's own `runuser`, which hands the
+ command to the account the crate's controls are written for.
+
+ The gate's program runs as root, because it starts the container engine, and the controls are written for an account: a
+ control that proves a folder cannot be written reads another world as root. A step started as the account itself (a
+ person running it by hand on the machine) has no `runuser` to make and runs `cargo` directly, which is the same world.
  */
-export const CONTROL_PROGRAM = 'runuser';
+export const ROOT_CONTROL_PROGRAM = 'runuser';
+
+/**
+ The program a control is started by when the step already runs as the machine's account.
+ */
+export const ACCOUNT_CONTROL_PROGRAM = 'env';
 
 /**
  How long one control's call may take, which is a bound of its own rather than the gate's.
@@ -227,37 +236,70 @@ export const CONTROL_PROGRAM = 'runuser';
 export const CONTROL_DEADLINE_MILLISECONDS = 1_800_000;
 
 /**
- The words one control is run by: the machine's account, the environment above, and one `cargo nextest` call whose only
- filter is the control's own name.
+ Whether this process is root, which is what decides whether a control is handed to the machine's account.
 
- @param control - the control to run
-
- @returns the argument list after the program's own name, in the order it takes it
+ @returns true when the process's own user number is zero
 
  @example
  ```ts
- controlWordsOf({ control: PID_NAMESPACE_CONTROLS[0] }); // ['--user', 'ubuntu', '--', 'env', ...]
+ runningAsRoot(); // false for the account the controls are written for
  ```
  */
-export function controlWordsOf({ control }: { readonly control: PidNamespaceControl; }): readonly string[] {
-  return [
-    '--user',
-    RENTED_MACHINE_ACCOUNT,
-    '--',
-    'env',
-    '--unset',
-    RAN_ELSEWHERE_VARIABLE,
-    ...stepEnvironmentWords(),
-    'cargo',
-    'nextest',
-    'run',
-    '--locked',
-    '--offline',
-    ...control.targetWords,
-    '--features',
-    'test-only-switches',
-    control.control,
-  ];
+export function runningAsRoot(): boolean {
+  return process.getuid?.() === 0;
+}
+
+/**
+ The words one control is run by: the machine's account when this process is root, the environment above, and one `cargo
+ nextest` call whose only filter is the control's own name.
+
+ @param control - the control to run
+
+ @param runAsRoot - whether this step runs as root and must hand the call to the account
+
+ @returns the program and the argument list after its own name, in the order it takes them
+
+ @example
+ ```ts
+ controlProgramWordsOf({ control: PID_NAMESPACE_CONTROLS[0], runAsRoot: true }); // { program: 'runuser', args: ['--user', 'ubuntu', '--', 'env', ...] }
+ ```
+ */
+export function controlProgramWordsOf({
+  control,
+  runAsRoot,
+}: {
+  readonly control: PidNamespaceControl;
+  readonly runAsRoot: boolean;
+},): { readonly program: string; readonly args: readonly string[]; } {
+  /**
+   The words that put the call in the account's hands, which are `runuser`'s own and nothing when this process already
+   is that account.
+   */
+  const accountWords = runAsRoot
+    ? [
+      '--user',
+      RENTED_MACHINE_ACCOUNT,
+      '--',
+    ]
+    : [];
+  return {
+    program: runAsRoot ? ROOT_CONTROL_PROGRAM : ACCOUNT_CONTROL_PROGRAM,
+    args: [
+      ...accountWords,
+      '--unset',
+      RAN_ELSEWHERE_VARIABLE,
+      ...stepEnvironmentWords(),
+      'cargo',
+      'nextest',
+      'run',
+      '--locked',
+      '--offline',
+      ...control.targetWords,
+      '--features',
+      'test-only-switches',
+      control.control,
+    ],
+  };
 }
 
 //endregion The words one control is run by
@@ -432,11 +474,18 @@ export async function runThePidNamespaceControls({
   let passed = 0;
   for (const control of PID_NAMESPACE_CONTROLS) {
     /**
+     The program and the words this call takes, which hand the control to the account when this step is root.
+     */
+    const { program, args, } = controlProgramWordsOf({
+      control,
+      runAsRoot: runningAsRoot(),
+    },);
+    /**
      What this control's call of nextest answered, with both streams read as one text.
      */
     const ran = await runCommand({
-      command: CONTROL_PROGRAM,
-      args: controlWordsOf({ control, },),
+      command: program,
+      args,
       capture: true,
       cwd: crateDirectory,
       allowFailure: true,

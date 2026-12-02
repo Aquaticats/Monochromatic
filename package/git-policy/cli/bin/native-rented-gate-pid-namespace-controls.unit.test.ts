@@ -23,12 +23,12 @@ import {
 import {
   CONTROL_FAILED_MARK,
   CONTROL_PASSED_MARK,
-  CONTROL_PROGRAM,
+  ACCOUNT_CONTROL_PROGRAM,
   CONTROLS_RAN_MARK,
   PID_NAMESPACE_CONTROLS,
   type PidNamespaceControl,
   RAN_ELSEWHERE_VARIABLE,
-  controlWordsOf,
+  controlProgramWordsOf,
   controlsRanCountOf,
   controlsRanLineOf,
   outcomeOf,
@@ -117,7 +117,7 @@ function rowAt({ at }: { readonly at: number; }): PidNamespaceControl {
 
  @example
  ```ts
- filterOf({ words: controlWordsOf({ control: rowAt({ at: 0 }) }) });
+ filterOf({ words: controlProgramWordsOf({ control: rowAt({ at: 0 }), runAsRoot: true }).args });
  ```
  */
 function filterOf({ words }: { readonly words: readonly string[]; }): string {
@@ -135,7 +135,7 @@ await describe({
           fn: async () => {
             expect(PID_NAMESPACE_CONTROLS,).toHaveLength(4,);
             for (const row of PID_NAMESPACE_CONTROLS)
-              expect(filterOf({ words: controlWordsOf({ control: row, },), }),).toBe(row.control,);
+              expect(filterOf({ words: controlProgramWordsOf({ control: row, runAsRoot: true, },).args, }),).toBe(row.control,);
           },
         },),
         it({
@@ -177,20 +177,31 @@ await describe({
         it({
           name: 'hands the call to the machine\'s ordinary account, never to root',
           fn: async () => {
-            expect(CONTROL_PROGRAM,).toBe('runuser',);
             /**
-             The first words of one control's call, which name the account.
+             The call a step that is root makes, which is `runuser`'s own words with the account named in them.
              */
-            const opening = controlWordsOf({ control: rowAt({ at: 0, },), },)
-              .slice(
-                0,
-                3,
-              );
-            expect(opening,).toEqual([
+            const asRoot = controlProgramWordsOf({
+              control: rowAt({ at: 0, },),
+              runAsRoot: true,
+            },);
+            expect(asRoot.program,).toBe('runuser',);
+            expect(asRoot.args.slice(
+              0,
+              3,
+            ),).toEqual([
               '--user',
               'ubuntu',
               '--',
             ],);
+            /**
+             The call a step that already is that account makes, which starts `env` itself and names no account at all.
+             */
+            const asTheAccount = controlProgramWordsOf({
+              control: rowAt({ at: 0, },),
+              runAsRoot: false,
+            },);
+            expect(asTheAccount.program,).toBe(ACCOUNT_CONTROL_PROGRAM,);
+            expect(asTheAccount.args,).not.toContain('--user',);
           },
         },),
         it({
@@ -199,7 +210,10 @@ await describe({
             /**
              One control's whole call.
              */
-            const words = controlWordsOf({ control: rowAt({ at: 1, },), },);
+            const words = controlProgramWordsOf({
+              control: rowAt({ at: 1, },),
+              runAsRoot: true,
+            },).args;
             /**
              Where the variable's name stands in that call.
              */
@@ -233,7 +247,10 @@ await describe({
             /**
              One control's whole call.
              */
-            const words = controlWordsOf({ control: rowAt({ at: 2, },), },);
+            const words = controlProgramWordsOf({
+              control: rowAt({ at: 2, },),
+              runAsRoot: true,
+            },).args;
             /**
              Where the feature's own flag stands.
              */

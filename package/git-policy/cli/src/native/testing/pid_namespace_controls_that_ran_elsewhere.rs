@@ -172,17 +172,15 @@ pub(crate) fn the_place_a_run_states(
     control: &str,
     stated: Option<&str>,
 ) -> Option<&'static str> {
-    // What: `let Some(value) = stated else { ... }` binds the value inside the statement and leaves through the `else`
-    //       when there is none; `Some` and `None` are the two variants of `Option`.
+    // What: `stated?` takes the value out of the statement and returns `None` from this function when there is none; `?`
+    //       is the operator that does that on `Option` (as it does on `Result`), and the value is bound to `value`.
     // Why: a run that sets no value states nothing, and that is the ordinary case of every run but the gate's container.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (stated === undefined) return undefined;
     // ```
-    let Some(value) = stated else {
-        return None;
-    };
+    let value: &str = stated?;
     // What: `value.is_empty()` asks whether the text holds no byte at all.
     // Why: an empty value is the shape a shell leaves when it exports a name with nothing after it, and the btrfs and ZFS
     //      statements read it as no statement.
