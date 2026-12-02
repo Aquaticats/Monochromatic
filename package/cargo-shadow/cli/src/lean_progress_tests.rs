@@ -27,6 +27,18 @@ use crate::lean_test_support::{
     within,
 };
 use crate::test_scratch::scratch;
+/// What:
+/// `use crate::test_scratch::stated_state_directory::the_environment_is_this_tests_subject;` imports the statement that makes
+/// the environment the subject of the one test that resolves this tool's state directory from it.
+/// Why:
+/// `state_directory()` refuses the environment in a test that states no directory (issue 6854),
+/// and the resolution is this test's whole subject.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theEnvironmentIsThisTestsSubject } from '../test-scratch/stated-state-directory.ts';
+/// ```
+use crate::test_scratch::stated_state_directory::the_environment_is_this_tests_subject;
 
 /// Three keys in the order a pass walks them.
 fn keys() -> Vec<PathBuf> {
@@ -164,10 +176,47 @@ fn a_path_with_a_newline_in_it_is_one_line_in_the_record() {
 
 #[test]
 fn the_state_directory_is_the_state_home_or_the_home_for_that() {
-    // The reader takes both variables from the environment, so this test states what it read.
-    if let Some(found) = state_directory() {
-        assert!(found.ends_with("cargo-shadow"), "{}", found.display());
-    }
+    // What: `$XDG_STATE_HOME` is the first variable the resolver reads, and a value that is empty names nothing.
+    // Why: the resolution is this test's subject, so it states that the environment is what it reads rather than naming a
+    // directory of its own; an empty variable means unset, as the resolver treats it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = (process.env.XDG_STATE_HOME ?? '') === '' ? undefined : process.env.XDG_STATE_HOME;
+    // ```
+    let named: Option<std::ffi::OsString> = std::env::var_os("XDG_STATE_HOME").filter(|value| {
+        return !value.is_empty();
+    });
+    // What: `$HOME` is the second variable, which the resolver reads only when the first names nothing.
+    // Why: an empty `HOME` names nothing either, and the resolver then answers no directory at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const home = (process.env.HOME ?? '') === '' ? undefined : process.env.HOME;
+    // ```
+    let home: Option<std::ffi::OsString> = std::env::var_os("HOME").filter(|value| {
+        return !value.is_empty();
+    });
+    // What: `expected` is the directory those two variables name, read the way the resolver reads them.
+    // Why: the control says which of the two answers, rather than only that some path came back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = named !== undefined ? join(named, 'cargo-shadow') : home !== undefined ? join(home, '.local/state/cargo-shadow') : undefined;
+    // ```
+    let expected: Option<PathBuf> = match (named, home) {
+        (Some(state_home), _) => Some(PathBuf::from(state_home).join("cargo-shadow")),
+        (None, Some(home_directory)) => {
+            Some(PathBuf::from(home_directory).join(".local").join("state").join("cargo-shadow"))
+        }
+        (None, None) => None,
+    };
+    the_environment_is_this_tests_subject();
+    assert_eq!(
+        state_directory(),
+        expected,
+        "the resolver answered something other than what the two variables name"
+    );
 }
 
 /// A name this run did not create is neither opened nor removed:
