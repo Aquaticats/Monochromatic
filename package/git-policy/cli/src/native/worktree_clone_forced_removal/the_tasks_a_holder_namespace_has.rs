@@ -111,10 +111,15 @@ pub(crate) const DELETED_SUFFIX: &str = " (deleted)";
 ///  A person reading the act's line asks why the removal ended that process,
 ///  and each answer names the one read that showed it,
 ///  which is what the design's holder table calls a path holder.
+///  The seven reads the design names are spoken here:
+///  the last two were added by the round that ends a path holder of the command's own namespace,
+///  because the read that finds one answers a running program and a bound socket,
+///  and no word of this table named either
+///  (`the_path_holders_the_command_ends.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HowItHolds = 'working-directory' | 'root' | 'open-file' | 'mapping';
+/// type HowItHolds = 'working-directory' | 'root' | 'open-file' | 'running-program' | 'mapping' | 'socket' | 'locked-namespace';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HowItHolds {
@@ -124,8 +129,12 @@ pub(crate) enum HowItHolds {
     Root,
     /// One of its descriptors names a file under the clone.
     OpenFile,
+    /// The program it runs is a file under the clone.
+    RunningProgram,
     /// One of its mappings names a file under the clone.
     Mapping,
+    /// One of its descriptors is a socket whose address lies under the clone.
+    Socket,
     /// The kernel locked its namespace's copy,
     /// so no unmount reaches it and the namespace's tasks are what frees it.
     LockedNamespace,
@@ -147,7 +156,9 @@ impl HowItHolds {
             HowItHolds::WorkingDirectory => "working-directory",
             HowItHolds::Root => "root",
             HowItHolds::OpenFile => "open-file",
+            HowItHolds::RunningProgram => "running-program",
             HowItHolds::Mapping => "mapping",
+            HowItHolds::Socket => "socket",
             HowItHolds::LockedNamespace => "locked-namespace",
         };
     }
@@ -168,7 +179,9 @@ impl HowItHolds {
             HowItHolds::WorkingDirectory => "its working directory",
             HowItHolds::Root => "its root",
             HowItHolds::OpenFile => "an open file",
+            HowItHolds::RunningProgram => "the program it runs",
             HowItHolds::Mapping => "a mapping",
+            HowItHolds::Socket => "a bound socket",
             HowItHolds::LockedNamespace => {
                 "a copy the kernel locked, which its namespace's tasks free"
             }
