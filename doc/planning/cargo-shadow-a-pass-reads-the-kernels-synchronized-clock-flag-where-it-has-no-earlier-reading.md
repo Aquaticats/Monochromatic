@@ -75,7 +75,7 @@ and looked for the span in each file.
 The corpus is every file this page's section "References and citations" names,
 plus the manuals it quotes rendered from the installed pages,
 plus the two upstream sources it names.
-It checked 47 spans and found all 47,
+It checked 41 spans and found all 41,
 each in at least one file of that corpus.
 The rule it ran,
 and the list of files,
@@ -2645,333 +2645,327 @@ and one where the review's own remedy would have been wrong (D6's "the correct s
 
 #### C1: the withhold does not survive the boot arm
 
-Made,
-and the repair list it added is corrected here.
-The trace of what a pass does today was right (the boot arm at `src/lean_clock.rs:227-242`,
-the fall-through at `:251`,
-the forward arm at `:252-273`),
-and the sentence about what that leaves was too strong:
-the corrected statement is in this page's section "What keeps the next pass in the state of having no earlier reading",
+Made.
+The trace of what a pass does today is in this page's section "What a pass does today when the record is one boot old",
+and the sentence about what that leaves is corrected in "What keeps the next pass in the state of having no earlier reading",
 which now says what is removed (what is older than the bar plus the skew),
 that the line is false about the cause and not silent,
 and that the skew ends at the next boot as well as at a person's removal.
-Six repairs became five:
-Repair 5 was dropped because the manager's own source refuses it (D5),
-Repairs 1 and 2 are no longer called one delivery (D4),
+Six repairs became five there:
+Repair 5 is dropped (D5),
+Repairs 1 and 2 are two deliveries and not one (D4),
 and the requirement stated before the repairs is no longer "suppress the write" (D3).
 
 #### C4: Way G's rule did not produce its example
 
 Made.
-The first revision corrected Way G's own section and left the ranking's sentence about it,
-which said G "delivers no protection at all" on a machine running another service and that G "can name a stopped service where the bit cannot".
-Both are gone from the ranking's G entry,
-which now says what G rests on and that naming a stopped service needs a bound nobody measured.
-Way G's own section also gained the two corrections the review's finding implies:
-its hand-step state now says the stamp is refreshed at the service's next synchronization,
-so the stamp and the mark end at the same write on this machine,
-and its "Only `systemd-timesyncd` writes that file" is now stated as an absence in the manual and not as a rule the manual gives.
+The two sentences the review found in the ranking are gone:
+the first-workload entry for Way G,
+under "The first workload:
+one person's workstation that runs a time service",
+no longer says G "delivers no protection at all" on a machine running another service,
+and no longer says G "can name a stopped service where the bit cannot".
+What stands there now is what G rests on and that naming a stopped service needs a bound nobody measured.
+Way G's own hand-step state,
+under "Way G:
+read the time service's own stamp file",
+now says the stamp is refreshed at the service's next synchronization,
+and its "What it gives up,
+and what it costs to build" states the absence in the manual rather than a rule it gives.
 
 #### C6: Way I's line is not a line a minute
 
 Made.
-The sentence that brought "every pass" back is gone with the questions that held it:
-the disclosure question's first option says the line comes once in each of the three states,
-and its second option says the line comes once per boot and only where the mark is set.
-Way I's own section already said once per withhold state,
-and it is unchanged.
+The sentences that brought "every pass" back are gone:
+the disclosure question's first option,
+under "Question three:
+when a pass in one of the three states removes something,
+should it say in a line that it had no earlier reading of the clock?",
+says the line comes once in each of the three states,
+and its second option says once per boot and only where the mark is set.
+Way I's own section,
+"Way I:
+read the flag in the three states and only print a line",
+already said once per withhold state and is unchanged.
 
 #### C11: arithmetic, and the stopped service separated from the unreachable source
 
-Made.
-The claim in the first revision's C11 entry that every use of 8 h 53 min carried the label arithmetic was not true:
-four places carried none (Way F's stopped-service sentence,
-Way K's laptop example,
-"What nobody measured"'s unreachable-source item,
-and the first ranking's G entry).
-Each now carries it,
-and the laptop example is marked as the running service whose sources are unreachable,
-a state the measurement did not produce,
-with the arithmetic stated as arithmetic.
+Not made.
+The review's finding holds,
+and the change this entry would claim is not in the page:
+two uses of 8 h 53 min still carry no label.
+They are the stopped-service state under "Way F:
+read the kernel's own error bound instead of the bit",
+whose sentence reads "so this way names the stopped service after minutes rather than after the flag's 8 h 53 min",
+and the unreachable-source item under "What nobody measured",
+whose sentence reads "and the kernel's own growth sets it after 8 h 53 min".
+The other two the review named are as it asked:
+Way K's example,
+under "Way K:
+read the time service's own report",
+says "only after 8 h 53 min of arithmetic",
+and the first-workload entry for Way G no longer carries the figure at all,
+so it has nothing to label.
+The stopped service and the running service with no reachable source are separated where both appear,
+which is the other half of the finding.
+Both remaining places are inside sections a round may edit;
+this entry records the gap rather than closing it,
+because this revision's brief allows no change outside this section.
 
 #### C16: reconcile with the README and the clock page
 
 Made.
 The clock page's "Not closed:
-a machine with no state directory" entry was mishandled:
-the first revision told the next round that a yes to Repair 1,
-2,
-4 or 6 leaves it true,
-which is wrong,
-because every pass on such a machine is a first pass and every withholding way reads the mark there (D6).
-The section "Where a yes reverses what the tool's own documents say" now says what changes:
-the entry's "every pass trusts the wall clock" becomes false while the mark is set,
-and what stays true is that a vouch and a span's start have nowhere to live there.
+a machine with no state directory" entry is corrected under "The crate's page on its clock",
+which now says the entry's "every pass trusts the wall clock" becomes false while the mark is set,
+and that what stays true is that a vouch and a span's start have nowhere to live there.
+The README's three stated limits are handled under "The crate's README".
 
 #### C19: the questions
 
 Made.
-The four questions are replaced by four that ask one decision each:
-a withhold (yes or no),
-what else may end it (asked only after a yes),
+The four questions stand under the heading "Questions for the owner",
+each asking one decision:
+a withhold,
+what else may end it (under its own heading,
+asked only after a yes),
 a disclosure line,
 and the fourth state of a step back and then forward.
-A withhold and a line are no longer offered as alternatives:
-they are questions one and three,
-and every combination is reachable.
-No option points at another option's text,
-no option needs a label this page has not given,
-and the stem facts are the measurement's own,
-with the property this workstation read named as the property it is (D1) and the 14.64 s and 15.14 s interval stated as an interval (D12).
+A withhold and a line are no longer alternatives,
+no option points at another option's text,
+and each recommendation names the workload it follows.
 The ways the questions do not offer are named with a reason each,
-in the questions' own section.
+under "Ways not put to the owner,
+and why".
 
 #### C20: citations, and the 27 minutes
 
 Made.
-The page's head now names the tree its citations resolve against,
-and says that `main` rewrote the two files the citations mostly name.
-Every citation was re-resolved onto this tree by a script that read the old line's text and found the same text in the new file,
-and the 10 it could not resolve that way were resolved by hand and are listed in this round's report.
-The 27-minute argument was already gone;
-the "this costs nothing" sentence was already replaced.
-
-### The eighteen new findings
+The page's head,
+whose label is "Where citations resolve",
+names the trees the citations were checked on and says that `main` rewrote the two files they mostly name.
+Every citation was re-resolved onto this tree by a script that read the old line's text and found it in the new file,
+and the ten it could not resolve that way were resolved by hand and are listed in this round's report.
+The 27-minute argument was already gone from "What nobody measured" when this revision began,
+and the "this costs nothing" sentence was already replaced under "When a pass runs after a boot".
 
 #### D1: the workstation's mark was never read
 
 Made.
-The page called the one reading of `timedatectl show` a reading of the kernel's mark.
-It is not:
-the property `NTPSynchronized` is `return txc.maxerror < 16000000;` (`src/timedate/timedated.c:568-577`,
-as the measurement reads it),
-which is the error bound and ignores the mark,
-with the comment the measurement quotes beside it.
-The question one stem now says that `NTPSynchronized=yes` was the property,
-that the property is built from the error bound and ignores the mark,
-and that the mark itself has not been read on this workstation;
-the ranking's first workload says the same.
-The same correction is in the ranking's first workload and in the stem of question one.
+The stem of "Question one:
+in the three states where a pass has no earlier reading of the clock,
+should it remove nothing while the kernel marks the clock as not synchronized?"
+now says what the one reading of `timedatectl show` printed,
+that the property `NTPSynchronized` is built from the kernel's error bound (`return txc.maxerror < 16000000;`,
+`src/timedate/timedated.c:568-577`,
+as the measurement reads it) and ignores the mark,
+and that the mark itself has not been read on this workstation.
+The first-workload bullet under "The first workload:
+one person's workstation that runs a time service" says the same.
 
 #### D2: a configured time service can leave the mark set while it is synchronized
 
 Made.
-The page said the mark is one "which every time service maintains",
-and that Way F's shippable form "is the bit again with an extra field",
-and it never named the class of machine whose service leaves the mark set.
-Three things changed:
-a new subsection of "The measured states,
-named" reads `chrony`'s own source at tag `4.8` (the version the measured image ran)
-and quotes the two lines that clear the mark only when `rtcsync` is set;
-that the measured image had `rtcsync` set is now stated with the measurement's limits;
+A new subsection of "The measured states,
+named",
+"What one setting of that service decides",
+reads `chrony`'s own source at tag `4.8` and quotes the two lines that clear the mark only when `rtcsync` is set.
+The measured image's setting stands with the measurement's limits there,
 and the installed manual of `systemd-time-wait-sync` and `systemd-timedated`'s comment are quoted as two other readings that do not treat the mark as the truth.
-Way B's and Way C's "Gives up" now name a machine whose `chrony` has no `rtcsync`,
-question one's "Gives up" names it,
-and the ranking's second workload names it as the class where a withhold never lifts.
-Way F at the ceiling is no longer described as the mark again:
-on such a machine it reads the clock healthy and lets the pass clean,
-which is F's advantage and is in the second ranking's reason for F above B.
+The class is named where it bites:
+Way B's and Way C's "What it gives up,
+and what it costs to build",
+question one's "Gives up",
+and the second workload's bullet under "The second workload:
+other people's machines running the published tool".
 
 #### D3: the section that answers C1 states a requirement its own recommended repair breaks
 
 Made.
-The sentence "which is why every repair below suppresses that write" and the two-part requirement after it are replaced by what is true:
-no withholding pass may leave an unmarked record of this boot,
+The requirement before the repairs,
+under "What keeps the next pass in the state of having no earlier reading",
+is no longer "suppress the write":
+it is that no withholding pass leaves an unmarked record of this boot,
 or a record of an earlier boot,
 for the next pass to read,
-and a repair does that either by writing the record marked (Repairs 1,
-4 and 6) or by leaving no record (Repairs 2 and 3).
-The section says outright that suppressing the write is not the requirement,
-and names the two failures the old sentence would have caused.
+and it names the two shapes that satisfy it (a marked record,
+or no record) and the two failures the old sentence would have caused.
 
 #### D4: Repairs 1 and 2 are not one delivery, and question one prejudged the wrong one
 
 Made.
-The page called Repair 2 "the same as Repair 1,
-except that the record is gone" and said a way "could be built with another at the same delivery".
-Both sentences are gone,
-and a new section traces the pass that first reads the mark clear through `judge`,
-in both signs of the service's first step beyond the sixty-second tolerance:
-a clock ahead put back (both repairs right),
-and a clock behind stepped forward (Repair 1 counts a false skew of about five days and prints a false story,
-Repair 2 trusts the corrected clock).
-The page says today's rule has the same fault in the second sequence,
-so Repair 1 does not make it worse and Repair 2 ends it,
-and that a clock behind at boot is the commoner accident,
-which the page had not treated.
-Question one's storing is now stated as one of two named forms,
-so a round cannot change it silently.
+The sentence calling Repair 2 "the same as Repair 1" is gone from "Repair 2:
+remove the record on a withholding pass",
+which now says where that repair fails on its own.
+A new section,
+"Two repairs,
+two deliveries:
+the pass that reads the mark clear",
+traces that pass through `judge` in both signs:
+a clock ahead put back,
+where both repairs are right,
+and a clock behind stepped forward,
+where Repair 1 counts a false skew of about five days and Repair 2 trusts the corrected clock.
+The storing of question one's yes is two named forms,
+under its own option.
 
 #### D5: Repair 5 cannot work
 
 Made.
-The section is now "Repair 5,
-dropped",
-and it gives the source:
-`service_shall_restart` returns false for `SERVICE_SKIP_CONDITION` under `SERVICE_RESTART_ALWAYS` (`src/core/service.c:2455-2456`),
-`service_enter_dead` sets the restart state invalid for the same condition (`src/core/service.c:2513-2516`),
-and an `ExecCondition=` exit of 1 to 254 is what sets it (`src/core/service.c:4951-4955`),
+"Repair 5,
+dropped:
+the unit's condition cannot be restarted" replaces the repair and gives the source:
+`src/core/service.c:2455-2456` for `SERVICE_RESTART_ALWAYS`,
+`src/core/service.c:2513-2516` for the skip that is never restarted,
+and `src/core/service.c:4951-4955` for the `ExecCondition=` exit that sets it,
 at tag `v262.2`.
-The "What nobody measured" item that kept the repair alive is closed to the other shape (a wait in `ExecStartPre=`),
-and the "parts of the tool that already run" list now says the unit renderer cannot carry the read.
+The item that kept the repair alive is closed to the other shape under "What nobody measured",
+and the unit renderer's bullet under "The parts of the tool that already run" says it cannot carry the read.
 
 #### D6: the no-state-directory case is told two ways
 
 Made.
-The review's own summary of this one was right and its remedy sentence is what the page now says:
-every withholding way reaches a machine with no state directory,
-because every pass there is a first pass and the first-pass arm is one of the three arms,
-and what no way can keep there is a vouch or a span's start.
-Changed in four places:
-"Two facts every repair is weighed against",
-"Which withholding way takes which repair",
-Way D's and Way E's no-state-directory sentences,
-and "Where a yes reverses what the tool's own documents say".
-The two claims that Repair 5 was "the only one that reaches" that machine are gone with Repair 5.
+"Two facts every repair is weighed against" now says that every pass on such a machine is a first pass,
+so every withholding way reaches it,
+and that what none of them can keep there is a vouch or a span's start.
+The same statement is in "Which withholding way takes which repair",
+in Way D's and Way E's no-state-directory sentences,
+and under "The crate's page on its clock".
+The two claims that Repair 5 was the only way to reach that machine are gone with Repair 5.
 
 #### D7: gaps in Repair 1
 
 Made.
-Repair 1 gained a "Where it fails,
-and what it costs" list with three entries:
+"Repair 1:
+a marker line inside `lean-clock`" gained a list of where it fails and what it costs:
 a failed marker write reopens the fault,
-with the line the code prints (`src/lean_clock.rs:598-603`) and the reason disk pressure is exactly when that happens (`src/lean_policy.rs:150`);
-removing `lean-clock` is not a way back to today's rule,
-because the next pass is a first pass and the way reads the mark there (`src/lean_clock.rs:211-218`);
+with the line the code prints (`src/lean_clock.rs:598-603`) and the reason disk pressure is when it happens (`src/lean_policy.rs:150`);
+removing `lean-clock` is not a way back to today's rule (`src/lean_clock.rs:211-218`);
 and a step made during a withhold is absorbed and never counted,
-with the shape that keeps it (running `judge` against the pass's own marked record of this boot) marked as this revision's suggestion and not measured.
-The page's how-it-works also says what the marker write stores (the step the replaced record held,
-unchanged).
+with the shape that keeps it marked as this revision's suggestion and not measured.
 
 #### D8: today's behaviour after the fall-through is overstated
 
 Made.
-The passage now says what is removed (what is older than the bar plus the skew),
-that the line is not silent but false about the cause,
+The passage under "What keeps the next pass in the state of having no earlier reading" now says what is removed (what is older than the bar plus the skew),
+that the line is false about the cause rather than silent,
 that each pass inside the skew prints the agree arm's line,
 and that the skew ends at the next boot as well as at a person's removal.
-The sentence "nothing that should be removed is removed" is gone.
 
 #### D9: question four is not the owner's, cites an entry that is not there, and rests on a premise the sources refute
 
 Made.
-The question is gone.
-Its false cross-reference (the section "What nobody measured" held no such entry) is gone with it,
-and so is the "as question one's first option stores it" pointer.
-The answer is recorded in this page's section "Settled by the facts and by rules the project has,
-open to a veto",
+The failed-read question and its false cross-reference to "What nobody measured" are gone from "Questions for the owner",
+and so is the pointer to another option's storing.
+The answer stands under "What a pass does when the mark cannot be read",
 with the three default system call profiles read at the versions this page names,
 with the project's rule for a clock reading that cannot be taken,
 and with the difference the review asked for said plainly:
-the rule the project has names a record that cannot be read,
-which has a remedy (a person removes the file),
-where a refused call has none,
-so adopting the withhold there accepts a lockout in such an environment.
-This page adds one thing the review did not:
-the rule's words do not reach a failed kernel read,
-so the application is this page's reading of the rule's direction,
-and the section says so.
+the rule names a record that cannot be read,
+which has a remedy,
+where a refused call has none.
 
 #### D10: question one bundles a withhold with a printed line, and the ways dropped from the questions are not explained
 
 Made.
-The withhold and the disclosure are questions one and three,
+The withhold and the disclosure are question one and question three,
+under "Questions for the owner",
 and no option offers one as the alternative to the other.
-Each way the questions do not offer now has a sentence in the questions' section "Ways not put to the owner,
+Each way the questions do not offer has a sentence under "Ways not put to the owner,
 and why":
-G (only one service is known to write the stamp and its bound is unmeasured),
-H (it cannot see the reboot state),
-K (its answer in the states that matter is unread),
-F (its threshold is unmeasured),
-and the every-pass read (settled,
-with the veto open).
+G,
+H,
+K,
+F,
+and the every-pass read.
 
 #### D11: the recommended labels follow the first workload without saying so
 
 Made.
-Every recommendation names what it follows:
+Every recommendation names what it follows,
+in the options themselves and in the paragraph before question one:
 "Recommended for this workstation" is the first workload,
 "Recommended for both workloads" is a choice that is not a workload question,
-and no recommendation is made for the second workload alone.
-The second workload is now stated as what it is:
-nothing in this repository says that anyone else installs the tool,
-which is published,
-and the workload is ranked because a published tool may be installed.
-The first workload's bullet also says what the one reading of `timedatectl show` did and did not read (D1),
-and the second's says that a `chrony` without `rtcsync` never lifts a withhold.
+and none is made for the second workload alone.
+The second workload's bullet under "The second workload:
+other people's machines running the published tool" says it is an assumption of publication and not a measured population.
 
 #### D12: facts in question one's stem that are stated more firmly than the page's own sources
 
 Made.
-The stem gives the interval (unsynchronized through 14.64 s,
-synchronized from 15.14 s) and not a moment;
-it says the stopped-service reading is all 20 readings over the 19 seconds measured;
-and it carries the kernel's own nine hours as arithmetic.
-The seven-day and twenty-one-day bars are both named where the stem names a bar.
+The stem of "Question one:
+in the three states where a pass has no earlier reading of the clock,
+should it remove nothing while the kernel marks the clock as not synchronized?"
+gives the interval (unsynchronized through 14.64 s,
+synchronized from 15.14 s) and not a moment,
+says the stopped-service reading is all 20 readings over the 19 seconds measured,
+carries the kernel's own nine hours as arithmetic,
+and names both tree bars (seven days and twenty-one days) where it names a bar.
 
 #### D13: two examples extend the owner's earlier yes as if it covered a new removal
 
 Made.
-Both options that end a withhold without the mark clearing now say that a removal after the vouch,
-or after the span,
-is this page's reading of the answer and not the answer's words,
+Both options that end a withhold without the mark clearing,
+under question two,
+say that a removal after the vouch or after the span is this page's reading of the answer and not the answer's words,
 and invite the owner to say if the bar should count it.
-"What a yes narrows" says the same and gives the reason the review gives:
-the pass that removes then has an earlier reading of the clock,
-and the three states are defined by not having one.
+"What a yes narrows in the decision record" says the same and gives the review's reason.
 
 #### D14: the fourth state is already true today, and question three's first option did not say so
 
 Made.
-It is question four now,
-stated as true of the tool today whatever the other answers are,
-with the source (`src/lean_policy.rs:65` for the tolerance,
-`src/lean_clock.rs:251-253` for what is counted) and the window (a pass interval).
-"What a yes narrows" no longer lists it among what still counts in the three states,
+It is asked as "Question four:
+should a step back and then forward between two passes,
+which no pass can see,
+count against the bar",
+and its stem states it as true of the tool today whatever the other answers are,
+with the source (`src/lean_policy.rs:65` and `src/lean_clock.rs:251-253`) and the window.
+"What a yes narrows in the decision record" no longer lists it among what still counts in the three states,
 and says why that listing was wrong.
 
 #### D15: question one's third option brings back "every pass"
 
 Made.
 The line is printed once in each of the three states,
-once per boot where the mark gates it,
-and the disclosure options say so.
+and once per boot where the mark gates it:
+the two options of question three say so,
+in "Question three:
+when a pass in one of the three states removes something,
+should it say in a line that it had no earlier reading of the clock?".
 
 #### D16: the journal cost is never given as a rate
 
 Made.
-Question one's "Gives up" now gives the rate:
-at most about 1,440 passes and at least about 8,640 lines a day while a withhold lasts (arithmetic from the 60-second pause,
-`src/lean_policy.rs:152`),
-for ever on a machine nothing clears.
-"What nobody measured" now says what would give the time cost as a rate rather than a count:
-one timed withheld pass and one timed pass in the same hour,
-reported as the ratio of the two,
-and the journal's own line count over a day of withholding,
-which is also what would settle how much of the pass's pre-gate work a withhold keeps.
+Question one's "Gives up" gives the rate:
+at most about 1,440 passes and at least about 8,640 lines a day while a withhold lasts,
+arithmetic from the 60-second pause (`src/lean_policy.rs:152`).
+"What nobody measured" says what would give the time cost as a rate rather than a count,
+with the two timed passes and the journal's own line count.
 
 #### D17: Way H misreads a manual sentence, and the quotation check was not exact
 
 Made.
-Way H now says the manual's sentence is about the system clock and the file `/var/lib/systemd/timesync/clock`,
+Way H's state under "Way H:
+compare the wall clock with the hardware clock" now says the manual's sentence is about the system clock and the file `/var/lib/systemd/timesync/clock`,
 quotes it as "system realtime clock",
 and says the manual separates that from a battery-buffered RTC chip.
-It names the two ways a hardware clock reaches a wrong value (a person writing it,
-and the kernel's own write while the mark is clear) and says the measurement produced neither by itself.
-Way F's example no longer says 1.8 million microseconds is above a ceiling of 16,000,000;
-it says the bound has grown by about 1.8 million and that a threshold at the ceiling does not catch it.
-The page's head no longer claims a count of quotations with no rule behind it (see "The quotations,
-and what the script compared").
+Way F's example,
+under "Way F:
+read the kernel's own error bound instead of the bit",
+says the bound has grown by about 1.8 million microseconds and that a threshold at the ceiling does not catch it.
+The page's head,
+whose label is "Where quotations come from",
+states the rule the quotation script ran with its count.
 
 #### D18: the bar's sentence the page quotes is no longer the current one
 
 Made.
-"What a yes narrows" now starts from the record's current sentence (5972-5976):
+"What a yes narrows in the decision record" starts from the record's current sentence (5972-5976),
 "no wrong removal in any state,
 except the mount-point state,
 the three clock states,
 and this one",
-where "this one" is the cut mount record,
+says that "this one" is the cut mount record,
 and says that a yes makes the clock-state exception narrower rather than adding a clause of its own.
 
 ### The quotations, and what the script compared
@@ -2995,7 +2989,7 @@ all at systemd 262.2 or the kernel's own pages),
 plus `chrony`'s `sys_timex.c` at tag `4.8` and systemd's `src/core/service.c` at tag `v262.2`,
 plus the page the first revision revised at `238e2184ef`.
 
-It checked 47 spans and found all 47,
+It checked 41 spans and found all 41,
 so this page lists no span it could not find;
 the same count stands in the page's head,
 and the script's own output is kept with this round's report.
