@@ -947,7 +947,7 @@ and this page does not weigh it.
 How it works:
 the withholding pass records the boot second at which the withhold began,
 in the record,
-and every pass while this boot's uptime less that second is inside the span withholds and asks again.
+and every pass whose boot second is below that start plus the span withholds and asks again.
 After the span the pass weighs ages against the wall clock the machine reports,
 and says in one line that the withhold expired.
 The line is also what keeps the next pass in the withhold state,
