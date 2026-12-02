@@ -480,10 +480,10 @@ so the conflict there was the layout alone and this round's side of the file was
 `mise run //package/cargo-shadow/cli:format:rust` then wrote three of this round's test-support files into that layout
 (`af1b61ed52`).
 
-A second plain `git merge origin/main` brought `2154ea7809`,
-which touches no file of this crate,
-so nothing of this round changed for it.
-On that merged tree `mise run //package/cargo-shadow/cli:format:rust -- --check` exits 0,
+Two further plain merges of `origin/main` brought `2154ea7809` and then `1fa27a3f5b`,
+neither of which touches a file of this crate,
+so nothing of this round changed for them.
+On the tree of the last of them `mise run //package/cargo-shadow/cli:format:rust -- --check` exits 0,
 so the crate is laid out as the root `rustfmt.toml` asks,
 and the crate's check,
 clippy and test tasks answer 0 on that tree.
@@ -492,9 +492,9 @@ clippy and test tasks answer 0 on that tree.
 
 The work rests on commit `30f73c2802` of `main`,
 which was `main`'s tip when this branch began,
-and it merged `main` twice by plain `git merge origin/main`:
+and it merged `main` three times by plain `git merge origin/main`:
 `30f73c2802` into `e50955a339`,
-and then `2154ea7809` into the last merge.
+and then `2154ea7809` and `1fa27a3f5b` into the two merges after it.
 The commits of this round,
 each pushed as it was made:
 
@@ -508,8 +508,8 @@ each pushed as it was made:
 - `e50955a339` the first merge of `main`;
 - `af1b61ed52` the formatter's layout for this round's test-support files;
 - `e3cc568fee` the one line clippy refused;
-- the second merge of `main`,
-  and this page's own last commit.
+- the last two merges of `main`,
+  and this page's own last commits.
 
 ## What was run
 
@@ -546,9 +546,11 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   status 0 after that one `&` was dropped (`e3cc568fee`),
   and 0 is what this branch's last commit answers;
 - `mise run //package/cargo-shadow/cli:test`,
-  on the merged tree:
-  `Summary [  35.105s] 1451 tests run: 1451 passed, 29 skipped`,
+  on the tree of the last merge:
+  `Summary [  34.503s] 1451 tests run: 1451 passed, 29 skipped`,
   exit 0,
+  the same suite having run `1451 tests run: 1451 passed, 29 skipped` in 35.105 s on the tree of the first merge
+  and in 34.343 s on the tree of the second,
   with this round's control among the passed lines,
   `lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays`;
 - `monochromatic-lint` over the four Markdown files this round changed:
