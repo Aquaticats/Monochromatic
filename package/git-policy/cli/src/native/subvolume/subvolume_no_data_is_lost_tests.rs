@@ -406,8 +406,14 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
     let platform: PlainPlatform = PlainPlatform::new();
     let parent: PathBuf = fixture("no-loss-named-pipe");
     let root: PathBuf = make_checkout(parent.as_path(), "repo");
-    let watched: PathBuf = root.join("src/main.rs");
+    let layout = crate::subvolume_preflight::layout_of(root.as_path()).expect("layout");
+    // A file of one name, because a file with several names is hard-linked to the pass's earlier copy of the same inode
+    //  and never opened at all, and the wait this control is about sits inside that open.
+    let watched: PathBuf = root.join("README.md");
     let planted: PathBuf = watched.clone();
+    // The copy the last delta would take for unchanged is taken away too, because a pass that finds the destination's
+    //  entry equal to the listing never opens the source either.
+    let copy_taken_away: PathBuf = layout.new_path.join("README.md");
     let lock: PathBuf = root.join(".git/index.lock");
     let lock_in_the_seam: PathBuf = lock.clone();
     let mut done: bool = false;
@@ -417,6 +423,7 @@ fn a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
             return;
         }
         done = true;
+        std::fs::remove_file(&copy_taken_away).expect("take the copy away");
         std::fs::remove_file(&planted).expect("take the file away");
         crate::subvolume_sync_attrs::make_fifo(planted.as_path(), 0o600).expect("the pipe");
     })));
