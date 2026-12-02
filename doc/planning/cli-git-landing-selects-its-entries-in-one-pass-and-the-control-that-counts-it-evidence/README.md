@@ -30,17 +30,27 @@ It prints each landing's `scan_ms`,
 `names` and `questions`,
 which both builds carry for this measurement only,
 beside the two commits' own times.
-- `write-the-two-measurement-patches.py` writes the two patches below.
-The old rule's file is read from the branch's first commit with `git show`,
+- `write-the-two-measurement-patches.py` writes the three patches below,
+from the committed tree,
+from the old rule's file read out of a commit with `git show`,
+and from the measurement-only control the round's scratch folder keeps (`ten-times-test.rs.txt`),
 so nothing here is typed twice.
-- `measurement-one-pass.patch` and `measurement-every-entry.patch` turn one checkout of the branch into a measurement
+- `measurement-per-name-search.patch` and `measurement-every-entry.patch` turn one checkout of the branch into a measurement
 build that prints one `SCRATCH-MEASURE` line a landing on the service's standard error,
 with the entries the scan read,
 the names it asked about them,
 the questions it asked and its own milliseconds.
-The first keeps the one-pass selection;
+The first keeps the branch's selection,
+which is a search for each name;
 the second puts back the rule of every entry against every name,
 which is the control arm.
+- `measurement-ten-times-list.patch` adds the same measurement-only control to either tree:
+the selection over 4,098 entries and a change list of 40,970 names,
+five scans a call,
+which is the list no landing reaches because the walk refuses it before the scan.
+- `diagnose-the-tree-walk.py` and `read-why-a-ten-times-change-list-declines.sh` make the build that says which step
+of `walk_pair` refuses that list,
+and run the one shape that reaches it.
 Both carry the same measurement code,
 so the two builds differ in the selection alone,
 and the run prints `diff -u` of the two instrumented selection files to show exactly that.
@@ -67,6 +77,17 @@ Its whole output is kept as `measured-2026-12-01-select-run.out`.
   `diagnose-the-decline-in-a-measurement-build.py` run the long shape alone against the two builds that are already there,
   and make the build that names the step which refused it.
 - `measured-2026-12-01-the-ten-times-shape-refused.out` is that shape's own lines and the four declines it printed.
+- `measured-2026-12-01-select-run-again.out` is the resumed round's whole measurement log:
+the spread run,
+  the two builds' landings on shapes `a`,
+  `b` and `c`,
+  and the ten-times list's calls.
+- `measured-2026-12-01-select-ten-times.out` is the ten-times list's own lines out of that log.
+- `measured-2026-12-01-the-walk-refusal.out` is what the walk answered when it refused that list:
+the diagnostic run's lines,
+  the declines,
+  and the tree object's own sizes.
+- `measured-2026-12-01-resume-red-two-controls.out` is the two controls' red run on the tree before the mend.
 - `measured-2026-12-01-select-spread.out` is the first run's output:
 one build against itself,
 so every ratio in it is the machine's own spread.

@@ -103,6 +103,26 @@ fn note_selection_question() {
 }"""
 
 
+def first_at_text(text):
+    """The search's own function with its doc comment, as the committed selection file writes it.
+
+    The control arm's file is the old rule's, which has no search of its own,
+    and the reset of that arm imports `first_at` from this module all the same,
+    so the search is put in the arm's file as it stands in the branch's.
+    """
+    signature = text.index("pub(crate) fn first_at(")
+    doc_start = text.rindex("\n\n", 0, signature) + 2
+    end = text.index("\n}\n", signature) + len("\n}\n")
+    return text[doc_start:end]
+
+
+def with_the_search(old_text, search):
+    """The old rule's file with the search added before its controls' module declaration."""
+    anchor = '\n#[cfg(test)]\n#[path = "index_reset_selection_tests.rs"]'
+    at = old_text.index(anchor)
+    return old_text[:at] + "\n" + search + old_text[at:]
+
+
 def instrument_selection(text):
     """The selection file with a release counter, so the print can read how many questions the scan asked."""
     start = text.index(COUNTER_START)
@@ -151,7 +171,8 @@ def main():
     committed_reset = pathlib.Path(RESET_PATH).read_text()
     old_selection = supplied(SELECTION_PATH, options.old_rule_commit)
     one_pass = instrument_selection(committed_selection)
-    every_entry = instrument_selection(old_selection)
+    # The old rule's file, with the search the reset of that arm imports and this file does not use.
+    every_entry = instrument_selection(with_the_search(old_selection, first_at_text(committed_selection)))
     reset = instrument_reset(committed_reset)
     for name, selection in (
         ("measurement-per-name-search.patch", one_pass),

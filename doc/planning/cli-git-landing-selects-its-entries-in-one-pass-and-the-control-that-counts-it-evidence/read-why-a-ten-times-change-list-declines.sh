@@ -1,10 +1,9 @@
 set -eu
-# package/git-policy/cli: read which step of the reset refused the long shape's landing, in one measurement build.
+# package/git-policy/cli: read which step of the tree walk refuses the change list ten times as long.
 # Run from the machine's shared folder after `run-the-measurement-on-the-rented-machine.sh` has built both trees:
-# `mise exec -- mvm --backend ovh exec wc-r1 bash /mnt/shared/read-why-a-ten-times-change-list-declines.sh`
-# The build this makes says its own name at every step that declines; it is never committed, and the tree's two
-# files are put back from the pushed archive and the measurement patch re-applied at the end, so a second call starts
-# where the first one did and the binary of the round's own measurement is not touched.
+# `mise exec -- mvm --backend ovh exec <machine> bash /mnt/shared/read-why-a-ten-times-change-list-declines.sh`
+# The build this makes says its own name at every step of the walk that declines,
+# and the tree is put back from the pushed archive afterwards, so a second call starts where the first did.
 
 export HOME=/home/ubuntu
 export CARGO_HOME=/home/ubuntu/.cargo
@@ -13,20 +12,15 @@ export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ulimit -n "$(ulimit -Hn)"
 
 EVIDENCE="${EVIDENCE:-/mnt/shared}"
-TREE=/home/ubuntu/git-policy-cli-rented/one-pass
+TREE=/home/ubuntu/git-policy-cli-rented/per-name
 ARCHIVE=/mnt/shared/subject.tar.gz
-RESET=package/git-policy/cli/src/native/index/index_reset_file_reset.rs
-SELECTION_CALL=package/git-policy/cli/src/native/index/index_reset.rs
-NAMES=package/git-policy/cli/src/native/index/index_reset_file_names_and_checksums.rs
-CHANGED=package/git-policy/cli/src/native/index/index_reset_tree.rs
 WALK=package/git-policy/cli/src/native/repo_read/repo_read_tree.rs
 
-# The two files the diagnostic writes, put back as the pushed archive holds them, and the measurement patch applied to
-# the reset again: the archive is not a git repository, so this is a second extract rather than a restore.
-tar --extract --gzip --file "$ARCHIVE" --directory "$TREE" "$RESET" "$SELECTION_CALL" "$NAMES" "$CHANGED" "$WALK"
+# The walk put back as the pushed archive holds it, because the archive is not a git repository: this is a second
+# extract rather than a restore. Nothing else in the tree is touched, so it stays the measurement build it was.
+tar --extract --gzip --file "$ARCHIVE" --directory "$TREE" "$WALK"
 cd "$TREE"
-git apply -p1 --include="$SELECTION_CALL" "$EVIDENCE/measurement-one-pass.patch"
-python3 "$EVIDENCE/diagnose-the-decline-in-a-measurement-build.py" "$TREE"
+python3 "$EVIDENCE/diagnose-the-tree-walk.py" "$TREE"
 
 cd "$TREE/package/git-policy/cli"
 CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/diagnose-target cargo build --locked --offline --release --bin monochromatic-git-policy-cli
@@ -42,8 +36,5 @@ python3 "$EVIDENCE/select-measure.py" \
   --passes 1 \
   --label diagnose
 
-# The tree goes back to the files the round's own measurement build was made from.
-tar --extract --gzip --file "$ARCHIVE" --directory "$TREE" "$RESET" "$SELECTION_CALL" "$NAMES" "$CHANGED" "$WALK"
-cd "$TREE"
-git apply -p1 --include="$SELECTION_CALL" "$EVIDENCE/measurement-one-pass.patch"
+tar --extract --gzip --file "$ARCHIVE" --directory "$TREE" "$WALK"
 echo "MEASURE: $(date --iso-8601=seconds) ends"

@@ -1,6 +1,6 @@
 --- a/package/git-policy/cli/src/native/index/index_reset.rs
 +++ b/package/git-policy/cli/src/native/index/index_reset.rs
-@@ -336,7 +336,29 @@
+@@ -321,7 +321,29 @@
          paths.push(entry.path.clone());
      }
      // The index's own entries the change list takes, appended beside the tree's, which the sort below puts in one order.
@@ -33,29 +33,28 @@
      let mut edit: Edit<'_> = Edit {
 --- a/package/git-policy/cli/src/native/index/index_reset_selection.rs
 +++ b/package/git-policy/cli/src/native/index/index_reset_selection.rs
-@@ -21,63 +21,44 @@
+@@ -28,62 +28,44 @@
  
  use crate::index_full::FullEntry;
  
 -#[cfg(test)]
 -thread_local! {
--    /// How many times one name of a change list was asked about one entry's path,
+-    /// How many times one entry's path was compared against a key during a search,
 -    /// counted by the controls and never by the release executable.
 -    /// It is per thread,
--    /// so a control that counts its own selection cannot be disturbed by another control's.
+-    /// so a control that counts its own searches cannot be disturbed by another control's.
 -    static SELECTION_QUESTIONS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 -}
 -
 -/// What:
--///   `selection_questions()` answers how many times this thread's selections have asked one name about one entry's path
--///  so far.
+-///   `selection_questions()` answers how many entries' paths this thread's searches have compared against a key so far.
 -/// Why:
 -///   A control reads it before and after one selection and asserts the count,
--///  which is how "the selection is one pass over the entries and the names" is shown rather than argued.
+-///  which is how "a name costs the logarithm of the entries" is shown rather than argued.
 -///
 -/// In TS you'd write (pseudocode):
 -/// ```ts
--/// function selectionQuestions(): number // questions asked so far
+-/// function selectionQuestions(): number // comparisons asked so far
 -/// ```
 -#[cfg(test)]
 +/// What:
@@ -85,11 +84,11 @@
 -}
 -
 -/// What:
--///  Counts one question a name was asked about an entry's path,
+-///  Counts one comparison of an entry's path against a key,
 -///  for the controls.
 -/// Why:
 -///  The release executable pays nothing for a count no reader of a landing's answer asks for,
--///  and the number is what a control compares before and after the scan it measures.
+-///  and the number is what a control compares before and after the search it measures.
 -///
 -/// In TS you'd write (pseudocode):
 -/// ```ts
@@ -117,9 +116,9 @@
 -
 -/// What:
 -///  Does nothing:
--///  the release executable counts no question a selection asks.
+-///  the release executable counts no comparison a search makes.
 -/// Why:
--///  `place_of` asks the counter on every question either way,
+-///  `first_at` asks the counter on every comparison either way,
 -///  so a build without the controls pays one call and no count.
 -///
 -/// In TS you'd write (pseudocode):
@@ -132,4 +131,4 @@
 +}
  
  /// What:
- ///  How one name of a change list stands against one entry's path,
+ ///  The position of the first entry whose path is not before `path`,

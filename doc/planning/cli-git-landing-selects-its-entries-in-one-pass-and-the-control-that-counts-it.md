@@ -188,42 +188,46 @@ and 55.931,
 
 ## The one-pass selection and the reason for its bound
 
-The selection is `selected_paths` (`index_reset_selection.rs`),
-called once by `reset_paths` in place of the loop that asked `selected` for every entry.
+The first run of this round answered this section with a single forward pass over the names and the entries,
+and the session that merges the branch held it:
+that pass dropped a name at the first path that stood after it,
+which loses `a/x` at `a.txt` because the dot and the dash sort below the slash.
+The section below is the selection the branch carries now;
+the resume's section at the end of this page says how the first one was found wrong and what it measured.
 
-It reads the two lists once each:
+`selected_paths` (`index_reset_selection.rs`) is called once by `reset_paths` in place of the loop that asked the
+old rule for every entry.
+It answers each distinct name with three searches over the entries,
+which are in the index's own path order:
 
-- the names are copied into a list of borrowed slices,
-one slice per name and no byte of a name,
-and that list is sorted only when it is not already in path order;
-a landing's own change list arrives sorted,
-so the landing's scan pays the order check and no sort.
-- then one pass over the entries in path order,
-with a pointer into the names that only moves forward.
-For each entry the current name is asked once,
-and each answer is one of three:
-`Placement::Takes` (the name is the path or a directory above it),
-`Placement::Behind` (the name is before the path and above nothing below it),
-`Placement::After` (the name is after the path).
+- the entries whose path is the name,
+  from `first_at(entries, name)`;
+- the entries below it as a directory:
+  the run from `first_at(entries, name + "/")` up to,
+  and not including,
+  `first_at(entries, name + "0")`.
 
-**Why that bound holds.**
-A name that is behind an entry's path and is no directory above it is behind every later entry as well:
-every later entry sorts after that path,
-and a name that a later entry begins with would sort before that later entry,
-which the path already sorts after.
-So such a name is dropped for the whole scan,
-which is what the forward pointer does.
-Each turn of the inner loop therefore either drops one name for good,
-which happens at most once for each name,
-or ends the entry's turn,
-which happens at most once for each entry.
-A call asks at most one question per entry plus one per name,
-whatever length the two lists have,
-and it holds one borrowed slice per name and one index,
-so the stack is constant and no list is rebuilt.
-An entry's path is copied only when it is taken.
-The sort the names may need costs names times the logarithm of names at worst,
-and a landing's own list is already in that order.
+**Why those two ends are the whole run.**
+A path below the name as a directory begins with the name and a slash,
+so it is not before `name + "/"`,
+and its byte after the name is the slash (0x2F),
+which is below the byte `0` (0x30) that closes the run,
+and no byte sorts between them.
+A path at or after `name + "0"` cannot begin with the name and a slash,
+and neither can any path after it.
+The names are put in one order and de-duplicated first,
+which is one scan of a landing's own change list because `changed_paths` sorts and de-duplicates it,
+and a caller's list that is not in order pays names times the logarithm of names.
+So a name costs three searches over the entries,
+and a search asks the logarithm of the entries:
+names times the logarithm of the entries,
+which is the second bound issue 6831 allows,
+and the answer is one copy of what each name takes.
+`first_at` moved into this module from `index_reset.rs`,
+which imports it now,
+so the search over the entries has one owner.
+The rule never compares a whole path with a name to decide which stands first,
+which is what keeps it right in the index's byte order.
 
 ## The controls, and their red runs
 
@@ -504,3 +508,261 @@ Unapproved and non-final:
 the owner declares completion,
 and this page,
 its evidence folder and the branch's commits are what the round leaves for that reading.
+
+## 2026-12-01, resumed: the note that held this branch, and what this resume did
+
+The session that merges this branch held it and wrote a note
+(`/home/user/temp/agent/notes-to-held-rounds-2026-12-01/note-to-the-6831-round-the-one-pass-selection-drops-entries-below-a-directory-name.md`),
+and this section answers its five points in order.
+Everything above it is what the first run read,
+proposed and measured;
+where it disagrees with this section,
+this section is what stands on the branch.
+
+### Point 1: the control that is red on the branch as it stood
+
+Two controls,
+committed in `b3029e7699` before the mend,
+both in `index_reset_selection_tests.rs`:
+
+- `a_name_is_taken_below_a_file_whose_name_begins_with_it`:
+  the entries `a.txt` and `a/x` under the name `a`,
+  the entries `package-lock.json` and `package/x` under the name `package`,
+  and the entries `a`,
+  `a.txt` and `a/x` under the names `a` and `a.txt`,
+  each compared with the rule the selection replaces;
+- `the_selection_takes_what_the_rule_took_over_paths_with_a_byte_below_the_slash`:
+  a generator over `DRAWN_BYTES` (`a`,
+  `b`,
+  the slash,
+  the dot and the dash),
+  with `DRAWN_SEED` (`68_312_026`) and `DRAWN_CASES` (`2_000`),
+  each case compared with that rule.
+
+Their red run on the rented machine `wc-r2`
+(`red-run-resume-2026-12-01T2130-two-controls-of-a-name-beside-a-file.txt` in the run's scratch folder)
+was `2 tests run: 0 passed, 2 failed`,
+and the drawn control named the smallest case the note describes:
+
+```text
+case 7 of 2000 drawn with seed 68312026: the selection and the rule differ for
+["..-/a", "./a/b", "/", "/ba"] and [".", "bb", ".-b."]
+  left: []
+  right: [[46, 47, 97, 47, 98]]
+```
+
+The rule takes `./a/b` through the name `.`,
+and the selection took nothing,
+because `.` was dropped at `..-/a` with the same reasoning that dropped `a` at `a.txt`.
+
+### Point 2: the mend, and the sentence it corrects
+
+The sentence the branch carried,
+"a name that is behind an entry's path and is no directory above it is behind every later entry as well",
+is false in the index's byte order and is gone from the module's doc and from every comment.
+The dot (0x2E) and the dash (0x2D) sort below the slash (0x2F),
+so `a.txt` stands before `a/x` and the name `a` still has an entry to take after that file.
+
+**What replaced it.**
+`selected_paths` now answers each distict name with three searches over the entries,
+which are in path order:
+
+- the entries whose path is the name,
+  from `first_at(entries, name)`;
+- the entries below it as a directory:
+  the run from `first_at(entries, name + "/")` up to,
+  and not including,
+  `first_at(entries, name + "0")`.
+
+Those two ends are exactly the paths that begin with the name and a slash,
+because 0x2F is the slash and 0x30 is the byte after it and no byte sorts between them,
+and that is the reason written beside the code.
+The names are put in one order and de-duplicated first,
+which is one scan of a landing's own change list because `changed_paths` already sorts and de-duplicates it,
+and names times the logarithm of the entries is the bound issue 6831 allows.
+`first_at` moved out of `index_reset.rs` into the selection's module,
+which `index_reset.rs` now imports,
+so the search has one owner and the folder keeps no second copy.
+
+**The route was chosen in a model first**
+(`model-of-the-spent-selection.py` in the run's scratch folder),
+beside the old rule and beside two other candidates:
+
+- the per-name search agreed with the old rule in 0 of 20,000 random cases over `ab/`,
+  0 of 20,000 over `ab/.-`,
+  and 0 of 20,000 over `ab/.-0z`;
+- a "drop only when the name is spent" one pass differed in 19 and 7 of 20,000,
+  because a name that begins another name blocks a one-pass pointer (names `a` and `a.txt`);
+- the note's own repair differed in 224 and 40 of 20,000,
+  for the same reason;
+- the branch's first selection differed in 329 of 20,000 over `ab/.-`.
+
+**Two commits landed the mend.**
+`94ed39c670` is the selection and its controls;
+`ab6a3a8bd8` and `e3dbd0c66b` are the controls' own defects,
+found by the rented machine and named in their messages:
+the named control compared an answer's order,
+which the search route answers in name order,
+and clippy refused a seed's digit grouping and three shadowed bindings.
+
+### Point 3: the line that refuses the change list ten times as long, and the list measured anyway
+
+The line is the object reader's input bound,
+and it refuses an object,
+not a path count:
+
+- `INFLATE_INPUT_LIMIT` is 512 KiB (`package/git-policy/cli/src/native/repo_read/repo_read_object.rs:135`);
+- `inflate_zlib` hands the decoder only the first 512 KiB of its input
+  (`repo_read_object.rs:161`),
+  so a longer zlib stream never reaches `TINFLStatus::Done`
+  and the function's `_ => return None` arm refuses it (`repo_read_object.rs:190`);
+- `parse_loose` calls it for every loose object (`repo_read_object.rs:207`),
+  so `ObjectDatabase::read` answers nothing for such an object,
+  and `walk` (`repo_read_tree.rs:158`) and `walk_pair` above it answer nothing in turn.
+
+**What it refuses,
+measured in that fixture.**
+The `gone` directory's tree object of the long shape is 1,545,750 bytes of content,
+stored loose as a 1,008,931-byte file
+(`git cat-file -s` and `ls -l` in the fixture,
+kept in `measured-2026-12-01-the-walk-refusal.out`),
+which is 1.92 times the 512 KiB input bound,
+and `count-objects -v` says `in-pack: 0`.
+The diagnostic build named the same place from the inside:
+`SCRATCH-WALK walk: the object is not there or unreadable`,
+under `SCRATCH-WALK walk_pair: the old side below gone/ could not be pushed`,
+which is the `push_side` call of `walk_pair`'s "old side only" arm.
+So a landing's change list of 41,000 paths cannot be reached at all today:
+its commit holds a tree object past the reader's input bound,
+and the in-process update declines before the scan,
+which is what the first run's measurements saw as `git reset=500.919` in the landing's steps.
+The bound is the reader's own fallback by design,
+classed as an exempt limit in `doc/planning/cli-git-shipped-limits-audit.md`,
+so this round leaves it as it is and reports it.
+
+**The scan measured on its own for that list.**
+The scan is a function of two lists and reaches the list without the walk,
+so the round added one measurement-only control to each arm's tree
+(`measurement-ten-times-list.patch`,
+added by `write-the-two-measurement-patches.py` from `ten-times-test.rs.txt` in the run's scratch folder)
+that calls the selection over 4,098 entries and the 40,970 names of a change list ten times the plain shapes' one,
+five times a call,
+three calls an arm,
+the two arms alternating in one round on `wc-r2`
+(`measured-2026-12-01-select-ten-times.out`):
+
+- the rule of every entry against every name:
+  551.3 to 579.6 ms a scan,
+  median 560.9 ms,
+  and 167,895,060 comparisons a scan,
+  which is exactly 4,098 times 40,970;
+- the branch's selection:
+  8.34 to 13.08 ms a scan,
+  median 8.89 ms,
+  and 1,597,830 comparisons a scan.
+
+Each of the 15 pairings of the two arms gives a ratio of **0.0149 to 0.0234**,
+median 0.0159,
+which is 43 to 67 times shorter,
+and the comparisons fall to 0.0095 of the rule's,
+which is 105 times fewer.
+The floor those ratios are read against is the same round's spread of one build against itself,
+0.9552 to 1.0858,
+so the difference is not the machine's noise.
+The list is measured and not landed:
+the landing of it is what the line above refuses,
+and this page says which sentence of the issue that leaves open.
+
+### Point 4: counted and measured again, with the unchanged build as the control arm
+
+One round on `wc-r2`,
+three passes a shape,
+two release builds of the tree of `ab6a3a8bd8`:
+the rule of every entry against every name is the control arm,
+and the branch's selection is the other.
+The spread of one build against itself came first,
+one build on both arms:
+
+- shape `a`:
+  ratios 0.9552 to 1.0303,
+  six scans 40.514 to 46.994 ms;
+- shape `b`:
+  0.9971 to 1.0858,
+  six scans 38.640 to 42.959 ms;
+- shape `c`:
+  1.0025 to 1.0206,
+  six scans 44.728 to 45.718 ms.
+
+The two builds,
+pass by pass:
+
+- shape `a` (4,098 entries,
+  4,096 names):
+  the selection's scans were 1.202,
+  1.334 and 1.287 ms against 37.228,
+  39.545 and 41.754 ms,
+  a paired ratio of **0.0308 to 0.0337**,
+  which is 30 to 32 times shorter;
+- shape `b` (4,098 entries,
+  4,097 names):
+  1.366,
+  1.489 and 1.489 ms against 42.622,
+  42.371 and 39.743 ms,
+  a ratio of **0.0320 to 0.0375**;
+- shape `c` (4,201 entries,
+  4,200 names):
+  1.376,
+  1.396 and 1.326 ms against 46.161,
+  45.775 and 45.596 ms,
+  a ratio of **0.0291 to 0.0305**.
+
+The comparisons fell with the time on each shape.
+The first landing of shape `a` asked 147,468 comparisons against the rule's 8,398,848,
+which is 57 times fewer,
+and shape `c`'s first landing 151,830 against 8,830,498.
+The counting control reads 209 comparisons for its 120 entries and 10 names,
+against the 1,155 the rule asked,
+and its bound of 240 is three searches a name.
+A later landing in the same service process prints a larger count,
+because the counter sits in the search the reset itself uses for its own lookups,
+which run between one landing's print and the next;
+only the first landing of each shape is quoted for that reason.
+
+The whole landing's `index_update_ms` fell too,
+from 65,
+65 and 69 ms to 37,
+26 and 26 ms on shape `a`,
+and from 61,
+60 and 61 ms to 18,
+18 and 16 ms on shape `c`,
+which is the same direction as the scan and not this round's claim:
+the rest of that update is the proof and the write.
+
+### What this resume did not verify
+
+- The 512 KiB bound is not probed at its edge:
+  the fixture's object is 1.92 times it,
+  and the line,
+  the cut and the size are read and measured,
+  but no landing of a list just under the bound was run to show the boundary itself.
+- The estimate that a single directory's tree reaches the bound at about 21,000 entries
+  is arithmetic from the two measured sizes of the same tree,
+  and no fixture was built at that count.
+- The ten-times list is measured by its own two lists and not by a landing,
+  because a landing of it cannot run today (the line above).
+- The counting control's bound is asserted,
+  not measured at other entry counts:
+  one shape of 120 entries and 10 names is the only one it reads.
+- The whole library's test target,
+  the executable's own target and the whole container gate were not run;
+  the `index_reset` family (104 of 104) and the whole `source_guard` module (267 of 267) were.
+
+### Point 5: the commit message the session corrects
+
+`7ff84d5994` says the counting control's shape asks "154 times" where the bound is 130.
+That figure was predicted and not measured,
+and the same control's red run answered 1,155 questions,
+which the mend's own run then reported as 209 comparisons against a bound of 240.
+Nothing was amended:
+the session posts the correction on that commit,
+as its note says.
