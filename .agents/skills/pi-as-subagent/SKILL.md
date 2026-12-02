@@ -267,6 +267,12 @@ change this section until the owner lifts them:
 "Overflow writers to sonnet."
 and "Avoid running short reviews at all for now to deal with the limited capacity."
 So a writer round the Pi pools cannot take runs on Claude Sonnet,
+where "cannot take" means the pool refuses it,
+never that a start had to wait its turn
+(the owner,
+the same evening:
+"Prefer Pi vs Claude Code native subagents,
+because Sonnet draws way more quota."),
 and no short review is started,
 by a Pi run on the reviewer or by any other second reader:
 none is asked of a round,
@@ -294,6 +300,15 @@ and no edit outside its worktree.
 A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor:
 label that read a second pass
 (rule `IRW`).
+A Claude subagent that lives long is the costly kind,
+because each of its answers reads its whole context again:
+on 2026-12-01 two merge owners were about 98% of a session's Sonnet draw,
+at 300,000 to 900,000 tokens an answer.
+The owner chose `Sonnet, small context` for them,
+so such an agent keeps a brief of at most 1,500 words that a successor can work from,
+and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
+(`~/temp/agent/records-script-of-2026-12-01/context-a-claude-subagent-reads-with-each-answer.py` reads it from a transcript;
+its logic belongs in the driver package if it is kept).
 The record,
 with what the pools were doing that evening:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,

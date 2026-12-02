@@ -31,12 +31,19 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_requesters_unit::{
+    NoGroupNamesThisCommand,
+    NoUnitNamesThisCommand,
+    read_the_command_own_cgroup_path,
+    read_the_requesters_unit,
+};
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
     WhyTheTaskWasNotRead,
 };
+use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::TheCommandOwnLine;
 use std::path::{
     Path,
     PathBuf,
@@ -147,6 +154,7 @@ fn a_blind_record_refuses_with_the_sentence_of_a_removal_that_changed_nothing() 
         &AStatedHolderNamespace {
             tasks: vec![PathBuf::from("/proc/4242")],
         },
+        the_line_this_command_read(),
     )
     .expect_err("a record the kernel refuses refuses the removal");
     for part in [
@@ -197,6 +205,7 @@ fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {
         &AStatedHolderNamespace {
             tasks: vec![task.clone()],
         },
+        the_line_this_command_read(),
     )
     .expect("a holder this account can read and end is no refusal");
     assert!(
@@ -204,3 +213,155 @@ fn a_holder_this_account_can_read_is_no_refusal_and_is_not_ended() {
         "nothing signalled the holder"
     );
 }
+
+//region a command whose own control-group line could not be read
+
+/// What:
+///  The two answers of the command's own control-group file that the release reads,
+///  for a control whose subject is another refusal.
+/// Why:
+///  These are the kernel's own two reads,
+///  made where the release makes them,
+///  so a control about a holder's record asks the same file the removal asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = { unit: readTheRequestersUnit(), ownGroup: readTheCommandOwnCgroupPath() };
+/// ```
+fn the_line_this_command_read() -> TheCommandOwnLine {
+    return TheCommandOwnLine {
+        unit: read_the_requesters_unit(),
+        own_group: read_the_command_own_cgroup_path(),
+    };
+}
+
+/// What:
+///  One process record a control states,
+///  in the shape `/proc/<pid>/stat` prints.
+/// Why:
+///  The removal reads the command's own record and its parent's,
+///  to tell whether a service manager started it,
+///  so a control that must reach the own-group refusal states those two records
+///  rather than relying on the machine that runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stat = `${pid} (${comm}) S ${parent} ${pid} ${pid} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 ${started} 1 2 3 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0`;
+/// ```
+fn a_stated_record(
+    pid: i32,
+    parent: i32,
+    comm: &str,
+) -> String {
+    return format!(
+        "{pid} ({comm}) S {parent} {pid} {pid} 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 900 1 2 3 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0\n"
+    );
+}
+
+/// The number the kernel keeps for the machine's first process.
+const FIRST_PROCESS_OF_THE_MACHINE: i32 = 1;
+
+/// What:
+///  A process table of the control's own,
+///  holding this process and the first process,
+///  so the removal reads a parent that is no service manager.
+/// Why:
+///  `the_manager_started_this_command` answers from the parent's command word,
+///  and from its control group,
+///  and on a machine where the test binary runs inside a scope that read would
+///  answer `true` and refuse with the unit's sentence instead of this one.
+///  A table of the control's own makes the shape the same wherever the control runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = fixture('...').join('proc'); mkdir(root); writeStat(root, mine, 1, 'sh'); writeStat(root, 1, 0, 'sh'); write(root/1/cgroup, '0::/a-fixture-group\n');
+/// ```
+fn a_table_whose_command_no_manager_started(folder: &Path) -> PathBuf {
+    let root: PathBuf = folder.join("proc");
+    let mine: i32 = std::process::id() as i32;
+    for (pid, parent) in [
+        (mine, FIRST_PROCESS_OF_THE_MACHINE),
+        (FIRST_PROCESS_OF_THE_MACHINE, 0),
+    ] {
+        let entry: PathBuf = root.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("one process entry");
+        std::fs::write(entry.join("stat"), a_stated_record(pid, parent, "sh"))
+            .expect("the process's own record");
+    }
+    std::fs::write(
+        root.join(FIRST_PROCESS_OF_THE_MACHINE.to_string())
+            .join("cgroup"),
+        "0::/a-fixture-group\n",
+    )
+    .expect("the first process's control-group line");
+    return root;
+}
+
+/// What:
+///  A command no service manager started,
+///  whose own control-group line could not be read,
+///  is refused before the clone leaves its slot.
+/// Why:
+///  The never-end set's own-group half and its above-the-unit half are both measured from that path,
+///  so a removal that cannot read it cannot tell which control groups stand above the command,
+///  and the account's own service manager is one no force count ends
+///  (issue 6816,
+///  and the answer under "Four Low findings of the forced removal").
+///  The refusal is made before the holders are read at all:
+///  the reader below answers every record blind,
+///  so a weighing that ran first would print its own sentence.
+///  Red on the tree before the mend,
+///  where this read failed open and the arm went on to weigh the holders.
+#[test]
+fn a_command_whose_own_group_was_not_read_is_refused_with_the_worktree_still_mounted() {
+    let owner: PathBuf = fixture("before-the-unmount-own-group-unread");
+    let root: PathBuf = a_table_whose_command_no_manager_started(owner.as_path());
+    let holders: Vec<AHolderTheScanNamed> = a_holder_whose_task_is(PathBuf::from("/proc/4242"));
+    let blind = |_pid: i32| {
+        return ReadOutcome::Blind {
+            errno: libc::EACCES,
+            word: RefusalWord::HolderBlind,
+        };
+    };
+    let line: TheCommandOwnLine = TheCommandOwnLine {
+        unit: Err(NoUnitNamesThisCommand::LastComponentIsNoUnit {
+            component: String::from("claude-code-bash"),
+        }),
+        own_group: Err(NoGroupNamesThisCommand::TheLineCouldNotBeRead {
+            said: String::from("Permission denied (os error 13)"),
+        }),
+    };
+    let refused = the_refusals_of_one_read(
+        &TheReadBeforeTheUnmount {
+            slot: SLOT,
+            holders: holders.as_slice(),
+            records_root: root.as_path(),
+        },
+        &blind,
+        &AStatedHolderNamespace {
+            tasks: vec![PathBuf::from("/proc/4242")],
+        },
+        line,
+    )
+    .expect_err("a command whose own group could not be read is refused");
+    for part in [
+        "this command's own control-group line could not be read",
+        "`/proc/self/cgroup` could not be read (Permission denied (os error 13))",
+        "cannot tell which of the holders it must never end",
+        "the worktree stands mounted at 'fix-flaky-test'",
+        "no destruction plan was written",
+    ] {
+        assert!(
+            refused.said.contains(part),
+            "the sentence says {part}: {}",
+            refused.said
+        );
+    }
+    assert!(
+        !refused.said.contains("had already unmounted"),
+        "the sentence does not say the clone left its slot: {}",
+        refused.said
+    );
+}
+
+//endregion

@@ -8563,7 +8563,11 @@ and a copy that ended always leaves its record.
     No Pi round moved.
     An overflow writer is a Claude Code subagent on Sonnet that the session starts
     (Pi has no Claude provider),
-    for a held batch that still waits 400 seconds after it was held,
+    for a held batch that still waits 400 seconds after it was held and that the pool refuses
+    (the owner at 2026-12-01T21:49:17-05:00:
+    "Prefer Pi vs Claude Code native subagents,
+    because Sonnet draws way more quota.",
+    so a batch that waited because a pass was full starts on Pi at the next pass),
     rounds that rent no machine first,
     never a round the pool cut
     (the resume loop keeps those),
@@ -8582,6 +8586,65 @@ and a copy that ended always leaves its record.
     asked whether Sonnet also becomes the last member of Pi's virtual writer,
     the owner chose both routes and wrote "No, I don't plan to sign in..",
     so the subagents are the route and nothing is built inside Pi.
+  - Merge owners run on Sonnet with a small context,
+    by the owner's answer of 2026-12-01T21:54:11-05:00
+    (written at 2026-12-01T21:56:21-05:00).
+    Measured from the transcripts,
+    the two merge owners were about 98% of the session's Sonnet draw,
+    because each answer read 300,000 to 900,000 tokens of context again.
+    Each merge owner now keeps a brief of at most 1,500 words for a successor,
+    and the session starts a fresh Sonnet agent from it when the context read with an answer passes 250,000 tokens.
+    The script that reads that from a transcript,
+    with a mode that waits for the mark:
+    `~/temp/agent/records-script-of-2026-12-01/context-a-claude-subagent-reads-with-each-answer.py`.
+    The shadow tools' merge owner was replaced at 21:57 on 2026-12-01:
+    the old agent `a916da8e56c6c48db` is stopped,
+    and the new one is agent `a3b876f4df5d33792`,
+    started from
+    `~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/keep/brief-for-the-next-merge-owner-2026-12-01.md`.
+    The wrapper's merge owner was replaced at 2026-12-01T21:57:46-05:00:
+    the old agent `adf56361bc98e29fc` wrote its brief and ended with nothing in hand
+    (its last merge was `b93ecb2a58`),
+    and the new one is agent `aa4b7d19300ac98c0`,
+    started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/brief-for-the-next-merge-owner-2026-12-01.md`.
+    Two bars the old brief lacked were given to the successors:
+    the holders-in-place round is held for the session's acceptance,
+    and the round on issue 6865 is the shadow tools' merge owner's.
+    After a restart of Claude Code a message to either new agent id resumes it;
+    a merge owner that cannot be resumed is started fresh from its brief.
+    A message to a merge owner costs it one read of its whole context:
+    send few.
+  - What the merges of 21:43 to 22:00 on 2026-12-01 left,
+    and what was started on it
+    (written at 2026-12-01T22:02:51-05:00).
+    The round on issue 6854 merged as `d368523830`:
+    a whole run of `cargo-shadow`'s suite no longer writes the account's records.
+    Before that merge every such run did.
+    The account's clock record was read after it,
+    at about 22:00:
+    its wall second and its boot second both agree with the file's own age to the second,
+    and the step it counts is 0,
+    so no test's clock is left in it and nothing was changed there.
+    The sibling crates were not measured by that round:
+    issue 6873 asks it of `mpm-shadow`,
+    `pnpm-shadow` and `search-shadow`,
+    and its round is held by the unit
+    `hold-the-round-on-issue-6873-until-the-round-on-issue-6871-has-merged-2026-12-01`
+    because both change `mpm-shadow` widely.
+    The round on issue 6855 merged as `b93ecb2a58`:
+    the gate's machine is now made from the catalogue's `Ubuntu 26.04`,
+    and four controls still fail there at one kernel rule,
+    so every gate on `main` reads red on those four by name until the owner has chosen a way.
+    The page that lays the ways out and ranks them,
+    with a machine of each candidate image measured,
+    is a round queued on the Pi writer
+    (`planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner`,
+    rented-machine prefix `ue`);
+    a Sonnet gate read follows it before the question.
+    The round on issue 6816 merged as `fdd5066663`,
+    the first merge of the wrapper's new merge owner.
+    The holders-in-place round of the unmount plan ended at about 22:01 and is held for the session's acceptance.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
