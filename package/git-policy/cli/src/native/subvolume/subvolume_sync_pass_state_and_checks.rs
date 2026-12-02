@@ -138,6 +138,13 @@ pub struct SyncStats {
     /// relative paths,
     /// for the report.
     pub copied_sample: Vec<PathBuf>,
+    /// Entries the destination holds and the source does not,
+    /// which a pass that only adds leaves where they are;
+    /// relative paths.
+    /// A rollback's carry-back says them,
+    /// because the tree it restores holds the checkout's content and those entries are what the person deleted there
+    /// after the migration.
+    pub destination_only: Vec<PathBuf>,
 }
 
 /// How many copied paths a pass keeps for its report.

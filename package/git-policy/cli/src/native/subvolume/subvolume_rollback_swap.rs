@@ -1,5 +1,6 @@
 //! What:
 //!  The exchange that turns the checkout back into the original tree,
+//!  the proof that every byte of the subvolume it deletes stands in the original tree,
 //!  and its seamed form a control takes over at the moment before the exchange.
 //! Why:
 //!  The swap is the one step that cannot be undone by reading files afterwards,
@@ -8,6 +9,8 @@
 //!  and the journal records it beginning and ending.
 //!  The name the exchange works under is the one the pair was proved at,
 //!  so a path swapped in between cannot redirect it.
+//!  What the carry-back could not place is moved beside the checkout before the exchange,
+//!  so the subvolume this rollback deletes holds no byte that stands nowhere else.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +22,11 @@ use crate::subvolume_preflight::{
     INSTALLED_ROOT,
     Refusal,
 };
-use crate::subvolume_rollback_carry_back::carry_back_left_out;
+use crate::subvolume_rollback_carry_back::{
+    carry_back_left_out,
+    drop_the_loose_refs_the_checkout_packed,
+    what_the_rollback_puts_back,
+};
 use crate::subvolume_rollback_identity::{
     PairLook,
     object_form,
@@ -33,6 +40,12 @@ use crate::subvolume_rollback_refusals::{
 use crate::subvolume_rollback_removal::nothing_at_all;
 use crate::subvolume_run::Run;
 use crate::subvolume_sync::SyncStats;
+use crate::subvolume_what_a_deletion_keeps::{
+    keep_what_the_deletion_does_not_prove,
+    refusal_of_entries_that_could_not_be_kept,
+    what_was_kept,
+};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 /// What:
@@ -138,6 +151,44 @@ pub(super) fn swap_back_seamed(
         }
         if let Some(refusal) = carry_back_left_out(run, &carried, discard_left_out) {
             return Ok(Some(vec![refusal]));
+        }
+        // A ref the checkout packed has no loose file there, and the original tree's loose file would shadow the packed
+        //  value, so the restored tree would read an old commit for a branch that has moved (issue 6420).
+        for line in drop_the_loose_refs_the_checkout_packed(root.as_path(), old_path.as_path())? {
+            run.line(line.as_str());
+        }
+        // What the restored tree keeps and the checkout no longer holds is what a person deleted there after the
+        //  migration: the rollback restores the directory as it was, and it says what comes back.
+        for line in what_the_rollback_puts_back(&carried, root.as_path(), old_path.as_path()) {
+            run.line(line.as_str());
+        }
+        // The rollback deletes the new subvolume, so every byte of it must stand in the original tree first: the
+        //  carry-back judges by modification time, and a person can set that with `touch`, `cp --preserve` or `tar
+        //  --extract`. An entry the proof cannot place is moved beside the checkout rather than deleted (issue 6420).
+        let mut accepted: BTreeSet<PathBuf> = BTreeSet::new();
+        if discard_unreadable {
+            accepted.extend(carried.unreadable.iter().cloned());
+        }
+        if discard_left_out {
+            accepted.extend(carried.left_out.iter().cloned());
+            accepted.extend(carried.conflicts.iter().cloned());
+        }
+        let kept = keep_what_the_deletion_does_not_prove(
+            root.as_path(),
+            old_path.as_path(),
+            &accepted,
+            run.layout.kept_path.as_path(),
+            run.journal.started_at(),
+        )?;
+        if !kept.left.is_empty() {
+            return Ok(Some(vec![refusal_of_entries_that_could_not_be_kept(
+                root.as_path(),
+                run.layout.kept_path.as_path(),
+                kept.left.as_slice(),
+            )]));
+        }
+        for line in what_was_kept(run.layout.kept_path.as_path(), &kept) {
+            run.line(line.as_str());
         }
         run.checkpoint("rollback-before-exchange")?;
         before_exchange();

@@ -6754,3 +6754,205 @@ because both place an act in the same arm.
 What it gives up,
 as the option said:
 a forced removal stops one of the person's services and leaves it stopped.
+
+### Three answers of 2026-12-02, put at 10:24:07-05:00 and read at 18:05:27-05:00
+
+One dialog of three questions,
+put through the question tool by the coordinating session.
+The second time is the session's first clock read after the answers came back;
+the answer's own time is not on record.
+Each question ranked its options and marked the first "(Recommended)";
+the owner chose the first of each.
+Only what an option's text stated is decided.
+
+#### The hold of 2026-11-18 on heavy worktree use is over
+
+The question:
+whether the owner's sentence of 2026-11-18,
+"We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper.",
+still binds issues 6377,
+6386,
+6425 and 6440,
+which carried the label `blockedBy:zfs-route`.
+The session's own reading of 2026-11-29,
+that the hold no longer binds rounds outside the ZFS route,
+stood in `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` with the owner's veto open.
+The owner chose:
+
+> Hold is over (Recommended)
+
+whose text read:
+"How it works:
+your yes goes into the decision record and the label comes off issues 6377,
+6386,
+6425 and 6440;
+their rounds may start in worktrees like any other round.
+Changes for good:
+four labels and one record line.
+Gives up:
+a `git worktree add` here is still a plain checkout plus an entry-by-entry copy of ignored files
+(measured today:
+Git checked out all 34,040 files,
+no ZFS clone was used),
+so more rounds mean more of that copying.
+Ranks first:
+it follows your later orders and frees four issues with one answer."
+The other options were "Over,
+except the search" and "Hold stands".
+The four labels were removed the same day,
+each with a comment that quotes this answer;
+the comments' own times run from 18:06:55-05:00 to 18:07:04-05:00.
+
+#### A forced checkout in a main worktree runs when the tree holds nothing
+
+The question,
+from issue 6790:
+on 2026-11-30 `makepkg`,
+started from an agent session whose `PATH` begins with the wrapper's folder,
+cloned its source and forced a checkout in that fresh clone,
+and the wrapper refused it under `linked-worktree-only/linked-worktree-required`.
+The owner chose:
+
+> Allow when empty (Recommended)
+
+whose text read:
+"How it works:
+before it refuses a forced or path checkout in a main worktree,
+the wrapper asks Git for the tree's status with untracked and ignored files listed;
+if that lists nothing the command runs,
+and if it lists anything the refusal stands as today.
+Counting ignored files too is the session's reading of 'nothing to lose';
+no record defines it.
+Changes for good:
+the rule for `git checkout` with paths,
+`--force`,
+`--patch`,
+`--ours` or `--theirs` in a main worktree,
+with one control for an empty tree and one for a tree that holds a file.
+Gives up:
+one status read before each such command in a main worktree.
+Example:
+makepkg clones into `src/` and forces its checkout;
+status lists nothing;
+the checkout runs and makepkg goes on."
+The other option was "Keep refusing,
+say so".
+By choosing this text the owner also took the reading it names:
+a tree holds nothing when its status,
+with untracked and ignored files listed,
+lists nothing.
+
+#### A commit whose admission record cannot be written is refused, and the refusal names the cause
+
+The question,
+from issue 6289,
+set beside the owner's rule of 2026-11-03,
+"Commits should never fail.":
+on 2026-11-12 a commit was refused because the disk under the wrapper's state folder was full
+while the repository's own disk had room,
+so the record the commit service writes before it lands a request could not be written.
+The owner chose:
+
+> Refuse,
+> name the cause (Recommended)
+
+whose text read:
+"How it works:
+nothing lands without its record,
+as now;
+the sentence printed to the person names the cause
+(no space left under the wrapper's state folder,
+with its path) instead of sending them to the log.
+Changes for good:
+one printed sentence,
+and one line in the specification recording this as your exception to "Commits should never fail."
+Gives up:
+a commit still fails while that disk stays full.
+Example:
+home disk full,
+repository disk 559G free:
+`git commit` says the state folder's disk is full and that nothing changed;
+once space is freed the same command lands."
+The other options were "Second place for record",
+which was the session's own addition and stays unbuilt,
+and "Land without record".
+This is an explicit exception of the owner's to "Commits should never fail.",
+of the same shape as the exception of 2026-11-10,
+"Stop with a named reason (Recommended)".
+
+### Three issues the session settled on 2026-12-02 without a question
+
+These are the coordinating session's own choices and not answers of the owner.
+The session made them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto.
+
+- Issue 6407,
+  the unmerged copy-in-service branch:
+  the branch stays.
+  Two answers of the owner bear on it,
+  and the later one,
+  ticked as confirmed on 2026-11-15,
+  is "Port three fixes,
+  leave the branch" (`doc/decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md`).
+  Leaving destroys nothing.
+  The issue is closed as not planned,
+  with a comment that says the veto is open.
+- Issue 6403,
+  the landing's stat data proof that reads files with no bound in time:
+  one stated sentence in the specification and no code.
+  No run has met a mount that stalls under a worktree,
+  and what is lost when one does is a wait with an end,
+  not work:
+  the client's own ceiling ends it.
+  The repository's sizing rule gives such a state one sentence.
+- Issue 6406,
+  a push refused because `git-lfs` or its upload plan is missing:
+  the service keeps its usual retry schedule,
+  and its record says what is missing and that the push goes by itself once it is found.
+  The nearest answer of the owner is that of 2026-11-20 for a host key this machine does not know,
+  "Keep retrying",
+  which `package/git-policy/cli/SPEC.md` quotes where it describes that refusal;
+  a missing program is likewise a cause the person clears without making a commit.
+  The state was found by reading the code and no run has met it.
+
+### A plain `!git` alias stays judged: the owner's answer, read at 2026-12-02T18:26:09-05:00
+
+One question through the question tool.
+The time in the heading is the session's first clock read after the answer came back.
+The question set two things beside each other.
+On 2026-11-15 the owner answered,
+for a `!` shell alias in the guard against commands that discard work,
+"Same answer:
+forward (Recommended)" (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"Answers on waking,
+third round").
+Since 2026-11-27 `main` reads one form,
+an alias whose value is a plain `!git <words>`,
+and judges it as the direct spelling is judged
+(`356fd67456`,
+`c578ff0c80`),
+built after a release read found that an alias spelling reset a dirty main checkout while the direct spelling was refused.
+The owner chose:
+
+> Keep judging plain !git (Recommended)
+
+whose text read:
+"How it works:
+`main` stays as it is.
+An alias whose value is a plain `!git <words>` is read and refused wherever the direct spelling would be refused;
+every other shell alias is forwarded unguarded,
+and the specification says so.
+Changes for good:
+one line in the decision record,
+saying your 2026-11-15 answer is narrowed by this one form;
+the held round drops its change for this state.
+Gives up:
+one alias form is refused where your 2026-11-15 answer said every `!` alias is forwarded.
+Example:
+from a clean linked worktree,
+`git -c alias.x='!git' x -C ../main reset --hard` against a dirty main checkout is refused,
+as `git -C ../main reset --hard` is."
+The other option was to forward every `!` alias.
+So the answer of 2026-11-15 on shell aliases is narrowed by this one form and stands for every other shell alias.

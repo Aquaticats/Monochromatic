@@ -40,6 +40,22 @@ pub(crate) const THE_SESSION_LINE: &str = "session";
 ///  that never began.
 pub(crate) const THE_FAILED_LINE: &str = "failed";
 
+/// What:
+///  The step a refusal names when the child's own line said that a call stopped it before it acted.
+/// Why:
+///  `detach` tells this one answer,
+///  after which no act follows,
+///  from every other refusal it gives once a child exists,
+///  after which the act may be running,
+///  and it tells them by this name,
+///  so no second copy of the words can drift from the one the line is read into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CHILD_STOPPED_STEP = 'the child before it acted';
+/// ```
+pub(crate) const THE_CHILD_STOPPED_STEP: &str = "the child before it acted";
+
 /// The most bytes the child's one line takes.
 /// Why:
 ///  The parent reads it off a pipe before it returns,
@@ -228,7 +244,7 @@ pub(crate) fn read_the_session_line(
             .next()
             .and_then(|word| return word.parse::<i32>().ok());
         return Err(ChildRefusal {
-            calling: "the child before it acted",
+            calling: THE_CHILD_STOPPED_STEP,
             errno,
             said: format!("{step} stopped the child before it made the act"),
         });

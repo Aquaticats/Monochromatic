@@ -161,9 +161,19 @@ pub(crate) fn the_act_the_removal_asks_for(
             acts.lines.extend(ended);
             Ok(())
         }
+        // What: a child that said which session it started and one that did not are the same stop.
+        // Why:  both leave the slot's claim to the child, and `complete_the_removal` hands it over for this stop alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'in-a-child-of-its-own-session': case 'the-child-may-be-running': throw new TheActWentToAChildOfItsOwnSession(said);
+        // ```
         WhereTheActWasMade::InAChildOfItsOwnSession {
             said,
             ..
+        }
+        | WhereTheActWasMade::TheChildMayBeRunning {
+            said,
         } => Err(RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
         }),

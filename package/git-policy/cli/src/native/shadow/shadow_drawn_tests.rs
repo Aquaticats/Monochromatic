@@ -19,6 +19,9 @@ use crate::service_protocol::{
     ServiceMessage,
     encode_service,
 };
+/// The stock the service keeps its drawn trees in,
+/// which a control asks exactly as the service's answer does.
+use crate::service_shadow_draw::DrawnShadows;
 use crate::shadow_create::may_be_handed_a_tree;
 use crate::shadow_create_template::ShadowTemplate;
 use crate::shadow_create_the_commit_free_parts::create_shadow_template;
@@ -312,6 +315,162 @@ fn a_tree_nothing_renewed_is_swept_and_a_fresh_one_is_left() {
     assert!(
         std::fs::symlink_metadata(drawn_root(&template).as_path()).is_err(),
         "and the worktree's folder with it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tree the service hands a commit is not swept for the age it carried out of the pool,
+///  and the commit that was handed it builds in it and writes its ref store there.
+/// Why:
+///  A pool member stands in the pool until a commit takes one,
+///  so a repository nobody committed in for longer than the sweep's bound holds a member already past it,
+///  and the draw's one `rename` keeps that member's modification time (`draw`).
+///  The renewal a commit holds its tree with beats for the first time `SCRATCH_REFRESH_EVERY` after it starts,
+///  and every wrapped command of the repository sweeps every worktree's drawn folder by that age
+///  (`wrapped_command_notices_snapshots_and_manual_push.rs`,
+///  `sweep_shadow_pools_of_gone_worktrees`),
+///  so a sweep that runs between the hand-out and the commit's first write would remove the tree the commit was told to build in.
+///  The stock is asked here as the service asks it,
+///  so the moment this control needs, the answer and then a sweep of the repository, is fixed and never raced.
+#[test]
+fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool() {
+    let root: PathBuf = fixture("shadow-drawn-handed-then-swept");
+    let repo: PathBuf = one_commit_repository(root.as_path(), "repo");
+    let context: GitContext = git_context();
+    let layout = capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
+    let capture: InvocationCapture =
+        capture_invocation_base(&context, repo.as_path(), layout).expect("capture");
+    let template: ShadowTemplate = ShadowTemplate::of(&context, &capture.layout).expect("template");
+    let member: PathBuf = fill(&context, &template)
+        .expect("a fill")
+        .expect("a member");
+    // The machine stood idle long enough that the member the pool holds is already past the bound.
+    age(
+        member.as_path(),
+        nothing_holds_after() + Duration::from_secs(60),
+    );
+    assert!(
+        nothing_holds(member.as_path(), SystemTime::now()),
+        "the member the pool holds is already past the bound"
+    );
+    let drawn: PathBuf = draw(&context, &template)
+        .expect("a draw")
+        .expect("a drawn tree");
+    let stock: std::sync::Arc<DrawnShadows> = DrawnShadows::none_yet();
+    stock.note_ready(drawn.clone());
+    let handed: PathBuf = stock
+        .hand_out()
+        .expect("the service answered with the tree it drew");
+    // What a wrapped command of the repository does while the commit that was handed this tree builds its first part.
+    let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), SystemTime::now());
+    assert!(
+        swept.is_empty(),
+        "a tree handed to a commit must not be removed by the sweep: {swept:?}"
+    );
+    assert!(
+        !nothing_holds(handed.as_path(), SystemTime::now()),
+        "the bound counts from the moment the tree is somebody's, not from the member it was drawn from"
+    );
+    let socket: PathBuf = a_stand_in_a_drawn_tree("handed-then-swept", handed.as_path());
+    let scratch: PathBuf = root.join("scratch");
+    std::fs::create_dir(scratch.as_path()).expect("the commit's scratch tree");
+    let shadow: PathBuf = scratch.join("shadow");
+    let mut clock: BuildPartClock = BuildPartClock::begin("test");
+    let taken: crate::shadow_create::ShadowTree = crate::shadow_create::take_or_create_shadow(
+        &context,
+        repo.as_path(),
+        &capture,
+        shadow.as_path(),
+        scratch.as_path(),
+        false,
+        &mut clock,
+        &crate::service_server_socket_binding::Bind::Path(socket),
+    )
+    .expect("the commit's shadow, built where the service said");
+    assert_eq!(
+        taken.path, handed,
+        "the commit built in the tree it was handed"
+    );
+    assert!(
+        taken.handed.is_some(),
+        "and the commit holds it, so its renewal keeps it"
+    );
+    assert!(
+        handed.join("HEAD").exists(),
+        "the commit's own ref store is written in that tree"
+    );
+    drop(taken);
+    remove(root.as_path());
+}
+
+/// What:
+///  A drawn tree nobody took is still removed once its bound has passed,
+///  and the bound that removes it counts from the draw.
+/// Why:
+///  The draw marks the tree it drew as used,
+///  and that mark is the only thing that keeps it,
+///  so a control whose member is a whole bound older than the draw,
+///  and which then finds the tree gone a bound after the draw, proves the mark did not turn the bound into never.
+///  Without it the control above would pass for a wrapper that stopped sweeping drawn trees at all.
+#[test]
+fn a_drawn_tree_nobody_took_is_removed_once_its_bound_has_passed() {
+    let root: PathBuf = fixture("shadow-drawn-bound");
+    let repo: PathBuf = one_commit_repository(root.as_path(), "repo");
+    let (template, member) = a_member(repo.as_path());
+    // The member stood in the pool longer than a bound, so a draw that marked nothing would leave a tree that is already old.
+    age(
+        member.as_path(),
+        nothing_holds_after() + Duration::from_secs(60),
+    );
+    let drawn: PathBuf = draw(&git_context(), &template)
+        .expect("a draw")
+        .expect("a drawn tree");
+    assert!(
+        !nothing_holds(drawn.as_path(), SystemTime::now()),
+        "the draw marked the tree as drawn now"
+    );
+    // Nobody takes it, and the bound passes with it standing there.
+    age(
+        drawn.as_path(),
+        nothing_holds_after() + Duration::from_secs(1),
+    );
+    let removed: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), SystemTime::now());
+    assert_eq!(
+        removed,
+        vec![drawn.clone()],
+        "a drawn tree nobody took goes once its bound has passed"
+    );
+    assert!(
+        std::fs::symlink_metadata(drawn.as_path()).is_err(),
+        "and it is not there"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tree a command takes hold of is marked as held in the moment it is taken,
+///  and never a whole renewal span later.
+/// Why:
+///  This is the half of the window the draw's own mark does not close:
+///  a tree that sat in the service's stock for longer than the bound is past it at the instant the answer names it,
+///  so the command that holds it must say so before its first renewal,
+///  which `SCRATCH_REFRESH_EVERY` puts an hour away (`service_scratch_renewal.rs`).
+///  The pace here is the one a commit uses,
+///  so the only renewal this control can see is the one a take makes at once.
+#[test]
+fn a_held_tree_is_marked_as_held_the_moment_it_is_taken() {
+    let root: PathBuf = fixture("shadow-drawn-held-now");
+    let tree: PathBuf = root.join("drawn-handed-over");
+    std::fs::create_dir(tree.as_path()).expect("a tree to hold");
+    age(
+        tree.as_path(),
+        nothing_holds_after() + Duration::from_secs(60),
+    );
+    let _held: HandedShadow = HandedShadow::hold(tree.clone());
+    assert!(
+        !nothing_holds(tree.as_path(), SystemTime::now()),
+        "a tree that is somebody's is marked as used the moment it is taken"
     );
     remove(root.as_path());
 }

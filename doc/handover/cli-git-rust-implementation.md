@@ -9498,8 +9498,149 @@ and a copy that ended always leaves its record.
       the refusal is an engine failure and not a core finding,
       and the matrix the issue asks for was not rerun.
     - The read-only survey of issue 6383 ended with ten states it says need a round;
-      its table is in the scratch folder whose name begins `survey-what-the-unmerged-discarding-guard-branches-of-issue-6383`,
-      and no round is briefed from it yet.
+      its table is kept at `~/temp/agent/kept-survey-tables-2026-12-02/survey-of-issue-6383-table.md`,
+      and its fix round was queued at order 124 (prefix `yt`) and has ended.
+    What followed the owner's dialog,
+    written at 2026-12-02T18:11:58-05:00:
+    - A dialog of three questions was put to the owner at 2026-12-02T10:24:07-05:00 and read at 18:05:27-05:00.
+      The session was held in it for the whole time between.
+      The answers are in
+      `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+      under "Three answers of 2026-12-02":
+      the hold of 2026-11-18 on heavy worktree use is over;
+      a forced or path checkout in a main worktree runs when the tree's status lists nothing;
+      a commit whose admission record cannot be written keeps being refused and names the cause on the terminal.
+      Done on them:
+      the label `blockedBy:zfs-route` is off issues 6377,
+      6386,
+      6425 and 6440 with a comment each;
+      rounds for issues 6790 and 6289 are queued at orders 125 and 126 (prefixes `yu` and `yv`);
+      read-only surveys of the held branches of issues 6386,
+      6425 and 6440 against `main` are queued at orders 128 to 130.
+      Issue 6377 has a question of its own that is not asked yet.
+    - Three issues were settled by the session without a question,
+      under the owner's standing word on non-destructive options,
+      each with the veto open:
+      issue 6407,
+      where the later of two answers says "leave the branch",
+      is closed as not planned and the branch stays;
+      issue 6403 gets one stated sentence in the specification and no code,
+      not written yet;
+      issue 6406 keeps retrying as an unknown host key does and says so in its notice,
+      which needs one small round that is not briefed yet.
+    - While the dialog was open,
+      the wrapper's merge owner ended at its context bound at about 11:48 after eight merges,
+      the last `9d6aeef2e9`,
+      and nineteen wrapper rounds ended between 11:46 and 15:48 with nobody to read them.
+      Its successor,
+      agent `a8ebdc978fb82719c`,
+      started at 2026-12-02T18:06:13-05:00 from
+      `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-ninth-context.txt`
+      and takes them oldest end first.
+      It merged three rounds (`191242ba0e`,
+      `782d52e4e4`,
+      `8133ffb5a2`) and was itself replaced at its context bound by agent `ab81428b89f4d63c1`,
+      whose start prompt stands beside the ninth's under a name ending `tenth-context.txt`.
+      No rented machine stood at the listing the session made when the dialog closed.
+    - Both overflow writers ended.
+      Each was refused its own write of `keep/report.md`,
+      so the session saved each writer's final answer to that path unchanged.
+      Issue 6900's branch takes "locked" only from an evidence process still in the holder's namespace,
+      with a control that was red on `main`.
+      Issue 6899's branch leaves the claim to the child on every stop where a child exists,
+      and it mends a second defect its control met:
+      a forked child inherits the command's kept birth identity and writes it beside its own process number,
+      so the slot reads as free while the child works.
+      By the round's report the release `0.6.1-alpha.60` carries that defect on the ordinary hand-over too;
+      a comment on issue 6899 says so.
+      Neither branch is merged yet.
+    - The shadow tools' merge owner merged the round on issue 6439 as `0c133a35f1`,
+      held the round on issue 6895 because its list of walks lacks two,
+      and ended at its context bound at 2026-12-02T18:10:01-05:00 with its brief brought up to date
+      (`~/temp/agent/merge-owner-of-the-shadow-tools-2026-11-30/keep/brief-for-the-next-merge-owner-2026-12-01.md`).
+      The round on issue 6895 is resumed with a note at order 127.
+      A successor is started when that run ends;
+      none runs now.
+    - Queued after that entry,
+      written at 2026-12-02T18:22:24-05:00:
+      one fix round each for the states the surveys of issues 6426 and 6428 say need a round
+      (orders 131 and 132,
+      prefixes `yw` and `yx`);
+      one small round for the session's own choices on issues 6406 and 6403 (order 133,
+      prefix `yy`),
+      which are recorded as the session's and open to veto in the decision record's section
+      "Three issues the session settled on 2026-12-02 without a question";
+      and the round on issue 6885,
+      whose measurements are accepted,
+      resumed at order 134 for one sentence that calls an eighth of the tree a quarter.
+    - The round on issue 6383 (prefix `yt`) is held by the session's word.
+      Its brief told it to take out `main`'s judging of a `!` shell alias,
+      on the owner's answer of 2026-11-15.
+      `main` has read and judged a plain `!git` alias since 2026-11-27
+      (`356fd67456`,
+      `c578ff0c80`),
+      built after a release read found that the alias spelling reset a dirty main checkout,
+      so the code is newer than the answer the brief quoted.
+      The owner was asked and answered "Keep judging plain !git (Recommended)"
+      (the decision record's section "A plain `!git` alias stays judged"),
+      so that state of the round does not merge as briefed:
+      if the round took the judging out it is returned with a note to put it back.
+      Its other state from the same answers,
+      a forced clean that deletes a nested repository and logs it,
+      may merge:
+      the saved copy on `main` is older than the answer.
+    - What the afternoon's merges named and how each is sized:
+      issue 6296 (`0cbbc41348`) leaves one question for the owner,
+      whether the copy's-stage arm gets the old branch's intended-record design;
+      issue 6446 (`fec9e4e9de`) put a new build step into the release build that has never run on the real crate,
+      so the next alpha's dry run is its first real run and is watched as that;
+      issue 6902 is filed for an `mvm` run that ends 0 when its destroy could not confirm the machine gone;
+      issue 6648 (`dd2c082445`) stays open for a command whose own plan finds neither registration nor folder,
+      which the specification leaves to Git on purpose;
+      issue 6441 (`1536588c0d`) is closed without a ZFS clone made;
+      issues 6420 (`191242ba0e`),
+      6298 (`f450724577`) and 6445 (`782d52e4e4`) each narrow a window they do not close,
+      state it,
+      and stay open.
+      None of these gets a round of its own today.
+    - Checked by the session:
+      round E1's first run started at 10:15:14,
+      after the note of 10:14:01,
+      and its branch changes the three files the note names;
+      at the release's tag the command's birth identity is kept in a value set once
+      (`process_identity.rs`,
+      `CURRENT_IDENTITY`) and the claim's own record takes it from there
+      (`single_owner_claim_liveness.rs`),
+      which is what the round on issue 6899 says a forked child inherits.
+    - Two things to do otherwise next time:
+      an overflow writer is told to write its report through the shell,
+      because its file tool refuses reports;
+      and a dialog can hold the session for hours,
+      so before one a merge owner past half its context bound is replaced,
+      and the dialog is put when few rounds are due to end.
+    - Owed next,
+      in this order:
+      read the merge owner's messages as they come;
+      accept or return the round on issue 6885 from its ratios;
+      when the round on issue 6899 has merged,
+      brief round E3 of the unmount build plan;
+      the hand note and brief for what stays of round C7;
+      one small round each for issue 6406,
+      for the window issue 6380's merge left,
+      and for the cargo-shadow sweep control that fails where no user manager is reachable;
+      a stated-sentences round that includes issue 6403;
+      the second dialog
+      (issues 6286,
+      6386,
+      6425,
+      6377,
+      574,
+      492,
+      6360,
+      6359,
+      and the four decisions the survey of issue 6381 names);
+      and the wrapper's next alpha once the afternoon's rounds are merged,
+      whose note says only what a command does.
     The gate's verdict,
     recorded at 2026-12-02T09:33:39-05:00:
     green.
@@ -9528,7 +9669,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 124;
+    The next free order is 135;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
