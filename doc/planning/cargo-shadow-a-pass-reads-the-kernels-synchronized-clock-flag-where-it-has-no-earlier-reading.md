@@ -44,13 +44,21 @@ which is this branch's last merge of `origin/main`,
 by a script that printed the line each one names.
 That commit cannot name itself in a file it carries,
 so its hash is in its own commit message,
-and the last `main` it merges is `4aee36e92f`.
+and it was re-checked on every tree this branch has had since.
+The tree the check last ran on is the one that carries this text,
+whose `main` is named in that commit's own message;
+before it,
+the check ran on the tree of `05088fce8e`,
+which merges `main` at `4aee36e92f`,
+and the merges after that one touched no file this page cites:
+`git diff --stat 4aee36e92f 85ce34dfd5` names one file,
+`doc/handover/cli-git-rust-implementation.md`.
 That `main` rewrote `src/lean_clock.rs` heavily since the tree the first revision cited
 (722 lines against 782,
 with the record's reader moved to `src/lean_clock_record_reading.rs`),
 and added 46 lines to the crate's `README.md` in three commits after the ones before,
 so the first revision's citations were re-resolved onto this tree by content and not carried over,
-and the `README.md` ones were re-resolved once more after each of this round's merges.
+and the `README.md` ones were re-resolved once more after each of this round's merges of `main`.
 A citation beginning `src/` names a file of `package/cargo-shadow/cli`,
 one beginning `package/` or `doc/` names a file from the repository root,
 `README.md` is the crate's own,
