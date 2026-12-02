@@ -792,6 +792,10 @@ Read-only commands,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
   and a record written by an earlier release is still read.
+  A claim is released only once its stage folder is gone or a pending journal names that folder,
+  so a kill inside a release leaves the folder's records and the claim for the next command
+  rather than a claim whose records went first;
+  the next command then keeps that folder and names the entry a person put in it.
   A stage a killed `git worktree add` left beside its destination is removed by the next command
   that runs the recovery,
   with one line saying what went,
@@ -1313,6 +1317,10 @@ Read-only commands,
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
+     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
+   before it makes any directory there and again before every workspace it fills,
+     and settles as skipped when it is not,
+     so a worktree a removal took between the queue and the drain does not get its folder put back.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
