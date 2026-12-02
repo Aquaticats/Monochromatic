@@ -23,6 +23,61 @@ each example is an illustration made for its section:
 its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
+## Veto open: two things rounds of the shadow tools built their own way, each for the owner to keep or change (recorded 2026-12-01T20:58:38-05:00)
+
+Each is built and merged as described,
+and each is written whole in its issue,
+with the files and lines.
+Saying nothing keeps what is built.
+
+### What `pnpm-shadow` prints when it finds no real `pnpm` (issue 6867)
+
+Built:
+the block of entries passed over always names this shadow's own program first,
+with the advice to keep it and put the folder that holds the real `pnpm` on `PATH` behind it;
+and a `PATH` folder that holds no `pnpm` at all is left out of the block,
+which the closing line says.
+What that gives up:
+every failing run prints one line for an entry the reader must keep,
+and the number of entries in the block cannot be matched with the entries of `PATH`.
+The other ways:
+say nothing about the shadow's own program,
+after which the count still cannot be matched and the closing line has to explain an entry the list did not name;
+or print a line for every folder that holds no `pnpm`,
+which the round judged buries the entries that matter.
+The round gave no ranking;
+it put both to the owner as open questions.
+
+To change either,
+write under this heading which one and to which way.
+
+### What `search-shadow` does when one stream is a terminal and the other is redirected (issue 6868)
+
+The owner's answer of 2026-12-01 was a cap of 8 MiB on each stream.
+It did not say what a run does when only one of the two streams is a terminal.
+Built:
+each stream decides for itself.
+A call such as `rg pattern 2> messages` typed at a terminal is now a child run of the shadow,
+with the messages capped at 8,388,608 bytes and the terminal's standard output unbounded;
+before the build it was the real tool with nothing capped.
+The mirror case caps standard output and writes the stop line to the terminal.
+What the built way gives up:
+one more process and one pipe copy,
+no bound on the stream that is a terminal,
+and a first-time change for a person who redirects only standard error.
+The other ways,
+with what each gives up as the issue states it:
+pipe both streams whenever either is no terminal,
+which bounds both and takes the terminal away from a tool that draws on it whenever standard error is redirected;
+one count over both streams,
+which the owner's answer set aside;
+keep the real tool whenever standard output is a terminal,
+which leaves a flood of messages to a file unbounded.
+The round gave no ranking.
+
+To change it,
+write under this heading which way.
+
 ## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
 
 A two-force removal files what it ended where the wrapper keeps its records,

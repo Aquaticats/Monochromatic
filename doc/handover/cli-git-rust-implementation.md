@@ -8489,6 +8489,14 @@ and a copy that ended always leaves its record.
     6863 (two rented calls share one log name),
     6864 (no control holds that the progress file's last counter is taken after the join),
     and 6865.
+    Six more followed from the shadow tools' merge owner's list and the session's own reading,
+    6866 to 6871:
+    rounds are briefed on 6866 (a note that is false of a link),
+    6869 (two files over the linter's line limit),
+    6870 (the cap of starts gets a measurement) and 6871 (a guard over path interpolations,
+    held behind 6869);
+    6867 and 6868 are choices rounds built their own way,
+    written into `doc/handover/questions-for-the-owner.md` as open to the owner's veto.
     The session made no call between 17:44 and 20:32 that day and the cause is not established;
     the two merge owners went on,
     and two rounds waited on the session for that time
