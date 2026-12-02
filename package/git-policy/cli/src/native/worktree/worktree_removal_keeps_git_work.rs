@@ -1305,6 +1305,10 @@ fn sentence(
     // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
     // or a line break otherwise turns that command into another one.
     let quoted: String = crate::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
+    // The word a person chooses is a value the command names, so it is built through the one helper that ends the
+    // command's options before it: a name that begins with a dash otherwise becomes another option of `git branch`.
+    let named: String =
+        crate::shell_quote::operand_after_the_end_of_options(b"<a name you choose>");
     if held.kind == "commit" {
         // What:     the sentence for a commit no name that outlives the worktree reaches.
         // Why:      a branch is the name Git can hold for a commit, and the command that makes one is the way forward.
@@ -1316,7 +1320,7 @@ fn sentence(
         return format!(
             "{} names the commit {short}, and no name that outlives the worktree reaches it, so a removal would delete \
              the only name it has and `git gc --prune=now` would take it. Give it a name of your own first, with `git \
-             -C {quoted} branch -- <a name you choose> {short}`, then remove the worktree again",
+             -C {quoted} branch {named} {short}`, then remove the worktree again",
             held.holder
         );
     }
@@ -1330,7 +1334,7 @@ fn sentence(
     // ```
     return format!(
         "{} names the {kind} {short}, which is no commit and which nothing proves outlives the removal. Give it a name \
-         of your own first, with `git -C {quoted} tag -- <a name you choose> {short}` (a tag may name an object of that \
+         of your own first, with `git -C {quoted} tag {named} {short}` (a tag may name an object of that \
          kind), then remove the worktree again",
         held.holder,
         kind = held.kind,
