@@ -21,16 +21,16 @@ Issue 6807 and its round's page are the mend this one copies
 ## What the text is, and who reads it
 
 `clone_holder_scan/holder_scan_text.rs` writes one holder scan's result as a line grammar.
-`escape_path` (`:251`) and `escape_text` (`:256`) are the two field writers,
-and `HolderScan::text` (`:534`) places the fields of an own-mount line,
+`escape_path` (`:250`) and `escape_text` (`:255`) are the two field writers,
+and `HolderScan::text` (`:535`) places the fields of an own-mount line,
 a holder line and an incomplete read's line.
 Three kinds of reader were traced,
 and what each does with a mount point that holds a character outside ASCII:
 
 - The one reader of the grammar,
   `parse_holder_scan` (`clone_holder_scan/holder_scan_parse.rs:122`),
-  decodes every path with `unescape_path` (`holder_scan_text.rs:267`),
-  and every sentence with `unescape_text` (`:275`),
+  decodes every path with `unescape_path` (`holder_scan_text.rs:266`),
+  and every sentence with `unescape_text` (`:274`),
   both over `subvolume/fs_mount_options.rs:465`'s `unmangle_octal`,
   which returns bytes.
   A mojibake field decodes to the bytes of the mojibake,
@@ -116,10 +116,10 @@ and each of them says the other keeps it.
 
 ## Records this change rests on
 
-`SPEC.md:10951` to `:10972` is the holder-scan passage's "The result and its reader",
+`SPEC.md:10951` to `:10978` is the holder-scan passage's "The result and its reader",
 which is the grammar's description,
 and it now says the same spelling the code writes.
-`SPEC.md:15135` to `:15139` is the sentence the read cites,
+`SPEC.md:15137` to `:15141` is the sentence the read cites,
 about the line that names a program which is not this install:
 it says each of those four paths is written as the characters its name holds,
 a letter outside ASCII among them,
@@ -147,9 +147,14 @@ and reading it back through `parse_holder_scan`:
 - `a_mount_point_that_is_not_text_is_carried_as_the_replacement_character`,
   which is the adversarial case the text's syntax boundary asks for.
 
-All three were red on the tree that held them and the byte walk,
-and green after the mend.
-The round's report in its scratch folder keeps both logs.
+All three were red on the tree that held them and the byte walk.
+Red on the rented machine at commit 413d08820b.
+That run's line was `8 tests run: 5 passed, 3 failed`,
+and the three failures were these three.
+Green on the tree of the mend's commit.
+That run's line was `63 tests run: 63 passed` with the filter `holder_scan`,
+which holds the whole grammar and the controls of both its release readers,
+and the `check` and `clippy` calls ended zero on that tree.
 
 ## Size
 
