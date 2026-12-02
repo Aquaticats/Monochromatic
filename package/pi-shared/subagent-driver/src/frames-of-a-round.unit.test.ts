@@ -388,7 +388,9 @@ await describe({
                 `--batch-file=${join(folder.runs, 'batch.json',)}`,
               ],
             },);
-            expect(JSON.parse(await readFile(join(folder.runs, 'batch.json',), 'utf8',),),).toEqual([{
+            expect(
+              JSON.parse(await readFile(join(folder.runs, 'batch.json',), 'utf8',),),
+            ).toEqual([{
               name: 'routing-eleven-open-issues',
               branch: 'docs/routing-eleven-open-issues',
               prompt: 'routing-eleven-open-issues-prompt.md',

@@ -55,7 +55,10 @@ const WORKTREES_FOLDER = '.claude';
 /**
  The folder under a home that holds the scratch folders of this machine's runs.
  */
-const SCRATCH_ROOT_IN_HOME: readonly string[] = ['temp', 'agent',];
+const SCRATCH_ROOT_IN_HOME: readonly string[] = [
+  'temp',
+  'agent',
+];
 
 /**
  A frame name this package does not have.
@@ -233,11 +236,26 @@ export function sentencesMissingFrom({
   /**
    The sentences every prompt is written with, each by the name a report calls it.
    */
-  const wanted: readonly (readonly [string, string])[] = [
-    ['the ban on synthetic host load', NO_SYNTHETIC_HOST_LOAD],
-    ['the rule that Git is run as the plain word', PLAIN_GIT_SENTENCE],
-    ['the scratch folder the run writes outside its worktree', `the run's scratch folder is \`${scratchFolder}/\``],
-    ['the line that says scratch under the temporary folder expires', 'is deleted a day after its last change'],
+  const wanted: readonly (readonly [
+    string,
+    string
+  ])[] = [
+    [
+      'the ban on synthetic host load',
+      NO_SYNTHETIC_HOST_LOAD
+    ],
+    [
+      'the rule that Git is run as the plain word',
+      PLAIN_GIT_SENTENCE
+    ],
+    [
+      'the scratch folder the run writes outside its worktree',
+      `the run's scratch folder is \`${scratchFolder}/\``
+    ],
+    [
+      'the line that says scratch under the temporary folder expires',
+      'is deleted a day after its last change'
+    ],
   ];
   return wanted
     .filter(function lacks([, sentence,]) {
@@ -292,8 +310,10 @@ export function promptFromFrame(request: PromptRequest,): string {
         ),
       ),
       CHECKOUT: request.checkoutFolder,
-      BODY: request.body.trim(),
-      REPORT: request.report.trim(),
+      BODY: request.body
+        .trim(),
+      REPORT: request.report
+        .trim(),
     },
     name: `the ${request.frame} frame`,
   },);

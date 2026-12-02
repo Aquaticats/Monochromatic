@@ -305,7 +305,10 @@ const entry = {
     commandLine: words,
     option: PROVIDER_OPTION,
   },) === '')
-    ? { provider: VIRTUAL_WRITER.provider, model: VIRTUAL_WRITER.model, }
+    ? {
+      provider: VIRTUAL_WRITER.provider,
+      model: VIRTUAL_WRITER.model,
+    }
     : {
       provider: optionIn({
         commandLine: words,
@@ -359,8 +362,8 @@ const entry = {
 const writtenOn = new Date()
   .toISOString()
   .slice(
-    0,
-    10,
+  0,
+  10,
   );
 
 /**
@@ -384,7 +387,11 @@ const dottedBatch = join(
 
 await writeFile(
   dottedBatch,
-  `${JSON.stringify([entry,], undefined, 2)}\n`,
+  `${JSON.stringify(
+    [entry,],
+    undefined,
+    2
+  )}\n`,
   'utf8',
 );
 await rename(
