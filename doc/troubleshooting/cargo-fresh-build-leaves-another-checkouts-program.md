@@ -44,17 +44,16 @@ Nothing there reads a file's contents,
 so a source rewritten with new text and an older modification time is "not newer",
 and its unit stays fresh.
 
-This is Cargo's documented behaviour and not a defect:
-the modification time is Cargo's whole freshness signal,
-which is why `cargo clean` exists.
-Cargo says so in its book,
-in "Build cache",
-and in `cargo clean --help`;
-the fingerprint comparison and the uplift are in Cargo's source,
-`src/cargo/core/compiler/fingerprint/mod.rs` and `src/cargo/core/compiler/build_context/mod.rs`.
-Cargo's source was not cloned or read for this record:
-what is written here is what the real Cargo's own output showed,
-which is what the case rests on.
+This is Cargo's design and not a defect:
+the modification time is Cargo's freshness signal,
+which is why `cargo clean` exists,
+and `cargo clean --help` names the profile it cleans.
+Cargo's source was not cloned or read for this record,
+and its book's "Build cache" page describes the two directories and the deposition of artifacts there
+without stating the freshness rule.
+So what is written here is what two real runs of
+`cargo 1.102.0-nightly (39eba940b 2026-11-27)` showed,
+and that is what the case rests on.
 
 So nothing upstream is wrong,
 and no report is owed.
