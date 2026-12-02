@@ -20,6 +20,7 @@ What is open is named in the last section.
 The repository's rule is that a shipped limit cites a workload measurement or an
 owner decision beside its value.
 This document holds the measurements the runner's three waits now cite,
+the measurement of the depth a chain of `mpm` starts reads the round of 2026-12-01 took,
 the kernel documentation the first of them rests on,
 the two sentences the round of 2026-11-30 rewrote,
 and the stops of the program itself that the round of 2026-12-01 measured.
@@ -452,50 +453,67 @@ and the measurement beside the nesting limit](the-depth-a-chain-of-mpm-starts-re
 
 The reading:
 
-- The deepest count an honest chain of `mpm` starts was measured to read is none at all, which is zero.
+- The deepest count an honest chain of `mpm` starts was measured to read is none at all,
+  which is zero.
   That is the number the refusal compares with the figure.
 - The deepest count such a chain was measured to hand the program the shadow starts is one.
 - The figure is four,
   which is four times that handed count and above every count measured.
 
 How it was read:
-each arm ran one command with the branch's built `mpm-shadow` first on `PATH` under the name `mpm`
+each arm ran one command with the branch's built `mpm-shadow` first on `PATH` under the name `mpm`,
 and a stand-in for the real `mpm` after it,
 under a trace of `execve` whose filter printed only the program,
 the name it was invoked as,
 and the value of that one variable.
-The commands were the ones a person types there (`mpm --version`,
-`mpm --tree`,
-`mpm which sh`,
-`mpm which mpm`,
-`mpm managers`,
-`mpm --quiet installed`,
-`mpm --dry-run install slopo`),
-the shadow's own verbs (`mpm bin`,
-`mpm list`,
-`mpm install --lockfile-only --frozen-lockfile`),
-and four of this repository's tasks (`toolchain:list`,
-`toolchain:lock:check`,
-`//package/or-throw/core:test:unit`,
-`//package/pnpm-shadow/cli:lint`),
-which run `mpm-shadow` by path and never `mpm`.
-The controls set the variable at `1`, `2`, `3` and `4`:
-the starts read `1`, `2`, `3` and `4`,
-and the start at `4` refused with status 126 and started nothing,
-so the reading of no count at all is a reading the same instrument makes on a chain of one start.
+
+The commands were the ones a person types there:
+
+- `mpm --version`,
+  `mpm --tree`,
+  `mpm which sh`,
+  `mpm which mpm`,
+  `mpm managers`,
+  `mpm --quiet installed`
+  and `mpm --dry-run install slopo`.
+
+The shadow's own verbs:
+
+- `mpm bin`,
+  `mpm list`
+  and `mpm install --lockfile-only --frozen-lockfile`.
+
+Four of this repository's tasks:
+
+- `toolchain:list`,
+  `toolchain:lock:check`,
+  `//package/or-throw/core:test:unit`
+  and `//package/pnpm-shadow/cli:lint`,
+  which run `mpm-shadow` by path and never `mpm`.
+
+The controls began with the count already set in the environment,
+at each of the four values the refusal counts to,
+and the starts read the value each one was given,
+while the start given four refused with status 126 and started nothing.
+So the reading of no count at all is a reading the same instrument makes on a chain of one start.
 
 What this measurement does not cover:
 
-- `mpm i -g <tool>` and `mpm install <tool>`, the two command lines that install a tool,
+- `mpm i -g <tool>` and `mpm install <tool>`,
+  the two command lines that install a tool,
   because this round installs nothing;
   what a tool's own install script does is unmeasured,
-  and the crate's own routes (`pnpm add --global`, `uv tool install`) run no `mpm`.
+  and the crate's own routes (`pnpm add --global`,
+  `uv tool install`) run no `mpm`.
 - A start of `mpm` reached through a launcher's own exec,
-  which some traces hold as `/proc/self/fd/N` and which cannot be read after the process ends;
+  which some traces hold as `/proc/self/fd/N`,
+  and which cannot be read after the process ends;
   no such line in any arm was a start of `mpm`.
 - The bar plugin `mpm --bar-plugin-path` names,
-  which runs `mpm` again and belongs to a macOS bar host this machine does not run.
-- How long a chain lasts: only how deep it goes.
+  which runs `mpm` again,
+  and which belongs to a macOS bar host this machine does not run.
+- How long a chain lasts:
+  only how deep it goes.
 
 ### The nesting this repository's tasks make, one shadow start
 
