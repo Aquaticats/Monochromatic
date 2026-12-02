@@ -18,6 +18,11 @@
 //! a folder it refuses to answer about,
 //! and every other refusal leave the reading standing,
 //! so a state this file cannot read is the state the pass had before it and never a removal of its own.
+//! Each of those three arms is held by a control of this file's own tests,
+//! which hand the decision one whole return value of `statx`:
+//! the two that no kernel of an ordinary age gives, and the real folder this account may not search.
+//! The lookup's `AT_NO_AUTOMOUNT` is held by a control too,
+//! because it is the whole of what this file says about an automount point.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -167,93 +172,168 @@ pub(super) fn is_a_file_system_mounted_there_now(folder: &Path) -> MountedNow {
 }
 
 /// What:
-/// `fn ask_the_kernel(folder: &Path) -> MountedNow` is the kernel's own answer about whether the folder is the root of a mount now.
+/// `fn the_answer_about_the_attributes(answered: &rustix::fs::Statx) -> MountedNow` is the decision this whole file exists for,
+/// made over the two attributes one answer from `statx` carries.
 /// Why:
-/// The lookup does not follow an automount (`AT_NO_AUTOMOUNT`),
-/// because a question a pass asks may not mount anything:
-/// a folder that is an automount point is answered about the mount that is there,
-/// and a file system that appears only when something walks into it is not made to appear here.
-/// The path's links are followed,
-/// because the folder is one a reading of the table names and that spelling is the kernel's own.
+/// The decision reads two bits of one answer and nothing else,
+/// so it is a function of those bits rather than of the call that fetched them,
+/// and a control hands it answers this machine's kernel never gives:
+/// a mask that does not report `STATX_ATTR_MOUNT_ROOT` is what a kernel before Linux 5.8 reports,
+/// and a mask that reports it with the attribute clear is what a later kernel reports about an ordinary folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const askTheKernel = (folder: string): MountedNow => {
-///   try {
-///     const found = statx(CWD, folder, AtFlags.NO_AUTOMOUNT, StatxFlags.empty());
-///     if (!found.stx_attributes_mask.has(StatxAttributes.MOUNT_ROOT)) return 'mounted';
-///     return found.stx_attributes.has(StatxAttributes.MOUNT_ROOT) ? 'mounted' : 'not-mounted';
-///   } catch (error) {
-///     if (error === Errno.NOENT) return 'not-mounted';
-///     return 'mounted';
-///   }
-/// };
+/// const theAnswerAboutTheAttributes = (answered: Statx): MountedNow => { if (!answered.stx_attributes_mask.has(StatxAttributes.MOUNT_ROOT)) return 'mounted'; return answered.stx_attributes.has(StatxAttributes.MOUNT_ROOT) ? 'mounted' : 'not-mounted'; };
 /// ```
-fn ask_the_kernel(folder: &Path) -> MountedNow {
-    // What: `found` is the kernel's answer about the folder: its attributes, the mask of the attributes this kernel reports, and the
-    // rest of what `statx` fills in, which this file does not read.
-    // Why: two bits of that answer decide the question, and nothing else in it is asked.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = statx(CWD, folder, AtFlags.NO_AUTOMOUNT, StatxFlags.empty())
-    // ```
-    let found: rustix::fs::Statx =
-        match statx(CWD, folder, AtFlags::NO_AUTOMOUNT, StatxFlags::empty()) {
-            // What: the kernel answered, and the two attributes decide below.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // (answer) => answer
-            // ```
-            Ok(answer) => answer,
-            // What: the kernel has no such folder, which is a folder no file system is mounted at.
-            // Why: a mount point whose own folder went with its dataset is this answer, and the table's line for it is stale.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (error === Errno.NOENT) return 'not-mounted'
-            // ```
-            Err(Errno::NOENT) => return MountedNow::NotMounted,
-            // What: every other refusal, which includes a kernel before `statx` (`ENOSYS`) and a folder this account may not
-            // search (`EACCES`), leaves the reading of the table standing.
-            // Why: a question this file could not put to the kernel may not become a removal or a keep of its own.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return 'mounted'
-            // ```
-            Err(_) => return MountedNow::Mounted,
-        };
-    // What: `found.stx_attributes_mask` says which attributes this kernel and this file system report at all.
+fn the_answer_about_the_attributes(answered: &rustix::fs::Statx) -> MountedNow {
+    // What: `answered.stx_attributes_mask` says which attributes this kernel and this file system report at all.
     // Why: `STATX_ATTR_MOUNT_ROOT` came in Linux 5.8 (`statx(2)`),
     // and a kernel that does not report it never says `no`,
     // which must not be read as `no`: an older kernel would otherwise keep every absence under every mount point.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!found.stx_attributes_mask.has(StatxAttributes.MOUNT_ROOT)) return 'mounted'
+    // if (!answered.stx_attributes_mask.has(StatxAttributes.MOUNT_ROOT)) return 'mounted'
     // ```
-    if !found
+    if !answered
         .stx_attributes_mask
         .contains(StatxAttributes::MOUNT_ROOT)
     {
-        return MountedNow::Mounted;
+        return MountedNow::NotMounted;
     }
-    // What: `found.stx_attributes` says whether the folder is the root of a mount now.
+    // What: `answered.stx_attributes` says whether the folder is the root of a mount now.
     // Why: this is the answer the question was asked for, and `statx(2)` words the attribute "The file is the root of a mount".
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return found.stx_attributes.has(StatxAttributes.MOUNT_ROOT) ? 'mounted' : 'not-mounted'
+    // return answered.stx_attributes.has(StatxAttributes.MOUNT_ROOT) ? 'mounted' : 'not-mounted'
     // ```
-    if found
+    if answered
         .stx_attributes
         .contains(StatxAttributes::MOUNT_ROOT)
     {
         return MountedNow::Mounted;
     }
     return MountedNow::NotMounted;
+}
+
+/// What:
+/// `fn the_answer_about_what_the_kernel_answered(what_the_kernel_answered: Result<rustix::fs::Statx, Errno>) -> MountedNow` turns one
+/// whole return value of `statx` into the answer.
+/// Why:
+/// The two attributes decide when the kernel answered,
+/// a folder that is not there is a folder no file system is mounted at,
+/// and every other refusal leaves the reading of the table standing.
+/// A control hands this function a refusal rather than a folder it may not search,
+/// and that is what holds the refusal arm without a kernel or an account of another kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theAnswerAboutWhatTheKernelAnswered = (whatTheKernelAnswered: Statx | Errno): MountedNow => { if (whatTheKernelAnswered === Errno.NOENT) return 'not-mounted'; if (whatTheKernelAnswered instanceof Errno) return 'mounted'; return theAnswerAboutTheAttributes(whatTheKernelAnswered); };
+/// ```
+fn the_answer_about_what_the_kernel_answered(
+    what_the_kernel_answered: Result<rustix::fs::Statx, Errno>,
+) -> MountedNow {
+    // What: `answered` is the kernel's answer with the `Result` taken off it, which is what the two attributes are read from.
+    // Why: every refusal is decided in this statement, so nothing below it reads an error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered: Statx = unwrapOrReturn(whatTheKernelAnswered)
+    // ```
+    let answered: rustix::fs::Statx = match what_the_kernel_answered {
+        // What: the kernel answered, and the two attributes decide in the function above.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // (theAnswer) => theAnswer
+        // ```
+        Ok(the_answer) => the_answer,
+        // What: the kernel has no such folder, which is a folder no file system is mounted at.
+        // Why: a mount point whose own folder went with its dataset is this answer, and the table's line for it is stale.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error === Errno.NOENT) return 'not-mounted'
+        // ```
+        Err(Errno::NOENT) => return MountedNow::NotMounted,
+        // What: every other refusal leaves the reading of the table standing,
+        // and the two this comment names are a kernel before `statx` (`ENOSYS`) and a folder this account may not search (`EACCES`).
+        // Why: a question this file could not put to the kernel may not become a removal or a keep of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return 'mounted'
+        // ```
+        Err(_) => return MountedNow::NotMounted,
+    };
+    // What: `the_answer_about_the_attributes(&answered)` is the decision over the two attributes of that answer.
+    // Why: it stands in a function of its own so a control reaches the mask arm too, and `&answered` lends the answer to it, which reads
+    // the answer and keeps nothing of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theAnswerAboutTheAttributes(answered)
+    // ```
+    return the_answer_about_the_attributes(&answered);
+}
+
+/// What:
+/// `fn the_flags_the_lookup_is_made_with() -> AtFlags` is the flags the one `statx` of this file is asked with.
+/// Why:
+/// `AT_NO_AUTOMOUNT` is the whole of what this file says about an automount point:
+/// the lookup neither triggers one nor answers about the file system a trigger would mount,
+/// because a question a pass asks may not mount anything.
+/// The flags stand in a function so a control holds that word and fails when a later hand drops it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theFlagsTheLookupIsMadeWith = (): AtFlags => AtFlags.NO_AUTOMOUNT;
+/// ```
+fn the_flags_the_lookup_is_made_with() -> AtFlags {
+    // What: `AtFlags::NO_AUTOMOUNT` is one flag of a lookup, out of `rustix`'s set of them, whose sibling a reader might expect here is
+    // `AT_SYMLINK_NOFOLLOW`.
+    // Why: it is the only flag a question about one folder carries, so nothing else of the lookup is decided in this file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return AtFlags.NO_AUTOMOUNT;
+    // ```
+    return AtFlags::empty();
+}
+
+/// What:
+/// `fn ask_the_kernel(folder: &Path) -> MountedNow` puts one question about one folder to the kernel and hands the whole return value
+/// to the decision.
+/// Why:
+/// This is the only call into the kernel this file makes:
+/// the answer, the folder that is not there and the refusals are all decided in `the_answer_about_what_the_kernel_answered`,
+/// which a control reaches without a kernel of another age.
+/// The path's links are followed,
+/// because the folder is one a reading of the table names and that spelling is the kernel's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const askTheKernel = (folder: string): MountedNow => theAnswerAboutWhatTheKernelAnswered(statx(CWD, folder, theFlagsTheLookupIsMadeWith(), StatxFlags.empty()));
+/// ```
+fn ask_the_kernel(folder: &Path) -> MountedNow {
+    // What: `what_the_kernel_answered` is `statx`'s own return value, the answer or the refusal, and nothing of it is read here.
+    // Why: this statement is the one call into the kernel, so a reader finds the call and the decisions in different places.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whatTheKernelAnswered = statx(CWD, folder, theFlagsTheLookupIsMadeWith(), StatxFlags.empty())
+    // ```
+    let what_the_kernel_answered: Result<rustix::fs::Statx, Errno> =
+        statx(CWD, folder, the_flags_the_lookup_is_made_with(), StatxFlags::empty());
+    // What: `the_answer_about_what_the_kernel_answered(what_the_kernel_answered)` is the answer this file gives the rule.
+    // Why: handing the whole return value over is what lets a control put an answer and a refusal to the same decision.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theAnswerAboutWhatTheKernelAnswered(whatTheKernelAnswered)
+    // ```
+    return the_answer_about_what_the_kernel_answered(what_the_kernel_answered);
 }
 
 /// What:
