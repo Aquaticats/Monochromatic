@@ -27,6 +27,10 @@ use crate::guard::{
 };
 use crate::journal_recover::survivor_note;
 use crate::journal_support::plant;
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 use crate::test_scratch::scratch;
 
 /// The crate root every case uses.
@@ -252,6 +256,17 @@ fn a_compiled_real_cargo_runs_in_the_contained_runner_of_the_install_step() {
     // spawned child inherits the descriptor, and starting by descriptor would also pass, so this test needs the scope.
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory = scratch();
+    // What: the folder the stand-in cargo's start is named in is this test's own,
+    // because the folders a start falls back on are the account's own.
+    // Why: `RealCargo::run` checks the program,
+    // and `vet` makes that folder for a compiled program,
+    // which `start_name_directory` refuses when no test stated one (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest({ kind: 'use', folder: join(directory.path, 'start-names') });
+    // ```
+    use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join("cargo");
     fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
     let cargo = RealCargo {
@@ -279,6 +294,15 @@ fn a_compiled_real_cargo_runs_in_the_contained_runner_of_the_install_step() {
         outcome.ok && outcome.stdout == "ran contained\n",
         "{outcome:?}"
     );
+    // What: this thread states no folder again.
+    // Why: the choice is this thread's,
+    // and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 /// Sixth pass,

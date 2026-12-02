@@ -1,4 +1,4 @@
-# GitHub's own hosts stop answering through the VPN's WireGuard link for nine minutes while other sites answer
+# GitHub's own hosts stop answering for nine minutes while other sites answer
 
 Written at 2026-12-02T02:24:43-05:00.
 Unapproved and non-final:
@@ -37,24 +37,34 @@ and a fetch took 0.4 seconds.
 ## Root cause
 
 Not determined.
-What was measured rules out this machine:
+This page's first reading was wrong,
+and it is kept here so that nobody derives it again
+(corrected at 2026-12-02T03:35:58-05:00).
+It said the packets were lost beyond the far end of the VPN's tunnel,
+because `ip route get` named a link of kind `wireguard` for GitHub's address.
+That lookup is for a packet with no mark.
+The VPN client runs in its inverse split-tunnel mode,
+which routes this shell's traffic by a mark and a table of its own:
+a download measured at 2026-12-02T03:21:42-05:00 moved 17,325,612 bytes over the physical link and none over the tunnel link.
+The tunnel itself had been down since 01:38:02 that night
+([the VPN record](ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md)).
+So the connections to GitHub went out directly,
+through the home router and the provider.
 
-- the route to GitHub's address leaves by a link of kind `wireguard`,
-  the same link the route to `example.com` leaves by,
-  and `example.com` answered;
+What was measured still rules out this machine:
+
 - connection tracking held 115 entries of 262,144;
 - `nft list ruleset` holds no rule that names an address in GitHub's ranges;
 - `/var/log/opensnitchd.log` held 146 lines,
   82 of them `Added new rule` and none of those a deny,
   and its newest line was about four hours old.
 
-So the packets were lost beyond the tunnel's far end:
-between the VPN's exit and GitHub's network,
-or at GitHub's edge for that exit address.
-Which of the two was not measured.
+Where the packets were lost on the direct path was not measured.
 A `tracepath` to GitHub's address was started,
-and it was ended with its command before the session read a line of it,
-so where the path stops is not known.
+and it was ended with its command before the session read a line of it.
+The owner rebooted the home router later that night and said so at 2026-12-02T03:17:31-05:00,
+and the rounds' model requests failed from about 03:00 to 03:18:18.
+Whether the nine minutes at 02:13 were the same fault is not known.
 
 ## Verification
 
@@ -62,7 +72,7 @@ The checks that tell this state from a firewall rule or a full machine.
 None prints an address.
 
 ```sh
-# doc/troubleshooting/github-hosts-do-not-answer-through-the-vpn-link-while-other-sites-do.md
+# doc/troubleshooting/github-hosts-do-not-answer-for-nine-minutes-while-other-sites-do.md
 for target in github.com/443 github.com/22 api.github.com/443 raw.githubusercontent.com/443 example.com/443; do
   timeout 8 bash -c "exec 3<>/dev/tcp/${target%/*}/${target#*/}" 2>/dev/null
   echo "${target}: exit $?"
@@ -92,7 +102,7 @@ Waiting,
 with one bounded wait on the condition:
 
 ```sh
-# doc/troubleshooting/github-hosts-do-not-answer-through-the-vpn-link-while-other-sites-do.md
+# doc/troubleshooting/github-hosts-do-not-answer-for-nine-minutes-while-other-sites-do.md
 timeout 3600 bash -c 'until timeout 8 bash -c "exec 3<>/dev/tcp/github.com/443" 2>/dev/null; do sleep 20; done'
 ```
 
@@ -109,6 +119,10 @@ fetched or merged until it ends.
   it said all systems were operational throughout.
 - Asking over IPv6:
   `github.com` has no IPv6 address.
+- Reading `ip route get` to learn which link a program's traffic takes:
+  under the VPN client's inverse split-tunnel mode the lookup without a mark names the tunnel,
+  while the traffic leaves by the physical link.
+  The byte counters of both links during one download tell it.
 
 ## Upstream filing decision
 
