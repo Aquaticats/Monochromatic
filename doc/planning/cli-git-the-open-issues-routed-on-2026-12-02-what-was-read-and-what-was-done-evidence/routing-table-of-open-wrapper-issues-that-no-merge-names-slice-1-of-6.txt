@@ -1,0 +1,945 @@
+# Routing of eleven open issues that name the Git wrapper, none of them named by a merge on `main`
+
+Status: unapproved and non-final. The owner declares completion.
+Written by one routing round that changes no file of the repository,
+closes, comments on and labels no issue,
+builds nothing and runs no test.
+
+What every section below rests on, and how it was read:
+
+- `main` was read at `2154ea7809` (`git log -1 --format='%H %cI'`, 2026-12-02T05:50:08-05:00),
+  after the round's second fetch and fast-forward merge.
+  `main` then moved twice while this round read, to `1fa27a3f5b` (two commits on
+  `doc/handover/cli-git-rust-implementation.md`) and to `38435caf03` (the gate's PID-namespace controls,
+  which touch `package/git-policy/cli/README.md` and the package's guide), and once more to `7fc95be9ec` (the handover
+  alone). The round merged each time and re-read every line it cites: all of them stand where this file names them at
+  `7fc95be9ec`, which is the commit the worktree holds.
+- Each issue was read whole with its comments
+  (`gh issue view <number> --json number,title,state,labels,createdAt,updatedAt,body,comments`,
+  saved under `keep/issues/<number>.json`).
+  Every one of the eleven has an empty comments array:
+  `jq '.comments|length' keep/issues/*.json | sort | uniq -c` answers `11 0`.
+- Code was read at the lines named in each section, and every line was read again after each merge that moved `main`:
+  the numbers in this file are the ones standing at `7fc95be9ec`, and none of them moved in the three merges after the
+  first read.
+- No build, no test, no guest and no rented machine was run.
+  Where a fact needed a measurement, a read-only command was run and is named;
+  its output is in `keep/logs/lines-and-measurements.txt`.
+- No issue in this list is named by a merge on `main`
+  (`git log origin/main --oneline --grep="#<number>"` answers nothing for each of the eleven).
+
+## Counts by verdict
+
+Measured, not counted by eye:
+`rg --count-matches '^#[0-9]+ \| ' keep/routing-table.md` answers `11`, one section per issue,
+and `rg --no-filename --only-matching '^#[0-9]+ \| [A-Z]+ \|' keep/routing-table.md | sed --expression='s/^#[0-9]* | //'
+--expression='s/ |$//' | sort | uniq -c` answers `2 BLOCKED`, `3 DONE`, `1 PART`, `2 ROUND` and `3 SENTENCE`,
+with no `GONE`.
+
+- `DONE`: 3 (`#6888`, `#6732`, `#6677`)
+- `PART`: 1 (`#6733`)
+- `ROUND`: 2 (`#6885`, `#6665`)
+- `SENTENCE`: 3 (`#6791`, `#6723`, `#6678`)
+- `BLOCKED`: 2 (`#6790`, `#6681`)
+- `GONE`: 0
+
+Eleven sections, eleven verdicts.
+Six closing comments stand under `keep/closing-comments/`,
+one for each `DONE` and `SENTENCE`.
+
+## What the table asks the coordinating session to do, in one list
+
+- close `#6888`, `#6732` and `#6677` with the comments written for them;
+- apply three stated limits (one sentence each) and close `#6791`, `#6723` and `#6678`:
+  the sentences belong in `package/git-policy/cli/SPEC.md`,
+  under the headings named in those sections;
+- start or release `#6885`'s round (the hold its handover names is met: `#6886` merged as `a4e704ed47`)
+  and brief `#6665` as a control's own state;
+- put two decisions to the owner: `#6790` (a forced checkout in a clean main worktree)
+  and `#6681` (which waits on the ZFS clone route being reachable by a command).
+
+#6888 | DONE | the crate the update's error named is in this machine's cache
+
+## The issue
+
+A daily toolchain update report: `lint:clippy` of `package/git-policy/cli` passed at
+`fabc2ff89ee2213e3564c14f21193b0995fae7e1`
+and failed after `37464a610dc6c81deb1bc738dfc3ddefe00e1152`
+with `error: failed to download `owo-colors v4.4.2`` (body, "First error"),
+reproduced by `mise run //package/git-policy/cli:lint:clippy` from the repository root.
+The body lists the six versions the update moved in `package/git-policy/cli/Cargo.lock`:
+`owo-colors` 4.4.1 to 4.4.2, `sha2` 0.11.2 to 0.11.3, `sysinfo` 0.40.4 to 0.40.5,
+`zbus` 6.5.0 to 6.6.0, `zbus_macros` 6.5.0 to 6.6.0 and `zbus_utils` 6.1.0 to 6.2.0.
+No comments.
+The issue's own premise is in the planning page the report cites
+(`doc/planning/toolchain-always-latest.md`, "Checking every package after the update"):
+the lock moves whatever breaks, and each newly red package gets a fix-forward issue.
+
+## What `main` does today
+
+- The lock on `main` holds the version the error named:
+  `package/git-policy/cli/Cargo.lock:1531` to `:1533` read
+  `name = "owo-colors"`, `version = "4.4.2"`, `source = "registry+https://github.com/rust-lang/crates.io-index"`.
+  The lock's newest commit is the update's own,
+  `git log -1 --format='%h %cI %s' -- package/git-policy/cli/Cargo.lock` answering
+  `37464a610d 2026-12-02T00:31:13-05:00 chore(*): daily update of the pnpm and Cargo dependency locks`.
+- The check is the task at `package/git-policy/cli/mise.toml:234` to `:236`:
+  `cargo clippy --locked --offline --all-targets -- -D warnings`.
+  It reads the crate cache, so a crate the cache lacks is the only thing that produces this error.
+- `main` holds no change for this failure, and none is wanted:
+  the error is cargo's offline answer for a crate the cache does not hold,
+  whose shape is captured beside another crate in
+  `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/failed-to-download.stderr`
+  (`error: failed to download `libc v0.2.191`` then `attempting to make an HTTP request, but --offline was specified`).
+  `doc/troubleshooting/jiff-1-0-renamed-zoned-and-an-offline-cargo-cache-lacked-the-new-lock-so-the-daily-update-left-the-wrapper-uncompilable.md`,
+  section "Why the first error named a download and not the rename", states the same class
+  for the previous daily update, and its "Prefetch the lock before the offline checks run" prices every workaround.
+
+## Whether a real run met it
+
+Yes, twice over, and both are the issue's own:
+
+- the daily update's after-update check ran the task on the tree at `37464a610d`
+  and its first error is the line the body quotes,
+  so a real run of `mise run //package/git-policy/cli:lint:clippy` met the state on 2026-12-02;
+- the issue was filed at `2026-12-02T05:49:18Z` (00:49:18 -05:00).
+
+## What is lost when the state is met
+
+Nothing that cannot be made again.
+What is lost is a red check whose first line names a download and hides the compile error behind it:
+the same hiding cost the 2026-11-29 rounds a detour,
+which the troubleshooting record above tells at "Why the first error named a download and not the rename".
+The issue measures no time.
+
+## Verdict: DONE
+
+Each thing the issue asks for, one by one:
+
+- "The update is kept": holds.
+  `package/git-policy/cli/Cargo.lock:1531` to `:1533` holds 4.4.2,
+  and the six moved versions are on `main` under the update's own commit.
+- The check no longer meets the download the error names: holds, measured on this machine.
+  Every crate the update moved into this lock is in this machine's cargo cache,
+  read with `ls -l --time-style=full-iso ~/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/`:
+
+  - `owo-colors-4.4.2.crate` 2026-12-02T00:38:39-05:00
+  - `sha2-0.11.3.crate` 2026-12-02T00:31:33-05:00
+  - `zbus-6.6.0.crate`, `zbus_macros-6.6.0.crate`, `zbus_utils-6.2.0.crate` 2026-12-02T00:43:34-05:00
+  - `sysinfo-0.40.5.crate` 2026-12-02T01:23:19-05:00
+
+  The sparse index's own entry for the crate lists the version too:
+  `grep -c '4\.4\.2' ~/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ow/o-/owo-colors` answers `2`.
+  `owo-colors-4.4.2.crate` was written ten minutes and thirty-nine seconds before the issue was filed,
+  which is why the report could still meet it once.
+- Nothing in `main` is to change for it: holds.
+  The lock's newest commit is the update's, and no source file is involved.
+
+Not shown, and said as a limit in the closing comment:
+one run of the check exiting 0 on this tree.
+This round builds nothing, so the check's own green is not in the record.
+
+## The closing comment
+
+Written to `keep/closing-comments/6888.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No build was run: this round changes nothing and compiles nothing.
+>
+> The lock names the version the error named. `package/git-policy/cli/Cargo.lock:1531` to `:1533` hold `name = "owo-colors"`, `version = "4.4.2"`, which is the version the daily update of 2026-12-02 moved to in `37464a610d`, and no later commit changed that lock.
+>
+> Every crate that update moved into this lock is now in this machine's cargo cache, read with `ls -l --time-style=full-iso` on `~/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/`: `owo-colors-4.4.2.crate` written `2026-12-02T00:38:39-05:00`, `sha2-0.11.3.crate` at `00:31:33`, `zbus-6.6.0.crate`, `zbus_macros-6.6.0.crate` and `zbus_utils-6.2.0.crate` at `00:43:34`, and `sysinfo-0.40.5.crate` at `01:23:19`. The sparse index's own entry for `owo-colors` lists `4.4.2`: `grep -c '4\.4\.2' ~/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/ow/o-/owo-colors` answers `2`.
+>
+> So the error this issue reports was a cache the update had not yet filled, and the cache no longer lacks it: `owo-colors-4.4.2.crate` arrived ten minutes and thirty-nine seconds before this issue was filed, at `2026-12-02T05:49:18Z`.
+>
+> Nothing in `main` needs to change for it. The class, its cause and every workaround are recorded in `doc/troubleshooting/jiff-1-0-renamed-zoned-and-an-offline-cargo-cache-lacked-the-new-lock-so-the-daily-update-left-the-wrapper-uncompilable.md`.
+>
+> What this comment does not show: one run of `mise run //package/git-policy/cli:lint:clippy` exiting 0 on this tree. The count above is the cache's, not a check's.
+#6885 | ROUND | the decision is made; the limits still rest on plain Git's time
+
+## The issue
+
+The clone rung declines a file-system clone and lets Git check out when the clone would be slower.
+The limits that decide this were judged against the machine's plain Git.
+The owner decided on 2026-12-02 that limits are judged by the ratio to the checkout a declined add runs,
+with the ratio to plain Git reported beside it
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The run a clone limit is judged against", which also records the reading in its own words at `:6312` to
+`:6317`).
+"Done means" holds five sentences: every limit listed with its value, the page and the run it rests on;
+each limit measured against the declined add's checkout in alternation in one round with both ratios;
+a limit the comparison moves changed with its measurement, one it does not move saying so beside the value;
+the pages stating which run decides and reporting both ratios;
+and a control holding each changed limit at its boundary.
+No comments.
+
+## What `main` does today
+
+- The three limits stand unchanged, each with its provenance in the same file:
+  `package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs:124` holds
+  `THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG: u64 = 762_000_000`,
+  `:207` holds `THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS: u64 = 2_600`,
+  and `:283` gives `the_changed_file_cut(tracked) = tracked / DECLINE_SHARE_DIVISOR`.
+- Each provenance paragraph names plain Git as the comparison arm:
+  the whole-tree value's own doc at `:78` to `:124` says the clone lost "1.30 at 10,001 files of 2,600 bytes"
+  and "1.32 (1.03 to 1.71, identical control 1.40, 8 counted rounds)" against "Git's own checkout",
+  and this repository's tree "won at 0.73 to 0.81 of it".
+- The measurement the decision rests on exists and is on `main`:
+  `doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md:318` gives
+  "**0.630 of the Git arm** (0.614 to 0.692)" and `:331` gives
+  "The clone over the shipped wrapper is **1.521** in the median (1.404 to 1.805)",
+  and the page's own summary at `:483` says "the clone **loses** at 1.521 (1.404 to 1.805)".
+  That page's Status says "The round changed no limit", and no commit since changed one.
+- The pages that state the limits say plain Git's time and not the declined add's:
+  `package/git-policy/cli/SPEC.md:3265` and `package/git-policy/cli/README.md:1050` to `:1054`.
+
+## Whether a real run met it
+
+Yes: the ratios are real invocations, not a reading.
+`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md` (measured 2026-12-01 in one rented `mvm` machine on
+OVHcloud, `c3-16-flex`, five shapes, one warm-up round and two counted blocks of four rounds with a Williams
+square alternating the arms, an identical-binary control) measured the clone against both arms in one round.
+So the state the issue describes was produced by runs on 2026-12-01,
+and the decision that follows it was taken on 2026-12-02.
+
+## What is lost when the state is met
+
+Time on an add, and the decision's promise.
+The page measures the clone at 1.521 of the declined add on 10,001 files of 2,600 bytes and at 1.335 on 26,000-byte
+files, above 1.0 in every counted round, where the pair's own spread is 0.913 to 1.164.
+What that costs at the limit itself is not measured:
+on a source below 762,000,000 bytes the shipped wrapper declines, so the shipped route is already the quicker arm
+(`:320` and `:321` give it 0.416 of plain Git), and above the limit the wrapper clones.
+Whether the clone is slower there than the declined add is exactly what the issue's second Done sentence asks to
+measure.
+No work is lost.
+
+## Verdict: ROUND
+
+The smallest change that mends it:
+
+- measure the three limits against the checkout a declined add runs,
+  in alternation with the clone and an identical-binary control in one round on one stated base,
+  on ZFS (the file system whose limits exist, and the value every unmeasured file system takes),
+  reporting the ratio to plain Git from the same round beside it;
+- change each value the comparison moves and write the new measurement beside it in
+  `worktree_clone_rung_limits.rs`, and say beside a value it does not move that the round left it;
+- make `package/git-policy/cli/SPEC.md` (the section holding `:3265` to `:3348`) and
+  `package/git-policy/cli/README.md` (`:1050` to `:1054`) name the run that decides and report both ratios;
+- hold each changed value at its boundary with a control, and quote the new value from the constant so a later change
+  breaks nothing.
+
+Files, from this read: `package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs`,
+`package/git-policy/cli/src/native/worktree/worktree_clone_conversion_fence.rs` (the decline share the changed-file cut
+reuses), `package/git-policy/cli/src/native/worktree/worktree_clone_*_tests.rs`,
+`package/git-policy/cli/SPEC.md`, `package/git-policy/cli/README.md`,
+and a measurement page under `doc/planning/`.
+
+Controls: the crate's own boundary controls for the clone rung (fixtures: a `git ls-tree`-shaped index and a source of
+a stated size, no pool needed), red first against the moved value; and the measuring round's own real adds, which do
+need a rented machine, because the rung's clone needs a ZFS pool with clones, which the earlier rounds made
+file-backed inside a guest.
+
+Where this one waits, and it is not an owner:
+the handover records this round as written and waiting
+(`doc/handover/cli-git-rust-implementation.md:8873` to `:8877`, prefix `uk`,
+"waiting in the unit `hold-the-round-on-issue-6885-until-the-round-on-issue-6886-has-merged-2026-12-02`")
+and `#6886`, the round it waited for, has merged as `a4e704ed47`.
+So the hold's condition is met.
+
+#6791 | SENTENCE | no clone stood; the scan's unread table costs a removal that refuses
+
+## The issue
+
+The holder scan needs a task's mount-namespace identity link before it reads that namespace's table.
+Where the kernel refuses the link, the scan spends a finding on the refusal and reads no table for that thread,
+so a copy of the clone in that task's namespace is named by no line,
+although the account may open that task's own `/proc/<pid>/mountinfo`.
+`SPEC.md` promises "a scan that names every holder it can read".
+The body gives the measured shape (2026-11-30T15:38:37-05:00, read only, by
+`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see-evidence/measure-mount-table-candidate.py`),
+names the read that already exists for another purpose, and lists what the fix would not get.
+Its last line about evidence is: "No clone stands on the host this was measured on, so the first positive has not been
+seen."
+No comments.
+
+## What `main` does today
+
+- The refused links are counted and given lines, and no table is read through them:
+  `package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:397` walks `listing.unreadable`
+  and `:403` files `IncompleteRead::NamespaceLinkUnreadable`;
+  `:416` then walks only the namespaces whose links could be read.
+- `rg 'mountinfo' package/git-policy/cli/src/native/clone_holder_scan/*.rs` finds no read of a task's table
+  (the four hits are the test fixture's own files and a doc comment),
+  while the reader the issue names stands at
+  `package/git-policy/cli/src/native/worktree/worktree_process_mount_namespace.rs:98`,
+  which opens `<pid>/mountinfo` for another purpose.
+- The promise stands at `package/git-policy/cli/SPEC.md:11094`,
+  under the heading `The mode, and who reads the result` (`:11069`):
+  "what this section promises them is a scan that names every holder it can read,".
+
+## Whether a real run met it
+
+No.
+The measurement of 2026-11-30 is a real run of the reads, and it shows the account can open the tables:
+`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md:391` records
+1,108 thread links refused at 15:38:33, and `:399` to `:411` records 1,317 `/proc` entries with 1,311 tables opened,
+756 tables carrying a mount-number set this account's own lacks (710 of them another account's) and 44 naming one of
+this account's ZFS datasets.
+The same page then says what the measurement does not show (`:414` to `:417`):
+"This machine has no clone on its route, so those 44 are the ordinary ZFS mounts of datasets this home reaches,
+and none of them is a copy of a cloned worktree",
+and `:801` reads "and the first positive has not been seen".
+So the state the issue describes, a copy of a clone named by no line, was built by a reading and by a measurement of the
+reads around it, and no run has met it.
+
+## What is lost when the state is met
+
+Nothing that cannot be made again.
+A copy this account cannot name keeps the clone's dataset busy, so the two-force removal's head destroy is refused and
+the removal does not finish, which the report already names as a residual
+(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`, the line about namespace
+reads that could not be completed).
+What is also false today is one sentence of the specification, which promises a read the code does not make.
+
+## Verdict: SENTENCE
+
+The one sentence, for `package/git-policy/cli/SPEC.md`,
+under the heading `The mode, and who reads the result`, beside line 11094:
+
+> A task whose mount-namespace identity link the kernel refuses is counted and listed as a read that could not be
+> completed, and the scan opens no mount table for that task: a copy of the clone mounted in that task's namespace is
+> named by no line, though this account could open that task's own `/proc/<pid>/mountinfo` and read the copy there.
+
+Why this size and not a round, said plainly because the planning page disagrees with it:
+`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md:717` to `:722` states the read as
+"a defect and not a choice".
+The sizing rule the brief applies is the project's own, taken from the owner's answer of 2026-12-02
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"How a finding is sized"): a state nobody has met that loses nothing gets one stated sentence.
+No clone stood anywhere when the reads were measured, the state is reachable only when another account mounts a clone in
+a namespace of its own, and what it costs is a removal that refuses and reports rather than work.
+If the owner wants the read anyway, the fix is the one the issue's own "What the fix would be" paragraph describes,
+and it needs a guest with a file-backed pool and a second account's namespace to show its first positive.
+
+## The closing comment
+
+Written to `keep/closing-comments/6791.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No build and no guest was run by this round.
+>
+> The scan counts a refused identity link and reads no table through it: `package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:397` walks the links it could not read and `:403` files `IncompleteRead::NamespaceLinkUnreadable`, then `:416` walks only the namespaces whose links it could read. `rg 'mountinfo' package/git-policy/cli/src/native/clone_holder_scan/*.rs` finds no read of a task's own table, while the reader this issue names stands at `package/git-policy/cli/src/native/worktree/worktree_process_mount_namespace.rs:98`, which opens `<pid>/mountinfo` for another purpose.
+>
+> So the promise at `package/git-policy/cli/SPEC.md:11094` ("a scan that names every holder it can read") promised a read the code does not make, and `SPEC.md` now states the limit instead, under the heading `The mode, and who reads the result`: a task whose identity link the kernel refuses is counted and listed as a read that could not be completed, and the scan opens no mount table for it, so a copy of the clone mounted in that task's namespace is named by no line.
+>
+> Nothing here says the read is impossible. It is a read this account can make, and `package/git-policy/cli/src/native/worktree/worktree_process_mount_namespace.rs` already makes it for another question. It is not made for the holder scan because no run has needed it: `doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md:391` records 1,108 thread links refused at `2026-11-30T15:38:33-05:00`, and `:399` to `:411` records 1,311 tables opened of 1,317 `/proc` entries, 756 carrying a mount-number set this account's own table lacks and 44 naming one of this account's ZFS datasets, then says at `:414` to `:417` that "This machine has no clone on its route ... none of them is a copy of a cloned worktree", and at `:801` that "the first positive has not been seen".
+>
+> What a later round would need to show, before anyone relies on that read, is in this issue's own list and in `doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md` ("What a run in a guest would have to show"): a clone mounted in a second account's namespace, a task of that namespace whose link the reading account is refused, and the row found at a mount number the reading account's own table lacks. That needs a guest with a file-backed pool and a second account, and it is the first thing to run if this limit is ever lifted.
+#6790 | BLOCKED | a real run met it; the choice between allowing and wording is the owner's
+
+## The issue
+
+On 2026-11-30 `makepkg` ran from an agent session in a recipe folder outside this repository,
+and its own Git calls went through the wrapper because the session's `PATH` begins with the wrapper's folder.
+`makepkg` clones its source and then forces a checkout of the pinned commit in that fresh clone;
+the wrapper refused it with `linked-worktree-only/linked-worktree-required`
+and `makepkg` ended with `Failure while creating working copy of opensnitch git repo`.
+The workaround was to run `makepkg` with the system's own `PATH`.
+"What is open" is a choice between two ways: allow the forced checkout when the tree is clean, at the cost of one status
+read before the refusal; or keep refusing and say so where a person meets it, in the README and in the refusal's text.
+"Not verified": the exact Git command line `makepkg` ran, and whether other build tools fail the same way.
+No comments.
+
+## What `main` does today
+
+- The refusal happens before any status read, on the worktree kind alone:
+  `package/git-policy/cli/src/native/command/rule_linked_worktree.rs:615` answers
+  `EffectiveTarget::MainWorktree => return Some(main_worktree_message(command))`,
+  and its own doc at `:598` to `:604` says "The main worktree and a place without a worktree reject at once".
+- The text a person reads is built at
+  `package/git-policy/cli/src/native/command/rule_linked_worktree_messages.rs:333` to `:338`:
+  "monochromatic-git-policy-cli: {name} is rejected in the main git worktree: {risk}, and nothing records which command
+  did it. {instead} {HATCH_ADVICE}",
+  with `describe(GuardedCommand::CheckoutPaths)` at `:119` to `:124` giving the risk
+  "it overwrites files with other content, so your edits to them are gone"
+  and `HATCH_ADVICE` at `:35` naming `--no-enforce-worktree`.
+  So the text still speaks of edits in a tree that holds none, which is the issue's own point.
+- The README does not say this case: the issue's own two ways put the words there, and no commit has.
+
+## Whether a real run met it
+
+Yes, with the issue's own evidence:
+"On 2026-11-30 `makepkg` was run from an agent session, in a package recipe folder outside this repository",
+the refusal's code and text, and `makepkg` ending at "Creating working copy".
+The workaround is recorded on `main` at
+`doc/troubleshooting/opensnitch-ebpf-module-clang-23-needs-llvm-22.md:483` to `:488`
+("`makepkg` must be run with the system's own `PATH` there. ... the wrapper refuses the forced checkout `makepkg`
+makes in its own fresh clone (`linked-worktree-only/linked-worktree-required`, issue 6790).").
+The command line `makepkg` ran was not captured, and the run itself is the evidence.
+
+## What is lost when the state is met
+
+Time, and a person's trust in the guard.
+`makepkg` aborted after its clone and had to be started again under another `PATH`;
+the issue measures no length, and the record it points at does not either.
+No work is lost: a fresh clone of the same tool holds nothing a person wrote.
+
+## Verdict: BLOCKED, on the owner's decision
+
+The two ways differ in what the wrapper does, and no round can choose between them:
+one allows a guarded form the main-worktree rule refuses today, which is a change to a rule the owner stated;
+the other keeps the rule and changes what a person reads.
+
+The records, and what each leaves open:
+
+- `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:26`
+  to `:31` is the rule's meaning: "a command that could destroy a person's data is refused,
+  and the person runs it anyway with the guard's `--no-enforce-*` option".
+  A fresh clone that the same tool made holds nothing a person wrote, so this sentence does not reach the case.
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-13.md:153` to `:162` answers "Same rule everywhere" for aborts:
+  in the main worktree too, an abort runs when it discards nothing and is refused when it would.
+  That is the nearest precedent for the reading "read the tree, then decide", and it was answered for aborts alone.
+- No record speaks of a forced checkout in a main worktree whose tree is clean:
+  `rg --line-number 'main worktree' doc/decision/*.md` answers 20 lines, none of them this case.
+
+What would unblock it: the owner's answer to the issue's own question.
+If the answer is "allow it when the tree is clean", that is a round in
+`package/git-policy/cli/src/native/policy/policy_linked_worktree.rs` and `rule_linked_worktree.rs`
+(one status read before the refusal and a note when the tree is dirty), with a control in
+`package/git-policy/cli/src/native/policy/policy_checks_tests.rs` for a clean main worktree and for a dirty one.
+If the answer is "keep refusing", the words are one sentence in the README's refusal section and one in
+`main_worktree_message`, and a round holds them with a control on the message, which is cheap and needs no pool.
+
+#6733 | PART | the rented backend runs the drivers; the pushed-binary arm is measured, not shipped
+
+## The issue
+
+Two halves: the guest drivers' arm step starts `cargo nextest run` inside the guest, so a binary built outside cannot be
+started "the way the arm starts it"; and the same driver refuses every step on the backend the project rents machines
+from, because the arm needs a share only a local libvirt guest mounts.
+"Done would be an arm step that starts a pushed binary through a measured route, or a recorded decision that these
+drivers run only on a local guest, with the reports' own list of arms priced against it."
+No comments.
+
+## What `main` does today
+
+- The arm step still builds in the guest, in every driver:
+  `package/git-policy/cli/e2e/forced-act-guest-arm-scripts.ts:136` runs
+  `if cargo nextest run --release --locked --lib --run-ignored all --no-capture --status-level all --filterset "test(the_forced_act_guest_arm_tests)" > ${ARM_LOG} 2>&1; then status=0; else status=$?; fi`,
+  and `:188` does the same for the release phases;
+  the other drivers carry the same word (`rg 'cargo nextest run' package/git-policy/cli/e2e/*.ts`).
+  `cargo nextest run` builds what it runs, so a pushed binary is compiled over.
+- The second half is mended for the drivers whose steps only needed the folder:
+  `package/git-policy/cli/bin/mvm-guest-backend.ts:145` gives the `ovh` backend a `makesTheSharedFolder` command
+  (an `install` command that makes `/mnt/shared` owned by the account its pushes run as),
+  which `package/git-policy/cli/bin/mvm-guest-shared-folder.ts` runs once,
+  and the decision record says where it came from:
+  `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md:452`,
+  "merge `a2c34bc3f0` makes a plain `/mnt/shared` in a guest that mounts no share, so the arm scripts run as they are".
+- One driver still refuses every step on that backend, on purpose and with its reason in the code:
+  `package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts:356` to `:358` calls
+  `refuseAHostSideRead(...)` before it makes anything, and
+  `package/git-policy/cli/e2e/step-22-arms/host-shared-log.ts:59` is the rule:
+  a backend that has to make the folder inside the guest keeps it there,
+  and reading it from the host "would put an `ssh` round trip inside a poll that runs for the length of a long build,
+  which nothing has measured".
+
+## Whether a real run met it
+
+Both halves, by name:
+
+- the second half by the drivers' own runs on OVHcloud: the doctor driver's whole step list on 2026-11-28
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md:467` to `:487`,
+  create 75 s, prepare 7 min 5 s, the crate's build in the guest 9 min 40 s, the arm 2 min 3 s, destroy 35 s,
+  two of three guest tests passed), and the forced-act driver's steps in the 2026-11-29 to 2026-11-30 round
+  (`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-forced-act/README.md`,
+  its `inside-standing` control runs).
+- the first half as a measurement, not as a shipped route:
+  the same page's `outside-standing` run 3 began at 2026-11-30T02:01:02-05:00,
+  billed 924 s of which the arm was 104 s,
+  and "the guest unpacked the 92,764,376-byte library test binary at the path the container reported and the arm ran
+  from it", with the container build 458 s wholly hidden behind the create and the preparation (`README.md:373` to
+  `:384`).
+
+## What is lost when the state is met
+
+Time, and it is measured: the crate's build inside the guest took 1,268 s and 1,340 s in the two control runs, and the
+container build 458 s hidden behind the create and the preparation, for a billed window of 924 s against 2,353 s
+(0.39 of the control). The issue's second half costs a whole driver on the rented backend, which is time on every
+step-22 measurement.
+No work is lost either way.
+
+## Verdict: PART, with the leftover sized as ROUND
+
+What a merge did, exactly: the shared folder is now made inside a guest that mounts no share (`a2c34bc3f0`, code at
+`bin/mvm-guest-backend.ts:145` and `bin/mvm-guest-shared-folder.ts`), so the drivers whose steps needed only that folder
+run on the rented backend, as the runs above show.
+What is left, sized as ROUND:
+
+1.  the arm step starting a pushed binary.
+    The route is measured, and the measurement page names the change it did not make
+    (`README.md:223` to `:224`: "That is a change to the driver's arm step, which this round did not make in any file",
+    and `:509` to `:513`, "that is a change to `package/git-policy/cli/e2e/forced-act-guest-arm-scripts.ts` and to every
+    other driver's arm script").
+    Files: `package/git-policy/cli/e2e/forced-act-guest-arm-scripts.ts` and every other driver's arm script under
+    `package/git-policy/cli/e2e/`; and a helper of the package's that packs the binary `cargo` reported, which the page
+    says exists nowhere (its `:500` to `:517` lists what would have to be kept).
+    Controls: the arm's own ten marker greps and its `SKIPPED` check, and the arm's own bar
+    `FORCEDACT phase=arm-finished phases=12 result=every-phase-held`; they need a rented machine.
+2.  the step-22 driver's refusal, settled only by measuring the `ssh` round trip inside a long poll,
+    which needs a rented machine and a long build.
+
+#6732 | DONE | a rented guest's phase 11 ran green with the arm's own assertions
+
+## The issue
+
+The forced act's guest arm is green up to phase 10 and stops at phase 11 on a rented guest,
+with `unmount=errno 2 destroy=refused`.
+The sightings:
+`guest-build-measurement-the-forced-act-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-1`
+on three `b3-8-flex` runs and one `b3-16-flex` run,
+and `zfs-forced-act-round-8-the-destroy-is-re-asked-under-the-release-wait-2`.
+"Done would be phase 11 green on a rented guest with the same arm and the same assertions, or a record saying why that
+phase cannot be reached there and what runs in its place."
+No comments.
+
+## What `main` does today
+
+- The phase asks its unmount and its head destroy in the namespace the guest's own system manager and its units stand
+  in, and its line names both namespaces and the errno:
+  `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:1220` to `:1344`,
+  the fields at `:1268` to `:1273` and the assertion at `:879`
+  (`units_task.contains("control=refused-errno-16")`).
+- The change that brought it is `3e31740879` (`2026-11-30T05:52:03-05:00`,
+  "fix(git-policy-cli): the system unit's phase asks its unmount where the copy stands"),
+  which is on `main` (`git merge-base --is-ancestor 3e31740879 origin/main` answers 0),
+  merged by `21d35226b1`.
+
+## Whether a real run met it
+
+Yes, on the backend the issue names, and the record is on `main`:
+`package/git-policy/cli/e2e/README.md:3335` opens "The system unit's phase, its control's red, and a typed two-force
+removal against a held clone, 2026-11-30T08:04:56-05:00",
+whose guest was an OVHcloud instance named `zb-1` (Ubuntu 24.04, kernel `6.8.0-136-generic`, OpenZFS `2.4.4-1`),
+destroyed by that name at 2026-11-30T08:03:54-05:00.
+The green phase and the arm's own finish line are at `:3397` and `:3398`:
+
+```text
+FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=refused-errno-16 end=exited-after-the-ask unit-after=gone unmount=accepted destroy=gone caller-job=alive ms=10119
+FORCEDACT phase=arm-finished phases=12 result=every-phase-held
+```
+
+with `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.29s` at `:3399`.
+The control's red is at `:3418`, where the holder was taken out of the phase and the control answered `accepted`,
+so the arm failed for the reason it was written for.
+
+## What is lost when the state is met
+
+The arm stops at its first failing phase, so while phase 11 failed, every phase after it and the whole rented route over
+the forced act went unproven: the act's four kinds of holder and the head destroy after them
+(`package/git-policy/cli/e2e/README.md`, "The release the destroy's re-ask waits for, measured", which says the release
+phases are a step of their own "because the arm's own test stops at its first failing phase").
+The four sightings each cost a rented machine and a guest build.
+
+## Verdict: DONE
+
+The issue's "Done would be" gives two ways, and the first holds:
+
+- "phase 11 green on a rented guest with the same arm and the same assertions": holds.
+  The phase line at `e2e/README.md:3397` carries every field the arm asserts (`copy-in`, `unmount-asked-in`,
+  `manager=system`, `unit=forced-act-system-holder`, `control=refused-errno-16`, `end=exited-after-the-ask`,
+  `unit-after=gone`, `unmount=accepted`, `destroy=gone`, `caller-job=alive`),
+  the assertions still stand at `the_forced_act_guest_arms_tests.rs:865` to `:905`, and the arm finished with
+  `phases=12 result=every-phase-held`.
+- the second way, a record saying why the phase cannot be reached there, is not needed.
+
+One limit, said in the closing comment: the record's own note that `main` moved after those runs to `48570f009a`, whose
+round changed sixty-five release sources of the wrapper, and that no arm was run again against it
+(`e2e/README.md:3350` to `:3354`). The phase's own lines and assertions are unchanged since.
+
+## The closing comment
+
+Written to `keep/closing-comments/6732.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No guest and no build was run by this round.
+>
+> The phase this issue is about was mended on 2026-11-30 by `3e31740879` ("the system unit's phase asks its unmount where the copy stands"), which is on `main` (`git merge-base --is-ancestor 3e31740879 origin/main` answers 0), merged by `21d35226b1`. The phase now mounts, asks its control unmount, its unmount and its head destroy in the one namespace the guest's own system manager and its units stand in, and its line names that namespace and the errno: `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:1220` to `:1344`.
+>
+> Phase 11 then ran green on a rented guest, and the record is on `main`: `package/git-policy/cli/e2e/README.md:3335` to `:3399` reports one OVHcloud guest named `zb-1` (Ubuntu 24.04, kernel `6.8.0-136-generic`, OpenZFS `2.4.4-1`, destroyed by that name at `2026-11-30T08:03:54-05:00`), whose arm printed `FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=refused-errno-16 end=exited-after-the-ask unit-after=gone unmount=accepted destroy=gone caller-job=alive ms=10119` and then `FORCEDACT phase=arm-finished phases=12 result=every-phase-held`, with `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.29s`.
+>
+> The assertions are the arm's own and they still stand at `the_forced_act_guest_arms_tests.rs:865` to `:905`: `:879` requires `control=refused-errno-16`, which is `EBUSY` and not any other errno, and the same test requires the host's unmount and the head destroy after the ask. The control was shown red first, at `e2e/README.md:3418`, where the holder was taken out of the phase and the control answered `accepted`, so the arm failed for the reason it was written for.
+>
+> What the record says and this comment repeats: `main` moved after those runs, to `48570f009a`, whose round changed sixty-five release sources of the wrapper, and no arm was run again against that tree (`e2e/README.md:3350` to `:3354`). The phase's lines and the arm's assertions are unchanged since, so the green above is the arm's, on the rented backend, with the assertions this issue asked for.
+#6723 | SENTENCE | no run met it; the specification's count sentence is what is wrong
+
+## The issue
+
+`SPEC.md` says a push GitHub answers with `GH006` is given `PROTECTED_BRANCH_TRIES` tries in all and is then reported
+as failed, and that "A try the push spent on a stall or an offline failure counts too".
+The code asks the words of the try that just ended:
+`out_of_tries` is `protected_branch_refusal(output).is_some() && try_number >= PROTECTED_BRANCH_TRIES`,
+so a plan whose try at the count comes back without the `GH006` words is not reported as failed,
+stays on the uncounted schedule, and can make more tries than the specification's "in all".
+The body says why the code cannot do otherwise today (a stored plan holds no cause)
+and offers two ways: store what the plan was born of, or correct the specification's sentence.
+It ends: "Read from the source on 2026-11-29 at `2b2e3a2a4d`; no run reproduced it."
+No comments.
+
+## What `main` does today
+
+- `package/git-policy/cli/src/native/push/push_retry_failure.rs:406` to `:411` is the function the issue quotes,
+  unchanged: `return protected_branch_refusal(output).is_some() && try_number >= PROTECTED_BRANCH_TRIES;`,
+  with a doc at `:390` to `:405` that says "the answer depends on the words and not on the count alone".
+- The stored plan still holds no cause:
+  `package/git-policy/cli/src/native/push/push_retry_store_plan_record.rs:38` to `:45` is `PLAN_VERSION: u64 = 1` and
+  `StoredPlan` holds `git_dir`, `item` and `attempt` only.
+- The specification's sentences stand at `package/git-policy/cli/SPEC.md:11991` to `:11996`,
+  under the heading `Merges and commits never fail` (`:11326`).
+- The control that pins today's behaviour stands at
+  `package/git-policy/cli/src/native/push/push_retry_failure_tests.rs:587`,
+  `a_protected_branch_refusal_is_given_a_fixed_number_of_tries`.
+
+## Whether a real run met it
+
+No, and the issue says so itself: "Read from the source on 2026-11-29 at `2b2e3a2a4d`; no run reproduced it."
+The control the planning page names for it
+(`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`, "Work that is not the owner's": "`out_of_tries` fed a
+last try holding `(failed)` after four holding the code, which today answers false and would leave the plan unbounded")
+has not been written.
+
+## What is lost when the state is met
+
+Time, and a record that misleads.
+A plan that reaches the count on a try of another shape keeps being tried on the doubling schedule,
+whose pauses run from `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
+so the service goes on trying after the count the decision set, and its own record never says so.
+No work is lost: the plan still ends when the server answers `GH006`, when the push lands or when the branch moves.
+
+## Verdict: SENTENCE
+
+The one sentence, for `package/git-policy/cli/SPEC.md`,
+under the heading `Merges and commits never fail`, replacing what the present sentences claim about the count:
+
+> The count is a count of tries and not of one cause: a plan that reaches `PROTECTED_BRANCH_TRIES` is reported as failed
+> on the first try at or past that count that the server answers with `GH006`, so a try at the count that came back as a
+> stall, an offline failure or another refusal leaves the plan on the uncounted schedule.
+
+Why this size:
+nobody has met it, and what it costs is a pause and a wrong line, not work.
+Correcting the sentence is the cheaper of the two ways the issue itself gives, and it changes no behaviour, so the
+control that pins today's behaviour at `push_retry_failure_tests.rs:587` stays true.
+If the owner would rather have the plan remember what it was born of, that is a new record version and a round,
+and the issue's first bullet prices it, including the words a stop record would need for a last try that was a stall.
+
+## The closing comment
+
+Written to `keep/closing-comments/6723.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No push, no build and no test was run by this round.
+>
+> The code is as this issue describes it: `package/git-policy/cli/src/native/push/push_retry_failure.rs:406` to `:411` is `out_of_tries`, which asks the words of the try that just ended, `return protected_branch_refusal(output).is_some() && try_number >= PROTECTED_BRANCH_TRIES;`, and a stored plan still holds no cause (`package/git-policy/cli/src/native/push/push_retry_store_plan_record.rs:38` to `:45`: version 1, a Git directory, a push item and the number of the try that is due).
+>
+> So `package/git-policy/cli/SPEC.md` now states what the binary does, under the heading `Merges and commits never fail`, replacing what it claimed about the count: the count is a count of tries and not of one cause, a plan that reaches `PROTECTED_BRANCH_TRIES` is reported as failed on the first try at or past that count that the server answers with `GH006`, and a try at the count that came back as a stall, an offline failure or another refusal leaves the plan on the uncounted schedule.
+>
+> The control that pins the behaviour stands at `package/git-policy/cli/src/native/push/push_retry_failure_tests.rs:587`, `a_protected_branch_refusal_is_given_a_fixed_number_of_tries`, and nothing about it changed: tries below the count are not the last, tries at or past it are, a refusal that is not an update this release reads is never counted, and a cause that can pass has no count of its own.
+>
+> The other direction the specification describes was already right and stays: a push that spent its tries offline and is then answered with `GH006` once is reported as failed at that answer, because the try number is already at the count.
+>
+> No run met this state, and this comment does not claim one did: the issue's own last line is "Read from the source on 2026-11-29 at `2b2e3a2a4d`; no run reproduced it". What the record now says is a limit a person can read, next to the count the owner's answer of 2026-11-11 set, and the control the issue named for it, `out_of_tries` fed a last try holding `(failed)` after the counted tries holding the code, belongs beside that pinning control if a later round wants the plan to remember what it was born of instead.
+#6681 | BLOCKED | the failure is real; no command reaches a clone to repair
+
+## The issue
+
+A registry dependency cannot be installed offline in a worktree the ZFS clone route made,
+measured by hand in a guest on 2026-11-28 with pnpm 12.23.0:
+`pnpm store path` answers three places depending on where it is asked,
+a store in the home is "not used because packages cannot be hard linked from it into this project",
+and an offline frozen-lockfile install in a copy of that `node_modules` elsewhere failed with
+`ERR_PNPM_NO_OFFLINE_TARBALL ... snapshot not present in local store`,
+while a `file:` tarball dependency installs offline in 16 ms.
+"Wanted": the design's "Dependency repair and watchers" passage says what the repair does for a registry dependency on
+this layout (which store, set how, and what a clone inherits); the repair is changed if it cannot work as designed; and
+a guest arm shows a registry-backed install repaired in a clone.
+No comments.
+
+## What `main` does today
+
+- The repair is shipped as the design says:
+  `package/git-policy/cli/SPEC.md:8428` runs
+  `pnpm install --offline --frozen-lockfile` in the worktree, with the `pnpm` the person's `PATH` resolves.
+- The workspace's store settings are the design's:
+  `pnpm-workspace.yaml:554` `packageImportMethod: clone-or-copy`, `:583`
+  `storeDir: ${HOME}/.local/share/pnpm/store` and `:597` `virtualStoreType: global`.
+- The design passage exists and states the store and the repair:
+  `doc/planning/cli-git-zfs-worktree-design-proposal.md:2436` ("Dependency repair and watchers"),
+  `:2438` ("Keep the pnpm store in home at `${HOME}/.local/share/pnpm/store`") and `:2458`
+  ("Keep the wrapper's `pnpm install --offline --frozen-lockfile` repair when a lockfile and real `node_modules` are
+  present"). Its own last sentence about the measurement admits what it lacks:
+  "The measured treatment was a stand-in, not the migrated checkout or built clone route".
+- Nothing on `main` reaches a clone: the plan's own status reads "the checks of steps 20 and 21 are merged and no
+  command reaches them"
+  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md:29` to `:30`),
+  and no pool, dataset or unit of the route is installed on this machine.
+
+## Whether a real run met it
+
+Half of it, by real invocation, and the issue says which half:
+the round that built plan step 21's arms ran pnpm 12.23.0 by hand in a guest on 2026-11-28 and captured the three
+`pnpm store path` answers, the "not used because packages cannot be hard linked" line, the
+`ERR_PNPM_NO_OFFLINE_TARBALL` failure and the 16 ms `file:` tarball answer.
+The shipped repair's own failure was not met, and cannot be: no clone exists to run it in,
+because no command reaches the route.
+
+## What is lost when the state is met
+
+Time, in a clone: the repair fails, and the person installs again with a network, or the clone keeps the source's
+`node_modules` and resolves the source's packages.
+No work is lost, and the only state that would lose any is a clone whose fill already succeeded.
+
+## Verdict: BLOCKED, on the ZFS clone route
+
+It waits on the route being reachable by a command, which is the route's own work and not this issue's:
+the design's answer for the registry dependency needs a clone whose `node_modules` came from a checkout whose store was
+the home's, and no such clone can be made by any command on `main`
+(`doc/planning/cli-git-zfs-worktree-implementation-plan.md:29` to `:30`,
+and `doc/decision/cli-git-zfs-staging-under-cache.md` for the handler no command of the route reaches yet).
+
+What would unblock it: the clone route reachable in a guest with a file-backed pool, then
+one guest arm with a registry-backed dependency installed offline in a clone, which answers the issue's third want;
+the first want is already written in the design at `:2436` to `:2462`, and the second (whether the repair can work as
+designed) is what that arm decides.
+Sizing the words alone would be wrong here: the design already states the store and the repair,
+and the sentence the issue asks for is a measurement's answer, not a preference.
+
+#6678 | SENTENCE | no removal finishes; the folder is left and the specification says otherwise
+
+## The issue
+
+`SPEC.md` says of the per-clone staging folder in the account's cache:
+"The wrapper creates and removes the folder; the handler never does".
+Since the fix for issue 6669 the wrapper creates it, and nothing removes it after a removal that finished:
+`clean_up_staging_folder` is reached from one place, the cancellation's staged state, so only a cancellation cleans up.
+"Wanted": a finished removal leaves no staging folder of its clone, held by a control that fails without the cleanup and
+by the removal's guest arm; or `SPEC.md` says what stays and why.
+No comments.
+
+## What `main` does today
+
+- The wrapper creates the folder on both paths it starts a removal from:
+  `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs:149`
+  and `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_resume.rs:330` call `request.staging.make_the_folder(clone_guid)?`,
+  whose release answer is
+  `LiveRemovalStagingFolder` (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_staging_folder.rs:103`).
+- The cleanup is reached from one place, the cancellation:
+  `package/git-policy/cli/src/native/worktree_clone_removal_cancel/the_staged_state.rs:181` calls
+  `clean_up_staging_folder(&request)`, and `rg 'clean_up_staging_folder\(' package/git-policy/cli/src/native`
+  answers that call, the function at
+  `package/git-policy/cli/src/native/worktree_clone_unmount/staging_cleanup.rs:185`, and controls.
+- The specification's sentence stands at `package/git-policy/cli/SPEC.md:10706`,
+  under the heading `A later run finishes an interrupted unmount` (`:10685`).
+
+## Whether a real run met it
+
+No.
+The issue's own words say how it was found:
+"Found by the round that ran the removal's arm green in a guest on 2026-11-28 and named there as open work",
+which is a reading made during a round's arm run, not a folder seen left by a shipped removal.
+On `main` the removal's arms answer the staging folder with a stand-in that makes nothing:
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_fixtures_tests.rs:535`
+is `AStagingFolderAControlAnswers`, `:542` its `making_nothing()` constructor and `:549` its
+`RemovalStagingFolder` implementation, so no arm has ever put a real folder in the account's cache.
+And a removal does not finish on this machine at all: the handler the unmount waits on is not installed
+(`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md`,
+"What a two-force removal needs, and what it ends": "the handler is not installed on this machine, so no removal
+finishes here yet").
+
+## What is lost when the state is met
+
+An empty folder and one JSON record under the account's cache, and the specification's own sentence.
+Nothing a person wrote, and nothing a run made and could not make again.
+
+## Verdict: SENTENCE
+
+The one sentence, for `package/git-policy/cli/SPEC.md`,
+under the heading `A later run finishes an interrupted unmount`, replacing the second half of line 10706:
+
+> Only a cancellation removes the folder today: a removal that finishes leaves its staging folder and the handler's
+> record beside it under the account's cache, which the wrapper's own removal does not clean up.
+
+Why this size:
+nobody has met it as the issue puts it (the arms' staging folder is a stand-in, and no removal finishes here),
+and it loses nothing.
+The other way the issue offers, a finished removal that leaves no folder, is a call to
+`clean_up_staging_folder` on the removal's completion path and a control that fails without it,
+which is cheap but proves nothing a run has needed;
+if the removal route is wired, that call is what the record above should then be replaced with.
+
+## The closing comment
+
+Written to `keep/closing-comments/6678.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No build, no guest and no removal was run by this round.
+>
+> The code is as this issue describes it: the wrapper creates the staging folder on both paths a removal starts from (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_entry_unmount_and_plan.rs:149` and `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_resume.rs:330` call `request.staging.make_the_folder(clone_guid)?`, whose release answer is `LiveRemovalStagingFolder` at `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_staging_folder.rs:103`), and the cleanup is reached from one place, the cancellation (`package/git-policy/cli/src/native/worktree_clone_removal_cancel/the_staged_state.rs:181` calls `clean_up_staging_folder`, and `rg 'clean_up_staging_folder\(' package/git-policy/cli/src/native` answers that call, the function at `package/git-policy/cli/src/native/worktree_clone_unmount/staging_cleanup.rs:185`, and controls).
+>
+> So `package/git-policy/cli/SPEC.md` now says what stays and why, under the heading `A later run finishes an interrupted unmount`: only a cancellation removes the folder today, and a removal that finishes leaves its staging folder and the handler's record beside it under the account's cache, which the wrapper's own removal does not clean up.
+>
+> No run has met the state as this issue puts it, and this comment says so rather than implying one did. The removal's arms answer the staging folder with a stand-in that makes nothing (`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_fixtures_tests.rs:535` is `AStagingFolderAControlAnswers`, `:542` its `making_nothing()` constructor, `:549` its `RemovalStagingFolder` implementation), so no arm has ever put a real folder in an account's cache; and a removal does not finish on this machine at all, because the handler the unmount waits on is not installed (`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see.md`, "What a two-force removal needs, and what it ends": "the handler is not installed on this machine, so no removal finishes here yet").
+>
+> What the other way would take, if the folder is to stop being left: a call to `clean_up_staging_folder` on the removal's completion path, a control that fails without it, and the removal's guest arm to show it in a guest with a pool. That is what this limit should be replaced with once the removal route is wired, and the sentence above is what a person reads until then.
+#6677 | DONE | the push refuses a differently named upstream, and the search was run
+
+## The issue
+
+On 2026-11-28 a commit reached `main` without a merge: a round made a second branch from `origin/main`,
+Git gave it `main` as its upstream, and the wrapper's push after a commit went to the upstream
+(`package/git-policy/cli/README.md`: "A branch with an upstream is pushed to it").
+Plain Git refuses that push under `push.default=simple`.
+The issue asks whether the push after a commit should refuse or ask for an explicit command, and what it prints,
+and records that "Not known": whether any other commit reached `main` this way, for which a search was named but
+not run. No comments.
+
+## What `main` does today
+
+- The push tells `simple` from `upstream` and refuses under `simple`:
+  `package/git-policy/cli/src/native/push/auto_push_destination_by_push_default.rs:78` to `:92` is `ToUpstream` with its
+  two arms, and `:106` to `:135` is `simple_target`, which answers `ByMode::Refused(skip(...))` for a branch whose
+  tracked ref is not its own and names the tracked branch, the remote, the setting, and Git's two commands
+  (`git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`), with `push.default` `upstream` or `current` as each
+  choice made permanent.
+- The README states it and names both commands:
+  `package/git-policy/cli/README.md:568` to `:578`:
+  "a branch whose upstream has another name is not pushed, as Git's own default refuses it".
+- The change is `d848f21e9d` (`2026-11-29T06:43:48-05:00`,
+  "fix(git-policy-cli): the push after a commit refuses a branch whose upstream has another name"), on `main`.
+
+## Whether a real run met it
+
+Yes: the commit `55acf10414` on 2026-11-28 is the run the issue records, and the issue names it.
+The question the issue left open, "whether any other commit has reached `main` this way", was run by that fix's own
+commit message, which is the record of a real measurement on this checkout:
+`refs/remotes/origin/main`'s reflog holds 5917 pushes, whose tips include 4256 commits that are not merges,
+and seven of those were never a tip of the main checkout's own `refs/heads/main` reflog,
+"an upper bound", including both commits the issue records (`55acf10414` and `dec59bb259`).
+
+## What is lost when the state is met
+
+A commit of a branch named for one thing written to `main` with no command naming `main`,
+which is what happened twice in two days before the fix.
+Since the fix, nothing is lost and nothing is sent: the service records a push that was not made.
+
+## Verdict: DONE
+
+Each thing the issue asks for, one by one:
+
+- "whether the push after a commit should refuse, or ask for an explicit command, when the upstream's branch name
+  differs from the local branch's name, as Git's own default does": holds, it refuses.
+  `simple_target` at `auto_push_destination_by_push_default.rs:106` answers a skip for a differently named upstream, and
+  `:243` to `:246` keep `upstream` pushing where the branch tracks, as Git does.
+- "and what it prints then": holds.
+  The note names the branch, the branch it tracks, the remote, the setting and both commands
+  (`auto_push_destination_by_push_default.rs:120` to `:134`), and the README states it at `:568` to `:578`.
+- the control holds both directions: `a_branch_whose_upstream_has_another_name_is_not_pushed`
+  (`package/git-policy/cli/src/native/push/auto_push_tests.rs:528`, whose assertions include that nothing reached the
+  remote and that the note names `git push -- origin HEAD:{default}` and `git push -- origin HEAD`),
+  `a_differently_named_upstream_under_push_default_simple_is_not_pushed` (`:653`),
+  `a_differently_named_upstream_under_push_default_current_gets_a_branch_of_its_own_name` (`:821`),
+  and the destination read at
+  `package/git-policy/cli/src/native/push/auto_push_destination_tests.rs:160`.
+- the search the issue recorded as not run: was run, and its answer is in `d848f21e9d`'s body, quoted above.
+
+## The closing comment
+
+Written to `keep/closing-comments/6677.md`, and quoted here as it would be posted:
+
+> Checked on `main`, read at `2154ea7809` and again at `7fc95be9ec`, by reading. No push and no build was run by this round.
+>
+> The push after a commit now refuses a branch whose upstream has another name, under the setting Git itself uses when `push.default` is unset: `package/git-policy/cli/src/native/push/auto_push_destination_by_push_default.rs:106` to `:135` is `simple_target`, which answers a skip when the tracked ref is not the branch's own, and `:243` to `:246` keep `push.default=upstream` pushing where the branch tracks, as Git does. The change is `d848f21e9d` (`2026-11-29T06:43:48-05:00`), on `main`.
+>
+> What a person sees is Git's own answer in words: the note names the branch, the branch it tracks, the remote, the setting, and both commands Git names, `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`, with `push.default` set to `upstream` or to `current` as each choice made permanent. `package/git-policy/cli/README.md:568` to `:578` states the same.
+>
+> The controls hold both directions and the note: `a_branch_whose_upstream_has_another_name_is_not_pushed` at `package/git-policy/cli/src/native/push/auto_push_tests.rs:528` asserts that nothing reached the remote, the tracked branch least of all, and that the note names both commands; `a_differently_named_upstream_under_push_default_simple_is_not_pushed` at `:653` shows the setting written down and Git's default are one answer; `a_differently_named_upstream_under_push_default_current_gets_a_branch_of_its_own_name` at `:821` is the other of the two choices; and `package/git-policy/cli/src/native/push/auto_push_destination_tests.rs:160` shows a reconcile reads no destination from a differently named upstream under the default.
+>
+> The question this issue left open, whether any other commit reached `main` this way, was run by that fix's own commit message. It measured `refs/remotes/origin/main`'s reflog: 5917 pushes, whose tips include 4256 commits that are not merges, and seven of those were never a tip of the main checkout's own `refs/heads/main` reflog, `c71ad82ba1`, `3dab1bca6c`, `13153ef3f8`, `a14484ce07`, `f5021793db`, `55acf10414` and `dec59bb259`. Seven is an upper bound, because a person's explicit `git push origin <branch>:main` leaves the same trace.
+#6665 | ROUND | a real run met it twice; the child inherits a record another test made
+
+## The issue
+
+On 2026-11-28, on a branch merged with `main` at `b1529e79e1`, two of two threaded runs of the `invocation::`
+module with `--skip guest --skip _arm_tests` failed
+`invocation::entry_run_forwarded_actions::forwarded_git_failed_start_tests::a_wrapper_whose_git_cannot_start_ends_with_status_two_and_its_words`,
+which passes alone, and the whole module passes at `--test-threads=1` (482 passed).
+The two failures carried the guard's sentence against a wrapper started as Git, with two different reasons in the two
+runs ("a child of the wrapper that runs as process N" and "the program that a wrapper started as Git to read the
+repository itself").
+"Not measured": whether `main` without that branch fails the same way, and which test sets the state.
+Asked for: the measured cause, a fix that gives the control its own state, and a threaded run naming the control
+as passed. No comments.
+
+## What `main` does today
+
+- The control still starts each arm as a child of the test binary:
+  `package/git-policy/cli/src/native/invocation/forwarded_git_failed_start_tests.rs:144` is the control, and `:356` is
+  `child_request`, whose request is passed to `child_request` from `:322` and `:341`.
+- The state it can read is one per process, made at the first question asked:
+  `package/git-policy/cli/src/native/invocation/chain_starts_record.rs:173`
+  (`static RECORD: std::sync::OnceLock<Option<ChainRecord>> = std::sync::OnceLock::new();`),
+  whose module doc says the marker is "carried in a small memory file whose descriptor every child inherits".
+- The package's guide already names this shape and its repair:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:200` to `:205`,
+  "A child also inherits the records its parent holds, so a control whose body reads the chain record closes the record
+  it inherited before it makes its own (`invocation/started_as_git_tests.rs`, issue 6514)".
+- The control does not use the package's helper for a child of its own
+  (`rg 'process_wide' forwarded_git_failed_start_tests.rs` answers nothing, while
+  `package/git-policy/cli/src/native/testing/process_wide_state_child_test_support.rs` exists for exactly this).
+
+## Whether a real run met it
+
+Yes, twice in one round, and the issue gives the run: two of two threaded runs of the module on 2026-11-28 with the
+guide's own flags, on the branch merged with `main` at `b1529e79e1`, each failing the one control and each carrying the
+guard's sentence with a different reason.
+What has not been measured since is whether today's `main` fails the same way, and which test sets the record.
+The 2026-11-30 triage of this issue says the same
+(`doc/handover/briefs-written-by-rounds-2026-11-30/open-issues-of-the-git-wrapper-6437-to-6665-triaged-and-briefed-2026-11-30/triage.md`,
+section "6665"): "The cause is not measured here: ... this triage ran no test".
+
+## What is lost when the state is met
+
+A red run that is not a defect of the product, and the time spent deciding which it is.
+The guide's own measured cost of that doubt is in its first paragraph
+(`how-to-write-this-packages-code-and-tests.md`, "Before you report"):
+a test that passes alone and fails threaded is a defect of that test.
+No work is lost.
+
+## Verdict: ROUND
+
+The smallest change that mends it: give the control's child the state of its own,
+by closing the chain record it inherits before it starts the child, or by starting the child through
+`package/git-policy/cli/src/native/testing/process_wide_state_child_test_support.rs`,
+so the child reads no record another test of the run made.
+
+Files, from this read: `package/git-policy/cli/src/native/invocation/forwarded_git_failed_start_tests.rs`,
+with `package/git-policy/cli/src/native/invocation/started_as_git_tests.rs` as the pattern for closing an inherited
+record (issue 6514), and `package/git-policy/cli/src/native/testing/process_wide_state_child_test_support.rs` if the
+child's start moves.
+
+Controls, and the first is the measurement the issue asks for:
+
+1.  the module threaded, before the fix, naming the control as failed and quoting the wrong one of the two sentences;
+    the run shape is the guide's own,
+    `cargo test --locked --offline --lib --features test-only-switches invocation:: -- --skip guest --skip _arm_tests`
+    at default threads, and where two runs do not show it, a narrower filter that runs those two tests together,
+    or a planted record, rather than repeating the module;
+2.  the same run after the fix, whose `test result` line names the control as passed.
+
+Both need only the crate's fixtures, no pool and no mount.
+By the project's decision the round that changes this crate runs its check, clippy and tests on a rented machine
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:3275`,
+"Demanding work goes to rented machines"), so the two runs above are made there.
+
+## Seen on the way
+
+- `doc/handover/cli-git-rust-implementation.md:8876` names the hold
+  `hold-the-round-on-issue-6885-until-the-round-on-issue-6886-has-merged-2026-12-02`,
+  and no such unit stands in this account's unit folder:
+  `systemctl --user status --no-ask-password hold-the-round-on-issue-6885-until-the-round-on-issue-6886-has-merged-2026-12-02`
+  answers "Unit ... could not be found", so a hold the handover presents as standing cannot fire.
