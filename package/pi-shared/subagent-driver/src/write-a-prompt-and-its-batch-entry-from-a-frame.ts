@@ -34,6 +34,7 @@ import {
   promptFromFrame,
 } from './frames-of-a-round.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
+import { wordCountOf, } from './words-of-a-text.ts';
 
 /**
  The command's command line, for the error message.
@@ -403,5 +404,4 @@ process.stdout
   .write(`wrote ${join(
     runsFolder,
     promptFile,
-  )} (${String(prompt.split(/\s+/u,)
-    .length,)} words) and ${batchFile}, a batch of one entry\n`,);
+  )} (${String(wordCountOf(prompt,),)} words) and ${batchFile}, a batch of one entry\n`,);
