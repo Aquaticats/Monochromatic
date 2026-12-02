@@ -2749,6 +2749,18 @@ Six mechanisms
   one resolution of the folder where the bind leads,
   and the kernel's answer about the folders above it,
   each kept for the rest of the pass.
+  What building the table costs is measured rather than reasoned:
+  one build compares every line of the mount table with every other line,
+  which is what places the folders a bind mount leads to,
+  and a text of 4,000 lines in which every line after the first is a bind of one file system costs 24.8 times
+  the same 4,000 lines with no bind in them (22.2 to 25.8 over seven alternating rounds),
+  606 ms against 24 ms,
+  and the cost grows with the square of the line count,
+  while this account's own table of 41 lines costs about a thirteenth of a millisecond
+  (`doc/the-cost-of-building-the-mount-table-2026-12-02.md`,
+  L-5 of the second-pass read of `0.1.5-alpha.31`).
+  The pass that keeps the mount points it saw asks only for those points,
+  so it does not build the folders a bind leads to and then throw them away.
   A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after,
   because no bind mount stood above any of those trees,
   and the pass with the match was 0.9256 to 1.0387 times the pass before it,
