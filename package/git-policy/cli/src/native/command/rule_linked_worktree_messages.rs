@@ -417,73 +417,8 @@ pub fn ignored_file_message(
          keeps their environment and their local secrets. Only the tracked state of the worktree is clean, and a forced \
          form overrides Git's own --no-overwrite-ignore. {instead} {HATCH_ADVICE}",
         if paths.len() == 1 { "it" } else { "them" },
-        listed = listed(paths),
+        listed = named_paths(paths),
         tree = tree_name(revision),
-    );
-}
-
-/// What:
-///  The rejection text for a forced form whose target tree tracks a path where the worktree holds
-///  an entry Git did not put there.
-///  `&[String]` borrows those entries;
-///  `Option<&OsStr>` is the revision the command named.
-/// Why:
-///   The tracked state of the worktree is clean,
-///  so the usual text would say it is dirty;
-///  this one names the untracked files the command would replace with the tree's content,
-///  and a nested repository among them loses its whole history and its uncommitted work,
-///  which no copy of the outer repository holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function untrackedFileMessage({ command, revision, paths }): string;
-/// ```
-pub fn untracked_file_message(
-    command: GuardedCommand,
-    revision: Option<&OsStr>,
-    paths: &[String],
-) -> String {
-    let (name, _risk, instead): (&str, &str, &str) = describe(command);
-    return format!(
-        "monochromatic-git-policy-cli: {name} is rejected because this worktree holds {}, which the tree of {tree} \
-         tracks: Git would replace the content of {them} with the content that tree carries, and nothing else holds \
-         {their} bytes. Only the tracked state of the worktree is clean. {instead} {HATCH_ADVICE}",
-        listed(paths),
-        tree = tree_name(revision),
-        them = if paths.len() == 1 { "it" } else { "them" },
-        their = if paths.len() == 1 { "its" } else { "their" },
-    );
-}
-
-/// What:
-///  The rejection text for a forced `git mv` or `git checkout-index` whose written path holds
-///  an entry Git did not put there.
-///  `&[String]` borrows those entries.
-/// Why:
-///   These two forms write the paths their own command line names rather than a tree's,
-///  so the text says where the entries stand instead of naming a tree,
-///  and an ignored file among them is the person's own environment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function entryInTheWayMessage({ command, paths }): string;
-/// ```
-pub fn entry_in_the_way_message(
-    command: GuardedCommand,
-    paths: &[String],
-) -> String {
-    let (name, _risk, instead): (&str, &str, &str) = describe(command);
-    return format!(
-        "monochromatic-git-policy-cli: {name} is rejected because {}, which this command would write, holds {} that \
-         Git did not put there: the write would replace {} and nothing else holds {} bytes. {instead} {HATCH_ADVICE}",
-        if paths.len() == 1 {
-            "the path it writes"
-        } else {
-            "the paths it writes"
-        },
-        listed(paths),
-        if paths.len() == 1 { "it" } else { "them" },
-        if paths.len() == 1 { "its" } else { "their" },
     );
 }
 
@@ -498,7 +433,7 @@ pub fn entry_in_the_way_message(
 /// ```ts
 /// function listed(paths: string[]): string;
 /// ```
-fn listed(paths: &[String]) -> String {
+pub(crate) fn named_paths(paths: &[String]) -> String {
     let mut named: Vec<String> = Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()));
     for path in paths.iter().take(SHARED_PATHS_NAMED) {
         named.push(path.clone());
@@ -521,7 +456,7 @@ fn listed(paths: &[String]) -> String {
 /// ```ts
 /// function treeName(revision: string | undefined): string;
 /// ```
-fn tree_name(revision: Option<&OsStr>) -> String {
+pub(crate) fn tree_name(revision: Option<&OsStr>) -> String {
     return match revision {
         Some(named) => named.to_string_lossy().into_owned(),
         None => String::from("HEAD"),

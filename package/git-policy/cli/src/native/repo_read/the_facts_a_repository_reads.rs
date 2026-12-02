@@ -102,8 +102,7 @@ pub trait RepositoryFacts {
     ///  forced checkout,
     ///  a forced switch and a hard reset.
     /// A revision Git cannot resolve falls back to `HEAD`,
-    /// because every form that
-    ///  names no tree writes `HEAD`'s content into the worktree;
+    /// because every form that names no tree writes `HEAD`'s content there;
     /// an unreadable `HEAD` is a failure,
     ///  never an empty answer.
     fn ignored_files_the_tree_tracks(
@@ -121,8 +120,7 @@ pub trait RepositoryFacts {
     /// The worktree's untracked files at the paths a revision's tree writes,
     ///  asked before a forced form replaces them.
     /// A revision Git cannot resolve falls back to `HEAD`,
-    /// because every form that
-    ///  names no tree writes `HEAD`'s content into the worktree;
+    /// because every form that names no tree writes `HEAD`'s content there;
     /// an unreadable `HEAD` is a failure,
     ///  never an empty answer.
     fn untracked_files_the_tree_writes(

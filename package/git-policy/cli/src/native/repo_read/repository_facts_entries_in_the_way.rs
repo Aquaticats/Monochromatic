@@ -9,8 +9,10 @@
 //!  none of that is a change the status the guard reads shows,
 //!  so nothing else the guard reads can see the loss.
 //!  An entry Git prints with a trailing slash is a directory it did not look inside,
-//!  which is what a nested repository is, and it is deleted whole with everything inside it.
-//!  The ignored files a tree holds are another question's (`repository_facts_ignored_files.rs`),
+//!  which is what a nested repository is,
+//!  and it is deleted whole with everything inside it.
+//!  The ignored files a tree holds are another question's
+//!  (`repository_facts_ignored_files.rs`),
 //!  asked before this one and answered in its own words.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,7 +20,8 @@
 //! // untrackedFilesTheTreeWrites(facts, 'other') => ['b.txt']
 //! ```
 
-/// The paths one `git checkout-index` region writes, and the one a `git mv` region writes.
+/// The paths one `git checkout-index` region writes,
+///  and the one a `git mv` region writes.
 use crate::command_discard::{
     checkout_index_written_paths,
     move_written_paths,
@@ -49,14 +52,16 @@ use std::ffi::{
 /// What:
 ///  The worktree's untracked files at the paths a form's tree writes,
 ///  each as Git printed it.
-///  `Option<&OsStr>` is "the revision the form names, or nothing for `HEAD`".
+///  `Option<&OsStr>` is "the revision the form names",
+///  or nothing for `HEAD`.
 /// Why:
 ///   A forced `checkout`,
 ///  a forced `switch`,
 ///  a hard `reset`,
 ///  a `read-tree -u` and a `restore --source` write a tree into the worktree,
 ///  and such a write replaces an untracked file the tree tracks whatever force flags it carries.
-///  A tree Git cannot resolve is `HEAD`'s, as every form that names no tree writes it,
+///  A tree Git cannot resolve is `HEAD`'s,
+///  as every form that names no tree writes it,
 ///  and an unreadable `HEAD` is a failure and never an empty answer.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,7 +143,8 @@ pub(super) fn entries_those_forms_write_over(
 ///  and a directory the form writes into keeps every entry the form does not name,
 ///  so the asked paths are the written ones and the directories on the way to them:
 ///  a file standing where one of those directories must go is lost as well.
-///  Git answers for these paths alone, so no query walks the worktree.
+///  Git answers for these paths alone,
+///  so no query walks the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,10 +261,11 @@ fn printed(path: &[u8]) -> String {
 ///  Each path with the trailing slash Git writes for a directory removed,
 ///  so it compares with the path the command line names.
 /// Why:
-///   `git ls-files --others` prints `holder/inner/` for a nested repository however it is asked,
-///  and asking for `holder/inner`
-///  compares that answer with the asked path;
-///  a comparison that kept the slash would say the repository stands nowhere and let the form run.
+///   `git ls-files --others` prints `holder/inner/` for a nested repository,
+///  however it is asked,
+///  and asking for `holder/inner` compares that answer with the asked path;
+///  a comparison that kept the slash would say the repository stands nowhere,
+///  and the form would run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
