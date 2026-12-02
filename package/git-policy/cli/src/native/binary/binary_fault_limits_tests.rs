@@ -1496,6 +1496,7 @@ fn run_case_lowered(
     end_the_pressure(&fixture);
     let limited_log: String = the_service_log_of(&fixture);
     let commits_after: String = commits_of_the_branch(&fixture, repo.as_path());
+    let left: Vec<String> = left_in_the_git_directory(repo.as_path());
     let judged: Result<(), String> = first.and_then(|()| {
         return verify_recovery_with(
             &fixture,
@@ -1522,6 +1523,7 @@ fn run_case_lowered(
         recovery_log,
         service_end: None,
         program: the_program_a_manager_would_start(&fixture),
+        left,
     };
 }
 
