@@ -652,7 +652,7 @@ impl MountTable {
         // reading the file again would be false of the first five.
         if let DeclaredMounts::NotRead(why) = self.remembered.reading() {
             notes.push(format!(
-                "mount record: {why}, so no folder is read as one a file system was mounted at, and a folder that holds what was written into an unmounted mount point reads as a folder a workspace was deleted from"
+                "mount record: {why}, so no folder is read as one a file system was mounted at, and every absence the record could have qualified is kept open: nothing is removed or retired on one"
             ));
         }
         return notes;
@@ -666,21 +666,70 @@ const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 const REGISTER: &str = "/etc/fstab";
 
 /// What:
+/// `fn mount_table_text() -> Result<String, DeclaredMounts>` is this process's mount table as the text the kernel wrote, or the
+/// reading that says it could not be read.
+/// Why:
+/// Two callers read the file and only one of them needs where the binds lead,
+/// so the file is opened once here and each caller takes the answers it asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountTableText = (): string | { kind: 'not-read'; why: string } => { try { return readFileSync(MOUNT_TABLE, 'utf8') } catch (error) { return { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` } } }
+/// ```
+fn mount_table_text() -> Result<String, DeclaredMounts> {
+    return match std::fs::read_to_string(MOUNT_TABLE) {
+        // What: the file's text, which both callers read their own answers out of.
+        // Why: one open of the table serves the mount points and the folders the binds lead to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(text) => text
+        // ```
+        Ok(text) => Ok(text),
+        // What: `DeclaredMounts::NotRead` carries the reason and the file's own name.
+        // Why: a table that could not be read names no folder and leads nowhere, and the reason is the line a person reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(error) => { kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }
+        // ```
+        Err(error) => Err(DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}"))),
+    };
+}
+
+/// What:
+/// `fn read_mounted_points() -> DeclaredMounts` is the mount points this process's mount table names, or the reason it could not
+/// be read.
+/// Why:
+/// A pass that keeps the mount points it saw asks for nothing else,
+/// and working out where the bind mounts among them lead is a comparison of every line with every other,
+/// which that pass would throw away (L-5 of the second-pass read of `0.1.5-alpha.31`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readMountedPoints = (): DeclaredMounts => { const text = mountTableText(); return typeof text === 'string' ? mountedMountPoints(text) : text }
+/// ```
+fn read_mounted_points() -> DeclaredMounts {
+    return match mount_table_text() {
+        Ok(text) => mounted_mount_points(&text),
+        Err(unread) => unread,
+    };
+}
+
+/// What:
 /// `fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead)` is this process's mount table: the mount points it names, or the reason
 /// it could not be read,
 /// and where the bind mounts among them lead.
 /// Why:
-/// It is read twice in one pass,
-/// once to keep the mount points this pass saw and once by the table every question is asked of,
-/// so the reading is written once,
-/// and the two answers a line of it gives are taken from it together.
+/// The table every question is asked of needs both answers,
+/// and it needs them taken from one reading of one text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { try { const text = readFileSync(MOUNT_TABLE, 'utf8'); return [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))]; } catch (error) { return [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]; } };
+/// const readMounted = (): [DeclaredMounts, WhereTheBindsLead] => { const text = mountTableText(); return typeof text === 'string' ? [mountedMountPoints(text), whereTheBindsLead(mountTableLines(text))] : [text, none()] };
 /// ```
 fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
-    return match std::fs::read_to_string(MOUNT_TABLE) {
+    return match mount_table_text() {
         // What: the file's text is read twice by two readers: the one that answers which folders it names and the one that answers
         // where each mount of a subtree leads.
         // Why: the two are different questions about the same lines, and each reader keeps the lines it can read and skips the rest
@@ -700,12 +749,9 @@ fn read_mounted() -> (DeclaredMounts, WhereTheBindsLead) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // Err: (error) => [{ kind: 'not-read', why: `${MOUNT_TABLE}: ${error}` }, none()]
+        // Err: (unread) => [unread, none()]
         // ```
-        Err(error) => (
-            DeclaredMounts::NotRead(format!("{MOUNT_TABLE}: {error}")),
-            WhereTheBindsLead::none(),
-        ),
+        Err(unread) => (unread, WhereTheBindsLead::none()),
     };
 }
 
@@ -976,7 +1022,15 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
             "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
         )];
     };
-    let (mounted, _leads): (DeclaredMounts, WhereTheBindsLead) = read_mounted();
+    // What: `mounted` is the mount points the table names, read without working out where the bind mounts among them lead.
+    // Why: this pass keeps the folders and asks nothing about where a bind leads, so the comparison of every line with every
+    // other is an answer it would throw away (L-5 of the second-pass read of `0.1.5-alpha.31`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounted: DeclaredMounts = readMountedPoints()
+    // ```
+    let mounted: DeclaredMounts = read_mounted_points();
     return match &mounted {
         // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
         // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a

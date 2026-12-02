@@ -2635,12 +2635,25 @@ Six mechanisms
   section "Step 4").
   Three arms of that question cannot be asked at all,
   and each of them answers that a file system is mounted there,
-  so the reading of the table stands and nothing is removed on that arm's account:
+  so the reading of the table stands on that arm:
   a refusal other than `ENOENT`,
   which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
   a kernel or a file system whose mask does not report the mount-root attribute;
   and an automount point,
   which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount.
+  On such a host the mend of issue 6842 does not reach:
+  a file system that left during a pass is not seen to have left.
+  A mount point the table names answers `Mounted` there whatever became of its file system,
+  the folders where a bind mount of it leads are asked of the register and of the record,
+  and when the register names no folder there and the record can be read and names none either,
+  the arm answers `Gone`:
+  a tree whose ledger names a workspace under that mount point,
+  idle past the seven-day bar,
+  is removed on that arm's account,
+  which is what `0.1.5-alpha.30` did with it,
+  and the removal's own last look asks the kernel the same question about the same folder,
+  so it also answers that a file system is mounted there and the tree goes then too,
+  while the same state on a kernel that reports the attribute answers `MaybeNotMounted` and keeps the tree.
   The decision over what `statx` returned stands in two functions of that file,
   one over a whole return value and one over the two attributes,
   so a control hands in an answer and needs no kernel of another age:
@@ -2707,11 +2720,25 @@ Six mechanisms
   Every pass adds the mount points of the table it reads to that record,
   so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
   The record only grows:
-  no pass drops a line,
+  a pass of this tool adds the mount points it saw and removes no line,
   however long a file system is away and whether or not the mount point's own folder is still there,
   because a folder that will never hold a file system again keeps every absence below it open
   until a person removes its line,
   and a pass in that state keeps more than it removes.
+  What that does not cover is two passes at once on one state directory:
+  a pass reads the record,
+  adds what it saw,
+  and renames the whole file over it,
+  with no lock between the three,
+  so two passes that each read the record before either writes it leave the later writer's file and the earlier
+  one's line lost.
+  Two copies in two containers that share one state directory reach that state,
+  and one copy starts no second pass on its own.
+  That is a stated limit,
+  and the ways to close it and what each gives up are in
+  [doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md)
+  (L-11 of the second-pass read of `0.1.5-alpha.29`,
+  and the carry-over of issue 6881).
   That is the stated limit,
   and it is a person's decision about a file system the tool cannot see
   (Low 4 of the second-pass read of `0.1.5-alpha.27`):
@@ -2773,6 +2800,18 @@ Six mechanisms
   one resolution of the folder where the bind leads,
   and the kernel's answer about the folders above it,
   each kept for the rest of the pass.
+  What building the table costs is measured rather than reasoned:
+  one build compares every line of the mount table with every other line,
+  which is what places the folders a bind mount leads to,
+  and a text of 4,000 lines in which every line after the first is a bind of one file system costs 24.8 times
+  the same 4,000 lines with no bind in them (22.2 to 25.8 over seven alternating rounds),
+  606 ms against 24 ms,
+  and the cost grows with the square of the line count,
+  while this account's own table of 41 lines costs about a thirteenth of a millisecond
+  (`doc/the-cost-of-building-the-mount-table-2026-12-02.md`,
+  L-5 of the second-pass read of `0.1.5-alpha.31`).
+  The pass that keeps the mount points it saw asks only for those points,
+  so it does not build the folders a bind leads to and then throw them away.
   A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after,
   because no bind mount stood above any of those trees,
   and the pass with the match was 0.9256 to 1.0387 times the pass before it,
@@ -2814,8 +2853,10 @@ Six mechanisms
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
-  because no pass drops a line and a person removes one when nothing will be mounted there again
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`),
+  because a pass of this tool adds a line and drops none and a person removes one when nothing will be mounted there again
+  (Low 4 of the second-pass read of `0.1.5-alpha.27`;
+  the one state in which a line is lost is two passes at once on one state directory,
+  which the passage on the record states),
   and a pass whose record or table cannot be read keeps everything and says which file it was,
   where a register it cannot read keeps nothing:
   one line names the register,
@@ -3614,21 +3655,30 @@ and each of the two long passes continues where it stopped:
   so no mechanism of it removes or retires anything,
   one line names the file and says this pass weighs no age and removes nothing,
   and the record is left as it was.
-  What the line then asks of a person depends on why the read failed,
-  and the tool tells the two kinds apart (`src/lean_clock_record_reading.rs`):
+  What the line then asks of a person depends on what the tool knows about the failure,
+  and it tells three cases apart (`src/lean_clock_record_reading.rs`):
   a record cut short,
   a file whose mode or kind refuses the read,
   and a file read whole that is not this record cannot be read by any later pass,
   so the line tells a person to check the machine's date,
   put the clock right if it is wrong,
   and then remove the file;
-  a read that failed because the process was out of descriptors,
-  or because the file system answered an input error,
+  a read that failed because the process was out of descriptors or out of memory,
+  or because it was interrupted,
+  or because the file system asked to be tried again,
   is a failure of the moment and not of the record,
   so that line says what happened and that the next pass reads the record again,
-  and asks nothing of a person.
-  Both kinds withhold every age,
-  and neither writes over the file.
+  and asks nothing of a person;
+  and a read that answered any other number,
+  among them a file system's input error (`EIO`),
+  a stale network file handle (`ESTALE`),
+  and a socket at the name (`ENXIO`),
+  is one this tool knows neither way,
+  so that line says what this pass does,
+  that a later pass printing the same line is the sign to look at the file,
+  and what to do in each of the two states a look at it finds.
+  All three withhold every age,
+  and none writes over the file.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so a record a write that finished left is read as it wrote it,

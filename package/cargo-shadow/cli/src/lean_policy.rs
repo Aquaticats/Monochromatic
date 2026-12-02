@@ -59,9 +59,16 @@ pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
 /// so the two drifted less than the hundredth of a second `/proc/uptime` reports with,
 /// which is under 0.01 s in 600 s
 /// (`doc/the-drift-of-the-two-clocks-2026-12-01.tsv` holds every reading).
-/// The tolerance is 60 s:
-/// at least six thousand times the drift this measurement can see,
-/// and 2880 times smaller than the two days the bar of the state it catches is written in.
+/// The tolerance is 60 s,
+/// which is what the two clocks must move apart by before the move is counted as a step.
+/// The measurement above spans 600 s,
+/// so the tolerance is more than six thousand times the drift that span saw;
+/// the span the tolerance is used for is the time between two passes,
+/// which is usually hours and may be days,
+/// and the drift over a span that long was not measured.
+/// At the rate the reading above saw, which is at most 0.01 s in 600 s,
+/// the drift would reach the tolerance in about six weeks.
+/// The tolerance is also 2880 times smaller than the two days the bar of the state it catches is written in.
 pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,

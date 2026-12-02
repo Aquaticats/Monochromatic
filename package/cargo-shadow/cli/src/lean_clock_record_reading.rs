@@ -11,12 +11,15 @@
 //! The third answer is not one state:
 //! a record cut short and a file of another kind cannot be read by any later pass,
 //! and nothing but a person's repair changes them,
-//! while an open that failed because the process was out of descriptors,
-//! or because the file system answered an input error,
-//! is a state the next pass reads again.
+//! while an open that failed because the process was out of descriptors
+//! is a state the next pass reads again,
+//! and a file system's input error,
+//! a stale network file handle or a socket at the name is a state this tool knows neither way.
 //! A line that told a person to remove a good record for the second kind
 //! would forget a counted step the next pass would have read (L-4 of the second-pass read of `0.1.5-alpha.30`),
-//! so the two kinds are told apart here,
+//! and a line that promised the next pass reads a file which stays unreadable for good would send a person back to a
+//! pass that says the same thing every time (L-2 of the second-pass read of `0.1.5-alpha.31`),
+//! so the three kinds are told apart here,
 //! and the line each leaves is written here once.
 //! It is a module of its own because `src/lean_clock.rs` has no code line left (`rust/max-lines`,
 //! 300).
@@ -96,18 +99,20 @@ const CLOCK_RECORD_BYTES: usize = 4 * 1024;
 use rustix::io::Errno;
 
 /// What:
-/// `pub enum WhetherALaterPassCanReadIt` is the two kinds of a read that failed:
-/// the file cannot be read by any pass until a person changes it,
-/// or the failure is one a later pass need not meet.
+/// `pub enum WhetherALaterPassCanReadIt` is what this tool knows about a read that failed:
+/// that no later pass reads the file until a person changes it,
+/// that a later pass need not meet the failure again,
+/// or neither.
 /// Why:
-/// The line a person is shown depends on which kind it is,
+/// The line a person is shown depends on which it is,
 /// and only the first can be answered by removing the file:
 /// a record that cannot be read again holds nothing a pass can use,
-/// while a good record read during a moment of missing descriptors is read by the next pass.
+/// while a good record read during a moment of missing descriptors is read by the next pass,
+/// and a number this tool has no reading of may be either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhetherALaterPassCanReadIt = 'cannot-pass' | 'may-pass'
+/// type WhetherALaterPassCanReadIt = 'cannot-pass' | 'may-pass' | 'not-known'
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WhetherALaterPassCanReadIt {
@@ -117,9 +122,18 @@ pub enum WhetherALaterPassCanReadIt {
     /// or it was read whole and is not this record.
     CannotPass,
     /// A later pass reads the same file again and need not meet this failure:
-    /// the process was out of descriptors,
-    /// or the file system answered an input error.
+    /// the process was out of descriptors or out of memory,
+    /// it was interrupted,
+    /// or the file system asked to be tried again.
     MayPass,
+    /// Neither is known:
+    /// the failure has an error number that is no mode or kind of the entry and no state of the process either,
+    /// among them a file system's input error (`EIO`),
+    /// a stale network file handle (`ESTALE`),
+    /// and a socket at the name (`ENXIO`, which the open of it answers),
+    /// so the line says what this pass cannot weigh and leaves the file to be looked at
+    /// (L-2 of the second-pass read of `0.1.5-alpha.31`).
+    NotKnown,
 }
 
 /// What:
@@ -252,17 +266,23 @@ pub fn read_record(directory: &Path) -> ClockReading {
 }
 
 /// What:
-/// `pub fn whether_a_later_pass_can_read_it(error: &io::Error) -> WhetherALaterPassCanReadIt` is the kind a failed read
-/// belongs to.
+/// `pub fn whether_a_later_pass_can_read_it(error: &io::Error) -> WhetherALaterPassCanReadIt` is what this tool knows
+/// about a failed read.
 /// Why:
 /// The line a person reads may send them to remove the file only when no later pass reads it,
-/// and the answer to that is in the kernel's own number for the failure:
+/// and may promise the next pass reads it only when the failure is one a moment caused:
 /// a mode or a kind refuses the read until a person changes the file,
-/// while a missing descriptor or an input error is a moment and not a property of the file.
+/// a missing descriptor or a missing page is a state of the process,
+/// and a number that is neither is a number this tool has no reading of.
+/// The last is the one a socket at the name answers (`ENXIO`),
+/// and a file system's input error (`EIO`),
+/// and a stale network file handle (`ESTALE`),
+/// so the answer for them is that this tool does not know
+/// (L-2 of the second-pass read of `0.1.5-alpha.31`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whetherALaterPassCanReadIt = (error: Error): WhetherALaterPassCanReadIt => { const code = (error as NodeJS.ErrnoException).code; if (code === undefined) return 'cannot-pass'; return ['EACCES', 'EPERM', 'EISDIR', 'ELOOP', 'ENOTDIR'].includes(code) ? 'cannot-pass' : 'may-pass' }
+/// const whetherALaterPassCanReadIt = (error: Error): WhetherALaterPassCanReadIt => { const code = (error as NodeJS.ErrnoException).code; if (code === undefined) return 'cannot-pass'; if (['EACCES', 'EPERM', 'EISDIR', 'ELOOP', 'ENOTDIR'].includes(code)) return 'cannot-pass'; if (['EMFILE', 'ENFILE', 'ENOMEM', 'EAGAIN', 'EINTR'].includes(code)) return 'may-pass'; return 'not-known' }
 /// ```
 pub fn whether_a_later_pass_can_read_it(error: &io::Error) -> WhetherALaterPassCanReadIt {
     // What: `error.raw_os_error()` is the kernel's own number, or `None` when the failure was the program's own finding
@@ -295,15 +315,28 @@ pub fn whether_a_later_pass_can_read_it(error: &io::Error) -> WhetherALaterPassC
         Errno::ACCESS | Errno::PERM | Errno::ISDIR | Errno::LOOP | Errno::NOTDIR => {
             WhetherALaterPassCanReadIt::CannotPass
         }
-        // What: every other failure, among them a process out of descriptors and a file system's input error.
-        // Why: the next pass opens the same file again, and the record is the one it would have read, so nothing is asked of a
-        // person.
+        // What: the kernel's own names for a failure the process was in for a moment: no descriptor, no name for a file, no
+        // memory, try again, and interrupted.
+        // Why: the next pass opens the same file again with what it was short of, so nothing is asked of a person and the line may
+        // say the next pass reads the record.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // default: return 'may-pass'
+        // case 'EMFILE': case 'ENFILE': case 'ENOMEM': case 'EAGAIN': case 'EINTR': return 'may-pass'
         // ```
-        _ => WhetherALaterPassCanReadIt::MayPass,
+        Errno::MFILE | Errno::NFILE | Errno::NOMEM | Errno::AGAIN | Errno::INTR => {
+            WhetherALaterPassCanReadIt::MayPass
+        }
+        // What: every other number, among them a file system's input error and a socket at the name.
+        // Why: this tool has no reading of such a number that says a later pass need not meet it, and a line built on one
+        // would either promise a read no pass makes or send a person to remove a good record
+        // (L-2 of the second-pass read of `0.1.5-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // default: return 'not-known'
+        // ```
+        _ => WhetherALaterPassCanReadIt::NotKnown,
     };
 }
 
@@ -311,14 +344,15 @@ pub fn whether_a_later_pass_can_read_it(error: &io::Error) -> WhetherALaterPassC
 /// `pub fn the_line_a_pass_prints(state: Option<&Path>, why: &str, whether: WhetherALaterPassCanReadIt) -> String` is the
 /// one line a pass that could not read the record prints.
 /// Why:
-/// The pass weighs no age in either kind and removes nothing,
-/// and what a person can do about the file differs with the kind:
+/// The pass weighs no age and removes nothing whichever way the read failed,
+/// and what a person can do about the file differs with what the tool knows:
 /// a record no later pass reads has to be removed before the tool trusts the clock again,
-/// and a record a later pass reads is not a person's to remove.
+/// a record a later pass reads is not a person's to remove,
+/// and a file whose failure is neither is one to look at when a later pass says the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theLineAPassPrints = (state, why, whether): string => { const path = state === undefined ? CLOCK_RECORD_FILE_NAME : join(state, CLOCK_RECORD_FILE_NAME); return whether === 'cannot-pass' ? `the clock: \`${path}\` could not be read (${why}), ... remove that file ...` : `the clock: \`${path}\` could not be read (${why}), ... the next pass reads the record again` }
+/// const theLineAPassPrints = (state, why, whether): string => { const path = state === undefined ? CLOCK_RECORD_FILE_NAME : join(state, CLOCK_RECORD_FILE_NAME); if (whether === 'cannot-pass') return `the clock: \`${path}\` could not be read (${why}), ... remove that file ...`; if (whether === 'may-pass') return `the clock: \`${path}\` could not be read (${why}), ... the next pass reads the record again`; return `the clock: \`${path}\` could not be read (${why}), ... a later pass that prints this same line is the sign to look at that file ...` }
 /// ```
 pub fn the_line_a_pass_prints(
     state: Option<&Path>,
@@ -361,10 +395,24 @@ pub fn the_line_a_pass_prints(
         WhetherALaterPassCanReadIt::MayPass => format!(
             "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing; the read failed and the record did not, so the next pass reads that file again, and this pass leaves it exactly as it was"
         ),
+        // What: the line for a read this tool knows neither way: it names the file and the reason, says what this pass does,
+        // says that a later pass printing the same line is the sign to look at the file, and names what to do in each of the two
+        // states a look at it finds.
+        // Why: a promise that the next pass reads it would be false of a file that stays unreadable, and an order to remove it
+        // would drop a step the next pass reads once a disk or a network file system answers again
+        // (L-2 of the second-pass read of `0.1.5-alpha.31`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `the clock: \`${recordPath}\` could not be read (${why}), ... a later pass that prints this same line is the sign to look at that file ...`
+        // ```
+        WhetherALaterPassCanReadIt::NotKnown => format!(
+            "the clock: `{record_path}` could not be read ({why}), so whether the wall clock is ahead of the clock these ages were written on cannot be told, and this pass weighs no age and removes nothing; this tool knows neither that a later pass reads that file nor that it cannot, so this pass leaves it exactly as it was, and a later pass that prints this same line is the sign to look at that file: if what stands there is not a record this tool wrote, remove it, and if a regular file of text is there, look at the disk or the file system it is on, because every pass keeps every age unweighed until that file can be read or is gone"
+        ),
     };
 }
 
-/// The controls of this module's reading and of the two lines.
+/// The controls of this module's reading and of the three lines.
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]
