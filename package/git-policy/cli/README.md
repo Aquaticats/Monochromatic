@@ -3026,8 +3026,9 @@ and in the lines file the detached child files beside its receipt where the act 
 (`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
 `TheActsJournal::a_blocker_ended`),
 and each ending is also filed as one entry in this account's journal,
-whose message is that same line and whose fields are that line's own,
-so a person reads who a forced removal ended, after the terminal is gone,
+whose message is that same line,
+whose fields are that line's own,
+and a person reads there who a forced removal ended after the terminal is gone,
 with `journalctl --identifier=monochromatic-git-policy-cli`
 (`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,

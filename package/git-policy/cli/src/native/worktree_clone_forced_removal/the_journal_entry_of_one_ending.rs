@@ -16,8 +16,8 @@
 //!  (`the_acts_journal_lines.rs`),
 //!  whose file this build may not change,
 //!  so the two callers ask this file instead.
-//!  A round that ends a unit files its own line here too,
-//!  through `file_the_entry_of`,
+//!  A round that ends a unit files its line through the same call to the base folder,
+//!  with the fields that line carries,
 //!  without a change to this file's shape.
 //!  Nothing waits for the journal and nothing fails on it:
 //!  an absent journal,
@@ -80,9 +80,9 @@ pub(super) fn the_line_and_its_entry(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // fileTheEntryOf(line, fields);
+    // const sent = keepTheLineInTheJournal(line, fields);
     // ```
-    file_the_entry_of(line.as_str(), fields.as_slice());
+    let _sent: bool = keep_the_line_in_the_journal(line.as_str(), fields.as_slice());
     // What: the line, as the report prints it and as the child files it.
     // Why:  the caller pushes it where its own report reads from.
     //
@@ -91,38 +91,6 @@ pub(super) fn the_line_and_its_entry(
     // return line;
     // ```
     return line;
-}
-
-/// What:
-///  Send one of this act's lines as one journal entry of the warning priority,
-///  with the fields its caller states.
-/// Why:
-///  A line whose fact a person has to find afterwards is worth one entry,
-///  and every such line of this folder goes out through this one call,
-///  so a caller files a line here rather than reaching the journal itself.
-///  A round that ends a unit files its `unit-stopped` line through here without touching this file,
-///  as `the_acts_journal_lines`'s `a_stopped_unit` builds it.
-///  The answer says whether the journal took the entry and never what the removal does,
-///  so it is thrown away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fileTheEntryOf(line: string, fields: [string, string][]): void {
-///   keepTheLineInTheJournal(line, fields);
-/// }
-/// ```
-pub(super) fn file_the_entry_of(
-    line: &str,
-    fields: &[(&str, String)],
-) {
-    // What: the one send, whose answer is for a control and the debug log and for no decision here.
-    // Why:  nothing in this folder waits for the journal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sent = keepTheLineInTheJournal(line, fields);
-    // ```
-    let _sent: bool = keep_the_line_in_the_journal(line, fields);
 }
 
 /// What:
