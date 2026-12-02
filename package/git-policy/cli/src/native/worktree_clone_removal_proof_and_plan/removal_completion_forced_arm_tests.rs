@@ -1957,7 +1957,9 @@ fn the_read_before_the_unmount_is_asked_only_after_the_last_refusal_a_read_can_m
         "nothing signalled the holder of a removal that refused"
     );
     assert!(
-        !stop.message().contains("two forces were given, so this removal ended process"),
+        !stop
+            .message()
+            .contains("two forces were given, so this removal ended process"),
         "the stop names no ending: {}",
         stop.message()
     );

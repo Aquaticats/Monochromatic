@@ -451,6 +451,18 @@ fn a_holder_standing_in_the_clone_is_ended_in_place_and_the_arm_answers_its_two_
         &mut the_windows_wait,
     )
     .expect("a holder the command may end is ended and the arm goes on");
+    // What: the two lines as the removal's report would print them, so a reader of the round's log reads the words.
+    // Why:  the sentence and the record's line are the whole of what an ending leaves a person,
+    //  and a run without `--no-capture` throws them away with the test's own output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(made.lines.join('\n'));
+    // ```
+    println!(
+        "the two lines of one ending before the plan:\n{}",
+        made.lines.join("\n")
+    );
     assert_eq!(made.lines.len(), 2, "one ending leaves two lines: {made:?}");
     assert!(
         made.lines[0].starts_with("two forces were given, so this removal ended process "),
@@ -509,6 +521,10 @@ fn one_holder_the_command_may_end_beside_one_it_may_not_leaves_both_alive() {
         &mut the_windows_wait,
     )
     .expect_err("a holder of the unit that asked stops the arm");
+    println!(
+        "the refusal of a job of the unit that asked:\n{}",
+        refusal.said
+    );
     for part in [
         format!("process {} ", spared.id()).as_str(),
         "a job of the unit that asked for this removal",
@@ -582,6 +598,7 @@ fn a_holder_of_the_accounts_manager_group_is_refused_by_the_arm() {
         &mut the_windows_wait,
     )
     .expect_err("a holder above the unit that asked stops the arm");
+    println!("the refusal of a holder above the unit:\n{}", refusal.said);
     for part in [
         "no force count ends it",
         "a process of a control group above",

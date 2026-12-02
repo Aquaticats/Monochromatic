@@ -1398,6 +1398,7 @@ fn every_kind_of_holder_the_command_may_not_end_is_refused_by_name_with_the_line
             &mut the_windows_wait,
         )
         .expect_err("a holder the command may not end stops the act");
+        println!("the refusal of the kind `{kind}`:\n{}", refusal.said);
         for part in [
             kind,
             "so this command ended nothing",
