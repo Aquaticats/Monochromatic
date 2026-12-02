@@ -2597,9 +2597,28 @@ fn the_names_in_a_reading(at: &Path) -> Vec<String> {
 }
 
 /// What:
+///  The threads one arm of this control saw, before the removal it drove and at the line of that removal's fork.
+/// Why:
+///  The two readings of one arm are what tells the threads the removal added from the threads the process already
+///  had,
+///  which in a control is the test harness's own,
+///  and the arm that never builds the runtime is the one that proves the probe can see no difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheThreadsOfOneArm = { before: string[]; atTheFork: string[] };
+/// ```
+struct TheThreadsOfOneArm {
+    /// The threads this process had the moment before the removal was asked.
+    before: Vec<String>,
+    /// The threads it had at the line of the removal's hand-over fork.
+    at_the_fork: Vec<String>,
+}
+
+/// What:
 ///  Drive one whole two-force removal of a control's own fixture to its hand-over fork,
 ///  with `unmount` answering the removal's unmount step,
-///  and answer the threads this process had at the line of that fork.
+///  and answer the threads this process had before it and at the line of that fork.
 /// Why:
 ///  The fork is made where the removal's own order asks the act,
 ///  after the entry's unmount and plan and before the first destroy,
@@ -2618,18 +2637,19 @@ fn the_names_in_a_reading(at: &Path) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theThreadsOfOneRemovalAtTheFork(name: string, readingAt: string, unmount: RemovalUnmount): string[] {
+/// function theThreadsOfOneRemovalAtTheFork(name: string, readingAt: string, unmount: RemovalUnmount): TheThreadsOfOneArm {
 ///   const held = aHolderHoldingTheClone(name); const whole = AWholeRemovalForTheArm.over(name, twoScansThenClear(held));
-///   const reading = aControlReadsTheThreadsAtTheFork(readingAt);
+///   const reading = aControlReadsTheThreadsAtTheFork(readingAt); const before = theThreadsThisProcessHas();
 ///   const stop = whole.completedWithUnmount(ofCount(2), TheForcedArmThisBuildHas, unmount);
-///   reading.drop(); expect(waitFor(theChildTheLineNames(stop.said))).toBe(0); return theNamesInAReading(readingAt);
+///   reading.drop(); expect(waitFor(theChildTheLineNames(stop.said))).toBe(0);
+///   return { before, atTheFork: theNamesInAReading(readingAt) };
 /// }
 /// ```
 fn the_threads_of_one_removal_at_the_fork(
     fixture_name: &str,
     reading_at: &Path,
     unmount: &dyn RemovalUnmount,
-) -> Vec<String> {
+) -> TheThreadsOfOneArm {
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone(fixture_name);
     let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
     let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
@@ -2649,6 +2669,17 @@ fn the_threads_of_one_removal_at_the_fork(
     let reading = crate::worktree_clone_forced_removal::the_detached_child::a_control_reads_the_threads_at_the_fork(
         reading_at,
     );
+    // What: the threads this process had the moment before the removal was asked, which is what the removal's own
+    //       steps add to.
+    // Why:  a control's process is not a command's, so the threads it already has are the test harness's, and only the
+    //  difference between this reading and the fork's is the removal's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = theThreadsThisProcessHas();
+    // ```
+    let before: Vec<String> =
+        crate::worktree_clone_forced_removal::the_detached_child::the_threads_this_process_has();
     let counted: Result<TheRemovalDone, RemovalStop> = whole.completed_with_unmount(
         RemovalForce::of_count(2),
         &TheForcedArmThisBuildHas,
@@ -2672,7 +2703,39 @@ fn the_threads_of_one_removal_at_the_fork(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
     );
-    return the_names_in_a_reading(reading_at);
+    return TheThreadsOfOneArm {
+        before,
+        at_the_fork: the_names_in_a_reading(reading_at),
+    };
+}
+
+/// What:
+///  The names one reading holds that the other holds fewer of,
+///  each as often as the excess.
+/// Why:
+///  A thread's name is not unique in a process: the runtime gives every worker the same one.
+///  So the difference between two readings of one process is a count per name,
+///  and a name read as present or absent would miss a seventh worker beside eight.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamesOneReadingHasMoreOf(more: string[], fewer: string[]): string[] { ... }
+/// ```
+fn the_names_one_reading_has_more_of(
+    more: &[String],
+    fewer: &[String],
+) -> Vec<String> {
+    let mut left: Vec<String> = fewer.to_vec();
+    let mut excess: Vec<String> = Vec::new();
+    for name in more {
+        match left.iter().position(|held| return held == name) {
+            Some(at) => {
+                left.remove(at);
+            }
+            None => excess.push(name.clone()),
+        }
+    }
+    return excess;
 }
 
 /// What:
@@ -2698,13 +2761,14 @@ fn the_threads_of_one_removal_at_the_fork(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const [without, with_] = theTwoArms();
-/// expect(without).not.toContain('git-policy-worker'); expect(with_).toContain('git-policy-worker');
+/// expect(theNamesOneReadingHasMoreOf(with_.atTheFork, with_.before).length).toBeGreaterThan(0);
+/// expect(without.atTheFork).toEqual(without.before);
 /// ```
-fn the_threads_at_the_fork_in_both_arms() -> (Vec<String>, Vec<String>) {
+fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOneArm) {
     let here: PathBuf = crate::test_support::fixture("the-threads-at-the-hand-over-fork");
     let reading_without: PathBuf = here.join("without-the-runtime.txt");
     let reading_with: PathBuf = here.join("with-the-runtime.txt");
-    let without_the_runtime: Vec<String> = the_threads_of_one_removal_at_the_fork(
+    let without_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(
         "threads-at-the-fork-before-the-runtime",
         reading_without.as_path(),
         &ADoneUnmount {
@@ -2725,7 +2789,7 @@ fn the_threads_at_the_fork_in_both_arms() -> (Vec<String>, Vec<String>) {
             // SAFETY: `getuid` takes no argument and reads one number of this process.
             unsafe { libc::getuid() },
         );
-    let with_the_runtime: Vec<String> = the_threads_of_one_removal_at_the_fork(
+    let with_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(
         "threads-at-the-fork-after-the-runtime",
         reading_with.as_path(),
         &TheUnmountWhoseWaitRunsOnTheRuntime {
@@ -2738,68 +2802,78 @@ fn the_threads_at_the_fork_in_both_arms() -> (Vec<String>, Vec<String>) {
 }
 
 /// What:
-///  A fork made after the removal's own unmount step is a fork of a process with several threads,
-///  and the threads its reading names are the runtime's workers.
+///  A fork made after the removal's own unmount is a fork of a process with threads the process did not have before
+///  that removal,
+///  and every one of them carries the one name the process's runtime gives its threads.
 /// Why:
 ///  This is the fact the page's ranking reads from `fork(2)` alone and no one had counted:
 ///  the removal's live unmount seam runs its wait on the process's runtime,
 ///  and that runtime's workers exist by the time the act's fork is made.
-///  A reading that names no worker would mean the removal reaches its fork with one thread,
+///  A reading that named no such thread would mean the removal reaches its fork with the threads it started with,
 ///  which is the state in which `fork(2)`'s rule about several threads does not apply.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(withTheRuntime.filter((n) => n === 'git-policy-worker').length).toBeGreaterThan(0);
+/// expect(theNamesOneReadingHasMoreOf(with_.atTheFork, with_.before)).not.toEqual([]);
 /// ```
 #[test]
-fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_workers() {
+fn a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_workers",
+        "a_fork_after_the_removals_own_unmount_is_a_fork_of_a_process_with_more_threads",
         || {
-            let (_without, with_the_runtime): (Vec<String>, Vec<String>) =
+            let (_without, with_the_runtime): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
                 the_threads_at_the_fork_in_both_arms();
-            let workers: usize = with_the_runtime
-                .iter()
-                .filter(|name| return name.as_str() == "git-policy-worker")
-                .count();
+            let added: Vec<String> = the_names_one_reading_has_more_of(
+                &with_the_runtime.at_the_fork,
+                &with_the_runtime.before,
+            );
             assert!(
-                workers > 0,
-                "the removal's own unmount builds the process's runtime before the fork, so the fork is made by a process with workers: {with_the_runtime:?}"
+                !added.is_empty(),
+                "the removal's own unmount builds the process's runtime before the fork, so the fork is made by a \
+                 process with threads it did not have before that removal: before {:?}, at the fork {:?}",
+                with_the_runtime.before,
+                with_the_runtime.at_the_fork
+            );
+            let mut distinct: Vec<&String> = added.iter().collect();
+            distinct.sort();
+            distinct.dedup();
+            assert_eq!(
+                distinct.len(),
+                1,
+                "the threads the removal's own unmount adds carry the one name its runtime gives its threads: {added:?}"
             );
         },
     );
 }
 
 /// What:
-///  A removal whose unmount step answers without the process's runtime reaches its fork with no thread of its own,
-///  so the reading above is a reading of the runtime's threads and of nothing else.
+///  A removal whose unmount step answers without the process's runtime reaches its fork with exactly the threads
+///  the process had before that removal.
 /// Why:
-///  A count proves what it is about only when the same control shows the other value (`AGENTS.md`'s `QPC`):
+///  A reading proves what it is about only when the same control shows the other value (`AGENTS.md`'s `QPC`):
 ///  the two arms differ in the seam's one runtime call,
-///  and the arm without it must name no worker at all.
-///  What this arm still names is the thread the test harness runs its own test on,
-///  which is this control's process and no removal command's;
-///  a removal command's process holds one thread before its first runtime.
+///  and the arm without it must add no thread at all.
+///  That is also the reading a command's process would give if nothing before the fork had needed a runtime,
+///  so the count the other arm shows is the runtime's and not the harness's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(without).not.toContain('git-policy-worker');
+/// expect(without.atTheFork).toEqual(without.before);
 /// ```
 #[test]
-fn a_fork_before_the_first_runtime_names_no_worker_of_the_process() {
+fn a_fork_before_the_first_runtime_names_no_thread_the_removal_added() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_fork_before_the_first_runtime_names_no_worker_of_the_process",
+        "a_fork_before_the_first_runtime_names_no_thread_the_removal_added",
         || {
-            let (without_the_runtime, _with): (Vec<String>, Vec<String>) =
+            let (without_the_runtime, _with): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
                 the_threads_at_the_fork_in_both_arms();
-            assert!(
-                !without_the_runtime
-                    .iter()
-                    .any(|name| return name.as_str() == "git-policy-worker"),
-                "a removal whose unmount step answers without the process's runtime reaches its fork with no worker: \
-                 {without_the_runtime:?}"
+            assert_eq!(
+                without_the_runtime.at_the_fork, without_the_runtime.before,
+                "a removal whose unmount step answers without the process's runtime reaches its fork with the \
+                 threads the process already had: before {:?}, at the fork {:?}",
+                without_the_runtime.before, without_the_runtime.at_the_fork
             );
         },
     );
@@ -2817,6 +2891,8 @@ fn a_fork_before_the_first_runtime_names_no_worker_of_the_process() {
 ///  because a runtime belongs to the whole process and this crate's tests run as threads of one,
 ///  and it prints what that child printed,
 ///  so the figures reach the run that asked for them.
+///  What the runtime this process built says of itself is printed beside them,
+///  so a reader can tell the worker threads the plan named from any other thread the runtime started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2836,17 +2912,36 @@ fn the_threads_at_the_hand_over_fork() {
                 before_anything.len(),
                 before_anything
             );
-            let (without_the_runtime, with_the_runtime): (Vec<String>, Vec<String>) =
+            let (without_the_runtime, with_the_runtime): (TheThreadsOfOneArm, TheThreadsOfOneArm) =
                 the_threads_at_the_fork_in_both_arms();
             println!(
-                "without-the-removals-unmount count={} names={:?}",
-                without_the_runtime.len(),
-                without_the_runtime
+                "without-the-removals-unmount before count={} names={:?}",
+                without_the_runtime.before.len(),
+                without_the_runtime.before
             );
             println!(
-                "with-the-removals-unmount count={} names={:?}",
-                with_the_runtime.len(),
-                with_the_runtime
+                "without-the-removals-unmount at-the-fork count={} names={:?}",
+                without_the_runtime.at_the_fork.len(),
+                without_the_runtime.at_the_fork
+            );
+            println!(
+                "with-the-removals-unmount before count={} names={:?}",
+                with_the_runtime.before.len(),
+                with_the_runtime.before
+            );
+            println!(
+                "with-the-removals-unmount at-the-fork count={} names={:?}",
+                with_the_runtime.at_the_fork.len(),
+                with_the_runtime.at_the_fork
+            );
+            let built: Option<crate::lazy_runtime::BuiltFlavor> =
+                crate::lazy_runtime::built_flavor();
+            println!(
+                "the-runtime-this-process-built {}",
+                match built {
+                    Some(flavor) => crate::lazy_runtime::flavor_words(flavor),
+                    None => String::from("no runtime at all"),
+                }
             );
         },
     );
