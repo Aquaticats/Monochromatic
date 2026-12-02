@@ -6754,3 +6754,127 @@ because both place an act in the same arm.
 What it gives up,
 as the option said:
 a forced removal stops one of the person's services and leaves it stopped.
+
+### Three answers of 2026-12-02, put at 10:24:07-05:00 and read at 18:05:27-05:00
+
+One dialog of three questions,
+put through the question tool by the coordinating session.
+The second time is the session's first clock read after the answers came back;
+the answer's own time is not on record.
+Each question ranked its options and marked the first "(Recommended)";
+the owner chose the first of each.
+Only what an option's text stated is decided.
+
+#### The hold of 2026-11-18 on heavy worktree use is over
+
+The question:
+whether the owner's sentence of 2026-11-18,
+"We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper.",
+still binds issues 6377,
+6386,
+6425 and 6440,
+which carried the label `blockedBy:zfs-route`.
+The session's own reading of 2026-11-29,
+that the hold no longer binds rounds outside the ZFS route,
+stood in `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md` with the owner's veto open.
+The owner chose:
+
+> Hold is over (Recommended)
+
+whose text read:
+"How it works:
+your yes goes into the decision record and the label comes off issues 6377,
+6386,
+6425 and 6440;
+their rounds may start in worktrees like any other round.
+Changes for good:
+four labels and one record line.
+Gives up:
+a `git worktree add` here is still a plain checkout plus an entry-by-entry copy of ignored files
+(measured today:
+Git checked out all 34,040 files,
+no ZFS clone was used),
+so more rounds mean more of that copying.
+Ranks first:
+it follows your later orders and frees four issues with one answer."
+The other options were "Over,
+except the search" and "Hold stands".
+The four labels were removed at about 18:10 the same day,
+each with a comment that quotes this answer.
+
+#### A forced checkout in a main worktree runs when the tree holds nothing
+
+The question,
+from issue 6790:
+on 2026-11-30 `makepkg`,
+started from an agent session whose `PATH` begins with the wrapper's folder,
+cloned its source and forced a checkout in that fresh clone,
+and the wrapper refused it under `linked-worktree-only/linked-worktree-required`.
+The owner chose:
+
+> Allow when empty (Recommended)
+
+whose text read:
+"How it works:
+before it refuses a forced or path checkout in a main worktree,
+the wrapper asks Git for the tree's status with untracked and ignored files listed;
+if that lists nothing the command runs,
+and if it lists anything the refusal stands as today.
+Counting ignored files too is the session's reading of 'nothing to lose';
+no record defines it.
+Changes for good:
+the rule for `git checkout` with paths,
+`--force`,
+`--patch`,
+`--ours` or `--theirs` in a main worktree,
+with one control for an empty tree and one for a tree that holds a file.
+Gives up:
+one status read before each such command in a main worktree.
+Example:
+makepkg clones into `src/` and forces its checkout;
+status lists nothing;
+the checkout runs and makepkg goes on."
+The other option was "Keep refusing,
+say so".
+By choosing this text the owner also took the reading it names:
+a tree holds nothing when its status,
+with untracked and ignored files listed,
+lists nothing.
+
+#### A commit whose admission record cannot be written is refused, and the refusal names the cause
+
+The question,
+from issue 6289,
+set beside the owner's rule of 2026-11-03,
+"Commits should never fail.":
+on 2026-11-12 a commit was refused because the disk under the wrapper's state folder was full
+while the repository's own disk had room,
+so the record the commit service writes before it lands a request could not be written.
+The owner chose:
+
+> Refuse,
+> name the cause (Recommended)
+
+whose text read:
+"How it works:
+nothing lands without its record,
+as now;
+the sentence printed to the person names the cause
+(no space left under the wrapper's state folder,
+with its path) instead of sending them to the log.
+Changes for good:
+one printed sentence,
+and one line in the specification recording this as your exception to "Commits should never fail."
+Gives up:
+a commit still fails while that disk stays full.
+Example:
+home disk full,
+repository disk 559G free:
+`git commit` says the state folder's disk is full and that nothing changed;
+once space is freed the same command lands."
+The other options were "Second place for record",
+which was the session's own addition and stays unbuilt,
+and "Land without record".
+This is an explicit exception of the owner's to "Commits should never fail.",
+of the same shape as the exception of 2026-11-10,
+"Stop with a named reason (Recommended)".
