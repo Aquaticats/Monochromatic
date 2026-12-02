@@ -27,7 +27,7 @@
 //! ```
 
 use super::{
-    AChildHeldBeforeItsClaim,
+    AChildHeld,
     THE_NOTHING_SAID_STEP,
     THE_OUTSIDE_DIRECTORY,
     TheHandedRequest,
@@ -1372,7 +1372,7 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     let (held_on, release): (RawFd, RawFd) = a_pipe();
     let handed: TheHandedRequest<'_> = request.handed();
     let started: Instant = Instant::now();
-    let held: AChildHeldBeforeItsClaim = a_child_held_before_its_claim(
+    let held: AChildHeld = a_child_held_before_its_claim(
         bound * A_PLANTED_HOLD_OVER_THE_CODES,
         number_file.as_path(),
         held_on,
