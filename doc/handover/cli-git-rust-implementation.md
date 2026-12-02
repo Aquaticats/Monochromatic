@@ -8946,16 +8946,27 @@ and a copy that ended always leaves its record.
     written by hand,
     and round C4 is briefed from that note
     (rule `SZ4` in `AGENTS.md`).
+    Round C4 started at 2026-12-02T03:48:23-05:00 as the round whose name begins
+    `git-policy-cli-before-the-plan-a-two-force-removal-`,
+    with the machine prefix `up`;
+    the next free prefix is `uq`,
+    and the next free order of the held batches is 67.
     The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
     The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
     four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
     The round is resumed with a note to state a folder in those four tests,
     as the batch `one-round-resumed-with-a-note-issue-6873-four-cargo-shadow-tests-trip-the-new-guard`.
-    The release of `cargo-shadow` 0.1.5-alpha.32 has not gone out:
-    its dry run was green at `0eb0480c5c`,
-    and the session ended the real dispatch before it reached GitHub when `main` went red.
-    It goes out after the mend merges,
-    with a new dry run first.
+    The round's second run mended the four tests and merged as `f755293c33`,
+    and the whole suite of `cargo-shadow` passed on the merged tree.
+    `cargo-shadow` 0.1.5-alpha.32 was released at 2026-12-02T03:50-05:00
+    (written at 2026-12-02T03:52:20-05:00),
+    tag `monochromatic-cargo-shadow-v0.1.5-alpha.32` at `dbb4d3d9c6`.
+    Both archives' checksums hold,
+    and neither binary holds a test-only guard sentence while each holds the control sentence once.
+    Its release read runs as agent `a1e284a6de17b01a7`,
+    asked for the count of separate faults each finding needs;
+    it is read only after the agent returns,
+    and the cleanup timer waits for it.
     The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
     released by its hold when the round on issue 6873 merged.
     It is not held behind the mend,
