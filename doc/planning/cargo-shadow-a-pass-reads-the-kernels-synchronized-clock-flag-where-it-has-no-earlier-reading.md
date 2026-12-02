@@ -44,13 +44,13 @@ which is this branch's last merge of `origin/main`,
 by a script that printed the line each one names.
 That commit cannot name itself in a file it carries,
 so its hash is in its own commit message,
-and the last `main` it merges is `f72435154d`.
+and the last `main` it merges is `4aee36e92f`.
 That `main` rewrote `src/lean_clock.rs` heavily since the tree the first revision cited
 (722 lines against 782,
 with the record's reader moved to `src/lean_clock_record_reading.rs`),
-and moved the crate's `README.md` by 20 lines in its last two commits after the ones before,
+and added 46 lines to the crate's `README.md` in three commits after the ones before,
 so the first revision's citations were re-resolved onto this tree by content and not carried over,
-and the `README.md` ones were re-resolved once more after that merge.
+and the `README.md` ones were re-resolved once more after each of this round's merges.
 A citation beginning `src/` names a file of `package/cargo-shadow/cli`,
 one beginning `package/` or `doc/` names a file from the repository root,
 `README.md` is the crate's own,
@@ -196,7 +196,7 @@ writing no timer again (`:73`,
 `:260-267`).
 The tool's README says the same in one sentence:
 "It is installed for `default.target`,
-so the user's manager starts it at login" (`README.md:2840-2841`).
+so the user's manager starts it at login" (`README.md:2866-2867`).
 
 So after a boot the first pass runs when the user manager starts the unit at login,
 and nothing of this tool runs before that:
@@ -2186,7 +2186,7 @@ and says which repair changes which.
 
 ### The crate's README
 
-`README.md:3255-3259`,
+`README.md:3281-3285`,
 about a first pass:
 
 > A first pass cannot tell whether the clock was stepped before it,
@@ -2216,7 +2216,7 @@ and it depends on the repair:
   so no pass trusts the clock on the strength of a record.
 - Repair 6 makes it false while the span lasts.
 
-`README.md:3260-3268`,
+`README.md:3286-3294`,
 the three stated limits:
 
 > Three of those states are stated limits of the bar for turning the cleanup service on:
@@ -2235,7 +2235,7 @@ and adds what the pass now does in the states.
 A yes to Way C also changes the first clause,
 because a pass that does have an earlier reading can then withhold too.
 
-`README.md:3269-3274`,
+`README.md:3295-3300`,
 the owner's words for what the states cost:
 
 > What they can cost,
@@ -2251,19 +2251,19 @@ What changes is the paragraph's frame:
 the sentence must say which half of it a yes has closed,
 and the "and no line says so" half is the one Ways I and J narrow without withholding anything.
 
-`README.md:3275-3276`,
+`README.md:3301-3302`,
 "An unreadable record is not among them:
 it still withholds a pass",
 is unchanged by every way here,
 and a yes should say so,
 because it is the one withhold the tool has today.
 
-`README.md:2840-2841`,
+`README.md:2866-2867`,
 "It is installed for `default.target`,
 so the user's manager starts it at login",
 is unchanged by every way here.
 
-`README.md:3232-3234`,
+`README.md:3258-3260`,
 "What a pass cannot tell:
 a clock set forward across a reboot",
 is the sentence a yes narrows,
@@ -2538,7 +2538,7 @@ and that the owner is not told so by that way alone.
 ### C16: reconcile with the README and the clock page
 
 Made.
-The new section "Where a yes reverses what the tool's own documents say" quotes `README.md:3255-3259` and the clock page's sentences,
+The new section "Where a yes reverses what the tool's own documents say" quotes `README.md:3281-3285` and the clock page's sentences,
 and says for each repair which sentence becomes false and what it becomes.
 The decision record's own reframing sentence is named too,
 in this page's section "The question",
@@ -3034,8 +3034,8 @@ and one of them does not reach this case by its own words,
 which is said here rather than hidden.
 The project's stated direction for a clock reading that cannot be taken is to keep:
 "The direction is to keep,
-which is the safe one" (`package/cargo-shadow/cli/README.md:3205-3206`),
-and its rule for a clock record that cannot be read weighs no age and prints one line naming the file (`package/cargo-shadow/cli/README.md:3238-3249`;
+which is the safe one" (`package/cargo-shadow/cli/README.md:3231-3232`),
+and its rule for a clock record that cannot be read weighs no age and prints one line naming the file (`package/cargo-shadow/cli/README.md:3264-3275`;
 decision record 5318-5326,
 which the session took with the owner's veto open).
 That rule's words name a record,
@@ -3984,7 +3984,7 @@ That sentence is the recording session's prose and not part of the option the ow
   `podman` 6.2.1).
   All three allow `adjtimex`,
   `clock_adjtime` and `clock_adjtime64` unconditionally and gate only `clock_settime` and `settimeofday` on `CAP_SYS_TIME`.
-- `package/cargo-shadow/cli/README.md:3218-3276`,
+- `package/cargo-shadow/cli/README.md:3244-3302`,
   the tool's own account of the rule and the three stated limits.
 - `libc` 0.2.191,
   read in the copy this crate's lock resolves:
