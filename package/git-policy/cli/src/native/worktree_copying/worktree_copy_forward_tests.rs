@@ -1161,10 +1161,9 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
 ///  and the command said it had not.
 ///  A second `git worktree remove`,
 ///  started by the same person,
-///  then found no working tree and failed the command
-///  with Git's `fatal: '<path>' is not a working tree`,
-///  while the worktree was already gone and Git's list no longer
-///  named it.
+///  found no working tree,
+///  and failed the command with Git's `fatal: '<path>' is not a working tree`,
+///  while the worktree was gone and Git's list no longer named it.
 ///  Nothing here can unprint a line Git wrote,
 ///  so the answer has to be made before Git is started:
 ///  the stand-in proves no Git ran,
@@ -1473,14 +1472,12 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
 }
 
 /// What:
-///  The one line a removal that had already happened answers with says what is gone,
-///  that this command removed
-///  nothing,
+///  The one line a removal that had already happened answers with names the worktree that is gone,
+///  and says that this command removed nothing,
 ///  and what takes a landed worktree's removal.
 /// Why:
 ///  The command answers success where the person asked for a removal,
-///  so the line is the only thing that tells them
-///  this command's own walk of the worktree never ran (issue 6648).
+///  so the line is the only thing that tells them this command's own walk of the worktree never ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
