@@ -183,13 +183,13 @@ fn the_kernels_birth_identity_of_this_process() -> Result<String, ProcessIdentit
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ownRecordOf(birth: string, forcedActSince: string | undefined): ClaimRecord;
+/// function ownRecordOf(birthAsked: string, forcedActSince: string | undefined): ClaimRecord;
 /// ```
 fn own_record_of(
-    birth: Result<String, ProcessIdentityError>,
+    birth_asked: Result<String, ProcessIdentityError>,
     forced_act_since: Option<String>,
 ) -> Result<ClaimRecord, MigrateError> {
-    let birth: String = match birth {
+    let birth: String = match birth_asked {
         Ok(identity) => identity,
         Err(error) => {
             return Err(MigrateError::Journal(format!(
