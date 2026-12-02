@@ -67,6 +67,29 @@ use std::path::{
 use std::process::Child;
 use std::time::Duration;
 
+/// What:
+///  Both positions of one removal as the one call these controls were written against:
+///  the read and its refusals,
+///  and then the endings over the same rows.
+/// Why:
+///  The release asks the arm at two positions and a control of the endings wants both,
+///  so this helper keeps every control's subject the endings themselves
+///  rather than the order the removal's entry puts the two positions in,
+///  which the entry's own controls state
+///  (`worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = { theReadAndItsRefusals(question); return theEndingsAfterTheLastRefusal(question, wait); };
+/// ```
+fn the_holders_the_arm_ends_before_the_plan(
+    question: &TheQuestionTheArmIsAsked<'_>,
+    wait: &mut dyn FnMut(std::time::Duration),
+) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+    the_read_and_its_refusals_before_the_locks_answer(question)?;
+    return the_endings_after_the_last_refusal(question, wait);
+}
+
 /// The slot every sentence these controls read spells.
 const SLOT: &str = "fix-flaky-test";
 

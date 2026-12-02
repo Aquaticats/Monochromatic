@@ -24,11 +24,14 @@
 //!  and ends the ones the table ends by ending their blockers,
 //!  here or in a child of the command's own session.
 //!  The refusals a read can make come first,
-//!  through the same arm's `before_the_clone_leaves_its_slot`:
+//!  through the same arm's `the_read_and_its_refusals_before_the_locks_answer`:
 //!  a holder a read proves the removal cannot finish with refuses it while the worktree
 //!  still stands mounted at its slot,
-//!  with no plan written and no process ended
-//!  (`the_refusals_before_the_clone_leaves_its_slot.rs`).
+//!  with a person's lock standing, no plan written and no process ended,
+//!  and the endings come after the last of them,
+//!  through that arm's `end_the_holders_the_read_passed`
+//!  (`the_holder_refusals_before_the_unmount.rs`,
+//!  of the removal's folder).
 //!  A person's command reaches that caller,
 //!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
@@ -288,16 +291,17 @@
 //!   the path holders of the command's own namespace that a two-force removal ends before its plan,
 //!   weighed against the never-end set,
 //!   refused by name when the command may not end one,
-//!   and answered with the act's own two lines for each ending it makes.
+//!   and answered with the act's own two lines for each ending it makes;
+//!   the weighing and the ending are two answers, because the removal asks them at two positions.
 //! - `the_holders_the_arm_ends_before_the_plan.rs`:
-//!   the arm's whole work before the plan:
-//!   the refusals a read can make,
-//!   the path holders of the command's own namespace,
-//!   and the endings of the ones force may end.
+//!   the arm's whole work before the plan,
+//!   at the two positions the order puts it in:
+//!   the refusals a read can make before a person's lock is answered,
+//!   and the endings of the holders that read passed, after the last refusal.
 //! - `the_holders_a_force_ends.rs`:
 //!   the arm this build answers a two-force removal with:
-//!   its `before_the_clone_leaves_its_slot`,
-//!   which makes the refusals and the endings before the plan,
+//!   its `the_read_and_its_refusals_before_the_locks_answer`,
+//!   its `end_the_holders_the_read_passed`,
 //!   its `before_the_removal_acts`,
 //!   which asks the act's own caller,
 //!   and the trait the removal's order reaches it by.

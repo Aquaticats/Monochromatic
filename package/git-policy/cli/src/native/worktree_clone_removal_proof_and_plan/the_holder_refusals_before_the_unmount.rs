@@ -1,28 +1,28 @@
 //! What:
-//!  The refusals a two-force removal makes from the account's own reads
-//!  before it asks the root handler to unmount the clone:
-//!  a command the service manager started whose control-group line names no unit,
-//!  a holder's record this account may not read,
-//!  and a holder of a kind the table does not end by ending its blockers.
+//!  The two positions a two-force removal asks the forced arm at before the clone leaves its slot:
+//!  the read of this account's holders and every refusal it makes,
+//!  which stands before a person's lock is answered,
+//!  and the endings in place of the holders that read passed,
+//!  which stand after the last refusal the removal can make from a read and before the unmount.
 //! Why:
-//!  The project's answer of 2026-11-30 puts the refusals first:
-//!  "Before the removal asks for the unmount it makes the refusals it can make from reads,
-//!  and stops with the worktree still mounted,
-//!  no plan and no process ended"
+//!  The project's answers of 2026-11-30 put the refusals first and the endings before the plan,
+//!  and the session's two placements of them put the read before the deletion of a lock a person put on the worktree,
+//!  so a refusal at the read leaves that lock where it is,
+//!  and the endings after the last refusal
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "The order of a two-force removal (issue 6793)").
-//!  So a stop here leaves the clone mounted at its slot,
+//!  "The order of a two-force removal (issue 6793)" and
+//!  "Points of the unmount question's draft taken by the session, with the owner's veto open").
+//!  So a stop at the read leaves the clone mounted at its slot,
 //!  the snapshots,
 //!  bookmarks and registration as they were,
+//!  the person's lock standing,
 //!  and no destruction plan on disk.
-//!  This call is also where a two-force removal ends the holders that refuse its unmount
-//!  before the plan:
-//!  the arm makes every refusal this read can prove first,
-//!  and only then ends the holders of the command's own namespace that force may end,
-//!  answering the lines the report prints for them
-//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`,
-//!  `before_the_clone_leaves_its_slot`).
-//!  The act after the plan asks every read here again for a holder that appeared in between.
+//!  One scan of this account's mount namespaces answers both positions:
+//!  the read weighs the rows it named and makes every refusal,
+//!  and the position that ends weighs the same rows again from their own records,
+//!  so it never ends a holder the read refused by name,
+//!  a holder that went in between is no holder now,
+//!  and each task's own record is read again at the moment of its signal.
 //!  Only two forces ask the arm,
 //!  as they do after the plan:
 //!  one force and none refuse at the holder scan after the plan,
@@ -39,7 +39,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone, holders, forcedArm, force });   // throws RemovalStop
+//! const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone, holders, forcedArm, force });   // throws RemovalStop
+//! const made = endTheHoldersTheReadPassed(found);                                                     // throws RemovalStop
+//! made.lines;   // one line per ending, and one per read that could not be made
 //! ```
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
@@ -97,14 +99,50 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 }
 
 /// What:
-///  Refuse the removal where a read proves it cannot finish,
-///  before the clone leaves its slot.
+///  The rows one scan of this account's mount namespaces named for the clone,
+///  kept for the position that ends the holders.
+/// Why:
+///  One scan answers both positions,
+///  so the clone's place in this command's own namespace and the namespaces that hold it
+///  are read once and weighed twice,
+///  and the second weighing reads each holder's own record again rather than trusting the first's.
+///  The slot and the dataset travel with them,
+///  because every sentence of both positions names the slot and the clone one scan was made for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheHoldersItsReadFound = { slot; dataset; ownNamespace?; ownMounts; holders };
+/// ```
+pub(crate) struct TheHoldersItsReadFound {
+    /// The slot the removal is about.
+    slot: String,
+    /// The clone's dataset name,
+    /// as the add's record holds it.
+    dataset: String,
+    /// The mount namespace this command runs in,
+    /// as the scan read it,
+    /// or nothing when that read could not be made.
+    own_namespace: Option<String>,
+    /// Every mount of the clone in that namespace.
+    own_mounts: Vec<AHeldMount>,
+    /// One entry per holder namespace the scan found.
+    holders: Vec<AHolderTheScanNamed>,
+}
+
+/// What:
+///  Read this account's holders of the clone and make every refusal the read proves,
+///  before the removal answers a person's lock,
+///  and answer the rows the position that ends them weighs.
 /// Why:
 ///  A refusal here is the state a person can walk away from:
 ///  the worktree stands mounted at its slot,
+///  the person's lock stands where they wrote it,
 ///  no plan is written and nothing was ended.
 ///  The refusals are the arm's own words,
 ///  because the arm is the folder that keeps the table of endings and the sentence each refusal prints.
+///  This call ends nothing:
+///  the rows it answers travel to the position the order puts after the last refusal,
+///  which weighs them again.
 ///  A read the scan could not finish refuses nothing here,
 ///  because the answer of 2026-12-01 gives the act the holders the scan saw and the
 ///  report the count of reads it could not complete,
@@ -118,78 +156,153 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const made = refuseTheHoldersAReadSeesBeforeTheUnmount({ slot, clone, holders, forcedArm, force });
-/// made.lines;   // the lines of the endings the arm made in place, and of the reads it could not make
+/// const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone, holders, forcedArm, force });
 /// ```
-pub(crate) fn refuse_the_holders_a_read_sees_before_the_unmount(
+pub(crate) fn the_holders_a_read_sees_before_the_locks_answer(
     the: &TheHoldersABriefReadSees<'_>
+) -> Result<Option<TheHoldersItsReadFound>, RemovalStop> {
+    let Some(scan) = the_rows_the_scan_named(the)? else {
+        return Ok(None);
+    };
+    let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
+    let own_mounts: Vec<AHeldMount> = the_mounts_the_scan_named(scan.own_mounts.as_slice());
+    let found: TheHoldersItsReadFound = TheHoldersItsReadFound {
+        slot: String::from(the.slot),
+        dataset: the.clone.clone_dataset.clone(),
+        own_namespace: scan.own_namespace.clone(),
+        own_mounts,
+        holders: rows,
+    };
+    the_refusals_the_read_makes(&found, the.forced_arm)?;
+    return Ok(Some(found));
+}
+
+/// What:
+///  End in place the holders a read passed,
+///  after the last refusal the removal can make from a read and before it asks for the unmount,
+///  and answer the lines the report prints for them.
+/// Why:
+///  The position this call fills is the order's second one,
+///  and the rows are the first position's own scan,
+///  weighed again from each holder's record,
+///  so a holder the first position refused by name is refused here too and never ended,
+///  and a holder that went or changed in between meets the state it is in now.
+///  A refusal here carries the acts of force the preparation already made,
+///  because a person's lock may already be gone by this point.
+///
+/// # Throws
+/// The arm's sentence for a holder this removal may not finish with,
+/// carried as the stop the command prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = endTheHoldersTheReadPassed(found);
+/// made.lines;   // one line per ending, and one per read that could not be made
+/// ```
+pub(crate) fn end_the_holders_the_read_passed(
+    found: Option<&TheHoldersItsReadFound>,
+    forced_arm: Option<&dyn TheHoldersAForceEnds>,
 ) -> Result<TheEndingsItMade, RemovalStop> {
-    // What: the two seams a two-force way in hands over, and nothing for a way in that makes no such read.
-    // Why:  only two forces ask the arm, and a way in that hands none keeps every refusal where it was, after the plan.
-    let (Some(holders), Some(forced_arm)) = (the.holders, the.forced_arm) else {
+    let (Some(found), Some(forced_arm)) = (found, forced_arm) else {
         return Ok(TheEndingsItMade::default());
     };
-    // What: whether this command carried the count that ends a holder, which is two and no other.
-    // Why:  one force and none end nothing, so their holders are met after the plan as they always were.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!the.force.isTwice()) return;
-    // ```
-    if !the.force.is_twice() {
-        return Ok(TheEndingsItMade::default());
-    }
-    // What: one fresh all-namespace scan of the clone the add recorded, or the scan's own refusal.
-    // Why:  the rows the arm weighs are this removal's own read, and the `?` hands a scan that could not run to the caller.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const scan = holders.holdersOf(clone.cloneDataset, clone.cloneGuid);   // throws RemovalStop
-    // ```
-    let scan: crate::clone_holder_scan::holder_scan::HolderScan =
-        holders.holders_of(the.clone.clone_dataset.as_str(), the.clone.clone_guid)?;
-    // What: every place the scan saw this clone held, before anything weighs them.
-    // Why:  the act is reached only when a scan named a holder, and a scan that named none but could not read a
-    //  namespace holds its refusal to the act's own read, so this early read keeps the act's reach exactly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (theHolderLines(scan).length === 0) return;
-    // ```
-    if the_holder_lines(&scan).is_empty() {
-        return Ok(TheEndingsItMade::default());
-    }
-    let rows: Vec<AHolderTheScanNamed> = the_holders_the_scan_named(&scan);
-    // What: the mounts of the clone in this command's own namespace, which is what a holder of it reaches by a path.
-    // Why:  the arm reads the processes of that namespace that stand in one of these mounts,
-    //  so the rows and the mounts it is asked about come from one scan of one clone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ownMounts = theMountsTheScanNamed(scan.ownMounts);
-    // ```
-    let own_mounts: Vec<AHeldMount> = the_mounts_the_scan_named(scan.own_mounts.as_slice());
-    // What: the arm's answer for the rows this scan named: the lines of the endings it made in place, or its refusal.
-    // Why:  a refusal here stops the removal with the clone still mounted, and an answer with lines lets it ask for the
-    //  unmount after ending the holders that refuse it; the lines travel back through this seam because the removal's
-    //  folder may not read the forced folder's own shapes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // forcedArm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders: rows, ownNamespace: scan.ownNamespace, ownMounts });
-    // ```
-    let answer: Result<TheEndingsItMade, AHolderItCannotEnd> = forced_arm
-        .before_the_clone_leaves_its_slot(&TheHoldersAForceAsksAbout {
-            slot: the.slot,
-            dataset: the.clone.clone_dataset.as_str(),
-            holders: rows.as_slice(),
-            own_namespace: scan.own_namespace.as_deref(),
-            own_mounts: own_mounts.as_slice(),
-        });
+    let answer: Result<TheEndingsItMade, AHolderItCannotEnd> =
+        forced_arm.end_the_holders_the_read_passed(&the_question(found));
     return match answer {
         Ok(made) => Ok(made),
         Err(refusal) => Err(RemovalStop::TheForcedArmMadeNoEnding {
             said: refusal.said,
         }),
     };
+}
+
+/// What:
+///  One fresh all-namespace scan of the clone the add recorded,
+///  and nothing for a way in that reads no holder here.
+/// Why:
+///  Only two forces with a scan and an arm read anything here,
+///  and the rows both positions weigh come from this one scan.
+///
+/// # Throws
+/// The scan's own refusal,
+/// which is a nonce that could not be made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = holders.holdersOf(clone.cloneDataset, clone.cloneGuid);   // throws RemovalStop
+/// ```
+fn the_rows_the_scan_named(
+    the: &TheHoldersABriefReadSees<'_>
+) -> Result<Option<crate::clone_holder_scan::holder_scan::HolderScan>, RemovalStop> {
+    // What: the two seams a two-force way in hands over, and nothing for a way in that makes no such read.
+    // Why:  only two forces ask the arm, and a way in that hands none keeps every refusal where it was, after the plan.
+    let (Some(holders), Some(_forced_arm)) = (the.holders, the.forced_arm) else {
+        return Ok(None);
+    };
+    // What: whether this command carried the count that ends a holder, which is two and no other.
+    // Why:  one force and none end nothing, so their holders are met after the plan as they always were.
+    if !the.force.is_twice() {
+        return Ok(None);
+    }
+    // What: one fresh all-namespace scan of the clone the add recorded, or the scan's own refusal.
+    // Why:  the rows the arm weighs are this removal's own read, and the `?` hands a scan that could not run to the
+    //  caller.
+    let scan: crate::clone_holder_scan::holder_scan::HolderScan =
+        holders.holders_of(the.clone.clone_dataset.as_str(), the.clone.clone_guid)?;
+    // What: nothing at all when the scan saw the clone held nowhere.
+    // Why:  a scan that named no holder asks the arm nothing and the removal goes on to its unmount.
+    if the_holder_lines(&scan).is_empty() {
+        return Ok(None);
+    }
+    return Ok(Some(scan));
+}
+
+/// What:
+///  The question the arm is asked at either position over the rows one scan named.
+/// Why:
+///  Both positions are asked about one clone and one namespace,
+///  so one builder keeps a sentence from naming another clone's scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const question = { slot, dataset, holders, ownNamespace, ownMounts };
+/// ```
+fn the_question(found: &TheHoldersItsReadFound) -> TheHoldersAForceAsksAbout<'_> {
+    return TheHoldersAForceAsksAbout {
+        slot: found.slot.as_str(),
+        dataset: found.dataset.as_str(),
+        holders: found.holders.as_slice(),
+        own_namespace: found.own_namespace.as_deref(),
+        own_mounts: found.own_mounts.as_slice(),
+    };
+}
+
+/// What:
+///  Ask the arm for every refusal the read proves,
+///  and answer the arm's sentence as the stop the command prints.
+/// Why:
+///  Both positions make the same refusals over the same rows,
+///  and a caller that made them in two shapes could stop a removal with one sentence and end a holder under another.
+///
+/// # Throws
+/// The arm's sentence for a holder this removal may not finish with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forcedArm.theReadAndItsRefusals({ ...question });   // throws
+/// ```
+fn the_refusals_the_read_makes(
+    found: &TheHoldersItsReadFound,
+    forced_arm: Option<&dyn TheHoldersAForceEnds>,
+) -> Result<(), RemovalStop> {
+    let Some(forced_arm) = forced_arm else {
+        return Ok(());
+    };
+    return forced_arm
+        .the_read_and_its_refusals_before_the_locks_answer(&the_question(found))
+        .map_err(|refusal| {
+            return RemovalStop::TheForcedArmMadeNoEnding {
+                said: refusal.said,
+            };
+        });
 }

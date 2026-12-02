@@ -17,6 +17,11 @@
 //!  "The order of a two-force removal (issue 6793)").
 //!  The read that finds those holders is round C1's (`the_path_holders_the_commands_namespace_has.rs`),
 //!  and this is the ending that read's rows are weighed for.
+//!  The weighing and the ending are two answers here,
+//!  `the_holders_this_command_may_end` and `the_endings_of_the_weighed_holders`,
+//!  because a removal asks them at two positions:
+//!  the refusals come before the deletion of a person's lock,
+//!  and the signals after the last refusal the removal can make from a read.
 //!  Nothing here chooses an ending:
 //!  every signal travels through the stage's own pin,
 //!  the set's two halves decide what may be ended,
@@ -187,43 +192,51 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
 }
 
 /// What:
-///  End the holders this command may end now,
-///  or refuse with the act's own sentence and the state the removal is in,
-///  and answer the removal's own lines:
-///  one for each task it could not weigh,
-///  and then the act's own two lines for each holder it ended.
+///  One row of round C1's read that the act may end,
+///  with every fact the ending and its two lines need,
+///  and the lines of the tasks it could not weigh.
 /// Why:
-///  The holder a person's own shell leaves in the clone refuses the clone's unmount,
-///  so a removal with two forces ends it before it asks for that unmount and before its plan,
-///  with every refusal this removal can make still ahead of it.
-///  Every holder is weighed first and every signal comes after the last weight,
-///  so a holder this removal may not end stops the act while nothing has been signalled:
-///  the set's halves are the account's manager,
-///  the machine's first process,
-///  the group above the requester's unit and the requester's own unit,
-///  and the command's own session and ancestors are the ones it may not end in place.
-///  A holder that outlasts the kill,
-///  or one the kernel stops answering for,
-///  stops the act too,
-///  and the sentence says what it ended before it stopped.
-///  A task the act could not weigh stops nothing:
-///  it is left unsignalled and named
-///  (issue 6821,
-///  and the record's option B for issue 6874).
-///
-/// # Throws The act's sentence for a holder the set spares or the command may not end,
-///  and the sentence for an ending that did not finish,
-///  each with the state the removal is still in,
-///  which is a worktree mounted at its slot with no plan written.
+///  The read that refuses and the act that ends are two positions of one removal,
+///  so the weighing has one answer that both read:
+///  the first asks only for its refusals,
+///  and the second asks for the same refusals and then ends what they passed.
+///  A value rather than two functions keeps the weighing itself in one place,
+///  and a caller that ends nothing cannot see an ending it did not make.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const made = thePathHoldersTheCommandEnds(request, sleep);   // throws AHolderItCannotEnd
+/// type TheWeighingThisReadMade = { weighed: AHolderTheActWeighed[]; unweighed: string[] };
 /// ```
-pub fn the_path_holders_the_command_ends(
+pub(super) struct TheWeighingThisReadMade {
+    /// The holders this read proved the act may end,
+    /// in the order the read answered them.
+    pub(super) weighed: Vec<AHolderTheActWeighed>,
+    /// The lines of the tasks this account may not read,
+    /// which nothing is signalled to and which the report prints.
+    pub(super) unweighed: Vec<String>,
+}
+
+/// What:
+///  Weigh every holder this read found,
+///  refuse the first one this command may not end,
+///  and answer what it proved endable.
+/// Why:
+///  Every refusal this removal can make from a read of its own namespace is made here,
+///  so the position that reads before a person's lock is deleted makes exactly the refusals
+///  the position that ends makes,
+///  and a holder one of them refuses is never ended by the other.
+///  Every holder is weighed before any signal,
+///  and nothing is signalled here at all.
+///
+/// # Throws The act's sentence for a holder the set spares or the command may not end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const weighing = theHoldersThisCommandMayEnd(request);   // throws AHolderItCannotEnd
+/// ```
+pub(super) fn the_holders_this_command_may_end(
     request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
-    wait: &mut dyn FnMut(std::time::Duration),
-) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+) -> Result<TheWeighingThisReadMade, AHolderItCannotEnd> {
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(request.holders.len());
     // What: the removal's own lines for the tasks this account may not read, which nothing is signalled to.
     // Why:  the recorded choice for that state is that the removal goes on,
@@ -244,6 +257,50 @@ pub fn the_path_holders_the_command_ends(
             TheWeighingOfOneHolder::IsNoHolderNow => continue,
         }
     }
+    return Ok(TheWeighingThisReadMade {
+        weighed,
+        unweighed,
+    });
+}
+
+/// What:
+///  End the holders this read weighed,
+///  and answer the removal's own lines:
+///  one for each task it could not weigh,
+///  and then the act's own two lines for each holder it ended.
+/// Why:
+///  This is the second position of one two-force removal:
+///  every refusal a read can make stands ahead of it,
+///  so a signal here comes after the state a person can walk away from was proved,
+///  and the ask and the kill are the stage's own.
+///  A holder whose signal stage refuses,
+///  or one that outlasts the kill,
+///  stops the removal with the sentence that says what it ended before it stopped.
+///
+/// # Throws The sentence for an ending that did not finish,
+///  and the sentence for a request the stage refuses whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = theEndingsOfTheWeighedHolders(request, weighing, sleep);   // throws AHolderItCannotEnd
+/// ```
+pub(super) fn the_endings_of_the_weighed_holders(
+    request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
+    weighing: TheWeighingThisReadMade,
+    wait: &mut dyn FnMut(std::time::Duration),
+) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+    // What: the two lists one weighing answered, taken by value so the lines of a task it could not weigh travel into
+    //       the report without a copy.
+    // Why:  the weighing is this call's own value and no caller reads it afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { weighed, unweighed } = weighing;
+    // ```
+    let TheWeighingThisReadMade {
+        weighed,
+        unweighed,
+    } = weighing;
     if weighed.is_empty() {
         // What: no holder of this read is one the act may end, so nothing is signalled and the only lines are the
         //       ones about the tasks it could not weigh.
@@ -358,6 +415,36 @@ pub fn the_path_holders_the_command_ends(
     return Ok(TheEndingsItMade {
         lines,
     });
+}
+
+/// What:
+///  End the holders this command may end now,
+///  or refuse with the act's own sentence and the state the removal is in,
+///  and answer the removal's own lines.
+/// Why:
+///  The holder a person's own shell leaves in the clone refuses the clone's unmount,
+///  so a removal with two forces ends it before it asks for that unmount and before its plan,
+///  with every refusal this removal can make still ahead of it.
+///  The weighing and the ending are one call here,
+///  which is what a control of either position answers,
+///  and a removal's order asks them at two positions instead
+///  (`the_holders_the_arm_ends_before_the_plan.rs`).
+///
+/// # Throws The act's sentence for a holder the set spares or the command may not end,
+///  and the sentence for an ending that did not finish,
+///  each with the state the removal is still in,
+///  which is a worktree mounted at its slot with no plan written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = thePathHoldersTheCommandEnds(request, sleep);   // throws AHolderItCannotEnd
+/// ```
+pub fn the_path_holders_the_command_ends(
+    request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
+    wait: &mut dyn FnMut(std::time::Duration),
+) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+    let weighing: TheWeighingThisReadMade = the_holders_this_command_may_end(request)?;
+    return the_endings_of_the_weighed_holders(request, weighing, wait);
 }
 
 /// What:

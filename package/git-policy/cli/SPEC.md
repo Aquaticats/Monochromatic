@@ -6371,8 +6371,10 @@ and where it differs from that record
 (the issues are the project's own record of the difference,
 and `README.md`'s passage says the same in a person's words):
 
-- Two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion carries the line that names the lock it left gone,
+- Two forces read this account's holders of the clone and make every refusal that read can make,
+  and only then delete a person's lock file and run the removal,
+  so a refusal at that read leaves the lock where the person wrote it;
+  every stop after the deletion carries the line that names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
   a stop before that deletion says nothing about the lock,
   because nothing happened to it,
@@ -6795,8 +6797,10 @@ Every path that writes reads it first,
 the resumed path whose clone is already gone included:
 that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
-Two forces delete the lock file and then run the removal,
-and every stop after that deletion names the lock it left gone,
+Two forces read this account's holders and make every refusal that read can make,
+and then delete the lock file and run the removal,
+so a refusal at that read leaves the lock where the person wrote it;
+every stop after the deletion names the lock it left gone,
 as the force section above states;
 a stop before the deletion names nothing about the lock.
 
@@ -7259,12 +7263,12 @@ and what stands in their place").
 
 The act has its caller in this release,
 and it makes endings.
-A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm twice,
-and both calls travel by `TheHoldersAForceEnds`
+A typed `git worktree remove --force --force` of a clone on a ZFS dataset asks the forced arm three times,
+and every call travels by `TheHoldersAForceEnds`
 (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`).
-`before_the_clone_leaves_its_slot` is asked first,
+`the_read_and_its_refusals_before_the_locks_answer` is asked first,
 with the holders the removal's own fresh scan named,
-by the removal's read-only steps and before the entry asks the root handler for the unmount
+by the removal's read-only steps and before the entry answers a person's lock and asks the root handler for the unmount
 (`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`):
 it makes the refusals a read of the holders can make
 (a command the service manager started whose control-group line names no unit,
@@ -7288,12 +7292,21 @@ makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
-A two-force removal therefore reads the holders twice,
-and a sentence a read prints before the unmount says the worktree stands mounted
+A two-force removal therefore reads this account's holders twice before the unmount
+and once after the plan.
+One scan of the mount namespaces answers the two positions before the unmount,
+and each of them weighs the rows it named:
+`end_the_holders_the_read_passed` is the second of the two,
+and it ends in place the holders that read passed,
+after the last refusal the removal can make from a read and before it asks for the unmount,
+weighing each holder again from its own record so that nothing a read refused by name is ended,
+and answering the lines the removal's report prints for what it ended.
+A sentence a read prints before the unmount says the worktree stands mounted
 at its slot with no plan written,
 while one printed after the plan says the clone has left its slot and that the
 plan stands.
-A refusal there leaves the worktree mounted at its slot,
+A refusal at the read leaves the worktree mounted at its slot,
+a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
 which is the project's answer of 2026-11-30
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -7483,13 +7496,17 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in two places,
+The count reaches the arm in three places,
 and only two forces reach it at all:
-`before_the_clone_leaves_its_slot` before the unmount,
+`the_read_and_its_refusals_before_the_locks_answer`,
+before the entry answers a person's lock and asks the root handler for the unmount,
+and `end_the_holders_the_read_passed`,
+after the last refusal the removal can make from a read and before that request,
+both over the holders one fresh scan saw;
 and `before_the_removal_acts` once,
 after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy,
-each with the holders one fresh scan saw.
+over the holders a second fresh scan saw.
 At one force or none the removal stops at those holders as it always did,
 after the plan,
 with the sentence that says the clone stays unmounted and names

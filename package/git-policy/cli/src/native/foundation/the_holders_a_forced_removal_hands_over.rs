@@ -21,13 +21,19 @@
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
 //!  the methods are answered by the arm,
-//!  and the arm this build has answers `before_the_clone_leaves_its_slot` with every refusal a read can make
-//!  and then with the endings of the holders that command may end,
+//!  and the arm this build has answers `the_read_and_its_refusals_before_the_locks_answer`
+//!  with every refusal a read can make,
+//!  `end_the_holders_the_read_passed` with the endings of the holders that command may end,
 //!  `before_the_removal_acts` with the act's own caller
 //!  and answers the destroy's re-ask bound with its own two numbers.
-//!  The endings before the plan are here and not after it
-//!  because the owner's answer of 2026-11-30 puts them there,
-//!  and the lines they leave travel back through this seam as `TheEndingsItMade`,
+//!  The read and its refusals stand at one position and the endings at another,
+//!  because the owner's answers of 2026-11-30 and the session's placements of them put the read
+//!  before the deletion of a person's lock and the endings after the last refusal a read can make,
+//!  so the arm is asked twice for what used to be one question
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "The order of a two-force removal (issue 6793)" and
+//!  "Points of the unmount question's draft taken by the session, with the owner's veto open").
+//!  The lines the endings leave travel back through this seam as `TheEndingsItMade`,
 //!  because the removal's folder may not read the forced folder's own shapes.
 //!
 //! In TS you'd write (pseudocode):
@@ -139,7 +145,7 @@ pub struct TheHoldersAForceAsksAbout<'a> {
 ///  and a removal that ended nothing answers with no line,
 ///  so the two are told apart by the value rather than by a caller's guess.
 ///  Both placements of the act answer with this value:
-///  the endings before the plan through `before_the_clone_leaves_its_slot`,
+///  the endings before the plan through `end_the_holders_the_read_passed`,
 ///  and the ones after it through `before_the_removal_acts`,
 ///  so one list of lines reaches the report whichever side of the plan they fell on.
 ///  The lines of a read the arm could not make stand before the lines of its endings,
@@ -212,22 +218,45 @@ pub struct TheBoundsOnTheDestroysReAsk {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface TheHoldersAForceEnds { endTheHolders(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
+/// interface TheHoldersAForceEnds { theReadAndItsRefusals(request: TheHoldersAForceAsksAbout): void; endTheHoldersThatReadPassed(request: TheHoldersAForceAsksAbout): TheEndingsItMade; }
 /// ```
 pub trait TheHoldersAForceEnds {
     /// What:
-    ///  Make every refusal the account's own reads can make before the clone leaves its slot,
-    ///  and then end in place the holders of the command's own mount namespace that force may end,
-    ///  answering the lines the removal's report prints for them.
+    ///  Make every refusal the account's own reads can make,
+    ///  and end nothing.
     /// Why:
-    ///  A removal that reads a holder it can prove it cannot finish with refuses while the worktree
-    ///  still stands mounted at its slot,
-    ///  with no destruction plan written and no process ended,
-    ///  and every refusal comes before the first ending,
-    ///  so a removal with one holder it may end and one it may not ends nothing.
-    ///  The endings are here and not after the plan because the owner's answer of 2026-11-30 puts them there:
-    ///  a shell standing in the clone keeps its unmount refused,
+    ///  The read and its refusals stand before the deletion of a person's lock,
+    ///  so a refusal here leaves that lock where the person wrote it,
+    ///  with the worktree still mounted at its slot,
+    ///  no destruction plan written and no process ended:
+    ///  the state a person can walk away from.
+    ///  This is the first of the two positions the order asks,
+    ///  and it answers nothing because nothing it decided may be carried into the ending:
+    ///  the second position reads the same rows again and weighs them again,
+    ///  so a holder that changed in between is met as it stands then.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// arm.theReadAndItsRefusals({ slot, dataset, holders, ownNamespace, ownMounts });   // throws AHolderItCannotEnd
+    /// ```
+    fn the_read_and_its_refusals_before_the_locks_answer(
+        &self,
+        over: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<(), AHolderItCannotEnd>;
+
+    /// What:
+    ///  End in place the holders of the command's own mount namespace that force may end,
+    ///  answering the lines the removal's report prints for them,
+    ///  and refuse what this read proves it cannot finish with.
+    /// Why:
+    ///  This is the second of the two positions the order asks:
+    ///  it stands after the last refusal the removal can make from a read and before the unmount,
+    ///  because a shell standing in the clone keeps its unmount refused,
     ///  so the removal ends that process before it asks for the unmount.
+    ///  It is handed the same rows the first position read,
+    ///  and it weighs them again from their own records,
+    ///  so it never ends a holder the first position refused by name
+    ///  and a holder that went in between is left alone.
     ///  A holder the command may not end does not travel to a program of its own:
     ///  the owner's answer of 2026-12-02 makes that a refusal naming the holder and the line to run again,
     ///  which is one a person's terminal answers with the status of an unfinished removal.
@@ -236,10 +265,10 @@ pub trait TheHoldersAForceEnds {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const made = arm.beforeTheCloneLeavesItsSlot({ slot, dataset, holders, ownNamespace, ownMounts });   // throws AHolderItCannotEnd
+    /// const made = arm.endTheHoldersThatReadPassed({ slot, dataset, holders, ownNamespace, ownMounts });   // throws AHolderItCannotEnd
     /// made.lines;   // one line per ending, and one per read that could not be made
     /// ```
-    fn before_the_clone_leaves_its_slot(
+    fn end_the_holders_the_read_passed(
         &self,
         over: &TheHoldersAForceAsksAbout<'_>,
     ) -> Result<TheEndingsItMade, AHolderItCannotEnd>;
