@@ -329,6 +329,55 @@ export type ControlOutcome = {
 };
 
 /**
+ The longest reason one failed control's line carries, which keeps a control's own line readable.
+ */
+const FAILED_CALL_REASON_LIMIT = 400;
+
+/**
+ How many of a failed call's own last lines a reader is given, which is enough for the sentence that says why.
+ */
+const FAILED_CALL_TAIL_LINES = 4;
+
+/**
+ The last lines a failed call printed, as one line a reader can follow.
+
+ A step that says only `the call exited 1` leaves a person with no reason, and the reason is the child's own last words:
+ `runuser`'s refusal, cargo's first error, or nextest's sentence about a test.
+
+ @param output - the call's two streams, as one text
+
+ @returns the last few non-empty lines, joined, and cut to a length one line holds
+
+ @example
+ ```ts
+ const reason = theCallsOwnReason({ output: 'runuser: may not be used by non-root users\n' });
+ ```
+ */
+export function theCallsOwnReason({ output }: { readonly output: string; }): string {
+  /**
+   The lines that hold something, in the order the call wrote them.
+   */
+  const held = output.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },);
+  /**
+   The last few of them, which is where a refusal or an error stands.
+   */
+  const tail = held.slice(-FAILED_CALL_TAIL_LINES,);
+  if (tail.length === 0)
+    return 'it printed nothing at all';
+  return tail.join(' | ',)
+    .slice(
+      0,
+      FAILED_CALL_REASON_LIMIT,
+    );
+}
+
+/**
  What one call of nextest's output says about one control.
 
  A control counts as passed only when its output holds exactly one `PASS [` line in all and that line's own end is the
@@ -387,7 +436,7 @@ export function outcomeOf({
       control,
       passed: false,
       passLine,
-      failedBecause: `the call exited ${String(status,)}`,
+      failedBecause: `the call exited ${String(status,)}: ${theCallsOwnReason({ output, },)}`,
     };
   }
   if (failures.length > 0) {

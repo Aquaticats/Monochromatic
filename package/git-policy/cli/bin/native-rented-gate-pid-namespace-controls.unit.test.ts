@@ -33,6 +33,7 @@ import {
   controlsRanLineOf,
   outcomeOf,
   stepEnvironmentWords,
+  theCallsOwnReason,
 } from './native-rented-gate-pid-namespace-controls.ts';
 import {
   pidNamespaceControlLinesOf,
@@ -376,6 +377,20 @@ await describe({
     describe({
       name: 'the count the step states and the verdict that reads it',
       children: [
+        it({
+          name: 'gives a failed call\'s own last words as the reason, never only the status',
+          fn: async () => {
+            expect(theCallsOwnReason({
+              output: '   Compiling a\nrunuser: cannot set groups\n',
+            },),).toBe('Compiling a | runuser: cannot set groups',);
+            expect(theCallsOwnReason({ output: '\n\n', },),).toBe('it printed nothing at all',);
+            /**
+             A call that printed more than a control's own line holds is cut, so the line stays readable.
+             */
+            const long = theCallsOwnReason({ output: `${'x'.repeat(2000)}\n`, },);
+            expect(long.length,).toBeLessThanOrEqual(400,);
+          },
+        },),
         it({
           name: 'states the count it measured, in a line the verdict finds',
           fn: async () => {
