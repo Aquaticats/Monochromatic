@@ -114,6 +114,14 @@ Logs are in `/var/home/user/temp/agent/rust-nightly/logs/`.
 Two facts about the gates change what a pass means:
 
 - The container gates do not use the lock's nightly.
+  (No longer true of the git-policy gate since 2026-12-02:
+  it installs `.tools.rust.version` with pacman's `rustup`,
+  and every workflow that builds a release installs the same name,
+  through `.github/actions/rust-toolchain-setup`.
+  The paragraph below is what the 2026-11-07 measurement found,
+  kept as it was read;
+  the other images' hand-kept `nightly-2026-10-29` default is unchanged.
+  Issue 6435.)
   The git-policy gate (`package/git-policy/cli:native:test:container`) compiles with pacman's `rust`
   (`package/git-policy/cli/native-test-base.Containerfile`);
   it ran anyway:
@@ -356,6 +364,10 @@ Nothing here is built.
   a file next to the lock would name them so that adding a crate is one line).
 - The container gates do not count:
   they use pacman's Rust or the hand-kept 2026-10-29 default.
+  (Since 2026-12-02 the git-policy gate and every release workflow read the lock's own `RUST_TOOLCHAIN`,
+  so they count for that crate;
+  the hand-kept 2026-10-29 default of the other images is still outside the lock.
+  Issue 6435.)
   The job would also move that default,
   or the images would read it from the lock,
   so the images follow the lock.
@@ -529,6 +541,11 @@ the owner picks hold or move-anyway.
   this is a gap in what those gates prove,
   recorded here,
   not changed.
+  (The git-policy gate no longer has that gap:
+  since 2026-12-02 it compiles with the lock's own toolchain,
+  and `mise run //package/git-policy/cli:test:git-image` prints that compiler's version line.
+  The other images' hand-kept defaults still do not follow the lock.
+  Issue 6435.)
   Moving those defaults to the new nightly was not done,
   and is part of the proposal.
 - `package/linter/monochromatic-lint-closure` tests were not run with the scratch fix.
