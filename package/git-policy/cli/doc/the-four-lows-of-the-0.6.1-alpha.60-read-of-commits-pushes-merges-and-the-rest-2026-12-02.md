@@ -365,6 +365,10 @@ the report says which tree each log belongs to for that reason.
   5,806 MiB at its highest.
 - `test-1-modules-on-commit-95233498af-red-document-guard.log`:
   the same tree.
+  Its name says which arm it was made for;
+  the tree it took carried the mended documents already,
+  so the arm it holds is green,
+  and the arm that log was named for is `red-arm-2` below.
   `native:rented:test` over `source_guard::`,
   `landing::service_messages`,
   `landing::service_commit_input_notes_and_embedded_commit` and `commit::commit_stop_reason`:
