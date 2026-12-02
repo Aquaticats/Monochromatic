@@ -169,7 +169,7 @@ export const OVH_CLONE_OVERRIDE_OPTIONS: string = overrideWords({
 
  @returns the flavor to create with
 
- @throws Error when the override names nothing in stock there
+ @throws {@link NamedFlavorNotInStockError} when the override names nothing in stock there
 
  @throws {@link NoFlavorInStockError} when the region offers nothing in stock
 
@@ -209,15 +209,14 @@ export function selectFlavor({
       return (flavor.id === override) || (flavor.name === override);
     },);
     if (named === undefined) {
-      throw new Error(
-        `no flavor named "${override}" is in stock in region ${region}; available: ${
-          orderFlavors({ flavors: inStock, },)
-            .map(function flavorId(flavor,) {
-              return flavor.id;
-            },)
-            .join(', ',)
-        }`,
-      );
+      throw new NamedFlavorNotInStockError({
+        inStock: orderFlavors({ flavors: inStock, },)
+          .map(function flavorName(flavor,) {
+            return flavor.name;
+          },),
+        override,
+        region,
+      },);
     }
     return named;
   }
@@ -270,6 +269,8 @@ export function selectFlavor({
  @param region - region to create in
 
  @returns the flavor to create with
+
+ @throws {@link NamedFlavorNotInStockError} when the override names nothing in stock there
 
  @throws {@link NoFlavorInStockError} when the region offers nothing in stock
 
