@@ -32,36 +32,81 @@ use crate::worktree_snapshot_source::{
 use std::path::PathBuf;
 
 /// What:
-///  The cut of a tracked path count,
-/// and the count the fence declines at,
-/// which is the same share of the same tree.
+///  The cut of a tracked path count:
+/// a hundredth of the tracked paths, and never fewer than 500 of them.
 /// Why:
-///   The cut is pinned at the fence's own decline share,
-/// so a change to that share moves both and a control that stales here says so.
+///  The cut is no longer the fence's own decline share.
+/// The deciding comparison of 2026-12-02 measured the copy slower at 1,000 and 2,000 changed paths of 33,994
+/// and no slower at 250 and 500, so the cut is a hundredth of the tree with a floor that keeps a tree of few
+/// paths and many bytes cloning
+/// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+/// A control that stales here says the shape moved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theChangedFileCut(n * DECLINE_SHARE_DIVISOR)).toBe(n);
+/// expect(theChangedFileCut(24_620)).toBe(500); expect(theChangedFileCut(100_000)).toBe(1_000);
 /// ```
 #[test]
-fn the_cut_is_the_fence_own_share_of_the_tracked_paths() {
-    let divisor: usize = crate::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR;
-    let tracked: usize = 24_620;
+fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred() {
     assert_eq!(
-        the_changed_file_cut(tracked),
-        tracked / divisor,
-        "the cut is one share of the tracked paths"
+        the_changed_file_cut(24_620),
+        500,
+        "a tree of 24,620 paths allows 500 changed paths, the floor, because a hundredth is 246"
     );
     assert_eq!(
-        the_changed_file_cut(divisor * 3),
-        3,
-        "the divisor splits the count and floors the rest"
+        the_changed_file_cut(33_994),
+        500,
+        "this repository's tree allows 500 changed paths, the floor, because a hundredth is 339"
     );
     assert_eq!(
-        the_changed_file_cut(divisor - 1),
-        0,
-        "a tree smaller than the divisor takes no change at all"
+        the_changed_file_cut(100_000),
+        1_000,
+        "a tree of a hundred thousand paths allows a hundredth of them"
     );
+    assert_eq!(
+        the_changed_file_cut(100_500),
+        1_005,
+        "the hundredth floors the rest and the floor does not bind above five hundred"
+    );
+    assert_eq!(
+        the_changed_file_cut(20),
+        500,
+        "a tree of twenty paths still allows the five hundred of the floor"
+    );
+}
+
+/// What:
+///  The cut declines the changed counts the deciding comparison measured the copy slower at, and clones the counts
+///  it did not.
+/// Why:
+///  This is the measurement of 2026-12-02 on this repository's tree of 33,994 paths, written as counts rather than
+/// as the constant, so a later change to the shape of the rule has to answer it
+/// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
+/// It was red before the cut moved: a quarter of 33,994 is 8,498, which cloned the 1,000-path shape
+/// that had lost every counted round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theChangedFileCut(33_994)).toBeLessThan(1_000); expect(1_000).toBeGreaterThan(theChangedFileCut(33_994));
+/// ```
+#[test]
+fn the_cut_declines_the_changed_counts_the_deciding_checkout_measured_the_copy_slower_at() {
+    const TRACKED: usize = 33_994;
+    let cut: usize = the_changed_file_cut(TRACKED);
+    // The copy took 1.028 times the checkout's time at 250 changed paths (3 of 8 rounds at or below 1.0),
+    // 1.089 at 500 (2 of 8), 1.151 at 1,000 (0 of 8), 1.223 at 2,000 (0 of 8) and 1.236 at 4,249 (0 of 8).
+    for measured_loss in [1_000usize, 2_000, 4_249] {
+        assert!(
+            measured_loss > cut,
+            "the cut {cut} declines the {measured_loss} changed paths the copy lost every round at"
+        );
+    }
+    for measured_not_a_loss in [3usize, 250, 500] {
+        assert!(
+            measured_not_a_loss <= cut,
+            "the cut {cut} still serves the {measured_not_a_loss} changed paths the copy did not clearly lose at"
+        );
+    }
 }
 
 /// What:
@@ -556,9 +601,49 @@ fn the_mean_edge_is_the_subject_filesystems_own_measurement() {
     );
     assert_eq!(
         the_safest_mean_tracked_file(),
-        THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS,
-        "the only measured edge a clean source still takes is ZFS's"
+        26_001,
+        "a filesystem nobody measured takes the higher of the two measured edges, XFS's 26,001, not ZFS's 8,001"
     );
+    assert!(
+        the_safest_mean_tracked_file()
+            >= the_smallest_mean_tracked_file(FilesystemKind::Zfs).expect("ZFS has an edge"),
+        "the safest edge is never lower than a measured one"
+    );
+}
+
+/// What:
+///  The mean edge stands above every mean the deciding comparison measured the copy slower at, on both measured
+///  filesystems.
+/// Why:
+///  This is the measurement of 2026-12-02 (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`),
+///  written as means rather than as the constants, so a later change to the edge has to answer it.
+/// It was red before 2026-12-02: a clean tree averaging 2,600 bytes a file copied 1.769 times the checkout's time on
+/// ZFS (0 of 8 rounds at or below 1.0) and 2.119 times it on XFS (0 of 8), and the edge of 2,600 cloned both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(2_600).toBeLessThan(edge('zfs')); expect(8_000).toBeLessThan(edge('zfs')); expect(26_000).toBeLessThan(edge('other'));
+/// ```
+#[test]
+fn the_mean_edge_stands_above_every_mean_the_deciding_checkout_measured_slower_at() {
+    // ZFS: 1.769 at 2,600 bytes a file (0 of 8 rounds at or below 1.0), 1.595 at 8,000 (0 of 8),
+    // and 0.779 at 26,000 (4 of 8), which is not told apart from parity.
+    let zfs: u64 =
+        the_smallest_mean_tracked_file(FilesystemKind::Zfs).expect("ZFS has a mean edge");
+    for measured_loss in [2_600u64, 8_000] {
+        assert!(
+            measured_loss < zfs,
+            "ZFS's edge {zfs} declines the {measured_loss}-byte mean the copy lost every round at"
+        );
+    }
+    // XFS, which the code reads as Other: 2.119 at 2,600, 2.092 at 8,000 and 1.773 at 26,000, each 0 of 8.
+    let other: u64 = the_safest_mean_tracked_file();
+    for measured_loss in [2_600u64, 8_000, 26_000] {
+        assert!(
+            measured_loss < other,
+            "the safest edge {other} declines the {measured_loss}-byte mean the copy lost every round at"
+        );
+    }
 }
 
 /// What:
@@ -783,6 +868,7 @@ fn every_limit_sentence_says_the_copy_would_have_been_slower_and_holds_no_word_o
             source.as_path(),
             mean,
             THE_SMALLEST_MEAN_TRACKED_FILE_ON_ZFS,
+            "ZFS",
         ),
         a_copy_of_more_changed_paths_than_the_cut_would_have_been_slower(
             source.as_path(),
@@ -858,7 +944,10 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
     let root: PathBuf = fixture("limit-changed-files");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    let files: usize = 8;
+    // The cut has a floor of changed paths, so the tree must hold more tracked paths than that floor
+    // for a change of the whole cut to be possible.
+    let floor: usize = the_changed_file_cut(0);
+    let files: usize = floor + 2;
     for index in 0..files {
         tracked(
             repo.as_path(),
@@ -868,6 +957,10 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
     }
     commit_all(repo.as_path(), "fixture");
     let cut: usize = the_changed_file_cut(files);
+    assert_eq!(
+        cut, floor,
+        "a tree this small still takes the floor of the cut"
+    );
     let clean: SnapshotSource =
         source_or_dirty(&git_context(), &main_identity(repo.as_path())).expect("a source");
     assert!(

@@ -630,7 +630,9 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
         return;
     }
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    let files: usize = 8;
+    // The cut has a floor of changed paths, so this tree must hold more tracked paths than that floor.
+    let cut: usize = git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(0);
+    let files: usize = cut + 2;
     for index in 0..files {
         tracked(
             repo.as_path(),
@@ -638,8 +640,7 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
             b"the commit's bytes\n",
         );
     }
-    commit_all(&fixture, repo.as_path(), "a tree of eight files");
-    let cut: usize = git_policy_cli::worktree_clone_rung_limits::the_changed_file_cut(files);
+    commit_all(&fixture, repo.as_path(), "a tree of the cut's paths");
     for index in 0..cut + 1 {
         std::fs::write(
             repo.join(format!("file-{index}.txt").as_str()),
