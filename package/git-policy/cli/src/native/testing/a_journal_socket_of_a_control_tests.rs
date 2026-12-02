@@ -89,7 +89,10 @@ fn an_entry_a_shipped_call_sends_reaches_the_socket_the_switch_names() {
             let sent: bool = crate::client_journal::record_entry(
                 Priority::Warning,
                 A_LINE_A_CONTROL_SENDS,
-                &[(THE_FIELD_A_CONTROL_SENDS.0, String::from(THE_FIELD_A_CONTROL_SENDS.1))],
+                &[(
+                    THE_FIELD_A_CONTROL_SENDS.0,
+                    String::from(THE_FIELD_A_CONTROL_SENDS.1),
+                )],
             );
             assert!(sent, "the socket this control bound took the entry");
             let entry: BTreeMap<String, String> = the_one_entry(&socket);

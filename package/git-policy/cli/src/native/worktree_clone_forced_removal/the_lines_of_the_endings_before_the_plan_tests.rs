@@ -260,12 +260,13 @@ fn an_ending_before_the_plan_files_one_entry_of_its_line() {
         || {
             let socket = the_socket_of_the_entry();
             let holder: AHolderTheActWeighed = a_holder(HowItHolds::OpenFile);
-            let lines: Vec<String> = the_lines_of_the_endings_before_the_plan(&AnEndingBeforeThePlan {
-                holder: &holder,
-                result: EndResult::Killed,
-                dataset: A_DATASET,
-                nonce: &the_nonce(),
-            });
+            let lines: Vec<String> =
+                the_lines_of_the_endings_before_the_plan(&AnEndingBeforeThePlan {
+                    holder: &holder,
+                    result: EndResult::Killed,
+                    dataset: A_DATASET,
+                    nonce: &the_nonce(),
+                });
             let entry: BTreeMap<String, String> = the_one_entry(&socket);
             assert!(
                 nothing_more_arrived(&socket),

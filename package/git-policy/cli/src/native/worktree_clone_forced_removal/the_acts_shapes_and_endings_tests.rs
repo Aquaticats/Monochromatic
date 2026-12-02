@@ -1125,10 +1125,7 @@ fn an_ending_files_one_entry_whose_fields_are_the_lines() {
     run_the_body_with_an_environment_of_its_own(
         module_path!(),
         "an_ending_files_one_entry_whose_fields_are_the_lines",
-        &[(
-            TEST_SOCKET_VARIABLE,
-            std::ffi::OsStr::new(named.as_str()),
-        )],
+        &[(TEST_SOCKET_VARIABLE, std::ffi::OsStr::new(named.as_str()))],
         &[],
         || {
             let socket: UnixDatagram = the_socket_of_the_entry();
@@ -1199,7 +1196,10 @@ fn an_ending_files_one_entry_whose_fields_are_the_lines() {
                 );
             }
             assert!(
-                printed.get("pid").and_then(|value| return value.parse::<i32>().ok()) == Some(pid),
+                printed
+                    .get("pid")
+                    .and_then(|value| return value.parse::<i32>().ok())
+                    == Some(pid),
                 "the entry names the process this act ended: {printed:?}"
             );
             assert!(
@@ -1235,10 +1235,7 @@ fn a_removal_that_ended_nothing_files_no_entry() {
     run_the_body_with_an_environment_of_its_own(
         module_path!(),
         "a_removal_that_ended_nothing_files_no_entry",
-        &[(
-            TEST_SOCKET_VARIABLE,
-            std::ffi::OsStr::new(named.as_str()),
-        )],
+        &[(TEST_SOCKET_VARIABLE, std::ffi::OsStr::new(named.as_str()))],
         &[],
         || {
             let socket: UnixDatagram = the_socket_of_the_entry();
