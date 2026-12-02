@@ -13,6 +13,10 @@
 //! and it fails on every variant whose name is written nowhere else in `src/`.
 //! The `impl Display` arm is in the definition's own file and does not count,
 //! because a message is not a constructor.
+//! Neither does a mention that stands where a pattern stands,
+//! because matching a variant is not reaching the state it describes,
+//! and neither does a construction written in a file of controls,
+//! which no run reaches (L-4 of the second-pass read of `0.1.5-alpha.31`).
 
 /// What:
 /// `source_tree_files` is the crate's one walk of its own sources:
@@ -270,7 +274,7 @@ fn lines_that_construct(
         // ```
         let character: char = characters[at].1;
         if character == '\n' {
-            if standing.contains(written) {
+            if a_constructor_stands_in(&standing, written) {
                 found.push(number);
             }
             standing.clear();
@@ -329,10 +333,124 @@ fn lines_that_construct(
         standing.push(character);
         at += 1;
     }
-    if standing.contains(written) {
+    if a_constructor_stands_in(&standing, written) {
         found.push(number);
     }
     return found;
+}
+
+/// What:
+/// `fn a_pattern_stands_before(line: &str, at: usize) -> bool` says whether the mention that starts at that byte of a line's
+/// code stands where a pattern stands rather than where a value does.
+/// Why:
+/// A pattern spells a variant exactly as a constructor does, so a guard that counted the spelling would certify a variant no
+/// run reaches (L-4 of the second-pass read of `0.1.5-alpha.31`).
+/// Five shapes are read here:
+/// a mention before the line's first `=>` is the arm's pattern;
+/// a mention after an `@` binds the whole error with a pattern;
+/// a mention after `if let` or `while let` is that binding's pattern;
+/// a mention that the line binds with a `let` and an `=` after it is the same;
+/// and a mention inside a `matches!` whose parenthesis is still open is one of the patterns it compares with.
+/// What it does not read:
+/// an arm whose pattern opens a `{` on a line of its own and binds nothing with `@`,
+/// which no line of this crate's source has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aPatternStandsBefore = (line: string, at: number): boolean => { const arrow = line.indexOf('=>'); if (arrow !== -1 && at < arrow) return true; const before = line.slice(0, at).trimEnd(); if (before.endsWith('@')) return true; if (before.endsWith('let')) return true; if (before.includes('let ') && line.slice(at).includes('=')) return true; const opened = line.slice(0, at).lastIndexOf('matches!('); if (opened !== -1) { const inside = line.slice(opened, at); if (inside.split('(').length > inside.split(')').length) return true } return false }
+/// ```
+fn a_pattern_stands_before(
+    line: &str,
+    at: usize,
+) -> bool {
+    // What: `arrow` is where the line's first `=>` stands, and that arm's pattern ends there.
+    // Why: everything before it on that line is matched against, and everything after it is computed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrow = line.indexOf('=>')
+    // ```
+    if let Some(arrow) = line.find("=>") {
+        if at < arrow {
+            return true;
+        }
+    }
+    // What: `before` is this line's code up to the mention, without the spaces before it.
+    // Why: the two shapes below stand immediately before the variant's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = line.slice(0, at).trimEnd()
+    // ```
+    let before: &str = line[..at].trim_end();
+    if before.ends_with('@') || before.ends_with("let") {
+        return true;
+    }
+    if before.contains("let ") && line[at..].contains('=') {
+        return true;
+    }
+    // What: `opened` is where the nearest `matches!(` before the mention stands, and nothing when there is none.
+    // Why: the second argument of `matches!` is a pattern, and its first is an expression that may hold a constructor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = line.slice(0, at).lastIndexOf('matches!(')
+    // ```
+    if let Some(opened) = line[..at].rfind("matches!(") {
+        // What: `inside` is that call from its opening to the mention, and it is still open when it holds more `(` than `)`
+        // after the call's own parenthesis.
+        // Why: a closed call's argument is behind the mention, so the mention is a sibling of it and not inside it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const inside = line.slice(opened, at); if (inside.split('(').length > inside.split(')').length) return true
+        // ```
+        let inside: &str = &line[opened..at];
+        if inside.matches('(').count() > inside.matches(')').count() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// `fn a_constructor_stands_in(line: &str, written: &str) -> bool` says whether this line's code writes `written` where a value
+/// stands.
+/// Why:
+/// A line can hold two mentions of one variant, a pattern and a value,
+/// so each is judged on its own and one value on the line is enough.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aConstructorStandsIn = (line: string, written: string): boolean => { let from = 0; while (true) { const found = line.indexOf(written, from); if (found === -1) return false; if (!aPatternStandsBefore(line, found)) return true; from = found + written.length } }
+/// ```
+fn a_constructor_stands_in(
+    line: &str,
+    written: &str,
+) -> bool {
+    // What: `from` is the byte of this line the search continues at.
+    // Why: a second mention of the same variant is judged on its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let from = 0
+    // ```
+    let mut from: usize = 0;
+    while let Some(found) = line[from..].find(written) {
+        // What: `at` is where this mention starts in the line, which is what the pattern test needs.
+        // Why: `find` on a slice counts from that slice's start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const at = from + found
+        // ```
+        let at: usize = from + found;
+        if !a_pattern_stands_before(line, at) {
+            return true;
+        }
+        from = at + written.len();
+    }
+    return false;
 }
 
 /// What:
@@ -398,10 +516,25 @@ fn places_that_construct(variant: &str) -> Vec<String> {
 }
 
 /// What:
+/// `fn is_a_test_file(name: &str) -> bool` says whether this source is a control's rather than shipped code.
+/// Why:
+/// A construction written in a control is a construction no run reaches,
+/// and this crate names every file of controls `*_tests.rs` and keeps them beside the file they control
+/// (L-4 of the second-pass read of `0.1.5-alpha.31`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isATestFile = (name: string): boolean => name.endsWith('_tests.rs') || name.startsWith('src/test_scratch/')
+/// ```
+fn is_a_test_file(name: &str) -> bool {
+    return name.ends_with("_tests.rs") || name.starts_with("src/test_scratch/");
+}
+
+/// What:
 /// `fn places_that_construct_in(variant: &str, sources: &[(String, String)]) -> Vec<String>` is one sentence per line of
 /// these sources,
-/// outside the definition's own file,
-/// that writes `RunError::<variant>` in code.
+/// outside the definition's own file and outside the files of controls,
+/// that writes `RunError::<variant>` where a value stands.
 /// Why:
 /// The crate's own text and a planted one are read by the same walk,
 /// so a control can show what the walk refuses without a file on the disk.
@@ -431,7 +564,7 @@ fn places_that_construct_in(
     // ```
     let mut found: Vec<String> = Vec::new();
     for (name, text) in sources {
-        if name == DEFINITION_FILE {
+        if name == DEFINITION_FILE || is_a_test_file(name) {
             continue;
         }
         for line in lines_that_construct(text, &written) {
