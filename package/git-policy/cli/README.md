@@ -1817,6 +1817,61 @@ A held record this program cannot read still names its batch in its own file nam
  when nothing can be read for such a record,
  the worktree stays and the notice says which record and where.
 
+**Git work a removal never destroys.**
+Whatever else goes,
+no removal destroys Git work:
+not the automatic one a landing makes,
+not the one the commit service carries out,
+and not a `git worktree remove` you type without `--force`.
+Git work is a commit no name that outlives the worktree reaches,
+and an edit to a tracked file,
+however it is hidden.
+So every one of those removals keeps the worktree when it would leave a commit named by nothing,
+and the reason names the object and the one command that keeps it,
+which is `git -C <worktree> branch <a name you choose> <the commit>`.
+The names a removal deletes with a worktree's own Git directory are the ones it asks about:
+a detached `HEAD`,
+the references Git keeps per worktree (`refs/worktree/`, `refs/bisect/`, `refs/rewritten/`),
+the logs below `logs`,
+and the records an operation leaves
+(`ORIG_HEAD`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `MERGE_AUTOSTASH`,
+`BISECT_LOG`, `BISECT_EXPECTED_REV`, `BISECT_START`, `FETCH_HEAD`,
+and the files of `rebase-merge/`, `rebase-apply/` and `sequencer/`).
+What outlives the removal is read beside them:
+every reference outside those three namespaces,
+and every object a reflog under the repository's `logs` directory names,
+so the commits an amend or a rebase took off a branch stay named by that branch's reflog.
+A commit nothing else reaches is what `git gc --prune=now` would take,
+which is why it keeps the worktree.
+The same holds for an edit to a tracked file that a mark hides from Git:
+`git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
+rather than the file,
+so `git status` calls the worktree clean and Git's own removal deletes the edit without a word.
+The file's bytes are compared with the blob its index entry names,
+and a file that differs keeps the worktree,
+with the reason naming the file and the mark and the two ways forward:
+commit it,
+or remove the mark.
+Both questions are asked again in the moment before anything is destroyed,
+because the proof of cleanliness starts Git and walks every tracked file,
+and a commit or an edit made in that window would otherwise go with the worktree.
+A forced removal asks neither question:
+`--force` is Git's own instruction to delete what Git would keep,
+and a person who types it gets exactly what real Git does.
+A `git worktree remove` you type without `--force` prints real Git's own
+ `git worktree remove --force <path>` in its refusal,
+which runs as real Git runs it.
+The commits of a worktree this repository registers inside the one being removed are asked about too,
+and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A name that differs from the registered path only by case is Git's own to resolve:
+this repository does not set `core.ignorecase`,
+and where a checkout's file system sets it,
+the wrapper reads the registration of the worktree Git picks for the operand as typed.
+A nested repository that goes with the worktree is not guarded either:
+the decision says it goes,
+and nothing here names its branch tips,
+which is the one part of such a repository that no later command can find again.
+
 **What a worktree left behind says.**
 Every merge that lands a branch names each worktree it kept,
  or could not prove it made,

@@ -3967,6 +3967,83 @@ directory.
 These narrow the window to a few system calls;
 they do not close it.
 
+### Git work a removal never destroys
+
+Both routes above delete the worktree's own Git directory,
+ which holds the only names some commits have,
+ and Git's own removal deletes such a commit without a word.
+ So no removal this program makes,
+ and no typed unforced removal it serves,
+ destroys Git work,
+ which is the owner's rule of 2026-11-12T13:04:14
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+ "How far the protection of a worktree being removed reaches"):
+ "a commit that no reference holds,
+ and an edit to a tracked file,
+ however it is hidden (`assume-unchanged`,
+ `skip-worktree`)".
+ The question is
+ `src/native/worktree/worktree_removal_keeps_git_work.rs`,
+ asked through `src/native/worktree/worktree_removal_git_work_it_would_destroy.rs`,
+ and it reads the names a removal deletes with that directory:
+ a detached `HEAD`,
+ the three reference namespaces Git keeps per worktree (Git's `REFS_PER_WORKTREE`:
+ `refs/worktree/`, `refs/bisect/`, `refs/rewritten/`),
+ the logs below `logs`,
+ and the records an operation leaves
+ (`ORIG_HEAD`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `MERGE_AUTOSTASH`,
+ `BISECT_LOG`, `BISECT_EXPECTED_REV`, `BISECT_START`, `FETCH_HEAD`,
+ and the sixteen files of `rebase-merge/`, `rebase-apply/` and `sequencer/`).
+ What outlives the removal is read beside them:
+ every reference outside those namespaces,
+ and every object a reflog under the common `logs` directory names,
+ so an object any surviving name reaches is not stranded.
+ One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
+ once,
+ its walk is bounded by the dying names,
+ and a worktree whose own state names nothing costs two file looks and no Git start.
+ An object that is no commit is kept as it stands:
+ reachability answers for a commit alone.
+ A log or a record that cannot be read,
+ a `HEAD` that names neither a branch nor a commit,
+ and a registration whose `gitdir` cannot be read or is not text
+ are each the reason nothing is removed,
+ because each may name Git work this reading cannot see.
+ The reason names the object and the one command that gives it a name that outlives the worktree,
+ and nothing here writes a reference of its own:
+ a keep nobody can find is a loss while one that never ends is a leak.
+ The edit half is `src/native/worktree/worktree_removal_hidden_edits.rs`:
+ a tracked file whose index entry carries `assume-unchanged` or `skip-worktree` is compared by its bytes with the blob
+ that entry names,
+ under the attributes Git would apply (`paths_whose_content_differs`),
+ and a file that differs keeps the worktree with the file,
+ the mark and the two ways forward named.
+ Both questions are asked again in the moment the destroy is decided,
+ after the proof of cleanliness and after the caller's own last look,
+ because that proof starts Git and walks every tracked file:
+ a commit made on a detached `HEAD`,
+ or a file written behind a mark,
+ in that window would otherwise go with the worktree.
+ A forced removal asks neither question:
+ `--force` is Git's own instruction to delete what Git would keep,
+ and this program never does more than real Git does without it.
+ A typed unforced removal that this program serves is refused in the same words and names real Git's own
+ `git worktree remove --force <path>`,
+ which runs as real Git runs it,
+ and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
+ (`src/native/worktree_copying/worktree_copy_forward.rs`,
+ `src/native/invocation/entry_forward_action_planning.rs`).
+ A worktree this repository registers inside the one being removed is asked about too,
+ and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
+ names no branch, which is the state issue 6428 reproduced.
+ A nested repository that goes is not guarded:
+ the decision says it goes with the worktree,
+ and nothing here logs its path or the tips of its branches.
+ A name that differs from the registered path only by case is Git's own to resolve:
+ this repository does not set `core.ignorecase`,
+ and where a checkout's file system sets it,
+ the registrations are read for the worktree Git picks for the operand as typed.
+
 A worktree whose branch a merge landed is removed by those same routes,
  and the removal a merge cannot make is recorded for the commit service instead of run there
  (`src/native/worktree/worktree_landed_removal.rs`,
