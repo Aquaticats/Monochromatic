@@ -1172,7 +1172,8 @@ fn the_service_leaves_a_worktree_git_would_keep_and_says_whose_sentence_refused_
 /// ```
 #[test]
 fn the_service_names_a_worktree_whose_registration_cannot_be_read() {
-    let linked: Linked = a_repository_with_a_linked_worktree("worktree-hand-over-registration-gone");
+    let linked: Linked =
+        a_repository_with_a_linked_worktree("worktree-hand-over-registration-gone");
     let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
     let registration: PathBuf = linked.common.join("worktrees").join("topic");
     std::fs::remove_dir_all(registration.as_path())
@@ -1180,8 +1181,8 @@ fn the_service_names_a_worktree_whose_registration_cannot_be_read() {
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
     assert!(
-        matches!(&verdict, Verdict::Failed(words) if words.contains("nothing was removed")),
-        "nothing was removed here, so the record fails: {verdict:?}"
+        matches!(&verdict, Verdict::Failed(words) if words.contains("cannot be resolved")),
+        "the record fails and names the registration it could not read: {verdict:?}"
     );
     assert!(linked.worktree.is_dir(), "the worktree stays");
     let texts: Vec<String> = kept_notice_texts(linked.common.as_path());
