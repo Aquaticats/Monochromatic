@@ -8489,11 +8489,99 @@ and a copy that ended always leaves its record.
     6863 (two rented calls share one log name),
     6864 (no control holds that the progress file's last counter is taken after the join),
     and 6865.
+    Six more followed from the shadow tools' merge owner's list and the session's own reading,
+    6866 to 6871:
+    rounds are briefed on 6866 (a note that is false of a link),
+    6869 (two files over the linter's line limit),
+    6870 (the cap of starts gets a measurement) and 6871 (a guard over path interpolations,
+    held behind 6869);
+    6867 and 6868 are choices rounds built their own way,
+    written into `doc/handover/questions-for-the-owner.md` as open to the owner's veto.
     The session made no call between 17:44 and 20:32 that day and the cause is not established;
     the two merge owners went on,
     and two rounds waited on the session for that time
     (the one on issue 6843 for its acceptance,
     the one on issue 6849 for its hung call).
+  - The page on which process carries the rest of a two-force removal is not ready to ask
+    (written at 2026-12-01T21:02:13-05:00).
+    Its gate read on Claude Sonnet answered "not ready" with 24 corrections.
+    The page ranks one more exception to the rule against the wrapper starting itself first;
+    the reader found that its one reason for that over a fork with no new program is a hazard nobody has observed,
+    and that the page does not say what the rule protects against.
+    With the unmeasured reasons set aside the reader's order begins with the fork with no new program,
+    which is what the child after the plan already is.
+    Three rounds follow:
+    the page corrected against the review,
+    with the review kept under the page's evidence folder
+    (it is scratch until then,
+    in `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/`);
+    the threads a removal has at its hand-over fork,
+    counted;
+    and what a removal carried by the commit service meets,
+    measured with a real service manager.
+    A second gate read follows the corrected page,
+    and no question goes to the owner before it says ready.
+    Rounds C4 and C7 of the unmount build are not briefed until the owner has answered.
+  - The `cargo-shadow` clock-flag proposal is not ready to ask either
+    (written at 2026-12-01T21:04:05-05:00).
+    Its second gate read answered "not ready" and called the revision a real improvement:
+    fourteen of the first read's corrections are made and seven partly,
+    and it adds eighteen findings and four replacement questions.
+    The session read that review while its reader was still writing,
+    at seventeen findings and three questions;
+    the reader's file was last changed at 21:06:12,
+    and the correction round's brief was written again from the finished file before the round started.
+    A review counts as finished when its reader has returned,
+    not when its file exists.
+    The gravest:
+    a question's stem says this workstation's flag read synchronized,
+    and the one reading behind it was a property built from the kernel's error bound,
+    so nobody has read the flag here.
+    A second correction round keeps that review beside the first
+    (scratch until then,
+    in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
+    and a third gate read follows it.
+  - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
+    (written at 2026-12-01T21:38:09-05:00):
+    "Overflow writers to sonnet."
+    and "Avoid running short reviews at all for now to deal with the limited capacity."
+    Their record is the last section of
+    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    and the skill `pi-as-subagent` carries them in its section "Who writes and who reviews".
+    No short review is started by anyone:
+    both merge owners answered that nothing in their cycles starts one,
+    and none of the day's batches names the reviewer.
+    Gate reads on Sonnet go on.
+    The capacity,
+    read from the virtual writer's routing log:
+    since about 20:00 the Neuralwatt flex member answers 98% of the requests,
+    and the three members before it are passed over for retry windows their providers reported.
+    To see it again,
+    count the lines "dispatching to" by member in `node_modules/.monochromatic/<day>/`
+    of the main checkout and of each round's worktree;
+    a round's feed never names the member.
+    No Pi round moved.
+    An overflow writer is a Claude Code subagent on Sonnet that the session starts
+    (Pi has no Claude provider),
+    for a held batch that still waits 400 seconds after it was held,
+    rounds that rent no machine first,
+    never a round the pool cut
+    (the resume loop keeps those),
+    and never the two page corrections that a Sonnet gate reads.
+    None has been started yet:
+    when one is,
+    its agent id,
+    worktree and branch go here,
+    and its merge owner is told at its start and at its end.
+    The unit that starts held batches was mended and started again at 21:37:27:
+    a held file that leaves `waiting/` in the middle of a pass is skipped with a line,
+    so a file may be taken out at any time
+    (the control is kept in `~/temp/agent/starter-skips-a-held-file-that-left-mid-pass-fixture-2026-12-01/`,
+    where the old script hands on a name of no characters and the mended one does not).
+    The route is settled by the owner's answer of 2026-12-01T21:47:46-05:00:
+    asked whether Sonnet also becomes the last member of Pi's virtual writer,
+    the owner chose both routes and wrote "No, I don't plan to sign in..",
+    so the subagents are the route and nothing is built inside Pi.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8525,9 +8613,16 @@ and a copy that ended always leaves its record.
     a second gate read of the clock-flag proposal once its correction round has merged
     (the first read said not ready with 21 corrections,
     and its review is kept beside the page by that round);
-    reading the two gate reads when they return and correcting each page before any question goes to the owner;
+    a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
+    each when its correction round has merged;
+    the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
     a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
-    (fourteen of the twenty were not read sentence by sentence against their sources);
+    (fourteen of the twenty were not read sentence by sentence against their sources),
+    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
+    its review goes to
+    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    it is read only after the agent has returned,
+    and after a restart of Claude Code a message to that agent id resumes it;
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),

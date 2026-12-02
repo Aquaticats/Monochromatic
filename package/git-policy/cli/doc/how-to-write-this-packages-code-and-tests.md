@@ -1851,6 +1851,89 @@ so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 by its name.
 
+### Two calls on one machine at once, and what they share
+
+Two calls may run on one machine at once,
+and a round does it:
+a `clippy` call and a `test` call started together on one machine were what met issue 6863,
+where each printed the other's lines.
+Nothing in the script refuses a second call,
+and no call waits for another.
+
+Each call's log on the machine is its own.
+Every call makes a word of its own,
+128 random bits written as hex (`callTokenOf` in `bin/native-rented-machine.ts`),
+and names its two logs with it:
+
+- the action's log is `rented-action-<action>-<token>.log` in the machine's `/mnt/shared`,
+  so a reader knows which action wrote the file and which call it belongs to (`actionLogOf`);
+- the shared preparation's log is `rented-prepare-<token>.log`,
+  because the preparation runs for every call rather than once per machine (`prepareLogOf`).
+
+A call prints both names as it starts,
+so a failure's log is found without a second command:
+
+```text
+git-policy rented machine: running clippy on 'zh-r1', whose log of this call is /mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log
+```
+
+The step file and the launcher are named from the same word:
+`<log>.step.sh` and `<log>.launch.sh`,
+in `/mnt/shared` and in this worktree's `target/rented-machine-logs`.
+So one call's `mvm push` cannot replace the step file another call's launcher is about to run.
+
+A call reads its log's end and its exit status like this:
+the step file runs the action's words with both streams written into that call's own log,
+and appends one status line when they end,
+`DONE=<status>` (`bin/mvm-guest-command-line.ts`,
+`detachedScriptFiles`).
+The follower asks the machine for the lines it has not printed yet,
+a page at a time (`tail --lines=+<n>`),
+and the first whole line of a page that is `DONE=` followed by digits ends the wait
+and is answered as the action's exit status (`logPageOf` and `doneStatusOf`).
+Every line before it is printed and every line after it is dropped,
+because a script's own child may still write after the launcher marked the script's end.
+A page that ends in the middle of a line is asked for again from that line's beginning,
+so no line prints twice and none is lost.
+
+What two calls of one machine share,
+and what that means for a round:
+
+- **the build folder**,
+  `/home/ubuntu/git-policy-cli-rented/target`,
+  which outlives every call.
+  `cargo` locks a build directory (`.cargo-build-lock` and `.cargo-lock` in cargo's own binary),
+  so two calls' `cargo` lines do not compile at once:
+  the second says it is waiting for the file lock and goes on when the first ends.
+  That lock is cargo's and it covers a `cargo` line,
+  not the rest of what a call does;
+- **the tree folder**,
+  `/home/ubuntu/git-policy-cli-rented/repository`,
+  which every call replaces whole before it builds (`treeStepsLinesOf`).
+  A call started while another is building replaces the sources under it,
+  so two calls at once compile the worktree's tree twice in turn,
+  never two trees;
+- **the tree comparison of one action**,
+  its manifest files (`treeManifestFilesOf`),
+  which are keyed by action and not by call.
+  Two calls of one action at once adopt each other's comparison;
+  two different actions keep one each;
+- **the machine's memory readings**,
+  `/home/ubuntu/git-policy-cli-rented/meminfo-used-mib`,
+  which each action truncates at its start and appends to once a second.
+  A call's highest figure is therefore the machine's while both calls ran,
+  not that call's alone;
+- **the machine's shared folder**,
+  where every call's own logs and step files sit beside every other call's.
+
+Nothing removes a call's three files from `/mnt/shared`,
+so a machine that outlives many calls keeps a few KiB per call there
+until `native:rented:destroy` takes the machine away.
+That is the price of a name no other call can be at,
+and it is why a call never reads what another call left:
+the path it opens is one the machine held nothing of before its own step wrote it,
+and a log another call left beside it is left exactly as that call left it.
+
 ### What a call gives the files it unpacks, and the one line that says which
 
 `tar --extract` gives each file the modification time the round's worktree last wrote it,
@@ -2146,6 +2229,11 @@ and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with
 which reads no task's namespace,
 runs there as it does everywhere.
 A control that asks the running kernel states what it does on a kernel without the call.
+
+The gate's machine is the catalogue's `Ubuntu 26.04`,
+which the section above names and gives the reason for,
+so both walk controls run there and answer ids,
+and a machine of the recipe's own image is the one that prints `CONTROL NOT RUN`.
 
 A round runs the ZFS control,
 and the walk's two,
@@ -2479,6 +2567,72 @@ for a round that wants to mend one TypeScript check.
 
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+
+The machine is made from the provider's catalogue image `Ubuntu 26.04`,
+and that is a choice the gate makes for what its controls ask of a kernel
+(`bin/native-rented-gate-machine-image.ts`).
+A gate's suite runs in containers on the machine's own kernel,
+so the image decides what a control can ask of a kernel at all,
+and six controls read three calls of it:
+`NS_GET_ID` on a namespace's own entry,
+a procfs of a PID namespace's own,
+and `statmount(2)`'s source of a mount.
+Measured on 2026-12-02,
+one small machine per image,
+with one probe script of three reads
+(`three-kernel-reads.py`,
+whose lines are in that record):
+
+- `Ubuntu 22.04.5` booted `5.15.0-186-generic`:
+  it answered `ENOTTY` to `NS_GET_ID`,
+  and it reported no unique mount number to `statx(2)`,
+  so `statmount(2)` could not even be asked there.
+- `Ubuntu 24.04.4` booted `6.8.0-136-generic`,
+  and that release is the one the recipe's own image carries,
+  which is what the four everyday actions' machines boot:
+  it answered `ENOTTY` to `NS_GET_ID`,
+  and it answered `statmount(2)` without the mount's source,
+  with mask `0x8` where the newer kernel answers `0x208`.
+- `Ubuntu 26.04 LTS` booted `7.0.0-28-generic`,
+  which answered the namespace entry's own id,
+  and which answered `statmount(2)` with the mount's root and its own source.
+  Its procfs rule still refused a procfs of a namespace's own inside a container of the gate's bounds,
+  for a full procfs and for one mounted with `subset=pid`,
+  in the words `VFS: Mount too revealing`,
+  while a tmpfs in a namespace of the process's own mounted there.
+
+The four everyday actions keep the recipe's default image.
+Their controls read none of the three calls,
+so their preparation stays what a round measured it to be,
+and a machine of that image prints `CONTROL NOT RUN` for the one control that asks:
+a kernel answers `NS_GET_ID` with `ENOTTY`,
+which the walk refuses as the design's `holder-unendable`,
+naming the call and its errno.
+
+OVHcloud moves a catalogue image without asking,
+so the image's name is what a call chooses
+and the machine's kernel is what it measures.
+Every call prints one line for each:
+
+```text
+git-policy rented gate: 'zh-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)
+git-policy rented gate: the machine boots kernel <release>, which is the kernel its containers run on and the one the gate's controls ask
+```
+
+The second line is `uname --kernel-release` asked of the machine through `mvm exec` after the preparation,
+so a reader of one run knows what its containers ran on rather than what the image's name promised.
+
+`doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md` holds the whole measurement:
+the three images' kernels,
+the procfs read inside a container of the gate's own bounds,
+one whole gate's counts and cost on `Ubuntu 26.04`
+(13,488 tests run,
+13,480 passed,
+8 failed,
+and the four stages' lengths),
+the six controls of issue 6855 by name,
+and the ways to make the four that still fail run,
+each with what it lets the container's root reach.
 
 `doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
 a `checks` call as the first call on a fresh machine,

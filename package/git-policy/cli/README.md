@@ -9065,6 +9065,26 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix x
   `--flavor <size>` names the size the provider's catalogue names
   (`mise exec -- mvm --backend ovh sizes` prints those words with their hourly prices),
   and `--checks-deadline-seconds <count>` bounds each check.
+- The machine is made from the provider's catalogue image `Ubuntu 26.04`
+  (`bin/native-rented-gate-machine-image.ts`),
+  because a gate's containers run on the machine's own kernel
+  and six controls read three calls of it:
+  `NS_GET_ID` on a namespace's own entry,
+  a procfs of a PID namespace's own,
+  and `statmount(2)`'s source of a mount.
+  Measured on 2026-12-02,
+  the catalogue's `Ubuntu 24.04` booted `6.8.0-136-generic`,
+  which answered `ENOTTY` to `NS_GET_ID` and no source to `statmount(2)`,
+  and the catalogue's `Ubuntu 26.04` booted `7.0.0-28-generic`,
+  which answered both.
+  The four everyday rented actions keep the recipe's own image,
+  whose controls read none of the three calls.
+  Every call prints the image it chose and the kernel release the machine answered,
+  because OVHcloud moves a catalogue image without asking.
+  What each image answered,
+  what one whole gate on it cost,
+  and the four controls a gate machine still cannot run,
+  are in `doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md`.
 - The gate's steps are the modules `native:test:container` runs,
   in its order:
   `bin/native-test-base.ts` pulls the CachyOS image and builds the derived base,

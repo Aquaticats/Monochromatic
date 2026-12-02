@@ -6091,3 +6091,113 @@ The session did not ask the owner for a reason:
 the pick keeps one rule where the session wanted two,
 and the option's text said what it gives up.
 No new rule was written.
+
+## Two instructions of 2026-12-01T21:22:10-05:00: writers overflow to Sonnet, and no short reviews for now
+
+The owner typed,
+unasked:
+
+> Overflow writers to sonnet.
+> Avoid running short reviews at all for now to deal with the limited capacity.
+
+What the session takes the two sentences to mean,
+open to the owner's correction.
+Pi's virtual writer stays the first home of a writer,
+and no running round moves.
+A writer round the Pi pools cannot take runs on Claude Sonnet.
+A short review is a review of a change outside a gate,
+by a Pi run on the reviewer or by any other second reader:
+none is started,
+none is asked of a round,
+and no merge waits for one,
+until the owner lifts this.
+Gate reads on Claude Sonnet go on
+(a release,
+a design before it goes to the owner):
+the owner named short reviews,
+and no read on Sonnet stands in for a paused one.
+
+What the capacity was when the owner typed,
+measured from the virtual writer's own routing log
+(`node_modules/.monochromatic/<day>/` in the main checkout and in each round's worktree).
+In the half hour before 2026-12-01T21:34:35-05:00 the virtual writer dispatched 823 requests,
+805 of them to the Neuralwatt flex member,
+which is the last and the slowest of its four.
+Each of the other three was passed over for a retry window its provider had reported
+(799,
+770 and 799 times),
+and each answered its 6 probes with a refusal.
+By the hour:
+Synthetic's member took 90% of the requests in the hour from 19:00,
+and the flex member took 98% in the hour from 20:00 and in the hour from 21:00.
+The resume loop's log names no round cut for want of a member since 19:00,
+and no batch was waiting:
+what is left of the capacity is one slow member,
+not a refusal.
+A round's feed does not show this,
+because a feed names the virtual writer and never the member that answered.
+
+What ran as short reviews before the instruction:
+nothing.
+The 240 batch entries written on 2026-12-01 all name the virtual writer and none names the reviewer,
+and each of the two merge owners answered at about 21:30 that nothing in its cycle starts a review run or a second reader.
+
+How an overflow writer runs,
+until the owner says otherwise.
+Pi has no Claude provider:
+`pi auth check --provider anthropic` answered `not_ready` on 2026-12-01,
+and adding one takes a credential only the owner can give.
+So the session starts the round as a Claude Code subagent on Sonnet,
+in a worktree the session makes under `.claude/worktrees/`,
+with the round's own brief and the rules every Pi brief carries.
+The test for overflow is one a command can run:
+a held batch that still waits 400 seconds after it was held,
+which is one pass of the unit that starts held batches and the time that pass takes,
+whether that unit's test refused it or the pass was full.
+A round the pool cut stays with the resume loop,
+so no branch ever has two writers.
+
+What that route gives up,
+stated so that nobody takes it for the Pi route.
+The driver's guards do not cover a subagent
+(the environment with secrets removed,
+the refusal of an edit in the main checkout).
+Such a round has no `pi-` unit and no run folder,
+so the merge owners' finders and the listing of rented machines do not see it:
+the session names each one to its merge owner at its start and at its end,
+and such a round rents no machine until that is mended.
+It ends when the session ends.
+At most 8 run beside the two merge owners,
+counted together with the gate reads.
+A change that Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor while short reviews are paused:
+that read is a second pass and is labelled so.
+
+Rule `XVW` in `AGENTS.md` gained the clause "a writer its pools cannot take runs on Claude Sonnet".
+Rule `KRV` keeps its words:
+the pause is the state of a day,
+written in the skill `pi-as-subagent` and in the handover,
+and it leaves both when the owner lifts it.
+
+### The owner's answer of 2026-12-01T21:47:46-05:00 on the route
+
+Asked through the question tool by which route an overflow writer reaches Sonnet,
+with three options
+(both routes with the subagents first,
+Sonnet as the last member of Pi's virtual writer alone,
+the subagents alone),
+the owner chose `Both, subagents first (Recommended)` and wrote beside it:
+
+> No, I don't plan to sign in..
+
+The option's text said that the Pi member comes "once you sign Pi in".
+So the subagent route stands as described in this section,
+and Sonnet does not become a member of Pi's virtual writer:
+that half needs a credential in Pi,
+and the owner adds none.
+Nothing is built for it and nothing waits for it.
+A round the pool cuts therefore still ends and is started again by the resume loop.
+The session's reading,
+open to the owner's correction:
+the choice of both routes means the member may be added without another question on the day
+`pi auth check --provider anthropic` answers `ready`,
+and not before.

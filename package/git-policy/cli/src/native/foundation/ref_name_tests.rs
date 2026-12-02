@@ -33,8 +33,22 @@ fn the_name_is_what_git_printed_before_its_line_feed() {
     let raw: RefName = RefName::from_git_output(b"refs/heads/topic-\xff\n");
     assert_eq!(raw.bytes(), b"refs/heads/topic-\xff");
     assert_eq!(raw.to_string(), "refs/heads/topic-\u{fffd}");
-    assert_eq!(raw.spoken(), "$'refs/heads/topic-\\xff'");
-    assert_eq!(raw.short().spoken(), "$'topic-\\xff'");
+    assert_eq!(raw.spoken(), "'refs/heads/topic-'\"$(printf '\\377')\"");
+    assert_eq!(raw.short().spoken(), "'topic-'\"$(printf '\\377')\"");
+    // What: the name a message shows as a word a person may type, read back by the parser a control reads printed
+    //       commands with.
+    // Why:  a word a person may type is a word a shell reads, and fish is the shell that read the old form as a
+    //       variable name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theWords(raw.spoken())).toEqual([Buffer.from([...Buffer.from('refs/heads/topic-'), 0xff])]);
+    // ```
+    assert_eq!(
+        crate::testing::a_printed_command_and_its_words::the_words(raw.spoken().as_str())
+            .expect("the spoken word parses"),
+        vec![Vec::from(b"refs/heads/topic-\xff".as_slice())]
+    );
 }
 
 /// What:

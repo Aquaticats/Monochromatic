@@ -319,6 +319,24 @@ const DRIVER_BOUND_MILLISECONDS = 60_000;
 const DRIVER_PROGRAM_NAME = 'driver.mts';
 
 /**
+ What one driver of a case needs of the fixture it runs against: where its program is written and the environment it
+ inherits.
+
+ A fixture whose machine is a folder (`bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`) answers this and not the
+ whole {@link MvmStandIn}, because it has no answers file and no guest recipe to record.
+ */
+export type StandInChildFixture = {
+  /**
+   The fixture's own directory, which the case's program is written into.
+   */
+  readonly directory: string;
+  /**
+   The environment the child runs with, which puts the fixture's programs first on `PATH`.
+   */
+  readonly environment: Readonly<Record<string, string>>;
+};
+
+/**
  This process's own search path, which the stand-ins' folder is put in front of.
 
  @returns the `PATH` this process was given, or the empty text where it names none
@@ -351,6 +369,8 @@ function searchPathOfThisProcess(): string {
 
  @param variables - further variables the program reads, such as the module it imports
 
+ @param programName - the name the program is written under, which two children of one fixture must differ in
+
  @param boundMilliseconds - how long the child may run before the runner stops it
 
  @returns its exit status and what it wrote on each stream
@@ -365,11 +385,13 @@ export async function runAStandInDriver({
   program,
   standIn,
   variables = {},
+  programName = DRIVER_PROGRAM_NAME,
   boundMilliseconds = DRIVER_BOUND_MILLISECONDS,
 }: {
   readonly program: string;
-  readonly standIn: MvmStandIn;
+  readonly standIn: StandInChildFixture;
   readonly variables?: Readonly<Record<string, string>>;
+  readonly programName?: string;
   readonly boundMilliseconds?: number;
 },): Promise<{
   readonly status: number;
@@ -381,7 +403,7 @@ export async function runAStandInDriver({
    */
   const programPath = join(
     standIn.directory,
-    DRIVER_PROGRAM_NAME,
+    programName,
   );
   await writeFile(
     programPath,

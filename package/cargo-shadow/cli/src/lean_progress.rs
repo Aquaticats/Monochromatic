@@ -122,18 +122,37 @@ pub struct Progress {
 /// Why:
 /// The position outlives a run and a reboot,
 /// and the runtime directory a login owns does not.
+/// What it does under test:
+/// it answers the directory the test stated,
+/// and it refuses the environment when the test stated none,
+/// because the environment of a test process names the account's own directory (issue 6854).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stateDirectory = (): string | undefined => { const base = process.env.XDG_STATE_HOME || (process.env.HOME ? join(process.env.HOME, '.local/state') : undefined); return base ? join(base, 'cargo-shadow') : undefined; };
+/// const stateDirectory = (): string | undefined => { const stated = resolved(); if (stated !== undefined) return stated; const base = process.env.XDG_STATE_HOME || (process.env.HOME ? join(process.env.HOME, '.local/state') : undefined); return base ? join(base, 'cargo-shadow') : undefined; };
 /// ```
 pub fn state_directory() -> Option<PathBuf> {
+    // What: `stated` is the answer this process's test gave, borrowed from the test support, and this line is not compiled into the tool.
+    // Why: a test's verdict must not rest on the account's own directory,
+    // and this is the one place this tool's directory is resolved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = resolved();
+    // if (stated !== undefined) return stated;
+    // // `undefined` means either no test stated one (the guard's refusal) or the environment is the subject.
+    // ```
+    #[cfg(test)]
+    if let Some(stated) = crate::test_scratch::stated_state_directory::resolved() {
+        return stated;
+    }
     if let Some(chosen) = std::env::var_os("XDG_STATE_HOME").filter(is_named) {
         return Some(PathBuf::from(chosen).join(STATE_DIRECTORY_NAME));
     }
-    let home: PathBuf = std::env::var_os("HOME")
-        .filter(is_named)
-        .map(PathBuf::from)?;
+    // What: `home` is the folder the home variable names, and nothing when it names none.
+    // Why: one statement both reads the variable and answers nothing when it names no folder,
+    // which is what keeps this file inside its code-line budget.
+    let home: PathBuf = PathBuf::from(std::env::var_os("HOME").filter(is_named)?);
     return Some(home.join(".local").join("state").join(STATE_DIRECTORY_NAME));
 }
 

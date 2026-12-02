@@ -36,6 +36,18 @@ use crate::lean_test_support::{
     real_environment,
 };
 use crate::test_scratch::scratch;
+/// What:
+/// `use crate::test_scratch::stated_state_directory::own;` imports the fixture that gives this process a state directory of the test's own.
+/// Why:
+/// `sweep_and_cap` reads the pass's clock through `lean_clock::pass_now()`,
+/// and that reads this tool's state directory,
+/// which in a test process is this account's own unless the test states one (issue 6854).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { own } from '../test-scratch/stated-state-directory.ts';
+/// ```
+use crate::test_scratch::stated_state_directory::own;
 
 /// Runs the units pass over no profile directory at all,
 /// which is enough for the lines the age rule adds,
@@ -87,6 +99,15 @@ fn a_mount_that_records_no_read_prints_one_line_and_removes_nothing() {
     // const lines = passLines(undefined);
     // expect(lines.join('\n')).toContain('age by access time');
     // ```
+    // What: `_own_state` is a state directory of this test's own, held only for the pass's clock.
+    // Why: the age rule's own line says the wait cannot be kept because no directory was given to the pass,
+    // and the clock the pass reads must still be this fixture's rather than the account's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = own();
     let lines: Vec<String> = pass_lines(None);
     let joined: String = lines.join("\n");
     assert!(joined.contains("age by access time"), "{joined}");
@@ -108,10 +129,17 @@ fn a_mount_that_records_no_read_prints_one_line_and_removes_nothing() {
 
 #[test]
 fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
+    // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
+    // Why: a pass that read the account's directory would weigh its ages against a record a person's own passes left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = own();
+    // ```
+    let state = own();
     let root = scratch();
     let build: PathBuf = root.path().join("build");
     std::fs::create_dir_all(&build).expect("a build folder");
-    let state: PathBuf = root.path().join("state");
     // What: a record of this build folder says reads were first seen recorded an hour ago.
     // Why: every access time on the folder predates that moment,
     // so nothing may be judged by age and the pass has to say what is left of the bar.
@@ -123,14 +151,14 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
     let (mount, recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
     assert_eq!(recording, crate::lean_age_record::ReadRecording::Recorded, "this fixture's mount records reads");
     crate::lean_age_record::save_record(
-        &state,
+        state.directory(),
         &crate::lean_age_record::AccessRecord {
             mount: mount.clone(),
             since: Some(now_seconds() - crate::lean_test_support::HOUR),
         },
     )
     .expect("save the record");
-    let lines: Vec<String> = pass_lines(Some(&state));
+    let lines: Vec<String> = pass_lines(Some(state.directory()));
     let joined: String = lines.join("\n");
     // What: the pass says the bar has not passed and how much of it is left.
     // Why: "an access time older than two days proves that nothing read the unit within the last day" only once the bar has
@@ -151,20 +179,27 @@ fn the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left() {
 
 #[test]
 fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
+    // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
+    // Why: the bar this test waits past is weighed against the record the pass reads, which must be its fixture's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = own();
+    // ```
+    let state = own();
     let root = scratch();
     let build: PathBuf = root.path().join("build");
     std::fs::create_dir_all(&build).expect("a build folder");
-    let state: PathBuf = root.path().join("state");
     let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds the build folder");
     crate::lean_age_record::save_record(
-        &state,
+        state.directory(),
         &crate::lean_age_record::AccessRecord {
             mount,
             since: Some(now_seconds() - 2 * UNIT_AGE_BAR_SECONDS - DAY),
         },
     )
     .expect("save the record");
-    let joined: String = pass_lines(Some(&state)).join("\n");
+    let joined: String = pass_lines(Some(state.directory())).join("\n");
     // What: the pass says every unit was judged by the newer of its two times.
     // Why: a pass whose bar has passed and which says nothing would read like the waiting one.
     //
@@ -180,6 +215,14 @@ fn a_bar_that_has_passed_leaves_the_pass_judging_every_unit_by_its_two_times() {
 
 #[test]
 fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
+    // What: `_own_state` is a state directory of this test's own, held only for the pass's clock.
+    // Why: no build folder is the subject here, and the pass still reads the clock this tool keeps a record of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = own();
     let root = scratch();
     let profiles: Vec<(PathBuf, u64, ProfilePlace)> = Vec::new();
     let pass = sweep_and_cap(
@@ -218,13 +261,20 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
     // const lines = passOver(checkoutProfile, ProfilePlace::Checkout, someBuildFolderWithAPassedBar);
     // expect(checkoutUnits.every(exists)).toBe(true);
     // ```
+    // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
+    // Why: the bar that is out of the way here is read from a record this test wrote, not from one of the account's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = own();
+    // ```
+    let state = own();
     let root = scratch();
-    let state: PathBuf = root.path().join("state");
     let build: PathBuf = root.path().join("build");
     std::fs::create_dir_all(&build).expect("a build folder");
     let (mount, _recording) = crate::lean_age_record::recording_of(&build).expect("a mount holds it");
     crate::lean_age_record::save_record(
-        &state,
+        state.directory(),
         &crate::lean_age_record::AccessRecord {
             mount,
             since: Some(now_seconds() - 10 * UNIT_AGE_BAR_SECONDS),
@@ -262,7 +312,7 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
     let pass = sweep_and_cap(
         &profiles,
         Some(&build),
-        Some(&state),
+        Some(state.directory()),
         false,
         &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
         &real_environment(),
@@ -274,9 +324,15 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
 
 #[test]
 fn the_line_about_recording_names_the_unit_rule_and_not_a_pass_count() {
-    let root = scratch();
-    let state: PathBuf = root.path().join("state");
-    let lines: Vec<String> = pass_lines(Some(&state));
+    // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
+    // Why: the line this test reads is about the unit rule, and the record behind it must be its fixture's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = own();
+    // ```
+    let state = own();
+    let lines: Vec<String> = pass_lines(Some(state.directory()));
     let line: String = the_line_about_recording(&lines);
     // What: the age rule's own line names the bar and what it kept, not only a count.
     // Why: a count alone cannot tell a pass that judged nothing from one that judged everything.
