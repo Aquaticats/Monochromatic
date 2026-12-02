@@ -485,15 +485,19 @@ the tree's activity is read again,
 every process is scanned,
 the tree's identity is read,
 and the tree is renamed into the trash.
-A file system unmounted inside that window is still removed.
-On the rented machine the pass's own line states how much it reads in this window:
-`/proc scan: 2 processes read, 96 kernel threads and ended processes, 26 uninspectable`,
-and the four steps of the protocol are in the thousands of microseconds.
-Nothing short of a look at the rename closes the window,
-and that look would have to ask the kernel about the folders the removal rests on,
-which the removal side cannot name:
-it is handed a tree and a reason,
-not the folder the reason came from.
+A file system unmounted inside that window was still removed,
+and nothing short of a look at the rename closes it,
+which is what the round that answers issue 6856 built
+(`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`):
+a tree the rule qualifies carries the mount points its reason rests on,
+and the removal asks the kernel about each of them as the last act before its rename.
+What that leaves is the instant between that look and the rename,
+which no lookup covers,
+and one unmount reaches it:
+an ordinary unmount is refused with `EBUSY` while any process holds a descriptor on the file system,
+so the removal also holds one `O_PATH` descriptor on each of those mount points from before it takes the locks to after its
+rename,
+and a lazy unmount (`MNT_DETACH`) is the only way past both halves.
 
 ## Step 6: the words
 
