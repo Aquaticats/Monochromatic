@@ -21,10 +21,13 @@ The work rests on `ebdfd0a5ff362ee8357e150e27cc019c9051e3ce` of `main`
 (`git log --format=%H -1` at the start of the round).
 `origin/main` was merged twice before the round ended:
 the first merge brought `e5242b1ff1` and the twenty commits before it into the branch,
-and the second brought fourteen more,
-among them the mount-table round's `where_a_bind_mount_leads` and its thirteen tests.
+the second brought fourteen more,
+among them the mount-table round's `where_a_bind_mount_leads` and its thirteen tests,
+and the third brought the printed-command round's work on the Git wrapper.
 The suite ran again on the tree each merge ends on,
-and every count below says which tree it is of.
+and every count below says which tree it is of;
+the last run is `keep/test-10-the-whole-suite-after-the-third-merge-of-main.log`,
+whose `1424 tests run: 1424 passed, 29 skipped` is the same count the second merge's tree gave.
 
 ## 1. The tests that read or write this account's state directory, and how they were found
 
@@ -477,6 +480,8 @@ or removed a folder of this workstation.
     `1424 tests run: 1424 passed, 29 skipped`
   - `keep/test-9-the-whole-suite-with-an-empty-state-directory-after-the-second-merge.log`:
     `1424 tests run: 1424 passed, 29 skipped`
+  - `keep/test-10-the-whole-suite-after-the-third-merge-of-main.log`:
+    `1424 tests run: 1424 passed, 29 skipped`
 - `mise run //package/cargo-shadow/cli:lint`:
   `Finished 'dev' profile ... in 6.21s`,
   and again `Finished 'dev' profile [unoptimized + partial debuginfo] target(s) in 0.04s`
@@ -484,7 +489,10 @@ or removed a folder of this workstation.
 - `mise run //package/cargo-shadow/cli:lint:clippy`:
   `Finished 'release' profile [optimized] target(s) in 2.90s` (`keep/clippy-1-...`),
   `... in 4.51s` (`keep/clippy-7-after-the-code-line-budget-fix.log`),
-  and `... in 4.02s` after the second merge (`keep/clippy-8-after-the-second-merge-of-main.log`).
+  `... in 4.02s` after the second merge (`keep/clippy-8-after-the-second-merge-of-main.log`),
+  and `... in 0.16s` after the third (`keep/clippy-9-after-the-third-merge-of-main.log`),
+  with `mise run //package/cargo-shadow/cli:lint` answering `Finished 'dev' profile ... in 2.11s`
+  (`keep/lint-2-after-the-third-merge-of-main.log`).
   Two red runs of it are kept whole rather than written over:
   `keep/clippy-2-after-the-mends.log` (three errors in a test:
   a `&Own` where a `&Path` was asked for,
