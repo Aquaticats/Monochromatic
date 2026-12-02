@@ -118,6 +118,11 @@ and both controls use it,
 so each differs only in what it mounts and why.
 No mount is made in the namespace this workstation's other work sees.
 
+The two runs below are kept whole in the round's own log folder,
+as `rented-machine-the-control-red-at-d1e89d13ed.log` and as `rented-machine-the-control-green-at-486a48a840.log`,
+and the workstation's two are kept as `cargo-shadow-tests-red-the-mount-control-on-the-workstation-2026-12-02T05-13-47-0500.log`
+and as `cargo-shadow-tests-green-the-mount-control-on-the-workstation-2026-12-02T05-14-01-0500.log`.
+
 Red,
 at the commit that adds the control and nothing else
 (`d1e89d13ed`,
@@ -547,8 +552,14 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   and 0 is what this branch's last commit answers;
 - `mise run //package/cargo-shadow/cli:test`,
   on the tree of the last merge:
+  `Starting 1451 tests across 6 binaries (29 tests skipped)` and
   `Summary [  34.503s] 1451 tests run: 1451 passed, 29 skipped`,
   exit 0,
+  the six binaries being the crate's own unit tests and the files under `tests/`
+  (`lean.rs`,
+  `shim.rs`,
+  `never_start_another_shadow.rs`,
+  `shadow_identity_copies.rs` and the children that file starts),
   the same suite having run `1451 tests run: 1451 passed, 29 skipped` in 35.105 s on the tree of the first merge
   and in 34.343 s on the tree of the second,
   with this round's control among the passed lines,
