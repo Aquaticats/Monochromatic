@@ -8916,10 +8916,17 @@ and a copy that ended always leaves its record.
     The bar for `cargo-shadow`'s cleanup timer counts one fault at a time:
     a state that needs two or more separate faults at once is a stated limit in the README.
     The next review of a `cargo-shadow` release is asked to say how many separate faults each finding needs.
-    Withdrawn and never started:
+    Withdrawn:
     the rounds on issues 6884 and 6865,
     each closed with one sentence in its package's README,
     the questions-file round and the round on the page of issue 6831.
+    The round on issue 6884 had started ten seconds before its held file was moved away
+    (written at 2026-12-02T01:17:34-05:00),
+    so it ran until the session stopped it at about 01:16 and destroyed its one rented machine;
+    its branch is kept unmerged.
+    The lesson:
+    a held file that is gone from the queue does not show that its round did not start,
+    and the starter's log does.
     The rounds on issues 6856 and 6861 are no longer held for the session's acceptance.
     The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
     and closed the clock-flag proposal with no change after its third gate read;
