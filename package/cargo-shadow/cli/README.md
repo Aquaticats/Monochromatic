@@ -2659,11 +2659,46 @@ Six mechanisms
   because the flag covers the last component only;
   this question is asked about folders the mount table names and never about a folder below one,
   and a read of a workspace below such a point is such a lookup.
-  What is left open is the window between that question and the removal:
-  the locks,
+  What is closed is the window between that question and the removal:
+  a tree the rule qualified carries the mount points its reason rests on,
+  which are the folders at or above its workspace,
+  under the spelling the path has and the one its links lead to,
+  that this pass's mount table names as a mount point,
+  and the removal asks the kernel about every one of them as the last act before its rename
+  (`src/lean_idle_trees/qualified_tree_removal.rs` and `src/lean_mounts.rs`,
+  `mount_points_an_absence_rests_on` and `the_mount_point_whose_file_system_left`).
+  A file system that left inside the locks,
   the second activity read,
-  the process scan and the rename all follow the question,
-  so a file system unmounted inside them is still removed.
+  the process scan or the identity read is then seen,
+  the entry stays where it is,
+  and the line names the folder a person mounts
+  (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`).
+  What that costs:
+  one `statx` of each mount point the reason rests on per removal,
+  which over a pass that removed two thousand trees is nothing this machine can measure,
+  while the other way,
+  a second read of the whole mount table at every removal,
+  costs four per cent of the same pass
+  (the three arms and their paired ratios:
+  `doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
+  step 5).
+  What is left is the instant between that last look and the rename,
+  which no lookup covers,
+  and one unmount reaches it:
+  a lazy unmount (`umount -l`,
+  `MNT_DETACH`) detaches at once,
+  while an ordinary unmount is refused with `EBUSY` for as long as any process holds a descriptor on the file system.
+  So the removal also holds one `O_PATH` descriptor on every mount point its reason rests on,
+  from before it takes the locks to after its rename
+  (`hold_the_mounts_at`),
+  and an ordinary unmount cannot reach any step of the removal;
+  the only way past both halves is a lazy unmount inside that one instant
+  (what a descriptor does to an ordinary and to a lazy unmount,
+  measured on a rented machine:
+  `doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
+  step 2).
+  A workspace that is gone from inside a file system that stays mounted is still removed,
+  and the control of that is `a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed`.
   A path whose entry is there is asked about the same way,
   because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
   and `Present` there would be the copy the outage made and not the file system:
@@ -3347,6 +3382,12 @@ What a person needs from this section:
   the question was whether these clock states count against the bar for turning the cleanup service on,
   and the owner chose `Accept as stated limits`.
   [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
+  A fourth state is a stated limit too:
+  a wall clock set back by days and set forward by the same amount before the next pass starts cancels inside the tolerance,
+  so files written in between carry the earlier time and can be weighed as older than they are.
+  It needs two clock steps and a stretch with no pass at once,
+  nobody has met it,
+  and nothing is built for it.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,

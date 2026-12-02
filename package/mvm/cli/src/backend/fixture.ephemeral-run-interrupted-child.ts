@@ -177,9 +177,9 @@ const ops: EphemeralOps = {
     if (destroyWaits)
       await delay(DESTROY_WAIT_MS,);
   },
-  exec: async function exec({ command, },) {
+  exec: async function exec({ words, },) {
     record.execs
-      .push(command,);
+      .push(words.join(' ',),);
     record.waiting = true;
     await writeRecord();
     await delay(EXEC_WAIT_MS,);
@@ -198,7 +198,7 @@ await writeRecord();
  pretending the run was interrupted.
  */
 await ephemeralRun({
-  command: GUEST_COMMAND,
+  words: [GUEST_COMMAND,],
   ops,
 },);
 throw new Error('the run ended without a signal: this child exists to be interrupted',);

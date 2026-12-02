@@ -131,6 +131,18 @@ pub(super) fn is_a_file_system_mounted_there_now(folder: &Path) -> MountedNow {
     // ```
     #[cfg(test)]
     {
+        // What: `has_left` is whether a control made the file system its answer names leave at the moment the removal of a
+        // qualified tree begins.
+        // Why: the state this question's window is about is a file system that goes between the rule's question and the removal's
+        // last look, and no control can time an unmount into that window, so a build of the tests is told that it went.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (theFileSystemHasLeft) return 'not-mounted'
+        // ```
+        if THE_FILE_SYSTEM_HAS_LEFT.load(std::sync::atomic::Ordering::SeqCst) {
+            return MountedNow::NotMounted;
+        }
         // What: `installed` is the answer this process was given, and `None` when no control installed one.
         // Why: a control that hands in a table and nothing else means the state a table describes, which is what every control
         // written before this question existed means.
@@ -350,6 +362,40 @@ fn ask_the_kernel(folder: &Path) -> MountedNow {
 /// ```
 #[cfg(test)]
 static INSTALLED_ANSWER: std::sync::OnceLock<TheAnswerAProcessIsGiven> = std::sync::OnceLock::new();
+
+/// What:
+/// `static THE_FILE_SYSTEM_HAS_LEFT: AtomicBool` says whether the file system a control's answer names has gone since the rule asked
+/// about it,
+/// and it exists only in a build of the tests.
+/// Why:
+/// The window between the rule's question and the removal's last look is too short to time an unmount into,
+/// and the removal asks this same question again just before its rename,
+/// so a control that builds that state tells this file that the file system went
+/// instead of mounting and unmounting one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let theFileSystemHasLeft = false
+/// ```
+#[cfg(test)]
+static THE_FILE_SYSTEM_HAS_LEFT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What:
+/// `pub fn the_file_system_leaves_now()` makes every answer of this process from now on read `NotMounted`,
+/// for a control that builds the state of a file system that leaves between the rule's question and the removal's last look.
+/// Why:
+/// A control may not mount or unmount anything (`AGENTS.md` rule `THR`),
+/// and the state is the one moment those two questions read differently,
+/// so the control flips this value between them rather than handing in a second answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theFileSystemLeavesNow = (): void => { theFileSystemHasLeft = true; };
+/// ```
+#[cfg(test)]
+pub fn the_file_system_leaves_now() {
+    THE_FILE_SYSTEM_HAS_LEFT.store(true, std::sync::atomic::Ordering::SeqCst);
+}
 
 /// What:
 /// `pub enum TheAnswerAProcessIsGiven` is what a control of this crate says about mounts now:

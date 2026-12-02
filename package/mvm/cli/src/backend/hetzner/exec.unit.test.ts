@@ -423,7 +423,7 @@ function printedText(
 
  @example
  ```ts
- const caught = await thrownBy(() => hetznerRun({ command: 'true', from: 'dev-01', vcpus: 2 }));
+ const caught = await thrownBy(() => hetznerRun({ from: 'dev-01', vcpus: 2, words: ['true',] }));
  ```
  */
 async function thrownBy(run: () => Promise<unknown>,): Promise<unknown> {
@@ -503,7 +503,7 @@ await describe({
          */
         const caught = await thrownBy(
           () => hetznerRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             memoryGiB: ASKED_MEMORY_GB,
             vcpus: ASKED_CORES,
           },),
@@ -568,7 +568,7 @@ await describe({
          */
         const caught = await thrownBy(
           () => hetznerRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             from: 'dev-01',
             vcpus: ASKED_CORES,
           },),
@@ -597,7 +597,7 @@ await describe({
          */
         const caught = await thrownBy(
           () => hetznerRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             network: 'none',
           },),
         );
@@ -626,7 +626,7 @@ await describe({
          */
         const caught = await thrownBy(
           () => hetznerRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             vcpus: ASKED_CORES_BEYOND_EVERY_TYPE,
           },),
         );

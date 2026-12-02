@@ -286,28 +286,38 @@ export type Backend = {
 
   /**
    Runs a command inside a named VM.
+
+   The words are what the caller gave: one word is the whole shell line the
+   guest's shell reads, several are words of their own, and the backend that
+   knows the guest's shell builds the line.
    
-   @param args - Command to run and target VM name
+   @param args - Words to run, target VM name, and whether the command may read this process's input
    */
   readonly exec: (args: {
-    readonly command: string;
     readonly name: string;
+    /**
+     `end` gives the command an input already at its end, which is the default;
+     `forward` hands it this process's own standard input. A backend that reaches
+     its guest by a route carrying input refuses `forward` rather than ignoring it.
+     */
+    readonly standardInput?: 'end' | 'forward';
+    readonly words: readonly string[];
   },) => Promise<ExecResult>;
 
   /**
    Creates an ephemeral VM, runs a command, then destroys it.
    
-   @param args - Command to run, optional source VM to clone from, and the size
+   @param args - Words to run, optional source VM to clone from, and the size
    floors a caller asked for
    
    @returns the command's output and what the machine was made with
    */
   readonly run: (args: {
-    readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly vcpus?: number;
+    readonly words: readonly string[];
   },) => Promise<RunOutcome>;
 
   /**
