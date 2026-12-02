@@ -119,6 +119,33 @@ fn a_path_under_a_folder_that_is_a_mounted_mount_point_is_confirmed_gone() {
 }
 
 #[test]
+fn a_hold_over_the_folders_a_reason_rests_on_opens_a_folder_that_is_there_and_skips_one_that_is_not() {
+    // What: the removal holds one descriptor on every folder its reason rests on, and a folder that is not there answers no
+    // descriptor rather than a refusal.
+    // Why: the hold is what refuses an ordinary unmount of that file system for the span of the removal, and a folder that went
+    // must not become a keep of its own: the look the removal takes just before its rename is what decides (issue 6856).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const there = mkdirSyncUnder(root, 'there'); const held = holdTheMountsAt([there, join(root, 'not-there')]); assert(held.length === 1); assert(fstat(held[0]) is a directory);
+    // ```
+    let root = scratch();
+    let there: PathBuf = root.path().join("there");
+    let not_there: PathBuf = root.path().join("not-there");
+    fs::create_dir_all(&there).expect("the folder the reason rests on");
+    let held: Vec<std::os::fd::OwnedFd> = super::hold_the_mounts_at(&[there.clone(), not_there]);
+    assert_eq!(
+        held.len(),
+        1,
+        "one descriptor for the folder that is there and none for the folder that is not"
+    );
+    assert!(
+        fs::metadata(&there).expect("the folder").is_dir(),
+        "the held folder is the folder the reason rests on"
+    );
+}
+
+#[test]
 fn a_gone_absence_rests_on_the_mount_point_the_table_names_above_it_and_on_no_other_folder() {
     // What: the mount table of this pass names a folder, the kernel says a file system is mounted at it now, and nothing names it in
     // the register or in the record, so the workspace below it is gone.

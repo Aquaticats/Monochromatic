@@ -284,6 +284,46 @@ use self::is_a_file_system_mounted_there_now::{
     MountedNow,
     is_a_file_system_mounted_there_now,
 };
+/// What:
+/// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with, and the empty mode a descriptor that opens nothing
+/// needs.
+/// Why:
+/// The hold is one `open` of one folder with `O_PATH`,
+/// which is the only descriptor a folder this account may not read answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mode, OFlags } from 'rustix/fs'
+/// ```
+use rustix::fs::{
+    Mode,
+    OFlags,
+};
+/// What:
+/// `use rustix::io::Errno;` imports the operating system's error codes, which the run below offers to `result::Result`'s `let Ok(_)
+/// else` and nothing else reads.
+/// Why:
+/// One of them (`ENOENT`) is the kernel's own answer that the folder is not there,
+/// which is a folder no file system is mounted at,
+/// and every other one is a question this file could not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Errno } from 'rustix/io'
+/// ```
+use rustix::io::Errno;
+/// What:
+/// `use std::os::fd::OwnedFd;` imports the descriptor type that closes its file when it drops.
+/// Why:
+/// The hold ends where its list is dropped,
+/// which is the rename the removal makes,
+/// and an owned descriptor is what makes that the end without a close call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnedFd = number
+/// ```
+use std::os::fd::OwnedFd;
 /// Imports where a bind mount of one of the mount table's mount points leads.
 /// Why:
 /// The mount table's reading is the one that carries it,
@@ -821,6 +861,59 @@ pub fn the_mount_point_whose_file_system_left(folders: &[PathBuf]) -> Option<Pat
         return Some(folder.to_path_buf());
     }
     return None;
+}
+
+/// What:
+/// `pub fn hold_the_mounts_at(folders: &[PathBuf]) -> Vec<OwnedFd>` opens one descriptor on each of these folders and answers the
+/// descriptors it got,
+/// so that an ordinary unmount of those file systems is refused while they are held.
+/// Why:
+/// It is the second half of what closes the window between the rule's question and the rename (issue 6856):
+/// the removal asks the kernel again as its last act,
+/// and a file system cannot be detached the ordinary way for as long as a descriptor on it is open,
+/// which was measured on a rented machine
+/// (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
+/// step 2):
+/// `umount(2)` answers `EBUSY` for a descriptor on the mount point and for one on a folder inside it,
+/// and a lazy unmount (`MNT_DETACH`) detaches at once whatever is held.
+/// The descriptor is opened `O_PATH`,
+/// so a folder this account may not read is held too and no permission decides whether a file system is held.
+/// A folder this call cannot open answers no descriptor rather than a refusal:
+/// the look the removal takes just before its rename still decides,
+/// and a keep on a folder that could not be opened would keep trees for a permission state that says nothing about a mount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdTheMountsAt = (folders: string[]): number[] => folders.map((folder) => { try { return open(folder, O_PATH | O_DIRECTORY) } catch { return undefined } }).filter((fd) => fd !== undefined);
+/// ```
+pub fn hold_the_mounts_at(folders: &[PathBuf]) -> Vec<OwnedFd> {
+    // What: `held` is one descriptor for each folder that could be opened.
+    // Why: the descriptors keep their file systems from being detached the ordinary way until they are dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held: number[] = []
+    // ```
+    let mut held: Vec<OwnedFd> = Vec::with_capacity(folders.len());
+    for folder in folders {
+        // What: `opened` is the descriptor, and a folder that cannot be opened answers none.
+        // Why: `O_PATH` needs no permission on the folder itself, and every other refusal is a state the removal's last look decides.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened = tryOpen(folder, O_PATH | O_DIRECTORY | O_CLOEXEC)
+        // ```
+        let opened: Result<OwnedFd, Errno> = rustix::fs::open(
+            folder,
+            OFlags::PATH | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        );
+        let Ok(descriptor) = opened else {
+            continue;
+        };
+        held.push(descriptor);
+    }
+    return held;
 }
 
 /// What:

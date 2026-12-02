@@ -9,6 +9,11 @@
 //! A tree that could not be emptied whole is reported as partly removed,
 //! never as skipped,
 //! because part of it is gone.
+//! The claim asks the kernel about the mount points the reason for this removal rests on,
+//! as the last act before its rename:
+//! the rule asked when it decided the workspace was gone,
+//! and everything above stands between that question and this rename,
+//! so a file system that left in the meantime keeps the tree (issue 6856).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,6 +92,18 @@ pub(super) fn collect_one(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> TreeVerdict {
+    // What: `held_mounts` is one descriptor on each mount point this tree's reason rests on, held from here to the claim's rename.
+    // Why: an ordinary unmount of such a file system is refused with `EBUSY` while a descriptor on it is open, which was measured on a
+    // rented machine, so the lock-taking, the second activity read, the process scan and the identity read cannot lose the file
+    // system between them (issue 6856).
+    // The hold starts before the locks and ends after the rename, and the claim asks the kernel once more in between,
+    // so a lazy unmount is the only way past both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heldMounts = holdTheMountsAt(mountPoints)
+    // ```
+    let held_mounts: Vec<std::os::fd::OwnedFd> = crate::lean_mounts::hold_the_mounts_at(mount_points);
     let mut held: Vec<Guarded> = Vec::new();
     for profile in profile_dirs_of(&tree.path) {
         match guard_profile(&profile, environment) {
@@ -154,6 +171,15 @@ pub(super) fn collect_one(
         Ok(target) => target,
         Err(refusal) => return TreeVerdict::Skip(refusal.to_string()),
     };
+    // What: the hold on the mount points ends here, at the rename that the claim made.
+    // Why: a file system is kept from being detached the ordinary way only for as long as this removal needs it,
+    // and holding it longer would refuse a person's own unmount for nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heldMounts.forEach((fd) => close(fd))
+    // ```
+    drop(held_mounts);
     drop(held);
     return match delete_claimed(&claimed, item.identity, allocated_bytes_of) {
         Ok(deleted) => {
