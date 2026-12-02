@@ -2,7 +2,8 @@
 name: pi-as-subagent
 description: >-
   Use before starting any subagent or fork: writing, investigation, routing and brief-writing go to Pi
-  over RPC; a Claude subagent stays for a Sonnet gate or work only this session's context can do.
+  over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
+  session's context can do.
 ---
 
 # Pi as a subagent
@@ -259,6 +260,41 @@ OpenAI's content filter ended GPT runs and no DeepSeek run on record,
 one GPT run declined a decision the project had made,
 and routing around the filter needed relaying refused content to other vendors;
 the audit found no correctness difference either way.
+
+Two instructions of the owner,
+typed at 2026-12-01T21:22:10-05:00,
+change this section until the owner lifts them:
+"Overflow writers to sonnet."
+and "Avoid running short reviews at all for now to deal with the limited capacity."
+So a writer round the Pi pools cannot take runs on Claude Sonnet,
+and no short review is started,
+by a Pi run on the reviewer or by any other second reader:
+none is asked of a round,
+and no merge waits for one.
+Gate reviews and audits on Sonnet go on,
+and no read on Sonnet stands in for a paused short review.
+Pi's virtual writer stays a writer's first home,
+and a round the pool cut stays with the loop that resumes it,
+so no branch has two writers.
+Until Pi has a Claude provider
+(`pi auth check --provider anthropic` answered `not_ready` on 2026-12-01),
+an overflow writer is a Claude Code subagent on Sonnet that the coordinating session starts:
+in a worktree made for it under `.claude/worktrees/`,
+with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
+renting no machine,
+named to its merge owner at its start and at its end because it has no `pi-` unit and no run folder,
+and counted among the Claude subagents the session runs at once.
+The driver's guards do not cover it,
+so its brief says in words what the driver enforces for a Pi run:
+no printed environment,
+and no edit outside its worktree.
+A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor:
+label that read a second pass
+(rule `IRW`).
+The record,
+with what the pools were doing that evening:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "Two instructions of 2026-12-01T21:22:10-05:00".
 
 - **A writer**, a run that changes code or documents,
   runs on Pi's virtual writer,

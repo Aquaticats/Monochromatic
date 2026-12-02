@@ -8541,6 +8541,46 @@ and a copy that ended always leaves its record.
     (scratch until then,
     in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
     and a third gate read follows it.
+  - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
+    (written at 2026-12-01T21:38:09-05:00):
+    "Overflow writers to sonnet."
+    and "Avoid running short reviews at all for now to deal with the limited capacity."
+    Their record is the last section of
+    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    and the skill `pi-as-subagent` carries them in its section "Who writes and who reviews".
+    No short review is started by anyone:
+    both merge owners answered that nothing in their cycles starts one,
+    and none of the day's batches names the reviewer.
+    Gate reads on Sonnet go on.
+    The capacity,
+    read from the virtual writer's routing log:
+    since about 20:00 the Neuralwatt flex member answers 98% of the requests,
+    and the three members before it are passed over for retry windows their providers reported.
+    To see it again,
+    count the lines "dispatching to" by member in `node_modules/.monochromatic/<day>/`
+    of the main checkout and of each round's worktree;
+    a round's feed never names the member.
+    No Pi round moved.
+    An overflow writer is a Claude Code subagent on Sonnet that the session starts
+    (Pi has no Claude provider),
+    for a held batch that still waits 400 seconds after it was held,
+    rounds that rent no machine first,
+    never a round the pool cut
+    (the resume loop keeps those),
+    and never the two page corrections that a Sonnet gate reads.
+    None has been started yet:
+    when one is,
+    its agent id,
+    worktree and branch go here,
+    and its merge owner is told at its start and at its end.
+    The unit that starts held batches was mended and started again at 21:37:27:
+    a held file that leaves `waiting/` in the middle of a pass is skipped with a line,
+    so a file may be taken out at any time
+    (the control is kept in `~/temp/agent/starter-skips-a-held-file-that-left-mid-pass-fixture-2026-12-01/`,
+    where the old script hands on a name of no characters and the mended one does not).
+    Open with the owner:
+    whether Sonnet also becomes the last member of Pi's virtual writer,
+    which needs a credential only the owner can add to Pi.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
