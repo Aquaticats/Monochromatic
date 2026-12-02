@@ -297,6 +297,10 @@ pub(crate) fn check_linked_worktree(
         Some((_word, tokens)) => tokens,
         None => &[],
     };
+    // What: the tokens after the word the guard decided about, which is the form's own grammar.
+    // Why: behind a `!` alias the caller's words stand after the alias name, so a table read of them sees global
+    //  options the form has no row for; the questions about the paths a form writes read this region instead.
+    let decided_region: &[OsString] = forwarded.decided_region.as_slice();
     // Which question this form asks, and the tree a forced form writes, both come from the tokens after it.
     let asked: Option<DirtyQuestion> = dirty_question(command, region);
     // A form that loses nothing this policy protects leaves its one line and runs: an ignored file is not a reason
@@ -426,10 +430,11 @@ pub(crate) fn check_linked_worktree(
                 command,
                 GuardedCommand::Move | GuardedCommand::CheckoutIndex
             ) {
-                let entries: Vec<String> = match facts.entries_those_forms_write_over(command, region) {
-                    Ok(found) => found,
-                    Err(message) => return fact_unavailable(message),
-                };
+                let entries: Vec<String> =
+                    match facts.entries_those_forms_write_over(command, decided_region) {
+                        Ok(found) => found,
+                        Err(message) => return fact_unavailable(message),
+                    };
                 if !entries.is_empty() {
                     let why: Vec<AuditFact> =
                         vec![AuditFact::Text("entriesInTheWay", entries.join(" "))];

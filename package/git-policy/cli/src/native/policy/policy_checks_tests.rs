@@ -834,9 +834,14 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
         let dirty_scope: Option<String> = scope.map(|name| {
             return format!("dirty:{name}");
         });
-        // A form that writes a tree asks which tree once the tracked state is clean, and asks nothing while it is dirty.
+        // A form that writes a tree asks which tree once the tracked state is clean, and asks nothing while it is dirty;
+        //  it then asks whether an entry Git did not put there stands at one of that tree's paths.
         let tree_question = match tree {
             Some(revision) => format!("ignored-and-tracked:{revision}"),
+            None => String::new(),
+        };
+        let entries_question = match tree {
+            Some(revision) => format!("untracked-at-the-tree:{revision}"),
             None => String::new(),
         };
         for dirty in [false, true] {
@@ -871,6 +876,9 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
         let mut clean_questions: Vec<&str> = vec!["location", scope_asked.as_str()];
         if !tree_question.is_empty() {
             clean_questions.push(tree_question.as_str());
+        }
+        if !entries_question.is_empty() {
+            clean_questions.push(entries_question.as_str());
         }
         assert_eq!(
             pre_forward(
@@ -1141,13 +1149,20 @@ fn a_tree_that_tracks_an_ignored_path_is_rejected_in_a_clean_linked_worktree() {
             clean(),
             "{values:?} nothing shared"
         );
-        // A form that writes no tree asks nothing about one.
+        // A form that writes no tree asks nothing about one: a forced `rm` deletes paths its own command line
+        //  names and never writes a tree's content into the worktree.
         let mut unasked: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
         unasked.ignored_and_tracked = Err(String::from("this form writes no tree"));
+        unasked.untracked_at_the_tree = Err(String::from("this form writes no tree"));
         assert_eq!(
-            pre_forward(PolicyId::LinkedWorktreeOnly, &["restore", "a.txt"], unasked).0,
+            pre_forward(
+                PolicyId::LinkedWorktreeOnly,
+                &["rm", "--force", "a.txt"],
+                unasked
+            )
+            .0,
             clean(),
-            "a restore asks nothing about a tree"
+            "a forced rm asks nothing about a tree"
         );
     }
 }

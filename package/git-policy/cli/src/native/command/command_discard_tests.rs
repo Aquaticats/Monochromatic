@@ -19,6 +19,7 @@ use super::{
     previous_branch_expression,
     read_tree_discard,
     restore_discard,
+    restore_source,
     restores_index_only,
     switch_discard,
 };
@@ -31,6 +32,7 @@ use crate::command_test_support::{
     repository,
     repository_with_tracked_file,
 };
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -419,4 +421,35 @@ fn real_git_resolves_the_previous_branch_expression() {
         "refs/heads/tracks"
     );
     remove(directory.as_path());
+}
+
+/// What:
+///  The tree a `git restore` region restores from,
+///  in every spelling that option has.
+/// Why:
+///   The guard compares the tree a form writes with the entries standing at its paths,
+///  and `--source` is the one place a restore names another tree than `HEAD`'s:
+///  a reading that missed `-s<tree>` or took a positional path for the tree
+///  would compare the wrong content with the person's files.
+#[test]
+fn a_restore_region_names_its_source_in_every_spelling() {
+    for (values, expected) in [
+        (vec!["tracked.txt"], None),
+        (vec!["--source", "tracks", "--", "tracked.txt"], Some("tracks")),
+        (vec!["--source=tracks", "tracked.txt"], Some("tracks")),
+        (vec!["-s", "tracks", "tracked.txt"], Some("tracks")),
+        (vec!["-stracks", "tracked.txt"], Some("tracks")),
+        (vec!["-W", "-s", "tracks", "--staged"], Some("tracks")),
+        // A token after `--` is a path, never the option's name.
+        (vec!["--", "--source=tracks"], None),
+        // `--conflict` takes a value that must not be read as a tree.
+        (vec!["--conflict", "tracks", "tracked.txt"], None),
+    ] {
+        let answer: Option<OsString> = super::restore_source(os_arguments(values.as_slice()).as_slice());
+        assert_eq!(
+            answer,
+            expected.map(OsString::from),
+            "{values:?}"
+        );
+    }
 }

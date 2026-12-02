@@ -536,11 +536,13 @@ fn the_exemption_sentence_names_the_variable_that_exempted_the_repository() {
 }
 
 /// A forced checkout,
-/// a forced switch and a hard reset ask which tree they write;
+/// a forced switch,
+/// a hard reset,
+/// a `read-tree` and a `restore` ask which tree they write;
 /// every other form writes no tree and asks nothing.
 #[test]
 fn only_the_forms_that_write_a_tree_ask_which_tree() {
-    let cases: [(GuardedCommand, &[&str], Option<Option<&str>>); 10] = [
+    let cases: [(GuardedCommand, &[&str], Option<Option<&str>>); 14] = [
         (
             GuardedCommand::ResetHard,
             &["--hard", "tracks"],
@@ -574,11 +576,25 @@ fn only_the_forms_that_write_a_tree_ask_which_tree() {
         ),
         (GuardedCommand::SwitchForce, &["--force"], Some(None)),
         (GuardedCommand::Clean, &["-fdx"], None),
+        // `restore` writes `HEAD`'s content unless its own `--source` names another tree, in every
+        //  spelling that option has.
         (
             GuardedCommand::RestoreWorktree,
             &["--source", "tracks", "tracked.txt"],
-            None,
+            Some(Some("tracks")),
         ),
+        (
+            GuardedCommand::RestoreWorktree,
+            &["--source=tracks", "tracked.txt"],
+            Some(Some("tracks")),
+        ),
+        (
+            GuardedCommand::RestoreWorktree,
+            &["-stracks", "tracked.txt"],
+            Some(Some("tracks")),
+        ),
+        (GuardedCommand::RestoreWorktree, &["tracked.txt"], Some(None)),
+        (GuardedCommand::ReadTree, &["--reset", "-u", "tracks"], Some(Some("tracks"))),
     ];
     for (command, region, expected) in cases {
         let answer: Option<TargetTree> = target_tree(command, os_arguments(region).as_slice());

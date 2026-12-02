@@ -97,6 +97,14 @@ pub struct GuardedForwarded {
     ///  or the alias expansion the wrapper forwards.
     pub arguments: Vec<OsString>,
     /// What:
+    ///  The tokens after the subcommand word the decision was made about.
+    /// Why:
+    ///   A question about the form's own grammar reads these, and `arguments` names them
+    ///  only when the word on the command line is the word Git runs:
+    ///  behind a `!` alias the caller's own words stand after the alias name,
+    ///  so a table read of them sees global options the form has no row for.
+    pub decided_region: Vec<OsString>,
+    /// What:
     ///  The directory Git runs the shell of a `!` alias in,
     ///  when the decision is about the command that shell runs;
     ///  nothing for a direct command,
@@ -155,6 +163,7 @@ pub fn decide_guarded_forwarded(
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
             arguments: arguments.to_vec(),
+            decided_region: Vec::<OsString>::new(),
             shell_directory: None,
             globals_that_place_the_command: None,
         };
@@ -164,6 +173,7 @@ pub fn decide_guarded_forwarded(
         return GuardedForwarded {
             decision: decide_guarded_word(word.as_encoded_bytes(), region),
             arguments: arguments.to_vec(),
+            decided_region: region.to_vec(),
             shell_directory: None,
             globals_that_place_the_command: None,
         };
@@ -178,6 +188,7 @@ pub fn decide_guarded_forwarded(
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
             arguments: arguments.to_vec(),
+            decided_region: Vec::<OsString>::new(),
             shell_directory: None,
             globals_that_place_the_command: None,
         };
@@ -222,6 +233,7 @@ pub fn decide_guarded_forwarded(
         return GuardedForwarded {
             decision: decide_guarded_word(command_git_runs.word(), command_git_runs.region()),
             arguments: arguments.to_vec(),
+            decided_region: command_git_runs.region().to_vec(),
             // The command the shell runs is read from the directory Git put the shell in, not from the caller's.
             shell_directory: shell_directory.clone(),
             globals_that_place_the_command: globals_that_place_the_command(
@@ -236,13 +248,16 @@ pub fn decide_guarded_forwarded(
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
             arguments: arguments.to_vec(),
+            decided_region: Vec::<OsString>::new(),
             shell_directory: None,
             globals_that_place_the_command: None,
         };
     }
+    let decided_region: Vec<OsString> = command_git_runs.region().to_vec();
     return GuardedForwarded {
         decision: decide_guarded_word(command_git_runs.word(), command_git_runs.region()),
         arguments: command_git_runs.arguments,
+        decided_region,
         shell_directory: None,
         globals_that_place_the_command: None,
     };
