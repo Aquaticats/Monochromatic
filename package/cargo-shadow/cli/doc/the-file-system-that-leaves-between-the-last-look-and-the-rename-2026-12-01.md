@@ -353,7 +353,7 @@ quoted here in milliseconds of wall time):
 - round 1:
   before 48,235,
   after 46,027,
-  ratio 0.9543
+  ratio 0.9542
 - round 2:
   after 45,860,
   before 47,891,
@@ -402,9 +402,9 @@ It was measured twice,
 against the build before the hold and against the final build:
 
 - `keep/step-5-the-positive-control-the-harness-can-see-a-cost.log`:
-  the median ratio is **1.0401** and the range **1.0269 to 1.0806**;
+  the median ratio is **1.0401** and the range **1.0269 to 1.0807**;
 - `keep/step-5-the-positive-control-against-the-final-build.log`:
-  the median ratio is **1.0048** and the range **0.9081 to 1.0184**,
+  the median ratio is **1.0048** and the range **0.9082 to 1.0184**,
   whose fourth round read 50,060 ms for the arm with the mend where every other round of that run read between
   44,388 and 45,538 ms.
 
