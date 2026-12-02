@@ -40,6 +40,10 @@ pub mod cargo_home;
 /// and shown with every character nobody can see escaped inside a sentence.
 pub mod a_path_in_a_printed_line;
 
+/// The line this round planted to break the guard beside it,
+/// and which the next commit removes.
+pub mod a_path_printed_barely;
+
 /// The fixed values (shadowed name,
 /// crate prefix,
 /// exit codes).
