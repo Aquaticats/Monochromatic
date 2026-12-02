@@ -9034,6 +9034,17 @@ and a copy that ended always leaves its record.
     which are of other packages,
     and those the owner holds.
     The next free order is 86 and the next free prefix is `uv`.
+    A gap in the brief of round E2 (`ut`) was found after it started and mended by a note at 2026-12-02T05:28:03-05:00
+    (written at 2026-12-02T05:28:27-05:00):
+    the brief named one of the two places that produce a `blocker-ended` line,
+    and the endings made before the plan would have reached no journal.
+    The plan's note says what the round was told;
+    the brief of round E1 (`uu`),
+    not yet started,
+    gained a step that files the unit it stops;
+    the wrapper's merge owner has both bars.
+    If the round on issue 6891 or the one on issue 6892 ends without `21d0e26038` in its branch,
+    it is resumed with the note kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
