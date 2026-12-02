@@ -18,9 +18,19 @@ The packages that are here are the ones the crate's build and its controls use: 
  code `ring` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
- control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, and the SSH programs,
- because four controls ask a real SSH question of a throwaway `sshd`. The development packages beside them build the
- Git and OpenSSH releases below.
+ control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, the four shells and
+ `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask a real SSH
+ question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
+
+ A **shell** is installed for the control that asks every kind of printed word of a real shell
+ (`src/native/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
+ `zsh`, `ksh` and `fish` are the shells the wrapper's printed commands are for, and `dash` is measured beside them and
+ required by nothing, because whether printed commands are also for it is the owner's to decide
+ (`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
+ fish").
+ The image's own `ksh` is `ksh93` and its own `fish` is 3.7, which reads the `$(...)` form this control's words use:
+ the substitution has been in fish since 3.4.0 (`fish-shell/CHANGELOG.rst`, `fish 3.4.0`). A machine whose `apt` has
+ none of them still runs the control, which names each shell it skipped.
 
  Three programs and one release do not come from the image's packages, because its own are older than what the
  controls compare against: a **current Git**, a **current git-lfs**, a **pnpm** the repair control starts, and an
@@ -311,11 +321,15 @@ export const RENTED_OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f3
  slice rather than a count of words.
  */
 export const RENTED_MACHINE_PACKAGES: readonly string[] = [
+  'bash',
   'btrfs-progs',
   'build-essential',
+  'dash',
+  'fish',
   'git',
   'git-lfs',
   'git-man',
+  'ksh',
   'libcurl4-openssl-dev',
   'libexpat1-dev',
   'libssl-dev',
@@ -326,6 +340,7 @@ export const RENTED_MACHINE_PACKAGES: readonly string[] = [
   'strace',
   'xz-utils',
   'zlib1g-dev',
+  'zsh',
 ];
 
 /**

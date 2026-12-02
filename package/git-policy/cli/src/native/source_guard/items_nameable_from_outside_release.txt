@@ -4259,7 +4259,6 @@ landing::service_index_reclaim fn foreign_words
 landing::service_index_reclaim fn reclaim
 landing::service_index_reclaim fn reclaim_if
 landing::service_index_reclaim fn remove_stale
-landing::service_index_reclaim fn shell_quote
 landing::service_index_reclaim fn stale_lock_words
 landing::service_index_reclaim fn unjudged_words
 landing::service_index_refused_lock fn forget
