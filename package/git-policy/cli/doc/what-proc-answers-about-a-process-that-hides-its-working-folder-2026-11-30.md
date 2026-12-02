@@ -43,6 +43,13 @@ The crate's own controls re-measure the parts the rule rests on:
 starts a non-dumpable child of the test binary and reads its own entry,
 and `worktree::worktree_process_mount_namespace::tests::a_real_process_in_another_mount_namespace_is_outside`
 starts a real mount namespace and compares the two tables.
+Note added in place 2026-12-01T18:12:21-05:00,
+because the name above is not the control's name now:
+`a36690771e` (2026-12-01T13:10:29-05:00) renamed it to `a_real_process_in_a_copied_mount_namespace_is_not_outside`,
+and where the name above answers that such a process is outside,
+the control now answers that it is not,
+because the namespace its child makes is a copy of this command's,
+which is the reading under `What the two tables name, measured 2026-12-01 (issue 6824)`.
 
 ## What a non-dumpable process answers
 
