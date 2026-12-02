@@ -73,7 +73,8 @@ a `CARGO_HOME`,
 a `RUSTUP_HOME` and a `XDG_STATE_HOME` of the fixture's own,
 inside a throwaway checkout of the fixture's own,
 with a stand-in `systemctl` and a stand-in `systemd-run` first on `PATH` (neither was ever called) and `DBUS_SESSION_BUS_ADDRESS` unset.
-The script is `the-demonstrations-with-the-binary.sh` in the round's scratch folder and wrote these four files,
+The script that ran them is `keep/the-demonstrations-with-the-binary.sh`,
+and it wrote these four files,
 all under `keep/`:
 
 - `the-binarys-pass-removes-the-staging-files-of-processes-that-are-gone.log`:
@@ -95,7 +96,7 @@ all under `keep/`:
   and left the folder standing.
 - `the-binary-prints-the-line-for-a-clock-record-cut-short.log`:
   a record a write stopped inside its last line,
-  and the pass printed the removal line (``could not be read (it was read and is not the record this version of the tool writes)« … then remove that file``) and left the bytes as they were.
+  and the pass printed the removal line (``could not be read (it was read and is not the record this version of the tool writes) … then remove that file``) and left the bytes as they were.
 
 The line for a passing read error is not shown through the binary,
 and why is measured rather than guessed:
@@ -440,11 +441,19 @@ and a `cd` into the worktree.
   and not the published binary.
 - The sentence `run the pass again where that file can be read` in `src/lean_mounts.rs`,
   which a pass prints about the mount record it could not read.
-  It is a remedy a link does not have,
-  and it is in the file another round is working in today,
-  so this round names it and does not change it.
-- No review by another vendor was made of this branch;
-  the owner's process puts one at the merge.
+  It is true of a mode that a person puts right and false of a link,
+  which no second pass reads through,
+  and `tests/lean.rs` pins the words with a record at mode `0000`.
+  The file is the mount table's read,
+  which the round on issue 6842 rewrote and merged into this branch today,
+  so this round names the sentence and does not change it.
+- A review by another model of the same vendor,
+  which named the three defects this round mended in its last commit
+  (the note that held a line feed of its own,
+  the name that was not text and was left out without a word,
+  and a guard that counted a spelling inside a comment);
+  no review from a vendor other than the author's was made,
+  and the owner's process puts one at the merge.
 
 ## 10. Choices this brief did not decide
 
