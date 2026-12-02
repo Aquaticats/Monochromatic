@@ -52,26 +52,26 @@
 //! export * from './prune_cargo/the_prune_command.ts';
 //! ```
 
+/// Unit tests of the line about a copy this command keeps for want of a completion marker.
+#[cfg(test)]
+mod kept_copies_no_known_lock_names_tests;
 /// The `prune --toolchain` command itself.
 mod the_prune_command;
 /// The deletion of the versions no lock names.
 mod the_prune_itself;
-/// The removal of the version directories the routes that keep one copy per version install into.
-mod the_version_directories_under_the_toolchain_root;
+/// The rule that decides which versions go,
+/// and which version of one crate the link may keep.
+mod the_rule_that_decides_what_goes;
 /// The tool folders no known lock names,
 /// and the line this command says about each before it deletes anything.
 mod the_tool_folders_no_known_lock_names;
-/// Unit tests of the line about a copy this command keeps for want of a completion marker.
-#[cfg(test)]
-mod kept_copies_no_known_lock_names_tests;
 /// Unit tests of the folders that line names,
 /// against a listing and a crate scan,
 /// plus the locks a test writes itself.
 #[cfg(test)]
 mod the_tool_folders_no_known_lock_names_tests;
-/// The rule that decides which versions go,
-/// and which version of one crate the link may keep.
-mod the_rule_that_decides_what_goes;
+/// The removal of the version directories the routes that keep one copy per version install into.
+mod the_version_directories_under_the_toolchain_root;
 /// The versions installed on disk now.
 mod the_versions_on_disk;
 /// What a failed run says it has already removed.

@@ -149,8 +149,8 @@ impl EnvMap {
         // ```ts
         // const pathVariable = process.env.PATH === '' ? undefined : process.env.PATH
         // ```
-        let path_variable: Option<OsString> = std::env::var_os(PATH_VARIABLE_NAME)
-            .filter(|value| return !value.is_empty());
+        let path_variable: Option<OsString> =
+            std::env::var_os(PATH_VARIABLE_NAME).filter(|value| return !value.is_empty());
         return EnvMap {
             values,
             path_variable,
@@ -431,7 +431,9 @@ pub fn tool_state_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return data_home(env, home).join("monochromatic-dev").join("mpm-shadow");
+    return data_home(env, home)
+        .join("monochromatic-dev")
+        .join("mpm-shadow");
 }
 
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.

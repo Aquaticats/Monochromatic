@@ -61,11 +61,11 @@ use std::path::{
 // ```ts
 // import { Rig, writeExecutable } from './fakes.ts';
 // ```
-use super::scope::ScopeKind;
 use super::fakes::{
     Rig,
     write_executable,
 };
+use super::scope::ScopeKind;
 // What:
 // `use super::lock::parse_lock` imports the reader of `toolchain.lock.json`.
 // Why:

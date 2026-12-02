@@ -59,8 +59,6 @@ use super::super::publish::{
     publish_plan,
     revision_of,
 };
-/// Imports the sentence about a machine-wide lock this run left current and could not record.
-use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
 /// Imports what this file uses from `super::super::scope`.
@@ -79,6 +77,8 @@ use super::super::update_select::{
 };
 /// Imports the tool lookup.
 use super::super::util::find_tool;
+/// Imports the sentence about a machine-wide lock this run left current and could not record.
+use super::super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 
 /// Imports the resolution of one tool,
 /// and whether the names left it out.
@@ -276,10 +276,7 @@ fn retry_after_sync(
         // ```ts
         // if (failed && managerRoute && observeTool(context, locked) === undefined) candidates.push(index);
         // ```
-        if failed
-            && manager_route
-            && observe_tool(context, locked).unwrap_or_default().is_none()
-        {
+        if failed && manager_route && observe_tool(context, locked).unwrap_or_default().is_none() {
             candidates.push(index);
         }
     }

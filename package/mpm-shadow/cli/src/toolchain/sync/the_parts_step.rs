@@ -21,6 +21,9 @@
 //! export function theComponentsRowsStep(ctx: Context, tool: LockedTool, report: SyncReport): void
 //! ```
 
+/// Imports `Recovered` from `super::super::archive_staging`,
+/// which says whether this run put the row's version at its name.
+use super::super::archive_staging::Recovered;
 /// Imports `Context` from `super::super::context`,
 /// the seams the parts question and its adds run through.
 use super::super::context::Context;
@@ -30,16 +33,13 @@ use super::super::error::ToolchainError;
 /// Imports `reconcile_rust_parts` from `super::super::install_rust_android`,
 /// which asks the one listing and adds only the parts it misses.
 use super::super::install_rust_android::reconcile_rust_parts;
+/// Imports `LockedTool` from `super::super::model`,
+/// whose declaration names the channel and the declared parts.
+use super::super::model::LockedTool;
 /// Imports `observe_tool` from `super::super::observe`,
 /// which answers whether a row is at what it asks,
 /// without adding anything.
 use super::super::observe::observe_tool;
-/// Imports `LockedTool` from `super::super::model`,
-/// whose declaration names the channel and the declared parts.
-use super::super::model::LockedTool;
-/// Imports `Recovered` from `super::super::archive_staging`,
-/// which says whether this run put the row's version at its name.
-use super::super::archive_staging::Recovered;
 /// Imports `SyncReport` from `super::what_the_sync_did`,
 /// the report one run answers with.
 use super::what_the_sync_did::SyncReport;

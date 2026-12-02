@@ -50,9 +50,8 @@ pub fn tries_and_wait_the_message_says(stderr: &str) -> (u32, Duration, Duration
     // What:     The count is the text up to the first space, and `rest` is what follows it.
     // Why:      The sentence's shape is `<count> times over <wait> ms of waiting`, so each figure sits at a
     //           fixed place.
-    let (count_text, rest): (&str, &str) = after
-        .split_once(' ')
-        .expect("the count ends at a space");
+    let (count_text, rest): (&str, &str) =
+        after.split_once(' ').expect("the count ends at a space");
     // What:     `count` parses that text as a whole number, and `.expect` panics when it is nothing of the kind.
     // Why:      A count read as zero would let a test pass on a message about no tries.
     let count: u32 = count_text

@@ -167,13 +167,15 @@ fn the_parts_of_a_target_tuple(text: &str) -> Option<TargetParts> {
             continue;
         }
         for os_end in arch_end..=pieces.len() {
-            let os: Option<String> = (os_end > arch_end).then(|| return pieces[arch_end..os_end].join("-"));
+            let os: Option<String> =
+                (os_end > arch_end).then(|| return pieces[arch_end..os_end].join("-"));
             if let Some(named) = &os
                 && !is_a_tuple_part("os", named)
             {
                 continue;
             }
-            let env: Option<String> = (os_end < pieces.len()).then(|| return pieces[os_end..].join("-"));
+            let env: Option<String> =
+                (os_end < pieces.len()).then(|| return pieces[os_end..].join("-"));
             if let Some(named) = &env
                 && !is_a_tuple_part("env", named)
             {
@@ -261,7 +263,10 @@ fn the_length_of_the_version(row: &str) -> Option<usize> {
     if bytes.get(at) == Some(&b'.') {
         at += 1 + the_length_of_a_number(bytes.get(at + 1..)?, 1)?;
     }
-    if bytes.get(at..).is_some_and(|rest| return rest.starts_with(b"-beta")) {
+    if bytes
+        .get(at..)
+        .is_some_and(|rest| return rest.starts_with(b"-beta"))
+    {
         at += "-beta".len();
         if bytes.get(at) == Some(&b'.') {
             at += 1 + the_length_of_a_number(bytes.get(at + 1..)?, 1)?;

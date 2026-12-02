@@ -26,55 +26,32 @@
 //! export * from './install_support/the_temporary_link_of_an_installer.ts';
 //! ```
 
-/// The artifact row of this host for a tool,
-/// or the sentence naming the tool and the platform when the lock holds no such row.
-mod the_artifact_row_of_this_host;
-/// The sentence a failed program's step becomes,
-/// the run that turns an ended program into its own failure,
-/// and the long sentence a question ended at its deadline becomes.
-mod the_failure_a_run_becomes;
-/// The download every installer shares,
-/// refused unless its SHA-256 equals the value the lock holds.
-mod the_download_a_lock_checks;
+/// The one rename of a link write a build made for controls can refuse.
+mod a_control_refuses_the_link_move;
 /// The archive endings an installer recognises,
 /// and the two ways this command unpacks one.
 mod the_archive_an_installer_unpacks;
+/// The artifact row of this host for a tool,
+/// or the sentence naming the tool and the platform when the lock holds no such row.
+mod the_artifact_row_of_this_host;
+/// The one atomic link write every installer shares,
+/// and the failure its rename answers with.
+mod the_atomic_symlink;
+/// The download every installer shares,
+/// refused unless its SHA-256 equals the value the lock holds.
+mod the_download_a_lock_checks;
 /// How deep below an install directory a launcher is looked for,
 /// the marking of one file executable,
 /// and the walk that marks every launcher a row names.
 mod the_execute_bits_of_unpacked_files;
-/// The one rename of a link write a build made for controls can refuse.
-mod a_control_refuses_the_link_move;
-/// The one atomic link write every installer shares,
-/// and the failure its rename answers with.
-mod the_atomic_symlink;
+/// The sentence a failed program's step becomes,
+/// the run that turns an ended program into its own failure,
+/// and the long sentence a question ended at its deadline becomes.
+mod the_failure_a_run_becomes;
 /// The name a link is written under while its write is between its two steps,
 /// and what that name says about the install that holds it.
 mod the_temporary_link_of_an_installer;
 
-/// Re-exports the artifact row of this host for a tool.
-pub use self::the_artifact_row_of_this_host::artifact_for_host;
-/// Re-exports the three sentences a failed or an ended program becomes.
-pub use self::the_failure_a_run_becomes::{
-    failed_step,
-    run_checked,
-    the_deadline_failure,
-};
-/// Re-exports the download every installer shares.
-pub use self::the_download_a_lock_checks::download_verified;
-/// Re-exports the archive endings,
-/// and the two ways this command unpacks one.
-pub use self::the_archive_an_installer_unpacks::{
-    ARCHIVE_SUFFIXES,
-    extract_archive,
-    extract_conda,
-};
-/// Re-exports the marking of a program executable,
-/// and the walk that marks every launcher a row names.
-pub use self::the_execute_bits_of_unpacked_files::{
-    make_executable,
-    restore_exec_bits,
-};
 /// Imports the refusal of a link move a control plants,
 /// and the function that plants it.
 #[cfg(test)]
@@ -82,8 +59,31 @@ pub(crate) use self::a_control_refuses_the_link_move::{
     HowOften,
     refusing_the_next_link_move,
 };
+/// Re-exports the archive endings,
+/// and the two ways this command unpacks one.
+pub use self::the_archive_an_installer_unpacks::{
+    ARCHIVE_SUFFIXES,
+    extract_archive,
+    extract_conda,
+};
+/// Re-exports the artifact row of this host for a tool.
+pub use self::the_artifact_row_of_this_host::artifact_for_host;
 /// Re-exports the link write every installer shares.
 pub use self::the_atomic_symlink::atomic_symlink;
+/// Re-exports the download every installer shares.
+pub use self::the_download_a_lock_checks::download_verified;
+/// Re-exports the marking of a program executable,
+/// and the walk that marks every launcher a row names.
+pub use self::the_execute_bits_of_unpacked_files::{
+    make_executable,
+    restore_exec_bits,
+};
+/// Re-exports the three sentences a failed or an ended program becomes.
+pub use self::the_failure_a_run_becomes::{
+    failed_step,
+    run_checked,
+    the_deadline_failure,
+};
 /// Re-exports the name a held link carries,
 /// the purpose its name records,
 /// and the question the farm's rebuild asks of such a name.

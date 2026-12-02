@@ -134,7 +134,7 @@ fn sync_refuses_when_the_plan_and_lock_disagree_before_starting_anything() {
     let host = Host {
         platform: "linux-x64".to_string(),
         family: Some(super::model::OsFamily::Linux),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
     let error = run_sync(&scope, &env, &runner, &http, &host).expect_err("the lock is stale");
     assert_eq!(error.kind, ErrorKind::Drift);
@@ -475,7 +475,7 @@ fn sync_skips_tools_limited_to_other_operating_systems() {
     rig.host = Host {
         platform: "macos-arm64".to_string(),
         family: Some(super::model::OsFamily::Macos),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
     let report = sync_tools(&rig.context(), None);
     assert!(report.installed.is_empty() && report.unchanged.is_empty() && report.failed.is_empty());

@@ -16,9 +16,15 @@ fn the_names_a_real_rustup_listed_stand_for_the_channel_each_was_installed_as() 
     //  triple, and a date between the two belongs to the channel.
     let cases: [(&str, Option<&str>); 6] = [
         ("nightly-x86_64-unknown-linux-gnu", Some("nightly")),
-        ("nightly-2026-11-16-x86_64-unknown-linux-gnu", Some("nightly-2026-11-16")),
+        (
+            "nightly-2026-11-16-x86_64-unknown-linux-gnu",
+            Some("nightly-2026-11-16"),
+        ),
         ("1.80.0-x86_64-unknown-linux-gnu", Some("1.80.0")),
-        ("1.80.0-beta.1-x86_64-unknown-linux-gnu", Some("1.80.0-beta.1")),
+        (
+            "1.80.0-beta.1-x86_64-unknown-linux-gnu",
+            Some("1.80.0-beta.1"),
+        ),
         ("stable-aarch64-apple-darwin", Some("stable")),
         ("beta-x86_64-pc-windows-msvc", Some("beta")),
     ];
@@ -114,7 +120,10 @@ fn a_channel_is_followed_by_a_hyphen_and_a_target_rustup_would_read() {
     for (row, channel) in [
         ("1.80.0-x86_64-unknown-linux-gnu", "1.80.0"),
         ("nightly-x86_64-unknown-linux-gnu", "nightly"),
-        ("nightly-2026-11-16-x86_64-unknown-linux-gnu", "nightly-2026-11-16"),
+        (
+            "nightly-2026-11-16-x86_64-unknown-linux-gnu",
+            "nightly-2026-11-16",
+        ),
     ] {
         assert_eq!(
             the_channel_a_listed_toolchain_names(row).as_deref(),
@@ -166,7 +175,9 @@ fn the_two_part_versions_one_point_zero_to_one_point_eight_are_the_channels_rust
     // channel, because those releases have no v2 manifest and no point releases (`src/dist/mod.rs`,
     // `ParsedToolchainDesc::from_str`), so a lock naming `1.8` and a listing that printed `1.8.0-…` are one
     // toolchain. A real rustup 1.29.3 resolved `1.8` to `1.8.0-x86_64-unknown-linux-gnu`.
-    for two_part in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8"] {
+    for two_part in [
+        "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8",
+    ] {
         assert_eq!(
             the_channel_a_listed_toolchain_names(two_part).as_deref(),
             Some(format!("{two_part}.0").as_str()),
@@ -205,7 +216,12 @@ fn a_beta_tag_rustup_refuses_is_no_channel_of_this_tool_either() {
             "{refused} is a name rustup keeps as a custom toolchain, so it stands for no channel"
         );
     }
-    for accepted in ["1.80.0-beta", "1.80.0-beta.1", "1.80.0-beta.0", "1.80.0-beta.10"] {
+    for accepted in [
+        "1.80.0-beta",
+        "1.80.0-beta.1",
+        "1.80.0-beta.0",
+        "1.80.0-beta.10",
+    ] {
         assert_eq!(
             the_channel_a_listed_toolchain_names(accepted).as_deref(),
             Some(accepted),

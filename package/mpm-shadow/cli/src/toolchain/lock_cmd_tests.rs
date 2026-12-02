@@ -13,7 +13,6 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fixtures::{
     SAMPLE_PLAN,
@@ -35,6 +34,7 @@ use super::publish::{
     try_acquire_guard,
     write_atomically,
 };
+use super::scope::ScopeKind;
 
 #[test]
 fn check_passes_on_a_current_lock() {
@@ -148,10 +148,15 @@ fn lock_drops_a_tool_removed_from_the_plan() {
     let edited = format!("{}{}", &SAMPLE_PLAN[..start], &SAMPLE_PLAN[end..]);
     fs::write(&scope.plan_file, edited).expect("edit the plan");
     run_lock(&scope, LockMode::Write).expect("a removal projects offline");
-    let parsed =
-        parse_lock(ScopeKind::Repo, &fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
+    let parsed = parse_lock(
+        ScopeKind::Repo,
+        &fs::read_to_string(&scope.lock_file).expect("read"),
+        "lock",
+    )
+    .expect("parses");
     assert!(parsed.lock.tool("pipx:slopo").is_none());
-    let planned: super::plan::Plan = parse_plan(ScopeKind::Repo, 
+    let planned: super::plan::Plan = parse_plan(
+        ScopeKind::Repo,
         &fs::read_to_string(&scope.plan_file).expect("read the plan"),
         "lock",
     )

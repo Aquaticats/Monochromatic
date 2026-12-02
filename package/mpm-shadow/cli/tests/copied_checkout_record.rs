@@ -25,11 +25,11 @@ use std::process::{
     Output,
 };
 
-use mpm_shadow::toolchain::scope::ScopeKind;
 use mpm_shadow::toolchain::lock::{
     parse_lock,
     render_lock,
 };
+use mpm_shadow::toolchain::scope::ScopeKind;
 
 /// The directory of the postinstall link in both checkouts,
 /// relative to the checkout.
@@ -103,7 +103,7 @@ impl Fixture {
             ],
         );
         let parsed =
-        parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
+            parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         for checkout in [fixture.source(), fixture.copy()] {
             fs::write(checkout.join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
             fs::write(

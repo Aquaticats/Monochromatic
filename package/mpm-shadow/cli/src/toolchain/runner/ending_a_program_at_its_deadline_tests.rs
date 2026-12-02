@@ -82,8 +82,8 @@ fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_
     // const answer = endTheProgramAtItsDeadline(child, started, clock);
     // ```
     let started: std::time::Instant = std::time::Instant::now();
-    let answer = end_the_program_at_its_deadline(&mut child, started, &clock)
-        .expect("the wait answers");
+    let answer =
+        end_the_program_at_its_deadline(&mut child, started, &clock).expect("the wait answers");
     let _ = child.kill();
     let _ = child.wait();
     // What:
@@ -110,12 +110,18 @@ fn a_program_the_stop_does_not_end_is_reported_after_the_bound_and_never_waited_
     // expect(answer.end.waited()).toBeDefined(); expect(answer.end.stoppedFor).toBeGreaterThanOrEqual(jumpsBy);
     // ```
     assert!(
-        answer.end.waited().is_some_and(|waited| return waited >= jumps_by),
+        answer
+            .end
+            .waited()
+            .is_some_and(|waited| return waited >= jumps_by),
         "the wait the answer names is at least one movement of the clock: {:?}",
         answer.end.waited()
     );
     let stopped_for: Duration = match answer.end {
-        TheEndOfAProgram::StillRunningAfterTheStop { stopped_for, .. } => stopped_for,
+        TheEndOfAProgram::StillRunningAfterTheStop {
+            stopped_for,
+            ..
+        } => stopped_for,
         _ => panic!("the state was just checked: {:?}", answer.end),
     };
     assert!(

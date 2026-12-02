@@ -239,4 +239,5 @@ pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(300);
 /// ```ts
 /// const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES = 1;
 /// ```
-pub(in crate::toolchain) const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration = Duration::from_millis(1);
+pub(in crate::toolchain) const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES: Duration =
+    Duration::from_millis(1);

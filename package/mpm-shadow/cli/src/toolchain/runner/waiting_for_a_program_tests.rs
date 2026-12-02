@@ -248,8 +248,12 @@ fn the_deadline_ends_the_program_it_was_given_and_no_other() {
         still_running,
         "the deadline ended only the program it was given, not this one"
     );
-    bystander.kill().expect("end the program the control started");
-    bystander.wait().expect("reap the program the control started");
+    bystander
+        .kill()
+        .expect("end the program the control started");
+    bystander
+        .wait()
+        .expect("reap the program the control started");
     assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
 }
 
@@ -267,14 +271,8 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
     let (said, say) = the_lines_said();
     let jumps_by: Duration = Duration::from_secs(1);
     let clock = a_clock_that_jumps_by(jumps_by);
-    let answer = wait_for_the_program(
-        child,
-        &request,
-        Duration::from_secs(30),
-        &say,
-        &clock,
-    )
-    .expect("the wait answers even when the program does not");
+    let answer = wait_for_the_program(child, &request, Duration::from_secs(30), &say, &clock)
+        .expect("the wait answers even when the program does not");
     // What:
     // the wait the answer names,
     // which is a whole number of the clock's own movements.
@@ -286,10 +284,7 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
     // ```ts
     // const waited = answer.endedAtTheDeadlineAfter; expect(waited % jumpsBy).toBe(0); expect(waited).toBeGreaterThanOrEqual(jumpsBy);
     // ```
-    let waited: Duration = answer
-        .end
-        .waited()
-        .expect("the deadline ended the program");
+    let waited: Duration = answer.end.waited().expect("the deadline ended the program");
     assert!(
         waited >= jumps_by,
         "the figure is at least one movement of the clock, not the 20 ms the wait really took: {waited:?}"
@@ -394,7 +389,9 @@ fn a_program_the_stop_ends_is_reported_stopped_within_the_bound() {
     // expect(took).toBeLessThan(20 + THE_BOUND_ON_ENDING_A_PROGRAM + slack);
     // ```
     assert!(
-        took < Duration::from_millis(20) + THE_BOUND_ON_ENDING_A_PROGRAM + Duration::from_millis(200),
+        took < Duration::from_millis(20)
+            + THE_BOUND_ON_ENDING_A_PROGRAM
+            + Duration::from_millis(200),
         "the whole wait is the deadline plus one stop within its bound: {took:?}"
     );
     assert!(said.borrow().is_empty(), "{:?}", said.borrow().join(" "));
@@ -429,20 +426,13 @@ fn a_request_with_no_deadline_is_waited_for_without_asking() {
     // const request = RunRequest::new('sh', ['-c', 'exec 1>&- 2>&-; exec sleep 0.5']);
     // const [readings, clock] = aClockThatCountsItsReadings();
     // ```
-    let request: RunRequest =
-        RunRequest::new("sh", &["-c", "exec 1>&- 2>&-; exec sleep 0.5"]);
+    let request: RunRequest = RunRequest::new("sh", &["-c", "exec 1>&- 2>&-; exec sleep 0.5"]);
     let child: std::process::Child = start_a_shell("exec 1>&- 2>&-; exec sleep 0.5");
     let (said, say) = the_lines_said();
     let (readings, clock) = a_clock_that_counts_its_readings();
     let started: std::time::Instant = std::time::Instant::now();
-    let answer = wait_for_the_program(
-        child,
-        &request,
-        A_WAIT_LONGER_THAN_ORDINARY,
-        &say,
-        &clock,
-    )
-    .expect("the wait answers");
+    let answer = wait_for_the_program(child, &request, A_WAIT_LONGER_THAN_ORDINARY, &say, &clock)
+        .expect("the wait answers");
     let took: Duration = started.elapsed();
     assert_eq!(
         answer.end,

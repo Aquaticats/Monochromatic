@@ -485,7 +485,10 @@ fn repository_link_verdict_with_the_clock_given(
         Ok(started) => started,
         Err(error) => {
             return LinkVerdict::CheckUnavailable {
-                why: format!("{} could not be started: {error}", shown_in_a_sentence(&program)),
+                why: format!(
+                    "{} could not be started: {error}",
+                    shown_in_a_sentence(&program)
+                ),
             };
         }
     };

@@ -20,12 +20,12 @@
 //! function theStateOfALockThatIsThereAndCannotBeReadThrough(file: string, error: Error): string | undefined
 //! ```
 
-/// Imports the error type a read hands back,
-/// so the state of a lock that is there can quote it.
-use std::io::Error;
 /// Imports the file-system module,
 /// which asks a path's own metadata without following a symbolic link.
 use std::fs;
+/// Imports the error type a read hands back,
+/// so the state of a lock that is there can quote it.
+use std::io::Error;
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,

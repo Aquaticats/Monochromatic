@@ -26,8 +26,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports `ToolchainError` from `super::super::error`.
-use super::super::error::ToolchainError;
 /// Imports what this reader can say about the run that moved a copy aside,
 /// and why it can say nothing,
 /// which decides the sentence about who removes that copy.
@@ -35,6 +33,8 @@ use super::super::archive_staging::{
     Liveness,
     WhyItCannotBeJudged,
 };
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -246,8 +246,7 @@ fn who_removes_a_copy_whose_run_cannot_be_judged(why: WhyItCannotBeJudged) -> &'
 /// ```ts
 /// const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT = 'a prune --toolchain of this process namespace removes it once the run that moved it aside has ended, when its read of that run record and of its own boot and process namespace answer, and any prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
-const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT: &str =
-    "a `prune --toolchain` of this process namespace removes it \
+const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT: &str = "a `prune --toolchain` of this process namespace removes it \
      once the run that moved it aside has ended, \
      when its read of that run's record and of its own boot and process namespace answer, \
      and any prune after a reboot that can read its own boot and process namespace removes it";
@@ -266,8 +265,7 @@ const A_PRUNE_THAT_READS_THIS_RUNS_RECORD_REMOVES_IT: &str =
 /// ```ts
 /// const A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT = 'this run cannot read its own boot or its own process namespace, so it judges no name at all, and a prune that can read both judges this one by the facts its name carries';
 /// ```
-const A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT: &str =
-    "this run cannot read its own boot or its own process namespace, \
+const A_PRUNE_THAT_READS_BOTH_FACTS_JUDGES_IT: &str = "this run cannot read its own boot or its own process namespace, \
      so it judges no name at all, \
      and a prune that can read both judges this one by the facts its name carries";
 
@@ -299,8 +297,7 @@ const NO_RUN_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_PLACE: &str = "no `prune --too
 /// ```ts
 /// const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME = 'no prune --toolchain in this boot removes it, because the name carries no start time to judge the run that moved it aside by, and a prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
-const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME: &str =
-    "no `prune --toolchain` in this boot removes it, \
+const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIME: &str = "no `prune --toolchain` in this boot removes it, \
      because the name carries no start time to judge the run that moved it aside by, \
      and a prune after a reboot that can read its own boot and process namespace removes it";
 
@@ -318,8 +315,7 @@ const ONLY_A_PRUNE_AFTER_A_REBOOT_REMOVES_A_COPY_WHOSE_NAME_CARRIES_NO_START_TIM
 /// ```ts
 /// const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE = 'no prune --toolchain of this process namespace judges it before a reboot, a prune in the namespace that wrote it removes it once that run has ended when its reads of that run and of its own boot and process namespace answer, and a prune after a reboot that can read its own boot and process namespace removes it';
 /// ```
-const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE: &str =
-    "no `prune --toolchain` of this process namespace judges it before a reboot, \
+const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE: &str = "no `prune --toolchain` of this process namespace judges it before a reboot, \
      a prune in the namespace that wrote it removes it once that run has ended \
      when its reads of that run and of its own boot and process namespace answer, \
      and a prune after a reboot that can read its own boot and process namespace removes it";
@@ -338,8 +334,7 @@ const A_PRUNE_IN_THAT_NAMESPACE_REMOVES_A_COPY_ANOTHER_NAMESPACE_WROTE: &str =
 /// ```ts
 /// const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE = 'a prune --toolchain whose read of that process record answers removes it once the run that moved it aside has ended, when it can read its own boot and process namespace, and a prune after a reboot that can read both removes it too, and this run read of the record said nothing';
 /// ```
-const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE: &str =
-    "a `prune --toolchain` whose read of that process's record answers removes it \
+const A_PRUNE_THAT_READS_THE_RECORD_REMOVES_A_COPY_WHOSE_RECORD_WAS_UNREADABLE: &str = "a `prune --toolchain` whose read of that process's record answers removes it \
      once the run that moved it aside has ended, \
      when it can read its own boot and process namespace, \
      and a prune after a reboot that can read both removes it too, \

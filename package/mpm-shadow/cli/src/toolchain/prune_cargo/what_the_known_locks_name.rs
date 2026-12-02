@@ -38,17 +38,17 @@ use super::super::error::ToolchainError;
 use super::super::layout::install_dir_name;
 /// Imports the routes a plan entry can name.
 use super::super::model::Route;
-/// Imports what tells a lock that is not there from one that is there and cannot be read through,
-/// and the shape of a lock the run could not read.
-use super::super::worktrees::{
-    UnreadableLock,
-    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
-};
 /// Imports the release-archive tools a lock names.
 use super::super::published_archive::{
     NamedArchive,
     every_archive_named,
     named_archives,
+};
+/// Imports what tells a lock that is not there from one that is there and cannot be read through,
+/// and the shape of a lock the run could not read.
+use super::super::worktrees::{
+    UnreadableLock,
+    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -120,7 +120,10 @@ pub fn named_versions(
         //   continue;
         // }
         // ```
-        if entry.get("route").is_some_and(|spelled| return !spelled.is_string()) {
+        if entry
+            .get("route")
+            .is_some_and(|spelled| return !spelled.is_string())
+        {
             if let Some(version) = entry.get("version").and_then(Value::as_str) {
                 named
                     .entry(crate_of_entry(id, entry))
@@ -450,7 +453,9 @@ pub(crate) fn named_by_all(
                 // if (!state) continue;
                 // throw new Error(`the lock ${file} ${state}; nothing was deleted`);
                 // ```
-                let Some(state) = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error) else {
+                let Some(state) =
+                    the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error)
+                else {
                     continue;
                 };
                 // What: the same refusal a lock the worktree list could not name prints: the file, what is wrong with
@@ -489,7 +494,9 @@ pub(crate) fn named_by_all(
                 return Err(ToolchainError::failure(format!(
                     "cannot read the lock {}: {error}; nothing was deleted; {}",
                     shown_in_a_sentence(file),
-                    super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(&error)
+                    super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(
+                        &error
+                    )
                 )));
             }
         };
@@ -509,7 +516,9 @@ pub(crate) fn named_by_all(
                     return Err(ToolchainError::failure(format!(
                         "{}; nothing was deleted; {}",
                         error.message,
-                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
+                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
+                            file
+                        )
                     )));
                 }
             };
@@ -531,7 +540,9 @@ pub(crate) fn named_by_all(
                     return Err(ToolchainError::failure(format!(
                         "{}; nothing was deleted; {}",
                         error.message,
-                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
+                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
+                            file
+                        )
                     )));
                 }
             };

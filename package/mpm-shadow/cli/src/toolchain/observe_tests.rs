@@ -18,15 +18,15 @@ use super::layout::{
     tool_install_dir,
 };
 use super::model::OsFamily;
-use super::sync::{
-    SyncReport,
-    sync_tools,
-};
 use super::observe::{
     format_status,
     observe_all,
     observe_tool,
     satisfies_lock,
+};
+use super::sync::{
+    SyncReport,
+    sync_tools,
 };
 
 #[test]
@@ -53,7 +53,10 @@ fn a_cargo_binstall_tool_is_read_from_its_version_directory_without_starting_a_p
 fn a_cargo_binstall_tool_without_a_finished_install_in_its_directory_is_absent() {
     let rig = Rig::new();
     let tool = rig.lock.tool("cargo:fd-find").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
     fs::create_dir_all(
         version_directory(&rig.scope.toolchain_root, "fd-find", "1.2.3").join("bin"),
     )
@@ -104,7 +107,10 @@ fn the_toolchain_environment_leads_path_with_the_exposure_directory_and_sets_hom
 fn an_npm_tool_is_absent_until_pnpm_is_installed_and_then_read_from_its_json_listing() {
     let rig = Rig::new();
     let tool = rig.lock.tool("npm:wrangler").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
     assert!(
         rig.runner.calls().is_empty(),
         "no pnpm is installed, so nothing is started"
@@ -158,7 +164,10 @@ fn an_npm_listing_that_is_not_json_reads_as_absent() {
     write_executable(&rig.scope.toolchain_bin_dir.join("pnpm"));
     rig.runner.answer("pnpm list", "ERR_PNPM_SOMETHING", 1);
     let tool = rig.lock.tool("npm:wrangler").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
 }
 
 #[test]
@@ -178,7 +187,10 @@ fn a_python_tool_is_read_from_the_uv_tool_list_by_its_underscored_name() {
 fn a_python_tool_is_absent_when_uv_itself_is_not_installed() {
     let rig = Rig::new();
     let tool = rig.lock.tool("pipx:slopo").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
 }
 
 /// A toolchain row names a channel,
@@ -385,7 +397,10 @@ fn a_bin_sourced_tool_is_read_from_bin_list_with_the_scope_config() {
 fn a_bin_sourced_tool_is_absent_without_the_bin_cli() {
     let rig = Rig::new();
     let tool = rig.lock.tool("pnpm").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
     assert!(rig.runner.calls().is_empty());
 }
 
@@ -393,7 +408,10 @@ fn a_bin_sourced_tool_is_absent_without_the_bin_cli() {
 fn an_archive_tool_is_its_version_directory() {
     let rig = Rig::new();
     let tool = rig.lock.tool("node").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
     fs::create_dir_all(
         tool_install_dir(&rig.scope.toolchain_root, "node", "0.9.0").expect("a plain name"),
     )
@@ -499,7 +517,10 @@ fn a_go_tool_is_read_from_an_older_version_that_still_holds_its_executable() {
 fn the_android_sdk_is_present_when_its_programs_and_every_package_the_plan_names_are_there() {
     let rig = Rig::new();
     let tool = rig.lock.tool("android-sdk").expect("tool").clone();
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
     let sdk =
         tool_install_dir(&rig.scope.toolchain_root, "android-sdk", "23.0").expect("a plain name");
     fs::create_dir_all(sdk.join("cmdline-tools").join("23.0"))
@@ -548,10 +569,9 @@ fn the_status_report_marks_matches_and_drift_and_skips_tools_for_other_operating
     rig.host = Host {
         platform: "macos-arm64".to_string(),
         family: Some(OsFamily::Macos),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
-    let observations =
-        observe_all(&rig.context(), &rig.lock.tools).expect("the observer answers");
+    let observations = observe_all(&rig.context(), &rig.lock.tools).expect("the observer answers");
     assert!(
         observations
             .iter()
@@ -659,7 +679,10 @@ fn a_bin_listing_row_on_stderr_is_not_read_as_installed() {
         "pnpm  10.1.0  https://registry.example/pnpm",
         0,
     );
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
 }
 
 /// A failed listing is read as absent,
@@ -676,7 +699,10 @@ fn a_failed_bin_listing_is_read_as_absent() {
         "",
         1,
     );
-    assert_eq!(observe_tool(&rig.context(), &tool).expect("the observer answers"), None);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        None
+    );
 }
 
 /// What:
@@ -706,7 +732,11 @@ fn a_record_two_files_a_kill_emptied_are_not_an_installed_tool() {
     );
     let only: Vec<String> = vec!["cargo:fd-find".to_string()];
     let report: SyncReport = sync_tools(&rig.context(), Some(&only));
-    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec!["cargo:fd-find".to_string()],
+        "{report:?}"
+    );
     assert!(
         rig.runner
             .lines()

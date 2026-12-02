@@ -156,7 +156,9 @@ pub(crate) fn liveness_of_the_installer(name: &str) -> Option<Liveness> {
         // ```ts
         // return { unknown: 'the-name-carries-no-boot-or-namespace' };
         // ```
-        return Some(Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace));
+        return Some(Liveness::Unknown(
+            WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace,
+        ));
     }
     // What: the shape `0.2.7-alpha.18` and earlier wrote,
     // which ends in the process id and the purpose.
@@ -181,7 +183,9 @@ pub(crate) fn liveness_of_the_installer(name: &str) -> Option<Liveness> {
         // ```ts
         // return { unknown: 'the-name-carries-no-boot-or-namespace' };
         // ```
-        return Some(Liveness::Unknown(WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace));
+        return Some(Liveness::Unknown(
+            WhyItCannotBeJudged::TheNameCarriesNoBootOrNamespace,
+        ));
     }
     // What: nothing, because this name is no temporary link's.
     // Why: the caller then treats the name as an ordinary orphan, which is what it is.

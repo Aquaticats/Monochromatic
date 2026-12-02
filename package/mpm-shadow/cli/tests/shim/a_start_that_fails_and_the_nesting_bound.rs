@@ -189,7 +189,10 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
 #[test]
 fn the_nesting_refusals_first_way_out_starts_the_real_program_with_the_variable_unset() {
     let root = fixture_root();
-    write_fake_mpm(&root.path().join("real"), "#!/bin/sh\nprintf 'the real mpm ran\n'\n");
+    write_fake_mpm(
+        &root.path().join("real"),
+        "#!/bin/sh\nprintf 'the real mpm ran\n'\n",
+    );
 
     let output: Output = start_shadow_with_the_variable_unset(
         root.path(),
@@ -211,7 +214,10 @@ fn the_nesting_refusals_first_way_out_starts_the_real_program_with_the_variable_
 #[test]
 fn the_nesting_refusals_second_way_out_runs_the_real_program_by_its_own_path() {
     let root = fixture_root();
-    write_fake_mpm(&root.path().join("real"), "#!/bin/sh\nprintf 'the real mpm ran\n'\n");
+    write_fake_mpm(
+        &root.path().join("real"),
+        "#!/bin/sh\nprintf 'the real mpm ran\n'\n",
+    );
     let program: std::path::PathBuf = root.path().join("real").join("mpm");
 
     // What:     The refusal first, which is where the path this test then runs is printed.

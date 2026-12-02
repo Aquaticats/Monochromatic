@@ -44,8 +44,6 @@ use crate::version::compare_versions;
 
 /// Imports `has_complete_marker` from `super::archive_staging`.
 use super::archive_staging::has_complete_marker;
-/// Imports the question whether a finished copy lost a program its own record names.
-use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 /// Imports `CURRENT_LINK_NAME` from `super::cargo_installs`.
 use super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports `ToolchainError` from `super::error`.
@@ -61,6 +59,8 @@ use super::layout::{
 };
 /// Imports `LockedTool` from `super::model`.
 use super::model::LockedTool;
+/// Imports the question whether a finished copy lost a program its own record names.
+use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
