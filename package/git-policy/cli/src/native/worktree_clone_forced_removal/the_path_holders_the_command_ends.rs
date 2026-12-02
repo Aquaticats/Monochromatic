@@ -27,11 +27,21 @@
 //!  One answer leaves a holder alone without a word:
 //!  a process that has ended,
 //!  which is churn and holds nothing.
-//!  A holder whose own record or control-group line this account may not read now is no such answer:
-//!  it is no proof that the removal may end it and no proof that it ended,
-//!  so the act stops and names it with the line the removal prints for a task it could not weigh (issue 6821).
-//!  Leaving it alone would meet it again at the unmount,
-//!  where the person learns nothing about which process keeps the clone.
+//!  A holder whose own record or control-group line this account may not read is not that answer either:
+//!  it is no proof that the removal may end it,
+//!  so it is not signalled,
+//!  the act goes on with the holders it could read,
+//!  and the report gains the removal's own line for a task it could not weigh,
+//!  which names the process,
+//!  the file the kernel refused and the kernel's answer (issue 6821 and issue 6874).
+//!  That is the choice the record takes for this state
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  the paragraph on issue 6821 that begins "The session takes the reader's option B instead"):
+//!  the removal goes on as it does today,
+//!  the process it could not weigh is not signalled,
+//!  and the report names it.
+//!  Stopping instead would add a refusal,
+//!  which is the direction the owner had declined for the neighbouring state.
 //!  No claim of this file rests on a stand-in:
 //!  every read is the kernel's or a fixture's,
 //!  and the controls that show it start children of this account and end them.
@@ -161,7 +171,9 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
 /// What:
 ///  End the holders this command may end now,
 ///  or refuse with the act's own sentence and the state the removal is in,
-///  and answer the act's own two lines for each holder it ended.
+///  and answer the removal's own lines:
+///  one for each task it could not weigh,
+///  and then the act's own two lines for each holder it ended.
 /// Why:
 ///  The holder a person's own shell leaves in the clone refuses the clone's unmount,
 ///  so a removal with two forces ends it before it asks for that unmount and before its plan,
@@ -176,6 +188,8 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
 ///  or one the kernel stops answering for,
 ///  stops the act too,
 ///  and the sentence says what it ended before it stopped.
+///  A task the act could not weigh stops nothing:
+///  it is left unsignalled and named (issue 6821, and the record's option B for issue 6874).
 ///
 /// # Throws The act's sentence for a holder the set spares or the command may not end,
 ///  and the sentence for an ending that did not finish,
@@ -191,22 +205,49 @@ pub fn the_path_holders_the_command_ends(
     wait: &mut dyn FnMut(std::time::Duration),
 ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(request.holders.len());
+    // What: the tasks this account may not read, whose lines the report prints and which nothing is signalled to.
+    // Why:  the recorded choice for that state is that the removal goes on,
+    //  the process it could not weigh is not signalled,
+    //  and the report names it (issue 6821, and the record's option B for issue 6874).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const couldNotWeigh: ATaskTheActCouldNotWeigh[] = [];
+    // ```
+    let mut could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = Vec::new();
     for holder in request.holders {
         match the_one_holder_weighed(request, holder)? {
-            Some(one) => weighed.push(one),
-            None => continue,
+            TheWeighingOfOneHolder::EndsTheHolder(one) => weighed.push(one),
+            TheWeighingOfOneHolder::CouldNotWeigh(task) => could_not_weigh.push(task),
+            TheWeighingOfOneHolder::IsNoHolderNow => continue,
         }
     }
+    // What: the removal's own line for each task it could not weigh, made once for both answers below.
+    // Why:  a task the act could not weigh may be the one that still holds the clone,
+    //  so its line is owed whether or not the act ends anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unweighed = couldNotWeigh.map((task) => task.said());
+    // ```
+    let unweighed: Vec<String> = could_not_weigh
+        .iter()
+        .map(|task| return task.said())
+        .collect();
     if weighed.is_empty() {
-        // What: no holder of this read is one the act may end, so nothing is signalled and no line is made.
+        // What: no holder of this read is one the act may end, so nothing is signalled and the only lines are the
+        //       ones about the tasks it could not weigh.
         // Why:  a removal that nothing holds pays this read and goes on to its unmount, and a line for an ending it
-        //       never made would claim an ending that did not happen.
+        //       never made would claim an ending that did not happen; a task it could not weigh is still owed its
+        //       line, because nothing proves it holds nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { lines: [] };
+        // return { lines: unweighed };
         // ```
-        return Ok(TheEndingsItMade::default());
+        return Ok(TheEndingsItMade {
+            lines: unweighed,
+        });
     }
     let endable: Vec<AHolderProvedEndable> = weighed.iter().map(|one| return one.proved).collect();
     // What: every ending one request makes, through the stage's own pin, ask and kill.
@@ -287,60 +328,101 @@ pub fn the_path_holders_the_command_ends(
             ),
         });
     }
+    // What: the lines of the tasks the act could not weigh, and then the lines of the endings it made.
+    // Why:  a task it could not weigh may be the one that still holds the clone,
+    //  so a person reads what was passed over before what was done,
+    //  which is the order the act after the plan prints the same two lists in (issue 6821).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = [...unweighed, ...made];
+    // ```
+    let mut lines: Vec<String> = unweighed;
+    lines.extend(made);
     return Ok(TheEndingsItMade {
-        lines: made,
+        lines,
     });
+}
+
+/// What:
+///  What one row of round C1's read answered when the act weighed it:
+///  a holder the act may end,
+///  the task it could not weigh,
+///  or nothing at all.
+/// Why:
+///  A process that ended holds nothing and is left without a word,
+///  while a process whose own record or control-group line this account may not read is neither a holder proved
+///  endable nor a holder that ended:
+///  the act signals nothing to it and answers the removal's line for a task it could not weigh,
+///  so the three answers travel apart and no caller can take the third for the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheWeighingOfOneHolder = { kind: 'ends-the-holder'; holder } | { kind: 'could-not-weigh'; task } | { kind: 'is-no-holder-now' };
+/// ```
+enum TheWeighingOfOneHolder {
+    ///  A holder this act may end,
+    ///  with every fact the ending and its two lines need.
+    EndsTheHolder(AHolderTheActWeighed),
+    ///  A task this account may not read,
+    ///  which nothing is signalled to and whose line the report prints.
+    CouldNotWeigh(ATaskTheActCouldNotWeigh),
+    ///  A holder that had ended,
+    ///  which is churn and leaves no line.
+    IsNoHolderNow,
 }
 
 /// What:
 ///  One holder of the command's own namespace,
 ///  weighed against the set and against the command's protected set,
+///  or the task this account may not read,
 ///  or nothing when this removal leaves it alone.
 /// Why:
 ///  A process that ended holds nothing and is left without a word,
 ///  and a read this account may not make now is neither an ending nor a holder:
-///  the act stops on it and names it,
-///  because the group this act could not read could be one the removal never ends.
+///  it is a task the act did not weigh,
+///  so nothing is signalled to it and its line names it,
+///  because the group this act could not read could be one the removal never ends (issues 6821 and 6874).
 ///  A holder the removal may not end is refused here,
 ///  before any signal,
 ///  with the act's own sentence and the state the removal is still in,
 ///  and the set's halves are asked before the command's protected set because they are the answer a person can act on by leaving the folder.
 ///
 /// # Throws The act's sentence for a holder the set spares,
-///  the act's sentence for one the command may not end in place,
-///  and the removal's line for a task it could not weigh.
+///  and the act's sentence for one the command may not end in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const one = theOneHolderWeighed(request, holder);   // throws AHolderItCannotEnd
-/// if (!one) skip;
 /// ```
 fn the_one_holder_weighed(
     request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
     holder: &APathHolderTheCommandsNamespaceHas,
-) -> Result<Option<AHolderTheActWeighed>, AHolderItCannotEnd> {
+) -> Result<TheWeighingOfOneHolder, AHolderItCannotEnd> {
     let record: ProcessRecord = match (request.read)(holder.proved.pid) {
         ReadOutcome::Found(record) if !record.has_exited() => record,
-        ReadOutcome::Found(_ended) => return Ok(None),
-        ReadOutcome::Gone => return Ok(None),
+        ReadOutcome::Found(_ended) => return Ok(TheWeighingOfOneHolder::IsNoHolderNow),
+        ReadOutcome::Gone => return Ok(TheWeighingOfOneHolder::IsNoHolderNow),
         // What: the record the kernel would not answer, named as the act's own line names such a task.
-        // Why:  a record this account may not read is no proof that the holder may be ended, and it is no holder that
-        //       ended either, so the act stops with the line the removal prints for a task it could not weigh
-        //       (issue 6821) and the state the removal is still in.
+        // Why:  a record this account may not read is no proof that the removal may end the holder and no proof that
+        //       it ended, so it is not signalled and the act goes on with the holders it could read,
+        //       with the removal's own line for a task it could not weigh (issues 6821 and 6874).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // throw taskTheActCouldNotWeigh(pid, namespace, `${recordsRoot}/${pid}`, `${word}: errno ${errno}`);
+        // return { kind: 'could-not-weigh', task: { pid, namespace, at: `${recordsRoot}/${pid}`, answer: `${word}: errno ${errno}` } };
         // ```
         ReadOutcome::Blind {
             errno,
             word,
         } => {
-            return Err(the_refusal_of_a_task_the_act_could_not_weigh(
-                request,
-                holder,
-                request.records_root.join(holder.proved.pid.to_string()),
-                format!("{}: errno {errno}", word.word()),
+            return Ok(TheWeighingOfOneHolder::CouldNotWeigh(
+                the_task_the_act_could_not_weigh(
+                    request,
+                    holder,
+                    request.records_root.join(holder.proved.pid.to_string()),
+                    format!("{}: errno {errno}", word.word()),
+                ),
             ));
         }
     };
@@ -363,16 +445,15 @@ fn the_one_holder_weighed(
     // ```
     let line: String = match request.namespaces.the_control_group_line_of(task.as_path()) {
         Ok(line) => line,
-        Err(WhyTheTaskWasNotRead::TheTaskEnded) => return Ok(None),
+        Err(WhyTheTaskWasNotRead::TheTaskEnded) => {
+            return Ok(TheWeighingOfOneHolder::IsNoHolderNow);
+        }
         Err(WhyTheTaskWasNotRead::Refused {
             at,
             answer,
         }) => {
-            return Err(the_refusal_of_a_task_the_act_could_not_weigh(
-                request,
-                holder,
-                PathBuf::from(at),
-                answer,
+            return Ok(TheWeighingOfOneHolder::CouldNotWeigh(
+                the_task_the_act_could_not_weigh(request, holder, PathBuf::from(at), answer),
             ));
         }
     };
@@ -416,7 +497,7 @@ fn the_one_holder_weighed(
             ),
         });
     }
-    return Ok(Some(one));
+    return Ok(TheWeighingOfOneHolder::EndsTheHolder(one));
 }
 
 /// What:
@@ -445,42 +526,34 @@ fn the_acts_word(how: AReadThatShowsAPathHolder) -> HowItHolds {
 }
 
 /// What:
-///  The act's answer for one holder whose own files it could not read,
-///  with the state the removal is still in.
+///  The removal's own answer for one holder whose own files it could not read:
+///  the process,
+///  the namespace it was listed in,
+///  the file the kernel refused and what the kernel answered.
 /// Why:
 ///  A holder round C1's read showed to hold the clone,
 ///  whose record or control-group line this account may not read now,
 ///  is no holder the removal may end and no holder that ended either:
-///  leaving it alone would meet it again at the unmount,
-///  where the person learns nothing about which process keeps the clone.
-///  The line is the removal's own for a task it could not weigh (issue 6821),
-///  which names the process,
-///  its file and what the kernel answered,
-///  and says the removal did not end it.
+///  the act signals nothing to it and goes on,
+///  and this value carries the facts its line needs,
+///  in the shape the weighing of issue 6821 already answers for a task it could not weigh,
+///  so one line serves both places instead of a second wording for one state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const task = { pid, namespace: A_NAMESPACE, at, answer };
-/// throw new AHolderItCannotEnd(`${task.said()}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`);
+/// return { pid: holder.proved.pid, namespace: request.namespace, at: at.display().toString(), answer };
 /// ```
-fn the_refusal_of_a_task_the_act_could_not_weigh(
+fn the_task_the_act_could_not_weigh(
     request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
     holder: &APathHolderTheCommandsNamespaceHas,
     at: PathBuf,
     answer: String,
-) -> AHolderItCannotEnd {
-    let task: ATaskTheActCouldNotWeigh = ATaskTheActCouldNotWeigh {
+) -> ATaskTheActCouldNotWeigh {
+    return ATaskTheActCouldNotWeigh {
         pid: holder.proved.pid,
         namespace: String::from(request.namespace),
         at: at.display().to_string(),
         answer,
-    };
-    return AHolderItCannotEnd {
-        said: format!(
-            "{}\n{}",
-            task.said(),
-            what_the_removal_has_changed(request.slot, WhatTheRemovalHasChanged::NothingYet)
-        ),
     };
 }
 
