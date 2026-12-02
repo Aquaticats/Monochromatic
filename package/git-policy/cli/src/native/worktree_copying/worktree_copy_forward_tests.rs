@@ -1153,14 +1153,22 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
 
 /// What:
 ///  A `git worktree remove` whose worktree and registration the commit service took between this command's plan and
-///  its answer reports success, and Git is never started for it.
+///  its answer reports success,
+///  and Git is never started for it.
 /// Why:
-///  Issue 6648: the removal happened, and the command said it had not.
-///  A second `git worktree remove`, started by the same person, then found no working tree and failed the command
-///  with Git's `fatal: '<path>' is not a working tree`, while the worktree was already gone and Git's list no longer
+///  Issue 6648:
+///  the removal happened,
+///  and the command said it had not.
+///  A second `git worktree remove`,
+///  started by the same person,
+///  then found no working tree and failed the command
+///  with Git's `fatal: '<path>' is not a working tree`,
+///  while the worktree was already gone and Git's list no longer
 ///  named it.
-///  Nothing here can unprint a line Git wrote, so the answer has to be made before Git is started:
-///  the stand-in proves no Git ran, and the status proves the command ended as a removal that happened.
+///  Nothing here can unprint a line Git wrote,
+///  so the answer has to be made before Git is started:
+///  the stand-in proves no Git ran,
+///  and the status proves the command ended as a removal that happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1223,7 +1231,9 @@ fn a_removal_the_service_finished_before_git_ran_reports_success() {
 }
 
 /// What:
-///  The ordinary case, paired: a removal whose worktree still stands still goes to Git and removes it.
+///  The ordinary case,
+///  paired:
+///  a removal whose worktree still stands still goes to Git and removes it.
 /// Why:
 ///  The control above must not be able to pass by answering success for every removal:
 ///  a worktree that stands is removed with Git's own walk,
@@ -1274,7 +1284,8 @@ fn a_removal_of_a_worktree_that_still_stands_still_goes_to_git() {
 }
 
 /// What:
-///  A removal whose folder is gone while its registration still stands is still Git's, which removes the registration.
+///  A removal whose folder is gone while its registration still stands is still Git's,
+///  which removes the registration.
 /// Why:
 ///  Git's own `worktree remove` answers zero for that state and empties the registration,
 ///  so an answer made before Git would leave a registration naming nothing for ever.
@@ -1334,7 +1345,8 @@ fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
 ///  Git's own refusal of such a path is the answer a typo deserves,
 ///  and a folder that is merely absent must not be read as this program's removal:
 ///  the name is Git's to refuse.
-///  This is the control for the reconciliation's own conditions, read one by one.
+///  This is the control for the reconciliation's own conditions,
+///  read one by one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1384,12 +1396,14 @@ fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
 }
 
 /// What:
-///  A removal spelling the wrapper does not serve is Git's own, even when the path holds nothing.
+///  A removal spelling the wrapper does not serve is Git's own,
+///  even when the path holds nothing.
 /// Why:
 ///  `removal_target` is read for the bound-slot refusal in every spelling Git accepts,
 ///  and a directory that merely stands at the typed name is no worktree of this repository:
 ///  an answer made on that reading alone would call a typo a finished removal.
-///  So Git is started, and its own line is the answer.
+///  So Git is started,
+///  and its own line is the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1452,10 +1466,13 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
 }
 
 /// What:
-///  The one line a removal that had already happened answers with says what is gone, that this command removed
-///  nothing, and what takes a landed worktree's removal.
+///  The one line a removal that had already happened answers with says what is gone,
+///  that this command removed
+///  nothing,
+///  and what takes a landed worktree's removal.
 /// Why:
-///  The command answers success where the person asked for a removal, so the line is the only thing that tells them
+///  The command answers success where the person asked for a removal,
+///  so the line is the only thing that tells them
 ///  this command's own walk of the worktree never ran (issue 6648).
 ///
 /// In TS you'd write (pseudocode):
