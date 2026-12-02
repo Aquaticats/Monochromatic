@@ -96,13 +96,35 @@ pub(crate) const DISTINCT_EXIT_CODE: i32 = 9;
 /// One test world:
 /// a directory holding the shadow linked as `pnpm`,
 /// a directory holding the fake real pnpm,
-/// and a
-/// workspace directory to run in.
+/// a workspace directory to run in,
+/// and the home and runtime folders every run of the shadow is given.
 pub(crate) struct World {
     _guard: tempfile::TempDir,
     pub(crate) shadow_directory: PathBuf,
     pub(crate) fake_directory: PathBuf,
     pub(crate) workspace: PathBuf,
+    /// What:
+    /// the `HOME` every run of the shadow is given.
+    /// Why:
+    /// `start_name_directory` falls back on `$HOME/.cache`,
+    /// which is the person's own folder whenever `HOME` is not the fixture's (issue 6873).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly home: string;
+    /// ```
+    pub(crate) home: PathBuf,
+    /// What:
+    /// the `XDG_RUNTIME_DIR` every run of the shadow is given.
+    /// Why:
+    /// a start's folder and the notice handshake's markers live there,
+    /// and the person's own runtime folder is a folder of the account's (issue 6873).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly runtime: string;
+    /// ```
+    pub(crate) runtime: PathBuf,
 }
 
 pub(crate) fn make_world() -> World {
@@ -112,7 +134,30 @@ pub(crate) fn make_world() -> World {
     let shadow_directory: PathBuf = guard.path().join("shadow");
     let fake_directory: PathBuf = guard.path().join("fake");
     let workspace: PathBuf = guard.path().join("workspace");
-    for directory in [&shadow_directory, &fake_directory, &workspace] {
+    // What: the home and runtime folders the shadow is given, beside the three above.
+    // Why: a run that was given neither would make its start's folder in the person's own runtime or cache folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const home = join(guard.path, 'home');
+    // const runtime = join(guard.path, 'run');
+    // ```
+    let home: PathBuf = guard.path().join("home");
+    let runtime: PathBuf = guard.path().join("run");
+    // What: every folder the world holds is made here, one entry per line.
+    // Why: one list is the whole set, so a folder a later test needs is added in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of [shadowDirectory, fakeDirectory, workspace, home, runtime]) mkdirSync(directory, { recursive: true });
+    // ```
+    for directory in [
+        &shadow_directory,
+        &fake_directory,
+        &workspace,
+        &home,
+        &runtime,
+    ] {
         std::fs::create_dir_all(directory).expect("make a directory");
     }
     symlink(SHADOW_BINARY, shadow_directory.join("pnpm")).expect("link the shadow as pnpm");
@@ -129,6 +174,8 @@ pub(crate) fn make_world() -> World {
         shadow_directory,
         fake_directory,
         workspace,
+        home,
+        runtime,
     };
 }
 
@@ -146,13 +193,53 @@ pub(crate) fn run_shadow(
     arguments: &[&str],
     fake_exit: i32,
 ) -> Output {
-    return Command::new(world.shadow_directory.join("pnpm"))
+    // What: `from_its_own_world` builds the command every helper here starts, with nothing of this test process's
+    // environment in it.
+    // Why: a variable this process inherited would name a folder of the person's that the shadow reads or writes
+    // (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return fromItsOwnWorld(world, path).args(arguments).env(EXIT_VARIABLE, String(fakeExit)).output();
+    // ```
+    return from_its_own_world(world, OsStr::new(path))
         .args(arguments)
-        .current_dir(&world.workspace)
-        .env("PATH", path)
         .env(EXIT_VARIABLE, fake_exit.to_string())
         .output()
         .expect("start the shadow");
+}
+
+/// What:
+/// `fn from_its_own_world` is the command every run of the shadow here starts:
+/// the link named `pnpm`,
+/// the fixture's workspace,
+/// the world's own `HOME` and `XDG_RUNTIME_DIR`,
+/// and nothing else.
+/// Why:
+/// One builder keeps the four helpers from drifting apart,
+/// and `env_clear` is what keeps a variable of this test process from reaching the child (issue 6873).
+/// The `path` parameter is operating-system text rather than a `String`,
+/// so a value whose bytes are not valid UTF-8 is handed on as it is.
+/// Its siblings are `String`,
+/// which cannot hold those bytes,
+/// and `&[u8]`,
+/// which carries no path meaning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fromItsOwnWorld(world: World, path: Buffer): ChildProcess { return spawn(join(world.shadowDirectory, 'pnpm'), { cwd: world.workspace, clearEnv: true, env: { PATH: path, HOME: world.home, XDG_RUNTIME_DIR: world.runtime } }); }
+/// ```
+fn from_its_own_world(
+    world: &World,
+    path: &OsStr,
+) -> Command {
+    let mut command: Command = Command::new(world.shadow_directory.join("pnpm"));
+    command.current_dir(&world.workspace);
+    command.env_clear();
+    command.env("PATH", path);
+    command.env("HOME", &world.home);
+    command.env("XDG_RUNTIME_DIR", &world.runtime);
+    return command;
 }
 
 /// What:
@@ -172,10 +259,8 @@ pub(crate) fn run_shadow_with_a_path_of_bytes(
     arguments: &[&str],
     fake_exit: i32,
 ) -> Output {
-    return Command::new(world.shadow_directory.join("pnpm"))
+    return from_its_own_world(world, path)
         .args(arguments)
-        .current_dir(&world.workspace)
-        .env("PATH", path)
         .env(EXIT_VARIABLE, fake_exit.to_string())
         .output()
         .expect("start the shadow");
@@ -198,13 +283,22 @@ pub(crate) fn run_shadow_with_no_path(
 ) -> Output {
     // `env_remove("PATH")` deletes one inherited variable from the child's environment; `.args`, `.current_dir`
     // and `.env` are the builder calls the helpers above already use.
-    return Command::new(world.shadow_directory.join("pnpm"))
-        .args(arguments)
-        .current_dir(&world.workspace)
-        .env_remove("PATH")
-        .env(EXIT_VARIABLE, fake_exit.to_string())
-        .output()
-        .expect("start the shadow");
+    // What: the same world as `run_shadow`, with the one difference this helper is named for.
+    // Why: `PATH` has to be absent rather than empty, so `env_clear` leaves it out and no `env` call puts it back,
+    //  and nothing else about the run differs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawn(join(world.shadowDirectory, 'pnpm'), { cwd: world.workspace, clearEnv: true, env: { HOME: world.home, XDG_RUNTIME_DIR: world.runtime } });  // no PATH
+    // ```
+    let mut command: Command = Command::new(world.shadow_directory.join("pnpm"));
+    command.args(arguments);
+    command.current_dir(&world.workspace);
+    command.env_clear();
+    command.env("HOME", &world.home);
+    command.env("XDG_RUNTIME_DIR", &world.runtime);
+    command.env(EXIT_VARIABLE, fake_exit.to_string());
+    return command.output().expect("start the shadow");
 }
 
 /// What:

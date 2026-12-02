@@ -621,3 +621,16 @@ and `mise run //package/pnpm-shadow/cli:format:rust -- --check` prints every fil
 changing nothing.
 As of 2026-12-01 the crate's Rust is not laid out by it yet,
 and `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md` names the files the check reports.
+
+### No test reads or writes a folder of the account's own
+
+Every folder this crate keeps something in is computed from the process environment,
+and in a test process those variables name the person's own folders,
+so no test of this crate may let it resolve one (issue 6873).
+A test hands its own folders in instead,
+and a test that reaches such a resolution without doing so fails with a sentence naming both calls:
+
+- a start's folder:
+  `use_root_for_test(Some(RootChoice::Use(folder)))` names the folder a start's name is made in,
+  and `Some(RootChoice::Unavailable)` asks for a machine that gives none
+  (`src/shadow_identity/start_name_directory.rs`).

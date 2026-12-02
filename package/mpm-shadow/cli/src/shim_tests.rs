@@ -23,6 +23,12 @@ use crate::real_binary::{
     Candidate,
     Lookup,
 };
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 use crate::shim::{
     ProgramRun,
     invoked_as_name,
@@ -69,21 +75,59 @@ fn shell(script: &str) -> Vec<OsString> {
 /// The child's own exit code comes back unchanged.
 #[test]
 fn returns_the_exit_code_of_the_program() {
+    // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
+    // in stays and the start does not fall back to the descriptor path.
+    // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // useRootForTest({ kind: 'use', folder: join(folder.path, 'start-names') });
+    // ```
+    let folder = scratch();
+    use_root_for_test(Some(RootChoice::Use(folder.path().join("start-names"))));
     // `.expect("...")` unwraps the `Ok` value or fails the test with that message.
     assert_eq!(
         run_program(Path::new("/bin/sh"), &shell("exit 7")).expect("the shell starts"),
         7
     );
+    // What: this thread states no folder again, so no later test of it is told a folder by this one.
+    // Why: the choice is this thread's, and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 /// A child killed by SIGTERM (signal 15) is reported as 128 + 15,
 /// the way a shell reports it.
 #[test]
 fn reports_death_by_signal_as_128_plus_the_signal() {
+    // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
+    // in stays and the start does not fall back to the descriptor path.
+    // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // useRootForTest({ kind: 'use', folder: join(folder.path, 'start-names') });
+    // ```
+    let folder = scratch();
+    use_root_for_test(Some(RootChoice::Use(folder.path().join("start-names"))));
     assert_eq!(
         run_program(Path::new("/bin/sh"), &shell("kill -TERM $$")).expect("the shell starts"),
         SIGNAL_EXIT_CODE_OFFSET + 15
     );
+    // What: this thread states no folder again.
+    // Why: the choice is this thread's, and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 /// A program that cannot be started is an error,

@@ -6417,6 +6417,34 @@ on the same sizing:
 the questions file brought in line,
 and the page of issue 6831.
 
+A correction,
+written at 2026-12-02T01:17:34-05:00:
+the round on issue 6884 had started.
+The starter took its held file at 2026-12-02T00:23:46-05:00 and the round ran from 00:24:28,
+ten seconds before the session moved that file away,
+so the question put to the owner said "not started" of a round that was running.
+The option the owner chose said of this round,
+in its own text:
+
+> How:
+> 6884 and 6865 never start;
+> each issue gets one sentence stating the limit and closes.
+
+Its label read `Withdraw unstarted, finish running (Recommended)`,
+and the round was running when the question was put at 2026-12-02T00:25:06-05:00.
+So the answer has two readings for this round
+(written at 2026-12-02T02:24:43-05:00):
+by the option's text it does not run,
+and by its label a round that runs finishes.
+The session followed the text:
+it stopped the round at about 01:16 and destroyed the one rented machine of its prefix,
+and the provider's listing then showed none.
+Its branch is kept and is not merged,
+so the other reading stays reachable by resuming the round from that branch.
+The session puts both readings to the owner in the next dialog it opens.
+The round on issue 6865 and the two docs rounds had not started,
+which the starter's log shows.
+
 ### What the cleanup timer's bar counts
 
 This amends the section "The cleanup timer's bar" of this record,
@@ -6523,3 +6551,62 @@ Its third gate read found it ready only for one question whose first option is n
 The three clock states the owner accepted as stated limits on 2026-12-01 stay as they are,
 and a clock stepped back and then forward between two passes joins them as a stated limit in the package's `README.md`.
 The read is kept beside the page.
+
+The third gate read of the clock-flag page adds one caution,
+written here at 2026-12-02T02:24:43-05:00:
+a Podman volume no container mounts is removed seven days after its creation whatever the clock says,
+and a forward step of the clock shortens that grace by the step.
+The removal by creation age is the owner's decision of 2026-11-07,
+which `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md` restates in the words
+"a Podman volume no container mounts is removed by its creation age".
+The owner's answer of 2026-11-28 in the same record covers the unit's five cleanups as a whole,
+unused Podman images and volumes among them.
+So the closure changes nothing the owner had not decided.
+The review of the next `cargo-shadow` release is told so,
+and is asked to count the faults a shortened grace needs.
+
+## The second gate read of the carrier page on 2026-12-02: one question for the owner, and what the session adopted
+
+Written at 2026-12-02T02:32:52-05:00.
+The page `doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md` was read a second time at a gate,
+by a Claude Sonnet reader:
+a second pass by a Claude model,
+not an independent review.
+Its verdict is "ready" for its own last section and not for the page's three questions.
+The read is kept in the page's evidence folder.
+
+It sized the state first,
+as rule `SZ3` asks.
+No real run has met a two-force removal whose own command ends because it ended its own shell,
+and no release can produce it,
+because the endings in place that the owner decided on 2026-11-30 are not wired.
+What is lost when it is met is one more command.
+
+The owner had asked on 2026-12-01,
+of how a removal's rest is started:
+
+> Don't we already have the service?
+
+The read's answer:
+the commit service exists and is not the carrier.
+Nobody has run a message to it,
+a claim taken over by it,
+or an ending by it.
+Using it needs a new message and a new protocol version,
+a destroying path in a process that has never unmounted or destroyed anything,
+an instance that does not exist for a worktree that never committed,
+and a second carrier beside it for an account with no service manager.
+What it adds over a smaller way is a control group of its own.
+
+Adopted by the session with the owner's veto open:
+the service does not carry the removal;
+the page's third question is not asked,
+because the owner's answer "Never cut a branch write" already decides it;
+the helper program and a second exception to the rule on a program starting itself are not offered;
+and no further round corrects the page.
+
+One question is left for the owner,
+and it is not asked yet:
+whether the command ends the shell it was typed in and finishes in the same command,
+or stops and names what to close.
+`doc/handover/questions-for-the-owner.md` holds it with both options.

@@ -86,8 +86,16 @@ with every reading in [the-drift-of-the-two-clocks-2026-12-01.tsv](the-drift-of-
 That reading replaces one of 2026-11-30 that gave two spans for one measurement and reconciled with neither
 (the Low 4 of the second-pass read of `0.1.5-alpha.29`,
 and the sentence 8 of issue 6846).
-It is at least six thousand times that drift,
-and 2880 times smaller than the two days of the bar it protects.
+The tolerance is what the two clocks must move apart by before the move is counted as a step,
+and the measurement spans 600 s,
+so the tolerance is more than six thousand times the drift that span saw.
+The span the tolerance is used for is the time between two passes,
+which is usually hours and may be days,
+and the drift over a span that long was not measured:
+at the rate the reading saw,
+which is at most 0.01 s in 600 s,
+the drift would reach the tolerance in about six weeks.
+The tolerance is also 2880 times smaller than the two days of the bar it protects.
 
 `pass_now()` is what every mechanism that removes by age reads:
 the age rule and the older-compiler sweep,
@@ -159,13 +167,21 @@ and its allowance list names each of the three files with the reader it may name
   and the pass after that finds no record,
   which is the first-pass state,
   and trusts the clock the machine reports.
-  A read that failed because the process was out of descriptors,
-  or because the file system answered an input error,
+  A read that failed because the process was out of descriptors or out of memory,
+  or because it was interrupted,
+  or because the file system asked to be tried again,
   is a failure of the moment:
   the line says what happened and that the next pass reads the record again,
   and the pass leaves the file exactly as it was
   (`src/lean_clock_record_reading.rs`,
   `whether_a_later_pass_can_read_it`).
+  A read that answered any other number,
+  among them a file system's input error (`EIO`),
+  a stale network file handle (`ESTALE`),
+  and a socket at the name (`ENXIO`),
+  is one the tool knows neither way,
+  so the line says that a later pass printing the same line is the sign to look at the file,
+  and what to do in each of the two states a look at it finds.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so the state above is the one a write a power cut stopped leaves,
