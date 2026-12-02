@@ -1767,6 +1767,9 @@ A worktree that no longer meets one of them stays,
  with the path,
  the branch and the reason,
  so nothing is kept in silence.
+A worktree whose registration cannot be read is named the same way,
+ with that reading as the reason and with no branch,
+ because the registration is what would say which branch it had.
 The record names one worktree and not a path:
  it is keyed by the path and by the identity of the registration standing beside it,
  and the service recomputes that name before it removes anything.
