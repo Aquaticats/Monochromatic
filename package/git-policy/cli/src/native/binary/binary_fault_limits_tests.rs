@@ -2049,3 +2049,92 @@ fn trace_one_commit_at_address_space(bytes: u64) -> String {
         oldest_first.join("\n")
     );
 }
+
+/// What:
+///  A plant that traces one commit at each limit of the fruitless band the sweep found,
+///  and prints every mapping the kernel refused with the calls before it.
+/// Why:
+///  The sweep of 32 KiB steps found the band on this round's machine at 61800448, 61833216 and
+///  61865984 bytes, where a failed allocation of 3435 bytes ended the process,
+///  and at 63963136 bytes (61 MiB), where the panic that cannot start ended it.
+///  A trace of each names the thread the kernel refused a mapping in,
+///  which is the one fact that says where the wrapper asked for what it could not get (issue 6884).
+///  The plant is taken out once the round has its numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const bytes of [61800448, 63963136]) { report(await traceCommitWithAddressSpace(bytes)); }
+/// ```
+#[test]
+fn a_plant_traces_the_band_limits_the_sweep_found() {
+    let mut found: String = String::new();
+    for bytes in [61_800_448_u64, 63_963_136] {
+        found.push_str(trace_one_commit_where_a_mapping_fails(bytes).as_str());
+        found.push('\n');
+    }
+    eprintln!("{found}");
+    panic!("{found}");
+}
+
+/// What:
+///  One traced commit under `bytes` of address space,
+///  the calls before each refused mapping,
+///  and everything the wrapper said.
+/// Why:
+///  A refused `mmap` is the kernel's own answer to the start or the allocation the wrapper asked for,
+///  and the thread's name stands just before it,
+///  which is what names the site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { stderr, windows } = await traceCommitWhereAMappingFails(bytes);
+/// ```
+fn trace_one_commit_where_a_mapping_fails(bytes: u64) -> String {
+    let fixture: Fixture = fixture("as-band-trace");
+    let repo: PathBuf = staged_repository(&fixture, "repo");
+    let log: PathBuf = fixture.root.join("trace.txt");
+    let inner: Command = unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
+    let mut traced: Command = Command::new(
+        super::strace::strace_program().expect("strace is installed on a rented machine"),
+    );
+    traced
+        .arg("--follow-forks")
+        .arg("--quiet")
+        .arg("--quiet")
+        .arg(format!("--output={}", log.display()))
+        .arg("--trace=clone,clone3,mmap,munmap,mprotect,prctl,rt_sigaction,brk,write")
+        .arg("/bin/sh")
+        .arg("-c")
+        .arg(format!("ulimit -v {}; exec \"$@\"", bytes / KIBIBYTE))
+        .arg("sh")
+        .arg(inner.get_program());
+    for word in inner.get_args() {
+        traced.arg(word);
+    }
+    for (name, value) in inner.get_envs() {
+        if let Some(value) = value {
+            traced.env(name, value);
+        }
+    }
+    traced.current_dir(repo.as_path());
+    let output: Output = run_watched(&fixture, &mut traced);
+    let trace: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
+    let lines: Vec<&str> = trace.lines().collect();
+    let mut windows: String = String::new();
+    for (index, line) in lines.iter().enumerate() {
+        if !line.contains("= -1 ") {
+            continue;
+        }
+        let from: usize = index.saturating_sub(14);
+        windows.push_str(format!("-- refused at line {index} of the trace:\n").as_str());
+        for shown in &lines[from..=index] {
+            windows.push_str(format!("A-TRACE: {shown}\n").as_str());
+        }
+    }
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    remove_settled(&fixture);
+    return format!(
+        "at {bytes} bytes the traced command ended {:?}\nstderr:\n{said}\n{windows}",
+        output.status
+    );
+}
