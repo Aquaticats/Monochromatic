@@ -616,14 +616,14 @@ pub(crate) fn the_threads_this_process_has() -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeTheThreadsAtTheFork(): void { const at = theFileAReadingGoesIn; if (at === undefined) return; writeFile(at, names()); }
+/// function writeTheThreadsAtTheFork(): void { const planted = theFileAReadingGoesIn; if (planted === undefined) return; writeFile(planted, names()); }
 /// ```
 #[cfg(test)]
 fn write_the_threads_at_the_fork() {
-    let at: Option<PathBuf> = THE_FILE_A_READING_OF_THE_THREADS_GOES_IN.with(|file| {
+    let planted: Option<PathBuf> = THE_FILE_A_READING_OF_THE_THREADS_GOES_IN.with(|file| {
         return file.borrow().clone();
     });
-    let Some(at) = at else { return };
+    let Some(at) = planted else { return };
     let names: Vec<String> = the_threads_this_process_has();
     let mut text: String = format!("count {}\n", names.len());
     for name in names {
