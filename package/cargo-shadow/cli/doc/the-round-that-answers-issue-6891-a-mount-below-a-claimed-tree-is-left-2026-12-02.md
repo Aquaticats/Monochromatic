@@ -293,39 +293,39 @@ so the kernel answers that a file system is mounted at the point,
 which is the answer `AT_NO_AUTOMOUNT` keeps
 (`src/lean_mounts/is_a_file_system_mounted_there_now.rs`,
 `the_flags_the_lookup_is_made_with`).
+The README said none of that when this branch began.
 
-The state that removes is another one,
-and the README now says what a pass reads at it and what it then does:
+The state that removes was another one,
+and this branch stated it while the round on issue 6892 mended it:
 the kernel makes the mount catatonic when the daemon's pipe goes,
-and every lookup below the point then answers that the path is not there
+every lookup below the point then answers that the path is not there
 (`fs/autofs/waitq.c` of the Linux kernel,
 `autofs_catatonic_mode_locked` and `autofs_wait`,
 fetched from `master` on 2026-12-02:
 "In catatonic mode,
-we don't wait for nobody" and `return -ENOENT;`).
-The pass then reads the workspace as absent
-(`missing` is `NotFound` only,
-`src/lean_identity.rs`),
-the mount table still names the point
-(the table's reader filters no file system type,
-`src/lean_mounts/declared_and_mounted.rs`,
-`mounted_mount_points`),
-the kernel still answers that a file system is mounted there,
-and nothing keeps the absence open,
-so `absence_of_the_path` answers `Gone` and a tree under the point that is idle past the seven-day bar is removed.
-What that loses is a rebuild.
+we don't wait for nobody" and `return -ENOENT;`),
+and the arm answered `Gone`.
 
-The list of arms is now two arms,
-and the automount point stands in a paragraph of its own,
-with one sentence naming issue 6892 as the round that holds the mend of that state.
-The code of that arm is unchanged here.
+After issue 6892's merge the same state is kept:
+the mount table's line of a trigger is `autofs` and nothing is mounted over its point,
+so the absence below it is `MaybeNotMounted`
+(`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`,
+and `absence_of_the_path` in `src/lean_mounts/absence.rs`),
+and the line says that an automount whose daemon is gone answers as an absent folder does.
+The merged README holds this branch's correction of the count and of the arm
+beside 6892's own sentences about the trigger and about the absence it now keeps.
+This branch changed no code for that arm,
+and 6892's merge changed none of the code this branch changed.
 
 What this rests on:
 the kernel source fetched as above,
 the crate's own lines named above,
+6892's merge,
 and the read's finding.
 This round did not start an autofs daemon and did not kill one,
-so the state itself was not built.
+so neither state was built by this round.
+6892 built its own state with two controls,
+and the crate's suite runs them.
 
 ### Podman
 
@@ -371,26 +371,35 @@ with no figure of its own.
 Each quote below is copied from its file,
 and a script compared each with the file again with every run of whitespace read as one space.
 
-The arm the question about a mount cannot be asked on,
+The arms the question about a mount cannot be asked on,
 and the automount point that is not one of them,
-in the README's bullet on the walk over the folders above a path:
+in the README's bullet on the walk over the folders above a path,
+after issue 6892's merge:
 
+> Two arms of that question cannot be asked at all,
+> and each of them answers that a file system is mounted there,
+> so the reading of the table stands on that arm:
+> a refusal other than `ENOENT`,
+> which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
+> a kernel or a file system whose mask does not report the mount-root attribute.
+> On such a host the mend of issue 6842 does not reach:
+> a file system that left during a pass is not seen to have left.
 > An automount point is no arm of that kind:
-> the trigger is itself a mount,
-> so the kernel answers that a file system is mounted at the point,
-> which is the answer `AT_NO_AUTOMOUNT` keeps rather than following the trigger to what it would mount.
-> An automount point whose daemon is gone is the state that removes,
-> and it removes for another reason entirely:
-> the kernel makes the mount catatonic when the daemon's pipe goes,
-> every lookup below the point then answers that the path is not there,
-> so the pass reads the workspace as absent,
-> the mount table still names the point and the kernel still answers that a file system is mounted there,
-> and no fact keeps the absence open,
-> so a tree whose ledger names a workspace below the point,
-> idle past the seven-day bar,
-> is removed,
-> and what that loses is a rebuild.
-> The mend of that state is issue 6892's.
+> the kernel does answer about it,
+> and the answer is that a file system is mounted there,
+> which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
+> and which is the root of a mount whether or not anything is mounted over it,
+> because the trigger is a mount of its own.
+> The folders below such a point are the daemon's and not a mounted file system's,
+> so an absence below a point the table names once,
+> whose own line is an `autofs` mount,
+> is kept,
+> and its line says that an automount whose daemon is gone answers as an absent folder does
+> (`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`;
+> L-1 of the second-pass read of `0.1.5-alpha.32`,
+> issue 6892);
+> a file system the trigger mounted over its own point names that point a second time,
+> and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
 
 An image's age,
 in the README's Podman section:
@@ -474,9 +483,11 @@ and three separate `mvm list` commands answered the same 500 in that time.
 ## What this round did not decide
 
 Nothing of the automount state was decided here:
-the round on issue 6892 holds its mend,
+the round on issue 6892 decided it and mended it,
 and this branch changes no code for that arm.
-What this branch says about it is the README's paragraph and this page.
+What this branch says about it is the README's correction of the two arms,
+the absence below such a point being kept,
+and this page.
 
 ## Step 7: the merge of `main` that brings the crate's layout
 
@@ -513,9 +524,10 @@ clippy and test tasks answer 0 on that tree.
 
 The work rests on commit `30f73c2802` of `main`,
 which was `main`'s tip when this branch began,
-and it merged `main` three times by plain `git merge origin/main`:
+and it merged `main` four times by plain `git merge origin/main`:
 `30f73c2802` into `e50955a339`,
-and then `2154ea7809` and `1fa27a3f5b` into the two merges after it.
+then `2154ea7809` and `1fa27a3f5b` into the two merges after it,
+and then `62fe449fb1` into the last one.
 The commits of this round,
 each pushed as it was made:
 
@@ -529,7 +541,7 @@ each pushed as it was made:
 - `e50955a339` the first merge of `main`;
 - `af1b61ed52` the formatter's layout for this round's test-support files;
 - `e3cc568fee` the one line clippy refused;
-- the last two merges of `main`,
+- the last three merges of `main`,
   and this page's own last commits.
 
 ## What was run
@@ -578,6 +590,8 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   `shadow_identity_copies.rs` and the children that file starts),
   the same suite having run `1451 tests run: 1451 passed, 29 skipped` in 35.105 s on the tree of the first merge
   and in 34.343 s on the tree of the second,
+  and `1453 tests run: 1453 passed, 29 skipped` in 34.444 s on the tree of the last merge,
+  which holds issue 6892's two controls beside this round's one,
   with this round's control among the passed lines,
   `lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays`;
 - `monochromatic-lint` over the four Markdown files this round changed:
@@ -585,6 +599,66 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   the round's page or the page on the window of issue 6856,
   and in the README the findings it already had and none on a line this round wrote;
 - each of those four files rendered once with `pandoc --from=gfm --to=html5`.
+
+## Step 8: the merge of issue 6892, which changed the same two places
+
+The round on issue 6892 merged into `main` as `62fe449fb1` while this branch was in flight.
+It changed `src/lean_mounts.rs`,
+four files under `src/lean_mounts/`,
+and the same README paragraph this round had changed,
+so this branch was the second of the two to merge,
+and this was the merge that met it.
+
+`src/lean_mounts.rs` merged itself:
+this round's re-export of `a_mount_begins_at` at line 174
+and 6892's `mod an_automount_point_nothing_is_mounted_over;` at line 119 stand in one file,
+and `git diff origin/main` for it shows this round's fifteen added lines and nothing else.
+
+The README paragraph was resolved by hand,
+and both changes stand:
+
+- this round's words:
+  the arms where the question about a mount cannot be asked are two,
+  the refusal and the mask,
+  and an automount point is no third arm of that kind,
+  because the kernel does answer about it;
+- 6892's words:
+  what `AT_NO_AUTOMOUNT` leaves the trigger as,
+  that the point is the root of a mount whether or not anything is mounted over it,
+  that the folders below it are the daemon's,
+  that an absence below a point the table names once whose own line is an `autofs` mount is now kept,
+  what its line says,
+  and that a file system the trigger mounted over its own point names that point a second time.
+  Its own citation of `src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs` and of issue 6892 stands.
+
+What the merged passage now says the code does is what the code does:
+`absence_of_the_path` answers `MaybeNotMounted` with `AnAutomountPointNothingIsMountedOver`
+for a point whose own line is `autofs` and which no second line names,
+so the tree is kept,
+and the line says that an automount whose daemon is gone answers as an absent folder does.
+
+On that merged tree:
+
+- `mise run //package/cargo-shadow/cli:format:rust -- --check`:
+  exit 0;
+- `mise run //package/cargo-shadow/cli:lint:clippy`
+  (`cargo clippy --release --all-targets -- --deny warnings`):
+  exit 0;
+- `mise run //package/cargo-shadow/cli:test`:
+  `Starting 1453 tests across 6 binaries (29 tests skipped)` and
+  `Summary [  34.444s] 1453 tests run: 1453 passed, 29 skipped`,
+  exit 0.
+  `main` after 6892 reads 1452 passed and 29 skipped,
+  and this branch adds its own one control to that.
+
+The merge commit `567a7507f5` carries a body this round wrote wrong:
+the message was written through a shell which read its backticks as commands,
+so two code spans went out of it and two of its sentences came out ungrammatical.
+That commit is pushed and is not amended.
+This paragraph is the correction of it,
+and the words it should have held are these:
+the round changed the same README paragraph and `src/lean_mounts.rs`,
+and an absence below a point whose own line is an `autofs` mount is now kept.
 
 ## The branch scan
 
