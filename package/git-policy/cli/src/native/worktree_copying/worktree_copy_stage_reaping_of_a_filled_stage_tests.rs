@@ -451,7 +451,8 @@ fn a_stage_folder_a_person_put_a_file_into(
 const THE_CUT_OFF_BEFORE_THE_PERSONS_FILE: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// A release whose stage folder still stands removes nothing of the claim,
-/// so the folder, its records and the person's file are all there for the next command,
+/// so the folder,
+/// its records and the person's file are all there for the next command,
 /// which keeps the folder and names the file.
 ///
 /// What holds it:
@@ -524,7 +525,9 @@ fn a_durable_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_
 }
 
 /// A release whose stage folder is already gone removes the claim and its records,
-/// so the ordinary add, whose rung moved the folder into the worktree, still settles.
+/// so the ordinary add,
+/// whose rung moved the folder into the worktree,
+/// still settles.
 ///
 /// What holds it:
 ///  the question the release asks answers "gone" for a name nothing stands at,
@@ -550,7 +553,9 @@ fn a_release_of_a_claim_whose_stage_folder_is_gone_removes_its_records() {
 
 /// A release whose folder a pending journal names removes the claim and its records
 /// while the folder stands,
-/// so the copy's own rung, which hands the folder to its journal, still releases the name it took.
+/// so the copy's own rung,
+/// which hands the folder to its journal,
+/// still releases the name it took.
 ///
 /// What holds it:
 ///  from the moment a journal names the stage,

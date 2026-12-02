@@ -205,9 +205,12 @@ impl StageClaim {
     ///  so the records and the claim stay while the folder they prove still stands,
     ///  and a kill at any instruction here leaves the next command the proofs it reads.
     /// The folder is asked first:
-    ///  "gone" is the answer at the end of an ordinary add, and it costs one lookup.
-    /// A pending journal is the exception, because from the moment a copy exists its journal names the folder
-    ///  and settles it, which is what the copy's own rung relies on while it stages.
+    ///  "gone" is the answer at the end of an ordinary add,
+    ///  and it costs one lookup.
+    /// A pending journal is the exception,
+    /// because from the moment a copy exists its journal names the folder
+    ///  and settles it,
+    /// which is what the copy's own rung relies on while it stages.
     /// A lookup that failed is not an answer of absence.
     ///
     /// In TS you'd write (pseudocode):
@@ -274,7 +277,8 @@ impl StageClaim {
     ///  settle them:
     /// a marker present means no notice,
     /// and no record means nothing to say.
-    /// While the folder stands and no journal names it, nothing is removed,
+    /// While the folder stands and no journal names it,
+    /// nothing is removed,
     /// for the reason [`StageClaim::the_stage_folder_is_left_to_this_claim`] gives.
     ///
     /// In TS you'd write (pseudocode):
@@ -451,7 +455,8 @@ impl StageClaim {
     ///   Once a journal names the stage,
     /// or the stage is removed,
     /// the claim must not outlive it.
-    /// While the folder stands and no journal names it, nothing is removed,
+    /// While the folder stands and no journal names it,
+    /// nothing is removed,
     /// for the reason [`StageClaim::the_stage_folder_is_left_to_this_claim`] gives.
     ///
     /// In TS you'd write (pseudocode):
