@@ -23,6 +23,14 @@ use crate::worktree_kept_notices::record_kept_worktree;
 use crate::worktree_landed_registrations::branch_of_registration;
 use std::path::Path;
 
+/// The branch a notice names when nothing it reads says which branch the worktree has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_BRANCH = 'a head with no branch';
+/// ```
+const NO_BRANCH: &str = "a head with no branch";
+
 /// What:
 ///  Keep the worktree,
 ///  say why in the repository's kept-worktree notices,
@@ -35,19 +43,37 @@ use std::path::Path;
 ///  The verdict is a failure because a `done` record means the worktree is gone,
 ///  which this one is not.
 ///
+/// `registration` is the administrative directory whose `HEAD` names the branch,
+///  and nothing when the removal could not read one,
+///  which is the reading that keeps the worktree in the first place:
+///  the notice then names no branch instead of guessing at one
+///  (issue 6355).
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// keepTheWorktree(item, target, registration, why): Verdict
+/// keepTheWorktree(item, target, registration ?? undefined, why): Verdict
 /// ```
 pub(crate) fn keep_the_worktree(
     item: &WorkItem,
     target: &Path,
-    registration: &Path,
+    registration: Option<&Path>,
     why: &str,
     kept_commits: &[String],
 ) -> Verdict {
-    let branch: String = branch_of_registration(registration)
-        .unwrap_or_else(|| return String::from("a head with no branch"));
+    // What:     `match registration { Some(admin) => ..., None => ... }` reads the branch from the registration's `HEAD`
+    //           when there is a registration to read, and answers the notice's own words for a branch nobody can name.
+    // Why:      A person who reads why their worktree stayed is told which branch it held wherever a record still says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const branch = registration === undefined ? NO_BRANCH : branchOfRegistration(registration) ?? NO_BRANCH;
+    // ```
+    let branch: String = match registration {
+        Some(admin) => {
+            branch_of_registration(admin).unwrap_or_else(|| return String::from(NO_BRANCH))
+        }
+        None => String::from(NO_BRANCH),
+    };
     // A commit a reference lock held reached a reference of this repository before anything was read here, and a person
     //  who reads why their worktree stayed should read that too.
     let said: String = match kept_commits.is_empty() {

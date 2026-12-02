@@ -6799,8 +6799,9 @@ Ranks first:
 it follows your later orders and frees four issues with one answer."
 The other options were "Over,
 except the search" and "Hold stands".
-The four labels were removed at about 18:10 the same day,
-each with a comment that quotes this answer.
+The four labels were removed the same day,
+each with a comment that quotes this answer;
+the comments' own times run from 18:06:55-05:00 to 18:07:04-05:00.
 
 #### A forced checkout in a main worktree runs when the tree holds nothing
 
@@ -6878,3 +6879,80 @@ and "Land without record".
 This is an explicit exception of the owner's to "Commits should never fail.",
 of the same shape as the exception of 2026-11-10,
 "Stop with a named reason (Recommended)".
+
+### Three issues the session settled on 2026-12-02 without a question
+
+These are the coordinating session's own choices and not answers of the owner.
+The session made them under the owner's standing word for this session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself
+from now on for this session.",
+and each stays open to the owner's veto.
+
+- Issue 6407,
+  the unmerged copy-in-service branch:
+  the branch stays.
+  Two answers of the owner bear on it,
+  and the later one,
+  ticked as confirmed on 2026-11-15,
+  is "Port three fixes,
+  leave the branch" (`doc/decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md`).
+  Leaving destroys nothing.
+  The issue is closed as not planned,
+  with a comment that says the veto is open.
+- Issue 6403,
+  the landing's stat data proof that reads files with no bound in time:
+  one stated sentence in the specification and no code.
+  No run has met a mount that stalls under a worktree,
+  and what is lost when one does is a wait with an end,
+  not work:
+  the client's own ceiling ends it.
+  The repository's sizing rule gives such a state one sentence.
+- Issue 6406,
+  a push refused because `git-lfs` or its upload plan is missing:
+  the service keeps its usual retry schedule,
+  and its record says what is missing and that the push goes by itself once it is found.
+  The nearest answer of the owner is that of 2026-11-20 for a host key this machine does not know,
+  "Keep retrying",
+  which `package/git-policy/cli/SPEC.md` quotes where it describes that refusal;
+  a missing program is likewise a cause the person clears without making a commit.
+  The state was found by reading the code and no run has met it.
+
+### A plain `!git` alias stays judged: the owner's answer, read at 2026-12-02T18:26:09-05:00
+
+One question through the question tool.
+The time in the heading is the session's first clock read after the answer came back.
+The question set two things beside each other.
+On 2026-11-15 the owner answered,
+for a `!` shell alias in the guard against commands that discard work,
+"Same answer:
+forward (Recommended)" (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`,
+"Answers on waking,
+third round").
+Since 2026-11-27 `main` reads one form,
+an alias whose value is a plain `!git <words>`,
+and judges it as the direct spelling is judged
+(`356fd67456`,
+`c578ff0c80`),
+built after a release read found that an alias spelling reset a dirty main checkout while the direct spelling was refused.
+The owner chose:
+
+> Keep judging plain !git (Recommended)
+
+whose text read:
+"How it works:
+`main` stays as it is.
+An alias whose value is a plain `!git <words>` is read and refused wherever the direct spelling would be refused;
+every other shell alias is forwarded unguarded,
+and the specification says so.
+Changes for good:
+one line in the decision record,
+saying your 2026-11-15 answer is narrowed by this one form;
+the held round drops its change for this state.
+Gives up:
+one alias form is refused where your 2026-11-15 answer said every `!` alias is forwarded.
+Example:
+from a clean linked worktree,
+`git -c alias.x='!git' x -C ../main reset --hard` against a dirty main checkout is refused,
+as `git -C ../main reset --hard` is."
+The other option was to forward every `!` alias.
+So the answer of 2026-11-15 on shell aliases is narrowed by this one form and stands for every other shell alias.
