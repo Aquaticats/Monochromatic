@@ -9387,6 +9387,28 @@ and a copy that ended always leaves its record.
     and one real create that walked past a region without the size;
     the package's whole unit run has not answered yet,
     and the issue closes when it has.
+    The wrapper's `0.6.1-alpha.60` is published
+    (written at 2026-12-02T09:25:23-05:00):
+    dry run 46900108769,
+    release run 46900425015,
+    publish run 46900693971,
+    tag `monochromatic-git-policy-cli-v0.6.1-alpha.60` at `02efd3fb62`,
+    with an archive for each of the two Linux targets and a checksum file;
+    an alpha is not sent to crates.io.
+    Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
+    the same on `main` and at the tag.
+    Two second-pass reads of the release run on Sonnet subagents,
+    split as the reads of `0.6.1-alpha.59` were:
+    the removal and what ends processes,
+    and commits,
+    pushes,
+    merges and the rest.
+    Each writes `keep/review.md` in a scratch folder whose name begins
+    `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
+    the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
+    The gate's verdict is recorded here when its unit ends.
+    The session still runs wrapper `0.6.1-alpha.57`,
+    the release `toolchain.lock.json` names.
     The next free order is 116;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
