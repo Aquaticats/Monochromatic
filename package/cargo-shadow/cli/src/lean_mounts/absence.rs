@@ -435,6 +435,23 @@ pub(super) fn absence_of_the_path(
                     why,
                 };
             }
+            // What: a record this pass could not read qualifies nothing here either, so the absence is kept and says that the record
+            // was not read.
+            // Why: the folders where this bind leads are one of the questions that record answers, so its silence is not the answer
+            // that no folder above them is a mount point of a file system that is away;
+            // the answer below is the removal, and it would have taken a tree whose workspace is only away
+            // (H-1 of the second-pass read of `0.1.5-alpha.31`, issue 6878).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (remembered.kind === 'not-read') return { kind: 'maybe-not-mounted', folder, why: 'the-record-could-not-be-read' };
+            // ```
+            if matches!(remembered.reading(), DeclaredMounts::NotRead(_)) {
+                return Absence::MaybeNotMounted {
+                    folder,
+                    why: WhyNotConfirmed::TheRecordCouldNotBeRead,
+                };
+            }
             // What: `Absence::Gone` is the answer for a file system that is mounted at the folder and whose folders come from no file
             // system that is away.
             // Why: a workspace deleted from inside a mounted file system is gone, which is the removal this arm exists for.
