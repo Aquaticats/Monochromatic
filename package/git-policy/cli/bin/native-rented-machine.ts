@@ -576,6 +576,9 @@ export async function runTheAction({
 
  @param backend - the backend whose listing answers and whose recipe step creates, which a control hands in
 
+ @param createWords - the words the recipe's `create` step takes beside the machine's name and log folder, which is where
+   a caller chooses what the machine is made from; a call that names none leaves the recipe's own default
+
  @returns whether this call made the machine
 
  @throws RentedMachineError when the listing could not be read, which creates nothing
@@ -590,9 +593,11 @@ export async function runTheAction({
 export async function makeTheMachineWhenNoneIsListed({
   chosen,
   backend = guestBackend(),
+  createWords = [],
 }: {
   readonly chosen: GuestFacts;
   readonly backend?: GuestBackend;
+  readonly createWords?: readonly string[];
 },): Promise<boolean> {
   /**
    What the backend's listing says about this call's machine.
@@ -616,6 +621,7 @@ export async function makeTheMachineWhenNoneIsListed({
     name: chosen.name,
     logDirectory: chosen.logDir,
     step: 'create',
+    extraArgumentWords: createWords,
   },);
   return true;
 }
