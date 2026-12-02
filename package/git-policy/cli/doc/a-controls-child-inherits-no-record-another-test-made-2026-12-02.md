@@ -83,3 +83,26 @@ Which side is right is not decided here.
 The sentence as it prints reads correctly where it stands,
 so the expectation is the side that looks stale,
 and a round that owns that area settles it.
+
+## The checks on the merged tree
+
+The branch's last merge of `main` is `1a3383d7f5`,
+and these ran on that tree on a rented machine of the recipe's own image:
+
+- `native:rented:check`:
+  exit 0,
+  with `Finished dev profile in 2m 12s`;
+- `native:rented:clippy`:
+  exit 0,
+  with `Finished dev profile in 1m 43s`;
+- `native:rented:test` with the failed-start filter:
+  exit 0,
+  3 tests run and 3 passed;
+- the module at default threads and on one thread:
+  `486 passed; 1 failed` each,
+  the one failure the stale expectation above;
+- the `source_guard` module:
+  `267 passed; 0 failed`.
+
+`mise run //package/git-policy/cli:format:rust -- --check` exits 0,
+and `monochromatic-lint` answers no finding on a line this branch wrote.
