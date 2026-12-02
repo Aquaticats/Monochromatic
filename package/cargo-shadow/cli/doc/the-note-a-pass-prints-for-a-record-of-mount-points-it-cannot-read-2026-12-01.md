@@ -153,7 +153,11 @@ The controls were committed before the mend (`c2273c7d4f`) and ran red on that c
 4 failed.
 They are green on the mend's commit (`010e3d6038`):
 4 tests run,
-4 passed.
+4 passed,
+and every other test of the crate passes on the tree that carries this record after the merge of `origin/main`
+(1438 tests run,
+1438 passed,
+29 skipped).
 A socket is not part of the first control:
 it cannot be bound at a name as long as the record's path here
 (`path must be shorter than SUN_LEN`),
@@ -165,7 +169,9 @@ a device and a socket is held by the pipe.
 
 The README's page on the record (`README.md`,
 the third record) now says that the one line about a record that cannot be
-read says what a person can do about the state the pass met,
+read says what a person can do about the state the pass met
+(lines 3438 to 3455 of that page on this branch,
+after the merge of `origin/main`),
 and lists the states with their repairs:
 a link whose text is copied into a file at the record's name,
 a folder,
