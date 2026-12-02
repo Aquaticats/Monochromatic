@@ -140,10 +140,10 @@ const SPENT_BOUND_SECONDS: u64 = 4;
 const SPENT_OVERRUN: Duration = Duration::from_millis(200);
 
 /// What:
-///  How much of its own life the command of the control below has left
-///  once the wait's own input ends its hold:
+///  How much of its own life the command of the control below has left:
 ///  half the bound it was given,
-///  less the overrun.
+///  less the overrun,
+///  once the wait's own input ends its hold.
 /// Why:
 ///  a wait that counted its bound from its own call would give the command another whole bound,
 ///  which is longer than this half,
@@ -156,7 +156,8 @@ const STILL_TO_RUN: Duration =
 /// How long the control below waits for an event the command writes into its folder.
 /// Why twice the bound the command is given:
 ///  the later event is due one bound and the overrun after the command started,
-///  and a host that wakes the command's own `sleep` late spends this window, never the claim;
+///  and a host that wakes the command's own `sleep` late spends this window,
+///  never the claim;
 ///  this window only stops a hang.
 const AN_EVENT_IS_WAITED_FOR: Duration = Duration::from_secs(SPENT_BOUND_SECONDS * 2);
 
