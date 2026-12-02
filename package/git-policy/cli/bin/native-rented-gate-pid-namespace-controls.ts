@@ -304,7 +304,7 @@ export type ControlOutcome = {
 
  @example
  ```ts
- const outcome = outcomeOf({ control: PID_NAMESPACE_CONTROLS[1].control, status: 0, output: 'PASS [ 0.09s] (1/1) pkg a::b::c\n' });
+ const outcome = outcomeOf({ control: PID_NAMESPACE_CONTROLS[1].control, status: 0, output: 'PASS [ 0.09s] (1/1) pkg a_module::tests::a_control\n' });
  ```
  */
 export function outcomeOf({

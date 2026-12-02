@@ -76,7 +76,7 @@ const CONTAINERFILE_MODULE = join(
 
  @example
  ```ts
- passLineOf({ control: 'a::b::c' }); // '        PASS [   0.091s] (1/1) monochromatic-git-policy-cli a::b::c'
+ passLineOf({ control: 'a_module::tests::a_control' }); // '        PASS [   0.091s] (1/1) monochromatic-git-policy-cli a_module::tests::a_control'
  ```
  */
 function passLineOf({ control }: { readonly control: string; }): string {
@@ -338,7 +338,7 @@ await describe({
             const withFailure = outcomeOf({
               control,
               status: 0,
-              output: `${passLineOf({ control, },)}\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a::b::c\n`,
+              output: `${passLineOf({ control, },)}\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a_module::tests::a_failing_control\n`,
             },);
             expect(withFailure.passed,).toBe(false,);
             expect(withFailure.failedBecause,).toContain('named a failure',);
@@ -389,7 +389,7 @@ await describe({
             /**
              A gate's log whose step stated three passed.
              */
-            const three = pidNamespaceControlLinesOf({ gateText: `${CONTROL_FAILED_MARK} a::b (the call exited 1)\n${CONTROLS_RAN_MARK} 3 of 4\n`, },);
+            const three = pidNamespaceControlLinesOf({ gateText: `${CONTROL_FAILED_MARK} a_module::tests::a_control (the call exited 1)\n${CONTROLS_RAN_MARK} 3 of 4\n`, },);
             expect(pidNamespaceControlsRan({ gateText: `${CONTROLS_RAN_MARK} 3 of 4\n`, },),).toBe(false,);
             expect(three[0],).toContain('3 of 4',);
             expect(three[0],).toContain('not green',);
