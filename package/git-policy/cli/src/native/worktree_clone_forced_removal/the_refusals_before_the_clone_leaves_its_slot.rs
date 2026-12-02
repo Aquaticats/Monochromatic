@@ -2,6 +2,7 @@
 //!  The refusals a two-force removal makes from the account's own reads
 //!  before the clone leaves its slot:
 //!  a command the service manager started whose control-group line names no unit,
+//!  a command whose own control-group line could not be read,
 //!  a holder's record the kernel will not answer,
 //!  and a holder of a kind the table does not end by ending its blockers.
 //! Why:
@@ -18,7 +19,13 @@
 //!  ends,
 //!  unmounts or writes:
 //!  the unit read takes a name and a list of process numbers,
+//!  the own-group read takes a control-group path,
 //!  and the weighing takes each holder's own record.
+//!  The own-group read is the set's other two halves:
+//!  a removal that cannot read it cannot tell which control groups stand above the command,
+//!  and the account's manager is one no force count ends,
+//!  so that refusal is made here as well as in the act after the plan
+//!  (issue 6816).
 //!  The refusals are asked here and only here for a scan that saw no holder:
 //!  the act is reached only when a scan named one,
 //!  so a removal with no holder asks neither the unit's guard nor the weighing,
@@ -50,7 +57,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     what_the_removal_has_changed,
 };
-use crate::worktree_clone_forced_removal::the_requesters_unit::read_the_requesters_unit;
+use crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
     AnEmptyNamespace,
@@ -58,6 +65,9 @@ use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::{
     the_tasks_the_act_weighs,
 };
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
+    TheCommandOwnLine,
+    the_command_own_line,
+    the_commands_own_group_a_two_force_removal_keeps,
     the_manager_started_this_command,
     the_units_a_two_force_removal_keeps,
 };
@@ -96,7 +106,11 @@ pub(crate) struct TheReadBeforeTheUnmount<'a> {
 ///  with no destruction plan written and no process ended.
 ///  The unit a command spares is read before the holders,
 ///  because a command with no unit to take its spared tasks from can end nothing safely whatever it
-///  meets.
+///  meets;
+///  the control group the same line prints is read beside it,
+///  because a removal that cannot read it cannot tell what stands above the command.
+///  Both come from one `TheCommandOwnLine`,
+///  so the arm asks the kernel's own file once.
 ///
 /// # Throws
 /// The arm's own sentence,
@@ -123,28 +137,36 @@ pub(crate) fn the_refusals_before_the_clone_leaves_its_slot(
         &TheLiveProcessTable {
             records_root: request.records_root,
         },
+        the_command_own_line(),
     );
 }
 
 /// What:
-///  The same refusals over the reader and the namespace read a caller hands.
+///  The same refusals over the reader,
+///  the namespace read,
+///  and the two answers of the command's own control-group file a caller hands.
 /// Why:
 ///  A control plants a reader that answers a blind record,
 ///  which no real process of this account produces,
-///  and states the namespace whose tasks it lists,
-///  while the release passes the kernel's own two reads.
+///  states the namespace whose tasks it lists,
+///  and states what this process's own control-group line answered,
+///  while the release passes the kernel's own three reads.
+///  The own group is stated for the same reason the unit is:
+///  the kernel answers this account's own file one way,
+///  so a control that must see it refuse has to hand the answer in.
 ///
 /// # Throws
 /// The arm's own sentence about the refusal it made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theRefusalsOfOneRead({ slot, holders, recordsRoot }, readProcessRecord);
+/// theRefusalsOfOneRead({ slot, holders, recordsRoot }, readProcessRecord, namespaces, line);
 /// ```
 fn the_refusals_of_one_read<Read>(
     request: &TheReadBeforeTheUnmount<'_>,
     read: &Read,
     namespaces: &dyn AHolderNamespacesTasks,
+    line: TheCommandOwnLine,
 ) -> Result<(), AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
@@ -156,20 +178,30 @@ where
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // theUnitsATwoForceRemovalKeeps(slot, readTheRequestersUnit(), theManagerStartedThisCommand(recordsRoot, getpid()));
+    // const keptUnit = theUnitsATwoForceRemovalKeeps(slot, line.unit, theManagerStartedThisCommand(recordsRoot, getpid()), WhatTheRemovalHasChanged.NothingYet);
     // ```
-    let unit: Result<
-        Option<crate::worktree_clone_forced_removal::the_requesters_unit::TheRequestersUnit>,
-        AHolderItCannotEnd,
-    > = the_units_a_two_force_removal_keeps(
+    let kept_unit: Option<TheRequestersUnit> = the_units_a_two_force_removal_keeps(
         request.slot,
-        read_the_requesters_unit(),
+        line.unit,
         the_manager_started_this_command(request.records_root, mine),
         WhatTheRemovalHasChanged::NothingYet,
-    );
-    if let Err(refusal) = unit {
-        return Err(the_refusal_before_the_unmount(request.slot, refusal));
-    }
+    )
+    .map_err(|refusal| return the_refusal_before_the_unmount(request.slot, refusal))?;
+    // What: the control group the command's own line prints, which the set's other two halves are measured from.
+    // Why:  a removal that cannot read it cannot tell which control groups stand above the command, and the account's
+    //  manager and every group above it are processes no force count ends; so the same refusal the act makes after the
+    //  plan is made here, before the clone leaves its slot, with the state this arm leaves (issue 6816).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theCommandsOwnGroupATwoForceRemovalKeeps(request.slot, line.ownGroup, keptUnit === undefined, WhatTheRemovalHasChanged.NothingYet);
+    // ```
+    the_commands_own_group_a_two_force_removal_keeps(
+        request.slot,
+        line.own_group,
+        kept_unit.is_none(),
+        WhatTheRemovalHasChanged::NothingYet,
+    )?;
     // What: every task of every holder namespace the scan named, read whole, with nothing ended.
     // Why:  a record this account may not read, a locked holder that is its own manager's unit, and a kind the table
     //  does not end are refusals a removal can make before it changes anything, and the act makes the same read again
