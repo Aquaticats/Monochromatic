@@ -34,6 +34,17 @@
 //!   an entry as new as the index is racily clean,
 //!   and the landing leaves such an index to Git's own `reset`.
 //!
+//!  That rule is applied once, against the copy's own date,
+//!  and never against the staging index's own date,
+//!  because the staging index carries the live index's times
+//!  (`commit_index_bytes.rs`, `write_index_bytes`),
+//!  so a second application would refuse every file the person edited since that index was written
+//!  and the carry would reach almost nothing.
+//!  What the one application leaves uncovered is this package's own staleness question,
+//!  `matches_recorded` in `commit_index_stat_staleness_worktree_file.rs`,
+//!  which applies no racy test of its own and so reads a same-size rewrite inside one timestamp tick as no change;
+//!  Git's own commit, which tests each entry against the installed index's date, is the backstop.
+//!
 //!  Every other path keeps what the landing does today:
 //!  the proof with its five conditions,
 //!  or the all-zero value where the proof cannot vouch.

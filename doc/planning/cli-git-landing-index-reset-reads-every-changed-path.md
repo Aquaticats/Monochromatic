@@ -1812,9 +1812,19 @@ What that can and cannot hide from `git status`:
   and the reconciliation's own index update.
   Both keep today's proof or the zero value,
   so two paths through the landing exist.
-- The racy rule has to be applied twice,
-  once against the staging index's own time and once against the copy's,
-  and the copy's times are already the live index's for that reason.
+- The racy rule is applied once,
+  against the copy's own time,
+  and not a second time against the staging index's own time,
+  because the staging index carries the live index's times
+  (`package/git-policy/cli/src/native/commit/commit_index_bytes.rs`,
+  `write_index_bytes`),
+  so a test against that date would refuse every file the person edited since their last `git add`
+  and the carry would reach almost nothing.
+  What the one application leaves uncovered is the wrapper's own staleness question,
+  `matches_recorded` in `commit_index_stat_staleness_worktree_file.rs`,
+  which applies no racy test,
+  so a same-size rewrite inside one timestamp tick reads there as no change;
+  Git's own commit, which tests each entry against the installed index's date, is the backstop.
 - The differential controls against `git reset` would have to be stated again:
   the installed index already differs from Git's by carrying stat data,
   and this widens which entries differ.
