@@ -3,7 +3,8 @@
 //! a live command's fill,
 //! a link at the name,
 //! a folder that cannot be removed,
-//! and a record whose claim cannot be looked up.
+//! a record whose claim cannot be looked up,
+//! and what a release of a claim leaves behind.
 
 use super::*;
 use crate::private_storage::create_private_directory;
@@ -403,6 +404,156 @@ fn a_journaled_stage_of_an_add_is_kept_and_says_nothing() {
         }),
         "nothing was removed: {notices:?}"
     );
+    remove(root.as_path());
+}
+
+/// The stage folder that stands where a claim names it,
+/// with the record of the object its creation made,
+/// and the file a person wrote into the folder after that record.
+/// Why:
+///  The record names the instant after which nothing of the wrapper's is written into the folder,
+///  so a file born after it is the one fact the reaping names and keeps;
+///  a file written before the record would be accounted for by it.
+fn a_stage_folder_a_person_put_a_file_into(
+    common: &Path,
+    claim: &StageClaim,
+) -> PathBuf {
+    let container: &Path = claim.container();
+    create_private_directory(container).expect("the stage folder");
+    // What: the object this folder is, as the record of its creation names it.
+    // Why:  the reaping removes an add's stage only when the object at the name is the one that record holds.
+    let object = crate::worktree_add_binding::path_identity(container)
+        .expect("the folder's identity");
+    crate::worktree_copy_stage_made_object::record_made(common, container, object)
+        .expect("the record of the object the creation made");
+    let person: PathBuf = container.join("person-keep.txt");
+    std::fs::write(person.as_path(), b"what a person wrote").expect("the person's file");
+    return person;
+}
+
+/// A release whose stage folder still stands removes nothing of the claim,
+/// so the folder, its records and the person's file are all there for the next command,
+/// which keeps the folder and names the file.
+///
+/// What holds it:
+///  the release asks whether the folder stands and no pending journal names it before it removes anything,
+///  and the reaping reads the record of the object the creation made,
+///  which accounts for no entry born after the instant it holds.
+#[test]
+fn a_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_the_persons_file() {
+    let (root, common, destination) = scene("release-over-a-standing-stage");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    let person: PathBuf = a_stage_folder_a_person_put_a_file_into(common.as_path(), &claim);
+    let path: PathBuf = claim.path.clone();
+    let record: PathBuf = claim.path.with_extension("add");
+    let container: PathBuf = claim.container().to_path_buf();
+    let made: PathBuf = crate::worktree_copy_stage_made_object::made_record_beside_claim(
+        claim.path.as_path(),
+    );
+    // The release a swapped add takes, which is the one the creating command runs after its own swap.
+    claim.release_unsynced().expect("the release");
+    assert!(path.exists(), "the claim stands while its folder does");
+    assert!(record.exists(), "the destination record stands too");
+    assert!(made.exists(), "and the record of the object the creation made");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
+    assert!(container.exists(), "the folder is not removed: {notices:?}");
+    assert!(person.exists(), "the person's file is not removed: {notices:?}");
+    assert!(
+        notices.iter().any(|notice: &String| {
+            return notice.contains("was not changed")
+                && notice.contains("person-keep.txt")
+                && !notice.contains("removed the stage");
+        }),
+        "the line names the person's file and says nothing was changed: {notices:?}"
+    );
+    remove(root.as_path());
+}
+
+/// A durable release asks the same question as the unsynced one,
+/// so a claim whose folder stands keeps its records however the add settles.
+///
+/// What holds it:
+///  both releases ask the one predicate before they remove anything.
+#[test]
+fn a_durable_release_of_a_claim_whose_stage_folder_stands_keeps_its_records_and_the_persons_file() {
+    let (root, common, destination) = scene("durable-release-over-a-standing-stage");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    let person: PathBuf = a_stage_folder_a_person_put_a_file_into(common.as_path(), &claim);
+    let path: PathBuf = claim.path.clone();
+    let record: PathBuf = claim.path.with_extension("add");
+    let container: PathBuf = claim.container().to_path_buf();
+    claim.release().expect("the release");
+    assert!(path.exists(), "the claim stands while its folder does");
+    assert!(record.exists(), "the destination record stands too");
+    assert!(container.join("person-keep.txt").exists(), "and the file in the folder");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
+    assert!(person.exists(), "the person's file is not removed: {notices:?}");
+    remove(root.as_path());
+}
+
+/// A release whose stage folder is already gone removes the claim and its records,
+/// so the ordinary add, whose rung moved the folder into the worktree, still settles.
+///
+/// What holds it:
+///  the question the release asks answers "gone" for a name nothing stands at,
+///  and nothing of the claim is kept then.
+#[test]
+fn a_release_of_a_claim_whose_stage_folder_is_gone_removes_its_records() {
+    let (root, common, destination) = scene("release-with-no-stage-folder");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    let path: PathBuf = claim.path.clone();
+    let record: PathBuf = claim.path.with_extension("add");
+    let maker: PathBuf = claim.path.with_extension("maker");
+    // Nothing created the container this claim names: the rung that served its add moved the folder away.
+    claim.release_unsynced().expect("the release");
+    assert!(!path.exists(), "the claim goes with its folder");
+    assert!(!record.exists(), "and the destination record with it");
+    assert!(!maker.exists(), "and the record of the process that made the stage");
+    remove(root.as_path());
+}
+
+/// A release whose folder a pending journal names removes the claim and its records
+/// while the folder stands,
+/// so the copy's own rung, which hands the folder to its journal, still releases the name it took.
+///
+/// What holds it:
+///  from the moment a journal names the stage,
+///  the journal's recovery settles the folder,
+///  so the claim is the journal's to finish and is released.
+#[test]
+fn a_release_of_a_claim_a_journal_names_removes_its_records_while_the_folder_stands() {
+    let (root, common, destination) = scene("release-over-a-journaled-stage");
+    let source: PathBuf = crate::test_support::repository(root.as_path(), "source");
+    std::fs::write(source.join(".gitignore"), b"cache/\n").expect("gitignore");
+    std::fs::create_dir_all(source.join("cache")).expect("cache");
+    std::fs::write(source.join("cache/data"), b"payload").expect("data");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    let snapshot = crate::worktree_copy_stage::stage_ignored_snapshot(
+        &crate::test_support::git_context(),
+        source.as_path(),
+        claim.container(),
+        &[],
+        &crate::worktree_copy_selection::CopySelection::Ignored,
+    )
+    .expect("staged");
+    let pending = crate::worktree_copy_journal::create_journal(
+        common.as_path(),
+        destination.as_path(),
+        &snapshot,
+    )
+    .expect("journal");
+    let path: PathBuf = claim.path.clone();
+    let record: PathBuf = claim.path.with_extension("add");
+    let container: PathBuf = claim.container().to_path_buf();
+    claim.release().expect("the release");
+    assert!(container.exists(), "the journal owns the folder from here on");
+    assert!(pending.path.exists(), "the journal stands");
+    assert!(!path.exists(), "the claim is released though its folder stands");
+    assert!(!record.exists(), "and the destination record with it");
     remove(root.as_path());
 }
 
