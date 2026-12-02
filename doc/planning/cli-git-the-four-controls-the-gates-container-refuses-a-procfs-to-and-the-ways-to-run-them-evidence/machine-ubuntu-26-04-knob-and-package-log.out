@@ -1,0 +1,18 @@
+== the knob now
+0== uptime
+ 03:39:11 up 18 min,  1 user,  load average: 0.55, 1.16, 0.92== dpkg log, last 15
+2026-12-02 03:28:09 trigproc install-info:amd64 7.2-5ubuntu2 <none>
+2026-12-02 03:28:09 status half-configured install-info:amd64 7.2-5ubuntu2
+2026-12-02 03:28:09 status installed install-info:amd64 7.2-5ubuntu2
+2026-12-02 03:28:09 trigproc libc-bin:amd64 2.43-2ubuntu2.3 <none>
+2026-12-02 03:28:09 status half-configured libc-bin:amd64 2.43-2ubuntu2.3
+2026-12-02 03:28:09 status installed libc-bin:amd64 2.43-2ubuntu2.3
+2026-12-02 03:28:09 trigproc man-db:amd64 2.13.1-1build1 <none>
+2026-12-02 03:28:09 status half-configured man-db:amd64 2.13.1-1build1
+2026-12-02 03:28:11 status installed man-db:amd64 2.13.1-1build1
+2026-12-02 03:28:11 trigproc libselinux1:amd64 3.9-4build1 <none>
+2026-12-02 03:28:11 status half-configured libselinux1:amd64 3.9-4build1
+2026-12-02 03:28:11 status installed libselinux1:amd64 3.9-4build1
+2026-12-02 03:28:11 trigproc debianutils:amd64 5.23.2build1 <none>
+2026-12-02 03:28:11 status half-configured debianutils:amd64 5.23.2build1
+2026-12-02 03:28:11 status installed debianutils:amd64 5.23.2build1
