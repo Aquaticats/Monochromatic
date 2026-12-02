@@ -169,3 +169,66 @@ fn the_pruning_command_names_the_checkout_as_one_word() {
         });
     }
 }
+
+/// What:
+///  The line a kept folder that no record names carries the caution `README.md` and `SPEC.md` promise,
+///  in their own words,
+///  and still prints the command that takes the folder as one pastable command.
+/// Why:
+///  The line used to ask only that nothing writes there,
+///  and the promise `README.md` and `SPEC.md` make is that the command comes with
+///  "once you are sure it holds nothing of yours".
+///  A folder this wrapper keeps because no record names its writer is one another program wrote,
+///  so a person who deletes it may delete that program's work
+///  (the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
+///  finding L4).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = aFolderThatCameBackReport(folder, [], false, undefined, { kind: 'not-shown-to-be-ours' });
+/// expect(report).toContain('once you are sure it holds nothing of yours');
+/// expect(report).not.toContain('Once nothing writes there');
+/// ```
+#[test]
+fn the_line_for_a_folder_no_record_names_asks_the_person_before_the_delete() {
+    let folder: PathBuf = PathBuf::from("/home/someone/worktrees/one");
+    // What: the line for a folder this command kept because no record of it names what wrote there.
+    // Why:  this is the arm the finding is about, and the caution is the sentence's own promise to a person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = aFolderThatCameBackReport(folder, [], false, undefined, WhyItStayed.NotShownToBeOurs);
+    // ```
+    let report: String = a_folder_that_came_back_report(
+        folder.as_path(),
+        &[],
+        false,
+        None,
+        &WhyItStayed::NotShownToBeOurs,
+    );
+    assert!(
+        report.contains("once you are sure it holds nothing of yours"),
+        "the line asks what the README and the SPEC promise: {report}"
+    );
+    assert!(
+        !report.contains("Once nothing writes there"),
+        "the line asks no weaker condition than the promise: {report}"
+    );
+    // What: the words a shell gives `rm` for the command the line prints, with the mark the line writes.
+    // Why:  the finding is about the condition and not the command, so this asserts the command still reaches
+    //       `rm` as the mark and then the folder as one word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(wordsAre(commandOf(report, 'rm --recursive'), ['rm', '--recursive', '--', folder])).toBeUndefined();
+    // ```
+    let mut expected: Vec<Vec<u8>> = words(&[b"rm", b"--recursive", b"--"]);
+    expected.push(folder.as_os_str().as_encoded_bytes().to_vec());
+    expect_words(
+        command_of(report.as_str(), "rm --recursive").as_str(),
+        expected.as_slice(),
+    )
+    .unwrap_or_else(|error| {
+        panic!("the kept folder's command: {error}\n{report}");
+    });
+}

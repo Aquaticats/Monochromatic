@@ -1221,7 +1221,7 @@ fn a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way
         "Nothing was ended",
         "Nothing was destroyed, and the clone has left its slot",
         "had already unmounted it from 'fix-flaky-test' and written its destruction plan, and that plan stands",
-        "cancel-worktree-removal 'fix-flaky-test'",
+        "cancel-worktree-removal -- fix-flaky-test",
     ] {
         assert!(
             refused.said.contains(part),
@@ -1233,5 +1233,40 @@ fn a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way
         !refused.said.contains("nothing else was changed"),
         "the sentence claims nothing else changed, which is false of a slot already unmounted: {}",
         refused.said
+    );
+}
+
+/// What:
+///  This module's own words say why this half runs where the plan is,
+///  and never again that the command's own record waits for the plan.
+/// Why:
+///  The set's halves are the kernel's answers about this command,
+///  and the read before the unmount reads two of them and refuses from all three,
+///  so a reader told the record waits for the plan would take those refusals for later than they are
+///  (the second-pass read of `0.6.1-alpha.60` of 2026-12-02,
+///  finding L7).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(thisModuleSource()).toContain('the plan\'s nonce is that act\'s authority to signal a process');
+/// expect(thisModuleSource()).not.toContain('exists only after the plan wrote the request');
+/// ```
+#[test]
+fn the_module_says_why_this_half_runs_where_the_plan_is() {
+    // What: the text of the module this control is a part of, which is its own doc's only home.
+    // Why:  the sentence the finding names is a doc comment, so a control can read it and nothing else can.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = readFileSync(new URL('./the_weighing_the_act_makes.rs', import.meta.url), 'utf8');
+    // ```
+    let source: &str = include_str!("the_weighing_the_act_makes.rs");
+    assert!(
+        source.contains("the plan's nonce is that act's authority to signal a process"),
+        "the module says why this half runs where the plan is"
+    );
+    assert!(
+        !source.contains("exists only after the plan wrote the request"),
+        "the module no longer says the command's own record waits for the plan"
     );
 }
