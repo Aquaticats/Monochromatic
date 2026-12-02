@@ -346,3 +346,67 @@ fn every_limit_the_second_pass_named_states_a_measurement_a_decision_or_that_it_
         );
     }
 }
+
+/// What:
+/// The record each figure this crate ships cites beside its value:
+/// a pair of the constant's name,
+/// and the one record its documentation above the declaration must name.
+/// Why:
+/// The control above accepts the record marker `doc/` anywhere in a block,
+/// which a block that names a record for another reason also satisfies;
+/// each pair here says which record a figure that has one must name,
+/// so a figure that loses its citation fails the build,
+/// and not only the sentence beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CITED: Array<[string, string]> = [['MAX_NESTING', 'doc/the-depth-...-2026-12-01.md']];
+/// ```
+fn cited_records() -> Vec<(&'static str, &'static str)> {
+    // What: one pair, the nesting limit and the measurement that now stands beside it.
+    // Why: until the round of 2026-12-01 this figure cited the shape of a chain and had no measurement;
+    //  that round measured how deep an honest chain of `mpm` starts reads, and the page holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [['MAX_NESTING', 'doc/the-depth-a-chain-of-mpm-starts-reads-and-the-measurement-beside-the-nesting-limit-2026-12-01.md']];
+    // ```
+    return vec![(
+        "MAX_NESTING",
+        "doc/the-depth-a-chain-of-mpm-starts-reads-and-the-measurement-beside-the-nesting-limit-2026-12-01.md",
+    )];
+}
+
+/// What:
+/// Every figure named in the list above names that record in its own documentation:
+/// the text directly above its declaration.
+/// Why:
+/// This is the rule's own reading of a citation,
+/// and it holds the tie between one figure and the one measurement that stands beside it.
+#[test]
+fn every_limit_this_round_gave_a_record_cites_it_in_its_own_documentation() {
+    for (name, record) in cited_records() {
+        // What: the entry of the crate's own list that the pair names.
+        // Why: that entry holds the file to open and the text to search.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const limit = theLimits().find((entry) => entry.name === name)!;
+        // ```
+        let limit: AShippedLimit = the_limits()
+            .into_iter()
+            .find(|limit| return limit.name == name)
+            .expect("the list above holds every limit a citation names");
+        // What: the documentation directly above this limit's declaration.
+        // Why: a citation is judged where its figure is.
+        let documentation: String = the_documentation_above(limit.source, limit.name);
+        // What: whether that block names the record the pair gives.
+        // Why: a block that names a different record for another reason is no citation of this one.
+        assert!(
+            documentation.contains(record),
+            "{}: {} names no record of its own above the declaration, expected {record}: {documentation}",
+            limit.file,
+            limit.name
+        );
+    }
+}
