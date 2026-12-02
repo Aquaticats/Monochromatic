@@ -30,7 +30,51 @@
 //! ```
 
 /// What:
-/// `fs` is the file system's own functions: it reads the task out of `mise.toml` and writes the stand-ins.
+/// `Bound` is the deadline a started program is given and `run_once` starts one program under that deadline in the containment it
+/// is handed.
+/// Why:
+/// Nothing may wait forever,
+/// and the task's own program is started here rather than in a scope:
+/// a control that started a scope would ask this machine's service manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Bound, runOnce } from './bounded_run.ts';
+/// ```
+use crate::bounded_run::{
+    Bound,
+    run_once,
+};
+/// What:
+/// `Containment` says how a run is contained,
+/// and `ProcessGroup` is the variant that puts the program in a process group of its own instead of a scope.
+/// Why:
+/// A scope is made by asking the service manager,
+/// which no control here may do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Containment } from './bounded_run_containment.ts';
+/// ```
+use crate::bounded_run_containment::Containment;
+/// What:
+/// `NOT_RUN_PREFIX` is the start of the line a test that cannot run prints,
+/// the line the task reads those tests out of,
+/// so the stand-in answers with the words the real tests use.
+/// Why:
+/// A stand-in whose answer is shaped differently from the real one would let a control pass over a task that
+/// cannot read a real run.
+use crate::cgroup_test_support::NOT_RUN_PREFIX;
+/// What:
+/// `scratch` is one empty folder under the build output,
+/// removed when its guard drops.
+/// Why:
+/// The control writes stand-ins and a `HOME` of its own,
+/// and never under `/tmp`.
+use crate::test_scratch::scratch;
+/// What:
+/// `fs` is the file system's own functions:
+/// it reads the task out of `mise.toml` and writes the stand-ins.
 /// Why:
 /// A control that read a copy of the task would keep passing after the task changed.
 use std::fs;
@@ -50,34 +94,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `Bound` is the deadline a started program is given, `run_once` starts one program under that deadline in the containment it
-/// is handed, and `Containment` is what that containment is.
-/// Why:
-/// Nothing may wait forever,
-/// and the task's program is run in a process group of its own rather than in a scope:
-/// a control that started a scope would ask this machine's service manager,
-/// and the run under test is the task's own program and not a scope this crate makes.
-use crate::bounded_run_containment::Containment;
-use crate::bounded_run::{
-    Bound,
-    run_once,
-};
-/// What:
-/// `NOT_RUN_PREFIX` is the start of the line a test that cannot run prints,
-/// the line the task reads those tests out of,
-/// so the stand-in answers with the words the real tests use.
-/// Why:
-/// A stand-in whose answer is shaped differently from the real one would let a control pass over a task that
-/// cannot read a real run.
-use crate::cgroup_test_support::NOT_RUN_PREFIX;
-/// What:
-/// `scratch` is one empty folder under the build output,
-/// removed when its guard drops.
-/// Why:
-/// The control writes stand-ins and a `HOME` of its own,
-/// and never under `/tmp`.
-use crate::test_scratch::scratch;
 
 //region the endings' statuses
 // What the region covers: the two statuses the controls assert, and why each is the number it is.
@@ -88,13 +104,24 @@ use crate::test_scratch::scratch;
 /// Why:
 /// It is the project's own answer for this task
 /// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`),
-/// and it is a status nothing else in play uses:
-/// mise ends 1 or 2 for its own failures and passes a task's status through,
-/// and nextest answers 0, 4, 5, 10, 70, 80 to 82, 90, 92 to 96 and 100 to 110
-/// (`nextest` 0.9.152, read from `cargo nextest run --help`).
+/// and nothing else in play answers it:
+/// mise ends `1` for its own failures and passes a task's status through,
+/// and nextest's own statuses are `0`,
+/// `4`,
+/// `5`,
+/// `10`,
+/// `70`,
+/// `80` to `82`,
+/// `90`,
+/// `92` to `96`,
+/// `100` to `106`,
+/// and `110`
+/// (`NextestExitCode` in `nextest_metadata`,
+/// read 2026-12-02).
 /// Gotcha:
-/// `i32` and not `u8`: a process's status is read as `i32`, and comparing the two widths costs a conversion at
-/// every assertion.
+/// `i32` and not `u8`:
+/// a process's status is read as `i32`,
+/// and comparing the two widths costs a conversion at every assertion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,10 +158,7 @@ const FAILED_TEST_STATUS: i32 = 100;
 /// ```ts
 /// const LEFT_OUT = [QUESTION, 'a_control_that_needs_a_scope'] as const;
 /// ```
-const LEFT_OUT: [&str; 2] = [
-    QUESTION,
-    "a_control_that_needs_a_scope",
-];
+const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
@@ -210,19 +234,22 @@ fn a_bound() -> Bound {
 struct Ran {
     /// What:
     /// `status: i32` is the number the shell reports for the process,
-    /// where the siblings are `ExitStatus` (which also carries a signal) and `Option<i32>` (which is what the
-    /// standard library answers with, and is `None` for a process a signal ended).
+    /// where the siblings are `ExitStatus` (which also carries a signal),
+    /// and `Option<i32>` (which is what the standard library answers with,
+    /// and is `None` for a process a signal ended).
     /// Why:
     /// A control compares it with a number it names,
     /// and this task never ends a run by a signal.
     status: i32,
     /// What:
-    /// `stdout: String` is the text the run wrote to standard output, owned by this record.
+    /// `stdout: String` is the text the run wrote to standard output,
+    /// owned by this record.
     /// Why:
     /// The whole-run arm writes nextest's own output there.
     stdout: String,
     /// What:
-    /// `stderr: String` is the text the run wrote to standard error, owned by this record.
+    /// `stderr: String` is the text the run wrote to standard error,
+    /// owned by this record.
     /// Why:
     /// Every ending of this task is printed on standard error.
     stderr: String,
@@ -327,7 +354,9 @@ fn the_test_tasks_script() -> String {
 /// and the task reads its answers out of nextest's summary line and out of a test's own not-run line,
 /// so the stand-in answers in those two shapes and nothing else.
 /// A stand-in:
-/// no claim about real cargo, nextest or a host rests on it.
+/// no claim about real cargo,
+/// about nextest,
+/// or about a host rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -426,7 +455,10 @@ exit 3\n",
 /// ```ts
 /// function writeAProgram(path: string, text: string): void  // fs.writeFileSync + fs.chmodSync(path, 0o755)
 /// ```
-fn write_a_program(path: &Path, text: &str) {
+fn write_a_program(
+    path: &Path,
+    text: &str,
+) {
     // What:     `fs::write` writes the text over the file, making it if it is absent.
     // Why:      Each control starts from a folder of its own, so there is nothing to preserve.
     //
@@ -442,7 +474,8 @@ fn write_a_program(path: &Path, text: &str) {
     // ```ts
     // fs.chmodSync(path, 0o755);
     // ```
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("make the stand-in executable");
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+        .expect("make the stand-in executable");
 }
 
 /// What:
@@ -524,8 +557,14 @@ fn run_the_task(state: &str) -> Ran {
     // writeAProgram(path.join(programs, 'systemd-run'), theStandinForAManager('systemd-run'));
     // ```
     write_a_program(&programs.join("cargo"), &the_standin_for_cargo());
-    write_a_program(&programs.join("systemctl"), &the_standin_for_a_manager("systemctl"));
-    write_a_program(&programs.join("systemd-run"), &the_standin_for_a_manager("systemd-run"));
+    write_a_program(
+        &programs.join("systemctl"),
+        &the_standin_for_a_manager("systemctl"),
+    );
+    write_a_program(
+        &programs.join("systemd-run"),
+        &the_standin_for_a_manager("systemd-run"),
+    );
     // What:     `std::env::var("PATH")` reads the path list this test was started with, which holds node;
     //           `format!` puts the stand-ins' folder in front of it.
     // Why:      `node` must still be found, and `cargo` must not be.
@@ -557,11 +596,7 @@ fn run_the_task(state: &str) -> Ran {
     // const command = new Command('node').args(['--input-type=module-typescript', '--eval', script]);
     // ```
     let mut command: std::process::Command = std::process::Command::new("node");
-    command.args([
-        "--input-type=module-typescript",
-        "--eval",
-        script.as_str(),
-    ]);
+    command.args(["--input-type=module-typescript", "--eval", script.as_str()]);
     // What:     `current_dir` is the folder the task runs in, so the run's own kept output lands below it.
     // Why:      A failing run writes its whole output to `target/test-runs` under the working directory, and that folder
     //           must be the control's own.
@@ -721,7 +756,10 @@ fn the_ending_line(ran: &Ran) -> String {
 /// ```ts
 /// function assertTheEnding(ran: Ran, status: number): void  // expect(ran.status).toBe(status); expect(theEndingLine(ran)).toContain(`(status ${status})`)
 /// ```
-fn assert_the_ending(ran: &Ran, status: i32) {
+fn assert_the_ending(
+    ran: &Ran,
+    status: i32,
+) {
     // What:     `assert_eq!` fails with both numbers when the status is not the one this control expects.
     // Why:      The status is what a session or a script reads.
     //
@@ -795,11 +833,13 @@ fn a_whole_run_that_passed_ends_with_zero() {
 }
 
 /// What:
-/// `fn a_degraded_run_whose_tests_passed_ends_with_the_status_of_its_own()` drives the arm where this host cannot give
-/// the tests a delegated control group and every test that ran passed.
+/// `fn a_degraded_run_whose_tests_passed_ends_with_the_status_of_its_own()` drives the arm where this host cannot give the
+/// tests a delegated control group,
+/// and every test that ran passed.
 /// Why:
 /// This is the ending the whole issue is about:
-/// on `main` it ended 0, the same status as a run of every test (issue 6439).
+/// on `main` it ended 0,
+/// the same status as a run of every test (issue 6439).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
