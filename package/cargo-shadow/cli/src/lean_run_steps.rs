@@ -16,11 +16,9 @@
 //! ```
 
 /// Paths and child processes.
-use std::{
-    path::{
-        Path,
-        PathBuf,
-    },
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// Imports the age rule and whether an access time can decide anything yet.
@@ -35,9 +33,7 @@ use crate::lean_container_references::collect_references;
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
-use crate::lean_identity::{
-    Deadline,
-};
+use crate::lean_identity::Deadline;
 /// Imports the names this file uses from `crate::lean_podman_cleanup`.
 use crate::lean_podman_cleanup::clean_podman;
 /// Imports the names this file uses from `crate::lean_podman_real`.
@@ -49,22 +45,22 @@ use crate::lean_policy::{
     RECORD_PROTECT_SECONDS,
     RECORD_RETENTION_SECONDS,
 };
+/// Imports the names this file uses from `crate::lean_removal`.
+use crate::lean_removal::allocated_bytes_of;
+/// Re-exports the toolchain step,
+/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300).
+pub use crate::lean_run::toolchain_step::run_toolchains;
 /// Imports where a listed profile directory sits,
 /// and what a listed one is.
 use crate::lean_run::unit_profile_listing::{
     ListedProfile,
     ProfilePlace,
 };
-/// Imports the names this file uses from `crate::lean_removal`.
-use crate::lean_removal::allocated_bytes_of;
 /// Imports the names this file uses from `crate::lean_run_records_glue`.
 use crate::lean_run_records_glue::sweep_records_directory;
 /// Imports the names this file uses from `crate::lean_run_report`.
 use crate::lean_run_report::gib;
-/// Re-exports the toolchain step,
-/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
-/// 300).
-pub use crate::lean_run::toolchain_step::run_toolchains;
 /// Imports the names this file uses from `crate::lean_size_caps`.
 use crate::lean_size_caps::SizeCap;
 /// Imports the names this file uses from `crate::lean_sweep_plan`.
@@ -224,7 +220,10 @@ pub fn sweep_and_cap(
         cap_units += capped.units;
         cap_incremental += capped.incremental;
         cap_bytes += capped.bytes;
-        for outcome in [Some(&sweep), aged.as_ref(), Some(&capped)].into_iter().flatten() {
+        for outcome in [Some(&sweep), aged.as_ref(), Some(&capped)]
+            .into_iter()
+            .flatten()
+        {
             if let Some(why) = &outcome.skipped {
                 if why.starts_with("busy") || why.starts_with("a build is queued") {
                     busy += 1;

@@ -17,13 +17,13 @@ use std::{
     time::Duration,
 };
 
+use crate::lean_age_plan::AgeRule;
 /// The three times of a file,
 /// and them as one moment.
 use crate::lean_identity::{
     Deadline,
     FileTimes,
 };
-use crate::lean_age_plan::AgeRule;
 use crate::lean_policy::{
     DAY_SECONDS,
     UNIT_AGE_BAR_SECONDS,
@@ -87,8 +87,20 @@ fn a_unit_read_within_the_bar_stays_and_one_nothing_read_for_longer_goes_whole()
     let young: i64 = NOW - THIRTY_HOURS;
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let kept: Vec<PathBuf> = add_old_unit(&profile, "young", "00000000000000a1", COMPILER, NOW - 9 * DAY);
-    let gone: Vec<PathBuf> = add_old_unit(&profile, "gone", "00000000000000b2", COMPILER, NOW - 9 * DAY);
+    let kept: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "young",
+        "00000000000000a1",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
+    let gone: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "gone",
+        "00000000000000b2",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     state_the_times(
         &profile
             .join(".fingerprint")
@@ -129,8 +141,13 @@ fn a_unit_read_within_the_bar_stays_and_one_nothing_read_for_longer_goes_whole()
 fn a_unit_whose_access_time_is_old_and_whose_status_change_is_inside_the_bar_stays() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let paths: Vec<PathBuf> =
-        add_old_unit(&profile, "copied", "00000000000000c3", COMPILER, NOW - 9 * DAY);
+    let paths: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "copied",
+        "00000000000000c3",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     // What: the access time is older than the bar and the status-change time is an hour old.
     // Why: a copy or a `chmod` moves the status-change time and leaves the access time as it was,
     // and the chosen floor keeps a unit whose status-change time is inside the bar.
@@ -159,7 +176,13 @@ fn a_unit_whose_access_time_is_old_and_whose_status_change_is_inside_the_bar_sta
 fn a_unit_of_the_new_layout_goes_whole_when_its_two_times_are_both_older_than_the_bar() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let unit: PathBuf = add_new_unit(&profile, "newer", "00000000000000d4", COMPILER, NOW - 9 * DAY);
+    let unit: PathBuf = add_new_unit(
+        &profile,
+        "newer",
+        "00000000000000d4",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     state_the_times(
         &unit.join("fingerprint").join("lib-newer"),
         FileTimes {
@@ -184,8 +207,13 @@ fn a_unit_of_the_new_layout_goes_whole_when_its_two_times_are_both_older_than_th
 fn a_unit_no_reusing_build_reads_a_file_of_is_kept_and_the_line_says_so() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let paths: Vec<PathBuf> =
-        add_old_unit(&profile, "nofile", "00000000000000e5", COMPILER, NOW - 9 * DAY);
+    let paths: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "nofile",
+        "00000000000000e5",
+        COMPILER,
+        NOW - 9 * DAY,
+    );
     // What: the extensionless hash file is gone, so nothing of this unit is a file a reusing build reads.
     // Why: without such a file no read can be seen, and an age rule that guessed would remove a unit a build may use every day.
     //
@@ -212,7 +240,8 @@ fn a_unit_no_reusing_build_reads_a_file_of_is_kept_and_the_line_says_so() {
     // expect(log.join('\n')).toContain('kept unit nofile-00000000000000e5');
     // ```
     assert!(
-        log.iter().any(|line| return line.starts_with("kept unit nofile-00000000000000e5")),
+        log.iter()
+            .any(|line| return line.starts_with("kept unit nofile-00000000000000e5")),
         "{log:?}"
     );
 }
@@ -221,8 +250,13 @@ fn a_unit_no_reusing_build_reads_a_file_of_is_kept_and_the_line_says_so() {
 fn nothing_is_removed_by_age_until_the_bar_has_passed_since_reads_were_first_seen_recorded() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let paths: Vec<PathBuf> =
-        add_old_unit(&profile, "ancient", "00000000000000f6", COMPILER, NOW - 40 * DAY);
+    let paths: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "ancient",
+        "00000000000000f6",
+        COMPILER,
+        NOW - 40 * DAY,
+    );
     state_the_times(
         &profile
             .join(".fingerprint")
@@ -262,8 +296,13 @@ fn nothing_is_removed_by_age_until_the_bar_has_passed_since_reads_were_first_see
 fn a_mount_that_records_no_read_removes_nothing_by_age() {
     let root = scratch();
     let profile: PathBuf = make_profile(root.path(), "debug");
-    let paths: Vec<PathBuf> =
-        add_old_unit(&profile, "silent", "0000000000000107", COMPILER, NOW - 40 * DAY);
+    let paths: Vec<PathBuf> = add_old_unit(
+        &profile,
+        "silent",
+        "0000000000000107",
+        COMPILER,
+        NOW - 40 * DAY,
+    );
     let mut log: Vec<String> = Vec::new();
     let outcome: ProfileOutcome = apply_removals(
         &profile,

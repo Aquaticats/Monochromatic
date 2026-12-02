@@ -23,14 +23,14 @@
 //! export function readProfile(profile: string): { known: ProfileUnits } | { unknown: string }
 //! ```
 
+/// The three times of a file,
+/// read from the file system or stated by a control.
+use crate::lean_identity::stated_or_real_times;
 /// Named reads of paths and text.
 use crate::lean_text::{
     all_hex,
     extension_is,
 };
-/// The three times of a file,
-/// read from the file system or stated by a control.
-use crate::lean_identity::stated_or_real_times;
 /// Directory reading and metadata.
 use std::{
     collections::HashMap,

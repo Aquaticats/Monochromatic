@@ -50,7 +50,10 @@ fn every_name_a_capped_run_can_name_says_how_to_read_less() {
     // ```
     let fallback: &str = ways_to_read_less("definitely-not-a-shadow");
     for name in SHADOWED_NAMES {
-        let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| return *tool == *name).count();
+        let rows: usize = WAYS_TO_READ_LESS
+            .iter()
+            .filter(|(tool, _)| return *tool == *name)
+            .count();
         if !cap_applies(false, name) {
             assert_eq!(
                 rows, 0,
@@ -160,7 +163,10 @@ fn each_name_the_cap_can_stop_has_at_most_one_row() {
     // expect(rows.length).toBeLessThanOrEqual(1);
     // ```
     for name in SHADOWED_NAMES {
-        let rows: usize = WAYS_TO_READ_LESS.iter().filter(|(tool, _)| return *tool == *name).count();
+        let rows: usize = WAYS_TO_READ_LESS
+            .iter()
+            .filter(|(tool, _)| return *tool == *name)
+            .count();
         assert!(rows <= 1, "the table holds {rows} sentences for {name}");
     }
 }
@@ -182,6 +188,11 @@ fn a_name_no_row_holds_gets_a_sentence_that_names_no_option() {
     // ```
     let answer: &str = ways_to_read_less("definitely-not-a-shadow");
     assert!(answer.contains("--help"), "{answer}");
-    let names_no_tool_s_option: bool = WAYS_TO_READ_LESS.iter().all(|(_, ways)| return *ways != answer);
-    assert!(names_no_tool_s_option, "the generic answer is one tool's sentence: {answer}");
+    let names_no_tool_s_option: bool = WAYS_TO_READ_LESS
+        .iter()
+        .all(|(_, ways)| return *ways != answer);
+    assert!(
+        names_no_tool_s_option,
+        "the generic answer is one tool's sentence: {answer}"
+    );
 }

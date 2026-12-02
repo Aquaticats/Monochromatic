@@ -549,7 +549,8 @@ fn a_staged_copy_that_is_gone_leaves_the_copy_that_was_there_untouched() {
     write_executable(&version_dir.join("release-folder").join(BIN));
     let missing: PathBuf = staging_dir_of(&version_dir);
 
-    let published = publish_staged(&missing, &version_dir, &[BIN.to_string()]).expect_err("nothing to publish");
+    let published =
+        publish_staged(&missing, &version_dir, &[BIN.to_string()]).expect_err("nothing to publish");
     assert!(
         published
             .message
@@ -1990,7 +1991,8 @@ fn the_installer_whose_exchange_a_policy_refuses() {
         answer_the_exchange_with: Some(refusal.parse().expect("an operating system error number")),
         ..Plant::default()
     });
-    publish_staged(&staging, &version_dir, &[BIN.to_string()]).expect("the two renames publish the copy");
+    publish_staged(&staging, &version_dir, &[BIN.to_string()])
+        .expect("the two renames publish the copy");
     clear_the_plant();
 }
 

@@ -635,8 +635,11 @@ fn a_release_is_observed_as_the_newest_finished_install_and_an_unfinished_one_is
 
     // Rejected fixture: an older install does not satisfy a newer lock.
     let lock_newer = lock_at(&rig, "0.3.0");
-    let behind = observe_all(&context_of(&rig, &rig.scope, &lock_newer), &lock_newer.tools)
-        .expect("the observer answers");
+    let behind = observe_all(
+        &context_of(&rig, &rig.scope, &lock_newer),
+        &lock_newer.tools,
+    )
+    .expect("the observer answers");
     assert!(!behind[0].in_sync);
 }
 

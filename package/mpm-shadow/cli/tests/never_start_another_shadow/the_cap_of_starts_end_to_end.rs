@@ -493,10 +493,7 @@ fn a_ring_that_drops_the_nesting_count_ends_at_the_cap_of_starts() {
     //           shadow finds.
     // Why:      That is the hand-off no check of a file sees: the script starts the shadow as its own child, and
     //           the marker names a process further up.
-    let output: Output = finished(run_bounded(command_for(
-        &link,
-        &[&first, &scripts, &real],
-    )));
+    let output: Output = finished(run_bounded(command_for(&link, &[&first, &scripts, &real])));
 
     let starts: u32 = std::fs::read_to_string(&counter)
         .expect("read the number of starts")
@@ -601,11 +598,7 @@ fn the_way_out_the_cap_line_prints_lets_the_chain_go_on() {
 
     let passed_output: String = String::from_utf8_lossy(&passed.stdout).to_string();
     let passed_error: String = String::from_utf8_lossy(&passed.stderr).to_string();
-    assert_eq!(
-        passed.status.code(),
-        Some(0),
-        "stderr: {passed_error}"
-    );
+    assert_eq!(passed.status.code(), Some(0), "stderr: {passed_error}");
     assert_eq!(
         passed_output.lines().next(),
         Some(expected_first_line().as_str()),
@@ -643,10 +636,7 @@ fn the_way_out_the_cap_line_prints_does_not_lift_this_crates_own_count() {
     );
     crate::through_a_child_process::write_program(&scripts.join(TOOL), script.as_bytes());
 
-    let output: Output = finished(run_bounded(command_for(
-        &link,
-        &[&first, &scripts, &real],
-    )));
+    let output: Output = finished(run_bounded(command_for(&link, &[&first, &scripts, &real])));
 
     let starts: u32 = std::fs::read_to_string(&counter)
         .expect("read the number of starts")

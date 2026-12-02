@@ -43,13 +43,6 @@ use super::archive_staging::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports the record of the programs an unpacking placed,
-/// the question what a fresh copy holds,
-/// and the write of both.
-use super::the_programs_a_finished_install_recorded::{
-    the_programs_the_fresh_copy_holds,
-    write_the_programs_the_install_placed,
-};
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports what this module uses from `super::install_support`.
@@ -79,6 +72,13 @@ use super::published_archive::{
     point_current_at_newest_archive,
     program_that_finishes_the_install,
     remove_older_archives,
+};
+/// Imports the record of the programs an unpacking placed,
+/// the question what a fresh copy holds,
+/// and the write of both.
+use super::the_programs_a_finished_install_recorded::{
+    the_programs_the_fresh_copy_holds,
+    write_the_programs_the_install_placed,
 };
 /// Imports the suffix check.
 use super::util::ends_with_any;
@@ -469,12 +469,9 @@ fn install_archive_files(
     // const required: string[] = requiredProgram(tool) === undefined ? [] : [requiredProgram(tool)];
     // publishStaged(staging, installDir, required);
     // ```
-    let required: Vec<String> = the_programs_the_fresh_copy_holds(
-        &staging,
-        required_program(tool).unwrap_or(""),
-    );
-    if let Err(error) = publish_staged(&staging, &install_dir, &required)
-    {
+    let required: Vec<String> =
+        the_programs_the_fresh_copy_holds(&staging, required_program(tool).unwrap_or(""));
+    if let Err(error) = publish_staged(&staging, &install_dir, &required) {
         // What: the failure's own words, followed by what a later install does with the finished copy they name.
         // Why: no install of this tool follows such a failure in this run, so a person reading it has only that later
         //  install to wait for, and the sentence says what that one does and which run does not.

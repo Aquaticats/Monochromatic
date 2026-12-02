@@ -18,9 +18,6 @@
 //! export function findInPath(name: string, pathVariable: Buffer, skip: string): string | undefined { ... }
 //! ```
 
-/// Error text built only on failure,
-/// from a `format_args!` value.
-use crate::lazy_error_text::ExplainedError;
 /// What:
 /// `use crate::constants::{PATH_VARIABLE, SHADOWED_NAME};` imports two fixed values of this crate:
 /// the name of the environment variable that holds the list of folders to search,
@@ -37,6 +34,9 @@ use crate::constants::{
     PATH_VARIABLE,
     SHADOWED_NAME,
 };
+/// Error text built only on failure,
+/// from a `format_args!` value.
+use crate::lazy_error_text::ExplainedError;
 /// What:
 /// `use std::env;` imports the process-environment module for the two functions this file needs:
 /// `var_os`,
@@ -767,11 +767,16 @@ pub fn no_real_cargo_line(purpose: &str) -> String {
         // ```ts
         // return format('cargo-shadow: {variable} is not set, ...', { variable: PATH_VARIABLE, tool: SHADOWED_NAME, purpose });
         // ```
-        return format!(concat!(
-            "cargo-shadow: {variable} is not set, so there is no list of folders to search for the real ",
-            "{tool}{purpose}, and the shadow keeps no default path of its own; set {variable} ",
-            "and run the command again"
-        ), variable = PATH_VARIABLE, tool = SHADOWED_NAME, purpose = purpose);
+        return format!(
+            concat!(
+                "cargo-shadow: {variable} is not set, so there is no list of folders to search for the real ",
+                "{tool}{purpose}, and the shadow keeps no default path of its own; set {variable} ",
+                "and run the command again"
+            ),
+            variable = PATH_VARIABLE,
+            tool = SHADOWED_NAME,
+            purpose = purpose
+        );
     }
     return format!("cargo-shadow: no real {SHADOWED_NAME} found on {PATH_VARIABLE}{purpose}");
 }

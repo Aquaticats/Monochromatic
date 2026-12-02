@@ -80,11 +80,7 @@ pub(super) struct QualifiedRemoval {
 pub(super) fn matters(workspace: &Workspace) -> bool {
     return matches!(
         workspace,
-        Workspace::Unread {
-            ..
-        } | Workspace::UnreadFolder {
-            ..
-        }
+        Workspace::Unread { .. } | Workspace::UnreadFolder { .. }
     );
 }
 
@@ -222,7 +218,11 @@ pub(super) fn qualifies(
                 Workspace::Unidentified => String::from(" and nothing names its workspace"),
                 _ => String::from(" and its workspace is unknown"),
             };
-            (policy.idle_seconds, format!("its toolchain is retired{state}"), Vec::new())
+            (
+                policy.idle_seconds,
+                format!("its toolchain is retired{state}"),
+                Vec::new(),
+            )
         }
         // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
         // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
@@ -235,7 +235,12 @@ pub(super) fn qualifies(
         // ```ts
         // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
         // ```
-        Workspace::Unread { .. } | Workspace::UnreadFolder { .. } => {
+        Workspace::Unread {
+            ..
+        }
+        | Workspace::UnreadFolder {
+            ..
+        } => {
             let Some(reason) = stopped_by_the_deadline(workspace) else {
                 panic!("a workspace that was not read whole is kept for that reason");
             };
@@ -246,7 +251,10 @@ pub(super) fn qualifies(
             return Err(KeepReason {
                 cause: KeepCause::WorkspacePresent,
                 why: match absence.why_not_confirmed() {
-                    Some(why) => format!("its workspace {} exists or cannot be shown to be gone: {why}", root.display()),
+                    Some(why) => format!(
+                        "its workspace {} exists or cannot be shown to be gone: {why}",
+                        root.display()
+                    ),
                     None => format!(
                         "its workspace {} exists or cannot be shown to be gone",
                         root.display()

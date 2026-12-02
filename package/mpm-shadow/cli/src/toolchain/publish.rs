@@ -36,14 +36,14 @@ use super::error::ToolchainError;
 use super::hash::sha256_hex;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
-/// Imports the record of the machine-wide lock a writing run leaves,
-/// which a checkout's later run reads a lock's absence against.
-use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 /// Imports the shared named helpers.
 use super::util::{
     write_atomically as write_bytes_atomically,
     write_atomically_with_mode,
 };
+/// Imports the record of the machine-wide lock a writing run leaves,
+/// which a checkout's later run reads a lock's absence against.
+use super::worktrees::record_the_machine_wide_lock_a_writing_run_left;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

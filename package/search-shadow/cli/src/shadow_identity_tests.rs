@@ -400,7 +400,9 @@ fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_prog
         &folder.path().join("real").join("grep"),
     );
 
-    let refused_shadow = vet(&shadow, OsStr::new("grep")).err().expect("a shadow is refused");
+    let refused_shadow = vet(&shadow, OsStr::new("grep"))
+        .err()
+        .expect("a shadow is refused");
     let refused_launcher = vet(&launcher, OsStr::new("grep"))
         .err()
         .expect("a launcher of a shadow is refused");
@@ -536,7 +538,8 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    let fields: String = fs::read_to_string(format!("/proc/{}/cmdline", child.id())).unwrap_or_default();
+    let fields: String =
+        fs::read_to_string(format!("/proc/{}/cmdline", child.id())).unwrap_or_default();
     let _ = child.kill();
     let _ = child.wait();
     use_root_for_test(None);
@@ -597,7 +600,9 @@ fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors
     use_root_for_test(None);
 
     assert!(
-        name.chars().all(|character| return character.is_ascii_digit()) && !name.is_empty(),
+        name.chars()
+            .all(|character| return character.is_ascii_digit())
+            && !name.is_empty(),
         "an unnamed start was named {name:?}, where the descriptor's number belongs"
     );
     // What: the checked file is what ran: the same bytes as the copy, still executable, and the process
@@ -622,7 +627,8 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
         .create(&roots)
         .expect("make the folder the starts name themselves in");
     use_root_for_test(Some(RootChoice::Use(roots.clone())));
-    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
     // What: the folder a replaced start would leave: made by hand, holding the link it would hold, and
     // as old as the clock says a replaced start's folder is by the time a sweep reaches it.
     let abandoned: PathBuf = roots.join("start-1-0");
@@ -641,8 +647,14 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
     let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
 
     assert!(!abandoned.exists(), "the abandoned folder is still there");
-    assert!(running.exists(), "the folder of a running start was removed");
-    assert!(made.path().symlink_metadata().is_ok(), "the link of the new start is not there");
+    assert!(
+        running.exists(),
+        "the folder of a running start was removed"
+    );
+    assert!(
+        made.path().symlink_metadata().is_ok(),
+        "the link of the new start is not there"
+    );
     drop(made);
     use_root_for_test(None);
 }
@@ -716,9 +728,7 @@ fn a_start_folder_another_account_owns_is_passed_over() {
     let ours: u32 = fs::metadata(folder.path())
         .expect("read the scratch folder's owner")
         .uid();
-    let owner: u32 = fs::metadata(&roots)
-        .expect("read the folder's owner")
-        .uid();
+    let owner: u32 = fs::metadata(&roots).expect("read the folder's owner").uid();
     if given.is_err() || owner == ours {
         eprintln!(
             "a start folder another account owns: not run, this process cannot give {} away (it belongs to {owner})",
@@ -727,7 +737,8 @@ fn a_start_folder_another_account_owns_is_passed_over() {
         return;
     }
     use_root_for_test(Some(RootChoice::Use(roots.clone())));
-    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
     let made: Option<StartName> = StartName::make(OsStr::new("rg"), &checked);
     use_root_for_test(None);
 
@@ -811,7 +822,8 @@ fn the_sweep_leaves_a_start_folder_another_account_owns() {
         return;
     }
     use_root_for_test(Some(RootChoice::Use(roots.clone())));
-    let checked: fs::File = fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
     // What: the start itself, which sweeps the abandoned folders before it makes its own.
     // Why: the sweep has no entry point of its own, so a start is how a test reaches it.
     let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
@@ -884,7 +896,9 @@ fn a_missing_program_is_refused_with_the_systems_own_answer_and_its_kind() {
     let folder = scratch();
     let missing: PathBuf = folder.path().join("no-such-program");
 
-    let refused = vet(&missing, OsStr::new("grep")).err().expect("a missing program is refused");
+    let refused = vet(&missing, OsStr::new("grep"))
+        .err()
+        .expect("a missing program is refused");
 
     // What:     The error's own kind is the system's `NotFound`, and its text is the system's.
     // Why:      The start's message is chosen by the kind: a text with no kind reached the catch-all arm.
@@ -959,7 +973,10 @@ fn an_arrival_stops_the_name_it_holds_or_a_chain_at_its_limit_and_no_other_name_
         Some(ArrivalStop::SameTool)
     );
     // One start below the limit a chain that changes names still runs.
-    assert_eq!(arrival_stop(&arrival("egrep", MAX_ARRIVAL_HOPS - 1), "grep"), None);
+    assert_eq!(
+        arrival_stop(&arrival("egrep", MAX_ARRIVAL_HOPS - 1), "grep"),
+        None
+    );
     // At the limit it stops whatever the name is.
     assert_eq!(
         arrival_stop(&arrival("egrep", MAX_ARRIVAL_HOPS), "grep"),
@@ -1057,7 +1074,10 @@ fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way
         "{line}"
     );
     // The repair is the one every arrival stop names.
-    assert!(line.contains("Put the real `grep` before the shadows on PATH"), "{line}");
+    assert!(
+        line.contains("Put the real `grep` before the shadows on PATH"),
+        "{line}"
+    );
     // And it does not claim this process was started by the process the marker names.
     assert!(!line.contains("because it was started by"), "{line}");
 }
@@ -1204,8 +1224,14 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
         arrival_line("grep", &same_arrival, ArrivalStop::SameTool),
         arrival_line("grep", &older_arrival, ArrivalStop::NoToolName),
     ] {
-        assert!(!line.contains(ARRIVAL_VARIABLE), "a stop that is not the cap names the count's variable: {line}");
-        assert!(!line.contains("env --unset="), "a stop that is not the cap offers a way past the count: {line}");
+        assert!(
+            !line.contains(ARRIVAL_VARIABLE),
+            "a stop that is not the cap names the count's variable: {line}"
+        );
+        assert!(
+            !line.contains("env --unset="),
+            "a stop that is not the cap offers a way past the count: {line}"
+        );
     }
 }
 
@@ -1236,7 +1262,11 @@ fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chos
 
     let sentence: String = unreadable_file_sentence("grep", &own);
 
-    assert_eq!(sentence.lines().count(), 1, "the sentence ends the line: {sentence}");
+    assert_eq!(
+        sentence.lines().count(),
+        1,
+        "the sentence ends the line: {sentence}"
+    );
     // The reason, in the words a person who knows nothing about shadows can act on.
     assert!(
         sentence.contains("cannot be read by the account that ran it"),
@@ -1257,7 +1287,10 @@ fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chos
         sentence.contains("make the file readable with `chmod u+r"),
         "the sentence does not give the repair that is on the file: {sentence}"
     );
-    assert!(sentence.contains(", remove it, or put the real `grep` before it on PATH"), "the sentence does not give the other two repairs: {sentence}");
+    assert!(
+        sentence.contains(", remove it, or put the real `grep` before it on PATH"),
+        "the sentence does not give the other two repairs: {sentence}"
+    );
     // The path goes through the folder's own text helper, so the byte that is no text is escaped and the space stays.
     assert!(
         sentence.contains(&path_text(&own)),
@@ -1671,7 +1704,11 @@ fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped()
         let text: String = path_text(Path::new(path));
 
         assert_eq!(text, expected, "{path:?}");
-        assert_eq!(text.lines().count(), 1, "one line, whatever the path holds: {path:?}");
+        assert_eq!(
+            text.lines().count(),
+            1,
+            "one line, whatever the path holds: {path:?}"
+        );
     }
     // A byte that is no text at all is named rather than replaced, so two paths that differ by it cannot read alike.
     let no_text: PathBuf = PathBuf::from(std::ffi::OsStr::from_bytes(b"/tmp/bad\xffbyte"));
@@ -1679,7 +1716,8 @@ fn a_path_carrying_a_line_break_a_quote_or_a_control_character_arrives_escaped()
 }
 
 #[test]
-fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped() {
+fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_a_backtick_arrives_escaped()
+ {
     // Each name is one a person can put on `PATH`: a right-to-left override and a zero-width space, which reorder or
     // hide the words beside them, a line break, which ends the one line, and the two characters an escape of this
     // line is made of, the backslash and the backtick the name is shown between.
@@ -1708,7 +1746,11 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
         // direction override and the text of an escape alike.
         let shown: String = shown_escaped(&line);
 
-        assert_eq!(line.lines().count(), 1, "one line, whatever the name holds: {name:?}");
+        assert_eq!(
+            line.lines().count(),
+            1,
+            "one line, whatever the name holds: {name:?}"
+        );
         assert!(
             shown.contains(&format!("as the real `{escaped}`")),
             "the name the start looked up is not shown escaped: {shown}"
@@ -1721,7 +1763,10 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
             shown.contains(&format!("called `{escaped}`")),
             "the list of programs does not name the tool as the line shows it: {shown}"
         );
-        assert!(!line.contains(name), "the raw name reached the line: {shown}");
+        assert!(
+            !line.contains(name),
+            "the raw name reached the line: {shown}"
+        );
     }
     // A name of ordinary characters is shown as it is, so every stop of a tool this repository shadows reads as it
     // always did.
@@ -1758,7 +1803,9 @@ fn a_tool_name_is_shown_escaped_as_a_path_is_shown() {
         // What a terminal must not receive from a name: any character it could act on, so every character of the shown
         // name is printable ASCII.
         assert!(
-            shown.chars().all(|character| return character.is_ascii() && !character.is_ascii_control()),
+            shown
+                .chars()
+                .all(|character| return character.is_ascii() && !character.is_ascii_control()),
             "a name is shown with a character a terminal acts on: {name:?} -> {shown:?}"
         );
     }
@@ -1771,8 +1818,14 @@ fn a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arr
     // The starter's identity text is the one field of the line that a program other than a shadow writes: the marker a
     // shadow writes for the child it starts names that shadow's process, which is the child's parent.
     let cases: [(&str, &str); 3] = [
-        ("monochromatic-\u{202e}example 0.1", "monochromatic-\\u{202e}example 0.1"),
-        ("monochromatic-\u{200b}example 0.1", "monochromatic-\\u{200b}example 0.1"),
+        (
+            "monochromatic-\u{202e}example 0.1",
+            "monochromatic-\\u{202e}example 0.1",
+        ),
+        (
+            "monochromatic-\u{200b}example 0.1",
+            "monochromatic-\\u{200b}example 0.1",
+        ),
         ("monochromatic\nexample 0.1", "monochromatic\\nexample 0.1"),
     ];
     for (starter, escaped) in cases {
@@ -1796,12 +1849,16 @@ fn a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arr
             shown.contains(&format!("started by {escaped} (process 4242)")),
             "the starter's text is not shown escaped: {shown}"
         );
-        assert!(!line.contains(starter), "the raw starter text reached the line: {shown}");
+        assert!(
+            !line.contains(starter),
+            "the raw starter text reached the line: {shown}"
+        );
     }
 }
 
 #[test]
-fn the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_programs_on_its_path() {
+fn the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_programs_on_its_path()
+{
     let arrival = Arrival {
         mode: StartMode::Exec,
         pid: 4242,
@@ -1860,7 +1917,8 @@ fn the_arrival_line_names_the_programs_of_the_tool_that_the_path_it_was_given_ho
 }
 
 #[test]
-fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not() {
+fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is_and_the_others_do_not()
+ {
     let arrival = Arrival {
         mode: StartMode::Exec,
         pid: 4242,
@@ -1885,7 +1943,10 @@ fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is
     );
     // The sentence about the older release's own reason is still there, and the two repairs are both named.
     assert!(older.contains("older release"), "{older}");
-    assert!(older.contains("Put the real `grep` before the shadows"), "{older}");
+    assert!(
+        older.contains("Put the real `grep` before the shadows"),
+        "{older}"
+    );
 }
 
 #[test]

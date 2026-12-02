@@ -26,10 +26,10 @@
 //! export function planOldCopies(ctx: Context, failed: [string, string][]): { plans: OldCopyPlan[]; places: Places }
 //! ```
 
-/// Imports `fs` from `std`.
-use std::fs;
 /// Imports what this module uses from `super::cargo_installs`.
 use super::cargo_installs::is_repository_published;
+/// Imports `fs` from `std`.
+use std::fs;
 /// Imports what this module uses from `std::path`.
 use std::path::{
     Path,
@@ -49,8 +49,6 @@ use super::cargo_record::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports the roots the managed copies live under.
-use super::scope::toolchain_roots;
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     applies_to_family,
@@ -73,6 +71,8 @@ use super::old_copy_places::{
     links_to_copy,
     places_of,
 };
+/// Imports the roots the managed copies live under.
+use super::scope::toolchain_roots;
 
 /// Why an old copy is kept,
 /// and the steps the sentence names when it is newer than the managed one.

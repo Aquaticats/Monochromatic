@@ -117,7 +117,8 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
     // const refused = listingThatFailsAt(directory);
     // ```
     #[cfg(test)]
-    let refused: Option<std::ffi::OsString> = crate::failpoints::idle_tree_reads::listing_that_fails_at(directory);
+    let refused: Option<std::ffi::OsString> =
+        crate::failpoints::idle_tree_reads::listing_that_fails_at(directory);
     #[cfg(not(test))]
     let refused: Option<std::ffi::OsString> = None;
     let mut found: Vec<fs::DirEntry> = Vec::new();
@@ -127,10 +128,7 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
             Err(error) => {
                 return Err(NotRead {
                     folder: directory.to_path_buf(),
-                    why: format!(
-                        "listing it failed after {} entr(ies): {error}",
-                        found.len()
-                    ),
+                    why: format!("listing it failed after {} entr(ies): {error}", found.len()),
                 });
             }
         };

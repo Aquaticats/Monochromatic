@@ -35,18 +35,18 @@ use std::path::Path;
 /// through the safe wrapper this crate already uses for its other calls.
 use rustix::fs::statvfs;
 
+/// Imports the limit a control planted for its own thread,
+/// which a shipped build never answers.
+use super::a_control_plants_a_name_limit::a_planted_name_limit;
 /// Imports what this module uses from `super::error`.
 use super::error::ToolchainError;
+/// Imports the purpose text a temporary link's name carries,
+/// from the module that builds that name.
+use super::install_support::TEMPORARY_PURPOSE;
 /// Imports `Plan` from `super::plan`.
 use super::plan::Plan;
 /// Imports `Scope` from `super::scope`.
 use super::scope::Scope;
-/// Imports the purpose text a temporary link's name carries,
-/// from the module that builds that name.
-use super::install_support::TEMPORARY_PURPOSE;
-/// Imports the limit a control planted for its own thread,
-/// which a shipped build never answers.
-use super::a_control_plants_a_name_limit::a_planted_name_limit;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

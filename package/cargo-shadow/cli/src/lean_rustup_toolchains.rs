@@ -72,7 +72,6 @@ use std::{
     },
 };
 
-
 /// The proof and the identity.
 use crate::lean_identity::{
     Deadline,

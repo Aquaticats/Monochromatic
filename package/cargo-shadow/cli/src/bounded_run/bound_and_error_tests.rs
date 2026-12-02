@@ -18,8 +18,8 @@
 /// ```
 use crate::bounded_run::{
     Bound,
-    REAP_BOUND,
     QUIESCE_BOUND,
+    REAP_BOUND,
 };
 /// What:
 /// `use crate::bounded_run::{output_within, use_route_settings_for_test};` imports the whole run a call makes
@@ -37,6 +37,17 @@ use crate::bounded_run::{
     output_within,
     use_route_settings_for_test,
 };
+/// What:
+/// `use crate::cargo_run::CARGO_CALL_SECONDS;` imports the bound of one cargo call.
+/// Why:
+/// A test that shows the value a real call gets must read the number the run reads,
+/// not repeat it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CARGO_CALL_SECONDS } from '../../cargo_run.ts';
+/// ```
+use crate::cargo_run::CARGO_CALL_SECONDS;
 /// What:
 /// `use crate::control_group::RouteSettings;` imports the settings one discovery of a route is made with.
 /// Why:
@@ -61,17 +72,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `use crate::cargo_run::CARGO_CALL_SECONDS;` imports the bound of one cargo call.
-/// Why:
-/// A test that shows the value a real call gets must read the number the run reads,
-/// not repeat it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CARGO_CALL_SECONDS } from '../../cargo_run.ts';
-/// ```
-use crate::cargo_run::CARGO_CALL_SECONDS;
 /// What:
 /// `use std::process::Command;` imports a program about to be started.
 /// Why:
@@ -197,7 +197,10 @@ fn a_scope_deadline_is_the_call_bound_plus_the_waits_of_its_own_stop() {
     let deadline: Duration = bound(limit).scope_runtime_max();
 
     assert_eq!(deadline, limit + REAP_BOUND + QUIESCE_BOUND);
-    assert!(deadline > limit, "the deadline does not lie after the bound");
+    assert!(
+        deadline > limit,
+        "the deadline does not lie after the bound"
+    );
 }
 
 /// A cargo call's scope:
@@ -220,7 +223,10 @@ fn a_cargo_call_s_launcher_carries_its_deadline_as_a_property() {
         format!("--property=RuntimeMaxSec={seconds}s")
     );
     assert!(
-        arguments_of(&launch).contains(&format!("--unit={}", planned.unit().trim_end_matches(".scope"))),
+        arguments_of(&launch).contains(&format!(
+            "--unit={}",
+            planned.unit().trim_end_matches(".scope")
+        )),
         "the deadline did not travel with the scope it belongs to"
     );
 }
@@ -286,8 +292,8 @@ use crate::cgroup_test_support::{
     STATE_WAIT,
     TestScope,
     start_in_scope_with_deadline,
-    wait_up_to,
     wait_until,
+    wait_up_to,
 };
 /// What:
 /// `use std::time::Instant;` imports a point on the monotonic clock,
@@ -380,8 +386,11 @@ fn a_recording_systemd_run(directory: &Path) -> PathBuf {
         log = log.display()
     );
     std::fs::write(&program, text).expect("write the stand-in launcher");
-    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-        .expect("make the stand-in launcher executable");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in launcher executable");
     return program;
 }
 
@@ -399,7 +408,8 @@ fn a_recording_systemd_run(directory: &Path) -> PathBuf {
 /// ```
 fn the_deadline_a_run_gave_its_scope(directory: &Path) -> Option<String> {
     let log: PathBuf = directory.join("the-arguments-it-was-given");
-    let written: String = std::fs::read_to_string(&log).expect("the stand-in launcher was never started");
+    let written: String =
+        std::fs::read_to_string(&log).expect("the stand-in launcher was never started");
     let found: Vec<String> = written
         .split_whitespace()
         .filter(|argument| {
@@ -435,7 +445,9 @@ fn a_call_whose_bound_is_a_whole_number_of_seconds_carries_it_to_its_scope() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory: tempfile::TempDir = crate::test_scratch::scratch();
     use_route_settings_for_test(Some(RouteSettings {
-        systemd_run: a_recording_systemd_run(directory.path()).display().to_string(),
+        systemd_run: a_recording_systemd_run(directory.path())
+            .display()
+            .to_string(),
         ..RouteSettings::default()
     }));
 

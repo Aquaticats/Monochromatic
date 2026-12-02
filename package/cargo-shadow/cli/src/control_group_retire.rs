@@ -707,7 +707,8 @@ pub(crate) const A_MEMBER_WAS_READ: &str = "the kernel's `populated 1` line was 
 /// ```ts
 /// export const AN_EMPTY_LINE_WAS_READ_THEN = 'the kernel\'s `populated 0` line was read for it, and then';
 /// ```
-pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str = "the kernel's `populated 0` line was read for it, and then";
+pub(crate) const AN_EMPTY_LINE_WAS_READ_THEN: &str =
+    "the kernel's `populated 0` line was read for it, and then";
 
 /// What:
 /// `pub(crate) const NO_MEMBER_IS_SHOWN_LEFT: &str = "so it is not shown that no member is left";` is the tail the step gives
@@ -789,9 +790,7 @@ pub(crate) fn retire(
             Ok(_answered) => None,
             Err(reason) => Some(format!("{about} {MAY_STILL_BE_LOADED} ({reason})")),
         },
-        Emptiness::Member => Some(format!(
-            "{about} {WAS_LEFT_LOADED}: {A_MEMBER_WAS_READ}"
-        )),
+        Emptiness::Member => Some(format!("{about} {WAS_LEFT_LOADED}: {A_MEMBER_WAS_READ}")),
         // What:     `an_empty_line_was_read` decides the tail of the warning: the peak arm read `populated 0` before the group's
         //           directory went away, and the arm that failed to read that line read nothing about the members.
         // Why:      A warning that ended "so it is not shown that no member is left" would deny the emptiness the same look
@@ -810,9 +809,7 @@ pub(crate) fn retire(
             reason,
             an_empty_line_was_read,
         } => Some(match an_empty_line_was_read {
-            true => format!(
-                "{about} {MAY_BE_LEFT_LOADED}: {AN_EMPTY_LINE_WAS_READ_THEN} {reason}"
-            ),
+            true => format!("{about} {MAY_BE_LEFT_LOADED}: {AN_EMPTY_LINE_WAS_READ_THEN} {reason}"),
             false => format!("{about} {MAY_BE_LEFT_LOADED}: {reason}, {NO_MEMBER_IS_SHOWN_LEFT}"),
         }),
     };

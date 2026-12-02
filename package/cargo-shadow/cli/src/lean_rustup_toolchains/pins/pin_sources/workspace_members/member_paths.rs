@@ -22,6 +22,17 @@
 //! ```
 
 /// What:
+/// `use super::MEMBER_DIRECTORY_CAP;` imports the most folders one member reading visits or matches.
+/// Why:
+/// The walk of a `**` pattern and the count of the directories a pattern names are bounded by the same number,
+/// and the line a stopped reading prints says what that number means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MEMBER_DIRECTORY_CAP } from '../workspace_members.ts'
+/// ```
+use super::MEMBER_DIRECTORY_CAP;
+/// What:
 /// `use super::member_pattern::{ComponentPattern};` imports the reader of one pattern component and its match.
 /// Why:
 /// A component with a wildcard in it is matched against every name beside the folder above it,
@@ -33,17 +44,6 @@
 /// import { ComponentPattern } from './member_pattern.ts'
 /// ```
 use super::member_pattern::ComponentPattern;
-/// What:
-/// `use super::MEMBER_DIRECTORY_CAP;` imports the most folders one member reading visits or matches.
-/// Why:
-/// The walk of a `**` pattern and the count of the directories a pattern names are bounded by the same number,
-/// and the line a stopped reading prints says what that number means.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MEMBER_DIRECTORY_CAP } from '../workspace_members.ts'
-/// ```
-use super::MEMBER_DIRECTORY_CAP;
 /// What:
 /// `use crate::lean_build_trees::entries_of;` imports the listing that answers a folder it could not list.
 /// Why:

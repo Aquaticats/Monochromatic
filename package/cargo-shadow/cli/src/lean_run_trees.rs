@@ -33,9 +33,7 @@ use crate::lean_build_trees::{
 /// The guard's environment.
 use crate::lean_guard::GuardEnvironment;
 /// The run's deadline and the clock the idle periods are measured against.
-use crate::lean_identity::{
-    Deadline,
-};
+use crate::lean_identity::Deadline;
 /// The tree collection and its verdicts.
 use crate::lean_idle_trees::{
     IdlePolicy,
@@ -53,14 +51,14 @@ use crate::lean_policy::{
 /// The retirement of the dated nightlies a tree's folder names,
 /// which this pass counts under.
 use crate::lean_run::Retirement;
-/// The names the checkouts pin,
-/// and the pin files that could not be read.
-use crate::lean_rustup_toolchains::Pins;
 /// The run's options and the report of one mechanism.
 use crate::lean_run::{
     MechanismReport,
     RunOptions,
 };
+/// The names the checkouts pin,
+/// and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
 /// The line a run prints for one tree a person named with `--why-tree`.
 mod why_kept;
 /// Imports that one line.
@@ -401,9 +399,7 @@ pub(crate) fn tree_report_with_the_folders_not_listed(
     // if (pinned.unreadReason() !== undefined) lines.push(`  no tree is judged on a retired toolchain: ${pinned.unreadReason()}`);
     // ```
     if let Some(why) = pinned.unread_reason() {
-        lines.push(format!(
-            "  no tree is judged on a retired toolchain: {why}"
-        ));
+        lines.push(format!("  no tree is judged on a retired toolchain: {why}"));
     }
     // What: `kept_by_cause` is printed as one line, one phrase and count per kind, so a person can see why the rest stayed.
     // Why: a dry run that printed only `kept 14` left every kept tree unexplained (Low 4 of the alpha.20 read).

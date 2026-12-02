@@ -221,7 +221,10 @@ fn a_marker_naming_another_tool_of_the_family_stops_only_when_its_names_keep_cha
     assert!(stderr.contains("the real `egrep`"), "{stderr}");
     assert!(stderr.contains("called `egrep`"), "{stderr}");
     // A chain a person meant to run is told the cap, the variable the count rides in, and the way past it (finding M2).
-    assert!(stderr.contains(&format!("may make {MAX_ARRIVAL_HOPS}")), "{stderr}");
+    assert!(
+        stderr.contains(&format!("may make {MAX_ARRIVAL_HOPS}")),
+        "{stderr}"
+    );
     assert!(
         stderr.contains(&format!("env --unset={ARRIVAL_VARIABLE}")),
         "{stderr}"
@@ -271,7 +274,8 @@ fn a_marker_left_for_another_process_passes_and_its_count_goes_on() {
     // A marker for process 1 with birth identity 1 names no process this start can be: process 1 is the init process,
     // whose birth identity is not 1, and it is neither this process nor its parent. Its count sits one below the limit,
     // as the marker a program the chain started would hand on does.
-    let mut for_someone_else: Command = command_for(&link, &[&first, &real], &["needle", "haystack"]);
+    let mut for_someone_else: Command =
+        command_for(&link, &[&first, &real], &["needle", "haystack"]);
     for_someone_else.env(
         ARRIVAL_VARIABLE,
         format!(
@@ -398,7 +402,11 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
         b"#!/bin/sh\ncmd=${0##*/}\necho \"$cmd: warning: $cmd is obsolescent; using grep -E\" >&2\nexec grep -E \"$@\"\n",
     );
 
-    let output = finished(run_bounded(command_for(&first, &[&shadow, &real], &["--version"])));
+    let output = finished(run_bounded(command_for(
+        &first,
+        &[&shadow, &real],
+        &["--version"],
+    )));
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
     // The real tool's own line, then the one line of the shadow the user started: the shadow the script reached adds
@@ -424,7 +432,8 @@ fn an_egrep_version_request_adds_one_line_beside_the_real_tools_output() {
 /// such a script made the shadow start itself 31 times before the scope it ran in refused another process,
 /// and the ring's own bound is what a run without the cap meets here.
 #[test]
-fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints()
+ {
     let root = scratch();
     let (first, scripts, real) = (
         root.path().join("first"),
@@ -449,7 +458,10 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
         bound = fixture_bound,
         shadow = link.display(),
     );
-    crate::through_a_child_process::write_program(scripts.join("grep").as_path(), script.as_bytes());
+    crate::through_a_child_process::write_program(
+        scripts.join("grep").as_path(),
+        script.as_bytes(),
+    );
 
     let command: Command = command_for(&link, &[&first, &scripts, &real], &["needle", "haystack"]);
     let output = finished(run_bounded(command));
@@ -465,8 +477,7 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
         "the rule did not end the ring: {stderr}"
     );
     assert_eq!(
-        starts,
-        MAX_ARRIVAL_HOPS,
+        starts, MAX_ARRIVAL_HOPS,
         "the ring's starts on PATH: {starts}, stderr: {stderr}"
     );
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");

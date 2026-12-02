@@ -3,13 +3,13 @@
 //! with the path as this crate shows a path,
 //! and nothing at all when there is nothing to say.
 
-/// Imports the line builder under test.
-use crate::passed_over_line::passed_over_line;
 /// Imports the reasons and the record each line is built from.
 use crate::lookup_skip::{
     PassedOver,
     SkipReason,
 };
+/// Imports the line builder under test.
+use crate::passed_over_line::passed_over_line;
 /// Imports the io module for the family of failure the system's own sentence belongs to.
 use std::io;
 /// Imports the owned path type.
@@ -124,7 +124,10 @@ fn an_empty_entry_says_it_is_never_searched() {
     let block: String = passed_over_line(&entries, NAME);
 
     assert!(block.contains("is never searched"), "{block}");
-    assert!(block.contains("\"\""), "the empty path is not shown: {block}");
+    assert!(
+        block.contains("\"\""),
+        "the empty path is not shown: {block}"
+    );
 }
 
 #[test]
@@ -149,12 +152,12 @@ fn a_path_the_system_will_not_describe_carries_the_systems_own_sentence() {
 fn this_shadows_own_program_says_it_is_the_shadow_and_says_where_the_real_one_goes() {
     let block: String = passed_over_line(&one(SkipReason::IsThisShadow), NAME);
 
+    assert!(block.contains("is this shadow's own program"), "{block}");
+    assert!(block.contains("keep it"), "{block}");
     assert!(
-        block.contains("is this shadow's own program"),
+        block.contains("put the folder that holds the real pnpm"),
         "{block}"
     );
-    assert!(block.contains("keep it"), "{block}");
-    assert!(block.contains("put the folder that holds the real pnpm"), "{block}");
 }
 
 #[test]

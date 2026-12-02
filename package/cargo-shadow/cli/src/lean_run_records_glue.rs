@@ -14,9 +14,7 @@ use std::path::Path;
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
-use crate::lean_identity::{
-    Deadline,
-};
+use crate::lean_identity::Deadline;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::allocated_bytes_of;
 /// Imports the names this file uses from `crate::lean_run_records`.

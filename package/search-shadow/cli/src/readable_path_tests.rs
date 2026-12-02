@@ -36,7 +36,10 @@ use std::path::Path;
 /// because that is the text every other message of the crate already uses for it.
 #[test]
 fn writes_a_path_of_valid_text_as_it_is() {
-    assert_eq!(readable_path(Path::new("/home/user/.cache/bin")), "/home/user/.cache/bin");
+    assert_eq!(
+        readable_path(Path::new("/home/user/.cache/bin")),
+        "/home/user/.cache/bin"
+    );
 }
 
 /// A path holding a byte that is not valid UTF-8 keeps that byte as `\xFF` inside quotes,

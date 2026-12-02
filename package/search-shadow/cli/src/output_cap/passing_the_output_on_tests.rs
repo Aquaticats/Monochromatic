@@ -467,7 +467,11 @@ fn a_stream_that_ended_stays_ended() {
         let found: Stepping = step_until_it_stops(&mut passing);
         let again: Stepping = passing.step(&mut buffer);
         assert!(matches!(again, Stepping::Ended), "{again:?}");
-        assert_eq!(passing.passed_on(), 5, "the count must survive the end of the stream");
+        assert_eq!(
+            passing.passed_on(),
+            5,
+            "the count must survive the end of the stream"
+        );
         found
     };
     assert!(matches!(first, Stepping::Ended), "{first:?}");
@@ -497,8 +501,15 @@ fn a_signal_at_the_cap_is_an_interruption_and_the_count_survives_it() {
     let mut to: Vec<u8> = Vec::new();
     let mut passing: Passing<'_> = Passing::new(&mut input, &mut to, CAP);
     let interrupted: Stepping = step_until_it_stops(&mut passing);
-    assert!(matches!(interrupted, Stepping::Interrupted), "{interrupted:?}");
-    assert_eq!(passing.passed_on(), CAP, "the count must not start over after a signal");
+    assert!(
+        matches!(interrupted, Stepping::Interrupted),
+        "{interrupted:?}"
+    );
+    assert_eq!(
+        passing.passed_on(),
+        CAP,
+        "the count must not start over after a signal"
+    );
     let afterwards: Stepping = step_until_it_stops(&mut passing);
     assert!(matches!(afterwards, Stepping::Ended), "{afterwards:?}");
     assert_eq!(to, b"12345678");
@@ -524,8 +535,15 @@ fn a_signal_before_the_first_byte_is_an_interruption() {
     let mut to: Vec<u8> = Vec::new();
     let mut passing: Passing<'_> = Passing::new(&mut input, &mut to, CAP);
     let interrupted: Stepping = step_until_it_stops(&mut passing);
-    assert!(matches!(interrupted, Stepping::Interrupted), "{interrupted:?}");
-    assert_eq!(passing.passed_on(), 0, "no byte of the stream had passed when the signal arrived");
+    assert!(
+        matches!(interrupted, Stepping::Interrupted),
+        "{interrupted:?}"
+    );
+    assert_eq!(
+        passing.passed_on(),
+        0,
+        "no byte of the stream had passed when the signal arrived"
+    );
     let afterwards: Stepping = step_until_it_stops(&mut passing);
     assert!(matches!(afterwards, Stepping::Ended), "{afterwards:?}");
     assert!(to.is_empty());
@@ -574,7 +592,10 @@ fn a_flush_that_fails_is_a_failed_hand_over() {
     let mut passing: Passing<'_> = Passing::new(&mut input, &mut to, CAP);
     let outcome: Stepping = step_until_it_stops(&mut passing);
     assert!(matches!(outcome, Stepping::Ended), "{outcome:?}");
-    assert!(passing.hand_over().is_some(), "a flush that fails must be reported");
+    assert!(
+        passing.hand_over().is_some(),
+        "a flush that fails must be reported"
+    );
     assert_eq!(to.kept, b"short");
 }
 
@@ -591,7 +612,10 @@ fn a_flush_that_works_answers_nothing() {
     let mut input: Cursor<&[u8]> = Cursor::new(b"");
     let mut to: Vec<u8> = Vec::new();
     let mut passing: Passing<'_> = Passing::new(&mut input, &mut to, CAP);
-    assert!(passing.hand_over().is_none(), "a flush that works must answer nothing");
+    assert!(
+        passing.hand_over().is_none(),
+        "a flush that works must answer nothing"
+    );
 }
 
 /// A pipe that cannot be read fails the copy rather than passing for the end of a stream.

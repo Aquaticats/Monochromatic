@@ -31,8 +31,8 @@
 use super::{
     INFORMATIONAL_LONG_FLAGS,
     KNOWN_LONG_FLAGS,
-    PATH_LIST_LONG_FLAGS,
     KNOWN_SHORT_LETTERS,
+    PATH_LIST_LONG_FLAGS,
     STDIN_VALUE_LONG_FLAGS,
     STDIN_VALUE_SHORT_LETTERS,
     VALUE_LONG_FLAGS,
@@ -156,8 +156,9 @@ fn long_flags_named_in(manual: &str) -> Vec<&str> {
     let mut index: usize = 0;
     while index + 2 < bytes.len() {
         // A name starts at two dashes whose first one does not continue a word, so the dash of `-e` starts none.
-        let starts_a_name: bool =
-            bytes[index] == b'-' && bytes[index + 1] == b'-' && (index == 0 || !is_name_byte(bytes[index - 1]));
+        let starts_a_name: bool = bytes[index] == b'-'
+            && bytes[index + 1] == b'-'
+            && (index == 0 || !is_name_byte(bytes[index - 1]));
         if !starts_a_name {
             index += 1;
             continue;
@@ -280,7 +281,9 @@ fn manual_or_fail() -> String {
     // `match` splits the two cases of a `Result` (Rust's `either`); `Err(error)` is the failure case.
     let output: Output = match started {
         Ok(output) => output,
-        Err(error) => panic!("{NO_RIPGREP}; ripgrep could not be started for `rg --generate man`: {error}"),
+        Err(error) => {
+            panic!("{NO_RIPGREP}; ripgrep could not be started for `rg --generate man`: {error}")
+        }
     };
     if !output.status.success() {
         panic!(

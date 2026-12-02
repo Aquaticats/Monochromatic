@@ -18,32 +18,6 @@
 //! export function startAndWait(program: string, args: Buffer[], childDepth: number): ProgramRun;
 //! ```
 
-/// Imports the owned operating-system text type:
-/// arguments may be invalid UTF-8,
-/// and the shim passes them byte for byte;
-/// its borrowed sibling is `OsStr` and its text-only cousin is `String`.
-use std::ffi::OsString;
-/// What:
-/// `use std::os::unix::process::ExitStatusExt;` imports a trait that adds `.signal()` to a process's exit
-///           status.
-/// Why:
-/// A child killed by a signal has no exit code,
-/// and the shim reports it the way a shell does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node reports `result.signal` directly.
-/// ```
-use std::os::unix::process::ExitStatusExt;
-/// Imports the borrowed path type.
-use std::path::Path;
-/// Imports `Child` (a started program that can be waited for),
-/// `Command` (build and start a program) and `ExitStatus` (how a finished program ended).
-use std::process::{
-    Child,
-    Command,
-    ExitStatus,
-};
 /// Imports `EXEC_FAILED_EXIT_CODE`,
 /// `SHADOWED_NAME`
 /// and `SIGNAL_EXIT_CODE_OFFSET` from `crate::constants`.
@@ -75,6 +49,32 @@ use crate::start_retry::{
     StartAttempt,
     retry_line,
     retry_refused_start,
+};
+/// Imports the owned operating-system text type:
+/// arguments may be invalid UTF-8,
+/// and the shim passes them byte for byte;
+/// its borrowed sibling is `OsStr` and its text-only cousin is `String`.
+use std::ffi::OsString;
+/// What:
+/// `use std::os::unix::process::ExitStatusExt;` imports a trait that adds `.signal()` to a process's exit
+///           status.
+/// Why:
+/// A child killed by a signal has no exit code,
+/// and the shim reports it the way a shell does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node reports `result.signal` directly.
+/// ```
+use std::os::unix::process::ExitStatusExt;
+/// Imports the borrowed path type.
+use std::path::Path;
+/// Imports `Child` (a started program that can be waited for),
+/// `Command` (build and start a program) and `ExitStatus` (how a finished program ended).
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
 };
 
 /// What:

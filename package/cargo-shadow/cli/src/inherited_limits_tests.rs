@@ -446,7 +446,13 @@ fn a_caller_without_limits_gets_no_limit_properties() {
     let route = route_with(InheritedLimits::default());
     let planned = ControlGroup::plan(&route).expect("a scope name");
 
-    let launch = planned.launcher(&route, &Command::new("true"), false, TEST_SCOPE_RUNTIME_MAX, None);
+    let launch = planned.launcher(
+        &route,
+        &Command::new("true"),
+        false,
+        TEST_SCOPE_RUNTIME_MAX,
+        None,
+    );
 
     // What:     the two properties every scope carries whatever its caller's limits are.
     // Why:      A caller without limits must still get `Delegate=yes` and the manager's own deadline, and nothing else.

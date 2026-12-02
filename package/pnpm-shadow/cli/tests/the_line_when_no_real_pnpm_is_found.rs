@@ -284,7 +284,8 @@ fn a_launcher_that_leads_to_a_shadow_is_named_as_leading_to_one() {
     // ```ts
     // const resolvedShadow: string = realpathSync(shadow);
     // ```
-    let resolved_shadow: PathBuf = std::fs::canonicalize(&shadow).expect("resolve the copy of the shadow");
+    let resolved_shadow: PathBuf =
+        std::fs::canonicalize(&shadow).expect("resolve the copy of the shadow");
     let entry: PathBuf = a_folder_holding("entry-launcher", &world.root);
     let launcher: PathBuf = a_launcher_that_leads_to_a_shadow(&entry, &resolved_shadow);
     let mut path: Vec<PathBuf> = the_path_of(&world);

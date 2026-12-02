@@ -103,7 +103,8 @@ pub(super) fn collect_one(
     // ```ts
     // const heldMounts = holdTheMountsAt(mountPoints)
     // ```
-    let held_mounts: Vec<std::os::fd::OwnedFd> = crate::lean_mounts::hold_the_mounts_at(mount_points);
+    let held_mounts: Vec<std::os::fd::OwnedFd> =
+        crate::lean_mounts::hold_the_mounts_at(mount_points);
     let mut held: Vec<Guarded> = Vec::new();
     for profile in profile_dirs_of(&tree.path) {
         match guard_profile(&profile, environment) {
@@ -167,10 +168,11 @@ pub(super) fn collect_one(
     // ```ts
     // const claimed = claimIntoTrashUnlessAFileSystemLeft(item, trash, 0, mountPoints)
     // ```
-    let claimed: PathBuf = match claim_into_trash_unless_a_file_system_left(&item, trash, 0, mount_points) {
-        Ok(target) => target,
-        Err(refusal) => return TreeVerdict::Skip(refusal.to_string()),
-    };
+    let claimed: PathBuf =
+        match claim_into_trash_unless_a_file_system_left(&item, trash, 0, mount_points) {
+            Ok(target) => target,
+            Err(refusal) => return TreeVerdict::Skip(refusal.to_string()),
+        };
     // What: the hold on the mount points ends here, at the rename that the claim made.
     // Why: a file system is kept from being detached the ordinary way only for as long as this removal needs it,
     // and holding it longer would refuse a person's own unmount for nothing.

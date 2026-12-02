@@ -33,11 +33,6 @@ use crate::bounded_run::{
     output_within,
 };
 /// What:
-/// `Duration` is a span of time.
-/// Why:
-/// The deadline below is a span measured from the moment the child starts.
-use std::time::Duration;
-/// What:
 /// `Command` is a recipe for starting a program,
 /// `Output` is what it wrote and how it ended,
 /// and `Stdio` names one of its three streams.
@@ -49,6 +44,11 @@ use std::process::{
     Output,
     Stdio,
 };
+/// What:
+/// `Duration` is a span of time.
+/// Why:
+/// The deadline below is a span measured from the moment the child starts.
+use std::time::Duration;
 
 /// What:
 /// The variable the outer half sets for the child it starts,
@@ -144,12 +144,7 @@ pub(crate) fn the_same_test_in_a_child(
     let mut command: Command = Command::new(executable.as_path());
     // What: `--exact` runs only the named test, `--nocapture` lets its own prints reach the pipes read below, and one thread keeps the child's body the only test it runs.
     // Why: a child that ran other tests would report their work as this control's.
-    command.args([
-        "--exact",
-        test.as_str(),
-        "--nocapture",
-        "--test-threads=1",
-    ]);
+    command.args(["--exact", test.as_str(), "--nocapture", "--test-threads=1"]);
     // What: `command.env(CHILD_VARIABLE, "1")` marks the child as the half that does the probe's work.
     // Why: without it the child would start a child of its own.
     command.env(CHILD_VARIABLE, "1");

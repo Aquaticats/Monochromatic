@@ -28,13 +28,26 @@ use super::super::context::{
 /// Imports `ToolchainError` from `super::super::error`,
 /// which carries the failure of a question this command ended at its deadline.
 use super::super::error::ToolchainError;
+/// Imports `find_bin_under` from `super::super::layout`.
+use super::super::layout::find_bin_under;
+/// Imports what this file reads a listing with.
+use super::super::parse_output::{
+    global_pnpm_versions,
+    parse_bin_list,
+    parse_uv_tool_list,
+};
 /// Imports what an answer is read from.
 use super::super::runner::{
     RunOutcome,
     RunRequest,
 };
-/// Imports `find_bin_under` from `super::super::layout`.
-use super::super::layout::find_bin_under;
+/// Imports the entry and the managers.
+use super::the_record::{
+    Entry,
+    Manager,
+};
+/// Imports uv's own name rule.
+use super::the_uv_name::the_uv_name;
 /// Imports the channel a listed rustup toolchain's name stands for,
 /// the channel text rustup settles a version on,
 /// and the directory name rustup resolves a channel to on this host.
@@ -43,19 +56,6 @@ use super::what_a_rustup_name_names::{
     the_channel_rustup_settles_on,
     the_directory_a_channel_resolves_to,
     the_host_tuple_rustup_prints,
-};
-/// Imports uv's own name rule.
-use super::the_uv_name::the_uv_name;
-/// Imports what this file reads a listing with.
-use super::super::parse_output::{
-    global_pnpm_versions,
-    parse_bin_list,
-    parse_uv_tool_list,
-};
-/// Imports the entry and the managers.
-use super::the_record::{
-    Entry,
-    Manager,
 };
 
 /// What a manager answered when it was asked what it holds for one recorded install.
@@ -179,10 +179,9 @@ pub fn ask_the_manager(
         }
     };
     let outcome: RunOutcome = match entry.manager {
-        Manager::Pnpm => ctx.run(&ctx.pnpm_request(
-            &program,
-            &["list", "--global", "--depth=0", "--json"],
-        )),
+        Manager::Pnpm => {
+            ctx.run(&ctx.pnpm_request(&program, &["list", "--global", "--depth=0", "--json"]))
+        }
         Manager::Uv => ctx.run(&ctx.request(&program, &["tool", "list"])),
         // What: the whole list of installed toolchains, not a question about one of them.
         // Why: `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed and for a

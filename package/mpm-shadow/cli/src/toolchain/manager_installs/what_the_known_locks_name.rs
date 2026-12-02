@@ -56,6 +56,22 @@ use serde_json::Value;
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
+/// Imports the rule that says whether a row applies on this machine.
+use super::super::layout::applies_to_family;
+/// Imports the OS family a row may be restricted to.
+use super::super::model::OsFamily;
+/// Imports the known locks the registry of lock files is held in,
+/// and the shape of a lock the run could not read.
+use super::super::worktrees::{
+    KnownLocks,
+    UnreadableLock,
+    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
+};
+/// Imports the managers a name belongs to.
+use super::the_record::Manager;
+/// Imports uv's own name rule,
+/// so a lock and the record agree about which tool a name is.
+use super::the_uv_name::the_uv_name;
 /// Imports what one row's own fields name,
 /// which the four readers of a row live in.
 use super::what_a_rows_fields_name::{
@@ -64,22 +80,6 @@ use super::what_a_rows_fields_name::{
     the_package_the_row_installs,
     the_programs_the_row_declares,
 };
-/// Imports the known locks the registry of lock files is held in,
-/// and the shape of a lock the run could not read.
-use super::super::worktrees::{
-    KnownLocks,
-    UnreadableLock,
-    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
-};
-/// Imports the rule that says whether a row applies on this machine.
-use super::super::layout::applies_to_family;
-/// Imports the OS family a row may be restricted to.
-use super::super::model::OsFamily;
-/// Imports the managers a name belongs to.
-use super::the_record::Manager;
-/// Imports uv's own name rule,
-/// so a lock and the record agree about which tool a name is.
-use super::the_uv_name::the_uv_name;
 /// Imports the one name rule a rustup toolchain is compared by,
 /// so two locks that spell one toolchain two ways agree about which toolchain it is.
 use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
@@ -175,7 +175,10 @@ impl NamedInstalls {
     /// ```ts
     /// naming(entry: Entry): string | undefined
     /// ```
-    pub fn naming(&self, entry: &super::the_record::Entry) -> Option<&PathBuf> {
+    pub fn naming(
+        &self,
+        entry: &super::the_record::Entry,
+    ) -> Option<&PathBuf> {
         return match entry.manager {
             Manager::Pnpm => self.pnpm.get(&entry.package),
             // What: a uv tool is looked up by the name uv knows it by.
@@ -200,7 +203,9 @@ impl NamedInstalls {
             // ```ts
             // Manager.Rustup => self.rustup.get(theRustupKey(entry.package, self.rustupHost))
             // ```
-            Manager::Rustup => self.rustup.get(&the_rustup_key(&entry.package, self.rustup_host.as_deref())),
+            Manager::Rustup => self
+                .rustup
+                .get(&the_rustup_key(&entry.package, self.rustup_host.as_deref())),
             Manager::Bin => {
                 for program in &entry.programs {
                     if let Some(file) = self.bin.get(program) {
@@ -211,7 +216,6 @@ impl NamedInstalls {
             }
         };
     }
-
 }
 
 /// What:
@@ -296,7 +300,9 @@ pub fn named_installs(
                 // named.unreadable.push({ file, state, remedy: 'put the link\'s target back, or replace the link with the lock' });
                 // continue;
                 // ```
-                let Some(state) = the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error) else {
+                let Some(state) =
+                    the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error)
+                else {
                     continue;
                 };
                 named.unreadable.push(UnreadableLock {
@@ -594,7 +600,9 @@ pub fn names_in_lock(
             Manager::Pnpm | Manager::Uv => {
                 named.push((*manager, the_package_the_row_installs(id, object, &origin)?));
             }
-            Manager::Rustup => named.push((*manager, the_channel_the_row_names(id, object, &origin)?)),
+            Manager::Rustup => {
+                named.push((*manager, the_channel_the_row_names(id, object, &origin)?))
+            }
             Manager::Bin => {
                 for program in the_programs_the_row_declares(id, object, &origin)? {
                     named.push((*manager, program));

@@ -1624,7 +1624,9 @@ fn a_declined_base_choice_names_the_file_and_the_setting_in_the_log() {
         "the run does not say why the files declined: {heard}"
     );
     assert!(
-        heard.contains("/config sets extensions.refstorage, a repository extension that only Git applies"),
+        heard.contains(
+            "/config sets extensions.refstorage, a repository extension that only Git applies"
+        ),
         "the reason does not name the file and the setting together: {heard}"
     );
 }

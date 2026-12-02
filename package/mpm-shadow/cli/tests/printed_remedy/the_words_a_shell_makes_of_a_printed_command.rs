@@ -310,7 +310,8 @@ fn hexadecimal(
 pub(crate) fn the_words_from_bash(printed: &str) -> Vec<Vec<u8>> {
     // What: the script, whose `for` loop writes each positional parameter and a NUL after it.
     // Why: a NUL is the one byte a path cannot hold, so it is the separator that cannot appear inside a word.
-    let script: String = format!("set -- {printed}\nfor word in \"$@\"; do printf '%s\\0' \"$word\"; done");
+    let script: String =
+        format!("set -- {printed}\nfor word in \"$@\"; do printf '%s\\0' \"$word\"; done");
     let ran: Output = Command::new("bash")
         .arg("--norc")
         .arg("--noprofile")

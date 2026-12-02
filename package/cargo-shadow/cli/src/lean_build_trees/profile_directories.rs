@@ -18,6 +18,20 @@
 //! ```
 
 /// What:
+/// `use super::{NotRead, directories_read};` imports the listing this walk asks for a folder it did not read,
+/// and the listing itself.
+/// Why:
+/// The walk answers a folder it could not list rather than an empty one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NotRead, directoriesRead } from './directory_listing.ts'
+/// ```
+use super::{
+    NotRead,
+    directories_read,
+};
+/// What:
 /// `use crate::lean_lock_probe::LOCK_FILE_NAMES;` imports the lock file names Cargo writes in a profile directory.
 /// Why:
 /// A lock file is what makes a directory a profile directory.
@@ -37,20 +51,6 @@ use crate::lean_lock_probe::LOCK_FILE_NAMES;
 /// import { nameOf } from '../lean_text.ts'
 /// ```
 use crate::lean_text::name_of;
-/// What:
-/// `use super::{NotRead, directories_read};` imports the listing this walk asks for a folder it did not read,
-/// and the listing itself.
-/// Why:
-/// The walk answers a folder it could not list rather than an empty one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NotRead, directoriesRead } from './directory_listing.ts'
-/// ```
-use super::{
-    NotRead,
-    directories_read,
-};
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
