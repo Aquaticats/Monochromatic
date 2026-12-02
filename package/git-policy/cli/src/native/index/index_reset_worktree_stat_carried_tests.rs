@@ -26,8 +26,8 @@ use super::support::{
     stat_of_file,
 };
 use crate::index_reset_worktree_stat_carried::{
-    INDEX_ENTRIES_PER_PROVEN_PATH,
     Carried,
+    INDEX_ENTRIES_PER_PROVEN_PATH,
     carried_stat,
 };
 use crate::index_reset_worktree_stat_proofs::content_read;
@@ -579,8 +579,16 @@ fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
     // Each copy's own files are staged into its own index, so every record describes the copy it is landed over.
     let proved_staging: PathBuf = staging_index_path(proved.as_path());
     let carried_staging: PathBuf = staging_index_path(carried.as_path());
-    stage_into(proved.as_path(), proved_staging.as_path(), borrowed.as_slice());
-    stage_into(carried.as_path(), carried_staging.as_path(), borrowed.as_slice());
+    stage_into(
+        proved.as_path(),
+        proved_staging.as_path(),
+        borrowed.as_slice(),
+    );
+    stage_into(
+        carried.as_path(),
+        carried_staging.as_path(),
+        borrowed.as_slice(),
+    );
     let short: Vec<Vec<u8>> = borrowed[..figure - 1]
         .iter()
         .map(|path| return path.as_bytes().to_vec())

@@ -58,8 +58,8 @@ use crate::index_reset_worktree_stat::LandingStat;
 /// The stat data the index the commit was staged through can vouch for,
 /// and the fewest paths a change list holds before reading that index is worth its cost.
 use crate::index_reset_worktree_stat_carried::{
-    INDEX_ENTRIES_PER_PROVEN_PATH,
     CarriedStat,
+    INDEX_ENTRIES_PER_PROVEN_PATH,
 };
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 /// The object hash the file is written in.
