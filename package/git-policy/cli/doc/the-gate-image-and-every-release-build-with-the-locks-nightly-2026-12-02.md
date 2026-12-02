@@ -236,11 +236,14 @@ The records:
 `doc/troubleshooting/cachyos-image-package-and-tool-differences.md`,
 and this page.
 
-Outside test files:
-449 lines added and 143 removed across TypeScript,
-YAML,
-Containerfile and prose,
-with 841 test lines added and 104 removed.
+Outside test files,
+901 lines added and 156 removed,
+of which 285 added and 24 removed are TypeScript,
+Containerfile and YAML that is code or configuration,
+534 added and 13 removed are prose,
+and 82 added and 119 removed are the workflow steps the action replaces.
+Test files hold 841 lines added;
+the 104 lines of the file the guard test replaces are a rename `git diff` shows as 0 removed.
 The crate's Rust is untouched,
 so the package's 500,000-line ceiling stands where the merges left it
 (335,154 lines of code in 2,643 files by `tokei`).
