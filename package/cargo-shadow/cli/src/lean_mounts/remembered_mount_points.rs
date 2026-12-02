@@ -39,9 +39,14 @@
 //! The two shapes a text without the mark can have are told apart by nothing inside it,
 //! so what this version does with them is the one choice in `a_record_that_carries_no_mark_is_read_as_whole`.
 //! The record is read the way the three records beside it are:
-//! as a regular file this user alone wrote,
-//! so a link at its name is refused rather than followed,
+//! with an open that refuses to follow a link,
+//! and an answer that what it reached is a regular file,
+//! so a link, a folder, a pipe, a device or a socket at the name is refused rather than opened,
 //! and the pass says one line about the file it could not read.
+//! The read checks neither who owns the file nor what its mode is:
+//! the record is whatever regular file of text stands at that name,
+//! and the mode of the state directory around it is all that keeps another account's file out
+//! (L-3 of the second-pass read of `0.1.5-alpha.31`).
 //! That line carries the reason and what a person can do about it,
 //! because the kinds are not one:
 //! a link,
@@ -51,7 +56,9 @@
 //! a socket,
 //! a mode and bytes that are not text are refused for what they are,
 //! and no later pass reads them differently,
-//! while a read that failed for a moment is read again by the next pass.
+//! while a read that failed for a moment is read again by the next pass,
+//! and a read whose error number is neither is one to look at when a later pass says the same
+//! (L-2 of the second-pass read of `0.1.5-alpha.31`).
 //! A folder that cannot stand on one line is left out of the record and named in one line instead,
 //! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
 //! (L-2 of the second-pass read of `0.1.5-alpha.30`).
@@ -475,11 +482,16 @@ fn why_the_record_could_not_be_read(
 /// and they are the three the read's own error tells apart:
 /// a mode that refuses this user the read,
 /// bytes that are not text,
-/// and a read that failed for a moment.
+/// and every other failure of the read,
+/// which is the state of the moment a process out of descriptors is in
+/// and the state a file system's input error or a stale network file handle is in,
+/// which no pass is known to recover from
+/// (L-2 of the second-pass read of `0.1.5-alpha.31`).
 /// The first two are the file's own state,
 /// which a person changes once,
-/// and the third is the state of the moment,
-/// which the next pass reads again.
+/// and the third asks nothing of a person while it lasts,
+/// so its sentence says what this pass left and what a repeat of the same line means,
+/// and promises no read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -514,17 +526,18 @@ fn why_a_regular_file_could_not_be_read(
             "{} holds bytes that are not text, and every record this tool writes is text (move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
             file.display()
         ),
-        // What: every other failure of a read of a regular file is the moment's, among them a process out of descriptors and a file
-        // system's input error.
-        // Why: the next pass opens the same file again and reads the record this one would have, so the sentence asks nothing of a
-        // person and says what the pass left.
+        // What: every other failure of a read of a regular file: a process out of descriptors, a file system's input error, a stale
+        // network file handle and every number like them.
+        // Why: the next pass opens the same file again, so nothing is asked of a person while the failure lasts, and the sentence
+        // may not promise that the next pass reads a file that stays unreadable, so it says what a repeat of the same line means
+        // (L-2 of the second-pass read of `0.1.5-alpha.31`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // _ => `${file} could not be read (${error}), which is a failure of the read and not of the file (the next pass reads that file again, and this pass leaves it exactly as it was)`
+        // _ => `${file} could not be read (${error}), which is a failure of the read rather than of the entry at that name (this pass leaves it exactly as it was, and the next pass opens that file again: a later pass that prints this same line is the sign to look at that file)`
         // ```
         _ => format!(
-            "{} could not be read ({error}), which is a failure of the read and not of the file (the next pass reads that file again, and this pass leaves it exactly as it was)",
+            "{} could not be read ({error}), which is a failure of the read rather than of the entry at that name (this pass leaves it exactly as it was, and the next pass opens that file again: a later pass that prints this same line is the sign to look at that file)",
             file.display()
         ),
     };
@@ -696,6 +709,10 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
 /// Nothing is ever dropped from the record,
 /// because a mount point that goes is the one fact the next pass needs;
 /// a person removes a line when nothing will be mounted there again.
+/// What this write does not close is a race with another pass:
+/// two passes on one state directory that each read the record before either writes it leave the later writer's
+/// file and the earlier one's line lost,
+/// which `doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md` states and weighs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

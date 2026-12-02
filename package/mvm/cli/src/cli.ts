@@ -359,8 +359,9 @@ async function dispatch(): Promise<void> {
      Execution result with stdout, stderr, and exit code.
      */
     const result = await backend.exec({
-      command: args.command,
       name: args.name,
+      standardInput: args.standardInput ? 'forward' : 'end',
+      words: args.words,
     },);
     if (result.stdout
       .length
@@ -413,11 +414,11 @@ async function dispatch(): Promise<void> {
      of the machine it ran in, which the backend logged as it made the machine.
      */
     const { result, } = await backend.run({
-      command: args.command,
       ...(args.from !== undefined ? { from: args.from, } : {}),
       ...(args.network !== undefined ? { network: args.network, } : {}),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+      words: args.words,
     },);
     if (result.stdout
       .length

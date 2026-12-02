@@ -28,6 +28,7 @@ import {
   isMissingExecutable,
 } from '../../spawn-errors.ts';
 import { spawn, } from '../../spawn.ts';
+import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   OPENSSH_REMEDY,
   SSH_USER,
@@ -67,6 +68,17 @@ const SSH_READY_POLL_MS = 2_000;
  command's exit code).
  */
 const SSH_CONNECTION_FAILURE = 255;
+
+/**
+ OS family of every server this backend reaches: Hetzner Cloud images are Linux,
+ and the remote login shell is a POSIX one.
+ */
+const SSH_OS_FAMILY = 'linux';
+
+/**
+ Command a readiness probe runs, which reads nothing and answers at once.
+ */
+const PROBE_COMMAND = 'true';
 
 //endregion Constants
 
@@ -273,27 +285,46 @@ function execResultFromError(error: unknown,): ExecResult {
 
 /**
  Runs a command on a server over SSH and captures its output and exit code.
- 
- @param command - command to run in the remote login shell
- 
+
+ The caller's words become the line the remote login shell reads: one word is the
+ whole line, several are words of their own.
+
+ The remote command's standard input is at its end unless the caller hands one
+ in: a pipe this process never closes and never writes is what a command that
+ reads its input waits on for ever, and ssh forwards that wait into the guest.
+
  @param ip - server public IPv4
- 
+
+ @param standardInput - `end` to give the command an input already at its end,
+ or `forward` to hand it this process's own standard input
+
+ @param words - words the caller gave, which become the line the remote shell reads
+
  @returns captured stdout, stderr, and exit code
- 
+
  @example
  ```ts
- const result = await sshExec({ ip: '203.0.113.7', command: 'uname -a' });
+ const result = await sshExec({ ip: '203.0.113.7', words: ['uname -a'] });
  ```
  */
 export async function sshExec(
   {
-    command,
     ip,
+    standardInput = 'end',
+    words,
   }: {
-    readonly command: string;
     readonly ip: string;
+    readonly standardInput?: 'end' | 'forward';
+    readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
+  /**
+   Line the remote login shell reads, built from the caller's words.
+   */
+  const command = shellLineFromWords({
+    osFamily: SSH_OS_FAMILY,
+    words,
+  },);
   try {
     /**
      Successful run captures both streams; exit code is zero by definition here.
@@ -307,6 +338,7 @@ export async function sshExec(
         command,
         ip,
       },),],
+      { stdin: standardInput === 'forward' ? 'inherit' : 'ignore', },
     );
     return {
       exitCode: 0,
@@ -350,8 +382,8 @@ export async function waitForSsh({ ip, }: { readonly ip: string; },): Promise<vo
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial readiness polling
     const probe = await sshExec({
-      command: 'true',
       ip,
+      words: [PROBE_COMMAND,],
     },);
     if (probe.exitCode === 0) {
       return;

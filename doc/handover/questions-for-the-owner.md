@@ -78,129 +78,6 @@ The round gave no ranking.
 To change it,
 write under this heading which way.
 
-## Open: whether a second forced removal on one clone keeps the first act's answer (recorded 2026-12-01T16:56:12-05:00)
-
-A two-force removal files what it ended where the wrapper keeps its records,
-in a folder called `forced-acts`,
-as two files named after the clone alone:
-its answer and the lines of its own steps
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`,
-`:136` and `:146`).
-Because the name holds nothing of the request,
-an act that runs twice on one clone leaves only the last answer.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-The choice:
-should a second detached act on the same clone replace the first act's answer and lines,
-as it does today,
-or should both stand?
-Today the first act's answer and its lines are gone once the second act files.
-The ways not taken are to name each filing by the request's nonce as well,
-which is how the two files would then stand apart,
-and to keep the earlier filing beside the one current name,
-which leaves every reader's rule as it is and adds a second copy under another name.
-Both let both answers stand.
-
-What each way costs,
-in the round's own words:
-with one name,
-a person who returns after a second act reads the second act's answer and the first act's is gone;
-with a name per nonce,
-every reader that finds a clone's answer today
-(`the_failed_acts_line`,
-the finish pass,
-`cancel-worktree-removal`) must learn a rule for which file is the act in question,
-and the folder grows one file per act with nothing that removes one.
-The round states no cost for keeping the earlier filing beside the current name,
-and it ranks none of the three.
-
-One example.
-A clone is held by four processes;
-you run a two-force removal,
-which ends them and files the answer and the lines.
-The clone is held again by one process;
-you run the same removal on the same clone.
-Today the record home then holds one answer and one lines file,
-both the second act's,
-and nothing names the four processes the first act ended.
-Under a name per nonce both answers and both lines files stand,
-and each of the three readers above has to learn which of them is the act it is asking about.
-Under a kept earlier filing the same both stand,
-and each reader keeps looking for the one name it knows.
-
-The round gave no ranking of the three ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether a destroyed clone's forced-act answer and lines stay in the record home (recorded 2026-12-01T16:56:12-05:00)
-
-A forced act files its answer and its lines under the wrapper's record home,
-in a folder called `forced-acts`,
-named after the clone
-(`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/forced_act_traces.rs:51-60`).
-No entry of that folder is ever removed:
-a destroyed clone's answer and lines stay there for good,
-and `doctor` does not report them:
-the README says that the route's checks are built and that no command reaches them in this release,
-so `doctor` reaches none of them (`package/git-policy/cli/README.md:3298-3302`).
-That sentence names receipts,
-and a forced act's answer is one
-(`package/git-policy/cli/src/native/worktree_clone_forced_removal/forced_receipt.rs:149-153`);
-what it says is that the route's checks are unreached in this release,
-and no check of this folder exists either.
-Issue 6817's round changed neither of the two things this section is about;
-they merged with the round as `6113a00fba`.
-
-Three answers of the owner stand beside this folder,
-and none of them fixes when one of its filings ends:
-on 2026-11-22 the record of what a forced removal ended is the journal alone
-(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md:106-113`);
-on 2026-11-28 a handed-on removal's own lines are in its receipt and plan,
-not on the dead terminal
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1067-1068`);
-and on 2026-12-01,
-for a handed-on removal,
-the record keyed by the slot's name stands until that slot is added again,
-and its own example reads `<record home>/forced-acts/<clone GUID>.forced-act-lines`
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md:5230-5253`,
-`:5259`).
-No record says when a destroyed clone's two files here would end.
-
-The choice:
-leave the filings as they are,
-or remove a clone's two files when its record is settled,
-or list them in `doctor`.
-Today nothing removes them,
-and `doctor` does not report them.
-The second way names no moment that a record fixes:
-the answer of 2026-12-01 ends the record keyed by the slot's name at that slot's next add,
-and no record says when a clone's own two files would end.
-
-What each way costs,
-as the round states it:
-leaving them is a folder that only grows,
-and a person reading the record home cannot tell a live clone's answer from a destroyed one's;
-removing them throws away a record of what a forced act ended;
-listing them in `doctor` costs the wiring `doctor` does not have in this release.
-
-One example.
-You destroy a clone whose two-force removal ended three processes.
-Its answer and its lines stay in the record home,
-and a `doctor` run says nothing about them.
-Under the second way the two files go when the clone's record is settled,
-so the names of the three processes it ended are gone with them.
-Under the third way `doctor` would report the answer,
-which it does not today.
-
-The round gave no ranking of the three ways.
-
-To answer,
-write under this heading what you want,
-or say so in the session.
-
 ## Open: whether issue 6836 counts as done while the transition that made a task non-dumpable is not established (recorded 2026-12-01T16:56:12-05:00)
 
 Issue 6836 is a control of the forced arm that failed once in a whole-folder run on a rented machine,
@@ -329,38 +206,6 @@ and gives the rented gate's containers the state the workstation's containers al
 If you write nothing,
 the gate's container on a rented machine keeps starting with the confinement off.
 To veto,
-write under this heading what you want,
-or say so in the session.
-
-## Open: whether the record that answers whether a copy still runs is read the same way (recorded 2026-12-01T16:56:12-05:00)
-
-A second function reads the same folder of records:
-`standing_record_of`,
-in `worktree_copy_unfilled_record_where_it_stands.rs`,
-takes the first standing record in name order to read its owner.
-The round on issue 6810 read it and left it as it stands,
-because it answers a different question:
-whether a copy still runs in a worktree,
-not which record a line shows.
-The issue does not name it.
-The round merged as `9e0dee2c61`.
-
-The choice:
-read it by the record's own moment as the line now is,
-or leave it in name order.
-The round states no cost for either way and ranks neither.
-
-One example.
-A worktree holds two standing records,
-one written at 10:00 and one written at 10:05,
-and the two name different owners.
-Today the answer comes from whichever record's random name sorts first,
-so it may be the 10:05 record's owner.
-Read by the record's own moment,
-as the line now is,
-the answer would come from the 10:00 record's owner.
-
-To answer,
 write under this heading what you want,
 or say so in the session.
 
@@ -3861,6 +3706,50 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+- 2026-12-02T00:43:27-05:00,
+  what a forced act leaves in the folder `forced-acts`,
+  which stood in this file as two open questions:
+  both are stated limits,
+  by the rules `SZ1` to `SZ3` in `AGENTS.md`.
+  The owner chose on 2026-11-22 that the journal's lines are the record of who a forced removal ended
+  (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`).
+  This build writes no journal,
+  and the lines file in `forced-acts` is where that record stands
+  (`package/git-policy/cli/README.md`,
+  "and this build writes no journal for either").
+  A second forced act on one clone replaces the first act's answer and lines,
+  and a destroyed clone's two files are never removed.
+  Nobody has met either state,
+  and what is lost is an earlier act's lines or two small files for each clone;
+  nothing is built for them.
+  Say "undo" to have the journal written as chosen,
+  or the earlier lines kept.
+- 2026-12-02T00:43:27-05:00,
+  whether a copy still runs in a worktree,
+  which stood in this file as an open question:
+  taken as a defect,
+  issue 6883.
+  The answer came from one leftover record picked by its random name,
+  where a copy still runs when the owner of any standing record is alive;
+  a round mends it.
+- 2026-12-02T00:43:27-05:00,
+  five things about `cargo-shadow`,
+  each sized by the same rules.
+  The scope start's mark is written on a descriptor from 3 to 9 that the process does not hold
+  (issue 6879,
+  merge `7c9819b687`),
+  and the choice of the descriptor stays open in issue 6849.
+  A lookup below an automount point triggers it,
+  which the README states.
+  On a kernel or a file system that cannot answer whether a folder is the root of a mount,
+  a pass acts on the mount table alone,
+  which the README states.
+  Two states the round on issue 6878 named are stated limits in
+  `package/cargo-shadow/cli/doc/every-answer-of-gone-and-what-makes-each-certain-2026-12-01.md`.
+  And the proposal to read the kernel's synchronized-clock flag is closed with no change:
+  its third gate read found it ready only for one question whose first option is no change,
+  the three clock states stay as the owner accepted them on 2026-12-01,
+  and a clock stepped back and then forward between two passes is a stated limit in the README.
 - 2026-12-01T22:21:31-05:00,
   issue 6806's second open reading:
   the plan of a push whose address is a name below the worktree ends for every name

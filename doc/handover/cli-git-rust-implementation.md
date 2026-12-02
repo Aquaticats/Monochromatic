@@ -8899,6 +8899,66 @@ and a copy that ended always leaves its record.
     The next free order is 59 and the next free prefix is `uo`.
     Both merge owners were replaced once more at the mark:
     the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
+    The owner said at 2026-12-02T00:22:48-05:00 that the session builds for edge cases of edge cases
+    where effort should match their rareness
+    (written at 2026-12-02T00:28:10-05:00),
+    and answered three questions at 2026-12-02T00:25:50-05:00;
+    the decision record's last section holds the words and the answers.
+    In force from it:
+    a finding is sized by whether a real run has met its state and what is lost when it is
+    (rules `SZ1`,
+    `SZ2` and `SZ3` in `AGENTS.md`);
+    a state nobody has met that loses nothing gets one stated sentence and no round;
+    a merge owner holds a round only for a changed behaviour,
+    a false claim,
+    a scan finding or a red build or test,
+    and names everything else in its merge message.
+    The bar for `cargo-shadow`'s cleanup timer counts one fault at a time:
+    a state that needs two or more separate faults at once is a stated limit in the README.
+    The next review of a `cargo-shadow` release is asked to say how many separate faults each finding needs.
+    Withdrawn:
+    the rounds on issues 6884 and 6865,
+    each closed with one sentence in its package's README,
+    the questions-file round and the round on the page of issue 6831.
+    The round on issue 6884 had started ten seconds before its held file was moved away
+    (written at 2026-12-02T01:17:34-05:00),
+    so it ran until the session stopped it at about 01:16 and destroyed its one rented machine;
+    its branch is kept unmerged.
+    The lesson:
+    a held file that is gone from the queue does not show that its round did not start,
+    and the starter's log does.
+    The rounds on issues 6856 and 6861 are no longer held for the session's acceptance.
+    The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
+    and closed the clock-flag proposal with no change after its third gate read;
+    it still owes a corrective comment on commit `7ff84d5994`.
+    The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
+    (written at 2026-12-02T00:35:06-05:00):
+    about 500,000 lines of Rust code at most,
+    test files exempt,
+    with the words "cut and clean as you go".
+    Measured with `tokei` that hour:
+    334,569 lines of code outside test files and 579,883 in them.
+    The package's guide holds the budget and the command;
+    every brief for the wrapper from now on asks a round to say how many lines it adds and removes outside test files.
+    The owner added at 2026-12-02T00:35:49-05:00 that this cutting follows the rules on sizing a remedy to its state
+    (written at 2026-12-02T00:36:44-05:00):
+    when work touches an area,
+    code built there for a state nobody has met that loses nothing is cut with the tests that hold only it,
+    and one stated sentence takes its place;
+    the package's guide says so in its last section,
+    and every wrapper brief points at that section.
+    The gate's four-controls page came back from its gate read "not ready",
+    with one way recommended that is measured and widens nothing:
+    the four run on the rented machine itself,
+    outside the containers,
+    as a named step of the gate.
+    The session takes that way with the owner's veto open and briefed one round for it,
+    prefix `uo`,
+    queued at order 59;
+    the page gets no further correction.
+    The review is in scratch at
+    `~/temp/agent/gate-read-of-the-page-on-the-four-controls-the-gates-container-refuses-2026-12-02/keep/review.md`
+    and that round keeps it beside the page.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).

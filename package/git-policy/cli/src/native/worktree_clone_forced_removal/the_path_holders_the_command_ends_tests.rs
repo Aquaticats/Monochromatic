@@ -7,8 +7,17 @@
 //!  a holder whose ask the kernel refused reported beside the lines of the holder the act did end,
 //!  a holder that had gone,
 //!  which the act leaves alone,
-//!  and a task whose own file this account may not read,
-//!  which stops the act and is named.
+//!  a holder whose own record or control-group line this account may not read,
+//!  which is never signalled,
+//!  is named in the removal's own line for a task it could not weigh,
+//!  and leaves the act going on with the holder it could read,
+//!  a removal whose only holder is one of those,
+//!  which answers that line and ends nothing,
+//!  and three refused acts,
+//!  which keep the lines of the tasks they could not weigh beside the sentence that says where they stopped:
+//!  a holder that outlasted the kill,
+//!  a holder a half of the never-end set spares,
+//!  and a request the signal stage refuses whole.
 //! Why:
 //!  Every holder here is a child this control started,
 //!  ended by the thread's own fixtures however the control ends,
@@ -19,7 +28,13 @@
 //!  because the stage's pin proves a number by the start time the kernel printed,
 //!  and only the control-group line is stated,
 //!  because a fixture cannot put a real child in a control group of its own.
-//!  The statements that a signal was never sent are read from the child's own state and not from a log.
+//!  One control states a record read instead,
+//!  because a refused record is the other way a holder of the command's own namespace stays unweighed,
+//!  and it plants that refusal where the release reads the kernel.
+//!  The statements that a signal was never sent are read from the child's own state and not from a log:
+//!  the holder such a control says nothing reached runs with the default disposition of both signals the act can send,
+//!  so a `SIGTERM` would end it and a `SIGKILL` could not be ignored,
+//!  and the child still standing after the act returned is the observation that nothing was sent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,6 +55,7 @@ use crate::test_support::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::process_session_record::{
@@ -124,6 +140,14 @@ fn the_kernels_records(pid: i32) -> ReadOutcome {
     return read_process_record(Path::new(THE_PROCESS_TABLE), pid);
 }
 
+///  What the kernel answers a read this account may not make,
+///  spelled the way the producer spells it:
+///  `the_live_process_table.rs`'s `why_the_task_was_not_read` answers `error.to_string()`,
+///  so this text is `std::io::Error`'s own for `EACCES` and not a hand-written stand-in.
+fn permission_denied() -> String {
+    return std::io::Error::from_raw_os_error(libc::EACCES).to_string();
+}
+
 /// What:
 ///  The reads of one stated task's own files,
 ///  with the control-group line the control states.
@@ -170,6 +194,105 @@ impl AHolderNamespacesTasks for AStatedControlGroup {
         _task: &Path,
     ) -> Result<String, WhyTheTaskWasNotRead> {
         return self.answer.clone();
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// What:
+///  The reads of the same stated task's own files,
+///  where one named task's control-group line is the one this account may not read.
+/// Why:
+///  A removal meets both states in one read of one clone:
+///  a holder it may end and a holder it cannot weigh,
+///  and the recorded choice for the second is that the act goes on and names it
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  the paragraph on issue 6821 that begins "The session takes the reader's option B instead"),
+///  so the control needs one line refused and one line answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AGroupLineRefusedForOneTask { constructor(readonly refused: number, readonly at: string, readonly answer: string, readonly forTheOthers: string) {} }
+/// ```
+struct AGroupLineRefusedForOneTask {
+    ///  The number of the one task whose control-group line is refused,
+    ///  which the task's own folder names.
+    refused: i32,
+    ///  The file the refusal is about,
+    ///  as the producer names it:
+    ///  the task's own `cgroup` file.
+    at: String,
+    ///  What the kernel answered,
+    ///  spelled the way the producer spells an answer.
+    answer: String,
+    ///  The unified line every other task printed,
+    ///  which names a group the never-end set does not hold.
+    for_the_others: String,
+}
+
+impl AHolderNamespacesTasks for AGroupLineRefusedForOneTask {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(Vec::new());
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return TaskHolds::DoesNotHold;
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(String::from(A_NAMESPACE));
+    }
+
+    /// What:
+    ///  The refusal for the one task the control names and the stated line for every other task.
+    /// Why:
+    ///  The act reads this file by the task's own folder,
+    ///  so the control tells its two holders apart by the number that folder ends in,
+    ///  and it answers the refusal only for the holder it means.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pid = Number(task.split('/').at(-1));
+    /// return pid === this.refused ? err({ at: this.at, answer: this.answer }) : ok(this.forTheOthers);
+    /// ```
+    fn the_control_group_line_of(
+        &self,
+        task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        // What: the number the task's own folder ends in, which is the number the act reads that folder by.
+        // Why:  the trait's read takes the folder, and the control has to know which of its two children it is
+        //  answering for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = Number(task.split('/').at(-1));
+        // ```
+        let named: Option<i32> = task
+            .file_name()
+            .and_then(|name| return name.to_str())
+            .and_then(|name| return name.parse::<i32>().ok());
+        if named == Some(self.refused) {
+            return Err(WhyTheTaskWasNotRead::Refused {
+                at: self.at.clone(),
+                answer: self.answer.clone(),
+            });
+        }
+        return Ok(self.for_the_others.clone());
     }
 
     fn is_locked(
@@ -297,12 +420,17 @@ fn a_set_whose_caller_is(record: &ProcessRecord) -> TheNeverEndSet {
 
 ///  One pre-plan ending's whole question,
 ///  over the holders and the values the control states.
+///  The two readers are the control's to state:
+///  the process records are the kernel's unless a control plants a refused one,
+///  and the control-group lines are stated,
+///  because a fixture cannot put a real child in a control group of its own.
 fn a_request<'a>(
     holders: &'a [APathHolderTheCommandsNamespaceHas],
     requester: &'a CallerIdentity,
     chain: &'a CallerChain,
     set: &'a TheNeverEndSet,
-    namespaces: &'a AStatedControlGroup,
+    namespaces: &'a dyn AHolderNamespacesTasks,
+    read: &'a dyn Fn(i32) -> ReadOutcome,
 ) -> TheHoldersTheCommandEndsBeforeThePlan<'a> {
     return TheHoldersTheCommandEndsBeforeThePlan {
         slot: SLOT,
@@ -313,7 +441,7 @@ fn a_request<'a>(
         requester,
         records_root: Path::new(THE_PROCESS_TABLE),
         window: a_short_window(),
-        read: &the_kernels_records,
+        read,
         namespaces,
         chain,
         set,
@@ -350,7 +478,14 @@ fn an_ending_of_a_path_holder_prints_the_acts_own_two_lines() {
         answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
     };
     let made = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     )
     .expect("a holder the removal may end is ended");
@@ -402,7 +537,14 @@ fn a_holder_the_set_spares_is_refused_and_never_signalled() {
         answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
     };
     let refusal = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     )
     .expect_err("a holder the set spares stops the act");
@@ -463,7 +605,14 @@ fn a_holder_whose_end_the_kernel_did_not_notice_is_refused() {
     };
     state_the_task_has_not_ended();
     let answered = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     );
     let_the_task_end_be_noticed();
@@ -513,7 +662,14 @@ fn a_holder_whose_ask_the_kernel_refused_is_reported_beside_the_endings_it_made(
     };
     refuse_the_next_signal_with(libc::EPERM);
     let refusal = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     )
     .expect_err("a holder the act could not signal stops the act");
@@ -571,7 +727,14 @@ fn a_holder_that_had_gone_leaves_no_line() {
         answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
     };
     let made = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     )
     .expect("a holder that had gone is no refusal");
@@ -582,57 +745,488 @@ fn a_holder_that_had_gone_leaves_no_line() {
 }
 
 /// What:
-///  A holder whose own control-group line this account may not read stops the act,
-///  named by the line the removal prints for a task it could not weigh.
+///  A holder whose own control-group line this account may not read is named in the removal's own line for a task it could not weigh,
+///  is never signalled,
+///  and the act goes on to end the holder it could read.
 /// Why:
-///  That line is no proof that the removal may end the holder and no proof that it ended,
-///  so ending it on a guess is the one thing the act may not do,
-///  and leaving it alone silently would meet it again at the unmount with nothing said about it.
+///  The recorded choice for this state is the one the weighing of issue 6821 took:
+///  the removal goes on as it does today,
+///  the process it could not weigh is not signalled,
+///  and the report gains a line that names it,
+///  the file the kernel refused and the kernel's answer
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  the paragraph on issue 6821 that begins "The session takes the reader's option B instead").
+///  The holder's own state says no signal reached it:
+///  its body is a plain `sleep` with both signals at their default,
+///  so a `SIGTERM` would have ended it and a `SIGKILL` could not be ignored.
+///  The other holder's ending is the part no later command restores,
+///  so the control asserts both.
 #[test]
-fn a_holder_whose_own_line_could_not_be_read_stops_the_act_and_is_named() {
-    let (record, mut child) = start_child("exec sleep 30");
+fn a_holder_whose_own_line_could_not_be_read_is_named_and_the_act_goes_on() {
+    // What: the holder this account may not weigh, whose body ignores the ask so that a signal would leave a mark.
+    // Why:  the act must send it nothing, and a child that ignored `SIGTERM` and is still there afterwards is what
+    //  says so without reading a log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [unweighed, unweighedChild] = startChild("trap '' TERM; /bin/sleep 30; :");
+    // ```
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
+    let (ended, ended_child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::Socket),
+        a_row_of_a_child_that(&ended, AReadThatShowsAPathHolder::OpenFile),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let refused_at: String = format!("/proc/{}/cgroup", unweighed.pid);
+    let answer: String = permission_denied();
+    let namespaces: AGroupLineRefusedForOneTask = AGroupLineRefusedForOneTask {
+        refused: unweighed.pid,
+        at: refused_at.clone(),
+        answer: answer.clone(),
+        for_the_others: String::from(A_GROUP_OUTSIDE_THE_SET),
+    };
+    let made = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
+        &mut the_windows_wait,
+    )
+    .expect("a holder this account may not weigh is no refusal of the act");
+    assert_eq!(
+        made.lines.len(),
+        3,
+        "one line for the task it could not weigh and two for the ending it made: {made:?}"
+    );
+    let named: &String = &made.lines[0];
+    for part in [
+        format!("task {} of mount namespace {A_NAMESPACE}", unweighed.pid),
+        String::from("could not be weighed"),
+        refused_at.clone(),
+        answer.clone(),
+        String::from("this removal did not end it, and it may still hold the clone"),
+    ] {
+        assert!(
+            named.contains(part.as_str()),
+            "the line says {part}: {named}"
+        );
+    }
+    assert!(
+        made.lines[1].starts_with("two forces were given, so this removal ended process "),
+        "the holder it could read is ended in the act's own sentence: {made:?}"
+    );
+    assert!(
+        made.lines[1].contains(format!("ended process {} ", ended.pid).as_str()),
+        "the sentence names the holder the act could read: {made:?}"
+    );
+    assert!(
+        wait_within(ended_child, TWO_SECONDS).is_ok(),
+        "the holder the act could read ended inside {TWO_SECONDS:?}"
+    );
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder whose own line could not be read"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+}
+
+/// What:
+///  A holder whose own record this account may not read is named the same way,
+///  is never signalled,
+///  and the act goes on with the holder it could read.
+/// Why:
+///  The record is the other file a holder of the command's own namespace is weighed by,
+///  and a record this account may not read is no proof that the set spares the process and no proof that it ended,
+///  so the same recorded choice decides it:
+///  the act names it and signals nothing to it.
+///  The refusal is planted at the reader the release answers from the kernel,
+///  because no fixture can make the kernel refuse this account its own child's record.
+#[test]
+fn a_holder_whose_record_could_not_be_read_is_named_and_the_act_goes_on() {
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
+    let (ended, ended_child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::RunningProgram),
+        a_row_of_a_child_that(&ended, AReadThatShowsAPathHolder::OpenFile),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    // What: the kernel's own reader, with the one holder's record refused as a read this account may not make.
+    // Why:  the refusal has to be the one the release's own read answers,
+    //  and a closure over the kernel's reader keeps every other holder's record the kernel's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = (pid) => pid === unweighed.pid ? { kind: 'blind', errno: 13, word: 'holder-blind' } : kernelRecord(pid);
+    // ```
+    let read = |pid: i32| -> ReadOutcome {
+        if pid == unweighed.pid {
+            return ReadOutcome::Blind {
+                errno: libc::EACCES,
+                word: RefusalWord::HolderBlind,
+            };
+        }
+        return the_kernels_records(pid);
+    };
+    let refused_at: String = format!("{THE_PROCESS_TABLE}/{}/stat", unweighed.pid);
+    let answer: String = format!(
+        "{}: errno {}",
+        RefusalWord::HolderBlind.word(),
+        libc::EACCES
+    );
+    let made = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &read,
+        ),
+        &mut the_windows_wait,
+    )
+    .expect("a record this account may not read is no refusal of the act");
+    assert_eq!(
+        made.lines.len(),
+        3,
+        "one line for the task it could not weigh and two for the ending it made: {made:?}"
+    );
+    let named: &String = &made.lines[0];
+    for part in [
+        format!("task {} of mount namespace {A_NAMESPACE}", unweighed.pid),
+        String::from("could not be weighed"),
+        refused_at.clone(),
+        answer.clone(),
+    ] {
+        assert!(
+            named.contains(part.as_str()),
+            "the line says {part}: {named}"
+        );
+    }
+    assert!(
+        made.lines[1].contains(format!("ended process {} ", ended.pid).as_str()),
+        "the act ended the holder it could read: {made:?}"
+    );
+    assert!(
+        wait_within(ended_child, TWO_SECONDS).is_ok(),
+        "the holder the act could read ended inside {TWO_SECONDS:?}"
+    );
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder whose record could not be read"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+}
+
+/// What:
+///  A holder this account may not read keeps its line when the act stops at a holder it could not end,
+///  and the two holders the act ends nothing of are told apart.
+/// Why:
+///  A refused act answers one sentence where an act that goes on answers its lines,
+///  and a task the act could not weigh is no part of that refusal:
+///  without this its line goes with the endings a refusal drops,
+///  which is the loss the child's own act guards against (issue 6821).
+///  The holder the kernel refused to let the act notice is the one the stage reports as still there,
+///  and the switch this control arms withholds that notice without changing the kernel
+///  (`blocker_end_tests.rs`).
+#[test]
+fn a_holder_this_account_may_not_read_keeps_its_line_when_the_act_stops() {
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
+    let (survivor, survivor_child) = start_child("trap '' TERM; /bin/sleep 30; :");
+    wait_until_term_is_ignored(survivor.pid);
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::Socket),
+        a_row_of_a_child_that(&survivor, AReadThatShowsAPathHolder::Mapping),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let refused_at: String = format!("/proc/{}/cgroup", unweighed.pid);
+    let answer: String = permission_denied();
+    let namespaces: AGroupLineRefusedForOneTask = AGroupLineRefusedForOneTask {
+        refused: unweighed.pid,
+        at: refused_at.clone(),
+        answer: answer.clone(),
+        for_the_others: String::from(A_GROUP_OUTSIDE_THE_SET),
+    };
+    state_the_task_has_not_ended();
+    let answered = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
+        &mut the_windows_wait,
+    );
+    let_the_task_end_be_noticed();
+    let refusal = answered.expect_err("a holder the act could not end stops the act");
+    assert!(
+        refusal.said.contains(
+            format!(
+                "task {} of mount namespace {A_NAMESPACE} could not be weighed",
+                unweighed.pid
+            )
+            .as_str()
+        ),
+        "the line of the task it could not weigh is kept: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains(refused_at.as_str()) && refusal.said.contains(answer.as_str()),
+        "that line still names the file and the kernel's answer: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("(survived)"),
+        "the sentence still says which holder it could not end: {}",
+        refusal.said
+    );
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+    assert!(
+        wait_within(survivor_child, TWO_SECONDS).is_ok(),
+        "the child the kill ended is reaped by this control, whatever the notice said"
+    );
+}
+
+/// What:
+///  A removal whose only holder is one this account may not read goes on with nothing ended,
+///  and answers that holder's line alone.
+/// Why:
+///  Nothing proves such a holder holds nothing,
+///  so its line is owed even where the act ends no holder at all;
+///  the empty list an act with no endable holder answers must not be read as "nothing was passed over".
+#[test]
+fn a_removal_whose_only_holder_may_not_be_read_answers_its_line_and_ends_nothing() {
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
     let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
-        &record,
+        &unweighed,
         AReadThatShowsAPathHolder::Socket,
     )];
     let requester: CallerIdentity = the_one_that_asks();
     let chain: CallerChain = a_chain_that_spares_no_child(&requester);
     let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
-    let namespaces: AStatedControlGroup = AStatedControlGroup {
-        answer: Err(WhyTheTaskWasNotRead::Refused {
-            at: String::from("/proc/4242/cgroup"),
-            answer: String::from("EACCES"),
-        }),
+    let refused_at: String = format!("/proc/{}/cgroup", unweighed.pid);
+    let answer: String = permission_denied();
+    let namespaces: AGroupLineRefusedForOneTask = AGroupLineRefusedForOneTask {
+        refused: unweighed.pid,
+        at: refused_at.clone(),
+        answer: answer.clone(),
+        for_the_others: String::from(A_GROUP_OUTSIDE_THE_SET),
     };
-    let refusal = the_path_holders_the_command_ends(
-        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+    let made = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
         &mut the_windows_wait,
     )
-    .expect_err("a holder the act could not weigh stops the act");
-    assert!(
-        refusal.said.contains("could not be weighed"),
-        "the removal's own line for a task it could not weigh: {}",
-        refusal.said
+    .expect("a holder this account may not weigh is no refusal of the act");
+    assert_eq!(
+        made.lines.len(),
+        1,
+        "the act ended nothing, so the one line is the task it could not weigh: {made:?}"
     );
+    assert!(
+        made.lines[0].contains(refused_at.as_str()) && made.lines[0].contains(answer.as_str()),
+        "the line names the file and the kernel's answer: {made:?}"
+    );
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+}
+
+/// What:
+///  A holder this account may not read keeps its line when the act stops at a holder the never-end set spares,
+///  which is a refusal the weighing makes while it is still reading the holders.
+/// Why:
+///  That refusal is returned from the weighing loop rather than from the act's own tail,
+///  so it is a different exit and a different place for the line to be dropped:
+///  a task the act could not weigh is no part of a refusal that names a holder the set spares,
+///  and the person who reads the stop still has to be told which process was passed over.
+#[test]
+fn a_holder_this_account_may_not_read_keeps_its_line_when_the_set_spares_another() {
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
+    let (spared, mut spared_child) = start_child("trap '' TERM; /bin/sleep 30; :");
+    wait_until_term_is_ignored(spared.pid);
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::Socket),
+        a_row_of_a_child_that(&spared, AReadThatShowsAPathHolder::WorkingDirectory),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_whose_caller_is(&the_record_of(spared.pid));
+    let refused_at: String = format!("/proc/{}/cgroup", unweighed.pid);
+    let answer: String = permission_denied();
+    let namespaces: AGroupLineRefusedForOneTask = AGroupLineRefusedForOneTask {
+        refused: unweighed.pid,
+        at: refused_at.clone(),
+        answer: answer.clone(),
+        for_the_others: String::from(A_GROUP_OUTSIDE_THE_SET),
+    };
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
+        &mut the_windows_wait,
+    )
+    .expect_err("a holder the set spares stops the act");
     assert!(
         refusal
             .said
-            .contains("`/proc/4242/cgroup` answered `EACCES`"),
-        "the line names the file and what the kernel answered: {}",
+            .contains("and that process is a task of the unit "),
+        "the sentence is the act's own about the half: {}",
         refusal.said
     );
     assert!(
-        refusal
-            .said
-            .contains("Nothing was changed and nothing was ended"),
-        "the state the removal is still in: {}",
+        refusal.said.contains(
+            format!(
+                "task {} of mount namespace {A_NAMESPACE} could not be weighed",
+                unweighed.pid
+            )
+            .as_str()
+        ) && refusal.said.contains(answer.as_str()),
+        "the line of the task it could not weigh stands before it: {}",
         refusal.said
     );
     assert!(
-        child.try_wait().expect("the child's state reads").is_none(),
-        "the holder whose own line could not be read is still there"
+        refusal.said.starts_with("two forces were given, and task "),
+        "the passed-over task comes first, as the report orders the two lists: {}",
+        refusal.said
     );
-    let _killed: std::io::Result<()> = child.kill();
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+    let _killed_spared: std::io::Result<()> = spared_child.kill();
+}
+
+/// What:
+///  A holder this account may not read keeps its line when the signal stage refuses the request whole.
+/// Why:
+///  The stage refuses a request naming a kind its table does not end by ending the kind's blockers,
+///  and it answers before any signal:
+///  the act then files the stage's sentence,
+///  and a task it could not weigh is no part of that refusal either,
+///  so the line has to stand in front of it.
+///  The row's kind is `TasklessNamespace`,
+///  whose ending the table gives as `enter-and-take-the-copy-out`.
+#[test]
+fn a_holder_this_account_may_not_read_keeps_its_line_when_the_stage_refuses_the_request() {
+    let (unweighed, mut unweighed_child) = start_child("exec sleep 30");
+    let (named, mut named_child) = start_child("trap '' TERM; /bin/sleep 30; :");
+    wait_until_term_is_ignored(named.pid);
+    let mut a_kind_no_request_ends: APathHolderTheCommandsNamespaceHas =
+        a_row_of_a_child_that(&named, AReadThatShowsAPathHolder::Mapping);
+    a_kind_no_request_ends.proved.kind = HolderKind::TasklessNamespace;
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&unweighed, AReadThatShowsAPathHolder::Socket),
+        a_kind_no_request_ends,
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let refused_at: String = format!("/proc/{}/cgroup", unweighed.pid);
+    let answer: String = permission_denied();
+    let namespaces: AGroupLineRefusedForOneTask = AGroupLineRefusedForOneTask {
+        refused: unweighed.pid,
+        at: refused_at.clone(),
+        answer: answer.clone(),
+        for_the_others: String::from(A_GROUP_OUTSIDE_THE_SET),
+    };
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(
+            holders.as_slice(),
+            &requester,
+            &chain,
+            &set,
+            &namespaces,
+            &the_kernels_records,
+        ),
+        &mut the_windows_wait,
+    )
+    .expect_err("a request the stage refuses whole stops the act");
+    assert!(
+        refusal.said.contains("which is not the blockers' end"),
+        "the stage's own sentence is filed: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains(
+            format!(
+                "task {} of mount namespace {A_NAMESPACE} could not be weighed",
+                unweighed.pid
+            )
+            .as_str()
+        ) && refusal.said.contains(answer.as_str()),
+        "the line of the task it could not weigh stands before it: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.starts_with("two forces were given, and task "),
+        "the passed-over task comes first: {}",
+        refusal.said
+    );
+    assert!(
+        unweighed_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "no signal reached the holder this account may not read, whose body would have ended on the ask"
+    );
+    assert!(
+        named_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "the stage sent nothing to the holder of the kind it refuses"
+    );
+    let _killed: std::io::Result<()> = unweighed_child.kill();
+    let _killed_named: std::io::Result<()> = named_child.kill();
 }
 
 /// What:

@@ -70,8 +70,8 @@ await describe({
         await backend.create({ name, },);
 
         const execResult = await backend.exec({
-          command: 'uname -a',
           name,
+          words: ['uname -a',],
         },);
         expect(execResult.exitCode,).toBe(0,);
         expect(execResult.stdout,).toContain('Linux',);

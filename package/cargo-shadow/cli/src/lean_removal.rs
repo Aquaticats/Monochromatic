@@ -54,6 +54,7 @@ mod trash_sweep;
 /// Re-exports the claim and the read of an item's identity.
 pub use self::claim_into_trash::{
     claim_into_trash,
+    claim_into_trash_unless_a_file_system_left,
     item_of,
 };
 /// Re-exports the walk's byte reading and the deletion that ends a claim.

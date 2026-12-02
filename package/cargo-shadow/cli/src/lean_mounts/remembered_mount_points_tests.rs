@@ -1396,9 +1396,10 @@ fn a_mode_a_text_that_is_not_text_and_a_moment_each_say_what_a_person_can_do_abo
     // ```
     drop(under);
     assert!(
-        the_moment.contains("the next pass reads that file again")
-            && the_moment.contains("leaves it exactly as it was"),
-        "the line says the next pass reads the file again and this pass leaves it as it was: {the_moment}"
+        the_moment.contains("the next pass opens that file again")
+            && the_moment.contains("leaves it exactly as it was")
+            && the_moment.contains("look at that file"),
+        "the line says the next pass opens the file again, that this pass leaves it as it was, and what a repeat of the line means: {the_moment}"
     );
     assert!(
         !the_moment.contains("move it away") && !the_moment.contains("make it readable"),
