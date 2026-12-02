@@ -348,8 +348,8 @@ fn chosen_root() -> Option<RootChoice> {
 }
 
 /// What:
-/// `const UNSTATED_ROOT_CHOICE: &str` is the sentence the guard fails a test with:
-/// what the test did,
+/// `const UNSTATED_ROOT_CHOICE` is the sentence the guard fails a test with,
+/// saying what the test did,
 /// which folders a start falls back on,
 /// and the two calls that say what the test meant.
 /// Why:
@@ -365,10 +365,11 @@ fn chosen_root() -> Option<RootChoice> {
 const UNSTATED_ROOT_CHOICE: &str = "a test of this crate started a program without stating the folder its name is made in, and the folders a start falls back on are the account's own (`$XDG_RUNTIME_DIR`, `$TMPDIR`, `$HOME/.cache`: issue 6873): state a folder of the test's own (`use_root_for_test(Some(RootChoice::Use(folder)))`) or a machine that gives none (`Some(RootChoice::Unavailable)`)";
 
 /// What:
-/// `fn refuse_unless_stated()` is the guard:
-/// it panics when no test of this thread stated a folder for the start's name.
+/// `fn refuse_unless_stated()` is the guard,
+/// and it panics when no test of this thread stated a folder for the start's name.
 /// Why:
-/// `root_folder` calls it before it reads `$XDG_RUNTIME_DIR`, `$TMPDIR` or `$HOME`,
+/// `root_folder` calls it before it reads any of `$XDG_RUNTIME_DIR`,
+/// `$TMPDIR` and `$HOME`,
 /// and in a test process those name the account's own folders,
 /// so a test that stated none would read and write the person's own directories (issue 6873).
 ///

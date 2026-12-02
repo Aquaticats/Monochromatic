@@ -1,7 +1,6 @@
 //! What:
 //! Whether this process's test stated that the process environment is its subject,
-//! and the guard that refuses a test which lets this tool resolve one of the account's own folders from that
-//! environment.
+//! and the guard refusing a test which lets this tool resolve one of the account's own folders from it.
 //! Why:
 //! `crate::toolchain::scope::EnvMap::from_process()` reads `HOME`,
 //! `USERPROFILE`,
@@ -10,14 +9,15 @@
 //! `CARGO_HOME`,
 //! `PNPM_HOME` and `UV_TOOL_BIN_DIR`,
 //! and this tool computes its own folders from them:
-//! `<data home>/monochromatic-dev/mpm-shadow` (the locks a run read, which the next run reads again),
-//! `<data home>/monochromatic-dev/toolchain` and `toolchain-global` (the tool payloads),
-//! `<config home>/monochromatic-dev/toolchain` (the machine-wide plan and lock),
-//! `$CARGO_HOME/bin` and its install record,
-//! and `$PNPM_HOME`.
+//! `<data home>/monochromatic-dev/mpm-shadow` holds the locks a run read,
+//! and the next run reads them again;
+//! `<data home>/monochromatic-dev/toolchain` and `toolchain-global` hold the tool payloads;
+//! `<config home>/monochromatic-dev/toolchain` holds the machine-wide plan and lock;
+//! `$CARGO_HOME/bin` holds the installed programs and their record;
+//! and `$PNPM_HOME` holds pnpm's store.
 //! In a test process those variables name the person's own folders,
 //! so a test that reads them here reads the person's records and can write them (issue 6873).
-//! A test hands its own folders in (`EnvMap::from_pairs`) instead,
+//! A test hands its own folders in through `EnvMap::from_pairs` instead,
 //! and a read of the process environment is refused unless the test says that environment is its subject.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,7 +30,7 @@
 
 /// What:
 /// `use std::sync::OnceLock` imports the cell this process's statement is kept in,
-/// which one thread writes first and every thread then reads.
+/// which one thread writes first and every thread reads afterwards.
 /// Why:
 /// The statement is a property of the process rather than of a thread:
 /// a second control cannot make another statement,
@@ -43,7 +43,7 @@
 use std::sync::OnceLock;
 
 /// What:
-/// `static STATED: OnceLock<()>` is the one statement this process's test made,
+/// `static STATED` is the one statement this process's test made,
 /// and its value carries nothing because there is only one thing to say.
 /// Why:
 /// `refuse_unless_stated` asks whether a test said the process environment is its subject,
@@ -56,8 +56,8 @@ use std::sync::OnceLock;
 static STATED: OnceLock<()> = OnceLock::new();
 
 /// What:
-/// `const REFUSAL: &str` is the sentence the guard fails a test with:
-/// what the test did,
+/// `const REFUSAL` is the sentence the guard fails a test with,
+/// saying what the test did,
 /// what the environment names,
 /// and the two ways to say what it meant.
 /// Why:

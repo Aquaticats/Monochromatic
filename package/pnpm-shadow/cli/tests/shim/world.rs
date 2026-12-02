@@ -96,26 +96,29 @@ pub(crate) const DISTINCT_EXIT_CODE: i32 = 9;
 /// One test world:
 /// a directory holding the shadow linked as `pnpm`,
 /// a directory holding the fake real pnpm,
-/// a
-/// workspace directory to run in,
+/// a workspace directory to run in,
 /// and the home and runtime folders every run of the shadow is given.
 pub(crate) struct World {
     _guard: tempfile::TempDir,
     pub(crate) shadow_directory: PathBuf,
     pub(crate) fake_directory: PathBuf,
     pub(crate) workspace: PathBuf,
-    /// What: the `HOME` every run of the shadow is given.
-    /// Why: `start_name_directory` falls back on `$HOME/.cache`, which is the person's own folder when `HOME` is
-    /// not the fixture's (issue 6873).
+    /// What:
+    /// the `HOME` every run of the shadow is given.
+    /// Why:
+    /// `start_name_directory` falls back on `$HOME/.cache`,
+    /// which is the person's own folder whenever `HOME` is not the fixture's (issue 6873).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly home: string;
     /// ```
     pub(crate) home: PathBuf,
-    /// What: the `XDG_RUNTIME_DIR` every run of the shadow is given.
-    /// Why: a start's folder and the notice handshake's markers live there, and the person's own runtime folder is a
-    /// folder of the account's (issue 6873).
+    /// What:
+    /// the `XDG_RUNTIME_DIR` every run of the shadow is given.
+    /// Why:
+    /// a start's folder and the notice handshake's markers live there,
+    /// and the person's own runtime folder is a folder of the account's (issue 6873).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -207,17 +210,20 @@ pub(crate) fn run_shadow(
 }
 
 /// What:
-/// `fn from_its_own_world(world: &World, path: &OsStr) -> Command` is the command every run of the shadow here
-/// starts:
+/// `fn from_its_own_world` is the command every run of the shadow here starts:
 /// the link named `pnpm`,
 /// the fixture's workspace,
 /// the world's own `HOME` and `XDG_RUNTIME_DIR`,
 /// and nothing else.
 /// Why:
-/// One builder keeps the four helpers from drifting apart, and `env_clear` is what keeps a variable of this test
-/// process from reaching the child (issue 6873).
-/// `path` is operating-system text rather than a `String`, so a value whose bytes are not valid UTF-8 is handed on
-/// as it is (its siblings are `String`, which cannot hold those bytes, and `&[u8]`, which carries no path meaning).
+/// One builder keeps the four helpers from drifting apart,
+/// and `env_clear` is what keeps a variable of this test process from reaching the child (issue 6873).
+/// The `path` parameter is operating-system text rather than a `String`,
+/// so a value whose bytes are not valid UTF-8 is handed on as it is.
+/// Its siblings are `String`,
+/// which cannot hold those bytes,
+/// and `&[u8]`,
+/// which carries no path meaning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

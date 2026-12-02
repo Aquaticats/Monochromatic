@@ -162,9 +162,12 @@ fn link_the_shadow_as_mpm(root: &Path) -> std::path::PathBuf {
 /// so everything else about the run has to be built the same way.
 /// The child's environment holds nothing else:
 /// `env_clear` drops every variable this test process inherited,
-/// because each of them names a folder of the person's that the shadow would read or write
-/// (`$XDG_CONFIG_HOME`, `$XDG_STATE_HOME`, `$PNPM_HOME`, `$UV_TOOL_BIN_DIR`, `$XDG_RUNTIME_DIR`), and the suite must
-/// touch none of them (issue 6873).
+/// because each of them names a folder of the person's that the shadow would read or write,
+/// and the suite must touch none of them (issue 6873).
+/// Those variables are `$XDG_CONFIG_HOME`,
+/// `$XDG_STATE_HOME`,
+/// `$PNPM_HOME`,
+/// `$UV_TOOL_BIN_DIR` and `$XDG_RUNTIME_DIR`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
