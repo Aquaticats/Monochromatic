@@ -88,10 +88,12 @@ pub struct GroupAdmission {
 ///  or a folder that is not there;
 ///  until 2026-11-30 the group carried the identity alone and the write's own answer was dropped
 ///  (`AGENTS.md` rule LG2).
+///  `cause` is that answer in the words a person reads,
+///  which the client of the refused request prints (issue 6289).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RefusedAdmission = { id: string; why: string };
+/// type RefusedAdmission = { id: string; why: string; cause?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefusedAdmission {
@@ -101,6 +103,11 @@ pub struct RefusedAdmission {
     /// or what another program left at the file's name instead of a decision,
     /// in the words a person reads it by.
     pub why: String,
+    /// What the request's client is told the refusal was,
+    /// and nothing where the write met no answer of the operating system's own,
+    /// which keeps the words that refusal always had;
+    /// the client reads it in this crate, so it is no name outside publishes.
+    pub(crate) cause: Option<String>,
 }
 
 /// What the journal says about a request.

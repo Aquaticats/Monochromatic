@@ -40,10 +40,22 @@ pub fn read_only_failure(
     return ClientFailure::RepositoryReadOnly(repository.to_string());
 }
 
-/// The user-facing failure for a code the service gave.
+/// What:
+///  The user-facing failure for a code the service gave,
+///  and the cause the service stated itself for it.
+/// Why:
+///   The code says which kind of refusal it was,
+///  and the cause, where the service sent one, is the sentence that names what to repair;
+///  a service of an older release sends none, which keeps the words the code always had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// failureFor(code, request, cause)
+/// ```
 pub fn failure_for(
     code: FailureCode,
     request: &CommitRequest,
+    cause: Option<String>,
 ) -> ClientFailure {
     let repository: String = request.repository.display().to_string();
     return match code {
@@ -71,6 +83,14 @@ pub fn failure_for(
             // The commit the service was asked about, when this command built one before it asked:
             // its object is in the repository, and a refusal must not deny it (`service_messages.rs`).
             built: request.commit.clone(),
+            // What: the sentence the service stated for this refusal, and nothing when it stated none.
+            // Why:  a refusal it can explain names the cause to the person who typed the command (issue 6289).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cause,
+            // ```
+            cause,
         },
     };
 }

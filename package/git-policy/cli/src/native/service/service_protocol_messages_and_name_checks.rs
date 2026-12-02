@@ -634,7 +634,18 @@ pub enum ServiceMessage {
         landed: Vec<LandedCapture>,
     },
     /// The request was not landed.
-    Failed { id: String, code: FailureCode },
+    /// `cause` is the sentence the service can state itself for a refusal whose reason it knows,
+    /// such as a record it writes before it lands a request and could not write,
+    /// and nothing for a refusal that names only its code.
+    /// On the wire it is the `failed` message with the extra field `cause` set,
+    /// so a client that does not know the field reads the refusal by its code, which is a true sentence,
+    /// and a service that does not send it leaves a client that knows the field on that same older path:
+    /// nothing in the protocol changes for either, and the version stays.
+    Failed {
+        id: String,
+        code: FailureCode,
+        cause: Option<String>,
+    },
     /// The landing waits for another program that holds the repository's index:
     /// a line for the person's terminal.
     Waiting { text: String },

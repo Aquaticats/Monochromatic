@@ -116,3 +116,23 @@ pub const DENYLIST: &[&str] = &[
 pub fn path_text(path: &Path) -> String {
     return path.display().to_string();
 }
+
+/// What:
+///  The sentence that says what stands of a commit Git built before the service refused the request:
+///  the commit is in the repository, no branch names it,
+///  and the two commands that read it and give it a branch.
+/// Why:
+///  Two refusals of a commit the service did not finish print it,
+///  and a commit object that exists is a thing their words must not deny (issue 6290);
+///  one wording keeps the name the person matches against the line above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `The commit ${name} was built and is in this repository, and no branch names it: \`git show ${name}\` reads it, and \`git update-ref refs/heads/<the name you want> ${name}\` gives it a branch.`
+/// ```
+pub(crate) fn the_built_commit_stands(name: &str) -> String {
+    return format!(
+        "The commit {name} was built and is in this repository, and no branch names it: `git show {name}` reads it, \
+         and `git update-ref refs/heads/<the name you want> {name}` gives it a branch."
+    );
+}

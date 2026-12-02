@@ -461,7 +461,8 @@ fn a_commit_the_service_builds_and_refuses_keeps_the_sentence_without_a_commit()
     assert_eq!(
         run.lines[refusal_at],
         render(&ClientFailure::Unavailable {
-            built: None
+            built: None,
+            cause: None
         }),
         "a refusal of a commit no object was built for keeps its own words: {:?}",
         run.lines

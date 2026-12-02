@@ -120,6 +120,7 @@ fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavail
                     Ok(ServiceMessage::Failed {
                         id: String::new(),
                         code: FailureCode::Unavailable
+                        cause: None
                     })
                 );
             });
@@ -151,6 +152,7 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
             Ok(ServiceMessage::Failed {
                 id: String::new(),
                 code: FailureCode::Rejected
+                cause: None
             })
         );
     });
@@ -463,6 +465,7 @@ fn a_commit_sent_over_a_connection_is_beaten_while_its_directory_check_waits() {
             ServiceMessage::Failed {
                 id: String::from("held-check"),
                 code: FailureCode::Rejected
+                cause: None
             },
             "the answer of the check is written after the beats"
         );
@@ -576,6 +579,7 @@ fn a_commit_is_beaten_while_the_note_read_waits() {
             ServiceMessage::Failed {
                 id: String::from("held-check-and-note"),
                 code: FailureCode::Rejected
+                cause: None
             }
         );
         assert_eq!(
@@ -700,6 +704,7 @@ fn a_note_read_that_outlives_its_beat_is_not_started_again() {
             ServiceMessage::Failed {
                 id: String::from("held-note-read"),
                 code: FailureCode::Rejected
+                cause: None
             }
         );
         assert!(
@@ -735,6 +740,7 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
             ServiceMessage::Failed {
                 id: String::from("other-directory"),
                 code: FailureCode::Rejected
+                cause: None
             },
             "the refusal is written where the client reads it"
         );
@@ -1043,6 +1049,7 @@ fn a_service_gives_up_the_values_of_the_records_a_forget_message_names() {
             ServiceMessage::Failed {
                 id: String::new(),
                 code: FailureCode::Rejected
+                cause: None
             },
             "a message for another instance is refused"
         );
