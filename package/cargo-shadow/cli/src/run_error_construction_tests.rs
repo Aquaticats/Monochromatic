@@ -386,8 +386,26 @@ fn a_pattern_stands_before(
     if before.ends_with('@') || before.ends_with("let") {
         return true;
     }
-    if before.contains("let ") && line[at..].contains('=') {
-        return true;
+    // What: `bound` is where the nearest `let` before the mention stands, and nothing when the line binds nothing.
+    // Why: a mention between a `let` and the `=` that follows it is the pattern the binding matches with, and one after
+    // that `=` is the value it takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = before.lastIndexOf('let ')
+    // ```
+    if let Some(bound) = before.rfind("let ") {
+        // What: `after_the_let` is the line from the end of that `let` to the mention.
+        // Why: an `=` among those characters puts the mention after the binding's own separator, where a value stands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const afterTheLet = before.slice(bound + 'let '.length); if (!afterTheLet.includes('=')) return true
+        // ```
+        let after_the_let: &str = &before[bound + "let ".len()..];
+        if !after_the_let.contains('=') {
+            return true;
+        }
     }
     // What: `opened` is where the nearest `matches!(` before the mention stands, and nothing when there is none.
     // Why: the second argument of `matches!` is a pattern, and its first is an expression that may hold a constructor.
@@ -637,6 +655,34 @@ fn a_variant_that_is_only_matched_or_only_built_in_a_test_is_not_constructed() {
         places_that_construct_in("Io", &constructed),
         vec![String::from("src/a_shipped_file.rs:2")],
         "the construction in the shipped file is the one place, and the test file's own is not"
+    );
+    // What: `bound_in_a_condition` is a shipped file whose one mention of the variant is inside an `if let` pattern, and
+    // `bound_to_a_name` one whose mention is the value a `let` takes.
+    // Why: the two stand either side of the `=` a binding carries, so the guard's rule about a `let` is shown in both
+    // directions, and a rule that read the whole line as a pattern would fail the second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boundInACondition: [string, string][] = [['src/a_shipped_file.rs', 'if let Err(RunError::Io(..)) = result {'], ['src/another_shipped_file.rs', 'let kept = RunError::Io(...)']]
+    // ```
+    let bound_in_a_condition: [(String, String); 2] = [
+        (
+            String::from("src/a_shipped_file.rs"),
+            String::from(
+                "fn answered(result: Result<(), RunError>) -> bool {\n    return matches!(result, Err(RunError::Io(..)));\n}\n",
+            ),
+        ),
+        (
+            String::from("src/another_shipped_file.rs"),
+            String::from(
+                "fn kept(error: std::io::Error) -> RunError {\n    let kept: RunError = RunError::Io(error);\n    return kept;\n}\n",
+            ),
+        ),
+    ];
+    assert_eq!(
+        places_that_construct_in("Io", &bound_in_a_condition),
+        vec![String::from("src/another_shipped_file.rs:2")],
+        "a mention inside a `matches!` pattern is no construction, and the value a `let` takes is one"
     );
 }
 
