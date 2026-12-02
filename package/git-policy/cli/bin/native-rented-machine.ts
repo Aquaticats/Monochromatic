@@ -530,7 +530,7 @@ export function asTheAccount({ backend, }: { readonly backend: GuestBackend; },)
 
  @example
  ```ts
- const status = await runInTheMachine({ chosen, script: prepareScriptOf({ pins }), log: 'rented-prepare.log', timeoutMilliseconds: 1_800_000 });
+ const status = await runInTheMachine({ chosen, script: prepareScriptOf({ pins }), log: prepareLogOf({ callToken: callTokenOf() }), timeoutMilliseconds: 1_800_000 });
  ```
  */
 export async function runInTheMachine({

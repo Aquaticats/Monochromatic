@@ -183,7 +183,7 @@ function rentedMachineModuleUrl(): string {
 
  @example
  ```ts
- const answered = await aCall({ machine, logDir, log: ACTION_LOG, script: 'true', programName: 'one.mts' });
+ const answered = await aCall({ machine, logDir, log: actionLogOf({ action: 'clippy', callToken: callTokenOf() }), script: 'true', programName: 'one.mts' });
  ```
  */
 async function aCall({
