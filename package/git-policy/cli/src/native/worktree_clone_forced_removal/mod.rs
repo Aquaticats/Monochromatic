@@ -279,6 +279,9 @@
 //! - `the_lines_of_the_endings_before_the_plan.rs`:
 //!   the two lines one ending made before the plan leaves,
 //!   built from the act's own sentence and its own `blocker-ended` line.
+//! - `the_sentences_of_a_stop_before_the_plan.rs`:
+//!   the sentences the act that ends the holders in place files when it stops before the plan,
+//!   each with the lines of the tasks it could not weigh in front of it.
 //! - `the_path_holders_the_command_ends.rs`:
 //!   the path holders of the command's own namespace that a two-force removal ends before its plan,
 //!   weighed against the never-end set,
@@ -452,6 +455,10 @@ pub mod the_holders_a_force_ends;
 
 /// The two lines one ending made before the plan leaves.
 pub mod the_lines_of_the_endings_before_the_plan;
+
+/// The sentences the act that ends the holders in place files when it stops before the plan,
+/// with the lines of the tasks it could not weigh in front of each.
+pub mod the_sentences_of_a_stop_before_the_plan;
 
 /// The path holders of the command's own namespace that a two-force removal ends before its plan.
 pub mod the_path_holders_the_command_ends;

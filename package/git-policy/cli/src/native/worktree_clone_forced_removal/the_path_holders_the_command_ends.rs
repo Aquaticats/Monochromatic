@@ -91,12 +91,14 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
     APathHolderTheCommandsNamespaceHas,
     AReadThatShowsAPathHolder,
 };
-use crate::worktree_clone_forced_removal::the_refusal_sentences::{
-    WhatTheRemovalHasChanged,
-    a_holder_that_would_not_end,
-    what_the_removal_has_changed,
-};
+use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::the_path_the_line_prints;
+use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::{
+    the_sentence_before_the_plan,
+    the_sentence_of_an_ending_that_did_not_finish,
+    the_stop,
+    the_task_the_act_could_not_weigh,
+};
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
@@ -129,6 +131,18 @@ use std::path::PathBuf;
 /// ```ts
 /// type TheHoldersTheCommandEndsBeforeThePlan = { slot; dataset; namespace; mountId; holders; requester; recordsRoot; window; read; namespaces; chain; set };
 /// ```
+///  The file inside a process's own folder that its record is read from,
+///  which `process_session_record.rs`'s `read_process_record` opens as `<records root>/<pid>/stat`.
+/// Why:
+///  The line about a record this account may not read names the file the kernel refused,
+///  and the folder alone would name no file a person could look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_RECORD_FILE = 'stat';
+/// ```
+pub(crate) const THE_RECORD_FILE: &str = "stat";
+
 pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
     ///  The slot the removal is about,
     ///  which every sentence names.
@@ -218,7 +232,9 @@ pub fn the_path_holders_the_command_ends(
     // ```
     let mut unweighed: Vec<String> = Vec::new();
     for holder in request.holders {
-        match the_one_holder_weighed(request, holder)? {
+        match the_one_holder_weighed(request, holder)
+            .map_err(|refusal| return the_stop(unweighed.as_slice(), refusal.said))?
+        {
             TheWeighingOfOneHolder::EndsTheHolder(one) => weighed.push(one),
             TheWeighingOfOneHolder::CouldNotWeigh(task) => unweighed.push(task.said()),
             TheWeighingOfOneHolder::IsNoHolderNow => continue,
@@ -259,7 +275,12 @@ pub fn the_path_holders_the_command_ends(
         request.window,
         &mut *wait,
     )
-    .map_err(|refusal| return the_refusal_before_the_plan(request.slot, refusal.said))?;
+    .map_err(|refusal| {
+        return the_stop(
+            unweighed.as_slice(),
+            the_sentence_before_the_plan(request.slot, refusal.said),
+        );
+    })?;
     let mut made: Vec<String> = Vec::new();
     let mut left: Vec<String> = Vec::new();
     for (blocker, result) in &stage.endings {
@@ -309,25 +330,15 @@ pub fn the_path_holders_the_command_ends(
         }
     }
     if stage.caller_gone || !left.is_empty() {
-        // What: the tasks the act could not weigh, and then the sentence that says where the act stopped.
-        // Why:  a refused act answers one sentence instead of the lines it would have printed, and a task it could
-        //  not weigh is no part of that refusal: without this its line would be lost with the endings a refusal
-        //  drops, which is the loss the child's own act guards against (issue 6821).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const report = [...unweighed, refusalSentence]; return err(report.join('\n'));
-        // ```
-        let mut report: Vec<String> = unweighed;
-        report.push(the_refusal_of_an_ending_that_did_not_finish(
-            request.slot,
-            left.as_slice(),
-            made.as_slice(),
-            stage.caller_gone,
+        return Err(the_stop(
+            unweighed.as_slice(),
+            the_sentence_of_an_ending_that_did_not_finish(
+                request.slot,
+                left.as_slice(),
+                made.as_slice(),
+                stage.caller_gone,
+            ),
         ));
-        return Err(AHolderItCannotEnd {
-            said: report.join("\n"),
-        });
     }
     // What: the lines of the tasks the act could not weigh, and then the lines of the endings it made.
     // Why:  a task it could not weigh may be the one that still holds the clone,
@@ -419,9 +430,12 @@ fn the_one_holder_weighed(
         } => {
             return Ok(TheWeighingOfOneHolder::CouldNotWeigh(
                 the_task_the_act_could_not_weigh(
-                    request,
+                    request.namespace,
                     holder,
-                    request.records_root.join(holder.proved.pid.to_string()),
+                    request
+                        .records_root
+                        .join(holder.proved.pid.to_string())
+                        .join(THE_RECORD_FILE),
                     format!("{}: errno {errno}", word.word()),
                 ),
             ));
@@ -454,7 +468,12 @@ fn the_one_holder_weighed(
             answer,
         }) => {
             return Ok(TheWeighingOfOneHolder::CouldNotWeigh(
-                the_task_the_act_could_not_weigh(request, holder, PathBuf::from(at), answer),
+                the_task_the_act_could_not_weigh(
+                    request.namespace,
+                    holder,
+                    PathBuf::from(at),
+                    answer,
+                ),
             ));
         }
     };
@@ -523,122 +542,6 @@ fn the_acts_word(how: AReadThatShowsAPathHolder) -> HowItHolds {
         AReadThatShowsAPathHolder::RunningProgram => HowItHolds::RunningProgram,
         AReadThatShowsAPathHolder::Mapping => HowItHolds::Mapping,
         AReadThatShowsAPathHolder::Socket => HowItHolds::Socket,
-    };
-}
-
-/// What:
-///  The removal's own answer for one holder whose own files it could not read:
-///  the process,
-///  the namespace it was listed in,
-///  the file the kernel refused and what the kernel answered.
-/// Why:
-///  A holder round C1's read showed to hold the clone,
-///  whose record or control-group line this account may not read now,
-///  is no holder the removal may end and no holder that ended either:
-///  the act signals nothing to it and goes on,
-///  and this value carries the facts its line needs,
-///  in the shape the weighing of issue 6821 already answers for a task it could not weigh,
-///  so one line serves both places instead of a second wording for one state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return { pid: holder.proved.pid, namespace: request.namespace, at: at.display().toString(), answer };
-/// ```
-fn the_task_the_act_could_not_weigh(
-    request: &TheHoldersTheCommandEndsBeforeThePlan<'_>,
-    holder: &APathHolderTheCommandsNamespaceHas,
-    at: PathBuf,
-    answer: String,
-) -> ATaskTheActCouldNotWeigh {
-    return ATaskTheActCouldNotWeigh {
-        pid: holder.proved.pid,
-        namespace: String::from(request.namespace),
-        at: at.display().to_string(),
-        answer,
-    };
-}
-
-/// What:
-///  The sentence a person reads when the act could not finish the endings it began,
-///  with the state the removal is still in.
-/// Why:
-///  A holder that outlasted the kill,
-///  one whose pin could not be proved,
-///  and a requester that went mid-act are three causes a person meets with two different next acts,
-///  and the lines of what the act already ended are the part no later command restores.
-///  The reason line is the removal's own sentence for an ending it could not finish,
-///  and the state is the pre-plan one:
-///  the clone is still mounted at its slot and no plan was written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${aHolderThatWouldNotEnd(slot, reason, whatWasLeft)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
-/// ```
-fn the_refusal_of_an_ending_that_did_not_finish(
-    slot: &str,
-    left: &[String],
-    made: &[String],
-    the_requester_went: bool,
-) -> String {
-    // What: why no further signal was sent, in this act's own cause.
-    // Why:  a requester that went and a holder that would not end send a person to two different next acts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const reason = theRequesterWent ? '…' : `…${left.join('\n')}`;
-    // ```
-    let reason: String = if the_requester_went {
-        String::from(
-            "the process that asked for this removal went before the act had ended every holder, so no further signal was sent, and this line cannot say which of the holders it had already asked did end",
-        )
-    } else {
-        format!(
-            "{}: the act stops at a holder it could not end, and no further signal is sent",
-            left.join("\n")
-        )
-    };
-    // What: what this act ended before it stopped, as the lines that would have gone into the report.
-    // Why:  a person who reads that the act stopped has to know what it already did, because no later command
-    //       restores a process.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const itEnded = made.length === 0 ? 'It ended no holder.' : `It ended:\n${made.join('\n')}`;
-    // ```
-    let it_ended: String = if made.is_empty() {
-        String::from("It ended no holder.")
-    } else {
-        format!("It ended:\n{}", made.join("\n"))
-    };
-    return format!(
-        "{}\n{}",
-        a_holder_that_would_not_end(slot, reason.as_str(), it_ended.as_str()),
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
-    );
-}
-
-/// What:
-///  One refusal the signal stage made,
-///  with the state the removal is still in.
-/// Why:
-///  The stage refuses a request whole,
-///  so nothing was sent and the sentence says why,
-///  and a person's next act depends on the clone still standing at its slot with no plan written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${refusal.said}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
-/// ```
-fn the_refusal_before_the_plan(
-    slot: &str,
-    said: String,
-) -> AHolderItCannotEnd {
-    return AHolderItCannotEnd {
-        said: format!(
-            "{}\n{}",
-            said,
-            what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
-        ),
     };
 }
 
