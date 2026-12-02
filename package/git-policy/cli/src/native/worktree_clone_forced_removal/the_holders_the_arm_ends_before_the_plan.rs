@@ -281,7 +281,7 @@ pub(crate) fn the_holders_the_arm_ends_before_the_plan(
                     ),
                 };
             })?;
-    let chain: CallerChain = walk_the_caller_chain(&read, &requester).map_err(|refusal| {
+    let chain: CallerChain = walk_the_caller_chain(read, &requester).map_err(|refusal| {
         return AHolderItCannotEnd {
             said: a_holder_could_not_be_weighed(
                 question.slot,
@@ -325,8 +325,8 @@ pub(crate) fn the_holders_the_arm_ends_before_the_plan(
         wait,
     );
     return match made {
-        Ok(made) => Ok(TheEndingsItMade {
-            lines: the_reads_it_could_not_make_and_then_the_endings(seen.blind, made.lines),
+        Ok(ended) => Ok(TheEndingsItMade {
+            lines: the_reads_it_could_not_make_and_then_the_endings(seen.blind, ended.lines),
         }),
         Err(refusal) => Err(the_refusal_with_the_reads_it_could_not_make(
             seen.blind, refusal,

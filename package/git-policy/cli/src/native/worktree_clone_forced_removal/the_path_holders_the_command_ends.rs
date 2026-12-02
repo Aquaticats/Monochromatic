@@ -95,6 +95,7 @@ use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespac
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
 use crate::worktree_clone_forced_removal::the_requesters_unit::the_path_the_line_prints;
 use crate::worktree_clone_forced_removal::the_sentences_of_a_stop_before_the_plan::{
+    AHolderTheCommandMayNotEnd,
     the_kind_the_command_may_not_end,
     the_refusal_of_a_holder_the_command_may_not_end_by_name,
     the_sentence_before_the_plan,
@@ -522,8 +523,9 @@ fn the_one_holder_weighed(
     // ```ts
     // const kind = theKindTheCommandMayNotEnd(request.chain, record, one.spared);
     // ```
-    let kind = the_kind_the_command_may_not_end(request.chain, &record, one.spared);
-    if let Some(kind) = kind {
+    let may_not_end: Option<AHolderTheCommandMayNotEnd> =
+        the_kind_the_command_may_not_end(request.chain, &record, one.spared);
+    if let Some(kind) = may_not_end {
         return Err(AHolderItCannotEnd {
             said: the_refusal_of_a_holder_the_command_may_not_end_by_name(
                 request.slot,
