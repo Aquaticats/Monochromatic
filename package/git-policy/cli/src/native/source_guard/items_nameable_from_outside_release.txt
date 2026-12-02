@@ -8568,6 +8568,7 @@ subvolume::subvolume_preflight_paths const METADATA_BYTES_PER_ENTRY
 subvolume::subvolume_preflight_paths const METADATA_COPIES
 subvolume::subvolume_preflight_paths field Layout::claim_prefix
 subvolume::subvolume_preflight_paths field Layout::journal_path
+subvolume::subvolume_preflight_paths field Layout::kept_path
 subvolume::subvolume_preflight_paths field Layout::left_out_path
 subvolume::subvolume_preflight_paths field Layout::new_path
 subvolume::subvolume_preflight_paths field Layout::old_path
@@ -8655,6 +8656,7 @@ subvolume::subvolume_sync_pass_state_and_checks field SyncOptions::update_only
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::cloned
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::conflicts
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::copied_sample
+subvolume::subvolume_sync_pass_state_and_checks field SyncStats::destination_only
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::deleted
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::directories
 subvolume::subvolume_sync_pass_state_and_checks field SyncStats::entries

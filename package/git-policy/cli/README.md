@@ -792,6 +792,10 @@ Read-only commands,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
   and a record written by an earlier release is still read.
+  A claim is released only once its stage folder is gone or a pending journal names that folder,
+  so a kill inside a release leaves the folder's records and the claim for the next command
+  rather than a claim whose records went first;
+  the next command then keeps that folder and names the entry a person put in it.
   A stage a killed `git worktree add` left beside its destination is removed by the next command
   that runs the recovery,
   with one line saying what went,
@@ -1313,6 +1317,10 @@ Read-only commands,
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
+     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
+   before it makes any directory there and again before every workspace it fills,
+     and settles as skipped when it is not,
+     so a worktree a removal took between the queue and the drain does not get its folder put back.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -1670,6 +1678,11 @@ When a `git merge` run through this wrapper lands a branch on the branch the mer
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
+   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
+   which is the birth time of the registration Git wrote as it added it,
+   never the birth time of the worktree's own folder,
+   which a snapshot keeps from the subvolume it was taken from:
+   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -1720,6 +1733,16 @@ Either way,
 A removal recorded that way finishes after the merge returned,
  so the worktree stands at the prompt until the service has run it;
  `git worktree remove <path>` removes it now if nothing in it is yours.
+If the service has already finished that removal when your command looks,
+ the command answers success and one line that says nothing was removed here and names the worktree,
+ instead of Git's `fatal: '<path>' is not a working tree` for a removal that happened (issue 6648):
+ the removal you asked for is the state,
+ and the commit service of this repository removes a landed worktree in its own round,
+ while another command of it can remove one sooner.
+That answer is the one state the command reaches without Git:
+ a worktree whose registration still stands is still Git's to empty,
+ a folder that still stands is still Git's to refuse,
+ and a name no registration ever held is still Git's own answer.
 
 The service proves every condition above again,
  in its own process,
@@ -1749,6 +1772,15 @@ The record names one worktree and not a path:
  and the service recomputes that name before it removes anything.
 A worktree you removed by hand and added again at the same path is therefore a different worktree,
  and the record of the earlier one leaves it exactly as it is.
+A Git command you run in a handed-over worktree between two landings of its branch
+ writes that worktree's own index inside the registration,
+ which moves the registration's change time,
+ so the second landing is keyed by another name and queues a second record for the same worktree.
+That second record is a second removal and not a repeat of the first:
+ whichever record the service takes first removes the worktree,
+ and every later one finds the path gone and settles `done`.
+So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
+ and no worktree is removed twice and no other worktree is touched.
 
 **What goes with the worktree.**
 The files Git ignores in it go too,
@@ -3772,6 +3804,12 @@ an entry is rewritten only when Git could trust it (its time is earlier than the
  the original file still has the stat fields the entry records,
 so a file edited behind Git's back stays dirty;
  release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
+A step that fails after the locks are taken gives them back before the command returns,
+so a failed migration leaves no `.git/index.lock` for real Git to trip over;
+a lock that holds another command's text is never removed.
+A file turned into a named pipe after the folder listing is counted as one that changed and left where it is,
+never waited for,
+so no pass waits for a writer while it holds those locks.
 The original tree is never deleted by the migration.
 One measured run,
 on a synthetic checkout of 121,260 entries (forty thousand tracked files in the checkout and in one
@@ -3886,6 +3924,19 @@ Before it deletes the new subvolume,
  reaches the deletion,
  so a run resumed after the exchange was recorded keeps a subvolume another process put there
  and names both identities.
+Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original
+tree,
+the same reading a deletion makes,
+and moves what it cannot place into `<root>.kept-from-the-deletion` and names it.
+It says which entries the restored tree holds that the checkout no longer does:
+the rollback puts the original directory back as it was and deletes nothing from it,
+so every file deleted from the checkout since the migration is there again,
+and the command names those paths (up to ten of them,
+then how many more).
+It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
+and says the value each of them had:
+Git reads a loose file before a packed value,
+so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
 `--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
  their copy,
 and files the checkout lacks that are no older than the catch-up;
@@ -3914,6 +3965,32 @@ those records are this program's bookkeeping of the commands it started in a tre
 and a record the checkout no longer holds is one a later command of this program swept there,
 never a file you deleted or unpacked
 (issue 6827).
+Before either deletion removes a tree it proves that every byte the tree still holds stands in the tree that is kept,
+by reading the bytes:
+a modification time is not that proof,
+because `touch`,
+`cp --preserve`,
+`tar --extract` and `rsync --archive` all set one,
+so a file put back into the original tree from a backup has an old time and new bytes.
+Every entry the proof cannot place is moved beside the checkout,
+under the path it held,
+into `<root>.kept-from-the-deletion`,
+and the command names each one and finishes;
+nothing deletes that folder later.
+An entry the folder cannot take holds the deletion back,
+and the refusal names it and both ways on.
+The index and its lock,
+this program's partial copy and its lock-holder records are this program's own bookkeeping and are neither proved nor
+kept,
+because a migration rewrites the stat fields of every index on purpose.
+The proof reads a file only when its change time is at or after the moment the migration began,
+and the change time is the kernel's and no program can set it,
+so a quiet checkout is proved without reading it.
+A checkout migrated by a release that has no such proof
+(up to and including `0.6.1-alpha.59`)
+while other programs were writing into it should be compared against a backup:
+those releases decided by modification time alone,
+and a file whose time went backwards was deleted with the original tree.
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -8367,6 +8444,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+  The program at that path is the one this build compiled from this checkout's sources,
+  or the task fails naming the path,
+  and it leaves no older program there.
+  It removes the program standing at the path,
+  and this crate's own build units,
+  then builds,
+  because Cargo calls a unit fresh when none of its sources is newer than the state a build recorded,
+  and a worktree or a build directory can arrive holding another checkout's state
+  (`doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md`).
+  `native:build:release` does the same for `target/release/monochromatic-git-policy-cli`.
+  Both refuse a target directory Cargo resolves outside this package's own `target/`,
+  because a program built elsewhere would leave the path its tasks name holding an earlier build's.
 - The five `native:rented:*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,

@@ -4555,6 +4555,7 @@ and this closing line:
 ```text
 cargo-shadow tests: 805 tests ran here (805 passed, 0 failed), and nextest counted the 67 that did not run as skipped, not as passed.
 cargo-shadow tests: this run is a degraded run: it is no evidence for the tests named above.
+cargo-shadow tests: ending: the tests named above were left out, and none of the tests that ran failed; sysexits' EX_UNAVAILABLE says a support program these tests need is not here, so this is neither success nor a failed test, and a caller that can accept it must name this status itself (status 69).
 ```
 
 The task then checks that accounting before it exits:
@@ -4564,6 +4565,10 @@ A run that fails that check exits non-zero rather than reporting a pass nobody e
 `cargo nextest list` cannot be asked which tests need a scope,
 so there is nothing cheaper than the first run,
 and the cost is one more pass over the suite on a host that cannot delegate.
+A run that left tests out and failed none ends `69`,
+and one in which a test ran and failed ends nextest's `100`;
+every ending prints a last line naming its status and what it means,
+and the list of statuses is under [What the test task's status says](#what-the-test-tasks-status-says).
 
 The same line is used by a control that needs more than a scope.
 `journal::journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly` makes a directory whose name is not UTF-8,
@@ -4609,6 +4614,9 @@ exit status 0,
 `Summary [  20.375s] 805 tests run: 805 passed, 88 skipped`,
 67 names listed,
 and no per-test line naming any of them.
+A run in that state now ends `69` where every test that ran passed,
+which is the status of the tests it left out and not a failure;
+the runs of the mended task are under [The real runs of the mended task](#the-real-runs-of-the-mended-task).
 Before this change that host reported `872 tests run: 872 passed` with the same 67 tests never executed.
 
 Two controls of the `/proc` scan (`lean_proc_scan_tests`) build a tree that a process of another user must be able to
@@ -4623,6 +4631,135 @@ The fixtures therefore stand in a temporary folder of their own below a folder e
 then `/var/tmp`),
 and where the host has neither,
 each control prints the `not run` line above with its reason and the `test` task leaves it out of its totals.
+
+### What the test task's status says
+
+Every ending of the `test` task prints one last line saying what its status means,
+and the endings differ in the status itself,
+so a caller that reads only the status cannot take a run which left tests out for a run of all of them:
+
+- `0`:
+  every test this host can run ran here,
+  and all of them passed.
+- `69`:
+  tests were left out,
+  and none of the tests that ran failed.
+  It is sysexits' `EX_UNAVAILABLE` (`/usr/include/sysexits.h`),
+  which says that a support program the run needed is not here,
+  so it is neither success nor a failed test.
+  The owner chose that answer on 2026-11-15
+  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  "cargo-shadow's test task on a machine with no user service manager:
+  'Its own non-zero status (Recommended)'"),
+  and issue 6439 carries it.
+- `100`:
+  a test failed.
+  That is nextest's own status for it (`TEST_RUN_FAILED`),
+  and a degraded run in which a test did run and failed ends with it too,
+  because a failed test outranks the tests that were left out.
+- `1`:
+  the task's own error:
+  either its accounting did not check out,
+  or it found no test that said it did not run.
+- any other status the run ended with,
+  where the question itself could not be asked:
+  such a run left nothing out.
+
+`mise` passes a task's status through unchanged,
+measured 2026-12-02 with mise `2026.11.14`:
+a task whose own command ended `69` ended the `mise run` at `69`,
+one that ended `100` at `100`,
+and a `mise run` naming no such task at `1`.
+nextest's own documented statuses are `0`,
+`4`,
+`5`,
+`10`,
+`70`,
+`80` to `82`,
+`90`,
+`92` to `96`,
+`100` to `106` and `110`,
+with `1` for any failure it did not expect
+([`NextestExitCode` in `nextest_metadata`](https://nexte.st/rustdoc/nextest_metadata/enum.NextestExitCode.html),
+read 2026-12-02),
+so `69` is none of them either.
+
+The endings are held by `src/test_task_endings_tests.rs`,
+which runs the task's own program out of `mise.toml` with a stand-in for the suite:
+a whole run that passed ends `0`,
+a degraded run whose tests passed ends `69` and says how many tests it left out,
+and a run in which a test failed keeps the failure's status.
+
+A caller that can treat a run with tests left out as acceptable says so itself,
+by name,
+instead of reading the task's success as a run of every test:
+
+```sh
+# package/cargo-shadow/cli/README.md
+mise run //package/cargo-shadow/cli:test || [ $? -eq 69 ]
+```
+
+The repository's root `test` task does not accept it:
+its package fanout names every package whose task ended non-zero as a failed package
+(`mise.toml`,
+  the `test:packages` task),
+so on a host without a user manager a root run names `//package/cargo-shadow/cli:test` as failed,
+where before it passed with the tests that need a scope never executed.
+
+### The real runs of the mended task
+
+Measured 2026-12-02 against the build of this branch,
+three runs of the whole `test` task,
+each output kept for the round that measured them.
+
+On this machine,
+which can give the tests a delegated control group
+(`systemd-run --user --scope`,
+no `Delegate=yes`):
+`Summary [ 110.257s] 1456 tests run: 1456 passed, 29 skipped`,
+and the task ended `0` with
+`cargo-shadow tests: ending: every test this host can run ran here, and all of them passed (status 0).`
+
+On this machine with neither `$XDG_RUNTIME_DIR` nor `$DBUS_SESSION_BUS_ADDRESS` set,
+the state a check with no user manager has:
+170 tests were left out,
+`Summary [  42.075s] 1286 tests run: 1285 passed, 1 failed, 199 skipped`,
+and the task ended `100` with the ending line that names a failed test.
+So the ending this section is about,
+`69`,
+was not reached here:
+one control of the left-out route fails where no scope can be had,
+`control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`
+(`src/control_group_sweep_tests.rs:780`).
+That control asks `bounded_run::contain()` for this host's own route,
+and then checks that the run swept a leftover through its stand-in manager;
+a host with no manager gives `contain()` the weaker path,
+so nothing sweeps.
+Its own message says a control in that state proves nothing about the wiring,
+and it carries no guard line of the other controls,
+so on such a host it is named failed rather than left out.
+The `69` ending is held by `src/test_task_endings_tests.rs`,
+which drives the task's own program with a stand-in for the suite.
+
+On a rented `b3-8-flex` machine of Ubuntu 26.04,
+put there for this round and destroyed after it,
+the same two states were measured:
+with the account's user manager,
+inside `systemd-run --user --scope --property=Delegate=yes`,
+`Summary [  81.748s] 1456 tests run: 1418 passed, 38 failed, 29 skipped`
+and status `100`;
+and with that manager stopped and masked,
+170 tests left out,
+`Summary [  40.599s] 1286 tests run: 1241 passed, 45 failed, 199 skipped`,
+and status `100`.
+The failures there are the image's and not this branch's:
+the file system refuses a length of `9223372036854775807` bytes (`E27`),
+one control that moves a wrapper reports `PermissionDenied`,
+and 27 controls more fail there once no scope can be had at all,
+by their names ones about a folder or a record this account may not read
+(that cause is read from their names and not measured).
+So a degraded run whose tests all passed was not reachable on that machine either,
+and the `69` ending rests on the controls above.
 
 ### Which host each check runs on
 
