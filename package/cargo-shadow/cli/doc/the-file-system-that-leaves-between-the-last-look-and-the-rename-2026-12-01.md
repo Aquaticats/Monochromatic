@@ -5,6 +5,8 @@ Status:
 Written by the round that answers issue 6856,
 the window issue 6842 left open.
 The owner declares completion.
+Every sentence of the issue's "Done means" holds on this branch,
+and the round's last commit says so in its body.
 
 ## What this round answers
 
