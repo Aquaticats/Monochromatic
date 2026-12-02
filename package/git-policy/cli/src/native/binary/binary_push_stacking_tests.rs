@@ -311,6 +311,176 @@ fn a_conflict_publishes_nothing_and_names_the_paths() {
     remove(&fixture);
 }
 
+/// The whole message of the commit `commit` in `repo`.
+fn message_of(
+    fixture: &Fixture,
+    repo: &Path,
+    commit: &str,
+) -> String {
+    return String::from_utf8_lossy(
+        &git(
+            fixture,
+            repo,
+            &["log", "--max-count=1", "--format=%B", commit],
+        )
+        .stdout,
+    )
+    .trim_end()
+    .to_owned();
+}
+
+/// The fixture of a typed push that lost a race on a branch this worktree does not have checked out:
+/// `main` is checked out,
+/// `feat/topic` is one commit ahead of an origin `feat/topic` that the rival clone moved,
+/// and the origin's hook records every push it receives.
+fn a_branch_that_is_not_checked_out(
+    fixture: &Fixture,
+    hook_exit_when_stacked: i32,
+) -> Race {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let origin: PathBuf = fixture.root.join("origin.git");
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            "origin.git",
+        ],
+    );
+    commit(fixture, repo.as_path(), "base.txt", "base\n");
+    git(
+        fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", origin.to_str().expect("utf-8")],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feat/topic"],
+    );
+    commit(fixture, repo.as_path(), "feature.txt", "feature\n");
+    git(
+        fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "feat/topic"],
+    );
+    let rival: PathBuf = fixture.root.join("rival");
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &["clone", "--quiet", origin.to_str().expect("utf-8"), "rival"],
+    );
+    git(
+        fixture,
+        rival.as_path(),
+        &["switch", "--quiet", "feat/topic"],
+    );
+    commit(fixture, rival.as_path(), "rival.txt", "rival\n");
+    git(
+        fixture,
+        rival.as_path(),
+        &["push", "--quiet", "origin", "feat/topic"],
+    );
+    commit(fixture, repo.as_path(), "local.txt", "local\n");
+    // The worktree goes back to `main`, so the branch the push sends is one no worktree holds.
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let record: PathBuf = fixture.root.join("hook-record.txt");
+    install_hook(origin.as_path(), record.as_path(), hook_exit_when_stacked);
+    return Race {
+        repo,
+        origin,
+        rival,
+        record,
+    };
+}
+
+/// What:
+///  A typed push of a branch this worktree does not have checked out,
+///  whose origin side a rival clone moved under it:
+///  the merge the wrapper publishes names the branch that was pushed,
+///  says what really happened,
+///  and leaves `main` and the checkout where they were.
+/// Why:
+///   The merge commit stands on `origin/feat/topic` for good,
+///  so a subject naming `main` and a body saying a commit landed there and the remote advanced after it
+///  are two published statements no rewrite can correct
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+///  "A typed push of a branch that was not checked out published a merge labelled with the checked-out branch").
+#[test]
+fn a_typed_push_of_a_branch_that_is_not_checked_out_is_named_after_that_branch() {
+    let fixture = fixture("stack-not-checked-out");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    let main_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/main");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "refs/heads/feat/topic");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    let message: String = message_of(&fixture, race.origin.as_path(), published.as_str());
+    assert_eq!(
+        message.lines().next(),
+        Some("Merge origin/feat/topic into feat/topic"),
+        "the subject names the branch the merge landed on: {message}"
+    );
+    assert!(
+        !message.contains("main"),
+        "no line of the message names the branch this worktree has checked out: {message}"
+    );
+    assert!(
+        message.contains("because origin/feat/topic had commits feat/topic did not have."),
+        "the body says what happened to the branch that was pushed: {message}"
+    );
+    assert!(
+        !message.contains("advanced after the commit landed"),
+        "no commit of the person's landed here, so the body claims none: {message}"
+    );
+    assert!(
+        !message.contains("Published to"),
+        "the subject already names the ref the merge landed on: {message}"
+    );
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str())
+            && reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the merge holds the pushed tip and the tip the remote moved to"
+    );
+    assert!(
+        stderr.contains("origin/feat/topic had new commits, so the merge"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("of feat/topic and origin/feat/topic was published"),
+        "the line names the branch that was pushed: {stderr}"
+    );
+    assert!(
+        stderr.contains("git merge --ff-only -- origin/feat/topic from a checkout of feat/topic"),
+        "the recipe names the branch it would move: {stderr}"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/main"),
+        main_before,
+        "the branch this worktree has checked out did not move"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "HEAD"),
+        main_before,
+        "the checkout is where it was"
+    );
+    remove(&fixture);
+}
+
 /// A hook that holds the first push that reaches the origin and lets every later one through:
 /// the push the person typed stands in the origin's `pre-receive` after advertising the value it sends,
 /// which is the window the commit's own auto-push lands in.
