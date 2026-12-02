@@ -162,15 +162,20 @@ and the two walks this round's mend and issue 6891's touched say so.
    `remove_done` (line 133),
    which calls the one `fs::remove_dir_all` of the crate
    (line 134) on a journal folder this tool wrote itself under its own journal root.
-   The walk is the standard library's and asks no mount question,
-   so it can cross a mount inside a journal folder.
+   The walk is the standard library's and asks no device and no mount question,
+   so it crosses a file system mounted inside a journal folder.
    A crossing leads to a removal of what the mount shows,
-   and that is a state with no fault count:
-   nothing of a person's is in a journal folder,
-   a journal is written by this tool's own `begin`,
-   and the folder it removes is one the same run published as done.
-   No control is built for it and no README sentence is needed:
-   the walk is not the tool's own and the folder is not a build tree.
+   and it is a stated limit and not a control:
+   the folder is this tool's own,
+   made by its own `begin`,
+   the same run renames it to `.done` and removes it a few instructions later
+   (`finish_journal`,
+   line 181 to `:192`),
+   so a mount inside it needs a run ended between that rename and that removal,
+   which leaves the folder,
+   and a mount then made inside it,
+   which is two faults;
+   the README states it (step 6).
 
 ### Walks that cross a mount and lose nothing by it
 
@@ -270,10 +275,108 @@ walk a tree,
 and both are `#[cfg(test)]` modules,
 so neither is compiled into the binary a pass runs.
 
-No third walk exists:
-every function of `src` that descends to a depth it does not choose is in one of the three groups above,
-and the only one whose crossing could remove anything it should keep is the measuring walk,
-which this round mended.
+### The walks the first search missed, and the search that found them
+
+The search this page first rested on looked for `read_dir`,
+`remove_dir_all` and `stack.push`,
+and it found no walk that pushes to a list under another name.
+Two walks were outside it,
+and the round that merges this branch named them
+(`src/control_group_stop_listing.rs` and
+`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs`).
+The search was run again over every word a walk of a tree in this crate is written with,
+and its whole output is kept in the round's log folder as
+`the-second-search-for-every-walk/a-single-search-for-every-walk.txt`:
+
+```text
+rg -n "pending|queue|frontier|todo|descend|visited|stack|worklist|to_visit|to_read|remaining" src --glob "!*_tests.rs"
+```
+
+which printed 378 lines:
+the walks quoted below,
+and every other line a word of that list matched with no folder in it.
+
+378 lines,
+of which the ones that hold a walk are these,
+and the rest are a `pending` that holds no folder
+(`src/install.rs:411` and `src/verify.rs:399` hold lockfile snapshots,
+`src/set_aside.rs:451` a list of refusals,
+`src/failpoints*.rs` an armed failpoint,
+`src/git_sha1.rs:94` and `src/git_config/lexer.rs:262` bytes and spaces,
+`src/bounded_run/scope.rs` a stack of open scopes):
+
+```text
+src/control_group_stop_listing.rs:200:        let mut pending: Vec<(PathBuf, Option<String>)> = vec![(self.directory.clone(), None)];
+src/lean_container_references.rs:165:    let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
+src/lean_rustup_toolchains/pins/pin_sources/workspace_members/implicit_members.rs:152:    let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
+src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs:230:    let mut pending: Vec<PathBuf> = vec![directory.to_path_buf()];
+src/lean_build_trees/profile_directories.rs:149:    let mut stack: Vec<(PathBuf, usize)> = vec![(tree.to_path_buf(), 0)];
+src/lean_sizes.rs:112:    let mut stack: Vec<std::path::PathBuf> = vec![path.to_path_buf()];
+```
+
+Four walks that were in no group of this page,
+and one that was in the wrong group:
+
+9. `src/control_group_stop_listing.rs`,
+   `listings` (line 154),
+   the work queue at line 200,
+   the listing of every member of one scope and of every group below it.
+   It crosses:
+   it reads `cgroup.procs` of each group it reaches and lists that group's subfolders,
+   so it enters a folder mounted below a group as it enters any other.
+   A crossing leads to no removal:
+   `src/control_group_stop.rs`,
+   `signal_members`,
+   sends `SIGKILL` through a pidfd to each process the listing named,
+   so what a crossing can do is signal a process that a `cgroup.procs` file inside a mount names,
+   and making that state needs root inside this machine's cgroup tree,
+   which this account has not,
+   and no file is removed by it.
+10. `src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs`,
+    `descend` (line 225),
+    the `**` walk below a workspace path,
+    bounded by `MEMBER_DIRECTORY_CAP` (`src/lean_rustup_toolchains/pins/pin_sources/workspace_members.rs:143`,
+    4096 folders).
+    It crosses:
+    it lists and enters a folder below the workspace,
+    a mount's included,
+    and follows no link.
+    A crossing leads to nothing lost:
+    every folder it adds is one whose pin files are read,
+    and a pin keeps its nightly.
+11. `src/lean_rustup_toolchains/pins/pin_sources/workspace_members/implicit_members.rs`,
+    `implicit_member_directories` (line 147),
+    the work queue at line 152 over the folders a `path` dependency of the root or of a member names,
+    under the same cap.
+    It crosses:
+    it reads `<folder>/Cargo.toml` of a folder a member names,
+    through a mount as through any folder.
+    A crossing leads to nothing lost:
+    a manifest read there names more member folders,
+    whose pins are read,
+    which keeps their nightlies.
+12. `src/crates.rs`,
+    `collect_at_depth` (line 143),
+    the descent that finds the crate roots of the repository by their `Cargo.lock`,
+    at the two depths `CRATE_ROOT_DEPTHS` fixes (line 77).
+    It was in the last group of this page as "one or two levels of a layout this repository's own folders fix",
+    which is true of its depth and not of what it does at a mount:
+    it is a walk of the repository's `package/` folder,
+    and it crosses,
+    entering a folder mounted below `package/`.
+    A crossing leads to nothing lost:
+    a crate root it finds there is one the command checks,
+    and it removes no file.
+
+No third walk exists is not true,
+and this is what is true:
+every function of `src` that descends a directory tree is in one of the three groups above,
+and the two whose crossing has ever been shown to remove anything it should keep are the measuring walk,
+which this round mended,
+and the standard library's removal of this tool's own journal folder,
+which is stated as a limit and is not a control.
+The searches that establish that are the three in this section and in the kept search file:
+a walk that pushes to a name none of these words spells would be a walk no reading of this crate had found either.
 
 ## Step 4: the controls, red first and then green
 
@@ -332,11 +435,18 @@ line 1215):
         PASS [   0.057s] ( 974/1454) monochromatic-cargo-shadow lean_size_caps::lean_size_caps_tests::a_mount_below_a_unit_is_counted_neither_by_the_size_cap_nor_by_its_figure
 ```
 
-No other walk of step 3 has a crossing that leads to a removal,
-so no second control of that shape is built:
-the reasons are the sentences of item 3 to 8 above,
+No walk of step 3 other than the measuring walk has a crossing that leads to a wrong removal of a build tree,
+so no second control of that shape is built.
+The one other crossing that removes anything is the standard library's removal of this tool's own journal folder
+(item 3),
+and the coordinating session sized it as a stated limit rather than a control:
+a mount inside a journal folder needs a run ended between the rename to `.done` and the removal,
+and a mount then made inside it,
+which is two faults (step 6,
+`README.md`:1806).
+Every other reason is a sentence of items 4 to 12,
 each with the line it rests on,
-and the README states them for a reader (step 6).
+and the README states each for a reader (step 6).
 
 Two things about where the control runs,
 said plainly:
@@ -529,10 +639,64 @@ the pin walk (`folders_read`,
 a workspace found there pins its nightly,
 which keeps that nightly) and the activity read (`newest_in`,
 which can only raise the newest write and keep the tree).
-Each rests on the lines item 3 to 8 of step 3 names.
+Each rests on the lines items 4 to 8 of step 3 name.
 
-`monochromatic-lint` finds nothing on any of the 98 lines this round adds to the README,
-and the page renders with `pandoc --from=gfm --to=html5` and reads as written in every one of those passages.
+### The walks this page first missed, and their sentences
+
+The four walks the second search found (step 3,
+items 9 to 12) each have their own passage,
+and the journal folder's removal has the limit the coordinating session asked for:
+
+- `README.md`:1960,
+  beside the listing's order and bound:
+  the cgroup listing enters a folder mounted below one of the scope's groups,
+  reads only a `cgroup.procs` file and a list of subfolders there,
+  names the processes such a file holds,
+  and removes no file;
+  making that state needs a mount inside this machine's own cgroup tree,
+  which this account cannot make.
+  It rests on `src/control_group_stop_listing.rs`,
+  `listings` (line 154) and the queue at line 200,
+  and on `src/control_group_stop.rs`,
+  `signal_members`.
+- `README.md`:4062,
+  added to the clause list of the walk sentences:
+  a `**` member pattern descends into a folder a mount shows below a workspace,
+  and every folder it adds is one whose pin files are read
+  (`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs`,
+  `descend`,
+  line 225,
+  under `MEMBER_DIRECTORY_CAP`);
+  and the walk over the folders a `path` dependency names reads that folder's `Cargo.toml`,
+  whose dependencies name more members to read the pins of
+  (`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/implicit_members.rs`,
+  `implicit_member_directories`,
+  line 147).
+- `README.md`:587,
+  beside the catalog CLI's commands:
+  the crate roots are the folders exactly two and three levels below `package/` that hold a `Cargo.lock`,
+  and a folder a file system is mounted at below `package/` is entered as any other,
+  so a crate root such a mount shows is checked like the repository's own,
+  and nothing is removed by that reading
+  (`src/crates.rs`,
+  `collect_at_depth`,
+  line 143,
+  `CRATE_ROOT_DEPTHS` at line 77).
+- `README.md`:1806,
+  beside the journal's finishing phases:
+  the removal is the standard library's `remove_dir_all` over the journal folder,
+  which asks no question about devices or mounts,
+  so a file system mounted inside a journal folder is removed through;
+  the folder is this tool's own,
+  written by its own `begin` and renamed to `.done` by the same run a few instructions before the removal,
+  so a mount inside it is two faults and is a stated limit rather than a control
+  (`src/journal_done_marker.rs`,
+  `remove_done`,
+  line 133).
+
+`monochromatic-lint` finds nothing on any of the 135 lines this round adds to the README
+(98 in the first pass and 37 in this resume),
+and the file renders with `pandoc --from=gfm --to=html5` and reads as written in every one of those passages.
 
 ## Step 7: the shipped arm no compiled test reaches
 
@@ -589,15 +753,20 @@ which is a run of `cargo-shadow lean run` and not a test.
    mount and what a crossing leads to.
    Any other walk whose crossing can lead to a removal gets the same check and a control of the same shape;
    one whose crossing loses nothing gets one README sentence.**
-   Holds:
-   step 3 lists the three groups and every function in them with its lines;
-   the only walk whose crossing led to a wrong removal is the measuring walk,
+   Holds,
+   after the second search the merge owner asked for (step 3,
+   "The walks the first search missed"):
+   step 3 lists every function that descends a directory tree,
+   the twelve of them,
+   each with what it does at a mount and what a crossing leads to;
+   the only walk whose crossing led to a wrong removal of a build tree is the measuring walk,
    which this round mended and controlled;
-   the two other walks whose crossing removes anything remove only a tree the rules judged on its own evidence
-   (the base listing and the journal folder the tool wrote itself),
-   and each is named with its reason;
-   each walk whose crossing loses nothing has its README sentence (step 6,
-   `README.md`:4010).
+   the one other walk whose crossing removes anything is the standard library's removal of the tool's own journal
+   folder,
+   which is stated as a limit in `README.md`:1806 because its state needs two faults;
+   each walk whose crossing loses nothing has its README sentence,
+   `README.md`:4010 and `:4062` for the walks of `lean run` and of the pin reading,
+   `:1960` for the cgroup listing and `:587` for the crate-root walk.
 
 4. **The README says which files are read for the names that protect a Podman volume or image
    (the main checkout only,
@@ -822,6 +991,146 @@ each pushed as it was made:
   inside private namespaces of the crate's own children,
   which is the state the crate's controls build;
   no mount of theirs was visible to this machine's own mount table.
+
+## The resume of 2026-12-02T18:14:59-05:00: the two walks the first search missed
+
+The round that merges this branch held it for one thing,
+and the note it sent named it:
+the page said no third walk exists,
+and two walks were in none of its groups,
+`src/control_group_stop_listing.rs`'s listing of every group below a scope and
+`src/lean_rustup_toolchains/pins/pin_sources/workspace_members/member_paths.rs`'s `descend`.
+This resume answers each point of the note and changes nothing else.
+The run was also ended twice by a provider's server error and resumed both times,
+as the page's opening says.
+
+What was done,
+point by point:
+
+1. **The search again,
+   with the words a walk in this crate is spelled with.**
+   It was run over `pending`,
+   `queue`,
+   `frontier`,
+   `todo`,
+   `descend`,
+   `visited`,
+   `stack`,
+   `worklist`,
+   `to_visit`,
+   `to_read` and `remaining`,
+   then over `read_dir` and `remove_dir_all`,
+   and then over the constants that fix a descent's depth,
+   and its whole output,
+   378 lines,
+   is kept in the round's log folder as `the-second-search-for-every-walk/a-single-search-for-every-walk.txt`.
+   The lines of it that hold a walk are quoted in step 3,
+   and every other line that matched a word held no folder:
+   a `pending` of lockfile snapshots,
+   of refusals,
+   of an armed failpoint,
+   bytes,
+   spaces,
+   and a stack of open scopes.
+2. **Each walk found,
+   listed with what it does at a mount and what a crossing leads to.**
+   Four walks were added,
+   as items 9 to 12 of step 3:
+   the cgroup listing (`listings`,
+   line 154),
+   the `**` walk (`descend`,
+   line 225),
+   the walk over the path dependencies of a workspace's members (`implicit_member_directories`,
+   line 147),
+   and the crate-root walk (`collect_at_depth`,
+   line 143),
+   which had been in the page's last group and is a walk of `package/` and not a fixed layout of one repository folder.
+   The two the note named are 9 and 10;
+   the search found the other two as well.
+3. **One README sentence for each walk whose crossing loses nothing.**
+   `README.md`:1960 for the cgroup listing,
+   `:4062` for the two pin walks (added to the clause list that already held the others),
+   and `:587` for the crate-root walk.
+   Neither of the two the note named leads to a removal,
+   so neither gets a control:
+   the cgroup listing's crossing can only name processes a `cgroup.procs` file inside a mount holds,
+   and the stop signals those,
+   which needs a mount inside this machine's own cgroup tree and removes no file;
+   the `**` walk's crossing only adds folders whose pin files are read,
+   which keeps their nightlies.
+   `implicit_member_directories` and `collect_at_depth` are the same kind:
+   more pins kept,
+   and a crate root checked,
+   and no file removed.
+4. **"No third walk exists" is corrected** to what is true (step 3,
+   last paragraph):
+   every function of `src` that descends a directory tree is in one of the page's three groups,
+   and the two whose crossing has ever been shown to remove anything it should keep are the measuring walk,
+   mended here,
+   and the standard library's removal of this tool's own journal folder,
+   stated as a limit.
+5. **`journal_done_marker.rs` is a stated limit with one README sentence** (`README.md`:1806) and no control,
+   as the session sized it:
+   the folder is the tool's own,
+   its removal is `remove_dir_all`,
+   and a mount inside it needs a run ended between the rename to `.done` and that removal and a mount then made there,
+   which is two faults.
+   The page's step 3 item 3 and step 6 say so.
+6. **`origin/main` was merged twice**:
+   `cf87b5872c` into `29db637625` before anything was changed,
+   and again before this resume's last commit.
+   The crate changed between the last merge of the earlier pass and this one in `src/lib.rs`,
+   `mise.toml` and one test file (the round on issue 6439),
+   and none of those is a file this branch changes.
+7. **The closing line for issue 6895 stands,**
+   because every "Done means" line of the issue now holds,
+   read line by line in the section above:
+   the read is kept and its words are unchanged;
+   the measuring walk takes the deletion walk's two boundaries with one control red then green;
+   every walk is listed and each walk whose crossing loses nothing has its sentence,
+   with the one removal-leading crossing stated as a limit;
+   the README says which files protect a volume or an image,
+   what a host without the kernel's answer costs,
+   the two limits that need two faults,
+   and what the page on the window of issue 6856 says.
+   It is carried by `7d4bb421c1`,
+   which this resume does not amend.
+
+The checks of this resume,
+each in its own `systemd-run --user --scope --slice=agent-work.slice`:
+
+- `mise run //package/cargo-shadow/cli:lint` (`cargo check`):
+  exit 0,
+  `Finished \`dev\` profile`, on the tree after the first merge of `main`;
+- `mise run //package/cargo-shadow/cli:lint:clippy` (`cargo clippy --release --all-targets -- --deny warnings`):
+  exit 0,
+  `Finished \`release\` profile [optimized]`;
+- `mise run //package/cargo-shadow/cli:format:rust -- --check`:
+  exit 0,
+  so no Rust file of this branch is outside the root `rustfmt.toml`'s layout;
+- `monochromatic-lint` over the README:
+  no finding on any of the 37 lines this resume adds,
+  and the 71 the file still answers are on lines of `main`'s own text,
+  which `git diff -U0` shows this resume did not write;
+- `monochromatic-lint` over this page and over the kept read:
+  no finding of any kind in either;
+- and this page rendered once with `pandoc --from=gfm --to=html5` and read.
+
+What this resume did not do:
+
+- It built no control and rented no machine:
+  neither of the two walks the note named leads to a removal,
+  so the issue's third "Done means" line asks a README sentence of each and not a control,
+  and no machine was needed.
+- It did not run the crate's suite again.
+  No Rust file changed in this resume,
+  and the suite on this workstation and on the rented machine is the one quoted above,
+  whose two mount controls were red and green at the commits that carry them.
+- It did not verify the cgroup listing's crossing at a mount by a probe:
+  mounting anything inside this account's own cgroup tree needs root,
+  which this round does not have,
+  and what the paragraph says rests on the source (`listings`,
+  `signal_members`) and on the fact that `/sys/fs/cgroup` is root's own file system.
 
 The work is unapproved and non-final;
 the owner declares completion.
