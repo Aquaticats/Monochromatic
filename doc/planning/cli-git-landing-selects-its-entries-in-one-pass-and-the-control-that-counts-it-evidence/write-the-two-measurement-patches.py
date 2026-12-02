@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""What: write the two measurement patches this round's timing was taken with.
+"""What: write the measurement patches this round's timings were taken with.
 
 Why: the crate compiles only on a rented machine, and the two builds must differ in the selection and in nothing else.
-Each patch turns the committed tree into a measurement build that prints one `SCRATCH-MEASURE` line per landing on
-the service's standard error, with the entries the scan read, the names it asked about them, the questions it asked
-and its own milliseconds. `measurement-one-pass.patch` keeps the one-pass selection; `measurement-every-entry.patch`
-puts back the rule of every entry against every name, which is the control arm. Both patches carry the same
-instrumentation, so a difference between the two builds is a difference of the selection alone:
+Each of the two arm patches turns the committed tree into a measurement build that prints one `SCRATCH-MEASURE` line
+per landing on the service's standard error, with the entries the scan read, the names it asked about them, the
+questions it asked and its own milliseconds. `measurement-per-name-search.patch` keeps the branch's selection;
+`measurement-every-entry.patch` puts back the rule of every entry against every name, which is the control arm. Both
+carry the same instrumentation, so a difference between the two builds is a difference of the selection alone:
 `diff -u` of the two instrumented files after both patches are applied shows exactly that.
 
-How: `python3 write-the-two-measurement-patches.py --old-rule-commit <commit>` from the repository top level.
+`measurement-ten-times-list.patch` adds a third thing, the same in either arm: the measurement-only control that
+times the selection over a change list ten times the plain shapes' one, because the walk refuses a landing of such a
+list before the scan.
+
+How: `python3 write-the-two-measurement-patches.py --old-rule-commit <commit> --ten-times-test <file>` from the
+repository top level, where `<file>` holds the measurement-only control's source.
 The old rule's file is read from that commit with `git show`, so nothing here is typed twice.
 Every file this writes is unapproved and non-final.
 """
@@ -23,6 +28,8 @@ import subprocess
 SELECTION_PATH = "package/git-policy/cli/src/native/index/index_reset_selection.rs"
 # The path of the reset, whose one call the print is wrapped around.
 RESET_PATH = "package/git-policy/cli/src/native/index/index_reset.rs"
+# The path of the selection's controls, which the ten-times list's measurement-only control is appended to.
+TESTS_PATH = "package/git-policy/cli/src/native/index/index_reset_selection_tests.rs"
 
 # The counter the committed file carries for the controls, from its first line to the end of the release no-op.
 COUNTER_START = "#[cfg(test)]\nthread_local! {"
@@ -136,6 +143,7 @@ def main():
     """Write both patches, and say what each turns the committed tree into."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--old-rule-commit", required=True)
+    parser.add_argument("--ten-times-test", required=True)
     parser.add_argument("--output", default=".")
     options = parser.parse_args()
     output = pathlib.Path(options.output)
@@ -146,12 +154,17 @@ def main():
     every_entry = instrument_selection(old_selection)
     reset = instrument_reset(committed_reset)
     for name, selection in (
-        ("measurement-one-pass.patch", one_pass),
+        ("measurement-per-name-search.patch", one_pass),
         ("measurement-every-entry.patch", every_entry),
     ):
         text = patch_of(RESET_PATH, committed_reset, reset) + patch_of(SELECTION_PATH, committed_selection, selection)
         (output / name).write_text(text)
         print("wrote {} ({} bytes)".format(output / name, len(text)))
+    committed_tests = pathlib.Path(TESTS_PATH).read_text()
+    with_ten_times = committed_tests + pathlib.Path(options.ten_times_test).read_text()
+    text = patch_of(TESTS_PATH, committed_tests, with_ten_times)
+    (output / "measurement-ten-times-list.patch").write_text(text)
+    print("wrote {} ({} bytes)".format(output / "measurement-ten-times-list.patch", len(text)))
 
 
 if __name__ == "__main__":

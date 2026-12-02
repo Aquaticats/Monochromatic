@@ -35,7 +35,10 @@ use crate::index_full::{
     SKIP_WORKTREE,
 };
 use crate::index_reset_path_names::path_is_plain;
-use crate::index_reset_selection::selected_paths;
+use crate::index_reset_selection::{
+    first_at,
+    selected_paths,
+};
 use crate::index_reset_worktree_stat_source::WorktreeStat;
 use crate::index_settings::{
     IndexSettings,
@@ -72,24 +75,6 @@ fn index_mode(mode: u32) -> u32 {
     } else {
         MODE_FILE
     };
-}
-
-/// The position of the first entry whose path is not before `path`.
-fn first_at(
-    entries: &[FullEntry],
-    path: &[u8],
-) -> usize {
-    // A binary search over the sorted entries, the same split `partition_point` finds.
-    let (mut low, mut high): (usize, usize) = (0, entries.len());
-    while low < high {
-        let middle: usize = low + (high - low) / 2;
-        if entries[middle].path.as_slice() < path {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    return low;
 }
 
 /// Whether the entry at `position` exists and has exactly the path `path`.

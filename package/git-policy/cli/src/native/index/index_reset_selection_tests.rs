@@ -152,10 +152,10 @@ const COUNTED_ENTRIES: usize = 120;
 /// And how many entries stand between two names of its change list.
 const ENTRIES_BETWEEN_NAMES: usize = 12;
 
-/// The selection asks about each entry once and about each name once,
-/// not about every name of the change list for every entry of the index.
+/// The selection asks one search over the entries for each name,
+/// and not the whole change list for each entry.
 #[test]
-fn the_selection_asks_about_each_entry_and_name_once_not_about_every_name_for_an_entry() {
+fn the_selection_asks_the_entries_logarithm_for_each_name_and_not_every_entry() {
     // The index's entries, in the one order an index holds them: one directory's own files.
     let entries: Vec<FullEntry> = (0..COUNTED_ENTRIES)
         .map(|number| {
@@ -182,9 +182,17 @@ fn the_selection_asks_about_each_entry_and_name_once_not_about_every_name_for_an
         !taken.is_empty(),
         "the shape takes nothing, so it proves nothing"
     );
+    // The comparisons one search over the entries may ask:
+    // a search halves its stretch until the stretch is empty,
+    // so it asks at most one more than the number of bits the entry count needs.
+    let longest_search: usize = usize::BITS as usize - entries.len().leading_zeros() as usize + 1;
+    // Three searches answer one name:
+    // the entries equal to it,
+    // and the two ends of the run below it.
+    let bound: u64 = (names.len() * 3 * longest_search) as u64;
     assert!(
-        asked <= (entries.len() + names.len()) as u64,
-        "the selection asked {asked} questions of {} entries and {} names",
+        asked <= bound,
+        "the selection asked {asked} comparisons of {} entries for {} names, and at most {bound} is what three searches of {longest_search} comparisons a name allows",
         entries.len(),
         names.len()
     );

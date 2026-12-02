@@ -7,12 +7,19 @@
 //! and the index holds one entry for every file of the checkout,
 //! so a question asked of every name about every entry grows with the entries times the names:
 //! issue 6744 counted 8,398,848 questions for a landing of 4,097 staged paths.
-//!  Both lists are sorted by path,
-//! so they can be read once:
-//! the entries stand in the index file's own path order,
-//! and this module puts the names in that order itself,
-//! so a name that is behind an entry and not above it is behind every later entry too,
-//! and is dropped once for the whole scan.
+//!  Every name's entries stand in one run of the index,
+//! so each name is answered by searching the entries rather than by reading them:
+//! the paths equal to the name,
+//! and the paths from the name and a slash up to,
+//! and not including,
+//! the name and the byte after a slash,
+//! which are exactly the paths below the name as a directory.
+//!  A name is never dropped at the first path that stands after it,
+//! which is the mistake this file was first written with,
+//! and the reason is the index's own byte order:
+//! the dot and the dash sort below the slash,
+//! so `a.txt` stands before `a/x` in one index,
+//! and the name `a` still has an entry to take after that file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,23 +30,22 @@ use crate::index_full::FullEntry;
 
 #[cfg(test)]
 thread_local! {
-    /// How many times one name of a change list was asked about one entry's path,
+    /// How many times one entry's path was compared against a key during a search,
     /// counted by the controls and never by the release executable.
     /// It is per thread,
-    /// so a control that counts its own selection cannot be disturbed by another control's.
+    /// so a control that counts its own searches cannot be disturbed by another control's.
     static SELECTION_QUESTIONS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// What:
-///   `selection_questions()` answers how many times this thread's selections have asked one name about one entry's path
-///  so far.
+///   `selection_questions()` answers how many entries' paths this thread's searches have compared against a key so far.
 /// Why:
 ///   A control reads it before and after one selection and asserts the count,
-///  which is how "the selection is one pass over the entries and the names" is shown rather than argued.
+///  which is how "a name costs the logarithm of the entries" is shown rather than argued.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function selectionQuestions(): number // questions asked so far
+/// function selectionQuestions(): number // comparisons asked so far
 /// ```
 #[cfg(test)]
 pub(crate) fn selection_questions() -> u64 {
@@ -47,11 +53,11 @@ pub(crate) fn selection_questions() -> u64 {
 }
 
 /// What:
-///  Counts one question a name was asked about an entry's path,
+///  Counts one comparison of an entry's path against a key,
 ///  for the controls.
 /// Why:
 ///  The release executable pays nothing for a count no reader of a landing's answer asks for,
-///  and the number is what a control compares before and after the scan it measures.
+///  and the number is what a control compares before and after the search it measures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,9 +73,9 @@ fn note_selection_question() {
 
 /// What:
 ///  Does nothing:
-///  the release executable counts no question a selection asks.
+///  the release executable counts no comparison a search makes.
 /// Why:
-///  `place_of` asks the counter on every question either way,
+///  `first_at` asks the counter on every comparison either way,
 ///  so a build without the controls pays one call and no count.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,106 +86,98 @@ fn note_selection_question() {
 fn note_selection_question() {}
 
 /// What:
-///  How one name of a change list stands against one entry's path,
-///  as one of three named answers.
-///  The other ways to carry the three answers are a pair of booleans and an `Option<bool>`,
-///  and both can hold a state this question cannot:
-///  a pair of booleans can say "behind it" and "after it" at once,
-///  and an `Option<bool>` cannot name which of the two "not taken" means.
+///  The position of the first entry whose path is not before `path`,
+///  which is where the run of entries a name takes begins in the index's byte order.
 /// Why:
-///  The scan must tell a name it may drop for good from a name a later entry may take,
-///  and naming the three answers keeps that difference in the type rather than in a comment.
+///   A name's entries are one run of the index,
+///  so one search answers where that run starts rather than one read of the index for each name.
+///  The entries arrive in the index file's own path order,
+///  which every lookup in the reset relies on already.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Placement = "takes" | "behind" | "after";
+/// function firstAt(entries: FullEntry[], path: Uint8Array): number // the first index whose path is not before `path`
 /// ```
-enum Placement {
-    /// The name is the path itself or a directory above it,
-    /// so it takes this entry.
-    Takes,
-    /// The name is behind the path and above nothing below it,
-    /// so it is behind every later entry of the index as well.
-    Behind,
-    /// The name is after the path,
-    /// so it may take a later entry and takes nothing here.
-    After,
+pub(crate) fn first_at(
+    entries: &[FullEntry],
+    path: &[u8],
+) -> usize {
+    // The two ends of the stretch the search has not looked at yet, which each turn halves.
+    let (mut low, mut high): (usize, usize) = (0, entries.len());
+    while low < high {
+        // The middle of the stretch, which is where the search asks.
+        let middle: usize = low + (high - low) / 2;
+        // One entry's path compared against the key, which the controls count.
+        note_selection_question();
+        if entries[middle].path.as_slice() < path {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
 }
 
 /// What:
-///  How one name of the change list stands against one entry's path,
-///  asked as the one question the scan counts:
-///  the name is the path itself,
-///  a directory above it,
-///  behind it and above nothing below it,
-///  or after it.
+///  The key the run of entries below a name begins at:
+///  the name and the byte `last`.
 /// Why:
-///  A literal pathspec takes its own entry and everything below it as a directory,
-///  and never a path that merely begins with the name,
-///  which is Git's rule for the plain names a landing resets.
-///  The three answers are what lets one pass over both lists know when a name is spent.
+///  The paths below a name as a directory are the paths from the name and a slash to,
+///  and not including,
+///  the name and the byte after a slash,
+///  and both ends of that run are keys this builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function placeOf(name: Uint8Array, path: Uint8Array): Placement
+/// const keyBelow = (name: Uint8Array, last: number): Uint8Array => Uint8Array.from([...name, last]);
 /// ```
-fn place_of(
+fn key_below(
     name: &[u8],
-    path: &[u8],
-) -> Placement {
-    // One name asked about this entry's path, which the controls count.
-    note_selection_question();
-    if path == name {
-        return Placement::Takes;
-    }
-    if path.starts_with(name) && path.get(name.len()) == Some(&b'/') {
-        return Placement::Takes;
-    }
-    if name < path {
-        return Placement::Behind;
-    }
-    return Placement::After;
+    last: u8,
+) -> Vec<u8> {
+    // The name's bytes and the one that closes its run, which is the first byte past everything below it.
+    let mut key: Vec<u8> = Vec::with_capacity(name.len() + 1);
+    key.extend_from_slice(name);
+    key.push(last);
+    return key;
 }
 
 /// What:
 ///  The paths of the entries of `entries` that a name of `names` takes,
 ///  in the order the entries stand in,
-///  read in one pass over the two lists.
-///  `entries` arrives in the index file's path order,
-///  and `names` may be in any order:
-///  it is put in that order here.
+///  answered by searching the entries once for each distinct name rather than by reading them once for each name.
 /// Why:
-///  The reset above needs exactly those paths,
-///  and one function owns the question so a control can count the scan and compare its answer with the rule it
-///  replaces.
-///  What bounds the pass:
-///  each turn of the inner loop either drops one name for good,
-///  which happens at most once for each name,
-///  or ends the entry's turn,
-///  which happens at most once for each entry,
-///  so the whole call asks at most one question per entry plus one per name however long the two lists are,
-///  and it holds one borrowed slice per name rather than a copy of any list,
-///  so the stack is constant and no list is rebuilt.
-///  An entry's path is copied only when it is taken.
-///  The order check before the pass reads the names once,
-///  and the sort it may ask for costs names times the logarithm of names at worst:
-///  a landing's own change list arrives already sorted,
-///  because the walk that makes it sorts and drops the repeats,
-///  so the landing's scan pays the check and no sort.
+///  The entries are in path order,
+///  so a name's entries are one run of them,
+///  and each end of that run is a search:
+///  the paths equal to the name,
+///  and the paths from the name and a slash up to,
+///  and not including,
+///  the name and the byte after a slash.
+///  A name therefore costs three searches over the entries and not the entries themselves,
+///  and what it takes is copied once.
+///  The names are put in one order and de-duplicated first:
+///  a landing's change list arrives already sorted and without repeats,
+///  so that step is one scan of it,
+///  and a caller's list that is not in order pays names times the logarithm of names.
+///  The rule reads the two ends of a run and never compares a whole path with a name to decide which stands first,
+///  which is what keeps it right in the index's byte order:
+///  the dot and the dash sort below the slash,
+///  so a file whose name begins a directory's name stands between the name and its entries.
+///  What bounds it:
+///  a call asks at most three searches for each distinct name,
+///  and a search over the entries asks at most the logarithm of the entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function selectedPaths(entries: FullEntry[], names: Uint8Array[]): Uint8Array[] {
-///   const ordered = [...names].sort(byBytes);
+///   const ordered = distinctSorted(names);
 ///   const taken: Uint8Array[] = [];
-///   let at = 0;
-///   for (const entry of entries) {
-///     while (at < ordered.length) {
-///       const place = placeOf(ordered[at], entry.path);
-///       if (place === "behind") { at += 1; continue; }
-///       if (place === "takes") { taken.push(entry.path); }
-///       break;
-///     }
+///   for (const name of ordered) {
+///     for (let at = firstAt(entries, name); at < entries.length && entries[at].path.equals(name); at += 1) taken.push(entries[at].path);
+///     const low = firstAt(entries, keyBelow(name, 0x2f));
+///     const high = firstAt(entries, keyBelow(name, 0x30));
+///     for (const entry of entries.slice(low, high)) taken.push(entry.path);
 ///   }
 ///   return taken;
 /// }
@@ -188,36 +186,37 @@ pub(crate) fn selected_paths(
     entries: &[FullEntry],
     names: &[Vec<u8>],
 ) -> Vec<Vec<u8>> {
-    // The names as borrowed slices, which the pass below reads in one order without copying a byte of them.
+    // The names as borrowed slices, which the searches below read without copying a byte of them.
     let mut ordered: Vec<&[u8]> = Vec::with_capacity(names.len());
     for name in names {
         ordered.push(name.as_slice());
     }
     // Whether the names already stand in path order, which a caller's list need not and a landing's own does.
     if !ordered.is_sorted() {
-        // An unsorted list pays one sort, which is what lets the pass below read both lists once.
+        // An unsorted list pays one sort, which is the only step here that is not a search.
         ordered.sort_unstable();
     }
-    // The position of the first name that may still take an entry from here on, which only moves forward.
-    let mut at: usize = 0;
+    // A name given twice takes one set of entries, so the list is read once for each distinct name.
+    ordered.dedup();
     // The entries a name takes, in the order the entries stand in, which is the order the reset needs below.
     let mut taken: Vec<Vec<u8>> = Vec::new();
-    for entry in entries {
-        // The path this entry's turn asks the current name about.
-        let path: &[u8] = entry.path.as_slice();
-        // The name at `at` is asked about this path,
-        // and a name behind the path is dropped once for the whole scan:
-        // a later entry stands after this path, so a name behind this path is behind it too,
-        // unless the name is a directory above it, which `place_of` answers as taking it.
-        while at < ordered.len() {
-            match place_of(ordered[at], path) {
-                Placement::Behind => at += 1,
-                Placement::Takes => {
-                    taken.push(entry.path.clone());
-                    break;
-                }
-                Placement::After => break,
+    for name in ordered {
+        // The first entry whose path is not before the name, which is where the entries equal to it begin.
+        let mut at: usize = first_at(entries, name);
+        while let Some(entry) = entries.get(at) {
+            if entry.path.as_slice() != name {
+                break;
             }
+            taken.push(entry.path.clone());
+            at += 1;
+        }
+        // The entries below the name as a directory: the run from the name and a slash to the name and the byte after it.
+        let below: Vec<u8> = key_below(name, b'/');
+        let after: Vec<u8> = key_below(name, b'0');
+        let low: usize = first_at(entries, below.as_slice());
+        let high: usize = first_at(entries, after.as_slice());
+        for entry in &entries[low..high] {
+            taken.push(entry.path.clone());
         }
     }
     return taken;
