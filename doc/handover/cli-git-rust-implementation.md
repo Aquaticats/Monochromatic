@@ -9257,7 +9257,37 @@ and a copy that ended always leaves its record.
     The round on issue 6380 was told to destroy its machine and take `xh`,
     the example on `main` stays,
     and the session's allocator now skips every label the tree holds.
-    The next free order is 102 and the next free prefix is `xi`.
+    From the last two tables the session queued,
+    at orders 102 to 111
+    (written at 2026-12-02T08:03:56-05:00):
+    seven wrapper fix rounds
+    (issues 6355,
+    6353,
+    6441,
+    6445,
+    6446,
+    6435 and 6358,
+    with the prefixes `xi`,
+    `xj`,
+    `ya`,
+    `yb`,
+    `yc`,
+    `ye` and `yf`),
+    one cargo-shadow fix round
+    (issue 6439,
+    prefix `yg`),
+    and two more read-only surveys
+    (issues 6426 and 6428,
+    whose gone verdicts the session did not accept).
+    Issue 6347 is closed as a limit the project decided to record.
+    Issue 6316 waits for a design talk with the owner,
+    which the owner's own comment on it asks for;
+    its steps are in the session's task list and no round is started for it.
+    The batch starter stood at its cap of 25 rounds when these were queued,
+    so they start as running rounds end.
+    The next free order is 112;
+    the next free prefix is whatever the brief helper's `fresh()` hands out,
+    which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
