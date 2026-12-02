@@ -1,0 +1,683 @@
+//! What:
+//!  The controls of the endings a two-force removal makes before its plan:
+//!  a path holder of the command's own namespace ended through the pin,
+//!  with the act's own two lines for it,
+//!  a holder the never-end set spares refused in the act's own sentence and
+//!  never signalled,
+//!  a holder that outlasted the kill refused and left alone,
+//!  a holder whose ask the kernel refused reported beside the lines of the
+//!  holder the act did end,
+//!  a holder that had gone, which the act leaves alone,
+//!  and a task whose own file this account may not read, which stops the act and
+//!  is named.
+//! Why:
+//!  Every holder here is a child this control started,
+//!  ended by the thread's own fixtures however the control ends,
+//!  and never a process of this machine the control did not start
+//!  (`doc/how-to-write-this-packages-code-and-tests.md`,
+//!  "Own every child, end it on every path").
+//!  The reader of process records is the kernel's,
+//!  because the stage's pin proves a number by the start time the kernel
+//!  printed,
+//!  and only the control-group line is stated,
+//!  because a fixture cannot put a real child in a control group of its own.
+//!  The statements that a signal was never sent are read from the child's own
+//!  state and not from a log.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const made = thePathHoldersTheCommandEnds(aRequest(holders, requester, chain, set, namespaces), () => {});
+//! made.lines[0]; // 'two forces were given, so this removal ended process 4242 (...) …'
+//! ```
+
+use super::TheHoldersTheCommandEndsBeforeThePlan;
+use super::the_acts_word;
+use super::the_path_holders_the_command_ends;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::process::member_signalled_through_its_pidfd::{
+    let_the_task_end_be_noticed,
+    refuse_the_next_signal_with,
+    state_the_task_has_not_ended,
+};
+use crate::test_support::spawn_owned_quiet;
+use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
+use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
+use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
+use crate::worktree_clone_forced_removal::process_session_record::{
+    ProcessRecord,
+    ReadOutcome,
+    read_process_record,
+};
+use crate::worktree_clone_forced_removal::the_never_end_set::TheNeverEndSet;
+use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::{
+    APathHolderTheCommandsNamespaceHas,
+    AReadThatShowsAPathHolder,
+};
+use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
+    AHolderNamespacesTasks,
+    HowItHolds,
+    TaskHolds,
+    WhyTheTaskWasNotRead,
+};
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::Child;
+use std::time::Duration;
+
+/// The slot every sentence these controls read spells.
+const SLOT: &str = "fix-flaky-test";
+
+/// The clone's own name in these controls.
+const A_DATASET: &str = "pool/slots/fix-flaky-test";
+
+/// The command's own mount namespace, as these controls state it.
+const A_NAMESPACE: &str = "mnt:[4026532001]";
+
+/// The mount the command's own namespace keeps the clone at.
+const A_MOUNT: u64 = 47;
+
+/// The clone's mount point in the command's own namespace.
+const A_MOUNT_POINT: &str = "/srv/slot";
+
+/// The request the act answers,
+/// which is the plan's own unmount nonce.
+const THE_NONCE: &str = "00112233445566778899aabbccddeeff";
+
+/// The process table these controls read their children's records from,
+/// which is the kernel's own.
+const THE_PROCESS_TABLE: &str = "/proc";
+
+/// The unified control-group line every stated task printed,
+/// which names a group the never-end set does not hold,
+/// so a holder is spared only by the half the control arms.
+const A_GROUP_OUTSIDE_THE_SET: &str = "0::/user.slice/user-1000.slice/session-9.scope";
+
+/// The one unit these controls state for the half that spares a holder by its
+/// group,
+/// which is the group the command's own line printed.
+const THE_COMMANDS_OWN_GROUP: &str = "/user.slice/user-1000.slice/run-1.scope";
+
+/// The bit of a process's ignored-signal mask that `SIGTERM` (15) occupies.
+const TERM_IGNORED_BIT: u64 = 1 << (15 - 1);
+
+/// How long a control waits for a child the act ended,
+/// which is far past the window the act itself keeps.
+const TWO_SECONDS: Duration = Duration::from_secs(2);
+
+/// The window the act runs with here,
+/// because a control must not spend the shipped wait.
+fn a_short_window() -> TimeoutWindow {
+    return TimeoutWindow::at(Duration::from_millis(120), Duration::from_millis(10));
+}
+
+/// The kernel's own reader of one process record,
+/// which the release also hands the act.
+fn the_kernels_records(pid: i32) -> ReadOutcome {
+    return read_process_record(Path::new(THE_PROCESS_TABLE), pid);
+}
+
+/// What:
+///  The reads of one stated task's own files,
+///  with the control-group line the control states.
+/// Why:
+///  Only the control-group line decides whether the never-end set spares a
+///  holder by the group it runs in,
+///  and no fixture can put a real child in a group of its own,
+///  so that one read is stated while the record beside it is the kernel's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStatedControlGroup { constructor(readonly line: string) {} theControlGroupLineOf() { return this.line; } }
+/// ```
+struct AStatedControlGroup {
+    /// The unified line the stated task printed,
+    /// or the refusal the read answered.
+    answer: Result<String, WhyTheTaskWasNotRead>,
+}
+
+impl AHolderNamespacesTasks for AStatedControlGroup {
+    fn the_processes_of(
+        &self,
+        _namespace: &str,
+    ) -> Result<Vec<PathBuf>, String> {
+        return Ok(Vec::new());
+    }
+
+    fn why_this_task_holds(
+        &self,
+        _task: &Path,
+        _mount_points: &[PathBuf],
+    ) -> TaskHolds {
+        return TaskHolds::DoesNotHold;
+    }
+
+    fn the_namespace_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return Ok(String::from(A_NAMESPACE));
+    }
+
+    fn the_control_group_line_of(
+        &self,
+        _task: &Path,
+    ) -> Result<String, WhyTheTaskWasNotRead> {
+        return self.answer.clone();
+    }
+
+    fn is_locked(
+        &self,
+        _task: &Path,
+    ) -> bool {
+        return false;
+    }
+}
+
+/// Start one child that runs `body` under `sh -c`,
+/// in a process group of its own,
+/// and answer its record and the child itself.
+/// Why:
+///  The child leads its own group,
+///  which the test thread's fixtures kill when the thread ends,
+///  so a `sleep` a body starts behind its shell goes with the test instead of
+///  outliving it,
+///  and the record is the kernel's own answer about the number the pin proves.
+fn start_child(body: &str) -> (ProcessRecord, Child) {
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command.arg("-c").arg(body);
+    let child: Child = spawn_owned_quiet(&mut command).expect("a child starts");
+    let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
+    let record: ProcessRecord = match read_process_record(Path::new(THE_PROCESS_TABLE), pid) {
+        ReadOutcome::Found(record) => record,
+        _other => panic!("the child this control started has a record"),
+    };
+    return (record, child);
+}
+
+/// Wait until a child has installed the dispositions its body sets,
+/// bounded,
+/// because a shell that has not yet run its `trap` is a shell `SIGTERM` still
+/// reaches.
+fn wait_until_term_is_ignored(pid: i32) {
+    let mut waited: Duration = Duration::ZERO;
+    while waited < TWO_SECONDS {
+        let text: String = std::fs::read_to_string(format!("{THE_PROCESS_TABLE}/{pid}/status"))
+            .unwrap_or_default();
+        let ignores: bool = text
+            .lines()
+            .find(|line| return line.starts_with("SigIgn:"))
+            .is_some_and(|line| {
+                let mask: u64 =
+                    u64::from_str_radix(line.trim_start_matches("SigIgn:").trim(), 16).unwrap_or(0);
+                return (mask & TERM_IGNORED_BIT) != 0;
+            });
+        if ignores {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        waited += Duration::from_millis(5);
+    }
+    panic!("the child {pid} never ignored SIGTERM, which this control needs");
+}
+
+/// One row of round C1's read about a child this control started.
+fn a_row_of_a_child_that(
+    record: &ProcessRecord,
+    how: AReadThatShowsAPathHolder,
+) -> APathHolderTheCommandsNamespaceHas {
+    return APathHolderTheCommandsNamespaceHas {
+        proved: AHolderProvedEndable {
+            kind: HolderKind::PathHolder,
+            pid: record.pid,
+            started: record.started,
+        },
+        command: String::from(record.command.text()),
+        session: record.session,
+        mount_point: PathBuf::from(A_MOUNT_POINT),
+        how,
+    };
+}
+
+/// The process that asks for a removal in these controls,
+/// which is the test's own process:
+/// its record is readable,
+/// nothing here signals it,
+/// and every row of a holder names another number than its own and its
+/// session's,
+/// so the set and the protected set spare none of them.
+fn the_one_that_asks() -> CallerIdentity {
+    let mine: i32 = i32::try_from(std::process::id()).expect("a process number fits");
+    let record: ProcessRecord = the_record_of(mine);
+    return CallerIdentity {
+        nonce: RequestNonce::parse(THE_NONCE).expect("the control's nonce is canonical"),
+        pid: record.pid,
+        started: record.started,
+        parent: record.parent,
+        parent_started: the_record_of(record.parent).started,
+        boot: String::from("3f2a1c00-0000-4000-8000-000000000000"),
+    };
+}
+
+/// The kernel's record of one process this control may read.
+fn the_record_of(pid: i32) -> ProcessRecord {
+    return match read_process_record(Path::new(THE_PROCESS_TABLE), pid) {
+        ReadOutcome::Found(record) => record,
+        _other => panic!("the process {pid} has a record this control may read"),
+    };
+}
+
+/// The walk from the command to the first process,
+/// stated with the process that asks as its only member,
+/// so the command's protected set names no child of this control.
+fn a_chain_that_spares_no_child(requester: &CallerIdentity) -> CallerChain {
+    return CallerChain {
+        caller: the_record_of(requester.pid),
+        ancestors: Vec::new(),
+    };
+}
+
+/// A set that spares none of these controls' rows.
+fn a_set_that_spares_no_child(requester: &CallerIdentity) -> TheNeverEndSet {
+    return TheNeverEndSet::of(the_record_of(requester.pid), None, None);
+}
+
+/// A set whose own caller is one child,
+/// which is the half that spares it.
+fn a_set_whose_caller_is(record: &ProcessRecord) -> TheNeverEndSet {
+    return TheNeverEndSet::of(
+        record.clone(),
+        None,
+        Some(String::from(THE_COMMANDS_OWN_GROUP)),
+    );
+}
+
+/// One pre-plan ending's whole question,
+/// over the holders and the values the control states.
+fn a_request<'a>(
+    holders: &'a [APathHolderTheCommandsNamespaceHas],
+    requester: &'a CallerIdentity,
+    chain: &'a CallerChain,
+    set: &'a TheNeverEndSet,
+    namespaces: &'a AStatedControlGroup,
+) -> TheHoldersTheCommandEndsBeforeThePlan<'a> {
+    return TheHoldersTheCommandEndsBeforeThePlan {
+        slot: SLOT,
+        dataset: A_DATASET,
+        namespace: A_NAMESPACE,
+        mount_id: A_MOUNT,
+        holders,
+        requester,
+        records_root: Path::new(THE_PROCESS_TABLE),
+        window: a_short_window(),
+        read: &the_kernels_records,
+        namespaces,
+        chain,
+        set,
+    };
+}
+
+/// A window the act keeps and a control does not spend,
+/// as the wait every request above is given.
+fn no_wait(_pause: Duration) {}
+
+/// What:
+///  A holder of the command's own namespace is ended through the pin,
+///  and the act's own two lines name the process, the read and the ending.
+/// Why:
+///  This is the whole of what the round adds:
+///  a shell standing in the clone keeps its unmount refused,
+///  and the removal ends it before the plan with the words the act already
+///  prints after the plan.
+#[test]
+fn an_ending_of_a_path_holder_prints_the_acts_own_two_lines() {
+    let (record, child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+        &record,
+        AReadThatShowsAPathHolder::OpenFile,
+    )];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    let made = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    )
+    .expect("a holder the removal may end is ended");
+    assert_eq!(made.lines.len(), 2, "one ending leaves two lines: {made:?}");
+    assert!(
+        made.lines[0].starts_with("two forces were given, so this removal ended process "),
+        "the sentence is the act's own: {}",
+        made.lines[0]
+    );
+    assert!(
+        made.lines[0].contains("through an open file (exited-after-the-ask)"),
+        "the sentence names the read and the ending: {}",
+        made.lines[0]
+    );
+    assert!(
+        made.lines[1].contains("mount=47 pid=")
+            && made.lines[1]
+                .contains("found-by='open-file' signals='TERM' result=exited-after-the-ask"),
+        "the record names the mount, the read, the ask and the ending: {}",
+        made.lines[1]
+    );
+    assert!(
+        wait_within(child, TWO_SECONDS).is_ok(),
+        "the child the act asked out ended inside {TWO_SECONDS:?}"
+    );
+}
+
+/// What:
+///  A holder the never-end set spares is refused in the act's own sentence,
+///  and it is never signalled.
+/// Why:
+///  The reason a half gives and the state the removal is in are the two things a
+///  person needs,
+///  and a signal sent before that refusal would end a process the removal may
+///  never end.
+///  The child's own state says no signal reached it:
+///  its body ignores `SIGTERM`,
+///  so it is still there afterwards.
+#[test]
+fn a_holder_the_set_spares_is_refused_and_never_signalled() {
+    let (record, mut child) = start_child("trap '' TERM; /bin/sleep 30; :");
+    wait_until_term_is_ignored(record.pid);
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+        &record,
+        AReadThatShowsAPathHolder::WorkingDirectory,
+    )];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_whose_caller_is(&record);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    )
+    .expect_err("a holder the set spares stops the act");
+    assert!(
+        refusal
+            .said
+            .contains("and that process is a task of the unit "),
+        "the act's own reason for the half: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("nothing was ended"),
+        "the sentence says nothing was ended: {}",
+        refusal.said
+    );
+    assert!(
+        refusal
+            .said
+            .contains("Nothing was changed and nothing was ended"),
+        "the state the removal is still in: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("the worktree stands mounted at"),
+        "the pre-plan state names the slot: {}",
+        refusal.said
+    );
+    assert!(
+        child.try_wait().expect("the child's state reads").is_none(),
+        "no signal reached the holder the set spares"
+    );
+    let _killed: std::io::Result<()> = child.kill();
+}
+
+/// What:
+///  A holder that outlasted the kill stops the act,
+///  with the word the stage answered and the state the removal is still in.
+/// Why:
+///  No task of this machine can outlast `SIGKILL`,
+///  so the one answer a killed task never gives here is "still there",
+///  and the stage's own control states that answer with the same switch this
+///  control uses (`blocker_end_tests.rs`).
+#[test]
+fn a_holder_that_outlasts_the_kill_is_refused_and_left_alone() {
+    let (record, mut child) = start_child("trap '' TERM; /bin/sleep 30; :");
+    wait_until_term_is_ignored(record.pid);
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+        &record,
+        AReadThatShowsAPathHolder::Mapping,
+    )];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    state_the_task_has_not_ended();
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    );
+    let_the_task_end_be_noticed();
+    let refusal = refusal.expect_err("a holder that outlasted the kill stops the act");
+    assert!(
+        refusal.said.contains("(survived)"),
+        "the sentence names the holder and the ending it gave: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("It ended no holder."),
+        "the act ended nothing it may claim: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("the worktree stands mounted at"),
+        "the state the removal is still in: {}",
+        refusal.said
+    );
+    assert!(
+        child.try_wait().expect("the child's state reads").is_none(),
+        "the holder the act could not end is still there"
+    );
+    let _killed: std::io::Result<()> = child.kill();
+}
+
+/// What:
+///  The ask the kernel refused is reported as an ending the act could not make,
+///  and the lines of the holder it did end are kept beside it.
+/// Why:
+///  A signal the kernel refuses is no ending,
+///  and the report must not credit the removal with one;
+///  the other holder's ending is the part no later command restores,
+///  so a sentence that dropped it would hide what the act had already done.
+#[test]
+fn a_holder_whose_ask_the_kernel_refused_is_reported_beside_the_endings_it_made() {
+    let (refused, mut refused_child) = start_child("exec sleep 30");
+    let (ended, ended_child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&refused, AReadThatShowsAPathHolder::RunningProgram),
+        a_row_of_a_child_that(&ended, AReadThatShowsAPathHolder::OpenFile),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    refuse_the_next_signal_with(libc::EPERM);
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    )
+    .expect_err("a holder the act could not signal stops the act");
+    assert!(
+        refusal.said.contains("(unproven)"),
+        "the sentence names the ending the stage could not prove: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("It ended:"),
+        "the lines of the holder it ended are kept: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("result=exited-after-the-ask"),
+        "the ending it made is named: {}",
+        refusal.said
+    );
+    assert!(
+        refused_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "the holder whose ask was refused is still there"
+    );
+    assert!(
+        wait_within(ended_child, TWO_SECONDS).is_ok(),
+        "the other holder ended, which is the ending the sentence names"
+    );
+    let _killed: std::io::Result<()> = refused_child.kill();
+}
+
+/// What:
+///  A holder that had gone before the act weighed it leaves no line,
+///  and the act goes on with nothing ended.
+/// Why:
+///  A process that ended holds nothing,
+///  and a line for an ending the act never made would claim one.
+#[test]
+fn a_holder_that_had_gone_leaves_no_line() {
+    let (record, gone_child) = start_child("exec sleep 30");
+    assert!(
+        wait_within(gone_child, TWO_SECONDS).is_ok(),
+        "the child this control starts ends before the act weighs it"
+    );
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+        &record,
+        AReadThatShowsAPathHolder::OpenFile,
+    )];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    let made = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    )
+    .expect("a holder that had gone is no refusal");
+    assert!(
+        made.lines.is_empty(),
+        "a holder that had gone leaves no line: {made:?}"
+    );
+}
+
+/// What:
+///  A holder whose own control-group line this account may not read stops the
+///  act,
+///  named by the line the removal prints for a task it could not weigh.
+/// Why:
+///  That line is no proof that the removal may end the holder and no proof that it
+///  ended,
+///  so ending it on a guess is the one thing the act may not do,
+///  and leaving it alone silently would meet it again at the unmount with nothing
+///  said about it.
+#[test]
+fn a_holder_whose_own_line_could_not_be_read_stops_the_act_and_is_named() {
+    let (record, mut child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_row_of_a_child_that(
+        &record,
+        AReadThatShowsAPathHolder::Socket,
+    )];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Err(WhyTheTaskWasNotRead::Refused {
+            at: String::from("/proc/4242/cgroup"),
+            answer: String::from("EACCES"),
+        }),
+    };
+    let refusal = the_path_holders_the_command_ends(
+        &a_request(holders.as_slice(), &requester, &chain, &set, &namespaces),
+        &mut no_wait,
+    )
+    .expect_err("a holder the act could not weigh stops the act");
+    assert!(
+        refusal.said.contains("could not be weighed"),
+        "the removal's own line for a task it could not weigh: {}",
+        refusal.said
+    );
+    assert!(
+        refusal
+            .said
+            .contains("`/proc/4242/cgroup` answered `EACCES`"),
+        "the line names the file and what the kernel answered: {}",
+        refusal.said
+    );
+    assert!(
+        refusal
+            .said
+            .contains("Nothing was changed and nothing was ended"),
+        "the state the removal is still in: {}",
+        refusal.said
+    );
+    assert!(
+        child.try_wait().expect("the child's state reads").is_none(),
+        "the holder whose own line could not be read is still there"
+    );
+    let _killed: std::io::Result<()> = child.kill();
+}
+
+/// What:
+///  The two reads this round's vocabulary gained are spelled the same in the
+///  act's table and in the table of the read that finds a path holder.
+/// Why:
+///  A row reported as an existing word would make the sentence false of it,
+///  so a running program and a bound socket each need one word in both tables,
+///  and the two tables must not drift apart.
+#[test]
+fn the_two_new_words_are_spelled_the_same_in_both_tables() {
+    let pairs: [(&'static str, &'static str); 2] = [
+        (
+            AReadThatShowsAPathHolder::RunningProgram.word(),
+            HowItHolds::RunningProgram.word(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Socket.word(),
+            HowItHolds::Socket.word(),
+        ),
+    ];
+    for (ours, the_acts) in pairs {
+        assert_eq!(ours, the_acts, "one word for one holding");
+    }
+    let sentences: [(&'static str, &'static str); 2] = [
+        (
+            AReadThatShowsAPathHolder::RunningProgram.said(),
+            HowItHolds::RunningProgram.said(),
+        ),
+        (
+            AReadThatShowsAPathHolder::Socket.said(),
+            HowItHolds::Socket.said(),
+        ),
+    ];
+    for (ours, the_acts) in sentences {
+        assert_eq!(ours, the_acts, "one sentence for one holding");
+    }
+    assert_eq!(
+        the_acts_word(AReadThatShowsAPathHolder::RunningProgram),
+        HowItHolds::RunningProgram,
+        "the read's own word is the act's word"
+    );
+    assert_eq!(
+        the_acts_word(AReadThatShowsAPathHolder::Socket),
+        HowItHolds::Socket,
+        "the read's own word is the act's word"
+    );
+}

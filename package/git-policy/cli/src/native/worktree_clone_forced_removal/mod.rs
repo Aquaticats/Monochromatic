@@ -274,6 +274,15 @@
 //!   its `before_the_removal_acts`,
 //!   which asks the act's own caller,
 //!   and the trait the removal's order reaches it by.
+//! - `the_lines_of_the_endings_before_the_plan.rs`:
+//!   the two lines one ending made before the plan leaves,
+//!   built from the act's own sentence and its own `blocker-ended` line.
+//! - `the_path_holders_the_command_ends.rs`:
+//!   the path holders of the command's own namespace that a two-force removal
+//!   ends before its plan,
+//!   weighed against the never-end set,
+//!   refused in the act's own sentence when it may not end one,
+//!   and answered with the act's own two lines for each ending it makes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -439,6 +448,12 @@ pub mod the_act_the_removal_asks_for;
 
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
+
+/// The two lines one ending made before the plan leaves.
+pub mod the_lines_of_the_endings_before_the_plan;
+
+/// The path holders of the command's own namespace that a two-force removal ends before its plan.
+pub mod the_path_holders_the_command_ends;
 
 /// The forced removal's test modules:
 /// the guest arms' fixture,
