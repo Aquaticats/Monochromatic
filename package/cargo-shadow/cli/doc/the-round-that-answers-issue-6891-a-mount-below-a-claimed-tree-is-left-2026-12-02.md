@@ -524,10 +524,12 @@ clippy and test tasks answer 0 on that tree.
 
 The work rests on commit `30f73c2802` of `main`,
 which was `main`'s tip when this branch began,
-and it merged `main` four times by plain `git merge origin/main`:
+and it merged `main` five times by plain `git merge origin/main`:
 `30f73c2802` into `e50955a339`,
 then `2154ea7809` and `1fa27a3f5b` into the two merges after it,
-and then `62fe449fb1` into the last one.
+and then `62fe449fb1` into the merge that met issue 6892,
+and `84ef9ad717` into the one after it,
+which touches no file of this crate.
 The commits of this round,
 each pushed as it was made:
 
@@ -590,7 +592,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   `shadow_identity_copies.rs` and the children that file starts),
   the same suite having run `1451 tests run: 1451 passed, 29 skipped` in 35.105 s on the tree of the first merge
   and in 34.343 s on the tree of the second,
-  and `1453 tests run: 1453 passed, 29 skipped` in 34.444 s on the tree of the last merge,
+  and `1453 tests run: 1453 passed, 29 skipped` in 34.444 s on the tree of the 6892 merge,
   which holds issue 6892's two controls beside this round's one,
   with this round's control among the passed lines,
   `lean_removal::lean_removal_tests::a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays`;
