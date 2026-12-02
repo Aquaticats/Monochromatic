@@ -232,7 +232,7 @@ fn the_line_to_run_again(slot: &str) -> String {
 /// type AHolderTheCommandMayNotEnd = 'this-command' | 'the-shell-it-was-started-from' | 'a-process-above-it' | 'a-task-of-the-unit-that-asked';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum AHolderTheCommandMayNotEnd {
+pub(super) enum AHolderTheCommandMayNotEnd {
     /// The command's own process.
     ThisCommand,
     /// The leader of the session the command was started in.
@@ -258,7 +258,7 @@ impl AHolderTheCommandMayNotEnd {
     /// ```ts
     /// const said = { 'this-command': "this command's own process", ... }[kind];
     /// ```
-    pub(crate) fn said(self) -> &'static str {
+    pub(super) fn said(self) -> &'static str {
         return match self {
             AHolderTheCommandMayNotEnd::ThisCommand => "this command's own process",
             AHolderTheCommandMayNotEnd::TheShellItWasStartedFrom => {
@@ -323,7 +323,7 @@ impl AHolderTheCommandMayNotEnd {
 /// ```ts
 /// const kind = theKindTheCommandMayNotEnd(chain, record, spared);   // undefined: the command may end it
 /// ```
-pub(crate) fn the_kind_the_command_may_not_end(
+pub(super) fn the_kind_the_command_may_not_end(
     chain: &CallerChain,
     record: &ProcessRecord,
     spared: Option<SparedBy>,
@@ -370,7 +370,7 @@ pub(crate) fn the_kind_the_command_may_not_end(
 /// ```ts
 /// console.error(theRefusalOfAHolderTheCommandMayNotEndByName(slot, holder, kind, changed));
 /// ```
-pub(crate) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
+pub(super) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
     slot: &str,
     holder: &AHolderTheActWeighed,
     kind: AHolderTheCommandMayNotEnd,

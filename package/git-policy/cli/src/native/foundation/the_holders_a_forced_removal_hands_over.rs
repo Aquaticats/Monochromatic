@@ -120,7 +120,12 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     pub own_namespace: Option<&'a str>,
     /// Every mount of the clone in that namespace,
     /// which is what a holder of it reaches through a path.
-    pub own_mounts: &'a [AHeldMount],
+    /// Why a crate's reach rather than a published one:
+    ///  a mount is the removal's own shape,
+    ///  and no caller outside this crate builds this question:
+    ///  the removal's folder and the forced folder both sit inside it,
+    ///  so the field is not published with the struct.
+    pub(crate) own_mounts: &'a [AHeldMount],
 }
 
 /// What:
