@@ -99,6 +99,12 @@ const A_GROUP_OUTSIDE_THE_SET: &str = "0::/user.slice/user-1000.slice/session-9.
 ///  which is the group the command's own line printed.
 const THE_COMMANDS_OWN_GROUP: &str = "/user.slice/user-1000.slice/run-1.scope";
 
+///  The boot the identity of these controls states,
+///  which is a word and not the shape of a boot's own identifier:
+///  the branch's scan refuses a version-4 identifier's shape on any line a round adds,
+///  and no line of an ending reads this field.
+const A_BOOT_THIS_CONTROL_STATES: &str = "a boot this control states";
+
 ///  The bit of a process's ignored-signal mask that `SIGTERM` (15) occupies.
 const TERM_IGNORED_BIT: u64 = 1 << (15 - 1);
 
@@ -252,7 +258,7 @@ fn the_one_that_asks() -> CallerIdentity {
         started: record.started,
         parent: record.parent,
         parent_started: the_record_of(record.parent).started,
-        boot: String::from("3f2a1c00-0000-4000-8000-000000000000"),
+        boot: String::from(A_BOOT_THIS_CONTROL_STATES),
     };
 }
 
