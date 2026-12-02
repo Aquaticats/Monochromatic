@@ -64,7 +64,16 @@ pub fn finish_and_remove(destination: &Path) -> (String, String) {
     let finish: String = format!(
         "git -C {shown} reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules"
     );
-    let remove: String = format!("git worktree remove --force {shown}");
+    // What: the removal's operand part: the word that ends Git's options and then the path as a shell reads it back.
+    // Why:  a worktree folder may begin with a dash, and Git reads such a word as an option without the mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const operand = operandAfterTheEndOfOptions(destination);
+    // ```
+    let operand: String =
+        crate::shell_quote::operand_after_the_end_of_options(destination.as_os_str().as_bytes());
+    let remove: String = format!("git worktree remove --force {operand}");
     return (finish, remove);
 }
 

@@ -29,8 +29,7 @@ On this account the build folder is a ZFS dataset mounted by its own `mountpoint
 and `/etc/fstab` names no row for it:
 the second-pass read of `0.1.5-alpha.26` measured both on 2026-11-30
 (`zfs get` answered `mountpoint /home/user/.cargo/build`,
-and `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab`
-printed `/boot` and `none`),
+and `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed `/boot` and `none`),
 this round ran no `zfs` command on the host,
 and a guard that asked the register froze nothing here
 (Medium 1 of that read).
@@ -99,9 +98,15 @@ over the folders at and above it:
 2. a folder between the path and the folder that is there is a register's or the record's mount point and no file system is mounted at it:
    **kept**,
    naming that folder;
-3. the folder that held the path is a mount point of the table:
+3. the folder that held the path is the root of a mount now,
+   which the kernel answers about that one folder (`statx(2)`,
+   `STATX_ATTR_MOUNT_ROOT`,
+   `src/lean_mounts/is_a_file_system_mounted_there_now.rs`):
    **gone**,
    whatever the folder holds;
+   the table this pass read named it and the kernel says no file system is mounted at it now:
+   **kept**,
+   and the sentence says the file system left while the pass ran;
 4. a register of mounts names it:
    **kept**,
    and the sentence says a register names it;
@@ -117,13 +122,24 @@ over the folders at and above it:
    naming that folder;
 8. the folder holds nothing:
    **kept**,
-   and the sentence says a file system that is not mounted there answers as it
-   does;
+   and the sentence says a file system that is not mounted there answers as it does;
 9. otherwise:
    **gone**.
 
 The first answer is why a mount table this pass could not read removes nothing.
-The third is why an empty dataset that is mounted does not keep every tree that was deleted from inside it.
+The third is why an empty dataset that is mounted does not keep every tree that was deleted from inside it,
+and its second half is why a file system unmounted while the pass ran keeps the trees whose workspaces were on it:
+the table is read once and a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
+so the reading alone cannot say whether what it names is still there
+(H-1 of the second-pass read of `0.1.5-alpha.30`,
+and the record of the round that answered it,
+[the-file-system-that-left-during-a-pass-2026-12-01.md](the-file-system-that-left-during-a-pass-2026-12-01.md)).
+What that question costs is one `statx` of one path,
+1.0251 times the pass before this one over 40,000 trees,
+and what it leaves open is the window between the question and the removal:
+the locks,
+the second activity read,
+the process scan and the rename all follow it.
 The sixth is the one the record adds,
 and it is what closes the first read's second state:
 a mount point that something wrote into while the dataset was away reads as a folder a workspace was deleted from,

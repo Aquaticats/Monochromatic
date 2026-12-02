@@ -52,7 +52,14 @@ fn the_submodule_reports_commands_name_their_paths_as_one_word_each() {
                 path.as_path(),
                 path.as_path(),
             );
-        let mut expected_rm: Vec<Vec<u8>> = words(&[b"rm", b"--recursive"]);
+        // What: the words `rm --recursive`, the mark that ends its options, and then the path as one word.
+        // Why:  a path beginning with a dash reaches `rm` as the path only after the mark.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const expectedRm = ['rm', '--recursive', '--'].map((w) => Buffer.from(w)).concat([value]);
+        // ```
+        let mut expected_rm: Vec<Vec<u8>> = words(&[b"rm", b"--recursive", b"--"]);
         expected_rm.push(value.clone());
         expect_words(
             command_of(left_in_the_registration.as_str(), "rm --recursive").as_str(),
@@ -64,7 +71,7 @@ fn the_submodule_reports_commands_name_their_paths_as_one_word_each() {
 
         let refused: String = a_submodule_repository_report(path.as_path(), path.as_path());
         let mut expected_remove: Vec<Vec<u8>> =
-            words(&[b"git", b"worktree", b"remove", b"--force"]);
+            words(&[b"git", b"worktree", b"remove", b"--force", b"--"]);
         expected_remove.push(value.clone());
         expect_words(
             command_of(refused.as_str(), "git worktree remove --force").as_str(),
@@ -106,7 +113,7 @@ fn the_unfinished_removal_commands_name_their_paths_as_one_word_each() {
             panic!("the unfinished-removal report about {value:?}: {error}");
         });
 
-        let mut expected_chmod: Vec<Vec<u8>> = words(&[b"chmod", b"--recursive", b"u+rwx"]);
+        let mut expected_chmod: Vec<Vec<u8>> = words(&[b"chmod", b"--recursive", b"u+rwx", b"--"]);
         expected_chmod.push(admin.as_os_str().as_encoded_bytes().to_vec());
         expect_words(
             command_of(report.as_str(), "chmod --recursive").as_str(),
@@ -116,7 +123,7 @@ fn the_unfinished_removal_commands_name_their_paths_as_one_word_each() {
             panic!("the unfinished-removal chmod about {value:?}: {error}");
         });
 
-        let mut expected_rm: Vec<Vec<u8>> = words(&[b"rm", b"--recursive"]);
+        let mut expected_rm: Vec<Vec<u8>> = words(&[b"rm", b"--recursive", b"--"]);
         expected_rm.push(admin.as_os_str().as_encoded_bytes().to_vec());
         expect_words(
             command_of(report.as_str(), "rm --recursive").as_str(),

@@ -206,6 +206,43 @@ pub(crate) enum TaskHolds {
 }
 
 /// What:
+///  Why one read of one task answered nothing:
+///  the task ended while it was read,
+///  or the kernel refused a read this account may not make.
+/// Why:
+///  The two mean different things to a person,
+///  and a message alone could not tell them apart,
+///  which is what let the act's weighing skip both in silence
+///  (issue 6821):
+///  a task that ended is churn the removal leaves alone without a word,
+///  and a read it was refused is a task the removal did not weigh,
+///  which its report names,
+///  with the file and the kernel's answer.
+///  The hold reads already tell the two apart (`TaskHolds::Gone` beside
+///  `TaskHolds::Unreadable`), and this is the same distinction for the two reads
+///  that place a task.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhyTheTaskWasNotRead = 'the-task-ended' | { kind: 'refused'; at; answer };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum WhyTheTaskWasNotRead {
+    /// The task ended while it was read,
+    /// which is churn and neither a holder nor a blind spot.
+    TheTaskEnded,
+    /// The kernel refused the read,
+    /// or the file printed no line this act can use.
+    Refused {
+        /// The file the read was made of,
+        /// which the report's line names.
+        at: String,
+        /// What the file or the kernel answered.
+        answer: String,
+    },
+}
+
+/// What:
 ///  The reads the act makes of one holder namespace and its tasks.
 /// Why:
 ///  Every read is the kernel's or a fixture's,
@@ -252,27 +289,32 @@ pub(crate) trait AHolderNamespacesTasks {
     /// The mount namespace one task is in now.
     ///
     /// # Errors
-    /// The link could not be read,
-    /// which is a blind spot rather than a task that has gone:
-    /// the act's weighing skips the task rather than refusing on this answer,
-    /// so a holder it could not read stays where it is and no sentence names it
+    /// `WhyTheTaskWasNotRead::TheTaskEnded` where the link has gone,
+    /// which the act's weighing skips without a word because it is churn,
+    /// and `WhyTheTaskWasNotRead::Refused` where this account may not read the
+    /// link,
+    /// which the weighing skips too and names in the removal's report,
+    /// with the file and the kernel's answer,
+    /// so a task it could not weigh is one a person reads about
     /// (`the_tasks_the_act_weighs.rs`).
     fn the_namespace_of(
         &self,
         task: &Path,
-    ) -> Result<String, String>;
+    ) -> Result<String, WhyTheTaskWasNotRead>;
 
     /// The unified control-group line one task printed,
     /// whole,
     /// so a caller reads the path and the unit name from one text.
     ///
     /// # Errors
-    /// The file could not be read,
-    /// or it printed no unified line.
+    /// `WhyTheTaskWasNotRead::TheTaskEnded` where the file has gone,
+    /// and `WhyTheTaskWasNotRead::Refused` where the file could not be read or
+    /// printed no unified line,
+    /// which the weighing skips and names in the removal's report.
     fn the_control_group_line_of(
         &self,
         task: &Path,
-    ) -> Result<String, String>;
+    ) -> Result<String, WhyTheTaskWasNotRead>;
 
     /// Whether the kernel locked every mount of one task's namespace,
     /// because a user namespace of its own owns that namespace.

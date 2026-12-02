@@ -6024,8 +6024,20 @@ no option is chosen,
 so nothing is decided about the start,
 and the rule that the wrapper never starts itself stands as it is.
 The owner points at the commit service:
-a process of the same program that the account's service manager starts,
-which has a session of its own and no shell above it.
+a mode of the same executable,
+one per worktree,
+that the account's service manager starts on the first connection to a socket the wrapper provisions
+(`package/git-policy/cli/src/native/service/service_provision.rs`,
+its top doc:
+"The manager,
+not the wrapper,
+starts the service when the first connection arrives";
+the README's section "The commit service":
+"the wrapper never starts it").
+Corrected at 2026-12-01T16:15:17-05:00:
+this passage first said that the service "has a session of its own and no shell above it",
+which the session had read nowhere;
+what kind of session such a process has is left to the design round to establish.
 Neither the design page of the unmount question nor this question weighed it as the process that carries a removal on;
 a search of that page for the service finds nothing.
 That is an omission of the session's:

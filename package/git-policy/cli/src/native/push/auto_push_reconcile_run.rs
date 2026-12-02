@@ -423,7 +423,7 @@ impl Reconciling {
                 Err(reason) => {
                     debug(TAG, &format!("{branch} was not fast-forwarded: {reason}"));
                     format!(
-                        "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only {quoted_remote}/{quoted_short}` \
+                        "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only -- {quoted_remote}/{quoted_short}` \
                          when the worktree allows.",
                         quoted_remote =
                             crate::shell_quote::shell_quote(destination.remote.as_bytes()),

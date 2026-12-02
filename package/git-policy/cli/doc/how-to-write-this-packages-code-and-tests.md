@@ -2122,25 +2122,41 @@ and the machine's work is kept.
 ### What cannot run there
 
 A machine rented for these four actions has no ZFS pool,
-and a kernel that answers no namespace listing,
-so two controls of the library's target cannot do their work there:
+so one control of the library's target cannot do its work there:
 
 - `subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`,
-  which asks for a ZFS fixture root;
-- `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_and_a_table_with_no_task_answers_none`,
-  whose kernel answers `errno: 25` where a namespace listing is asked for.
+  which asks for a ZFS fixture root.
 
-Neither skips,
-and the whole-library run recorded below failed both.
+It does not skip,
+and the whole-library run recorded below failed it.
 
-A round runs exactly those here,
-on this workstation,
-where they belong:
+Measured on 2026-12-01,
+a rented machine's kernel answers by image:
+the catalogue's `Ubuntu 24.04` image,
+which the recipe's own create boots,
+answered `ENOTTY` (`errno: 25`) to `NS_GET_ID` and `ENOSYS` (`errno: 38`) to `listns`,
+and its release was `6.8.0-136-generic`;
+the catalogue's `Ubuntu 26.04` image booted `7.0.0-28-generic`,
+which answered an id to `NS_GET_ID` and listed that machine's own mount namespaces.
+So the walk's controls read no id on a machine of the recipe's own image,
+where
+`worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none`
+prints a `CONTROL NOT RUN` line naming that refusal rather than failing,
+and `worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id`,
+which reads no task's namespace,
+runs there as it does everywhere.
+A control that asks the running kernel states what it does on a kernel without the call.
+
+A round runs the ZFS control,
+and the walk's two,
+here on this workstation,
+because the recipe's own image boots the kernel that answers no id:
 
 ```sh
-# package/git-policy/cli: the two controls a rented machine cannot run, here
+# package/git-policy/cli: the ZFS control a rented machine cannot run, and the walk's controls, here
 mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
-mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id
+mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none
+mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id
 ```
 
 The executable's own target has eight such controls on the same machine:
@@ -2430,15 +2446,44 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level
 export MVM_BACKEND=ovh
-mise run //package/git-policy/cli:native:rented:gate -- --flavor c3-16-flex xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- checks xb-r1
-mise run //package/git-policy/cli:native:rented:gate -- destroy xb-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- --flavor c3-16-flex zh-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- checks zh-r1
+mise run //package/git-policy/cli:native:rented:gate -- --prefix zh- destroy zh-r1
 ```
 
-The machine's name begins with the round's prefix,
-and a name outside it is refused before anything reaches a provider.
+Every step gives the round's own prefix with `--prefix <word>`,
+and the machine's name begins with it.
+The prefix is a word of the call and never a constant of a source file,
+so no round edits this package to name its machines,
+and two rounds never disagree about which prefix `main` holds.
+A call that gives no prefix is refused before any machine is made,
+with a sentence that says what to give,
+and a name outside the prefix the call gave is refused the same way.
+The word is `mvm`'s own for a listing,
+so a round reads one word for one thing on both command lines:
+`mise exec -- mvm --backend ovh list --prefix zh-`.
+
+`checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
+the checks' script lays the pushed tree down itself,
+with the three lines the gate's script uses,
+so it needs no `gate` call before it.
+It replaces the tree whole,
+as the gate's script does,
+and the crate's compile output lives beside the tree,
+so a `checks` call costs the machine an unpack and a `pnpm install --frozen-lockfile`
+and never a rebuild.
+The other way the defect could have been answered is a refusal that names the call which prepares the machine,
+which costs a round a whole gate,
+whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
+for a round that wants to mend one TypeScript check.
+
 The size is a word the provider's catalogue names:
 `mise exec -- mvm --backend ovh sizes` prints those words with the whole hour each is billed at.
+
+`doc/the-rented-gates-checks-on-a-fresh-machine-2026-12-01.md` holds what a round measured on a rented machine:
+a `checks` call as the first call on a fresh machine,
+its timeline's four marks,
+and the prefix a `gate` call gave its machine.
 
 The gate's two containers are started by `bin/native-rented-gate-program.ts`.
 Their bounds are the gate's own measured ones
