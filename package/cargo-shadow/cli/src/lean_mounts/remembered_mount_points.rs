@@ -412,7 +412,7 @@ fn why_the_record_could_not_be_read(
         // ```ts
         // at?.isSymbolicLink() => `${file} is a symbolic link, ... copy its text into a file at the name and take the link away ...`
         // ```
-        Some(at_the_name) if at_the_name.is_symlink() => format!(
+        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_symlink() => format!(
             "{} is a symbolic link, and this tool reads its record from a regular file at that name and never through a link (the file the link leads to may be one you can read: if it holds a record this tool wrote, copy its text into a file at the name and take the link away; if it holds no record this tool wrote, take the link away, and a pass with no record there writes a new one from the mount table it reads)",
             file.display()
         ),
@@ -424,7 +424,7 @@ fn why_the_record_could_not_be_read(
         // ```ts
         // at?.isDirectory() => `${file} is a folder, ... move it away or remove it ...`
         // ```
-        Some(at_the_name) if at_the_name.is_dir() => format!(
+        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_dir() => format!(
             "{} is a folder, and this tool reads its record from a regular file at that name (if the folder is not the record this tool wrote, move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
             file.display()
         ),
@@ -436,7 +436,7 @@ fn why_the_record_could_not_be_read(
         // ```ts
         // at?.isFile() => whyARegularFileCouldNotBeRead(file, error)
         // ```
-        Some(at_the_name) if at_the_name.is_file() => {
+        Some(the_kind_of_the_entry) if the_kind_of_the_entry.is_file() => {
             why_a_regular_file_could_not_be_read(file, error)
         }
         // What: a pipe, a device or a socket is not a regular file, and the reader refuses it by the kind of the entry it opened.
