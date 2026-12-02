@@ -189,7 +189,9 @@ pub struct TheHoldersTheCommandEndsBeforeThePlan<'a> {
 ///  stops the act too,
 ///  and the sentence says what it ended before it stopped.
 ///  A task the act could not weigh stops nothing:
-///  it is left unsignalled and named (issue 6821, and the record's option B for issue 6874).
+///  it is left unsignalled and named
+///  (issue 6821,
+///  and the record's option B for issue 6874).
 ///
 /// # Throws The act's sentence for a holder the set spares or the command may not end,
 ///  and the sentence for an ending that did not finish,
@@ -205,35 +207,23 @@ pub fn the_path_holders_the_command_ends(
     wait: &mut dyn FnMut(std::time::Duration),
 ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
     let mut weighed: Vec<AHolderTheActWeighed> = Vec::with_capacity(request.holders.len());
-    // What: the tasks this account may not read, whose lines the report prints and which nothing is signalled to.
+    // What: the removal's own lines for the tasks this account may not read, which nothing is signalled to.
     // Why:  the recorded choice for that state is that the removal goes on,
     //  the process it could not weigh is not signalled,
     //  and the report names it (issue 6821, and the record's option B for issue 6874).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const couldNotWeigh: ATaskTheActCouldNotWeigh[] = [];
+    // const unweighed: string[] = [];
     // ```
-    let mut could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = Vec::new();
+    let mut unweighed: Vec<String> = Vec::new();
     for holder in request.holders {
         match the_one_holder_weighed(request, holder)? {
             TheWeighingOfOneHolder::EndsTheHolder(one) => weighed.push(one),
-            TheWeighingOfOneHolder::CouldNotWeigh(task) => could_not_weigh.push(task),
+            TheWeighingOfOneHolder::CouldNotWeigh(task) => unweighed.push(task.said()),
             TheWeighingOfOneHolder::IsNoHolderNow => continue,
         }
     }
-    // What: the removal's own line for each task it could not weigh, made once for both answers below.
-    // Why:  a task the act could not weigh may be the one that still holds the clone,
-    //  so its line is owed whether or not the act ends anything.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unweighed = couldNotWeigh.map((task) => task.said());
-    // ```
-    let unweighed: Vec<String> = could_not_weigh
-        .iter()
-        .map(|task| return task.said())
-        .collect();
     if weighed.is_empty() {
         // What: no holder of this read is one the act may end, so nothing is signalled and the only lines are the
         //       ones about the tasks it could not weigh.

@@ -214,7 +214,8 @@ struct AGroupLineRefusedForOneTask {
     ///  which the task's own folder names.
     refused: i32,
     ///  The file the refusal is about,
-    ///  as the producer names it: the task's own `cgroup` file.
+    ///  as the producer names it:
+    ///  the task's own `cgroup` file.
     at: String,
     ///  What the kernel answered,
     ///  spelled the way the producer spells an answer.
