@@ -1191,7 +1191,7 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 /// What:
 ///  An address space of each size on the wrapper,
 ///  from the smallest under which a commit lands downward (sizes in mebibytes),
-///  and one limit above that smallest:
+///  and one limit at twice that smallest:
 ///  a failed allocation ends a Rust program with an abort,
 ///  whatever it was doing,
 ///  and the repository recovers after each.
@@ -1200,15 +1200,29 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 ///  which is a whole mebibyte at most one above the size at which a
 ///  commit first lands,
 ///  so on a build whose threshold sits a few kilobytes under that mebibyte the largest case is a coin flip.
-///  The landing this control needs is therefore asked for once more at
-///  `mebibytes_of_the_search_step_and_one_thread_pair` above the search's answer,
-///  where the plan leaves two workers whatever the build's mapped size is
-///  (`runtime_plan::workers_by_address_space`),
+///  The landing this control needs is therefore asked for once more above the search's answer,
 ///  and that case carries the landing:
 ///  this control asserts that the commit there landed,
 ///  and not only that some case of
 ///  the sweep did,
 ///  because a refused case above the boundary is what this control exists to catch.
+///  The margin is twice the search's answer,
+///  which is the one margin the descriptor control in this file states as well
+///  (`sweep_up_to_the_smallest_landing`).
+///  It was a fixed
+///  `mebibytes_of_the_search_step_and_one_thread_pair` above the answer until 2026-12-01,
+///  and that margin is not above the boundary on every machine:
+///  measured on a rented `c3-16-flex` at 2026-12-02T03:27:13Z,
+///  in the executable's own target, with the limit as the only one the case sets,
+///  the smallest landing was 58 MiB,
+///  the same commit at 61 MiB ended in `SIGABRT` with no commit landed,
+///  and it landed again at 64,
+///  116 and 174 MiB.
+///  The wrapper's own words at 61 MiB are a refused thread for each child step
+///  (`childWatch ... has no watcher: the system refused a thread for it`) and then
+///  `fatal runtime error: failed to initiate panic, error 5, aborting`,
+///  so the band just above the boundary is one where the process aborts rather than one where it reports.
+///  Twice the answer stands outside that band on both machines measured.
 ///  Measured on this host at 2026-11-15T08:39-05:00 in a scope held to `CPUQuota=400%`:
 ///  the commit at the search's answer
 ///  and at 1,
@@ -1218,12 +1232,12 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 ///  7,
 ///  8 and 10 mebibytes above it landed every time,
 ///  three rounds each,
-///  so the room this control adds is one a commit lands at and not a coin flip.
+///  which is a fact of that host and not of this control's margin.
 ///  Measured on this host at 2026-11-14T23:10-05:00 in a scope held to `CPUQuota=400%`,
 ///  by halving over one mebibyte:
 ///  the search answered 50 MiB while a commit first landed at 49 MiB + 180 KiB,
 ///  so the largest case of the sweep stood 180 KiB above the threshold.
-///  What it no longer proves is that the sweep's own largest case lands:
+///  What it does not prove is that the sweep's own largest case lands:
 ///  the boundary is the boundary,
 ///  and a case at it
 ///  may refuse on any host.
@@ -1239,10 +1253,10 @@ fn a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_reposi
     let values: Vec<u64> = spread(1, lands_at, MEMORY_STEPS);
     let (swept_landed, swept_refused): (usize, usize) =
         sweep("as-wrapper", values.as_slice(), wrapper_memory, true);
-    let room: u64 = lands_at.saturating_add(mebibytes_of_the_search_step_and_one_thread_pair());
+    let room: u64 = lands_at.saturating_mul(2);
     let (service, wrapper): (Vec<Limit>, Vec<Limit>) = wrapper_memory(room);
     let above: Case = run_case(
-        format!("as-wrapper-above-the-smallest-landing-{room}").as_str(),
+        format!("as-wrapper-twice-the-smallest-landing-{room}").as_str(),
         service.as_slice(),
         wrapper.as_slice(),
         true,
@@ -1251,7 +1265,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_reposi
     );
     assert!(
         above.verdict.is_ok(),
-        "a limit {room} MiB above the smallest landing left the repository unrecovered: {:?}",
+        "a limit {room} MiB, twice the smallest landing, left the repository unrecovered: {:?}",
         above.verdict
     );
     // The case above the boundary carries the landing, so a case that lands no commit there fails here and is not counted
@@ -1261,7 +1275,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_wrapper_leaves_a_recoverable_reposi
     //  limited attempt's.
     assert!(
         above.landed,
-        "a commit must land at {room} MiB, one search step and one thread pair above the smallest limit at which a commit lands ({lands_at} MiB), and the commits on the repository's branch were {} before the limited attempt and {} after it, before the recovery ran; the wrapper ended {} and its standard error said: {}
+        "a commit must land at {room} MiB, twice the smallest limit at which a commit lands ({lands_at} MiB), and the commits on the repository's branch were {} before the limited attempt and {} after it, before the recovery ran; the wrapper ended {} and its standard error said: {}
 what the limited attempt's service wrote: {}
 what the service wrote while the recovery ran, whose commit is not the one this case is about: {}",
         above.commits_before,
@@ -1279,7 +1293,7 @@ what the service wrote while the recovery ran, whose commit is not the one this 
     );
     assert!(
         landed > 0,
-        "no address-space limit let the commit land, so none was close to exhaustion (the smallest limit at which a commit landed, {lands_at}, refused, and so did {room}, one search step and one thread pair above it)"
+        "no address-space limit let the commit land, so none was close to exhaustion (the smallest limit at which a commit landed, {lands_at}, refused, and so did {room}, twice it)"
     );
 }
 
