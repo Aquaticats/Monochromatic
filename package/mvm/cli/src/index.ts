@@ -154,6 +154,7 @@ export {
   scpPullArgs,
   scpPushArgs,
   sshBaseOpts,
+  sshExec as hetznerSshExec,
   sshExecArgs,
 } from './backend/hetzner/ssh.ts';
 /**
@@ -490,6 +491,7 @@ export {
   ovhScpPushArgs,
   ovhSshBaseOpts,
   ovhSshExecArgs,
+  sshExec as ovhSshExec,
 } from './backend/ovh/ssh.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
@@ -589,6 +591,13 @@ export * from './file-transfer.ts';
 export * from './folder-git-reads-run-in.ts';
 export * from './guest-exec-errors.ts';
 export * from './guest-exec.ts';
+/**
+ The line a guest's shell reads, built from the words a caller gave, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export { shellLineFromWords, } from './exec-shell.ts';
 export * from './guest-file-retry.ts';
 export * from './guest-file-transfer.ts';
 /**

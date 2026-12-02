@@ -6,6 +6,7 @@ import {
   VM_PREFIX,
   VMS_DIR,
 } from './config.ts';
+import { shellLineFromWords, } from './exec-shell.ts';
 import {
   type ExecResult,
   runGuestCommand,
@@ -30,11 +31,24 @@ const l = tagged({ tag: 'mvm', },);
  Linux VMs use bash/ash, Windows VMs use PowerShell.
  The result is the one that belongs to this command; see {@link runGuestCommand}.
 
- @param command - Shell command to run inside the VM
+ The caller's words become the line the guest's shell reads: one word is the
+ whole line, several are words of their own.
+
+ The guest agent has no way to hand a command its standard input: it starts the
+ program with the agent's own input, so a command that reads its input at once
+ reads the end of it. `standardInput: 'forward'` is therefore refused here
+ rather than ignored, and the refusal runs nothing.
 
  @param name - VM name without the mvm- prefix
 
+ @param standardInput - `end`, which is the only input the guest agent can give
+ a command
+
+ @param words - words the caller gave, which become the line the guest's shell reads
+
  @returns Captured stdout, stderr, and exit code
+
+ @throws Error when the caller asks the guest agent to hand input in, which it cannot
 
  @throws {@link GuestExecLaunchError} when the guest agent refused the launch or did not confirm it
 
@@ -47,22 +61,29 @@ const l = tagged({ tag: 'mvm', },);
  @example
  ```ts
  // Linux VM
- const result = await exec({ command: 'uname -a', name: 'dev-01' });
+ const result = await exec({ name: 'dev-01', words: ['uname -a'] });
 
  // Windows VM
- const winResult = await exec({ command: 'Get-ComputerInfo', name: 'win-01' });
+ const winResult = await exec({ name: 'win-01', words: ['Get-ComputerInfo'] });
  ```
  */
 export async function exec(
   {
-    command,
     name,
+    standardInput = 'end',
+    words,
   }: {
-    readonly command: string;
     readonly name: string;
+    readonly standardInput?: 'end' | 'forward';
+    readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
   validateName(name,);
+  if (standardInput === 'forward') {
+    throw new Error(
+      `mvm cannot hand a libvirt guest's command its standard input: the QEMU guest agent starts the command without a channel for input, so the command reads the end of one; write what the command reads into the guest with \`mvm push\` (or into its shared folder), or run it on a backend that reaches the guest over ssh`,
+    );
+  }
   /**
    Logger scoped to this exec call so log lines carry the function name.
    */
@@ -77,6 +98,13 @@ export async function exec(
     VMS_DIR,
     name,
   ),);
+  /**
+   Line the guest's shell reads, built from the caller's words for this guest's shell.
+   */
+  const command = shellLineFromWords({
+    osFamily: meta.osFamily,
+    words,
+  },);
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);
   return await runGuestCommand({
     command,

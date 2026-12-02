@@ -99,9 +99,9 @@ type Recorded = {
    */
   readonly destroys: string[];
   /**
-   Commands every exec call was given, with the machine each named.
+   Words every exec call was given, with the machine each named.
    */
-  readonly execs: { readonly command: string; readonly name: string; }[];
+  readonly execs: { readonly name: string; readonly words: readonly string[]; }[];
 };
 
 /**
@@ -818,7 +818,7 @@ await describe({
       fn: async () => {
         const { ops, recorded, } = recordingOps();
         const result = await ephemeralRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           memoryGiB: ASKED_MEMORY_GIB,
           ops,
           vcpus: ASKED_VCPUS,
@@ -832,6 +832,8 @@ await describe({
         // The command ran in the machine the create made, and that machine was destroyed.
         expect(recorded.execs,).toHaveLength(1,);
         expect(recorded.execs[0]?.name,).toBe(created?.name,);
+        // The words the caller gave reach the backend as words, in its order.
+        expect(recorded.execs[0]?.words,).toEqual([GUEST_COMMAND,],);
         expect(recorded.destroys,).toEqual([created?.name,],);
       },
     },),
@@ -840,7 +842,7 @@ await describe({
       fn: async () => {
         const { ops, recorded, } = recordingOps();
         await ephemeralRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           ops,
         },);
         const [created,] = recorded.creates;
@@ -856,7 +858,7 @@ await describe({
       fn: async () => {
         const { ops, recorded, } = recordingOps();
         const result = await ephemeralRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           from: 'base-01',
           ops,
         },);
@@ -878,7 +880,7 @@ await describe({
         let caught: unknown;
         try {
           await ephemeralRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             from: 'base-01',
             memoryGiB: ASKED_MEMORY_GIB,
             ops,
@@ -909,7 +911,7 @@ await describe({
       fn: async () => {
         const { ops, recorded, } = recordingOps();
         await ephemeralRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           network: 'none',
           ops,
         },);
@@ -922,7 +924,7 @@ await describe({
       fn: async () => {
         const { ops, recorded, } = recordingOps();
         await ephemeralRun({
-          command: GUEST_COMMAND,
+          words: [GUEST_COMMAND,],
           ops,
         },);
         const [created,] = recorded.creates;
@@ -941,7 +943,7 @@ await describe({
         let caught: unknown;
         try {
           await ephemeralRun({
-            command: GUEST_COMMAND,
+            words: [GUEST_COMMAND,],
             from: 'base-01',
             network: 'none',
             ops,

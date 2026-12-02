@@ -1,11 +1,94 @@
 /**
  Shell dispatch helpers for guest agent command execution.
- Handles base64 decoding of guest agent output, OS-specific
- shell argument construction for Linux and Windows guests,
- and the marker line that ties captured output to one launch.
+ Handles base64 decoding of guest agent output, the line a caller's words become
+ before the guest's shell reads it, OS-specific shell argument construction for
+ Linux and Windows guests, and the marker line that ties captured output to one launch.
  */
 
 import { randomBytes, } from 'node:crypto';
+
+//region The line the guest's shell reads
+
+/**
+ One word quoted so a POSIX shell reads it back as that word alone.
+
+ A single quote cannot stand inside a single-quoted word, so each of the word's
+ own quotes is closed, escaped and reopened: `it's` becomes `'it'\''s'`.
+ Everything else is literal inside the quotes, so no other character of a word
+ reaches the shell's parser.
+
+ @param word - one word as the caller typed it
+
+ @returns the word as one POSIX shell word
+
+ @example
+ ```ts
+ posixQuotedWord(`it's`); // => `'it'\''s'`
+ ```
+ */
+function posixQuotedWord(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+/**
+ The line the guest's shell reads, built from the words the caller gave after `--`.
+
+ One word is the whole line and is handed over unchanged, so a shell line keeps
+ the pipes, lists, redirections and quoting that its own shell understands:
+ `mvm exec <name> -- 'grep MemTotal /proc/meminfo; nproc'` runs both commands.
+
+ Several words are the caller's words, each quoted so the guest's shell reads it
+ back as that one word: `mvm exec <name> -- sh -c 'grep MemTotal /proc/meminfo; nproc'`
+ runs both inside `sh -c`, where joining the words would have run `sh -c grep`
+ and then `nproc` as commands of their own.
+
+ A Windows guest joins every word with single spaces, as this package always did
+ there: PowerShell parses the whole `-Command` text itself, and a quoting rule
+ that fits PowerShell cannot be derived from a word alone.
+
+ @param osFamily - guest OS family, which decides whether the quoting is a POSIX shell's
+
+ @param words - words the caller gave after `--`, in the order it gave them
+
+ @returns the line to hand the guest's shell
+
+ @throws Error when the caller gave no word, which would run nothing and answer status zero
+
+ @example
+ ```ts
+ shellLineFromWords({ osFamily: 'linux', words: ['uname -a'] }); // => 'uname -a'
+ shellLineFromWords({ osFamily: 'linux', words: ['sh', '-c', 'a; b'] }); // => `'sh' '-c' 'a; b'`
+ ```
+ */
+export function shellLineFromWords({
+  osFamily,
+  words,
+}: {
+  readonly osFamily: string;
+  readonly words: readonly string[];
+},): string {
+  /**
+   First word, which is the whole line when the caller gave only one.
+   */
+  const [only, ...rest] = words;
+  if (only === undefined) {
+    throw new Error(
+      `mvm exec needs a command: give one word, the whole shell line, as in \`mvm exec <name> -- 'uname -a'\``,
+    );
+  }
+  if (osFamily === 'windows')
+    return words.join(' ',);
+  if (rest.length === 0)
+    return only;
+  return words
+    .map((word,) => posixQuotedWord(word,))
+    .join(' ',);
+}
+
+//endregion The line the guest's shell reads
 
 /**
  Decodes a base64-encoded string to UTF-8 text.
