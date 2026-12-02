@@ -3347,6 +3347,12 @@ What a person needs from this section:
   the question was whether these clock states count against the bar for turning the cleanup service on,
   and the owner chose `Accept as stated limits`.
   [doc/how-a-pass-tells-its-own-clock.md](doc/how-a-pass-tells-its-own-clock.md) says what each of those costs.
+  A fourth state is a stated limit too:
+  a wall clock set back by days and set forward by the same amount before the next pass starts cancels inside the tolerance,
+  so files written in between carry the earlier time and can be weighed as older than they are.
+  It needs two clock steps and a stretch with no pass at once,
+  nobody has met it,
+  and nothing is built for it.
 
 The status-change floor reads on the two rules the units pass already has,
 as the owner's option stated,

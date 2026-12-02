@@ -6502,3 +6502,24 @@ So "clean" covers refactoring the code an area holds,
 not only removing code:
 a change that touches an area leaves it simpler where that can be done,
 as the work goes and sized the same way.
+
+## Two things the session settled on 2026-12-02 by the sizing rules, each with the owner's veto open
+
+Written at 2026-12-02T00:43:27-05:00.
+Neither was put to the owner as a question:
+each has an option that changes nothing a person can lose,
+and the rules `SZ1` to `SZ3` point at it.
+
+The release gate's four controls that need a process-ID namespace of their own run on the rented machine itself,
+outside the containers,
+as a named step of the gate.
+A gate read of the page that lays out the ways returned "not ready" and recommended that way:
+all four passed there when measured,
+and nothing a container may reach changes.
+One round builds it and keeps the review beside the page.
+
+The proposal that a `cargo-shadow` pass read the kernel's synchronized-clock flag is closed with no change.
+Its third gate read found it ready only for one question whose first option is no change.
+The three clock states the owner accepted as stated limits on 2026-12-01 stay as they are,
+and a clock stepped back and then forward between two passes joins them as a stated limit in the package's `README.md`.
+The read is kept beside the page.

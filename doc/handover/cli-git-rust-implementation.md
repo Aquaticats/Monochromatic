@@ -8921,11 +8921,9 @@ and a copy that ended always leaves its record.
     each closed with one sentence in its package's README,
     the questions-file round and the round on the page of issue 6831.
     The rounds on issues 6856 and 6861 are no longer held for the session's acceptance.
-    The session still owes,
-    sized small:
-    the questions file's two sections on `forced-acts` become one veto-open entry that says the lines file stands where the journal was chosen;
-    its section on the record that answers whether a copy still runs becomes an entry naming issue 6883;
-    and a corrective comment on commit `7ff84d5994`.
+    The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
+    and closed the clock-flag proposal with no change after its third gate read;
+    it still owes a corrective comment on commit `7ff84d5994`.
     The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
     (written at 2026-12-02T00:35:06-05:00):
     about 500,000 lines of Rust code at most,
