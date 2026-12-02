@@ -412,7 +412,7 @@ fn a_path_whose_parent_is_a_regular_file_is_the_operating_system_s_own_answer_an
 
 #[test]
 fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does() {
-    // What: each of the five facts has its own sentence, and every one of them names the folder and a thing to do.
+    // What: each fact has its own sentence, and every one of them names the folder and a thing to do.
     // Why: a reader who is told only "kept" cannot tell a dataset that is not mounted from a file deleted out of a mounted folder,
     // and the two ask different things of a person.
     //
@@ -424,6 +424,7 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
     for why in [
         WhyNotConfirmed::ARegisterNamesIt,
         WhyNotConfirmed::APassSawItMounted,
+        WhyNotConfirmed::AnAutomountPointNothingIsMountedOver,
         WhyNotConfirmed::TheFolderHoldsNothing,
         WhyNotConfirmed::ALinkLeadsNowhere,
         WhyNotConfirmed::TheFolderIsNotThere,
@@ -449,6 +450,7 @@ fn every_fact_that_leaves_an_absence_open_says_the_folder_and_what_a_person_does
         assert!(
             sentence.contains("mount it and run again")
                 || sentence.contains("mount the file system and run again")
+                || sentence.contains("start the daemon that answers for that point and run again")
                 || sentence.contains("the next pass reads"),
             "{why:?} says what a person does: {sentence}"
         );
@@ -1805,6 +1807,184 @@ fn a_workspace_below_a_bind_mount_of_a_folder_mounted_now_is_still_gone_when_the
     a_file_system_is_mounted_at(&[Path::new("/"), &bind_point]);
     assert_eq!(super::absence_of(&bind_point.join("ws")), Absence::Gone);
     assert!(super::confirmed_gone(&bind_point.join("ws")));
+}
+
+//endregion
+
+//region A workspace below an automount point
+
+/// What:
+/// `fn an_automount_table(point: &Path) -> String` is a mount table's own text in which `point` is the mount point of an automount
+/// trigger and nothing is mounted over it.
+/// Why:
+/// The state issue 6892 names is a workspace below an automount point whose daemon is gone,
+/// and the kernel then answers every lookup below the point `ENOENT` while the table still names the point,
+/// because the trigger is a mount of its own;
+/// no control may mount anything,
+/// so the line is the one this machine's table writes for its own trigger.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anAutomountTable = (point: string): string => `36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n43 30 0:38 / ${point} rw,relatime shared:13 - autofs systemd-1 rw,fd=44,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=47694\n`;
+/// ```
+fn an_automount_table(point: &Path) -> String {
+    // What: the two lines are this machine's `/proc/self/mountinfo` lines 25 and 13 of 2026-12-02 (kernel 7.3.6), with the automount
+    // point replaced by the fixture's folder.
+    // Why: the trigger's line is copied rather than made up, so its fields are the ones a person's machine writes, and a reader can tell
+    // the `autofs` type in the field after the separator from the point in the fifth field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n43 30 0:38 / ${point} rw,relatime shared:13 - autofs systemd-1 rw,fd=44,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=47694\n`
+    // ```
+    return format!(
+        "36 35 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n43 30 0:38 / {point} rw,relatime shared:13 - autofs systemd-1 rw,fd=44,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=47694\n",
+        point = point.display()
+    );
+}
+
+/// What:
+/// `fn an_automount_table_with_a_file_system_over_it(point: &Path) -> String` is the same table with the line of a file system mounted
+/// over the trigger.
+/// Why:
+/// The two states the read tells apart differ by one line and by nothing else:
+/// an automount point whose trigger mounted a file system names that point twice,
+/// and the absence below such a point is the real one the arm exists for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anAutomountTableWithAFileSystemOverIt = (point: string): string => anAutomountTable(point) + `304 43 0:68 / ${point} rw,nosuid,nodev,noexec,relatime shared:263 - binfmt_misc binfmt_misc rw\n`;
+/// ```
+fn an_automount_table_with_a_file_system_over_it(point: &Path) -> String {
+    // What: the third line is this machine's `/proc/self/mountinfo` line 33 of 2026-12-02, which is the line the trigger's own mount made
+    // when it mounted `binfmt_misc` over its point.
+    // Why: a real stacked line is the second state, and its parent field names the trigger's mount the way the kernel writes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return anAutomountTable(point) + `304 43 0:68 / ${point} rw,nosuid,nodev,noexec,relatime shared:263 - binfmt_misc binfmt_misc rw\n`
+    // ```
+    return format!(
+        "{trigger}304 43 0:68 / {point} rw,nosuid,nodev,noexec,relatime shared:263 - binfmt_misc binfmt_misc rw\n",
+        trigger = an_automount_table(point),
+        point = point.display()
+    );
+}
+
+/// What:
+/// `fn installed_from(table: &str, mounted_now: &[&Path])` installs a table's own text as this process's mount table and the kernel's
+/// answer about the folders a file system is mounted at now.
+/// Why:
+/// The two states below differ in the table's text and in nothing a control may mount,
+/// so one place installs both and each control reads its own answer from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const installedFrom = (table: string, mountedNow: string[]): void => { install(fromTheTextOfTheMountTable(table, nothing(), nothing())); aFileSystemIsMountedAt(mountedNow); };
+/// ```
+fn installed_from(
+    table: &str,
+    mounted_now: &[&Path],
+) {
+    // What: the register and the record name no folder, which is a machine whose trigger is the only thing the table says about the
+    // point.
+    // Why: a register or a record that named the folder would answer first, and the control would then hold nothing about the table's own
+    // line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // install(fromTheTextOfTheMountTable(table, nothing(), nothing()))
+    // ```
+    install(MountTable::from_the_text_of_the_mount_table(
+        table,
+        nothing(),
+        nothing(),
+    ));
+    // What: the kernel's answer about the folders that are the roots of mounts now, which the arm reads once it has the point from the
+    // table.
+    // Why: an automount point is the root of a mount whether or not anything is mounted over it, so this answer is `mounted` in both
+    // states and the two are told apart by the table's text alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // aFileSystemIsMountedAt(mountedNow)
+    // ```
+    a_file_system_is_mounted_at(mounted_now);
+}
+
+#[test]
+fn a_workspace_below_an_automount_point_nothing_is_mounted_over_is_kept() {
+    // What: the table names the automount point once, because the trigger is the only mount there, and every lookup below the point answers
+    // `ENOENT` because the daemon that answers for it is gone.
+    // Why: the kernel answers that the point is the root of a mount, so the arm answered `Gone` and the tree went at its seven idle days
+    // while its workspace was only out of reach (L-1 of the second-pass read of `0.1.5-alpha.32`, issue 6892).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const point = join(root, 'an-automount-point'); mkdirSync(point); installedFrom(anAutomountTable(point), ['/', point]); const ws = join(point, 'ws'); const absence = absenceOf(ws); assert(!confirmedGone(ws)); assert(absence.kind === 'maybe-not-mounted' && absence.folder === point); assert(absence.why === 'an-automount-point-nothing-is-mounted-over');
+    // ```
+    let root = scratch();
+    let automount_point: PathBuf = root.path().join("an-automount-point");
+    fs::create_dir_all(&automount_point).expect("the automount point");
+    let table: String = an_automount_table(&automount_point);
+    installed_from(&table, &[Path::new("/"), &automount_point]);
+    // What: `workspace` is the folder a ledger of the tree names, one folder below the automount point, and nothing below the point answers.
+    // Why: the read of the workspace is the `lstat` whose `ENOENT` the kernel answers for every lookup that needs the trigger's daemon.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workspace = join(point, 'ws')
+    // ```
+    let workspace: PathBuf = automount_point.join("ws");
+    // What: `absence` is the answer the rule gives the workspace, which must keep the tree and name the point a person mounts.
+    // Why: the mechanised form of the state above, so a change that answered `Gone` again, or that kept the tree for another reason at
+    // another folder, fails here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absence = absenceOf(workspace)
+    // ```
+    let absence: Absence = super::absence_of(&workspace);
+    assert_eq!(
+        absence,
+        Absence::MaybeNotMounted {
+            folder: automount_point.clone(),
+            why: WhyNotConfirmed::AnAutomountPointNothingIsMountedOver,
+        },
+        "a workspace below an automount point nothing is mounted over may be out of reach, and the line names the point a person mounts"
+    );
+    assert!(!super::confirmed_gone(&workspace));
+    assert!(
+        absence
+            .why_not_confirmed()
+            .unwrap_or_default()
+            .contains("an automount whose daemon is gone answers as an absent folder does"),
+        "the line says what a person looks at: {:?}",
+        absence.why_not_confirmed()
+    );
+}
+
+#[test]
+fn a_workspace_below_an_automount_point_with_a_file_system_mounted_over_it_is_still_gone() {
+    // What: the control of the state above: the trigger mounted a file system over its own point, so the table names the point twice and the
+    // top-most of the two is the file system a workspace is deleted from.
+    // Why: a mend that kept every absence below a folder the table names as an automount would never remove a tree whose workspace was
+    // deleted from inside the file system the trigger mounted, and that removal is the one the mounted arm exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installedFrom(anAutomountTableWithAFileSystemOverIt(point), ['/', point]); assert(absenceOf(join(point, 'ws')) === 'gone'); assert(confirmedGone(join(point, 'ws')))
+    // ```
+    let root = scratch();
+    let automount_point: PathBuf = root
+        .path()
+        .join("an-automount-point-a-file-system-is-mounted-over");
+    fs::create_dir_all(&automount_point).expect("the automount point");
+    let table: String = an_automount_table_with_a_file_system_over_it(&automount_point);
+    installed_from(&table, &[Path::new("/"), &automount_point]);
+    let workspace: PathBuf = automount_point.join("ws");
+    assert_eq!(super::absence_of(&workspace), Absence::Gone);
+    assert!(super::confirmed_gone(&workspace));
 }
 
 //endregion

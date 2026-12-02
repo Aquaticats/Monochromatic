@@ -28,6 +28,10 @@ use crate::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
 };
+use crate::pid_namespace_controls_that_ran_elsewhere::{
+    THE_WRITER_CONTROL,
+    the_run_states_this_control_ran_elsewhere,
+};
 use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::stale_ref_lock_killed_git as killed;
 use crate::stale_ref_lock_killed_git::{
@@ -1388,6 +1392,18 @@ fn a_pid_number_that_a_nested_namespace_gave_its_writer_is_not_judged_gone() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
+    // What: the run's own statement that this control ran outside the container which reads it, which is the gate's suite
+    //       image.
+    // Why: the writer's namespace mounts a procfs of its own, which that image's engine makes the kernel refuse; the gate
+    //      runs this control on the machine itself and states the place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theRunStatesThisControlRanElsewhere(THE_WRITER_CONTROL)) return;
+    // ```
+    if the_run_states_this_control_ran_elsewhere(THE_WRITER_CONTROL) {
+        return;
+    }
     let stage: Stage = killed::stage("stale-refs-real-namespace", true);
     let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
     let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
@@ -1433,17 +1449,18 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
 }
 
 /// The control this file's writer is started for,
-/// named as the run's own log names it.
+/// named as the run's own log names it,
+/// and the same name the run's statement over the four PID-namespace controls covers.
 /// Why:
 ///  A host that lets no unprivileged user namespace prints one line naming the control that did not run,
-///  and it is this control's own path that is named.
+///  and it is this control's own path that is named;
+///  the name is held once in `pid_namespace_controls_that_ran_elsewhere`, so the statement and the line cannot drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_CONTROL = 'lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone';
+/// const THE_CONTROL = THE_WRITER_CONTROL;
 /// ```
-const THE_CONTROL: &str =
-    "lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone";
+const THE_CONTROL: &str = THE_WRITER_CONTROL;
 
 //endregion
 
