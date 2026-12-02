@@ -52,8 +52,10 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // The private index a commit writes into is a copy of the real one, as the preparation makes it.
     let index: PathBuf = root.join("commit.index");
     std::fs::copy(repo.join(".git/index"), index.as_path()).expect("index copy");
-    // The context whose Git logs every start and then runs the real Git.
-    let (recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
+    // The context whose Git logs every start and then runs the real Git, and which names a scratch place for the
+    // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
+    let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
+    recording.common_dir = Some(crate::test_support::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),
@@ -82,11 +84,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
         (1, 1),
         "one blob write and one entry write for the whole pass: {starts:?}"
     );
-    assert_eq!(
-        starts.len(),
-        2,
-        "the pass starts no other Git: {starts:?}"
-    );
+    assert_eq!(starts.len(), 2, "the pass starts no other Git: {starts:?}");
     // Every corrected path's entry names the blob of its corrected bytes, read from the private index afterwards.
     for (position, name) in names.iter().enumerate() {
         let settled: Option<(String, String)> = settled_correction_entry(
@@ -192,13 +190,7 @@ fn real_git_object(
     let mut child: std::process::Child =
         crate::test_support::spawn_owned(&mut command).expect("hash-object");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes).expect("write");
-    return String::from_utf8_lossy(
-        child
-            .wait_with_output()
-            .expect("output")
-            .stdout
-            .as_slice(),
-    )
-    .trim()
-    .to_string();
+    return String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
+        .trim()
+        .to_string();
 }
