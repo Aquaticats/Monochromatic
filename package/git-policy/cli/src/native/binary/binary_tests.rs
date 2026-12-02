@@ -1313,6 +1313,12 @@ mod service_stop_ends_its_gits;
 #[path = "binary_refused_commit_tells_what_stands_tests.rs"]
 mod refused_commit_tells_what_stands;
 
+/// A commit the service refused because the record it writes before it lands one could not be written:
+/// the folder and the operating system's own answer a person reads,
+/// and the index and worktree left as they were.
+#[path = "binary_a_commit_whose_record_cannot_be_written_tests.rs"]
+mod a_commit_whose_record_cannot_be_written;
+
 /// The package-manager repair of a new worktree:
 /// pnpm,
 /// Cargo and the toolchain launchers work at the new location.
