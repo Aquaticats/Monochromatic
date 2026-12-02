@@ -9618,12 +9618,22 @@ and a copy that ended always leaves its record.
       and a dialog can hold the session for hours,
       so before one a merge owner past half its context bound is replaced,
       and the dialog is put when few rounds are due to end.
+    - The round on issue 6899 merged as `87f2dad8ac`
+      (written at 2026-12-02T18:34:00-05:00).
+      By the merge's account its one control is red without the second mend and green with it:
+      the kept log at `c369c39fd6` shows the claim file naming the child's process with a birth identity that is not the child's.
+      The issue stays open:
+      the round wrote no closing line.
+      Round E3 of the unmount build plan is queued on that merge at order 135 (prefix `yz`);
+      it also names what force did in the sentence the round on issue 6899 added,
+      and it takes the release read's finding on the hand-over line that calls a file a folder.
+      The shadow tools have a merge owner again,
+      agent `ae4d0ffd92b046680`,
+      started when the fourth run of the round on issue 6895 ended idle.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
       accept or return the round on issue 6885 from its ratios;
-      when the round on issue 6899 has merged,
-      brief round E3 of the unmount build plan;
       the hand note and brief for what stays of round C7;
       one small round each for issue 6406,
       for the window issue 6380's merge left,
@@ -9669,7 +9679,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 135;
+    The next free order is 136;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
