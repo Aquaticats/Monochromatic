@@ -8679,6 +8679,26 @@ and a copy that ended always leaves its record.
     (the shadow tools' merge owner tried one of 1,560 seconds),
     so a merge owner waits in loops of 175 seconds,
     each a read of its context.
+  - Started between 22:20 and 22:30 on 2026-12-01
+    (written at 2026-12-01T22:12:04-05:00).
+    The holders-in-place round merged as `e3881c836b`;
+    the merged tree was not built or tested by the merge,
+    and the round on issue 6874 builds it on a rented machine
+    (prefix `uf`;
+    the next prefix handed out is `ug`,
+    and the wrapper's merge owner widened its masks to every prefix that begins with `u`).
+    The correction round on the questions file and the round on issue 6874 are queued on the Pi writer,
+    at orders 42 and 43 of the held batches.
+    The release of `cargo-shadow` `0.1.5-alpha.31` was dispatched at about 22:21 after a green dry run
+    (run 46800351704);
+    a background command of the session follows it through `release:wait`,
+    and a restart of Claude Code stops that command and not the release:
+    read `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.31` and the kept logs before repeating anything.
+    Still owed after it is published:
+    the dry run of `lean run` on the real build folder in its own unit,
+    the guard-message count by the shadow tools' merge owner,
+    a second-pass read on Claude Sonnet,
+    and the veto-open section on descriptor 9 in the questions file.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).
@@ -8713,13 +8733,14 @@ and a copy that ended always leaves its record.
     a second gate read of the page on the removal's carrier and a third of the clock-flag proposal,
     each when its correction round has merged;
     the acceptance of the rounds on issues 6856 and 6861 when their merge owners hold them;
-    a sorting read of the questions file's sections of 2026-12-01 before any of them is asked
-    (fourteen of the twenty were not read sentence by sentence against their sources),
-    which runs on Claude Sonnet since 2026-12-01T21:41:28-05:00 as agent `a53fb74066e80ee8b`:
-    its review goes to
-    `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
-    it is read only after the agent has returned,
-    and after a restart of Claude Code a message to that agent id resumes it;
+    the questions the sorting read made ready,
+    put to the owner through the question tool once the correction round on the questions file has merged
+    (the read returned at about 22:17 on 2026-12-01:
+    8 sections can be asked as worded,
+    8 need correcting first,
+    3 are not the owner's and 1 was overtaken;
+    its review is `~/temp/agent/sorting-read-of-the-twenty-question-sections-recorded-2026-12-01T165612/keep/review.md`,
+    scratch until that round commits it under `doc/handover/questions-for-the-owner-evidence/`);
     and two untracked files in the checkout's root that are not the session's
     (`final-message-ledger.md` and `triage-run-15.out`,
     both last changed at 13:09:09 on 2026-12-01),
