@@ -8993,7 +8993,11 @@ and a copy that ended always leaves its record.
     one slice each,
     writing a table under their own scratch folder and changing nothing;
     the session acts on each table.
-    The next free order is 81 and the next free prefix is `uu`.
+    (Corrected at 2026-12-02T05:09:51-05:00:
+    order 81 and the prefix `uu` went to round E1,
+    which a hold unit named `hold-the-round-that-stops-a-locked-holders-service-until-the-own-shell-round-has-merged-2026-12-02`
+    releases when C4 has merged.
+    The next free order is 82 and the next free prefix is `uv`.)
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
