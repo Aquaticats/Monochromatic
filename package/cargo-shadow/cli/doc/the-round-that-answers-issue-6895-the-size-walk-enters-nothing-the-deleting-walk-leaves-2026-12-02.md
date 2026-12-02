@@ -694,6 +694,16 @@ each through `mise exec -- mvm exec`:
   `Starting 1454 tests across 6 binaries (29 tests skipped)`,
   `Summary [  80.868s] 1454 tests run: 1411 passed, 43 failed, 29 skipped`.
 
+After the last merge of `main` (`617e2a75c1`) the crate's source is the same as at `610f074a9e`
+(`git diff --name-only f55970d9e3..HEAD -- package/cargo-shadow` lists this round's five files and nothing else),
+and the checks were run again on that tree:
+`lint` exit 0,
+`lint:clippy` exit 0,
+`format:rust -- --check` exit 0,
+and the whole suite with the two mount controls left out,
+`1452 tests run: 1452 passed, 31 skipped`,
+exit 0.
+
 The 43 tests that fail at the tip are the same 43 that fail at `origin/main`,
 name for name,
 and no test fails at the tip that does not fail there:
@@ -717,8 +727,24 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
 - `mise run //package/cargo-shadow/cli:lint:clippy` (`cargo clippy --release --all-targets -- --deny warnings`):
   exit 0,
   on the tree of this branch's tip;
-- `mise run //package/cargo-shadow/cli:format:rust -- --check`:
-  exit 0;
+- `mise run //package/cargo-shadow/cli:format:rust` (`cargo fmt`):
+  it rewrote the control's three statements,
+  committed as `610f074a9e`,
+  and `cargo fmt --check` answers exit 0 on the tree of every commit after it,
+  the trees after the last merge of `main` included;
+- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over each file this round changed:
+  no finding of any kind in `doc/second-pass-read-of-0.1.5-alpha.33-of-2026-12-02.md`,
+  none in this page,
+  none on any of the 98 lines this round adds to `README.md`
+  (the 71 findings the file still answers are all on lines of `main`'s own text,
+  which `git diff -U0 f55970d9e3..HEAD` shows this round did not write),
+  and none in `src/lean_sizes.rs` or `src/lean_size_caps_tests.rs` after `d80b1f9de6`.
+  The one finding left on a Rust file of the crate is `core/processing-failure` for `rust/avoidable-closure`
+  ("`cargo dylint` exited with 1",
+  `proc-macro2` failing to compile),
+  which every Rust file of the crate answers on this workstation,
+  including files this round does not touch;
+- each of the three Markdown files rendered once with `pandoc --from=gfm --to=html5` and read;
 - the whole suite with the two controls whose state is a mount left out by name
   (`cargo nextest run --release --no-fail-fast -E 'not (...) '`):
   `1452 tests run: 1452 passed, 31 skipped`,
@@ -755,7 +781,10 @@ each pushed as it was made:
   which turns it green;
 - `d3f3f379f5` the README's five passages;
 - `610f074a9e` the formatter's layout for the control;
-- and this page's own last commits.
+- `617e2a75c1` the second merge of `main`;
+- `7d4bb421c1` this page,
+  which carries the closing line for issue 6895;
+- `d80b1f9de6` the repository's linter's own line breaks in this round's doc comments.
 
 ## What is not verified, and why
 
