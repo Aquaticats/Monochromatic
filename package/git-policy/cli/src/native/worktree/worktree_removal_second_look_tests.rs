@@ -426,10 +426,13 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
     let fixture: Fixture = a_repository_with_a_worktree("second-look-stranded-commit", ".claude/\n");
     let commit: String = a_commit_on_a_detached_head(fixture.worktree.as_path(), "kept");
     let context: crate::transaction_git::GitContext = git_context();
+    // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
+    // statement that built the look.
+    let table: PathBuf = crate::test_support::an_empty_process_table(fixture.root.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),
-        proc_root: crate::test_support::an_empty_process_table(fixture.root.as_path()).as_path(),
+        proc_root: table.as_path(),
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
