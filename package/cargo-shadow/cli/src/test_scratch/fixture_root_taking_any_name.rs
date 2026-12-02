@@ -35,6 +35,17 @@
 //! so no run counts it as one that passed.
 
 /// What:
+/// `this_process_is_the_inner_half` and `start_the_same_test_inside_a_namespace` are the re-execution this file needs
+/// and the questions around it,
+/// which `in_a_private_mount_namespace.rs` owns.
+/// Why:
+/// The control of a bind mount below a claimed tree needs the same re-execution,
+/// so it stands in one file and each control differs only in what it mounts and why.
+use super::in_a_private_mount_namespace::{
+    start_the_same_test_inside_a_namespace,
+    this_process_is_the_inner_half,
+};
+/// What:
 /// `CStr` is borrowed C text:
 /// bytes that end with one zero byte,
 /// which the kernel reads.
@@ -61,17 +72,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `this_process_is_the_inner_half` and `start_the_same_test_inside_a_namespace` are the re-execution this file needs
-/// and the questions around it,
-/// which `in_a_private_mount_namespace.rs` owns.
-/// Why:
-/// The control of a bind mount below a claimed tree needs the same re-execution,
-/// so it stands in one file and each control differs only in what it mounts and why.
-use super::in_a_private_mount_namespace::{
-    start_the_same_test_inside_a_namespace,
-    this_process_is_the_inner_half,
-};
 
 /// What:
 /// The variable the outer half sets for the child it starts,
@@ -89,7 +89,8 @@ const INSIDE_VARIABLE: &str = "CARGO_SHADOW_FIXTURE_ROOT_ANY_NAME";
 /// Why:
 /// The reason is the file system refusing a name,
 /// and the reader of a log needs to know what the mount was for.
-const WHY: &str = "a tmpfs at the fixture root, because the file system there refuses a name that is not UTF-8";
+const WHY: &str =
+    "a tmpfs at the fixture root, because the file system there refuses a name that is not UTF-8";
 
 /// What:
 /// Whether the caller may go on to make a fixture under `root` whose name is not UTF-8,

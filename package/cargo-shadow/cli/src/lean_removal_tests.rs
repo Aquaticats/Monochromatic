@@ -19,6 +19,16 @@ use std::{
 
 use rustix::process::geteuid;
 
+/// What:
+/// `TheAnswerAProcessIsGiven` and its install are how a build of the tests says what the kernel answers about a folder,
+/// and `AsTheKernelAnswers` is the answer that asks the kernel itself.
+/// Why:
+/// The control that binds a folder below a claimed tree builds a real mount inside a private mount namespace,
+/// and inside it the kernel's own answer is the state under test.
+use crate::lean_mounts::{
+    TheAnswerAProcessIsGiven,
+    install_the_answer_about_mounts_now,
+};
 use crate::lean_removal::{
     Deleted,
     Item,
@@ -30,16 +40,6 @@ use crate::lean_removal::{
     item_of,
     modes_named,
     widened_mode,
-};
-/// What:
-/// `TheAnswerAProcessIsGiven` and its install are how a build of the tests says what the kernel answers about a folder,
-/// and `AsTheKernelAnswers` is the answer that asks the kernel itself.
-/// Why:
-/// The control that binds a folder below a claimed tree builds a real mount inside a private mount namespace,
-/// and inside it the kernel's own answer is the state under test.
-use crate::lean_mounts::{
-    TheAnswerAProcessIsGiven,
-    install_the_answer_about_mounts_now,
 };
 /// What:
 /// `start_the_same_test_inside_a_namespace` and `this_process_is_the_inner_half` are the re-execution that gives this
@@ -426,7 +426,8 @@ const INSIDE_A_MOUNT_NAMESPACE: &str = "CARGO_SHADOW_LEAN_REMOVAL_MOUNT_NAMESPAC
 /// Why:
 /// The reason is a folder of the same file system bound below a claimed tree,
 /// and the reader of a log needs to know what the mount was for.
-const WHY_A_NAMESPACE: &str = "a bind mount of a folder of the same file system below a claimed tree";
+const WHY_A_NAMESPACE: &str =
+    "a bind mount of a folder of the same file system below a claimed tree";
 
 /// What:
 /// `fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays()` builds the state of M-1 of the
@@ -469,11 +470,17 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
     let bound: PathBuf = root.path().join("bound");
     fs::create_dir_all(&bound).expect("the bound folder");
     let a_persons_file: PathBuf = bound.join("a-person's-own-file");
-    fs::write(&a_persons_file, b"a person's own file, which no build makes again").expect("the bound folder's file");
-    fs::write(bound.join("and-another"), b"and another").expect("a second file of the bound folder");
+    fs::write(
+        &a_persons_file,
+        b"a person's own file, which no build makes again",
+    )
+    .expect("the bound folder's file");
+    fs::write(bound.join("and-another"), b"and another")
+        .expect("a second file of the bound folder");
     let tree: PathBuf = root.path().join("tree");
     fs::create_dir_all(tree.join("inner")).expect("the tree");
-    fs::write(tree.join("inner").join("build-output"), vec![1_u8; 4096]).expect("the tree's own file");
+    fs::write(tree.join("inner").join("build-output"), vec![1_u8; 4096])
+        .expect("the tree's own file");
     let mount_point: PathBuf = tree.join("mounted");
     fs::create_dir_all(&mount_point).expect("the folder the mount goes on");
     // What: `mount_bind(&bound, &mount_point)` is the kernel's `mount --bind`: it mounts the bound folder at the mount point.
@@ -483,7 +490,8 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
     // ```ts
     // mountBind(bound, mountPoint);
     // ```
-    rustix::mount::mount_bind(&bound, &mount_point).expect("a folder of this file system is bound below the tree");
+    rustix::mount::mount_bind(&bound, &mount_point)
+        .expect("a folder of this file system is bound below the tree");
     // What: the two device numbers are equal, and the mount point shows the bound folder's file, which is the state of the
     // finding: the walk's device test cannot tell this directory from an ordinary one.
     // Why: without them the control would prove nothing about the device the walk tests.
@@ -505,7 +513,8 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
         "the mount point shows what the bound folder holds"
     );
     let item: Item = item_of(&tree).expect("the tree's identity");
-    let claimed: PathBuf = claim_into_trash(&item, &root.path().join("trash"), 1).expect("the claim");
+    let claimed: PathBuf =
+        claim_into_trash(&item, &root.path().join("trash"), 1).expect("the claim");
     let outcome: Result<Deleted, Refusal> = delete_claimed(&claimed, item.identity, length_bytes);
     let deleted: Deleted = match outcome {
         Err(Refusal::PartlyRemoved {
@@ -567,6 +576,9 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
     // ```ts
     // unmount(join(claimed, 'mounted'));
     // ```
-    rustix::mount::unmount(&claimed.join("mounted"), rustix::mount::UnmountFlags::empty())
-        .expect("the bind mount is taken away again");
+    rustix::mount::unmount(
+        &claimed.join("mounted"),
+        rustix::mount::UnmountFlags::empty(),
+    )
+    .expect("the bind mount is taken away again");
 }

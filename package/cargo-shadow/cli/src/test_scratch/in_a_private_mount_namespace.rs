@@ -42,6 +42,11 @@ use crate::bounded_run::{
 /// A control that failed here without that line would be read as a defect of the tool it guards.
 use crate::cgroup_test_support::NOT_RUN_PREFIX;
 /// What:
+/// `PathBuf` is an owned file-system path.
+/// Why:
+/// The child is this test binary's own path, which this file holds.
+use std::path::PathBuf;
+/// What:
 /// `Command` is a recipe for starting a program,
 /// `Output` is what it wrote and how it ended,
 /// and `Stdio` names one of
@@ -54,11 +59,6 @@ use std::process::{
     Output,
     Stdio,
 };
-/// What:
-/// `PathBuf` is an owned file-system path.
-/// Why:
-/// The child is this test binary's own path, which this file holds.
-use std::path::PathBuf;
 /// What:
 /// `Duration` is a span of time.
 /// Why:
