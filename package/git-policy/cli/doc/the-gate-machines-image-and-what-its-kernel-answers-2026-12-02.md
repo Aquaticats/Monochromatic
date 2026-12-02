@@ -210,3 +210,31 @@ The gate this round ran was made on the tree at its second commit,
 Neither of those two commits changes a Rust line,
  and the crate's own `check`,
  `clippy` and `source_guard` calls were run again on the tree after the branch's last merge of `main`.
+
+## The issue this record answers
+
+Issue 6855's "Done means" holds four sentences and one coordination note.
+This record and the branch beside it answer each.
+
+1. **The image is chosen for what the gate's controls ask of a kernel.**
+   The guide says which image and why,
+   and the choice is the catalogue's `Ubuntu 26.04`.
+2. **One whole gate run is made on that image and its counts are given.**
+   Each of the six controls is named with its outcome,
+   and the section above gives the four stage lengths,
+   the suite's counts and the highest memory in use.
+3. **For any of the six that still fails the cause is measured.**
+   The cause is the kernel's procfs rule over the engine's masking,
+   measured here and in the troubleshooting record.
+4. **The ways to make those run are laid out with what each exposes.**
+   The five ways are above,
+   each with what it hands the container's root.
+5. **None that widens that reach is taken without being named for the owner.**
+   The one that widens it is named for the owner and left untaken.
+6. **The cost of a gate run on that image is given as the earlier measurement gave it.**
+   The stage lengths,
+   the suite's counts and the highest memory in use are in that form.
+7. **The round on the gate's entry changes the same files.**
+   That round merged as `18572368da` on 2026-12-01,
+   and this branch rests on `main` after it,
+   so the two no longer meet in the same files.
