@@ -8696,10 +8696,20 @@ and a copy that ended always leaves its record.
     a background command of the session follows it through `release:wait`,
     and a restart of Claude Code stops that command and not the release:
     read `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.31` and the kept logs before repeating anything.
-    Still owed after it is published:
-    the dry run of `lean run` on the real build folder in its own unit,
-    the guard-message count by the shadow tools' merge owner,
-    a second-pass read on Claude Sonnet,
+    It is published:
+    `monochromatic-cargo-shadow-v0.1.5-alpha.31`,
+    at 2026-12-01T22:14:34-05:00,
+    with logs in `~/temp/agent/cargo-shadow-release-of-0.1.5-alpha.31-2026-12-01/keep/`
+    (written at 2026-12-01T22:16:04-05:00).
+    Its second-pass read runs on Claude Sonnet as agent `a9bb8a09894e2c5e0`;
+    the review goes to `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`
+    and is read only after the agent has returned.
+    The shadow tools' merge owner was asked for the guard-message count in a release build.
+    Still owed:
+    the nightly update installs the release,
+    then the dry run of `lean run` on the real build folder in a unit of its own;
+    the read's findings go to rounds;
+    the round on issue 6875;
     and the veto-open section on descriptor 9 in the questions file.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
