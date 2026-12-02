@@ -89,7 +89,8 @@ pub enum TasklessWalkRefusal {
         /// What:
         ///  The call that answered and the errno it answered with.
         /// Why:
-        ///  The sentence names both, so no reader guesses which of the walk's calls failed.
+        ///  The sentence names both,
+        ///  so no reader guesses which of the walk's calls failed.
         refusal: TheCallsRefusal,
     },
     /// The listing itself was refused.
