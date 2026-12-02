@@ -435,7 +435,10 @@ fn real_git_resolves_the_previous_branch_expression() {
 fn a_restore_region_names_its_source_in_every_spelling() {
     for (values, expected) in [
         (vec!["tracked.txt"], None),
-        (vec!["--source", "tracks", "--", "tracked.txt"], Some("tracks")),
+        (
+            vec!["--source", "tracks", "--", "tracked.txt"],
+            Some("tracks"),
+        ),
         (vec!["--source=tracks", "tracked.txt"], Some("tracks")),
         (vec!["-s", "tracks", "tracked.txt"], Some("tracks")),
         (vec!["-stracks", "tracked.txt"], Some("tracks")),
@@ -445,11 +448,7 @@ fn a_restore_region_names_its_source_in_every_spelling() {
         // `--conflict` takes a value that must not be read as a tree.
         (vec!["--conflict", "tracks", "tracked.txt"], None),
     ] {
-        let answer: Option<OsString> = super::restore_source(os_arguments(values.as_slice()).as_slice());
-        assert_eq!(
-            answer,
-            expected.map(OsString::from),
-            "{values:?}"
-        );
+        let answer: Option<OsString> = restore_source(os_arguments(values.as_slice()).as_slice());
+        assert_eq!(answer, expected.map(OsString::from), "{values:?}");
     }
 }

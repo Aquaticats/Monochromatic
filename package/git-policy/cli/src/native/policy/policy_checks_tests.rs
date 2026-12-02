@@ -1284,8 +1284,11 @@ fn a_clean_with_a_second_force_asks_what_git_would_delete() {
     refused.clean_deletes = Err(format!(
         "{UNREADABLE_CLEAN_DELETION} fatal: options '-x' and '-X' cannot be used together"
     ));
-    let (refused_outcome, refused_questions): (PolicyOutcome, Vec<String>) =
-        pre_forward(PolicyId::LinkedWorktreeOnly, refused_region.as_slice(), refused);
+    let (refused_outcome, refused_questions): (PolicyOutcome, Vec<String>) = pre_forward(
+        PolicyId::LinkedWorktreeOnly,
+        refused_region.as_slice(),
+        refused,
+    );
     assert_eq!(refused_outcome, clean(), "{refused_questions:?}");
     // A reading that never answered is not a refusal: the clean stops rather than deleting a repository it could not see.
     let unanswered_text: &str = "Git never answered what the clean would delete: the read ended without an exit status, so the clean was not judged";
@@ -1489,9 +1492,8 @@ fn linked_worktree_refuses_the_shared_remote_settings_only_in_a_linked_worktree(
 ///  which is the region this control fails the reading of.
 #[test]
 fn a_clean_whose_dry_run_failed_is_refused_rather_than_run_as_git_refusal() {
-    let failed_text: String = format!(
-        "{UNREADABLE_CLEAN_DELETION} fatal: unable to read current working directory"
-    );
+    let failed_text: String =
+        format!("{UNREADABLE_CLEAN_DELETION} fatal: unable to read current working directory");
     let mut failed: ScriptedFacts = dirty_in(linked_worktree("/r", "/w"), false);
     failed.clean_deletes = Err(failed_text.clone());
     let (outcome, questions): (PolicyOutcome, Vec<String>) = pre_forward(

@@ -593,8 +593,16 @@ fn only_the_forms_that_write_a_tree_ask_which_tree() {
             &["-stracks", "tracked.txt"],
             Some(Some("tracks")),
         ),
-        (GuardedCommand::RestoreWorktree, &["tracked.txt"], Some(None)),
-        (GuardedCommand::ReadTree, &["--reset", "-u", "tracks"], Some(Some("tracks"))),
+        (
+            GuardedCommand::RestoreWorktree,
+            &["tracked.txt"],
+            Some(None),
+        ),
+        (
+            GuardedCommand::ReadTree,
+            &["--reset", "-u", "tracks"],
+            Some(Some("tracks")),
+        ),
     ];
     for (command, region, expected) in cases {
         let answer: Option<TargetTree> = target_tree(command, os_arguments(region).as_slice());

@@ -476,7 +476,11 @@ pub fn entry_in_the_way_message(
     return format!(
         "monochromatic-git-policy-cli: {name} is rejected because {}, which this command would write, holds {} that \
          Git did not put there: the write would replace {} and nothing else holds {} bytes. {instead} {HATCH_ADVICE}",
-        if paths.len() == 1 { "the path it writes" } else { "the paths it writes" },
+        if paths.len() == 1 {
+            "the path it writes"
+        } else {
+            "the paths it writes"
+        },
         listed(paths),
         if paths.len() == 1 { "it" } else { "them" },
         if paths.len() == 1 { "its" } else { "their" },
@@ -495,8 +499,7 @@ pub fn entry_in_the_way_message(
 /// function listed(paths: string[]): string;
 /// ```
 fn listed(paths: &[String]) -> String {
-    let mut named: Vec<String> =
-        Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()));
+    let mut named: Vec<String> = Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()));
     for path in paths.iter().take(SHARED_PATHS_NAMED) {
         named.push(path.clone());
     }

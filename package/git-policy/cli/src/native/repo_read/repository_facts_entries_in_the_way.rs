@@ -23,13 +23,13 @@ use crate::command_discard::{
     checkout_index_written_paths,
     move_written_paths,
 };
-/// The tree reading the three questions share.
-use crate::repository_facts_ignored_files::tree_paths;
 /// The captured-query runner's output type.
 use crate::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repository_facts_git_provider::GitFacts;
+/// The tree reading the three questions share.
+use crate::repository_facts_ignored_files::tree_paths;
 /// The guarded form being judged.
 use crate::rule_linked_worktree::GuardedCommand;
 /// The two queries over a list of paths and the reading of one answer.
@@ -162,9 +162,9 @@ fn entries_at(
     }
     for query in ignored_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
         let output: MetadataOutput = facts.query(query, "the ignored files")?;
-        let answer: Vec<Vec<u8>> = stripped(
-            crate::rule_worktree_dirty::ignored_paths_from_answer(&output)?,
-        );
+        let answer: Vec<Vec<u8>> = stripped(crate::rule_worktree_dirty::ignored_paths_from_answer(
+            &output,
+        )?);
         for path in replaced_answers(asked.as_slice(), paths, answer.as_slice()) {
             found.push(printed(path.as_slice()));
         }
@@ -205,7 +205,9 @@ fn index_paths(facts: &mut GitFacts) -> Result<Vec<Vec<u8>>, String> {
             .unwrap_or_default()
             .trim()
             .to_string();
-        return Err(format!("Git could not read the paths of the index: {detail}"));
+        return Err(format!(
+            "Git could not read the paths of the index: {detail}"
+        ));
     }
     return Ok(nul_separated_paths(output.stdout.as_slice()));
 }

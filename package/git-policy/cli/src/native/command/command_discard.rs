@@ -480,7 +480,8 @@ pub fn checkout_index_written_paths(
     region: &[OsString],
     index_paths: &[Vec<u8>],
 ) -> Option<Vec<Vec<u8>>> {
-    let parsed: ParsedOptions = parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]).ok()?;
+    let parsed: ParsedOptions =
+        parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]).ok()?;
     if is_enabled(&parsed, STDIN) {
         // `--stdin` reads its paths from the standard input, so nothing here knows them.
         return None;

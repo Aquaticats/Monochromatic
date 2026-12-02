@@ -225,7 +225,9 @@ pub(crate) fn repositories_beneath(
     while let Some((directory, names)) = pending.pop() {
         // `.git` is read as the entry itself, so a file (a worktree's or a submodule's) counts as much as a directory,
         //  and a bare repository, which has no `.git` entry at all, is read by the three entries Git itself asks for.
-        if std::fs::symlink_metadata(directory.join(".git")).is_ok() || is_bare_repository(&directory) {
+        if std::fs::symlink_metadata(directory.join(".git")).is_ok()
+            || is_bare_repository(&directory)
+        {
             found.push(names);
             continue;
         }
@@ -282,9 +284,7 @@ fn is_bare_repository(directory: &Path) -> bool {
     if head.starts_with(b"ref: ") {
         return true;
     }
-    return head
-        .iter()
-        .all(|byte| return byte.is_ascii_hexdigit())
+    return head.iter().all(|byte| return byte.is_ascii_hexdigit())
         && matches!(head.len(), 40 | 64);
 }
 

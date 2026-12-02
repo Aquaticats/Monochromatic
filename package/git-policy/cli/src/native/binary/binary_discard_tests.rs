@@ -3158,17 +3158,17 @@ fn repository_with_entries_git_did_not_put_there(
     let repo: PathBuf = repository(fixture, name);
     std::fs::write(repo.join("a.txt"), b"tracked\n").expect("tracked file");
     std::fs::write(repo.join("seed.txt"), b"seed\n").expect("seed file");
-    git(
-        fixture,
-        repo.as_path(),
-        &["add", "--", "a.txt", "seed.txt"],
-    );
+    git(fixture, repo.as_path(), &["add", "--", "a.txt", "seed.txt"]);
     git(
         fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=files"],
     );
-    git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
     std::fs::write(repo.join("b.txt"), b"from-topic\n").expect("topic file");
     std::fs::write(repo.join("nested"), b"a plain file in topic\n").expect("topic file");
     git(fixture, repo.as_path(), &["add", "--", "b.txt", "nested"]);
@@ -3230,7 +3230,11 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
     // A nested repository at a path the named tree holds as a file: its history and its uncommitted work go with it.
     git(&fixture, linked.as_path(), &["init", "--quiet", "nested"]);
     std::fs::write(linked.join("nested/inside.txt"), b"work only here\n").expect("nested work");
-    let observed: Observed = run_wrapped(&fixture, linked.as_path(), &["checkout", "--force", "topic"]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "topic"],
+    );
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
     assert!(
         linked.join("nested/.git").is_dir() && linked.join("nested/inside.txt").is_file(),
@@ -3249,7 +3253,10 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
         person,
         "the refused mv wrote over the untracked file"
     );
-    assert!(linked.join("a.txt").is_file(), "the refused mv moved the tracked file");
+    assert!(
+        linked.join("a.txt").is_file(),
+        "the refused mv moved the tracked file"
+    );
     std::fs::remove_file(linked.join("b.txt")).expect("drop the untracked file");
     // `checkout-index` writes its index under the prefix it carries, beside the checkout.
     std::fs::create_dir_all(linked.join("out")).expect("the prefix folder");
@@ -3278,11 +3285,7 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
             "b.txt",
         ],
     );
-    assert!(
-        !rejected_by_policy(&opted_out),
-        "{}",
-        stderr_of(&opted_out)
-    );
+    assert!(!rejected_by_policy(&opted_out), "{}", stderr_of(&opted_out));
     assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
     assert_eq!(
         std::fs::read(linked.join("b.txt")).expect("the restored file"),
