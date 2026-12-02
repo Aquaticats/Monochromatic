@@ -577,7 +577,7 @@ fn a_folder_bound_below_a_claimed_tree_is_left_and_every_file_of_it_stays() {
     // unmount(join(claimed, 'mounted'));
     // ```
     rustix::mount::unmount(
-        &claimed.join("mounted"),
+        claimed.join("mounted"),
         rustix::mount::UnmountFlags::empty(),
     )
     .expect("the bind mount is taken away again");
