@@ -623,3 +623,59 @@ and this round cleared their failed records with `reset-failed` on its own three
 The other `run-p*` units that listing shows belong to other rounds' worktrees,
 and this round touched none of them.
 No container and no guest of this round exists.
+
+## 12. The issue's "Done means", sentence by sentence
+
+What the issue asks for,
+and where each part of it holds on this branch.
+
+- Each of the four is shown first,
+  with a control or with a run of a binary built from the branch.
+  Held in step 1:
+  six controls red on `7d88ba79b5` before any mend,
+  and the binary's own runs kept in `keep/`.
+- A staging file a failed write made is not left behind.
+  Held by `a_write_that_failed_leaves_no_staging_file_behind`,
+  which is red on the base and green on this tree,
+  and by the removal in `save_staged` for the write's failure and for the rename's.
+- What a pass does about the staging files a killed pass left is said,
+  and built without removing anything a running pass of another copy is writing.
+  Said in the README and in `remove_the_staging_files_of_processes_that_are_gone`'s own doc;
+  built in that function,
+  which removes a file only when the kernel has no process by the number in its name,
+  and which names the one window it cannot close and why that window reaches no file a writer is writing.
+  Held by the two sweep controls,
+  one of which makes the state with a real process killed by `SIGKILL` after it staged a record,
+  and by the binary run in step 1.
+- The record of mount points refuses a link as the other records do.
+  Held by `a_link_at_the_records_name_is_refused_and_the_record_is_not_written_over`,
+  for a link to a file and for a link that names nothing,
+  and shown by the binary run in step 1.
+- A mount point whose path holds a line feed either comes back whole from the reader,
+  or is left out of the record with a line that says so,
+  in a shape `0.1.5-alpha.29` still reads.
+  It is left out,
+  which `a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said` holds,
+  and that control also runs the frozen parser of that release over the text the writer wrote,
+  and gets the one folder the record holds and nothing for the one it leaves out.
+- The unconstructed error is either constructed where the source says it belongs,
+  or removed with its message.
+  It is removed,
+  because the source's one place for a refused deadline runs the command in a weaker containment instead,
+  which `every_variant_of_the_runs_error_is_constructed_by_the_crates_own_code` holds:
+  red on the base with that variant's name,
+  and green on this tree.
+- The unreadable-record line tells a person to remove the file only for a record that no later pass reads,
+  and says something true for an error that can pass.
+  Held by `a_record_no_later_pass_reads_is_told_to_be_removed`,
+  by `a_read_that_failed_for_a_reason_that_passes_says_a_later_pass_reads_it_again`,
+  and by `the_two_lines_name_the_file_and_ask_for_what_each_kind_allows`,
+  which asserts that the second line never says `remove that file`.
+  Both kinds withhold every age.
+- The waiting on the round that changes the same files is over:
+  that round merged as `c0ab766312` before this one started,
+  and what that round wrote is kept.
+  The clock record's parser and the access record's parser are untouched,
+  and the mount record's mark,
+  its reader and its writer,
+  are built on rather than replaced.
