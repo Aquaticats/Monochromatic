@@ -4,6 +4,12 @@
 
 /// Imports the function under test.
 use crate::real_binary::find_in_path;
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
@@ -762,6 +768,16 @@ const REAL_PROGRAM_ARGUMENT: &str = "--list";
 #[test]
 fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_real_one() {
     let directory = scratch();
+    // What: the folder the start's name is made in is this test's own,
+    // because the folders a start falls back on are the account's own.
+    // Why: `vet` makes that folder for a compiled program,
+    // and `start_name_directory` refuses a start that stated none (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest({ kind: 'use', folder: join(directory.path, 'start-names') });
+    // ```
+    use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join(NAME);
     std::fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
@@ -794,6 +810,16 @@ fn a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_re
         crate::real_binary::refuse_if_ourselves(&chosen).is_err(),
         "the swap did not name the shadow, so the test showed nothing"
     );
+    // What: this thread states no folder again,
+    // so no later test of it is told a folder by this one.
+    // Why: the choice is this thread's,
+    // and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }
 
 /// Round 21:
@@ -860,6 +886,16 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_the_file_it_checked()
 {
     let directory = scratch();
+    // What: the folder the start's name is made in is this test's own,
+    // for the same reason as the test above.
+    // Why: `vet` makes it for a compiled program,
+    // and the folders a start falls back on are the account's own (issue 6873).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest({ kind: 'use', folder: join(directory.path, 'start-names') });
+    // ```
+    use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join(NAME);
     std::fs::copy("/usr/bin/true", &chosen).expect("a compiled stand-in for the real cargo");
     std::fs::set_permissions(&chosen, std::fs::Permissions::from_mode(EXECUTABLE_MODE))
@@ -918,4 +954,13 @@ fn the_install_steps_runner_names_the_program_by_its_path_where_the_shim_names_t
         chosen.as_os_str(),
         "the install step's runner named a program that is not the one it chose"
     );
+    // What: this thread states no folder again.
+    // Why: the choice is this thread's,
+    // and a test that reuses the thread must state its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useRootForTest(undefined);
+    // ```
+    use_root_for_test(None);
 }

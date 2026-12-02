@@ -8891,14 +8891,10 @@ and a copy that ended always leaves its record.
     and the whole suite of `cargo-shadow` passed on the tree after both.
     The round on issue 6862 merged as `fabc2ff89e`.
     The commit-service measurement merged as `a6e635b8d5`,
-    so both measurements of the carrier page are on `main`;
-    four ranges of that record do not match its own kept logs.
-    One round brings the record to its logs and takes both measurements into the page,
-    queued at order 58 of the held batches;
-    the page's second gate read starts on its merge.
-    The next free order is 59 and the next free prefix is `uo`.
-    Both merge owners were replaced once more at the mark:
-    the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
+    so both measurements of the carrier page are on `main`.
+    The wrapper's merge owner is agent `a536159fe7ccf6a21` since 2026-12-02T01:15,
+    its fifth context,
+    and the shadow tools' is agent `a077ffdf13e0360ae`.
     The owner said at 2026-12-02T00:22:48-05:00 that the session builds for edge cases of edge cases
     where effort should match their rareness
     (written at 2026-12-02T00:28:10-05:00),
@@ -8931,6 +8927,67 @@ and a copy that ended always leaves its record.
     The session wrote those entries into the questions file at 2026-12-02T00:43:27-05:00,
     and closed the clock-flag proposal with no change after its third gate read;
     it still owes a corrective comment on commit `7ff84d5994`.
+    State at 2026-12-02T02:24:43-05:00,
+    after the merges of 01:10 to 02:13:
+    the round on issue 6861 merged as `aad39e05a0`,
+    and the one create it saw fail is issue 6889 with no round.
+    The round on issue 6856 merged as `57d766a680`;
+    the instant only a lazy unmount reaches is sized as a stated limit.
+    The carrier page's fold round merged as `6ddcea7808`,
+    and the page's second gate read returned "ready" for one question only
+    (written at 2026-12-02T02:32:52-05:00).
+    The read is kept in the page's evidence folder.
+    The owner answered its question at 2026-12-02T03:27:12-05:00 with "Stop and name it (Recommended)":
+    a two-force removal names a holder that is its own shell and exits,
+    and no carrier is built.
+    The session adopted with the owner's veto open that the commit service does not carry the removal.
+    The owner then wrote "You don't need a planning round for something this small.",
+    so the build plan carries the answer as a short note under its status,
+    written by hand,
+    and round C4 is briefed from that note
+    (rule `SZ4` in `AGENTS.md`).
+    Round C4 started at 2026-12-02T03:48:23-05:00 as the round whose name begins
+    `git-policy-cli-before-the-plan-a-two-force-removal-`,
+    with the machine prefix `up`;
+    the next free prefix is `uq`,
+    and the next free order of the held batches is 67.
+    The round on issue 6881 merged as `0eb0480c5c` and the session closed its issue.
+    The round on issue 6873 merged as `fb47d0d01b` and left `main` red for `cargo-shadow`:
+    four of its tests trip the round's own new guard at `src/shadow_identity/start_name_directory.rs:393`.
+    The round is resumed with a note to state a folder in those four tests,
+    as the batch `one-round-resumed-with-a-note-issue-6873-four-cargo-shadow-tests-trip-the-new-guard`.
+    The round's second run mended the four tests and merged as `f755293c33`,
+    and the whole suite of `cargo-shadow` passed on the merged tree.
+    `cargo-shadow` 0.1.5-alpha.32 was released at 2026-12-02T03:50-05:00
+    (written at 2026-12-02T03:52:20-05:00),
+    tag `monochromatic-cargo-shadow-v0.1.5-alpha.32` at `dbb4d3d9c6`.
+    Both archives' checksums hold,
+    and neither binary holds a test-only guard sentence while each holds the control sentence once.
+    Its release read runs as agent `a1e284a6de17b01a7`,
+    asked for the count of separate faults each finding needs;
+    it is read only after the agent returns,
+    and the cleanup timer waits for it.
+    The format round on issue 6877 started at 2026-12-02T02:21:09-05:00,
+    released by its hold when the round on issue 6873 merged.
+    It is not held behind the mend,
+    and a collision is settled by resuming whichever of the two merges second.
+    GitHub's own hosts did not answer from this machine from about 02:13 to 02:21:59;
+    `doc/troubleshooting/github-hosts-do-not-answer-for-nine-minutes-while-other-sites-do.md` has the measurements.
+    The dialog of 2026-12-02T03:25:42-05:00 settled the round on issue 6884 as well:
+    it stays stopped.
+    The journal of a forced removal needed no question:
+    the owner's choice of 2026-11-22 stands and round E2 of the same plan builds it.
+    The owner's network was down that night
+    (written at 2026-12-02T03:35:58-05:00):
+    the rounds' model requests failed from about 03:00 to 03:18:18,
+    two rounds had ended on provider errors at 02:33 and were resumed by the resume loop at 02:56,
+    and nothing was lost.
+    The owner's VPN has been down since 01:38:02 and a reconnect on the owner's word did not bring it up;
+    `doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md` has the measurements.
+    The session's traffic and the rounds' do not use the tunnel.
+    The format round on issue 6877 had its own checker script loop for 48 minutes on one core;
+    the session left a note in its inbox and ended that one process.
+    The next free order of the held batches is 66 and the next free machine prefix is `up`.
     The owner set a size budget for the wrapper at 2026-12-02T00:33:54-05:00
     (written at 2026-12-02T00:35:06-05:00):
     about 500,000 lines of Rust code at most,

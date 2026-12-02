@@ -3579,6 +3579,19 @@ and each of the two long passes continues where it stopped:
   with no descriptor left or an input error,
   is read again by the next pass,
   which asks nothing of a person.
+  One line of a pass is a stated limit here:
+  under a path whose absence the record would have qualified,
+  the pass says of every one of these states that the next pass reads the record again
+  (`src/lean_mounts/absence.rs`,
+  the remedy of `TheRecordCouldNotBeRead`),
+  which is true only of a read that failed for a moment.
+  For a link,
+  a folder,
+  a pipe or a file this user may not read,
+  the record's own line is the one that says what to do.
+  No pass has met such a record but the one made to show it,
+  and nothing is removed or retired in any of these states
+  (issue 6872).
   A text a write cut short is the one state whose repair the line has always named:
   the last line is removed if the record should not hold it,
   and the mark of a whole record is added at the end of the file.

@@ -61,7 +61,7 @@ import {
   actionScriptOf,
   cargoWordsOf,
   peakMemoryOfSamples,
-  samplesReadWordsOf,
+  samplesReadLineOf,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import {
@@ -429,7 +429,7 @@ async function readTheSamples({ chosen, }: { readonly chosen: GuestFacts; },): P
       'exec',
       chosen.name,
       '--',
-      ...samplesReadWordsOf(),
+      samplesReadLineOf(),
     ],
     timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
   },);

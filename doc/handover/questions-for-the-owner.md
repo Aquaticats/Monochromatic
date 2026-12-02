@@ -3706,6 +3706,48 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+- 2026-12-02T02:32:52-05:00,
+  the page on which process carries the rest of a two-force removal.
+  Its second gate read found it ready for one question only,
+  which stands in this file as an open section.
+  Adopted from that read with the owner's veto open:
+  the commit service does not carry the removal,
+  because that needs a new message,
+  a destroying path in a process that has never unmounted or destroyed anything,
+  and a second carrier for an account with no service manager;
+  the page's third question is not asked,
+  because the owner's answer "Never cut a branch write" already decides it;
+  the helper program and a second exception to the rule on a program starting itself are not offered;
+  and no further round corrects the page.
+- 2026-12-02T02:24:43-05:00,
+  the round on issue 6884 was stopped while it ran.
+  The owner's answer of 2026-12-02 on the rounds in flight has two readings for it:
+  the chosen option's text said it never starts,
+  and the option's label said a round that runs finishes.
+  It was running,
+  because the starter had taken it ten seconds before the session moved its file.
+  The session followed the text,
+  stopped it at about 01:16 and destroyed its one rented machine.
+  Its branch is kept unmerged.
+  The owner chose "Leave it stopped (Recommended)" at 2026-12-02T03:27:12-05:00.
+- 2026-12-02T02:24:43-05:00,
+  two states that rounds on `cargo-shadow` named are stated limits and get no round.
+  One is the instant between a cleanup's last look at a build folder and its rename,
+  which only a lazy unmount in that instant reaches
+  (issue 6856,
+  merge `57d766a680`).
+  The other is a tree below a mount point whose file system leaves during a pass,
+  on a kernel or file system that cannot answer whether a folder is the root of a mount
+  (issue 6881,
+  merge `0eb0480c5c`).
+  Nobody has met either,
+  each needs two things at once by the session's count,
+  and what is lost is a rebuild.
+  The review of the next release is asked to count the faults itself.
+- 2026-12-02T02:24:43-05:00,
+  one `mvm create` failed once on OVHcloud and the round that met it named another region.
+  It is issue 6889 with no round:
+  the backend asked for an image with an empty identifier and read the list of every image.
 - 2026-12-02T00:43:27-05:00,
   what a forced act leaves in the folder `forced-acts`,
   which stood in this file as two open questions:
@@ -3722,8 +3764,13 @@ whether the trust line must name the publisher account.
   Nobody has met either state,
   and what is lost is an earlier act's lines or two small files for each clone;
   nothing is built for them.
-  Say "undo" to have the journal written as chosen,
-  or the earlier lines kept.
+  Corrected at 2026-12-02T03:35:58-05:00:
+  the owner's choice of the journal stands and is no stated limit.
+  Round E2 of the build of the read before the first unmount writes one journal entry
+  for each removal that ended a process,
+  and it is decided work.
+  The two states of the folder `forced-acts` stay stated limits;
+  say "undo" to have the earlier lines kept.
 - 2026-12-02T00:43:27-05:00,
   whether a copy still runs in a worktree,
   which stood in this file as an open question:

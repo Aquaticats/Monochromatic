@@ -4,6 +4,18 @@
 
 Unapproved and non-final.
 The owner declares completion.
+Read a second time at a gate on 2026-12-02
+(note written at 2026-12-02T02:32:52-05:00).
+That read,
+kept in this page's evidence folder as `second-gate-read-of-2026-12-02-a-second-pass-read.txt`,
+found the page ready for one question only and says its own three questions are not to be put as written.
+The owner answered that one question at 2026-12-02T03:27:12-05:00 with "Stop and name it (Recommended)":
+the command names a holder that is its own shell,
+a program above it or a job of its own unit,
+and exits;
+no carrier is built.
+The decision record `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` holds the answer,
+and nothing in this page is corrected further.
 Written by a Pi run on DeepSeek,
 on 2026-12-01,
 in a worktree made from `main` at `3247ad8457`

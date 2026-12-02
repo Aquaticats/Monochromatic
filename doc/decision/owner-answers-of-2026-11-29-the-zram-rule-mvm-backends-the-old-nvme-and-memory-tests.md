@@ -6423,10 +6423,25 @@ the round on issue 6884 had started.
 The starter took its held file at 2026-12-02T00:23:46-05:00 and the round ran from 00:24:28,
 ten seconds before the session moved that file away,
 so the question put to the owner said "not started" of a round that was running.
-The owner's choice for it was that it does not run,
-so the session stopped it at about 01:16 and destroyed the one rented machine of its prefix;
-the provider's listing then showed none.
-Its branch is kept and is not merged.
+The option the owner chose said of this round,
+in its own text:
+
+> How:
+> 6884 and 6865 never start;
+> each issue gets one sentence stating the limit and closes.
+
+Its label read `Withdraw unstarted, finish running (Recommended)`,
+and the round was running when the question was put at 2026-12-02T00:25:06-05:00.
+So the answer has two readings for this round
+(written at 2026-12-02T02:24:43-05:00):
+by the option's text it does not run,
+and by its label a round that runs finishes.
+The session followed the text:
+it stopped the round at about 01:16 and destroyed the one rented machine of its prefix,
+and the provider's listing then showed none.
+Its branch is kept and is not merged,
+so the other reading stays reachable by resuming the round from that branch.
+The session puts both readings to the owner in the next dialog it opens.
 The round on issue 6865 and the two docs rounds had not started,
 which the starter's log shows.
 
@@ -6536,3 +6551,156 @@ Its third gate read found it ready only for one question whose first option is n
 The three clock states the owner accepted as stated limits on 2026-12-01 stay as they are,
 and a clock stepped back and then forward between two passes joins them as a stated limit in the package's `README.md`.
 The read is kept beside the page.
+
+The third gate read of the clock-flag page adds one caution,
+written here at 2026-12-02T02:24:43-05:00:
+a Podman volume no container mounts is removed seven days after its creation whatever the clock says,
+and a forward step of the clock shortens that grace by the step.
+The removal by creation age is the owner's decision of 2026-11-07,
+which `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md` restates in the words
+"a Podman volume no container mounts is removed by its creation age".
+The owner's answer of 2026-11-28 in the same record covers the unit's five cleanups as a whole,
+unused Podman images and volumes among them.
+So the closure changes nothing the owner had not decided.
+The review of the next `cargo-shadow` release is told so,
+and is asked to count the faults a shortened grace needs.
+
+## The second gate read of the carrier page on 2026-12-02: one question for the owner, and what the session adopted
+
+Written at 2026-12-02T02:32:52-05:00.
+The page `doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md` was read a second time at a gate,
+by a Claude Sonnet reader:
+a second pass by a Claude model,
+not an independent review.
+Its verdict is "ready" for its own last section and not for the page's three questions.
+The read is kept in the page's evidence folder.
+
+It sized the state first,
+as rule `SZ3` asks.
+No real run has met a two-force removal whose own command ends because it ended its own shell,
+and no release can produce it,
+because the endings in place that the owner decided on 2026-11-30 are not wired.
+What is lost when it is met is one more command.
+
+The owner had asked on 2026-12-01,
+of how a removal's rest is started:
+
+> Don't we already have the service?
+
+The read's answer:
+the commit service exists and is not the carrier.
+Nobody has run a message to it,
+a claim taken over by it,
+or an ending by it.
+Using it needs a new message and a new protocol version,
+a destroying path in a process that has never unmounted or destroyed anything,
+an instance that does not exist for a worktree that never committed,
+and a second carrier beside it for an account with no service manager.
+What it adds over a smaller way is a control group of its own.
+
+Adopted by the session with the owner's veto open:
+the service does not carry the removal;
+the page's third question is not asked,
+because the owner's answer "Never cut a branch write" already decides it;
+the helper program and a second exception to the rule on a program starting itself are not offered;
+and no further round corrects the page.
+
+One question is left for the owner,
+and it is not asked yet:
+whether the command ends the shell it was typed in and finishes in the same command,
+or stops and names what to close.
+`doc/handover/questions-for-the-owner.md` holds it with both options.
+
+## Three answers of 2026-12-02T03:27:12-05:00: the removal's own shell, the round on issue 6884, and the VPN
+
+Asked through the question tool at 2026-12-02T03:25:42-05:00 and answered at 2026-12-02T03:27:12-05:00.
+Recorded at 2026-12-02T03:35:58-05:00.
+
+### A two-force removal stops and names its own shell
+
+The question:
+what the command does when the thing that keeps the clone mounted is the shell it was typed in,
+a program above that shell,
+or a job of the command's own unit.
+The owner chose "Stop and name it (Recommended)".
+How it works,
+as the option stated:
+before it touches the clone the command names the holder and the line to run again,
+and exits 1;
+the person closes that shell or leaves the folder and runs the same line,
+which then finishes.
+What it changes for good:
+the words of one refusal and one sentence in the package's `README.md`;
+no carrier is built,
+and the rounds planned for one are dropped.
+What it gives up:
+the owner's answer of 2026-11-28,
+"Detach first (Recommended)",
+for these three kinds of holder;
+the clone stays mounted until the person acts,
+with nothing destroyed and no plan written in between.
+The other option was to end the shell and finish in the same command.
+
+The endings in place that the owner decided on 2026-11-30,
+"End it before the plan (Recommended)",
+are untouched by this answer and stay planned work.
+
+### The round on issue 6884 stays stopped
+
+The owner chose "Leave it stopped (Recommended)".
+Issue 6884 stays closed with its one sentence in the wrapper's `README.md`,
+and the branch stays unmerged.
+The question told the owner what had happened:
+the earlier dialog had said the round had not started,
+it had started 38 seconds before,
+and the session had followed the option's text over its label.
+
+### The VPN is reconnected by the session
+
+The owner chose "Reconnect it (Recommended)".
+The session ran `ivpn disconnect` and `ivpn connect -last` at 2026-12-02T03:27:32-05:00.
+It did not connect,
+and the read-only checks the option named showed that the VPN's server answers nothing from this line:
+`doc/troubleshooting/ivpn-3-15-waits-for-a-handshake-when-its-v2ray-server-answers-nothing.md`.
+The session changed no server,
+port or obfuscation setting.
+
+### One choice of the session's is taken back
+
+The session had written that this build's missing journal is a stated limit.
+That was wrong:
+the owner's choice of 2026-11-22,
+"A:
+the journal alone (Recommended)",
+stands,
+and round E2 of `doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`
+writes one journal entry for each removal that ended a process.
+It is decided work and no question.
+
+### The owner's word on how the answer is carried into the plan
+
+The session said it would start one planning round to amend the build plan to the answer.
+The owner wrote,
+at about 2026-12-02T03:36-05:00
+(recorded at 2026-12-02T03:38:54-05:00):
+
+> You don't need a planning round for something this small.
+
+So the answer stands in the build plan as a short note written by hand,
+and the build round is briefed from it.
+Rule `SZ4` in `AGENTS.md` holds the general form:
+a decided change that fits a few sentences is noted in its plan by hand and built.
+
+One detail of the question's own example was wrong,
+and the build does not follow it.
+The example said the command ends `make` and then refuses because of the person's own shell.
+The owner's answer of 2026-11-30,
+"Refuse first (Recommended)",
+puts every refusal the removal can make from a read before any ending:
+it stops with the worktree still mounted,
+no plan and no process ended.
+The refusal that names the person's own shell is such a refusal,
+so the first run ends nothing,
+and the second run,
+from outside the worktree,
+ends `make` and destroys the clone.
