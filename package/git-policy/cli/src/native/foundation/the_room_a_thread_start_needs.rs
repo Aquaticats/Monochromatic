@@ -383,12 +383,13 @@ pub struct AThreadToStart<'a> {
 /// ```ts
 /// const started = startAThread({ name: 'cli-git-left-running-step', what: 'wait for the step' }, () => wait());
 /// ```
-pub fn start_a_thread<F>(
+pub fn start_a_thread<F, T>(
     request: AThreadToStart<'_>,
     work: F,
-) -> std::io::Result<std::thread::JoinHandle<()>>
+) -> std::io::Result<std::thread::JoinHandle<T>>
 where
-    F: FnOnce() + Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
 {
     if !may_start_a_thread() {
         return Err(refused_thread(request.what));
