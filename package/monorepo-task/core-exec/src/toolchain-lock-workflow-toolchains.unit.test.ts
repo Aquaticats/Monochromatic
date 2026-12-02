@@ -127,8 +127,8 @@ const overridableInputs: readonly { readonly input: string; readonly lockRow: st
 /**
  Row of `toolchain.lock.json` that names the Rust toolchain every build of this repository compiles with: a dated
  nightly, which the daily update keeps at the newest nightly
- (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly. [...] And the lock's
- nightly is always the latest nightly anyway.").
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly." and "the lock's nightly
+ is always the latest nightly anyway.").
  */
 const rustLockRow = '.tools.rust.version';
 

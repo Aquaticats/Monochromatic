@@ -509,8 +509,8 @@ async function ensureDerivedImage({
 
  Why the lock and not the caller's environment: the image is the gate's compiler, and a name taken from the shell a
  person ran the gate in would compile the crate with a toolchain no other gate ran
- (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly. [...] And the lock's
- nightly is always the latest nightly anyway.").
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly." and "the lock's
+ nightly is always the latest nightly anyway."), read from the lock so no date of this package's own decides it.
 
  @returns the dated nightly the lock records, such as `nightly-2026-11-30`
 
