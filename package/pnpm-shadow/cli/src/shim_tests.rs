@@ -6,6 +6,12 @@ use crate::constants::{
     SIGNAL_EXIT_CODE_OFFSET,
     WORKSPACE_MARKER,
 };
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 /// Imports the functions under test.
 use crate::shim::{
     exit_code_of,
@@ -14,12 +20,6 @@ use crate::shim::{
 };
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
-/// Imports the folder a test states for the name its start is made in,
-/// and the call that states it.
-use crate::shadow_identity::start_name_directory::{
-    RootChoice,
-    use_root_for_test,
-};
 
 /// Imports the owned operating-system text type.
 use std::ffi::OsString;

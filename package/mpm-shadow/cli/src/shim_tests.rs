@@ -23,6 +23,12 @@ use crate::real_binary::{
     Candidate,
     Lookup,
 };
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 use crate::shim::{
     ProgramRun,
     invoked_as_name,
@@ -40,12 +46,6 @@ use crate::start_failure::{
 use crate::start_retry::RetryReport;
 /// Imports the disposable directory the vanished-program case names a path in.
 use crate::test_scratch::scratch;
-/// Imports the folder a test states for the name its start is made in,
-/// and the call that states it.
-use crate::shadow_identity::start_name_directory::{
-    RootChoice,
-    use_root_for_test,
-};
 
 /// Imports the owned operating-system text type the arguments use.
 use std::ffi::OsString;
@@ -75,15 +75,6 @@ fn shell(script: &str) -> Vec<OsString> {
 /// The child's own exit code comes back unchanged.
 #[test]
 fn returns_the_exit_code_of_the_program() {
-    // What: the folder this start's name is made in is this test's own, because the folders a start falls back on
-    // are the account's own.
-    // Why: `run_program` starts a compiled program through the name it states, and `start_name_directory` refuses a
-    // start that stated none (issue 6873).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useRootForTest({ kind: 'use', folder: join(scratch().path, 'start-names') });
-    // ```
     // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
     // in stays and the start does not fall back to the descriptor path.
     // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.
@@ -114,14 +105,6 @@ fn returns_the_exit_code_of_the_program() {
 /// the way a shell reports it.
 #[test]
 fn reports_death_by_signal_as_128_plus_the_signal() {
-    // What: the folder this start's name is made in is this test's own, for the same reason as the test above.
-    // Why: `run_program` makes it for a compiled program, and the folders a start falls back on are the account's own
-    // (`start_name_directory` refuses a start that stated none: issue 6873).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useRootForTest({ kind: 'use', folder: join(scratch().path, 'start-names') });
-    // ```
     // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
     // in stays and the start does not fall back to the descriptor path.
     // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.

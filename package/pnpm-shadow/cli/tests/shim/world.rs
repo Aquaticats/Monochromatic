@@ -141,7 +141,20 @@ pub(crate) fn make_world() -> World {
     // ```
     let home: PathBuf = guard.path().join("home");
     let runtime: PathBuf = guard.path().join("run");
-    for directory in [&shadow_directory, &fake_directory, &workspace, &home, &runtime] {
+    // What: every folder the world holds is made here, one entry per line.
+    // Why: one list is the whole set, so a folder a later test needs is added in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of [shadowDirectory, fakeDirectory, workspace, home, runtime]) mkdirSync(directory, { recursive: true });
+    // ```
+    for directory in [
+        &shadow_directory,
+        &fake_directory,
+        &workspace,
+        &home,
+        &runtime,
+    ] {
         std::fs::create_dir_all(directory).expect("make a directory");
     }
     symlink(SHADOW_BINARY, shadow_directory.join("pnpm")).expect("link the shadow as pnpm");

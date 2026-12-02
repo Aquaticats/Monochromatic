@@ -24,17 +24,17 @@ use crate::refused_start::{
     RefusedStart,
     StartFault,
 };
-/// Imports the check of the chosen program,
-/// which is the shadow refusal the line has to read.
-use crate::shadow_identity::vet;
-/// Imports the scratch directories.
-use crate::test_scratch::scratch;
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
 use crate::shadow_identity::start_name_directory::{
     RootChoice,
     use_root_for_test,
 };
+/// Imports the check of the chosen program,
+/// which is the shadow refusal the line has to read.
+use crate::shadow_identity::vet;
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
 
 /// `const NO_SUCH_FILE: i32 = 2;` is the kernel's number for a file that is not there
 /// (`asm-generic/errno-base.h`),
@@ -410,15 +410,6 @@ fn a_fault_no_arm_knows_keeps_the_systems_words_alone() {
 #[test]
 fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     let real: &Path = Path::new("/usr/bin/true");
-    // What: the folder this start's name is made in is this test's own, because the folders a start falls back on
-    // are the account's own.
-    // Why: `vet` makes that folder for a compiled program, and `start_name_directory` refuses a start that stated
-    // none (issue 6873).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useRootForTest({ kind: 'use', folder: join(scratch().path, 'start-names') });
-    // ```
     // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
     // in stays and the start does not fall back to the descriptor path.
     // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.

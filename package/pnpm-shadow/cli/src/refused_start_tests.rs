@@ -16,6 +16,12 @@ use std::path::{
 
 /// Imports the line under test.
 use crate::refused_start::describe_refused_start;
+/// Imports the folder a test states for the name its start is made in,
+/// and the call that states it.
+use crate::shadow_identity::start_name_directory::{
+    RootChoice,
+    use_root_for_test,
+};
 /// Imports the two shapes a refusal comes in,
 /// and the check that answers with one.
 use crate::shadow_identity::{
@@ -24,12 +30,6 @@ use crate::shadow_identity::{
 };
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
-/// Imports the folder a test states for the name its start is made in,
-/// and the call that states it.
-use crate::shadow_identity::start_name_directory::{
-    RootChoice,
-    use_root_for_test,
-};
 
 /// The running test program,
 /// which carries the identity because it links this crate.
@@ -93,15 +93,6 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
 #[test]
 fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     let real: &Path = Path::new("/usr/bin/true");
-    // What: the folder this start's name is made in is this test's own, because the folders a start falls back on
-    // are the account's own.
-    // Why: `vet` makes that folder for a compiled program, and `start_name_directory` refuses a start that stated
-    // none (issue 6873).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useRootForTest({ kind: 'use', folder: join(scratch().path, 'start-names') });
-    // ```
     // What: `folder` keeps the scratch directory alive for the whole test, so the folder the start's name is made
     // in stays and the start does not fall back to the descriptor path.
     // Why: dropping it would take its parent away, and `usable_root` passes over a folder whose parent is gone.
