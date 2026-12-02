@@ -480,8 +480,6 @@ export async function gateAnswerOf({
 
  @param launcher - the launcher command
 
- @param batch - the batch list's name
-
  @param words - the words the launcher is given, which name the batch and the runs folder
 
  @param folder - the checkout the launcher is started in

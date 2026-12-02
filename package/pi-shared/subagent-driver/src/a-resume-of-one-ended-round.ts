@@ -13,9 +13,22 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import { isDigitsOnly, } from './text-of-an-option.ts';
 
 /**
- The words every resume's prompt begins with, which name the branch the round's work is on and the thing that holds it.
+ The words every resume's prompt begins with, which name the branch the round's work is on and the thing that holds it, and the note
+ the session wrote for it.
+
+ @param branch - the branch the round's work is on
+
+ @param body - the note's body
+
+ @returns the prompt the resumed run reads
+
+ @example
+ ```ts
+ const prompt = resumePromptOf({ branch: 'feat/a', body: 'Finish the second point.' },);
+ ```
 
  The text is the session's own, taken from the helper it wrote on 2026-12-01
  (`~/temp/agent/briefs-script-of-2026-11-29/resume-one-ended-round-with-a-note-from-the-session.py`, read on 2026-12-02), with the
@@ -106,18 +119,30 @@ export function newestRunNumberOf({
 }: {
   readonly folders: readonly string[];
   readonly name: string;
-}): number | undefined {
+}): { readonly number?: number } {
   /**
    The numbers of that round's run folders.
    */
   const numbers = folders
     .filter(function isARunOfThisRound(entry,) {
-      return entry.startsWith(`${name}-`,) && /^\d+$/u.test(entry.slice(name.length + 1,),);
+      return entry.startsWith(`${name}-`,) && isDigitsOnly(entry.slice(name.length + 1,),);
     },)
     .map(function numberIn(entry,) {
       return Number(entry.slice(name.length + 1,),);
     },);
-  return (numbers.length === 0) ? undefined : Math.max(...numbers,);
+  if (numbers.length === 0) {
+    return {};
+  }
+  /**
+   The newest of them, which is the number the next run takes plus one.
+   */
+  const newest = numbers.reduce(function highestOfTwo(
+    highest,
+    one,
+  ) {
+    return (one > highest) ? one : highest;
+  },);
+  return { number: newest, };
 }
 
 /**

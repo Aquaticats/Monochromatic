@@ -203,13 +203,17 @@ function numberAt({ text, }: { readonly text: string },): {
   readonly end: number;
 } {
   /**
-   Where the digits end.
+   Where the digits end, which is the first place a character is no digit, or the text's length when every character is one.
    */
-  let end = 0;
-  while ((end < text.length) && (text.charAt(end,) >= '0')
-    && (text.charAt(end,) <= '9')) {
-    end += 1;
-  }
+  const firstNoDigit = text
+    .split('',)
+    .findIndex(function isNoDigit(character,) {
+      return (character < '0') || (character > '9');
+    },);
+  /**
+   The end of the digits.
+   */
+  const end = (firstNoDigit === (-1)) ? text.length : firstNoDigit;
   if (end === 0) {
     return { end, };
   }
@@ -366,8 +370,6 @@ export function waitingRoundsOf({
 
  @param cuts - how many runs the pool cut inside the window
 
- @param waiting - how many cut rounds the resume loop kept in its last pass
-
  @param resumeLoopActive - whether the resume loop's unit is active
 
  @returns whether a batch may start
@@ -396,8 +398,6 @@ export function mayStartThisPass({
  @param cuts - how many runs the pool cut inside the window
 
  @param windowSeconds - the window those cuts were counted over
-
- @param waiting - how many cut rounds the resume loop kept in its last pass
 
  @param said - what the resume loop's newest line about a cut round said, or the words for its silence
 

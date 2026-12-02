@@ -193,8 +193,8 @@ await describe({
         it({
           name: 'reads the highest number of a round\'s run folders, and nothing for a round with none',
           fn: async () => {
-            expect(newestRunNumberOf({ folders: ['a-round-1', 'a-round-3', 'a-round-2', 'a-round-not-a-number', 'b-round-9',], name: 'a-round', },),).toBe(3,);
-            expect(newestRunNumberOf({ folders: ['b-round-1',], name: 'a-round', },),).toBeUndefined();
+            expect(newestRunNumberOf({ folders: ['a-round-1', 'a-round-3', 'a-round-2', 'a-round-not-a-number', 'b-round-9',], name: 'a-round', },),).toEqual({ number: 3, },);
+            expect(newestRunNumberOf({ folders: ['b-round-1',], name: 'a-round', },),).toEqual({},);
           },
         },),
       ],
@@ -246,7 +246,7 @@ await describe({
             expect(prompt,).toContain('Finish the second point.',);
             expect(prompt,).toContain('Fetch and merge `origin/main` with plain `git merge origin/main`');
             expect(prompt,).toContain(NO_SYNTHETIC_HOST_LOAD,);
-            expect(prompt,).toContain('write scratch under `${HOME}/temp/agent` (rule `ATH`)',);
+            expect(prompt,).toContain(`write scratch under \`\${HOME}/temp/agent\` (rule \`ATH\`)`,);
           },
         },),
       ],

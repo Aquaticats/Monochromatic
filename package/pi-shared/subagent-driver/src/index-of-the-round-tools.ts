@@ -110,3 +110,7 @@ export {
   sentencesMissingFrom,
   worktreeOfARound,
 } from './frames-of-a-round.ts';
+export {
+  wordCountOf,
+  wordsInProse,
+} from './words-of-a-text.ts';

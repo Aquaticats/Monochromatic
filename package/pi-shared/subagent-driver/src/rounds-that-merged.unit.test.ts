@@ -46,23 +46,22 @@ function makeClock(): {
   readonly looks: () => number;
 } {
   /**
-   The clock's reading, in milliseconds.
+   The clock's state, which this reads and moves: its reading in milliseconds and how many times the wait was asked to pass time.
    */
-  let milliseconds = 0;
-  /**
-   How many times the wait was asked to pass time.
-   */
-  let waits = 0;
+  const clock = {
+    milliseconds: 0,
+    waits: 0,
+  };
   return {
     now: function now() {
-      return milliseconds;
+      return clock.milliseconds;
     },
     wait: async function wait(forMilliseconds,) {
-      waits += 1;
-      milliseconds += forMilliseconds;
+      clock.waits += 1;
+      clock.milliseconds += forMilliseconds;
     },
     looks: function looks() {
-      return waits;
+      return clock.waits;
     },
   };
 }

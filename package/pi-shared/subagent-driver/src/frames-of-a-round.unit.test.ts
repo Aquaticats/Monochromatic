@@ -33,6 +33,7 @@ import {
   promptFromFrame,
   scratchOfARound,
   sentencesMissingFrom,
+  wordCountOf,
   worktreeOfARound,
 } from '../dist/final/node/index.mjs';
 
@@ -366,8 +367,7 @@ await describe({
               provider: 'rate-limit-fallback',
               model: 'writer',
             },],);
-            expect(ran.stdout.trim(),).toBe(`wrote ${join(folder.runs, 'routing-eleven-open-issues-prompt.md',)} (${String(prompt.split(/\s+/u,)
-              .length,)} words) and ${join(folder.runs, 'batch-of-2026-12-02-routing-eleven-open-issues.json',)}, a batch of one entry`,);
+            expect(ran.stdout.trim(),).toBe(`wrote ${join(folder.runs, 'routing-eleven-open-issues-prompt.md',)} (${String(wordCountOf(prompt,),)} words) and ${join(folder.runs, 'batch-of-2026-12-02-routing-eleven-open-issues.json',)}, a batch of one entry`,);
           },
         },),
         it({
@@ -426,6 +426,8 @@ await describe({
           name: 'refuses a line that names no title, no name, no branch, no body or no report',
           fn: async () => {
             await using folder = await makeFolder();
+            /* oxlint-disable eslint/no-await-in-loop -- one refused line after another, each its own process, which is what a
+               test of five refusals is. See doc/lint/sequential-awaits.md. */
             for (const missing of ['--title=', '--name=', '--branch=', '--body=', '--report=',]) {
               /**
                What the command answered with that option left out.
@@ -442,6 +444,7 @@ await describe({
               expect(ran.status,).not.toBe(0,);
               expect(ran.stderr,).toContain(`${missing.slice(0, -1,)} is required`,);
             }
+            /* oxlint-enable eslint/no-await-in-loop */
           },
         },),
       ],

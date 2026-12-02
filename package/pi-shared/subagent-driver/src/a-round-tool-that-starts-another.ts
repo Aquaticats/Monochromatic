@@ -16,9 +16,10 @@
 export const STARTED_BY_VARIABLE = 'MONOCHROMATIC_ROUND_TOOL_STARTED_BY';
 
 /**
- An environment as these commands read it: every variable a name holds a value for, and nothing for the rest.
+ An environment as these commands read it, which is the environment Node hands a process: every variable a name holds, and an
+ absent one for the rest.
  */
-export type RoundToolEnvironment = Readonly<Partial<Record<string, string>>>;
+export type RoundToolEnvironment = Readonly<NodeJS.ProcessEnv>;
 
 /**
  A command that was started by a copy of itself.

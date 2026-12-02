@@ -206,8 +206,6 @@ function batchTurnOptionsErrorOf(message: string,): Error {
 
  @param milliseconds - how long to wait
 
- @returns nothing, once the time has passed
-
  @example
  ```ts
  await waitFor(1_000);
@@ -219,6 +217,16 @@ async function waitFor(milliseconds: number,): Promise<void> {
 
 /**
  The number of a limit the caller named, or the value this command ships when the caller named none.
+
+ @param option - the option, with its equals sign
+
+ @param shipped - the number this command ships when the caller named none
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's number
+
+ @throws BatchTurnOptionsError when the option is not a number above zero
  */
 function limitOf({
   option,

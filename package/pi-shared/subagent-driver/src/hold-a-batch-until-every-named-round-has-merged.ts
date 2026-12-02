@@ -151,6 +151,14 @@ const words = argv.slice(2,);
 
 /**
  Reads an option that must be there, with this command's usage.
+
+ @param option - the option, with its equals sign
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's text
+
+ @throws HoldOptionsError when the option is missing or empty
  */
 function requiredOptionOf({
   option,
@@ -280,6 +288,8 @@ const childEnvironment = environmentForTheChild({
 
  @returns the branch
 
+ @returns the branch the round's work is on
+
  @throws RoundBranchError when no prompt of that round names a branch
  */
 async function branchOf({ name, }: { readonly name: string },): Promise<{ readonly branch: string }> {
@@ -385,11 +395,15 @@ const ending = await waitForTheRounds({
       await fetchOrigin();
       return await mergesOf({ branch, },);
     },
+    /* oxlint-disable-next-line require-await -- the seam answers what a wait of this kind reads, and this command names merges
+       only: it answers a resolved nothing rather than refusing the wait it is not part of. */
     mergesAfterOf: async function neverAsked() {
       // A hold names merges and nothing else, so this is never asked; it answers nothing rather than refusing the wait it is not
       // part of. It is no async function: a promise of nothing is a promise nobody awaits.
       return {};
     },
+    /* oxlint-disable-next-line require-await -- the seam answers a count, and a hold reads no summary: zero is what it would
+       read of a round that has no run. */
     summariesOf: async function neverAsked() {
       return 0;
     },

@@ -38,10 +38,12 @@ import {
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredText, } from './required-option-values.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { SUMMARY_FILE_NAME, } from './runs-that-ended-since.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
+import { wordCountOf, } from './words-of-a-text.ts';
 
 /**
  The command's own name, which the recursion guard reads and the help names.
@@ -133,6 +135,14 @@ const words = argv.slice(2,);
 
 /**
  Reads an option that must be there, with this command's usage.
+
+ @param option - the option, with its equals sign
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's text
+
+ @throws ResumeOptionsError when the option is missing or empty
  */
 function requiredOptionOf({
   option,
@@ -196,6 +206,10 @@ const entries = await readdir(runsFolder,);
  The entry of the round to resume, which every batch list names once and once only.
 
  The name a batch list gives a resumed round is its own, so the entry of the round that ended is the one no list names as a resume.
+
+ @returns the entry of the round that ended
+
+ @throws ResumeOptionsError when no batch list names that round, or more than one does
  */
 async function entryOfRound(): Promise<BatchEntry> {
   /**
@@ -209,16 +223,10 @@ async function entryOfRound(): Promise<BatchEntry> {
       /**
        The list as it was written.
        */
-      const shown = await readFile(
-        join(
-          runsFolder,
-          entry,
-        ),
-        'utf8',
-      )
-        .catch(function noList() {
-          return '[]';
-        },);
+      const shown = await listTextOf({ file: join(
+        runsFolder,
+        entry,
+      ), },);
       return batchEntriesIn({
         shown,
         listFile: entry,
@@ -235,7 +243,61 @@ async function entryOfRound(): Promise<BatchEntry> {
       `${String(named.length,)} batch entries name a round that begins ${roundStart}, and this resumes one: name the start of a round whose own entry stands in exactly one batch list.`,
     );
   }
-  return named[0] as BatchEntry;
+  /**
+   The one entry that names this round, which the count above has shown is there exactly once.
+   */
+  const [only] = named;
+  if (only === undefined) {
+    throw resumeOptionsErrorOf(`${roundStart} names no round whose own entry stands in a batch list.`,);
+  }
+  return only;
+}
+
+/**
+ Reads a batch list's text, and answers an empty list for one that is not there.
+
+ @param file - the list's path
+
+ @returns its text, or an empty list
+ */
+async function listTextOf({ file, }: { readonly file: string },): Promise<string> {
+  try {
+    return await readFile(
+      file,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return '[]';
+    }
+    throw error;
+  }
+}
+
+/**
+ Says whether one finished run wrote its summary, which is what says it ended.
+
+ @param run - the run's folder name
+
+ @returns whether its summary is there
+ */
+async function wroteItsSummary({ run, }: { readonly run: string },): Promise<boolean> {
+  try {
+    await readOrdinaryFile(join(
+      runsFolder,
+      run,
+      SUMMARY_FILE_NAME,
+    ),);
+    return true;
+  }
+  catch (error) {
+    // A run folder with no summary is a run still going, which is why the caller refuses to resume it.
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return false;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -246,7 +308,7 @@ const entry = await entryOfRound();
 /**
  The number of the round's newest run.
  */
-const newestRun = newestRunNumberOf({
+const { number: newestRun, } = newestRunNumberOf({
   folders: entries,
   name: entry.name,
 },);
@@ -260,22 +322,7 @@ if (newestRun === undefined) {
  */
 const finishedRun = `${entry.name}-${String(newestRun,)}`;
 
-/**
- Whether the newest run wrote a summary, which is what says it ended.
- */
-let ended = true;
-try {
-  await readOrdinaryFile(join(
-    runsFolder,
-    finishedRun,
-    SUMMARY_FILE_NAME,
-  ),);
-}
-catch {
-  ended = false;
-}
-
-if (!ended) {
+if (!await wroteItsSummary({ run: finishedRun, },)) {
   throw resumeOptionsErrorOf(`${finishedRun} holds no ${SUMMARY_FILE_NAME}, so it has not ended and is not resumed: a round that still runs would get a second writer.`,);
 }
 
@@ -389,8 +436,7 @@ await rename(
 );
 
 process.stdout
-  .write(`resumes: ${entry.name} | run ${String(newestRun + 1,)} | note of ${String(body.split(/\s+/u,)
-    .length,)} words | prompt ${promptFileOf({
+  .write(`resumes: ${entry.name} | run ${String(newestRun + 1,)} | note of ${String(wordCountOf(body,),)} words | prompt ${promptFileOf({
       entry: resumed,
       runsFolder,
     },)}\n`,);

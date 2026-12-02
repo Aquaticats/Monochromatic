@@ -42,9 +42,18 @@ export type RefusedHeldBatch = {
 };
 
 /**
+ How much of the gate's own line one line carries, which is what a person reads before the rest of it is cut.
+ */
+const WHY_CHARACTERS = 200;
+
+/**
  Reads the line that names one held batch the pool refuses.
 
- @param refused - the batch's file, how long it waited, and the gate's reason
+ @param file - the file in the waiting folder
+
+ @param waitedSeconds - how long it has waited
+
+ @param why - the line the gate answered with
 
  @returns the line
 
@@ -60,7 +69,7 @@ export function overflowCandidateLineOf({
 }: RefusedHeldBatch,): string {
   return `OVERFLOW CANDIDATE: ${file} has waited ${String(waitedSeconds,)} seconds, and the pool refuses it: ${why.slice(
     0,
-    200,
+    WHY_CHARACTERS,
   )}`;
 }
 

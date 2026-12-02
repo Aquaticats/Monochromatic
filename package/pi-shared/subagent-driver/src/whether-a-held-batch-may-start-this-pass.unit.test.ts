@@ -451,6 +451,8 @@ await describe({
               logLines: [],
               loopActive: true,
             },);
+            /* oxlint-disable eslint/no-await-in-loop -- one refused line after another, each its own process, which is what a
+               test of two refusals is. See doc/lint/sequential-awaits.md. */
             for (const words of [
               ['--resume-unit=a.service',],
               ['--resume-log=a.log',],
@@ -475,6 +477,7 @@ await describe({
                 expect(String(failure.stderr,),).toContain('is required',);
               }
             }
+            /* oxlint-enable eslint/no-await-in-loop */
           },
         },),
       ],

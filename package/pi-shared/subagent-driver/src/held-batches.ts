@@ -116,7 +116,8 @@ export function isHeldFileName({ name, }: { readonly name: string },): boolean {
 /**
  Reads the held files of a waiting folder, in the order they are started.
 
- @param folder - the waiting folder
+ @param names - the folder's entries
+
 
  @param batchNames - the content of each file, by the file's name, which the caller read or a test hands over
 
@@ -155,8 +156,8 @@ export function heldBatchesOf({
       };
     },)
     .toSorted(function byOrderThenName(
-      one,
-      other,
+      one: Readonly<HeldBatch>,
+      other: Readonly<HeldBatch>,
     ) {
       // A file whose name carries no order is started after every file that has one, because a pass cannot tell where it goes
       // and starting it last is the only order that never jumps a held batch.

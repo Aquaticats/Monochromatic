@@ -16,6 +16,7 @@ import {
   env,
 } from 'node:process';
 import { errorCodeOf, } from './error-code-of.ts';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { optionIn, } from './option-in.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
@@ -190,7 +191,7 @@ async function resumeLogTextOf({ file, }: { readonly file: string },): Promise<s
 /**
  The clock this pass reads the window and the line's age from.
  */
-const nowSeconds = Date.now() / 1_000;
+const nowSeconds = Date.now() / MILLISECONDS_PER_SECOND;
 
 /**
  The window the pool's cuts are counted over.

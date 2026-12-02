@@ -29,6 +29,7 @@ import {
   PERIOD_SECONDS,
 } from './held-batches-the-pool-refuses.ts';
 import { heldBatchesIn, } from './held-batches.ts';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -141,6 +142,14 @@ const words = argv.slice(2,);
 
 /**
  Reads an option that must be there, with this command's usage.
+
+ @param option - the option, with its equals sign
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's text
+
+ @throws OverflowOptionsError when the option is missing or empty
  */
 function requiredOptionOf({
   option,
@@ -164,6 +173,16 @@ function requiredOptionOf({
 
 /**
  Reads the number of an option, or the value this command ships when the caller named none.
+
+ @param option - the option, with its equals sign
+
+ @param shipped - the number this command ships when the caller named none
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's number
+
+ @throws OverflowOptionsError when the option is not a number above zero
  */
 function numberOptionOf({
   option,
@@ -273,7 +292,7 @@ const childEnvironment = environmentForTheChild({
 /**
  Asks the gate whether the pool refuses a held batch now.
 
- @returns whether it refuses, and the line it answered with
+ @returns whether it refuses in the `refuses` field, and the line it answered with
 
  @throws OverflowOptionsError when the gate could not answer, which is no refusal and no permission either
  */
@@ -326,7 +345,7 @@ async function gateRefuses(): Promise<{
 /**
  The clock this command's bound is read from.
  */
-const deadline = Date.now() + (boundSeconds * 1_000);
+const deadline = Date.now() + (boundSeconds * MILLISECONDS_PER_SECOND);
 
 /**
  What this command named, in the order it named them.
@@ -361,7 +380,7 @@ while (Date.now() < deadline) {
       break;
     }
   }
-  await wait(periodSeconds * 1_000,);
+  await wait(periodSeconds * MILLISECONDS_PER_SECOND,);
 }
 /* oxlint-enable eslint/no-await-in-loop */
 

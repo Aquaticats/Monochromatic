@@ -405,7 +405,27 @@ async function lookUntilStarted({
  Every question is a seam: the process listing, the unit listing and its states, the run folders, the modification times, and the
  command that starts the batch's unit. A test hands each one over, so no test starts a batch, asks a manager or reads a real folder.
 
- @param request - the batch, its rounds, the room it needs, and the seams
+ @param batch - the batch list's name
+
+ @param rounds - the rounds the list names
+
+ @param mostRoundsAtOnce - how many rounds may be going at once, counting this batch's
+
+ @param addsInFlight - how many worktree adds are in flight
+
+ @param roundsGoing - how many rounds are going
+
+ @param startUnit - starts the batch's unit, and answers the status that ended with
+
+ @param roundStanding - what one round of the batch is doing now
+
+ @param wait - how the wait passes time
+
+ @param periodMilliseconds - how long to wait between two looks
+
+ @param deadlineMilliseconds - how long the wait for the rounds to start may take
+
+ @param now - the clock the deadline is read from
 
  @returns the lines to print and what the batch's rounds are doing
 
@@ -478,6 +498,8 @@ export async function startOneBatchInTurn({
   const deadline = now() + deadlineMilliseconds;
   /**
    One look at every round of the batch.
+
+   @returns what each round is doing now
    */
   async function look(): Promise<readonly RoundStanding[]> {
     return await Promise.all(rounds.map(async function standingOf(name,) {

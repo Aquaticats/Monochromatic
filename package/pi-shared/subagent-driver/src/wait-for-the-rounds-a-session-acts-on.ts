@@ -267,7 +267,7 @@ async function branchOf({ name, }: { readonly name: string },): Promise<{ readon
       return entry.startsWith(name,) && entry.endsWith('-prompt.md',)
         && (!entry.includes('-resume-',));
     },)
-    .sort()) {
+    .toSorted()) {
     /**
      The branch its text names.
      */

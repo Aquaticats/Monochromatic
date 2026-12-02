@@ -46,8 +46,10 @@ import {
 import { optionIn, } from './option-in.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
-import type { CommandOutput, } from './run-command.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
+import {
+  type CommandOutput,
+  runCommandWithChildProcess,
+} from './run-command.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { roundsGoingOf, } from './a-batch-started-in-turn.ts';
@@ -206,6 +208,14 @@ const words = argv.slice(2,);
 
 /**
  Reads an option that must be there, with this command's usage.
+
+ @param option - the option, with its equals sign
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's text
+
+ @throws HeldBatchStarterOptionsError when the option is missing or empty
  */
 function requiredOptionOf({
   option,
@@ -229,6 +239,16 @@ function requiredOptionOf({
 
 /**
  Reads the number of an option, or the value this command ships when the caller named none.
+
+ @param option - the option, with its equals sign
+
+ @param shipped - the number this command ships when the caller named none
+
+ @param name - the option's name, without the dashes, for the message
+
+ @returns the option's number
+
+ @throws HeldBatchStarterOptionsError when the option is not a number above zero
  */
 function numberOptionOf({
   option,
@@ -364,6 +384,8 @@ function say(line: string,): void {
 
 /**
  Asks the gate whether a held batch may start this pass, through the pass module that reads its answer.
+
+ @returns the gate's answer and the line that says why
  */
 async function gateAnswer(): Promise<GateAnswer> {
   return await gateAnswerOf({
@@ -383,6 +405,10 @@ async function gateAnswer(): Promise<GateAnswer> {
 
 /**
  Runs the launcher for one held batch.
+
+ @param batch - the batch list's name
+
+ @returns what the launcher printed, and the status it ended with
  */
 async function startOneBatch({ batch, }: { readonly batch: string },): Promise<CommandOutput> {
   return await startOneHeldBatch({
@@ -402,6 +428,8 @@ async function startOneBatch({ batch, }: { readonly batch: string },): Promise<C
 
 /**
  Reads how many rounds are running now.
+
+ @returns how many units whose names begin with pi- are running
  */
 async function roundsGoing(): Promise<number> {
   /**
@@ -421,7 +449,12 @@ const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
 
 /* oxlint-disable eslint/no-await-in-loop -- a pass follows a pass, which is what this command is. See
    doc/lint/sequential-awaits.md. */
-for (let made = 0; (passes === 0) || (made < passes); made += 1) {
+/**
+ How many passes this run makes: its caller's count, or as many as its deadline allows.
+ */
+const mostPasses = (passes === 0) ? Number.POSITIVE_INFINITY : passes;
+
+for (let made = 0; made < mostPasses; made += 1) {
   // The queue is read before the gate is asked, so a file the session takes out while the gate is answering is a file this pass
   // knows about and says it found gone, rather than one it never saw (`gh issue view 6893`'s starter mended this on 2026-12-01).
   /**

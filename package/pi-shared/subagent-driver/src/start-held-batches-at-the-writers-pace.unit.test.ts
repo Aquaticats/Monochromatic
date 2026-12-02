@@ -304,6 +304,59 @@ async function runTheStarter({
   }
 }
 
+/**
+ Runs the starter when the environment says a copy of it started it.
+
+ @param folder - the folder it works in
+
+ @returns the status and what it complained about
+ */
+async function refusedByItself({ folder, }: { readonly folder: TestFolder },): Promise<{
+  readonly status: number;
+  readonly stderr: string;
+}> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(process.execPath, [
+      new URL('start-held-batches-at-the-writers-pace.ts', import.meta.url,).pathname,
+      `--waiting-folder=${folder.waiting}`,
+      `--started-folder=${folder.started}`,
+      `--gate=${folder.gate}`,
+      `--launcher=${folder.launcher}`,
+      `--checkout-folder=${folder.path}`,
+      '--passes=1',
+    ], {
+      cwd: folder.path,
+      env: {
+        PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
+        HOME: folder.home,
+        MONOCHROMATIC_ROUND_TOOL_STARTED_BY: 'start-held-batches-at-the-writers-pace',
+      },
+      encoding: 'utf8',
+      timeout: 60_000,
+    },);
+    return {
+      status: 0,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What the failure carries.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : 1,
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+    };
+  }
+}
+
 await describe({
   name: '',
   children: [
@@ -411,7 +464,7 @@ await describe({
             expect(ran.stdout,).toContain('started the held batch a-round; its file 98-a-round moved to the folder of started batches',);
             expect(ran.stdout,).toContain('started the held batch b-round; its file 99-b-round moved to the folder of started batches',);
             expect(await readdir(folder.waiting,),).toEqual([],);
-            expect((await readdir(folder.started,)).sort(),).toEqual(['98-a-round', '99-b-round',],);
+            expect((await readdir(folder.started,)).toSorted(),).toEqual(['98-a-round', '99-b-round',],);
             // The second pass found the queue empty: neither batch was started a second time, which is what says a file moves once.
             expect(ran.stdout.split('\n',)
               .filter(function isAStart(line,) {
@@ -552,6 +605,8 @@ await describe({
               `--checkout-folder=${folder.path}`,
               '--passes=0',
             ];
+            /* oxlint-disable eslint/no-await-in-loop -- one refused line after another, each its own process, which is what a
+               test of four refusals is. See doc/lint/sequential-awaits.md. */
             for (const missing of ['--waiting-folder=', '--started-folder=', '--gate=', '--launcher=',]) {
               try {
                 await execFileAsync(process.execPath, [
@@ -575,6 +630,7 @@ await describe({
                 expect(String(failure.stderr,),).toContain(`${missing.slice(0, -1,)} is required`,);
               }
             }
+            /* oxlint-enable eslint/no-await-in-loop */
           },
         },),
         it({
@@ -589,42 +645,7 @@ await describe({
             /**
              What the command answered when the environment says a copy of it started it.
              */
-            const ran = await execFileAsync(process.execPath, [
-              new URL('start-held-batches-at-the-writers-pace.ts', import.meta.url,).pathname,
-              `--waiting-folder=${folder.waiting}`,
-              `--started-folder=${folder.started}`,
-              `--gate=${folder.gate}`,
-              `--launcher=${folder.launcher}`,
-              `--checkout-folder=${folder.path}`,
-              '--passes=1',
-            ], {
-              cwd: folder.path,
-              env: {
-                PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
-                HOME: folder.home,
-                MONOCHROMATIC_ROUND_TOOL_STARTED_BY: 'start-held-batches-at-the-writers-pace',
-              },
-              encoding: 'utf8',
-              timeout: 60_000,
-            },).then(function answered(done,) {
-              return {
-                status: 0,
-                stderr: done.stderr,
-              };
-            },)
-              .catch(function refused(caught: unknown,) {
-                /**
-                 What the failure carries.
-                 */
-                const failure = caught as {
-                  readonly code?: unknown;
-                  readonly stderr?: unknown;
-                };
-                return {
-                  status: ((typeof failure.code) === 'number') ? failure.code : 1,
-                  stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
-                };
-              },);
+            const ran = await refusedByItself({ folder, },);
             expect(ran.status,).not.toBe(0,);
             expect(ran.stderr,).toContain('was started by a copy of itself, which the project forbids',);
             expect(await readFile(join(folder.waiting, '98-a-round',), 'utf8',),).toBe('a-round\n',);
