@@ -268,6 +268,9 @@
 //!   publishing a record over the one the same name already holds,
 //!   in one rename,
 //!   with or without making it durable.
+//! - `a_line_a_command_printed_once_kept_in_the_journal.rs`:
+//!   one printed line sent as one journal entry,
+//!   with the facts its caller states,
 //! - `earlier_log_lines_journal_held_and_recorded.rs`:
 //!   the journal of a log fold:
 //!   a round,
@@ -725,3 +728,7 @@ pub mod standard_error_a_reader_can_read;
 /// A connection to a unix socket that is made within one deadline,
 ///  so a socket whose program stopped costs its caller a bounded wait.
 pub mod unix_socket_connect_within_a_deadline;
+
+/// One printed line sent as one journal entry,
+/// so what a command said once is findable after its terminal is gone.
+pub mod a_line_a_command_printed_once_kept_in_the_journal;
