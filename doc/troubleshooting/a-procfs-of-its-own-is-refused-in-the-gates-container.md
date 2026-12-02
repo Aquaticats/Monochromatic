@@ -368,6 +368,84 @@ measured as the harness does:
   `Operation not permitted`,
   because the capability is asked of the user namespace that owns that PID namespace.
 
+## A kernel without the `subset=pid` exemption refuses both views, and the gate's Ubuntu 26.04 is one
+
+Recorded 2026-12-02,
+on a rented machine of the image the gate's machine is now made from
+(issue 6855):
+Ubuntu 26.04 LTS,
+kernel `7.0.0-28-generic`,
+`podman version 6.2.1` from the static release the gate's preparation installs,
+the engine rootful,
+and the gate's own bounds plus `--security-opt apparmor=unconfined`.
+
+The rule above has an exemption,
+and it is a change of its own rather than a property of the rule:
+a procfs mounted with `subset=pid` skips the visibility check,
+which `fs/proc/root.c` asks for by setting the context's `skip_visibility` when `pidonly` is on,
+and `fs/namespace.c`'s `mount_too_revealing` then answers false for it.
+The series that adds it is Alexey Gladkov's
+`proc: subset=pid: Relax check of mount visibility`,
+whose tenth revision is dated 2026-04-27,
+and it is also what adds the documentation section this record quotes.
+Ubuntu 26.04's `7.0.0-28-generic` does not carry it;
+this workstation's `7.3.6-3-cachyos` does.
+
+One container of a slim Debian image,
+one arm per line,
+each arm a namespace of its own and nothing changed on the machine
+(the whole script is `container-procfs-arms.sh`,
+and the machine's answers are in the round's own log):
+
+```sh
+unshare --user --map-root-user --pid --fork --mount --propagation private \
+  sh -c 'mount -t proc -o subset=pid proc /proc'
+```
+
+What `7.0.0-28-generic` answered:
+
+```text
+== the crate's own line: user+pid+mount, subset=pid at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+exit=32
+== user+pid+mount, subset=pid at a folder of its own
+mount: /mnt/p: fsmount() failed: VFS: Mount too revealing.
+exit=32
+== pid+mount only, subset=pid at /proc (no user namespace)
+unshare: unshare failed: Operation not permitted
+exit=1
+== mount only, subset=pid at /proc
+unshare: unshare failed: Operation not permitted
+exit=1
+== the crate's own line: user+pid+mount, a full procfs at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+exit=32
+== user+pid+mount, a full procfs at a folder of its own
+mount: /mnt/f: fsmount() failed: VFS: Mount too revealing.
+exit=32
+```
+
+and, in the same container,
+a tmpfs in a user and mount namespace of the process's own mounted (`TMPFS_MOUNTED`, exit 0),
+so the refusal is the procfs rule over the engine's masking and not the namespace.
+
+So on a kernel that predates the exemption the restricted view is refused exactly as the full one is,
+and the three controls of this crate that mount `subset=pid`
+(the forced act's pin control,
+the stale reference lock's writer control,
+and the service commit's control,
+which mounts a full procfs)
+cannot run there.
+The mends that moved them onto `subset=pid` were measured on this workstation's kernel,
+which has the exemption,
+and they do not reach a machine whose kernel is older than the series.
+
+A mount namespace without a user namespace is no route either:
+the engine drops `CAP_SYS_ADMIN`,
+so `unshare --pid` and `unshare --mount` alone answer `Operation not permitted`
+before any mount is asked about.
+
 ## Upstream filing decision
 
 Nothing to file.

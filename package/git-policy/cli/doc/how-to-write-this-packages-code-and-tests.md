@@ -2147,6 +2147,11 @@ which reads no task's namespace,
 runs there as it does everywhere.
 A control that asks the running kernel states what it does on a kernel without the call.
 
+The gate's machine is the catalogue's `Ubuntu 26.04` (section "The whole gate runs on a rented machine, one command per
+run"),
+so both walk controls run there and answer ids,
+and a machine of the recipe's own image is the one that prints `CONTROL NOT RUN`.
+
 A round runs the ZFS control,
 and the walk's two,
 here on this workstation,
@@ -2518,8 +2523,9 @@ The four everyday actions keep the recipe's default image.
 Their controls read none of the three calls,
 so their preparation stays what a round measured it to be,
 and a machine of that image prints `CONTROL NOT RUN` for the one control that asks
-(a kernel without `listns` answers `NS_GET_ID` with `ENOTTY`,
-which the walk refuses as the design's `holder-unendable`).
+(a kernel answers `NS_GET_ID` with `ENOTTY`,
+which the walk refuses as the design's `holder-unendable`,
+naming the call and its errno).
 
 OVHcloud moves a catalogue image without asking,
 so the image's name is what a call chooses
