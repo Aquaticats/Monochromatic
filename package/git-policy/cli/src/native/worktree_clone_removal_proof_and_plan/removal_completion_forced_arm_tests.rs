@@ -35,6 +35,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheHoldersAForceEnds,
 };
+use crate::single_owner_claim::{
+    BusyOwner,
+    live_owner_of,
+};
 /// What:
 ///  The status every removal that did not finish answers with,
 ///  which the detach's line states and this command's answer carries.
@@ -47,10 +51,6 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
 use crate::subvolume_command::REFUSED_EXIT_CODE;
-use crate::single_owner_claim::{
-    BusyOwner,
-    live_owner_of,
-};
 use crate::testing::test_process_owner::own_group_of_number;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
@@ -59,10 +59,6 @@ use crate::worktree_clone_binding_record::registration_home::{
     home_folder,
 };
 use crate::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
-use crate::worktree_clone_forced_removal::the_detached_child::{
-    AChildHeld,
-    a_child_held_after_its_claim,
-};
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     TheRequestThatEndsHolders,
@@ -85,6 +81,10 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 /// import { readProcessRecord } from '.../process_session_record';
 /// ```
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
+use crate::worktree_clone_forced_removal::the_detached_child::{
+    AChildHeld,
+    a_child_held,
+};
 /// What:
 ///  The live answer to one namespace's tasks,
 ///  which a control of this file hands the weighing when
@@ -1622,6 +1622,10 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
 /// ```
 const A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS: u32 = 3;
 
+/// Where the planted hold stands for this control:
+/// after the child has renamed its own record over the claim and before it says which session it started.
+const A_HOLD_AFTER_THE_CLAIM: bool = true;
+
 /// The words the sentence a command prints must hold when its child may be running.
 /// Why:
 ///  Each is a fact a person acts on:
@@ -1728,7 +1732,12 @@ fn the_claim_files_of_a_slot(
                 });
             })
             .collect(),
-        Err(error) => return format!("the record folder {} cannot be listed: {error}", home.display()),
+        Err(error) => {
+            return format!(
+                "the record folder {} cannot be listed: {error}",
+                home.display()
+            );
+        }
     };
     files.sort();
     let mut shown: String = String::new();
@@ -1762,7 +1771,7 @@ fn the_claim_files_of_a_slot(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const held = aChildHeldAfterItsClaim(span, numberFile, heldOn, release);
+/// const held = aChildHeld(span, numberFile, heldOn, release, /* afterTheClaim */ true);
 /// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas);   // returns at the bound, the child still held
 /// const number = Number(readFileSync(numberFile));
 /// expect(liveOwnerOf(home, prefix)).toMatchObject({ pid: number, forcedActSince: expect.anything() });
@@ -1792,11 +1801,12 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     // const hold = AHoldTheControlEnds.made();
     // ```
     let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
-    let planted: AChildHeld = a_child_held_after_its_claim(
+    let planted: AChildHeld = a_child_held(
         window.give_up() * A_PLANTED_HOLD_IN_GIVE_UP_WINDOWS,
         number_file.as_path(),
         hold.held_on,
         hold.the_writing_end(),
+        A_HOLD_AFTER_THE_CLAIM,
     );
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
@@ -1852,7 +1862,10 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     // ```
     hold.let_the_child_go();
     let status: i32 = wait_for_own_child(number);
-    assert_eq!(status, 0, "the child the command gave up on went on and finished");
+    assert_eq!(
+        status, 0,
+        "the child the command gave up on went on and finished"
+    );
     assert!(
         holder.try_wait().expect("the holder answers").is_some(),
         "the child the command gave up on ended the holder that held the clone"

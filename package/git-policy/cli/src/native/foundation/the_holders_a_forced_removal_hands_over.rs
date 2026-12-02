@@ -457,10 +457,14 @@ pub enum TheRestOfTheAct {
 ///  a refusal is the arm's own sentence and stops the removal with the clone's own unmount made
 ///  and its destruction plan standing,
 ///  because the act is asked after both.
+///  A child that was made and never said which session it started is a third place:
+///  the act may be running in it,
+///  so the order leaves the slot's claim to that child exactly as it does for a child that did say
+///  (issue 6899).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhereTheActWasMade = 'in-this-command' | { kind: 'in-a-child-of-its-own-session'; child } | { kind: 'refused'; said };
+/// type WhereTheActWasMade = 'in-this-command' | { kind: 'in-a-child-of-its-own-session'; child } | { kind: 'the-child-may-be-running'; said } | { kind: 'refused'; said };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum WhereTheActWasMade {
@@ -486,6 +490,15 @@ pub enum WhereTheActWasMade {
         receipt: std::path::PathBuf,
         /// What the child answered,
         /// in the line a person reads.
+        said: String,
+    },
+    /// In a child of its own session that did not say which session it started,
+    /// so the act may be running there and nothing proves it was not made:
+    /// the removal stops as it does for a child that said,
+    /// and the slot's claim is left to the child.
+    TheChildMayBeRunning {
+        /// The whole sentence,
+        /// which says the act may be running and where the record of what the child ended is.
         said: String,
     },
     /// The act refused whole,

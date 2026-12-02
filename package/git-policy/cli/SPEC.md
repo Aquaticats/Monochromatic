@@ -7441,6 +7441,34 @@ The act is `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_fo
   and the status it ends with.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
+- The command waits a bounded time for the child's first line,
+  which names the session the child started
+  (`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+  `detach`),
+  and when that time runs out,
+  or the line is empty,
+  not text or not one this build reads,
+  the child may already be making the act:
+  the command stops with a line that says the act may be running,
+  that the child's receipt and its lines are the record of what it ended and destroyed,
+  and that no `cancel-worktree-removal` is to be run until the child has ended,
+  and it does not say that nothing was ended.
+  The child's own line that says a call stopped it before it acted is the one answer no act follows,
+  and it keeps the sentence that says nothing was ended.
+  In the first state the command leaves the slot's claim as it stands,
+  as it does for a child that said its session,
+  so its return rewrites nothing
+  (`src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs`,
+  `complete_the_removal`):
+  a child that has taken the claim keeps the slot and a removal or a cancel of it is refused with the child's process,
+  a child that has not taken it yet takes it only while the command's own file is still the newest generation,
+  and stops without acting when another command took the slot
+  (`src/native/lock/single_owner_claim.rs`,
+  `take_claim_over`),
+  and a child that never comes leaves a claim that names the command,
+  which the next command takes over once that command has ended
+  (`src/native/lock/single_owner_claim_liveness.rs`,
+  `live_owner`).
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
   with its own sentence,
   because the act that ends is asked once,
