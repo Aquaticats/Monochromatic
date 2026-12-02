@@ -84,6 +84,11 @@ const THE_NONCE: &str = "00112233445566778899aabbccddeeff";
 /// which is the kernel's.
 const THE_PROCESS_TABLE: &str = "/proc";
 
+///  The number of a process folder this control's table holds and will not answer for,
+///  which is one no child of this control is:
+///  the arm asks a folder's `status` first, so the number names no process the read reaches.
+const A_NUMBER_THE_TABLE_CANNOT_ANSWER_FOR: i32 = 4242;
+
 /// How long a control waits for a holder the arm ended.
 const TWO_SECONDS: Duration = Duration::from_secs(2);
 
@@ -345,11 +350,19 @@ impl ATableOfTheControlsOwn {
             ),
         )
         .expect("the control's status file");
-        std::os::unix::fs::symlink(
-            self.namespace.as_str(),
-            thread.join("ns").join("mnt").as_path(),
-        )
-        .expect("the thread's own namespace link");
+        // What: the link the kernel publishes for a thread's mount namespace, written once per folder.
+        // Why:  a table is written for a process that is also one of the ancestry's, and a second write would
+        //  be refused for a link that is already there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const link = `${thread}/ns/mnt`; if (!existsSync(link)) symlinkSync(namespace, link);
+        // ```
+        let link: PathBuf = thread.join("ns").join("mnt");
+        if !link.exists() {
+            std::os::unix::fs::symlink(self.namespace.as_str(), link.as_path())
+                .expect("the thread's own namespace link");
+        }
     }
 
     ///  Write this process and every process above it,
@@ -387,13 +400,23 @@ impl ATableOfTheControlsOwn {
 
     ///  Plant one process whose account this control's table will not answer,
     ///  which is a read it could not make.
+    ///  Why:
+    ///   the read asks a folder's `status` before it asks anything else,
+    ///   so a folder whose `status` is no file the kernel wrote is a process this account cannot look into,
+    ///   and its own record is left as any text because no read of the arm reaches it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const entry = `${root}/${pid}`; mkdirSync(`${entry}/status`, { recursive: true });
+    /// ```
     fn a_process_the_table_will_not_answer(
         &self,
-        record: &ProcessRecord,
+        pid: i32,
     ) {
-        self.a_process(record);
-        let entry: PathBuf = self.root.join(record.pid.to_string());
-        std::fs::remove_file(entry.join("status").as_path()).expect("the status file goes");
+        let entry: PathBuf = self.root.join(pid.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("one process entry");
+        std::fs::write(entry.join("stat"), "no record this read asks for\n")
+            .expect("the folder's record");
         std::fs::create_dir_all(entry.join("status").as_path())
             .expect("a status that is no file the read can answer");
     }
@@ -646,8 +669,7 @@ fn a_read_of_this_accounts_processes_that_could_not_be_made_is_named_and_the_arm
     std::fs::create_dir_all(clone.as_path()).expect("the clone's own folder");
     let table: ATableOfTheControlsOwn = ATableOfTheControlsOwn::under(owner.as_path());
     table.the_ancestry_of_this_process();
-    let unreadable: ProcessRecord = the_record_of(std::process::id() as i32);
-    table.a_process_the_table_will_not_answer(&unreadable);
+    table.a_process_the_table_will_not_answer(A_NUMBER_THE_TABLE_CANNOT_ANSWER_FOR);
     let mounts: Vec<AHeldMount> = the_mounts_of(clone.as_path());
     let line: TheCommandOwnLine = a_unit_the_line_names(Vec::new());
     let namespaces: AStatedGroupLine = a_group_outside_the_set();
@@ -665,7 +687,10 @@ fn a_read_of_this_accounts_processes_that_could_not_be_made_is_named_and_the_arm
     for part in [
         format!(
             "the account of {} could not be read",
-            table.root.join(unreadable.pid.to_string()).display()
+            table
+                .root
+                .join(A_NUMBER_THE_TABLE_CANNOT_ANSWER_FOR.to_string())
+                .display()
         )
         .as_str(),
         "status",
