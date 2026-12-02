@@ -21750,15 +21750,18 @@ or the zero value where the proof cannot vouch:
 a request of a release that names no staging index,
 a restarted service whose staging index was removed with the client's tree,
 a replay whose landed object differs,
-and a change list shorter than `CARRY_PAYS_FROM_PATHS` paths.
-The staging index is read only for a change list of at least `CARRY_PAYS_FROM_PATHS` paths,
-which is 256,
+and a change list too short for that read to pay for itself.
+The staging index is read only when the change list holds at least one path
+for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
+which is 160,
 because that read costs the same for one path as for a thousand
 while what a carried record spares grows by a path at a time.
-Measured on 2026-12-02,
-that read took 9.9 to 16.2 ms
-and one path's proof cost 114 to 130 microseconds,
-so a change list of 165 to 202 paths is where the two are equal.
+Measured on 2026-12-02 over an index of 34,036 entries,
+the carry's whole cost was 23.0 and 21.5 ms
+against one path's proof of 114 and 130 microseconds,
+so a change list of 202 and 165 paths is where the two are equal,
+which is one path for every 168 and 206 entries;
+the figure stands below both and starts that read at 213 paths for an index of that size.
 A shorter change list keeps the proof even when the request names the index.
 A carried record is the record the proof would have written for the same file,
 so nothing a person sees changes:

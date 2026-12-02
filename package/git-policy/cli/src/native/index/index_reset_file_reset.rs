@@ -58,7 +58,7 @@ use crate::index_reset_worktree_stat::LandingStat;
 /// The stat data the index the commit was staged through can vouch for,
 /// and the fewest paths a change list holds before reading that index is worth its cost.
 use crate::index_reset_worktree_stat_carried::{
-    CARRY_PAYS_FROM_PATHS,
+    INDEX_ENTRIES_PER_PROVEN_PATH,
     CarriedStat,
 };
 use crate::index_reset_worktree_stat_source::WorktreeStat;
@@ -160,18 +160,22 @@ fn reset_file(
     // ```
     // What:
     //  The index the commit was staged through,
-    //  named only for a change list long enough that its whole read pays for itself.
+    //  named only when the change list is long enough for its whole read to pay for itself.
     // Why:
     //  That read costs the same for one path as for a thousand,
-    //  and what a carried record spares grows by a path at a time (`CARRY_PAYS_FROM_PATHS`),
-    //  so a small commit keeps the proof and reads no whole index under the lock.
+    //  and what a carried record spares grows by a path at a time,
+    //  so it starts at one path for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of this index.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const carriedFrom = names.length >= CARRY_PAYS_FROM_PATHS ? staging : undefined;
+    // const carriedFrom = names.length * INDEX_ENTRIES_PER_PROVEN_PATH >= index.entries.length ? staging : undefined;
     // ```
     let carried_from: Option<&Path> =
-        if names.len() >= CARRY_PAYS_FROM_PATHS { staging } else { None };
+        if names.len().saturating_mul(INDEX_ENTRIES_PER_PROVEN_PATH) >= index.entries.len() {
+            staging
+        } else {
+            None
+        };
     let source: CarriedStat<'_> = CarriedStat::new(
         around.layout.worktree_root.as_path(),
         carried_from,

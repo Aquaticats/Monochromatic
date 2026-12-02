@@ -26,7 +26,7 @@ use super::support::{
     stat_of_file,
 };
 use crate::index_reset_worktree_stat_carried::{
-    CARRY_PAYS_FROM_PATHS,
+    INDEX_ENTRIES_PER_PROVEN_PATH,
     Carried,
     carried_stat,
 };
@@ -325,10 +325,9 @@ fn a_path_the_staging_index_vouches_for_records_its_stat_data_without_a_read() {
     finish(built);
 }
 
-/// How many files a control's many-path scene changes:
-/// the figure at which the staging index's own read starts to pay for itself,
-/// so the shortest change list that still carries.
-const MANY: usize = CARRY_PAYS_FROM_PATHS;
+/// How many files a control's many-path scene changes,
+/// which is more than a landing writes before the count matters and small enough to build quickly.
+const MANY: usize = 64;
 
 /// What:
 ///  A scene whose second commit changes `MANY` files,
@@ -472,52 +471,161 @@ fn a_landing_of_many_paths_reads_no_file_for_the_ones_the_staging_index_vouches_
     finish(built);
 }
 
+/// How many files the figure's control commits,
+/// which is an index of a size its changed paths can carry both sides of the figure over.
+const FIGURE_FILES: usize = 480;
+
+/// How many of them the figure's control changes,
+/// so both sides of the figure exist below that count.
+const FIGURE_CHANGED: usize = 8;
+
 /// What:
-///  A landing whose change list is one path shorter than the figure keeps the proof,
-///  although it names the staging index.
+///  A scene whose index holds `FIGURE_FILES` entries
+///  and whose second commit changes `FIGURE_CHANGED` of them.
 /// Why:
-///   The staging index's whole read is the same work for one path as for a thousand,
-///  so a change list shorter than `CARRY_PAYS_FROM_PATHS` leaves that index unread
-///  and proves every path it writes;
-///  one path below the figure is the longest change list that still must.
+///   The figure is a share of the index's own entry count,
+///  so a control that holds both of its sides needs an index larger than a handful of paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// landingResetCarrying(copy, staging, MANY - 1 names); expect(contentRead()[0] - before).toBe(MANY - 1);
+/// function figureScene(name) { const s = scene(name, plan of FIGURE_FILES files and FIGURE_CHANGED edits); return [s, changed]; }
+/// ```
+fn figure_scene(name: &str) -> (Scene, Vec<String>) {
+    let files: Vec<(String, Vec<u8>, bool)> = (0..FIGURE_FILES)
+        .map(|number| {
+            return (format!("figure/f{number}.txt"), b"one\n".to_vec(), false);
+        })
+        .collect();
+    let changed: Vec<String> = (0..FIGURE_CHANGED)
+        .map(|number| {
+            return format!("figure/f{number}.txt");
+        })
+        .collect();
+    let file_refs: Vec<(&str, &[u8], bool)> = files
+        .iter()
+        .map(|(path, content, executable)| {
+            return (path.as_str(), content.as_slice(), *executable);
+        })
+        .collect();
+    let edited: Vec<&str> = changed.iter().map(String::as_str).collect();
+    let edits: Vec<Edit<'_>> = edited
+        .iter()
+        .map(|path| {
+            return Edit::Put {
+                path,
+                mode: "100644",
+                content: b"two\n",
+            };
+        })
+        .collect();
+    let built: Scene = scene(
+        name,
+        &Plan {
+            files: file_refs.as_slice(),
+            edits: edits.as_slice(),
+            ..Plan::default()
+        },
+    );
+    for path in edited.iter() {
+        std::fs::write(built.repo.join(path), b"two\n")
+            .expect("the worktree holds the landed bytes");
+        age(built.repo.join(path).as_path());
+    }
+    return (built, changed);
+}
+
+/// What:
+///  Two landings over one index of the same size:
+///  a change list one path short of the figure proves every path it writes,
+///  and a change list at the figure carries them all without reading a file.
+/// Why:
+///   The staging index's whole read is paid once whatever the change list holds,
+///  so the landing reads it only when the list is long enough for that read to pay for itself;
+///  the figure is derived here from the same constant the landing uses,
+///  so this control stays true if that constant moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const figure = Math.ceil(entries / INDEX_ENTRIES_PER_PROVEN_PATH);
+/// landing(copyA, figure - 1); expect(contentRead()[0] - before).toBe(figure - 1);
+/// landing(copyB, figure); expect(contentRead()[0] - before).toBe(0);
 /// ```
 #[test]
-fn a_change_list_shorter_than_the_figure_keeps_the_proof() {
-    let (built, changed): (Scene, Vec<String>) = many_scene("index-reset-carried-below-the-figure");
-    let copy: PathBuf = copy_of(&built);
-    // The copy's own files are staged into its own index, so a record that could vouch for them exists.
+fn a_change_list_short_of_the_figure_proves_and_one_at_it_carries() {
+    let (built, changed): (Scene, Vec<String>) = figure_scene("index-reset-carried-the-figure");
+    let entries: usize =
+        crate::index_full::parse_full_index(index_bytes(built.repo.as_path()).as_slice(), 20)
+            .expect("an index this reader takes")
+            .entries
+            .len();
+    let figure: usize = entries.div_ceil(INDEX_ENTRIES_PER_PROVEN_PATH);
+    assert!(
+        figure >= 2 && figure <= FIGURE_CHANGED,
+        "the fixture holds both sides of the figure, which is {figure} paths of {entries} entries"
+    );
     let borrowed: Vec<&str> = changed.iter().map(String::as_str).collect();
-    let staging: PathBuf = staging_index_path(copy.as_path());
-    stage_into(copy.as_path(), staging.as_path(), borrowed.as_slice());
-    let names: Vec<Vec<u8>> = borrowed[..MANY - 1]
+    let proved: PathBuf = built.root.join("proved");
+    let carried: PathBuf = built.root.join("carried");
+    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+        built.repo.as_path(),
+        proved.as_path(),
+        None,
+    );
+    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+        built.repo.as_path(),
+        carried.as_path(),
+        None,
+    );
+    // Each copy's own files are staged into its own index, so every record describes the copy it is landed over.
+    let proved_staging: PathBuf = staging_index_path(proved.as_path());
+    let carried_staging: PathBuf = staging_index_path(carried.as_path());
+    stage_into(proved.as_path(), proved_staging.as_path(), borrowed.as_slice());
+    stage_into(carried.as_path(), carried_staging.as_path(), borrowed.as_slice());
+    let short: Vec<Vec<u8>> = borrowed[..figure - 1]
         .iter()
         .map(|path| return path.as_bytes().to_vec())
         .collect();
-    let before: (u64, u64) = content_read();
+    let at_the_figure: Vec<Vec<u8>> = borrowed[..figure]
+        .iter()
+        .map(|path| return path.as_bytes().to_vec())
+        .collect();
+    let short_before: (u64, u64) = content_read();
     assert!(
         landing_reset_carrying(
             &git_context(),
-            copy.as_path(),
+            proved.as_path(),
             built.new.as_str(),
-            IndexPaths::Named(names.as_slice()),
-            Some(staging.as_path()),
+            IndexPaths::Named(short.as_slice()),
+            Some(proved_staging.as_path()),
         ),
         "the reset is the plain case with the staging index"
     );
-    let after: (u64, u64) = content_read();
+    let short_after: (u64, u64) = content_read();
     assert_eq!(
-        after.0 - before.0,
-        (MANY - 1) as u64,
-        "a change list below the figure proves every path and reads no staging index"
+        short_after.0 - short_before.0,
+        (figure - 1) as u64,
+        "a change list short of the figure proves every path it writes"
+    );
+    let at_before: (u64, u64) = content_read();
+    assert!(
+        landing_reset_carrying(
+            &git_context(),
+            carried.as_path(),
+            built.new.as_str(),
+            IndexPaths::Named(at_the_figure.as_slice()),
+            Some(carried_staging.as_path()),
+        ),
+        "the reset is the plain case with the staging index"
+    );
+    let at_after: (u64, u64) = content_read();
+    assert_eq!(
+        at_after, at_before,
+        "a change list at the figure reads no file and no byte"
     );
     assert_eq!(
-        entry_of(copy.as_path(), "many/f0.txt").stat,
-        stat_of_file(copy.join("many/f0.txt").as_path()),
-        "the proof records the stat data of the file it read"
+        entry_of(carried.as_path(), "figure/f0.txt").stat,
+        stat_of_file(carried.join("figure/f0.txt").as_path()),
+        "the entry at the figure records the stat data the staging index took"
     );
     finish(built);
 }

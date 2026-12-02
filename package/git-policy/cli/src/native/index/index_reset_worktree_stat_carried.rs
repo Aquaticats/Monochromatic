@@ -56,10 +56,11 @@
 //!  a replay whose landed blob differs from the staged one,
 //!  and a route that stages nothing all end in the proof.
 //!
-//!  The staging index is read only for a change list of `CARRY_PAYS_FROM_PATHS` paths or more,
+//!  The staging index is read only when the change list is long enough for that read to pay for itself:
+//!  one path for every `INDEX_ENTRIES_PER_PROVEN_PATH` entries of the index being written,
 //!  because that read is the same work for one path as for a thousand
-//!  and what a carried record spares grows by a path at a time:
-//!  a smaller landing keeps the proof and reads no whole index under the lock.
+//!  and what a carried record spares grows by a path at a time.
+//!  A shorter landing keeps the proof and reads no whole index under the lock.
 //!
 //!  The `lstat` is taken by path from the worktree's root,
 //!  as Git takes it:
@@ -101,7 +102,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// What:
-///  The fewest paths a change list holds before reading the staging index is worth what that read costs.
+///  The entries of the staging index whose read costs about what proving one path costs.
 /// Why:
 ///  The carry reads,
 ///  checksums and parses the whole staging index once inside the landing's index lock,
@@ -109,21 +110,19 @@ use std::path::Path;
 ///  and what it spares is one open,
 ///  one read and one hash of each path the landing writes.
 ///  Measured on 2026-12-02 on one rented `c3-16-flex` machine,
-///  the two arms alternating pass by pass in one round over a fixture of 34,036 tracked files
+///  the two arms alternating pass by pass in two rounds over a fixture of 34,036 tracked files
 ///  whose index is 5.5 MiB:
-///  that read took 9.9 ms in one round and 16.2 ms in the other,
-///  and the proof cost 130 and 114 microseconds a path in the same two rounds,
-///  so the figure where the two are equal is 165 paths in one and 202 in the other,
-///  and this stands above both.
-///  The figure is right for an index of this repository's size:
-///  a much larger index costs proportionally more to read,
-///  and a much smaller one proportionally less.
+///  the carry's whole cost was 23.0 and 21.5 ms against a proof of 114 and 130 microseconds a path,
+///  so the two are equal at 202 and 165 paths,
+///  which is one path for every 168 and 206 entries of an index that size.
+///  This stands below both,
+///  so the read starts at 213 paths for an index of that size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CARRY_PAYS_FROM_PATHS = 256;
+/// const INDEX_ENTRIES_PER_PROVEN_PATH = 160;
 /// ```
-pub(super) const CARRY_PAYS_FROM_PATHS: usize = 256;
+pub(super) const INDEX_ENTRIES_PER_PROVEN_PATH: usize = 160;
 
 /// The stat data one staged entry recorded,
 /// beside the object name it was recorded with.
