@@ -38,6 +38,7 @@ use crate::worktree_landed_registrations::{
     registrations_of,
 };
 use crate::worktree_process_inside::process_working_inside;
+use crate::worktree_removal_hidden_edits::hidden_edits_beneath;
 use crate::worktree_removal_keeps_git_work::{
     Taken,
     git_work_a_removal_would_strand,
@@ -170,6 +171,17 @@ pub(crate) fn why_the_worktree_stays(
         Err(reason) => {
             return Some(format!(
                 "nothing proves no commit of this worktree is named by nothing: {reason}"
+            ));
+        }
+    }
+    // An edit a mark hides from Git is Git work too, and Git's own removal deletes it without a word: the mark is what
+    // keeps Git's proof of cleanliness from seeing the file at all.
+    match hidden_edits_beneath(look.context, taken.as_slice(), look.common_dir) {
+        Ok(edits) if edits.is_empty() => {}
+        Ok(edits) => return Some(edits.join("; ")),
+        Err(reason) => {
+            return Some(format!(
+                "nothing proves no edit there is hidden from Git: {reason}"
             ));
         }
     }

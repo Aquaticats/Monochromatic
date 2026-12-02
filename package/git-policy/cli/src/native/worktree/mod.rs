@@ -501,6 +501,9 @@
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
+//! - `worktree_removal_hidden_edits.rs`:
+//!   the edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
+//!   which keep the worktree a removal would otherwise take.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -826,6 +829,10 @@ pub mod worktree_removal_held_commits;
 /// an object only the worktree's own state names,
 /// and the worktrees whose state that removal takes with the one it names.
 pub mod worktree_removal_keeps_git_work;
+
+/// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
+/// which keep the worktree a removal would otherwise take.
+pub mod worktree_removal_hidden_edits;
 
 /// The option table of `git worktree add`,
 /// and the rules that read a long word,
