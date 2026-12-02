@@ -123,18 +123,21 @@ pub(crate) const THE_COMMIT_CONTROL: &str = "service_commit::a_commit_from_a_pid
 /// What:
 ///  `THE_CONTROLS_IT_COVERS` lists the four names the suite container's statement covers,
 ///  and no fifth:
-///  `[&str; 4]` is an array of four borrowed text slices,
-///  whose siblings a reader might expect are `Vec<&str>` (growable, heap-allocated) and `&[&str]` (a borrowed view of
-///  somebody else's array).
+///  `&[&str]` is a borrowed slice of borrowed text,
+///  whose siblings a reader might expect are `Vec<&str>` (growable, heap-allocated) and `[&str; 4]` (an array whose
+///  length is part of its type).
 /// Why:
-///  The four are known at compile time and the count is part of the claim,
-///  so a fixed-size array is what makes a fifth entry a change to this line rather than to a length nobody reads.
+///  A list of text is a slice in this crate, because an array's length is a second place that has to be edited when an
+///  entry is added, and a count nobody reads is the defect the crate's own guard refuses
+///  (`source_guard/lists_are_slices_tests.rs`,
+///  `no_constant_list_of_text_carries_a_hand_counted_length`).
+///  The count that matters here is what the test below asserts and what the gate's step prints, never this line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_CONTROLS_IT_COVERS: readonly string[] = [THE_SIGNAL_CONTROL, THE_PIN_CONTROL, THE_WRITER_CONTROL, THE_COMMIT_CONTROL];
 /// ```
-pub(crate) const THE_CONTROLS_IT_COVERS: [&str; 4] = [
+pub(crate) const THE_CONTROLS_IT_COVERS: &[&str] = &[
     THE_SIGNAL_CONTROL,
     THE_PIN_CONTROL,
     THE_WRITER_CONTROL,

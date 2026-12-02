@@ -64,6 +64,33 @@ const THIS_CONTROL: &str =
 const THE_STATEMENT: &str = "1";
 
 /// What:
+///  The four controls' names in the order the statement lists them,
+///  written out here so the statement's own list is compared with a second copy rather than with itself.
+/// Why:
+///  A list compared with the one it was built from answers nothing,
+///  so a fifth name added to the statement appears here as a case this control did not expect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFourControlsByName(): readonly string[] { return [THE_SIGNAL_CONTROL, THE_PIN_CONTROL, THE_WRITER_CONTROL, THE_COMMIT_CONTROL]; }
+/// ```
+fn the_four_controls_by_name() -> &'static [&'static str] {
+    // What: the four names as one borrowed array of borrowed text, which `assert_eq!` compares a slice with.
+    // Why: the statement's list is a slice, and this is the second copy the comparison needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [THE_SIGNAL_CONTROL, THE_PIN_CONTROL, THE_WRITER_CONTROL, THE_COMMIT_CONTROL];
+    // ```
+    return &[
+        THE_SIGNAL_CONTROL,
+        THE_PIN_CONTROL,
+        THE_WRITER_CONTROL,
+        THE_COMMIT_CONTROL,
+    ];
+}
+
+/// What:
 ///  The four names the statement covers,
 ///  each acknowledged at the place the four ran,
 ///  and no other name.
@@ -79,12 +106,7 @@ const THE_STATEMENT: &str = "1";
 fn the_four_names_are_acknowledged_and_no_fifth_is() {
     assert_eq!(
         THE_CONTROLS_IT_COVERS,
-        [
-            THE_SIGNAL_CONTROL,
-            THE_PIN_CONTROL,
-            THE_WRITER_CONTROL,
-            THE_COMMIT_CONTROL
-        ],
+        the_four_controls_by_name(),
         "the statement covers the four controls that mount a procfs of a PID namespace of their own, and nothing else"
     );
     for control in THE_CONTROLS_IT_COVERS {
