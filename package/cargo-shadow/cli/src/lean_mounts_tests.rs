@@ -119,6 +119,36 @@ fn a_path_under_a_folder_that_is_a_mounted_mount_point_is_confirmed_gone() {
 }
 
 #[test]
+fn a_gone_absence_rests_on_the_mount_point_the_table_names_above_it_and_on_no_other_folder() {
+    // What: the mount table of this pass names a folder, the kernel says a file system is mounted at it now, and nothing names it in
+    // the register or in the record, so the workspace below it is gone.
+    // Why: this list is what a removal resting on that answer asks the kernel about once more just before its rename, and the folder
+    // the register or the record names is a fact that keeps the tree already, so it is no mount point this answer stands on
+    // (issue 6856).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mountPoint = mkdirSyncUnder(root, 'volume'); install({ mounted: names([mountPoint]), declared: names([mountPoint, join(root, 'registered')]), remembered: nothing() }); aFileSystemIsMountedAt([mountPoint]); assert(absenceOf(join(mountPoint, 'ws')).kind === 'gone'); assert.deepEqual(mountPointsAnAbsenceRestsOn(join(mountPoint, 'ws')), [mountPoint]);
+    // ```
+    let root = scratch();
+    let mount_point: PathBuf = root.path().join("volume");
+    let registered: PathBuf = root.path().join("registered");
+    fs::create_dir_all(&mount_point).expect("the mount point");
+    install(MountTable::from_parts(
+        names(&[&mount_point]),
+        names(&[&registered]),
+        nothing(),
+    ));
+    a_file_system_is_mounted_at(&[&mount_point]);
+    assert_eq!(super::absence_of(&mount_point.join("ws")), Absence::Gone);
+    assert_eq!(
+        super::mount_points_an_absence_rests_on(&mount_point.join("ws")),
+        vec![mount_point.clone()],
+        "the one folder the answer stands on is the table's own mount point"
+    );
+}
+
+#[test]
 fn a_folder_a_pass_saw_mounted_keeps_an_absence_unconfirmed_when_it_holds_a_stray_file() {
     // What: a dataset is not mounted and something wrote into its empty mount point while it was away, so the folder holds an entry
     // and no file system is mounted there now.

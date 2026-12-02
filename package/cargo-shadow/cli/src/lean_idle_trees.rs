@@ -89,6 +89,7 @@ use self::qualified_tree_removal::collect_one;
 /// whether it was read at all,
 /// and the reason a read the deadline stopped keeps it for.
 use self::tree_qualification::{
+    QualifiedRemoval,
     matters,
     qualifies,
     stopped_by_the_deadline,
@@ -325,7 +326,7 @@ pub fn collect_idle_trees(
                 ..
             } if confirmed_gone(source)
         ) && !toolchain_retired;
-        let qualified: Result<(String, i64), KeepReason> =
+        let qualified: Result<QualifiedRemoval, KeepReason> =
             qualifies(tree, &found, retired, policy, now, activity);
         // What: `held_by_the_freeze` says this tree's toolchain is one no pin file this pass read names, so the retired arm would
         // have judged it if a pin file or a ledger had not gone unread.
@@ -362,7 +363,15 @@ pub fn collect_idle_trees(
         if judged_on_a_gone_lead {
             collection.gone_lead_with_relative += 1;
         }
-        let (reason, needed): (String, i64) = match qualified {
+        // What: `qualified_tree` is the reason the tree goes, the period that judged it, and the mount points that reason rests on.
+        // Why: the removal asks the kernel about those mount points as its last act before the rename, and only the rule knows which
+        // folders its own reason stands on (issue 6856).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let qualifiedTree: QualifiedRemoval
+        // ```
+        let qualified_tree: QualifiedRemoval = match qualified {
             Ok(answered) => answered,
             Err(why) => {
                 // What: a tree the retired arm would have judged, kept only because a read the pass could not make switched
@@ -445,14 +454,15 @@ pub fn collect_idle_trees(
             emit(
                 log,
                 format!(
-                    "would remove tree {} ({bytes} disk bytes): {reason}",
-                    tree.path.display()
+                    "would remove tree {} ({bytes} disk bytes): {}",
+                    tree.path.display(),
+                    qualified_tree.reason
                 ),
             );
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Removed {
-                    reason,
+                    reason: qualified_tree.reason,
                     bytes,
                 },
             });
@@ -471,11 +481,12 @@ pub fn collect_idle_trees(
         crate::failpoints::idle_tree_reads::the_removal_of_a_qualified_tree_begins();
         let verdict: TreeVerdict = collect_one(
             tree,
-            &reason,
+            &qualified_tree.reason,
+            &qualified_tree.mount_points,
             &trash,
             environment,
             now,
-            needed,
+            qualified_tree.needed,
             deadline,
             log,
         );

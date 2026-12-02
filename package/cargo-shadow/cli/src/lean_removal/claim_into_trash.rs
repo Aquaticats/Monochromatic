@@ -85,20 +85,44 @@ fn trash_name(
 
 /// What:
 /// `pub fn claim_into_trash(item: &Item, trash: &Path, serial: u64) -> Result<PathBuf, Refusal>` moves the item into the trash
-/// when it still is the judged entry.
+/// when it still is the judged entry,
+/// for a caller whose reason rests on no mount point.
 /// Why:
-/// It is the claim.
-/// The trash must be on the item's file system (a sibling directory),
-/// so the move is one atomic rename.
+/// It is the claim,
+/// and every removal that rests on no folder being a mount point of a file system mounted now names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function claimIntoTrash(item: Item, trash: string, serial: number): string  // throws Refusal
+/// export const claimIntoTrash = (item: Item, trash: string, serial: number): string => claimIntoTrashUnlessAFileSystemLeft(item, trash, serial, []);
 /// ```
 pub fn claim_into_trash(
     item: &Item,
     trash: &Path,
     serial: u64,
+) -> Result<PathBuf, Refusal> {
+    return claim_into_trash_unless_a_file_system_left(item, trash, serial, &[]);
+}
+
+/// What:
+/// `pub fn claim_into_trash_unless_a_file_system_left(item, trash, serial, mount_points) -> Result<PathBuf, Refusal>` moves the item into
+/// the trash when it still is the judged entry
+/// and a file system is mounted at every folder the reason for removing it rests on.
+/// Why:
+/// It is the claim for a removal that rests on an absence below a mount point,
+/// and the question is asked after the identity is read and the trash is ready,
+/// so it is the last act before the rename:
+/// a file system unmounted inside the removal's protocol is then seen,
+/// and the entry is kept rather than renamed (issue 6856).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function claimIntoTrashUnlessAFileSystemLeft(item: Item, trash: string, serial: number, mountPoints: string[]): string  // throws Refusal
+/// ```
+pub fn claim_into_trash_unless_a_file_system_left(
+    item: &Item,
+    trash: &Path,
+    serial: u64,
+    mount_points: &[PathBuf],
 ) -> Result<PathBuf, Refusal> {
     let before: Identity = match identity_of(&item.path) {
         Ok(found) => found,
@@ -126,6 +150,25 @@ pub fn claim_into_trash(
         });
     }
     let target: PathBuf = trash_name(trash, &item.path, serial);
+    // What: `left` is the first of the mount points the reason for this removal rests on that the kernel says no file system is
+    // mounted at now.
+    // Why: the rule asked the kernel when it decided this entry was gone, and the locks, the second activity read, the process scan
+    // and the identity read all stand between that question and this rename, so a file system unmounted inside them would rename the
+    // entry of a workspace that is only away (issue 6856).
+    // The question is asked here, after the identity was read and the trash is ready, because this is the last moment at which it can
+    // be asked: the rename is the next system call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = theMountPointWhoseFileSystemLeft(mountPoints)
+    // ```
+    let left: Option<PathBuf> = crate::lean_mounts::the_mount_point_whose_file_system_left(mount_points);
+    if let Some(folder) = left {
+        return Err(Refusal::AFileSystemLeft {
+            path: item.path.clone(),
+            folder,
+        });
+    }
     match renameat_with(CWD, &item.path, CWD, &target, RenameFlags::NOREPLACE) {
         Ok(()) => {}
         Err(code) if code == rustix::io::Errno::NOENT => {

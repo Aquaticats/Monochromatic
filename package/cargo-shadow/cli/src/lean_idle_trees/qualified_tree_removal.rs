@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function collectOne(tree: Tree, reason: string, trash: string, env: GuardEnvironment, now: number, needed: number, deadline: Deadline, log: string[]): TreeVerdict
+//! function collectOne(tree: Tree, reason: string, mountPoints: string[], trash: string, env: GuardEnvironment, now: number, needed: number, deadline: Deadline, log: string[]): TreeVerdict
 //! ```
 /// Imports the verdict this removal answers with.
 use super::idle_policy_and_verdicts::TreeVerdict;
@@ -45,7 +45,7 @@ use crate::lean_proc_scan::{
 use crate::lean_removal::{
     Refusal,
     allocated_bytes_of,
-    claim_into_trash,
+    claim_into_trash_unless_a_file_system_left,
     delete_claimed,
     item_of,
     modes_named,
@@ -58,7 +58,7 @@ use std::path::{
     PathBuf,
 };
 /// What:
-/// `pub(super) fn collect_one(tree, reason, trash, environment, now, needed, deadline, log) -> TreeVerdict`
+/// `pub(super) fn collect_one(tree, reason, mount_points, trash, environment, now, needed, deadline, log) -> TreeVerdict`
 /// removes one qualified tree under the protocol.
 /// Why:
 /// Unlinking what a directory holds needs write and search on it,
@@ -67,14 +67,19 @@ use std::path::{
 /// A tree that could not be emptied whole is reported as partly removed,
 /// never as skipped,
 /// because part of it is gone.
+/// The mount points the tree's reason rests on are handed to the claim,
+/// which asks the kernel about them as the last act before the rename:
+/// the rule asked at the moment it decided the workspace was gone,
+/// and this whole protocol stands after that question (issue 6856).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectOne(tree: Tree, reason: string, trash: string, env: GuardEnvironment, now: number, needed: number, deadline: Deadline, log: string[]): TreeVerdict
+/// function collectOne(tree: Tree, reason: string, mountPoints: string[], trash: string, env: GuardEnvironment, now: number, needed: number, deadline: Deadline, log: string[]): TreeVerdict
 /// ```
 pub(super) fn collect_one(
     tree: &Tree,
     reason: &str,
+    mount_points: &[PathBuf],
     trash: &Path,
     environment: &GuardEnvironment,
     now: i64,
@@ -136,7 +141,16 @@ pub(super) fn collect_one(
         Ok(found) => found,
         Err(error) => return TreeVerdict::Skip(error.to_string()),
     };
-    let claimed: PathBuf = match claim_into_trash(&item, trash, 0) {
+    // What: `claimed` is the item moved into the trash, or the refusal that kept it, and the claim asks the kernel about
+    // `mount_points` as the last act before its rename.
+    // Why: a file system that left since the rule's question keeps the tree here, which is the window this removal could not see
+    // before issue 6856.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claimed = claimIntoTrashUnlessAFileSystemLeft(item, trash, 0, mountPoints)
+    // ```
+    let claimed: PathBuf = match claim_into_trash_unless_a_file_system_left(&item, trash, 0, mount_points) {
         Ok(target) => target,
         Err(refusal) => return TreeVerdict::Skip(refusal.to_string()),
     };

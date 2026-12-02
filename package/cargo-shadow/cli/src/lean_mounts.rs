@@ -78,6 +78,17 @@ use std::sync::OnceLock;
 /// type Path = string
 /// ```
 use std::path::Path;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type the mount points a removal rests on are kept in.
+/// Why:
+/// A removal carries the folders its reason rests on from the rule to the rename,
+/// so the list is owned rather than borrowed from a reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
 
 /// The rule,
 /// the three answers it gives,
@@ -239,6 +250,40 @@ use self::absence::file_system_not_mounted_at;
 /// import { Reading } from './a_reading_prepared_for_the_match.ts'
 /// ```
 use self::a_reading_prepared_for_the_match::Reading;
+/// Imports the prepared mount points of one reading,
+/// which is what the question about the folders a removal rests on looks a folder up in.
+/// Why:
+/// The folders above a path are asked about without scanning the reading's lines for each of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Spellings } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// ```
+use self::one_folder_in_two_spellings::Spellings;
+/// Imports the list of folders at or above a path under both its spellings,
+/// which is every folder the rule asks a reading about before it answers that a path is gone.
+/// Why:
+/// The folders a removal's reason rests on are the mount points among exactly those folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
+/// ```
+use self::one_folder_in_two_spellings::ancestors_under_every_spelling;
+/// Imports the kernel's answer about one folder,
+/// and the question that asks it.
+/// Why:
+/// The removal asks the kernel once more about the folders its reason rests on,
+/// as the last act before it renames the tree into the trash (issue 6856).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+use self::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
+};
 /// Imports where a bind mount of one of the mount table's mount points leads.
 /// Why:
 /// The mount table's reading is the one that carries it,
@@ -455,6 +500,66 @@ impl MountTable {
     }
 
     /// What:
+    /// `pub fn mount_points_an_absence_rests_on(&self, path: &Path) -> Vec<PathBuf>` is every folder at or above this path,
+    /// under both the spelling the path has and the one its links lead to,
+    /// that this table's mount reading names as a mount point.
+    /// Why:
+    /// The rule answers that a missing path is gone only when every such folder has a file system mounted at it now,
+    /// so those folders are what the answer stands on,
+    /// and a removal that rests on the answer hands them to its last look before the rename (issue 6856).
+    /// The reading answers this without asking the kernel:
+    /// what the rule asked the kernel about is asked once more at the removal's own moment,
+    /// which is the moment that matters.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mountPointsAnAbsenceRestsOn = (t: MountTable, path: string): string[] => { const points: string[] = []; for (const above of ancestorsUnderEverySpelling(path)) { const named = t.mounted.spellings().namedPoint(above); if (named !== undefined && !points.includes(named)) points.push(named); } return points; };
+    /// ```
+    pub fn mount_points_an_absence_rests_on(
+        &self,
+        path: &Path,
+    ) -> Vec<PathBuf> {
+        // What: `names` is the mount points of this pass's mount reading, prepared once, so the walk below is a lookup a folder.
+        // Why: a path has several folders above it under two spellings, and scanning the table's lines for each of them is the work
+        // the alpha.30 round removed from this reader.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const names = t.mounted.spellings()
+        // ```
+        let names: &Spellings = self.mounted.spellings();
+        // What: `points` is the folders the reading names, each at most once, in the order the walk met them.
+        // Why: a mount point asked about once is one `statx` at the removal's last look rather than one a spelling of the path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const points: string[] = []
+        // ```
+        let mut points: Vec<PathBuf> = Vec::new();
+        for above in ancestors_under_every_spelling(path) {
+            // What: `named` is the mount table's own line that names this folder, and `None` when no line names it.
+            // Why: only a folder the table names can be a mount point the rule passed over, and the line's own spelling is what a
+            // person is told to mount.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const named = names.namedPoint(above)
+            // ```
+            let named: Option<&Path> = names.named_point(&above);
+            let Some(point) = named else {
+                continue;
+            };
+            if points.iter().any(|named_already| {
+                return named_already.as_path() == point;
+            }) {
+                continue;
+            }
+            points.push(point.to_path_buf());
+        }
+        return points;
+    }
+
+    /// What:
     /// `pub fn reading_notes(&self) -> Vec<String>` is one line per reading this pass could not make,
     /// saying what that costs the pass.
     /// Why:
@@ -668,6 +773,54 @@ pub fn confirmed_gone(path: &Path) -> bool {
         absence_of(path),
         Absence::Gone
     );
+}
+
+/// What:
+/// `pub fn mount_points_an_absence_rests_on(path: &Path) -> Vec<PathBuf>` is every folder at or above this path,
+/// under the spelling the path was given and under the one its links lead to,
+/// that the mount table of this pass names as a mount point.
+/// Why:
+/// An absence no register and no record leaves open is `Gone` only because every one of those folders has a file system
+/// mounted at it,
+/// so this list is exactly what that answer stands on,
+/// and a removal that rests on the answer asks the kernel about each of them once more just before it renames
+/// (issue 6856).
+/// The list is read from the table and asks the kernel nothing:
+/// the question is the removal's own,
+/// asked at the one moment it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mountPointsAnAbsenceRestsOn = (path: string): string[] => table().mountPointsAnAbsenceRestsOn(path);
+/// ```
+pub fn mount_points_an_absence_rests_on(path: &Path) -> Vec<PathBuf> {
+    return table().mount_points_an_absence_rests_on(path);
+}
+
+/// What:
+/// `pub fn the_mount_point_whose_file_system_left(folders: &[PathBuf]) -> Option<PathBuf>` is the first of these folders the
+/// kernel says no file system is mounted at now,
+/// and `None` when a file system is mounted at every one of them or the kernel could not be asked about one.
+/// Why:
+/// It is the last look a removal takes before it renames the tree into the trash,
+/// and it is the only look that lies after every step of the removal's protocol,
+/// so a file system that left since the rule's question keeps the tree here (issue 6856).
+/// A kernel that cannot be asked leaves the reading standing,
+/// as it does in the rule,
+/// so an old kernel is the state before this look rather than a keep of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMountPointWhoseFileSystemLeft = (folders: string[]): string | undefined => { for (const folder of folders) if (isAFileSystemMountedThereNow(folder) === 'not-mounted') return folder; return undefined; };
+/// ```
+pub fn the_mount_point_whose_file_system_left(folders: &[PathBuf]) -> Option<PathBuf> {
+    for folder in folders {
+        if is_a_file_system_mounted_there_now(folder) != MountedNow::NotMounted {
+            continue;
+        }
+        return Some(folder.to_path_buf());
+    }
+    return None;
 }
 
 /// What:
