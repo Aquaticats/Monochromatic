@@ -9406,7 +9406,32 @@ and a copy that ended always leaves its record.
     Each writes `keep/review.md` in a scratch folder whose name begins
     `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
     the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
-    The gate's verdict is recorded here when its unit ends.
+    The gate's verdict,
+    recorded at 2026-12-02T09:33:39-05:00:
+    green.
+    One whole gate of `c35cd2adce` ran on a machine its own call made,
+    from 2026-12-02T08:58:02-05:00 to 2026-12-02T09:31:36-05:00,
+    and ended with exit 0:
+    `PID NAMESPACE CONTROLS RAN: 4 of 4`;
+    the stages for those controls,
+    the base image,
+    the compile,
+    the suite and Clippy each status 0;
+    the suite's summary `13550 tests run: 13550 passed (7 slow), 65 skipped`;
+    and the three checks beside it,
+    oxlint,
+    the type check and the unit tests,
+    each exit 0.
+    Between that tree and the release's tag the crate's Rust and build inputs differ in the version line alone,
+    so the verdict stands for the released source.
+    The machine is destroyed and the gate's worktree is removed;
+    the logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-second-gate-2026-12-02/keep/`.
+    That call still carried the two workarounds,
+    `MVM_BACKEND` and `MVM_OVH_REGIONS`,
+    so the next gate call is the first to run without them.
+    One line of it is filed as issue 6898:
+    the lint's logger is refused its file under `node_modules/.monochromatic` on the rented machine,
+    and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
     The next free order is 116;
