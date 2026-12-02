@@ -528,6 +528,40 @@ destroyed):
 Nothing of this round's files was touched by the second merge,
 so no control of this round stands on text another round wrote.
 
+### The third merge, and the checks on the tree this branch ends on
+
+`main` moved once more before this record closed:
+`f115ee4771` and what it brought,
+which is issue 6853's round and the taskless namespace walk's measurements,
+none of them a file this round wrote and none of them one of the three that conflicted.
+The merge,
+`357b121162`,
+conflicted nowhere and took 17 paths,
+all of them other rounds'.
+
+On a fourth machine of this round's prefix (`vf-r4`,
+destroyed):
+
+- `native:rented:check`,
+  exit 0,
+  `Finished dev profile in 1m 50s`
+  (`third-merge-check-2026-12-01T22-10-00.txt`);
+- `native:rented:test` over the modules this round's three controls live in,
+  and the whole `source_guard` module,
+  `--no-fail-fast`:
+  300 tests run,
+  300 passed (`third-merge-test-2026-12-01T22-25-00.txt`).
+  This round's three controls are among the ones that passed:
+  `a_namespace_nothing_holds_refuses_with_the_slot_the_standing_plan_and_the_way_back`,
+  `a_caller_record_the_kernel_stops_answering_is_refused_with_the_state_of_the_slot`,
+  and `the_refusal_of_a_half_no_count_ends_says_the_reason_then_the_state`.
+- clippy and the format check were not run again on this tree.
+  The merge changed no file of the crate this round's branch touches,
+  and no line the checks above compile,
+  and `clippy` and `format:rust -- --check` both answered exit 0 on the tree before it
+  (`second-merge-clippy-2026-12-01T21-40-00.txt`,
+  `second-merge-format-check-2026-12-01T21-45-00.txt`).
+
 ## Step 8: what was not verified, what was chosen outside the brief, and what was not run
 
 Not verified:
