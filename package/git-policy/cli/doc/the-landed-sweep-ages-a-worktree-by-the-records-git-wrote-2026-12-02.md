@@ -615,9 +615,11 @@ and this file holds none.
   and `mise exec -- mvm --backend ovh list --prefix ya-` answers `no VM begins this round's prefix`.
 - Every call ran in its own `systemd-run --user --scope` in `agent-work.slice`,
   so each ended with the call that started it.
-- No container was started,
-  and no process or unit of this round stands,
-  as the list below says.
+- No container was started by this round.
+- No process of this round stands:
+  a walk of every process whose working folder is this worktree lists only this round's own agent process,
+  which the launcher started and ends with the run,
+  and no unit named after this round is running beyond that launcher's own unit.
 
 Unapproved and non-final:
 the owner declares completion.
