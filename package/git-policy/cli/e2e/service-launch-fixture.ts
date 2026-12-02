@@ -35,7 +35,8 @@ const SERVICE_GIT = '/usr/bin/git';
 
 /**
  Environment variable that arms one fault point of the service
- (`src/native/service/service_fault.rs`, compiled into the release executable).
+ (`src/native/service/service_fault.rs`): the call stands in the release executable
+ and the read of the variable does not.
  */
 const FAULT_VARIABLE = 'CLI_GIT_TEST_ONLY_SERVICE_FAULT';
 
