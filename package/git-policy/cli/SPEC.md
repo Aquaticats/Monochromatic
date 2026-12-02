@@ -4516,6 +4516,11 @@ the ignored-state copy proves before every batch of entries that the directory i
 made for,
 and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
+The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
+makes any directory there and again before every workspace it fills
+(`src/native/repair/package_repair_prewarm_job.rs`),
+and it settles as skipped when that directory is no worktree of this repository any more,
+so a worktree a removal took between the queue and the drain does not get its folder put back.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
