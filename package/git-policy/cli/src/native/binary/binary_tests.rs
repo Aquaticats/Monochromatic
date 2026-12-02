@@ -728,6 +728,12 @@ mod worktree_add_source_proof;
 #[path = "binary_worktree_removal_around_a_volume_tests.rs"]
 mod worktree_removal_around_a_volume;
 
+/// A typed `git worktree remove` keeps Git work a destroy would leave named by nothing,
+/// through the copy run and through the skip that sends the command straight to real Git,
+/// while real Git's own forced removal goes through.
+#[path = "binary_worktree_removal_git_work_tests.rs"]
+mod worktree_removal_git_work;
+
 /// Rung 1 of the cheap-worktree ladder:
 /// a snapshot of a clean subvolume worktree equals Git's own checkout.
 #[path = "binary_worktree_snapshot_tests.rs"]

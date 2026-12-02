@@ -320,9 +320,32 @@ pub(crate) fn forward_action(
         }
         _ => 0,
     };
+    // A typed `git worktree remove` that no copy run carries out goes to real Git as it stands: the copy skip a person
+    // writes, and the command no copy applies to. Git's own removal deletes a commit only the worktree's `HEAD` names and
+    // an edit a mark hides without a word, so the question the two landed routes ask is asked here too, before the
+    // command is handed over. A forced removal is the person's own instruction and asks nothing.
     let serves_ladder: bool = add_plan.is_some() || removal_target.is_some();
+    let copy_would_carry_it: bool =
+        !copy_bypassed && copy_applies_with(&location.identity, creates, serves_ladder);
+    if !copy_would_carry_it
+        && removal_force == 0
+        && let Some(target) = removal_target.as_deref()
+        && let Some(common) = common_dir.as_deref()
+        && let Some(refusal) = a_typed_removal_of_git_work_refused(
+            real_git.as_path(),
+            overlay.as_slice(),
+            common,
+            target,
+        )
+    {
+        return Action::Exit {
+            code: crate::subvolume_command::REFUSED_EXIT_CODE,
+            stdout: String::new(),
+            stderr: format!("{stderr}{refusal}\n"),
+        };
+    }
     let copy: Option<CopyFacts> =
-        if !copy_bypassed && copy_applies_with(&location.identity, creates, serves_ladder) {
+        if copy_would_carry_it {
             Some(CopyFacts {
                 identity: location.identity.clone(),
                 common_dir,
@@ -419,6 +442,48 @@ fn plan_copy_destination(
         command.arguments.as_slice(),
         command.subcommand_index,
         start.as_path(),
+    );
+}
+
+/// What:
+///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
+///  or nothing when Git may have the command.
+/// Why:
+///  The command the copy run does not carry out is handed to real Git as it stands,
+///  and Git's own removal deletes a commit only the worktree's `HEAD` names and an edit a mark hides without a word.
+///  The decision holds for the person's own command as it does for the two landed routes
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`, "Same rule for both"),
+///  so the question is asked here, where every such command passes before it is forwarded.
+///  A directory no registration names is no question: Git words that refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = aTypedRemovalOfGitWorkRefused(realGit, overlay, common, target); // string | undefined
+/// ```
+#[cfg(target_os = "linux")]
+fn a_typed_removal_of_git_work_refused(
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    common: &Path,
+    target: &Path,
+) -> Option<String> {
+    let registration = crate::worktree_remove_registry::registered_worktree(common, target).ok()?;
+    let context: GitContext = GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    let reason: String =
+        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+        )?;
+    return Some(
+        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str()),
     );
 }
 

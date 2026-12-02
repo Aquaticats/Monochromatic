@@ -371,6 +371,11 @@ fn run_served(
             });
         }
     }
+    // The Git work a typed removal would leave named by nothing is asked before anything of this route is chosen, so the
+    // question is the same one the two landed routes ask and no spelling of the command escapes it.
+    if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
+        return refusal;
+    }
     // A command that stands in no worktree has no ladder step and no ignored state to settle: the refusal above is the
     // whole of what this route owes it, and Git runs as it would have without the wrapper.
     if matches!(facts.identity, WorktreeIdentity::OutsideWorktree) {
@@ -394,13 +399,6 @@ fn run_served(
     #[cfg(target_os = "linux")]
     if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
         return served;
-    }
-    // The forms of `git worktree remove` this program does not plan go on to real Git, whose own removal deletes a
-    // commit only the worktree's `HEAD` names and an edit a mark hides without a word, so the question the two landed
-    // routes ask is asked here too, before anything is handed over. A forced removal is the person's own instruction
-    // and is left to Git as it always was.
-    if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
-        return refusal;
     }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
 }
