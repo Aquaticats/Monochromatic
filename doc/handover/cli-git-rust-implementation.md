@@ -9382,11 +9382,10 @@ and a copy that ended always leaves its record.
     a round on issue 6897:
     the unit run of `package/mvm/cli` takes about half an hour,
     because one file sits idle after its cases pass.
-    Issue 6896's mend is shown by three controls,
-    the package's type check,
-    and one real create that walked past a region without the size;
-    the package's whole unit run has not answered yet,
-    and the issue closes when it has.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
     The wrapper's `0.6.1-alpha.60` is published
     (written at 2026-12-02T09:25:23-05:00):
     dry run 46900108769,
