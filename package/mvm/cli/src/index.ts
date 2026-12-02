@@ -254,7 +254,6 @@ export {
  @internal
  */
 export {
-  NamedFlavorNotInStockError,
   nearestSizes,
   NoFlavorInStockError,
   resolveFlavor,
