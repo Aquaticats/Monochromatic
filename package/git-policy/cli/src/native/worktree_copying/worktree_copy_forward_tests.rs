@@ -1450,3 +1450,38 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The one line a removal that had already happened answers with says what is gone, that this command removed
+///  nothing, and what takes a landed worktree's removal.
+/// Why:
+///  The command answers success where the person asked for a removal, so the line is the only thing that tells them
+///  this command's own walk of the worktree never ran (issue 6648).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = nothingLeftToRemoveNotice(target); // one line naming target
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_removal_that_had_already_happened_says_so_in_one_line() {
+    let target: &Path = Path::new("/home/person/repository/.claude/worktrees/topic");
+    let line: String = crate::worktree_removal_already_the_state::nothing_left_to_remove_notice(target);
+    assert_eq!(
+        line.lines().count(),
+        1,
+        "one line, and it holds no newline of its own: {line}"
+    );
+    assert!(
+        line.starts_with("monochromatic-git-policy-cli: nothing was removed here: "),
+        "the line says this command removed nothing: {line}"
+    );
+    assert!(
+        line.contains(target.to_str().expect("utf8")),
+        "the line names the worktree that is gone: {line}"
+    );
+    assert!(
+        line.contains("the commit service of this repository removes a landed worktree in its own round"),
+        "the line says what takes a landed worktree's removal: {line}"
+    );
+}
