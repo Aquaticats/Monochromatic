@@ -6350,3 +6350,87 @@ What it gives up:
 a writer that keeps putting the folder back is reported and not chased.
 What follows for both values:
 one round writes the decision beside each value in the source and closes the open point of issue 6808.
+
+## The owner's word of 2026-12-02T00:22:48-05:00 that effort should match rareness, and three answers of 2026-12-02T00:25:50-05:00
+
+Asked how the wrapper stood,
+the session reported that 99 issues named it,
+and that in seven days 230 had been opened and 193 closed.
+The project's owner answered:
+
+> My impression:
+> You're choosing to build build and build for edge cases of edge cases instead of dealing with these edge cases of edge cases with effort matched to their rareness.
+
+The session's reading,
+which is its own:
+the evidence agrees.
+Since 2026-12-01 92 issues were opened,
+most of them filed by reviews and rounds,
+and nearly every finding got the same treatment:
+a round of its own,
+a rented machine,
+a control shown failing first and a merge check.
+The repository's rule to weigh each review finding and dismiss what does not earn a fix (`WGH` in `AGENTS.md`) was not applied.
+Three questions followed through the question tool.
+Written at 2026-12-02T00:28:10-05:00.
+
+### How a finding is sized
+
+The ways offered were sizing by likelihood and harm,
+fixing only what a real run has met,
+and every finding getting a round as before.
+The owner chose "By likelihood and harm (Recommended)",
+with this draft of a rule shown:
+
+> Size a remedy to its state:
+> one a real run met,
+> or that loses work,
+> gets a fix with a control;
+> one nobody has met and that loses nothing gets one stated sentence,
+> never a round.
+
+What that means in three sizes:
+a state a real run has met,
+or one that loses work that cannot be made again,
+gets a fix with a control;
+a state nobody has met that could lose such work gets the cheapest change that makes it safe,
+with one control and no page of alternatives;
+a state nobody has met that loses nothing gets one sentence where its users meet it,
+and its issue closes as a stated limit.
+A review's Low finding defaults to the last size.
+The rules `SZ1`,
+`SZ2` and `SZ3` in `AGENTS.md` hold it.
+What it gives up:
+some states nobody has met stay as they are,
+stated.
+
+### The five rounds in flight for states no real run has met
+
+The owner chose "Withdraw unstarted, finish running (Recommended)".
+The rounds on issues 6884 (the wrapper's abort under a memory limit only a test plants)
+and 6865 (a staging file seen across PID namespaces) never start;
+each has one sentence in its package's `README.md` and its issue is closed as a stated limit.
+The rounds on issues 6856,
+6881 and 6883 finish and merge by the usual check.
+The session withdrew two more rounds that had not started,
+on the same sizing:
+the questions file brought in line,
+and the page of issue 6831.
+
+### What the cleanup timer's bar counts
+
+This amends the section "The cleanup timer's bar" of this record,
+where the owner kept the bar of a review that names no wrong removal in any state.
+`cargo-shadow`'s cleanup removes idle build folders,
+which a build makes again,
+and each recent review found another state that needs several things to go wrong at once.
+The ways offered were to count one fault at a time,
+to keep the bar,
+and to turn the timer on with the next release.
+The owner chose "One fault at a time (Recommended)":
+the bar counts a wrong removal that needs no fault or one fault;
+a state that needs two or more separate faults at once is written into the `README.md` as a limit and gets no round;
+and the reviewer is asked to say how many separate faults each finding needs.
+What it gives up:
+in a state with several faults at once a build folder can be removed wrongly,
+which costs a rebuild.

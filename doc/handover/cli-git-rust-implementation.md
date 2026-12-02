@@ -8899,6 +8899,33 @@ and a copy that ended always leaves its record.
     The next free order is 59 and the next free prefix is `uo`.
     Both merge owners were replaced once more at the mark:
     the wrapper's is agent `a0b0644f9d9af8df1` and the shadow tools' is agent `a077ffdf13e0360ae`.
+    The owner said at 2026-12-02T00:22:48-05:00 that the session builds for edge cases of edge cases
+    where effort should match their rareness
+    (written at 2026-12-02T00:28:10-05:00),
+    and answered three questions at 2026-12-02T00:25:50-05:00;
+    the decision record's last section holds the words and the answers.
+    In force from it:
+    a finding is sized by whether a real run has met its state and what is lost when it is
+    (rules `SZ1`,
+    `SZ2` and `SZ3` in `AGENTS.md`);
+    a state nobody has met that loses nothing gets one stated sentence and no round;
+    a merge owner holds a round only for a changed behaviour,
+    a false claim,
+    a scan finding or a red build or test,
+    and names everything else in its merge message.
+    The bar for `cargo-shadow`'s cleanup timer counts one fault at a time:
+    a state that needs two or more separate faults at once is a stated limit in the README.
+    The next review of a `cargo-shadow` release is asked to say how many separate faults each finding needs.
+    Withdrawn and never started:
+    the rounds on issues 6884 and 6865,
+    each closed with one sentence in its package's README,
+    the questions-file round and the round on the page of issue 6831.
+    The rounds on issues 6856 and 6861 are no longer held for the session's acceptance.
+    The session still owes,
+    sized small:
+    the questions file's two sections on `forced-acts` become one veto-open entry that says the lines file stands where the journal was chosen;
+    its section on the record that answers whether a copy still runs becomes an entry naming issue 6883;
+    and a corrective comment on commit `7ff84d5994`.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).

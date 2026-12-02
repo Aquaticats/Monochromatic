@@ -3441,6 +3441,14 @@ and each of the two long passes continues where it stopped:
   A file a process is still writing is not removed:
   a staging file is a name its writer created with `O_EXCL` and named after its own process number,
   so the file a live writer holds is a name whose number the kernel has.
+  That holds inside one PID namespace:
+  a pass in another namespace that shares this state directory does not see the writer's number,
+  so it can remove a staging file a live writer holds;
+  that writer's rename then fails,
+  it says that the record could not be kept,
+  and the older record stays.
+  Nobody has met it,
+  so it is a stated limit and is not mended (issue 6865).
   What that leaves:
   a staging file whose number a live process has taken since its writer died,
   which stays for ever because nothing here can tell a number that was taken from one that was kept;
