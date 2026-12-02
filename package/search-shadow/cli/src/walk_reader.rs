@@ -531,7 +531,11 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
                         hidden = true;
                     }
                     if letter == 'u' {
-                        apply_unrestricted_step(&mut hidden, &mut respects_ignore, &mut unrestricted_count);
+                        apply_unrestricted_step(
+                            &mut hidden,
+                            &mut respects_ignore,
+                            &mut unrestricted_count,
+                        );
                     }
                 }
                 if letter == 'h' || letter == 'V' {
@@ -610,7 +614,8 @@ pub fn describe_walk(arguments: &[String]) -> WalkDescription {
     // const widenedParts = widenedPartsOf(hidden, respectsIgnore, ignoreFileNamed);
     // return { widened: widenedParts.length > 0, widenedParts, informational, pathCount, ... };
     // ```
-    let widened_parts: Vec<WalkPart> = widened_parts_of(hidden, &respects_ignore, ignore_file_named);
+    let widened_parts: Vec<WalkPart> =
+        widened_parts_of(hidden, &respects_ignore, ignore_file_named);
     return WalkDescription {
         // `widened` is true exactly when some part of the walk is wide.
         widened: !widened_parts.is_empty(),
@@ -662,12 +667,19 @@ pub fn words_ripgrep_reads(
         RipgrepConfig::NotRead => arguments.to_vec(),
         // A path the shadow could not read adds no word: ripgrep warns about it and searches with the command line
         // alone, so the words below are the words ripgrep parses and every refusal decides on them.
-        RipgrepConfig::Unreadable { .. } => arguments.to_vec(),
+        RipgrepConfig::Unreadable {
+            ..
+        } => arguments.to_vec(),
         // A pipe, a socket or a device holds words the shadow did not read, and the refusal decides what to do about
         // that through `RipgrepConfig::words_are_known`; the walk itself is still described over the command line.
-        RipgrepConfig::WordsCannotBeKnown { .. } => arguments.to_vec(),
+        RipgrepConfig::WordsCannotBeKnown {
+            ..
+        } => arguments.to_vec(),
         // The file's words stand in front of the command line, in the order ripgrep prepends them.
-        RipgrepConfig::Words { words, .. } => {
+        RipgrepConfig::Words {
+            words,
+            ..
+        } => {
             let mut decision_words: Vec<String> = Vec::with_capacity(words.len() + arguments.len());
             decision_words.extend_from_slice(words);
             decision_words.extend_from_slice(arguments);

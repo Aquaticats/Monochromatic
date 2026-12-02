@@ -113,6 +113,14 @@ Every other `mvm exec` of `package/git-policy/cli/bin` was read on 2026-12-02 an
 which `mvm` quotes rightly,
 or one line already
 (`guestCommandLine`).
+The search was for the verb in both spellings the folder uses,
+the word `'exec'` and the constant `EXEC_SUBCOMMAND`.
+The guest steps under `package/git-policy/cli/e2e`
+and the machine recipe under `package/zfs/request-to-openzfs-kernel-device/e2e` were read the same day:
+each of their calls hands one line,
+or plain words
+(`rm --force <log>`,
+and the backend's own words that make the folder pushed files land in).
 
 ### Why no test saw it
 

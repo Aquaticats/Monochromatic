@@ -58,6 +58,8 @@ use super::super::install_support::artifact_for_host;
 use super::super::layout::applies_to_family;
 /// Imports the install directory of one tool version.
 use super::super::layout::tool_install_dir;
+/// Imports the record one successful install writes.
+use super::super::manager_installs::record_an_install;
 /// Imports the locked tool the sync installs,
 /// and the route that is never replaced by an older version.
 use super::super::model::{
@@ -72,8 +74,6 @@ use super::super::observe::{
 };
 /// Imports `sync_postinstall_links` from `super::super::postinstall_links`.
 use super::super::postinstall_links::sync_postinstall_links;
-/// Imports the record one successful install writes.
-use super::super::manager_installs::record_an_install;
 /// Imports the program that shows an install of a tool finished,
 /// the removal of the older versions of a tool this repository publishes,
 /// and the question that says whether this run is the one that publishes it.
@@ -200,16 +200,15 @@ fn recover_a_killed_install(
     };
     // What: the lock's own record of the archive this version came from.
     // Why: a hidden copy is published only when its marker records the same tool, version and digest.
-    let expected: Option<CopyRecord> =
-        artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)
-            .ok()
-            .map(|artifact| {
-                return CopyRecord {
-                    tool: tool.declaration.id.clone(),
-                    version: tool.version.clone(),
-                    archive_sha256: artifact.sha256.clone(),
-                };
-            });
+    let expected: Option<CopyRecord> = artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)
+        .ok()
+        .map(|artifact| {
+            return CopyRecord {
+                tool: tool.declaration.id.clone(),
+                version: tool.version.clone(),
+                archive_sha256: artifact.sha256.clone(),
+            };
+        });
     return recover_leftovers(
         &version_dir,
         program_that_finishes_the_install(tool),

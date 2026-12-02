@@ -48,6 +48,15 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the scope whose machine-wide lock this is about,
+/// and the environment the record of locks read or written is found through.
+use super::super::scope::{
+    PLAN_FILE_NAME,
+    Scope,
+};
+/// Imports the sentence a repair prints after a person has mended the record by hand,
+/// which names the command that records the machine-wide lock once more.
+use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 /// Imports the shape of a lock a run could not read,
 /// which is the answer this rule gives.
 use super::UnreadableLock;
@@ -64,15 +73,6 @@ use super::the_mounts_this_process_sees::{
     TheMountsThisProcessSees,
     read,
 };
-/// Imports the scope whose machine-wide lock this is about,
-/// and the environment the record of locks read or written is found through.
-use super::super::scope::{
-    PLAN_FILE_NAME,
-    Scope,
-};
-/// Imports the sentence a repair prints after a person has mended the record by hand,
-/// which names the command that records the machine-wide lock once more.
-use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
 /// Imports the answer to whether an entry is at a path,
 /// which is what tells "not there" from "there and unusable".
 use std::fs;
@@ -180,7 +180,8 @@ pub(in crate::toolchain::worktrees) fn the_folder_above(file: &Path) -> TheFolde
             // What: what the link says it points at, which a line names so a person can put it back.
             // Why: "the link's target is not there" without the target is a sentence a person has to run `readlink` to
             //  use, and the review of `0.2.7-alpha.29` named that as a Low.
-            let target: PathBuf = fs::read_link(above).unwrap_or_else(|_| return above.to_path_buf());
+            let target: PathBuf =
+                fs::read_link(above).unwrap_or_else(|_| return above.to_path_buf());
             // What: the answer to whether the link resolves at all, which is the question a link to nothing fails.
             // Why: a link to a folder is the folder itself, so its own contents are what a lock could be in.
             match fs::metadata(above) {
@@ -379,7 +380,8 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
                          run cannot tell a lock that is not there from one on a disk that is not mounted",
                         shown_in_a_sentence(&folder)
                     ),
-                    remedy: "mount the file system that holds it and run the command again".to_string(),
+                    remedy: "mount the file system that holds it and run the command again"
+                        .to_string(),
                 });
             }
         }
@@ -452,7 +454,8 @@ pub(in crate::toolchain::worktrees) fn the_word_for_a_machine_wide_lock_that_is_
             // What: whether any lock this tool recorded before is that folder or below it.
             // Why: the folder above a lock is the deepest one that was there when the lock was read or written, so a
             //  recorded lock under this folder is one whose own folder was at or below it.
-            let recorded_behind_it: bool = locks.iter().any(|lock| return lock.starts_with(&folder));
+            let recorded_behind_it: bool =
+                locks.iter().any(|lock| return lock.starts_with(&folder));
             if recorded_behind_it {
                 return Some(UnreadableLock {
                     file: file.to_path_buf(),

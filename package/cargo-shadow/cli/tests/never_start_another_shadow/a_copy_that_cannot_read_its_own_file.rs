@@ -74,8 +74,7 @@ const CANNOT_BE_READ: &str = "cannot be read by the account that ran it";
 /// That message carries the chosen path,
 /// so it is the only place where the words may say that cargo-shadow chose this file and could not read it,
 /// and this arm holds the sentence to that evidence.
-const CHOSE_AND_COULD_NOT_READ: &str =
-    "could not read it, so it could not see that it is a shadow";
+const CHOSE_AND_COULD_NOT_READ: &str = "could not read it, so it could not see that it is a shadow";
 
 /// What:
 /// `fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, PathBuf)` builds one world and
@@ -88,22 +87,17 @@ const CHOSE_AND_COULD_NOT_READ: &str =
 /// ```ts
 /// function fixture(copyMode: number) { /* first/, copy/, real/, link */ }
 /// ```
-fn fixture(
-    copy_mode: u32,
-) -> (
-    tempfile::TempDir,
-    PathBuf,
-    PathBuf,
-    PathBuf,
-    PathBuf,
-) {
+fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, PathBuf) {
     let root: tempfile::TempDir = scratch();
     let (first_folder, copy_folder, real_folder) = (
         root.path().join("first"),
         root.path().join("copy"),
         root.path().join("real"),
     );
-    copy_program(Path::new(SHADOW_EXECUTABLE), &first_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &first_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&first_folder);
     let copy: PathBuf = copy_folder.join(SHADOW_FILE);
     copy_program(Path::new(SHADOW_EXECUTABLE), &copy);
@@ -227,7 +221,11 @@ fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_r
         let (root, link, copy_folder, copy, real_folder) = fixture(OWNER_EXECUTE_ONLY);
         let output: Output = finished(run_bounded(command_with_arguments(
             &link,
-            &[root.path().join("first").as_path(), &copy_folder, &real_folder],
+            &[
+                root.path().join("first").as_path(),
+                &copy_folder,
+                &real_folder,
+            ],
             arguments,
         )));
 
@@ -236,7 +234,11 @@ fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_r
             .expect("the copy has a path the system can resolve")
             .display()
             .to_string();
-        assert_eq!(output.status.code(), Some(2), "{arguments:?}: stderr: {stderr}");
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{arguments:?}: stderr: {stderr}"
+        );
         // The guard message, not the shared one line: it is the message that carries the chosen path.
         assert!(
             stderr.contains("because cargo-shadow was started by cargo-shadow"),
@@ -365,7 +367,11 @@ fn the_same_path_with_the_copy_readable_runs_the_stand_in_instead() {
 
     let ran: Output = finished(run_bounded(command_for(
         &link,
-        &[root.path().join("first").as_path(), &copy_folder, &real_folder],
+        &[
+            root.path().join("first").as_path(),
+            &copy_folder,
+            &real_folder,
+        ],
     )));
 
     let stdout: String = String::from_utf8_lossy(&ran.stdout).to_string();

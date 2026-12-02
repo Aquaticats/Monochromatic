@@ -376,9 +376,7 @@ pub fn run_shim(
     // const kind = inAChain ? undefined : announcementFor(name, args);
     // if (kind !== undefined) return runAnnounced(name, real, args, kind);
     // ```
-    if !in_a_chain
-        && let Some(announcement) = announcement_for(name, &arguments)
-    {
+    if !in_a_chain && let Some(announcement) = announcement_for(name, &arguments) {
         return run_announced(name, &real, &arguments, announcement);
     }
 

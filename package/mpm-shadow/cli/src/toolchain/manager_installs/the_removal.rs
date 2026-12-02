@@ -26,30 +26,20 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports that this run read the machine-wide lock,
-/// which is what a later run's absence is judged against.
-use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
-use super::super::the_command_a_remedy_prints::the_command;
-/// Imports `RunRequest` from `super::super::runner`.
-use super::super::runner::RunRequest;
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
+/// Imports `RunRequest` from `super::super::runner`.
+use super::super::runner::RunRequest;
 /// Imports `ScopeKind` from `super::super::scope`,
 /// the scope a control reads a record back in and a remedy names.
 use super::super::scope::ScopeKind;
-/// Imports `ToolchainError` from `super::super::error`.
-use super::super::error::ToolchainError;
+use super::super::the_command_a_remedy_prints::the_command;
+/// Imports that this run read the machine-wide lock,
+/// which is what a later run's absence is judged against.
+use super::super::worktrees::record_that_this_run_read_the_machine_wide_lock;
 
-/// Imports what this module uses from `super::the_record`.
-use super::the_record::{
-    Entry,
-    HeldRecord,
-    Manager,
-    Record,
-    held_records,
-    the_same_install,
-    write_record_at,
-};
 /// Imports the plan and the answer the manager gave.
 use super::the_manager_answer::{
     ManagerAnswer,
@@ -61,6 +51,16 @@ use super::the_plan::{
     ThisRun,
     plan_the_retirement,
     the_removal_of,
+};
+/// Imports what this module uses from `super::the_record`.
+use super::the_record::{
+    Entry,
+    HeldRecord,
+    Manager,
+    Record,
+    held_records,
+    the_same_install,
+    write_record_at,
 };
 /// Imports the sentence that names what an entry holds.
 use super::the_sentences::{
@@ -202,7 +202,10 @@ fn the_bin_removal(
                 .to_string(),
         );
     }
-    let mut request: RunRequest = ctx.request(program, &args.iter().map(String::as_str).collect::<Vec<&str>>());
+    let mut request: RunRequest = ctx.request(
+        program,
+        &args.iter().map(String::as_str).collect::<Vec<&str>>(),
+    );
     let mut env = ctx.path_env();
     env.insert(
         "BIN_CONFIG".to_string(),
@@ -279,9 +282,7 @@ pub fn retire_with(
             }
         }
     }
-    if !dry_run
-        && let Err(error) = write_the_changed_records(&held, &after)
-    {
+    if !dry_run && let Err(error) = write_the_changed_records(&held, &after) {
         outcome
             .failed
             .push(("manager installs record".to_string(), error.message));

@@ -142,7 +142,7 @@ impl Fixture {
         );
         fs::write(fixture.work().join("toolchain.plan.jsonc"), PLAN).expect("write the plan");
         let parsed =
-        parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
+            parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
         fs::write(
             fixture.work().join("toolchain.lock.json"),
             render_lock(&parsed.lock),
@@ -335,7 +335,10 @@ impl Fixture {
             .current_dir(directory)
             .env_clear()
             .env("HOME", self.home())
-            .env("PATH", format!("{}:/usr/bin:/bin", self.programs().display()))
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", self.programs().display()),
+            )
             // The fixture sits inside this repository's build directory: git must not find the repository above it.
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .output()
@@ -385,11 +388,8 @@ impl Fixture {
     ) {
         fs::write(self.tree_plan_file(), pinned_plan_text(version))
             .expect("write the checkout's pinned plan");
-        fs::write(
-            self.work().join(LOCK_FILE_NAME),
-            pinned_lock_text(version),
-        )
-        .expect("write the checkout's pinned lock");
+        fs::write(self.work().join(LOCK_FILE_NAME), pinned_lock_text(version))
+            .expect("write the checkout's pinned lock");
     }
 
     /// The machine-global config directory,

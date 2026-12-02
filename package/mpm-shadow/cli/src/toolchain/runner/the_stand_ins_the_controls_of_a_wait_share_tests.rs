@@ -123,8 +123,10 @@ pub(super) fn start_a_shell(script: &str) -> std::process::Child {
 /// ```ts
 /// function aClockThatCountsItsReadings(): [Readonly<{ value: number }>, () => Instant] { const base = Instant.now(); const readings = { value: 0 }; return [readings, () => { readings.value += 1; return base.add(readings.value * 1_000); }]; }
 /// ```
-pub(super) fn a_clock_that_counts_its_readings(
-) -> (std::rc::Rc<std::cell::Cell<u32>>, impl Fn() -> std::time::Instant) {
+pub(super) fn a_clock_that_counts_its_readings() -> (
+    std::rc::Rc<std::cell::Cell<u32>>,
+    impl Fn() -> std::time::Instant,
+) {
     // What:
     // how many readings this clock has given,
     // shared with the control rather than copied into each reading.
@@ -180,7 +182,8 @@ pub(super) fn a_clock_that_jumps_by(by: std::time::Duration) -> impl Fn() -> std
     // const base = Instant.now(); let elapsed = 0;
     // ```
     let base: std::time::Instant = std::time::Instant::now();
-    let elapsed: std::cell::Cell<std::time::Duration> = std::cell::Cell::new(std::time::Duration::ZERO);
+    let elapsed: std::cell::Cell<std::time::Duration> =
+        std::cell::Cell::new(std::time::Duration::ZERO);
     return move || {
         let next: std::time::Duration = elapsed.get() + by;
         elapsed.set(next);
@@ -230,8 +233,7 @@ fn the_program_that_does_not_answer_in_time() {
 
 /// The name this fixture is filtered by,
 /// the way the control below starts it.
-pub(super) const THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME: &str =
-    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_does_not_answer_in_time";
+pub(super) const THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME: &str = "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_does_not_answer_in_time";
 
 /// What:
 /// Starts the fixture above with the standard error the caller gives it,
@@ -246,7 +248,9 @@ pub(super) const THE_PROGRAM_THAT_DOES_NOT_ANSWER_IN_TIME: &str =
 /// ```ts
 /// function theFixtureWith(stderr: Stdio): { status: string; stdout: string; stderr: string }
 /// ```
-pub(super) fn the_fixture_with_standard_error_on(standard_error: std::process::Stdio) -> std::process::Output {
+pub(super) fn the_fixture_with_standard_error_on(
+    standard_error: std::process::Stdio
+) -> std::process::Output {
     return std::process::Command::new(
         std::env::current_exe().expect("the test binary's own path"),
     )
@@ -277,8 +281,7 @@ pub(super) const A_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND: &str = "sleep 1.0; ech
 
 /// The name that fixture is filtered by,
 /// the way the control below starts it.
-pub(super) const THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND: &str =
-    "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_answers_inside_the_bound";
+pub(super) const THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND: &str = "toolchain::runner::the_stand_ins_the_controls_of_a_wait_share_tests::the_program_that_answers_inside_the_bound";
 
 /// What:
 /// A program the shipped runner waits for that answers inside the bound,

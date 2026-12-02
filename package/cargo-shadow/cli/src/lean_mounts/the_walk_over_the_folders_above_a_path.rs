@@ -27,19 +27,6 @@
 //! ```
 
 /// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a folder and its spelling are.
-/// Why:
-/// The walk is about folders and answers with the spelling a reading wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
 /// `use super::a_reading_prepared_for_the_match::Reading;` imports one reading and the lookups its lines answer.
 /// Why:
 /// The walk asks three readings about every folder,
@@ -50,17 +37,6 @@ use std::path::{
 /// import { Reading } from './a_reading_prepared_for_the_match.ts'
 /// ```
 use super::a_reading_prepared_for_the_match::Reading;
-/// What:
-/// `use super::one_folder_in_two_spellings::Spellings;` imports the prepared mount points of one reading.
-/// Why:
-/// One folder of a path is asked about more than once,
-/// and the answer is kept by the folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Spellings } from './one_folder_in_two_spellings.ts'
-/// ```
-use super::one_folder_in_two_spellings::Spellings;
 /// Imports the kernel's answer about one folder,
 /// and the question that asks it.
 /// Why:
@@ -76,6 +52,30 @@ use super::one_folder_in_two_spellings::Spellings;
 use super::is_a_file_system_mounted_there_now::{
     MountedNow,
     is_a_file_system_mounted_there_now,
+};
+/// What:
+/// `use super::one_folder_in_two_spellings::Spellings;` imports the prepared mount points of one reading.
+/// Why:
+/// One folder of a path is asked about more than once,
+/// and the answer is kept by the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Spellings } from './one_folder_in_two_spellings.ts'
+/// ```
+use super::one_folder_in_two_spellings::Spellings;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a folder and its spelling are.
+/// Why:
+/// The walk is about folders and answers with the spelling a reading wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// What:
@@ -222,11 +222,8 @@ pub(super) fn named_where_a_mount_leads(
         // ```ts
         // const found = notMountedAtOrAboveAmong(readings, ancestorsOf(source), false)
         // ```
-        let found: Option<(PathBuf, WhyNotConfirmed)> = not_mounted_at_or_above_among(
-            readings,
-            source.ancestors(),
-            false,
-        );
+        let found: Option<(PathBuf, WhyNotConfirmed)> =
+            not_mounted_at_or_above_among(readings, source.ancestors(), false);
         if let Some(answer) = found {
             return Some(answer);
         }
@@ -336,10 +333,7 @@ fn not_mounted_at_or_above_among<'a>(
         // ```
         let row: Option<&Path> = declared_names.named_point(above);
         if let Some(found) = row {
-            return Some((
-                found.to_path_buf(),
-                WhyNotConfirmed::ARegisterNamesIt,
-            ));
+            return Some((found.to_path_buf(), WhyNotConfirmed::ARegisterNamesIt));
         }
         // What: `line` is the record's own line that names this folder, under either spelling.
         // Why: a folder a pass saw a file system mounted at is a file system that was there and is not now.
@@ -350,10 +344,7 @@ fn not_mounted_at_or_above_among<'a>(
         // ```
         let line: Option<&Path> = remembered_names.named_point(above);
         if let Some(found) = line {
-            return Some((
-                found.to_path_buf(),
-                WhyNotConfirmed::APassSawItMounted,
-            ));
+            return Some((found.to_path_buf(), WhyNotConfirmed::APassSawItMounted));
         }
     }
     // What: `None` is the walk's answer that no folder among these is a mount point no file system is mounted at.

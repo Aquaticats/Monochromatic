@@ -590,14 +590,15 @@ pub(crate) fn recover_leftovers(
             // The version's name is asked for the one program this route asked about before the record existed.
             // A claimed copy that lost a recorded program publishes to a name `list` reads as drift,
             // and the next install replaces it.
-            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, &[first_bin.to_string()])
-                .map_err(ARecoveryThatFailed::the_publish_kept_its_copy)?
-            {
-                Published::Here => FinishedCopy::PublishedHere {
-                    copy: claimed.left_at,
-                },
-                Published::AlreadyThere => FinishedCopy::PublishedByAnotherInstall,
-            };
+            outcome.finished_copy =
+                match publish_staged(&claimed.claim, version_dir, &[first_bin.to_string()])
+                    .map_err(ARecoveryThatFailed::the_publish_kept_its_copy)?
+                {
+                    Published::Here => FinishedCopy::PublishedHere {
+                        copy: claimed.left_at,
+                    },
+                    Published::AlreadyThere => FinishedCopy::PublishedByAnotherInstall,
+                };
         } else if let Some(holder) = a_live_installer_holds(&version, &siblings) {
             // What: whether the copy that was moved aside is still there to wait.
             // Why: the report says a copy waits only when a copy really waits.

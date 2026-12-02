@@ -805,8 +805,6 @@ const WARNING_UNIT_MARKER: &str = "cargo-shadow-test-unit ";
 /// ```
 const WARNING_ARMS_MARKER: &str = "cargo-shadow-test-arms ";
 
-
-
 /// What:
 /// `fn failing_systemctl(directory: &Path) -> PathBuf` writes a program that logs its arguments,
 /// fails a stop request with one line of its own,
@@ -947,8 +945,7 @@ fn retire_warning_fixture() {
             return *name;
         })
         .collect();
-    let absence: bool =
-        crate::failpoints::retire_reads::fires_absence_in_the_look_unverifiable();
+    let absence: bool = crate::failpoints::retire_reads::fires_absence_in_the_look_unverifiable();
     println!(
         "{WARNING_ARMS_MARKER}planted={} answered={} unreached={} absence-plant-still-armed={absence}",
         planted.join("+"),
@@ -989,7 +986,11 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
     // const scenarios = [['refused', MAY_STILL_BE_LOADED, THE_STAND_IN_REFUSES_THE_STOP], ...]
     // ```
     let scenarios: [(&str, &str, &str); 3] = [
-        ("refused", MAY_STILL_BE_LOADED, THE_STAND_IN_REFUSES_THE_STOP),
+        (
+            "refused",
+            MAY_STILL_BE_LOADED,
+            THE_STAND_IN_REFUSES_THE_STOP,
+        ),
         ("member", WAS_LEFT_LOADED, A_MEMBER_WAS_READ),
         (
             "gone-at-the-peak",
@@ -1046,10 +1047,9 @@ fn a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error() 
         let unit: String = the_helpers_answer(&stdout, WARNING_UNIT_MARKER).unwrap_or_else(|| {
             panic!("{scenario}: the helper printed no unit: {stdout}");
         });
-        let arms: String = the_helpers_answer(&stdout, WARNING_ARMS_MARKER)
-            .unwrap_or_else(|| {
-                return "the helper printed no line saying which of its reads answered".to_string();
-            });
+        let arms: String = the_helpers_answer(&stdout, WARNING_ARMS_MARKER).unwrap_or_else(|| {
+            return "the helper printed no line saying which of its reads answered".to_string();
+        });
         if load_state(&unit) != "not-found" {
             let _ = retire_unit("systemctl", &unit, RETIRE_BOUND);
             panic!(

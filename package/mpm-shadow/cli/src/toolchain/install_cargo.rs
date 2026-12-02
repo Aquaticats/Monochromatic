@@ -157,14 +157,13 @@ pub fn install_cargo_binstall(
     let outcome: RunOutcome = ctx.run(&request);
     if !outcome.succeeded() {
         if repository_crate
-            && let Some(error) =
-                no_archive_failure(
-                    ctx.scope.kind,
-                    &tool.declaration.id,
-                    &crate_name,
-                    &tool.version,
-                    &outcome,
-                )
+            && let Some(error) = no_archive_failure(
+                ctx.scope.kind,
+                &tool.declaration.id,
+                &crate_name,
+                &tool.version,
+                &outcome,
+            )
         {
             return Err(error);
         }

@@ -13,15 +13,15 @@
 //! export function artifactForHost(scope: ScopeKind, tool: LockedTool, platform: string): Artifact;  // throws
 //! ```
 
+/// Imports `ToolchainError` from the toolchain error module,
+/// the failure a lock with no row for this machine answers with.
+use super::super::error::ToolchainError;
 /// Imports `Artifact` and `LockedTool` from the toolchain model,
 /// the record of a tool the lock names and the one row of it this host installs from.
 use super::super::model::{
     Artifact,
     LockedTool,
 };
-/// Imports `ToolchainError` from the toolchain error module,
-/// the failure a lock with no row for this machine answers with.
-use super::super::error::ToolchainError;
 
 /// What:
 /// The artifact row of the host's platform for a tool,

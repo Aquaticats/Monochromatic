@@ -62,12 +62,12 @@ use super::the_shapes_a_plan_is_made_of::{
     LoserCopy,
     LoserPlan,
 };
-/// Imports the reason the copies stay from its own sibling file,
-/// asked once per root and carried into the plan.
-use super::why_the_older_copies_stay::precondition_reason;
 /// Imports the `current` link of a root from its own sibling file,
 /// which the forward of the plan is built from.
 use super::where_a_versions_copy_sits_in_a_root::current_in;
+/// Imports the reason the copies stay from its own sibling file,
+/// asked once per root and carried into the plan.
+use super::why_the_older_copies_stay::precondition_reason;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

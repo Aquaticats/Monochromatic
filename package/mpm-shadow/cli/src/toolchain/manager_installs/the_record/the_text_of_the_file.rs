@@ -32,17 +32,17 @@ use serde_json::{
 
 /// Imports `Context` from `super::super::super::context`.
 use super::super::super::context::Context;
-/// Imports `ScopeKind` from `super::super::super::scope`,
-/// the scope whose record a refusal names the repair for.
-use super::super::super::scope::ScopeKind;
-/// Imports the builder of the command a remedy prints.
-use super::super::super::the_command_a_remedy_prints::the_command;
 /// Imports `ToolchainError` from `super::super::super::error`.
 use super::super::super::error::ToolchainError;
 /// Imports the route a row installs by.
 use super::super::super::model::Route;
 /// Imports `write_atomically` from `super::super::super::publish`.
 use super::super::super::publish::write_atomically;
+/// Imports `ScopeKind` from `super::super::super::scope`,
+/// the scope whose record a refusal names the repair for.
+use super::super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
+use super::super::super::the_command_a_remedy_prints::the_command;
 /// Imports the entry and record types,
 /// the managers,
 /// the keys of the file,

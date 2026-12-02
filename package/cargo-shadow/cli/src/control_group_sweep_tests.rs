@@ -23,35 +23,6 @@
 //! ```
 
 /// What:
-/// `use std::fs;` imports the file-system calls that write the stand-in manager and the stand-in groups.
-/// Why:
-/// Every fixture here is a file:
-/// a program the sweep starts and the kernel's own files as text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs;
-/// What:
-/// `use std::process::{Command, Output, Stdio};` imports a recipe for starting a program,
-/// what it wrote and how it ended,
-/// and the names of its three streams.
-/// Why:
-/// The clock control starts this very test binary again,
-/// inside a time namespace of its own where the kernel gives `CLOCK_BOOTTIME` and `CLOCK_MONOTONIC`
-/// an offset no suspend on this machine has to make.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnSync } from 'node:child_process';
-/// ```
-use std::process::{
-    Command,
-    Output,
-    Stdio,
-};
-/// What:
 /// `use crate::bounded_run::{Bound, output_within};` imports a span a program may run in and the runner that enforces it.
 /// Why:
 /// The program started again here is one of this suite's own,
@@ -78,6 +49,17 @@ use crate::bounded_run::{
 /// ```
 use crate::cgroup_test_support::NOT_RUN_PREFIX;
 /// What:
+/// `use std::fs;` imports the file-system calls that write the stand-in manager and the stand-in groups.
+/// Why:
+/// Every fixture here is a file:
+/// a program the sweep starts and the kernel's own files as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+/// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
 /// Why:
 /// The stand-in manager has to be executable,
@@ -100,6 +82,24 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
+};
+/// What:
+/// `use std::process::{Command, Output, Stdio};` imports a recipe for starting a program,
+/// what it wrote and how it ended,
+/// and the names of its three streams.
+/// Why:
+/// The clock control starts this very test binary again,
+/// inside a time namespace of its own where the kernel gives `CLOCK_BOOTTIME` and `CLOCK_MONOTONIC`
+/// an offset no suspend on this machine has to make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
+    Stdio,
 };
 /// What:
 /// `use std::time::Duration;` imports a span of time.
@@ -445,10 +445,8 @@ fn an_empty_scope_that_never_held_a_process_and_is_younger_than_the_grace_is_lef
     let unit: &str = "cargo-shadow-a-run-that-is-starting.scope";
     // The unit became active a quarter of the grace before the clock's reading: a unit this young and this empty
     // cannot be told from a leftover the manager was handed a moment ago, so the grace leaves it.
-    let became_active: u64 = u64::try_from(
-        (NOW - SWEEP_GRACE / 4).as_micros(),
-    )
-    .expect("the stamp fits");
+    let became_active: u64 =
+        u64::try_from((NOW - SWEEP_GRACE / 4).as_micros()).expect("the stamp fits");
     a_unit(&manager, unit, "active", became_active);
     a_group(&slice, unit, 0, 0);
 
@@ -475,10 +473,8 @@ fn an_empty_scope_that_never_held_a_process_and_is_older_than_the_grace_is_stopp
     let manager: StandInManager = stand_in(root.path());
     let slice: PathBuf = root.path().join("a-slice");
     let unit: &str = "cargo-shadow-left-by-a-killed-launcher.scope";
-    let became_active: u64 = u64::try_from(
-        (NOW - SWEEP_GRACE * 2).as_micros(),
-    )
-    .expect("the stamp fits");
+    let became_active: u64 =
+        u64::try_from((NOW - SWEEP_GRACE * 2).as_micros()).expect("the stamp fits");
     a_unit(&manager, unit, "active", became_active);
     a_group(&slice, unit, 0, 0);
 
@@ -572,16 +568,24 @@ fn a_unit_of_another_name_is_never_stopped() {
 
     let report: SweepReport = sweep(&settings(&manager, &slice));
 
+    assert_eq!(stopped(&manager), "", "a unit of another name was stopped");
     assert_eq!(
-        stopped(&manager),
-        "",
-        "a unit of another name was stopped"
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
     );
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
     let calls: String = asked(&manager);
-    assert_eq!(calls.lines().count(), 1, "the sweep asked {} times: {calls}", calls.lines().count());
+    assert_eq!(
+        calls.lines().count(),
+        1,
+        "the sweep asked {} times: {calls}",
+        calls.lines().count()
+    );
     assert!(
-        calls.contains(SCOPE_GLOB) && calls.contains("--user") && calls.contains("--no-ask-password"),
+        calls.contains(SCOPE_GLOB)
+            && calls.contains("--user")
+            && calls.contains("--no-ask-password"),
         "the one question does not ask for this package's scope units on this account's manager, and never for a \
          password: {calls}"
     );
@@ -661,7 +665,12 @@ fn a_unit_whose_group_is_gone_is_left_without_a_line() {
     let report: SweepReport = sweep(&settings(&manager, &slice));
 
     assert_eq!(stopped(&manager), "", "a collected unit was stopped");
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
+    );
 }
 
 /// A tenth control:
@@ -826,7 +835,8 @@ fn monotonic_now_in_the_test() -> Duration {
     // What: `u64::try_from(read.tv_sec)` is the whole seconds as an unsigned count, and `try_from` on the nanoseconds
     //  fits them into the field a `Duration` keeps them in.
     // Why: a negative reading is no age since boot, and this control states a reading it can place in a span.
-    let seconds: u64 = u64::try_from(read.tv_sec).expect("a monotonic clock reads forward from boot");
+    let seconds: u64 =
+        u64::try_from(read.tv_sec).expect("a monotonic clock reads forward from boot");
     let nanoseconds: u32 = u32::try_from(read.tv_nsec).expect("a clock's nanoseconds fit a u32");
     return Duration::new(seconds, nanoseconds);
 }
@@ -871,9 +881,7 @@ fn the_running_test() -> String {
     return std::thread::current()
         .name()
         .map(str::to_string)
-        .unwrap_or_else(|| {
-            panic!("the runner named no thread for this control")
-        });
+        .unwrap_or_else(|| panic!("the runner named no thread for this control"));
 }
 
 /// What:
@@ -909,7 +917,8 @@ fn this_host_lets_a_time_namespace(test: &str) {
             "unshare --user --map-root-user --time --boottime {FIXTURE_SUSPEND_SECONDS} /bin/true"
         ),
     };
-    let asked: Result<Output, crate::bounded_run::RunError> = output_within(&mut command, None, &bound);
+    let asked: Result<Output, crate::bounded_run::RunError> =
+        output_within(&mut command, None, &bound);
     match asked {
         Ok(output) if output.status.success() => return,
         Ok(output) => panic!(
@@ -981,8 +990,11 @@ fn the_clock_fixture_inside_a_time_namespace() {
     let production_slice: PathBuf = production_directory.join("a-slice");
     a_unit(&production, unit, "active", became_active);
     a_group(&production_slice, unit, 0, 0);
-    let production_report: SweepReport =
-        sweep(&settings_at(&production, &production_slice, super::monotonic_now()));
+    let production_report: SweepReport = sweep(&settings_at(
+        &production,
+        &production_slice,
+        super::monotonic_now(),
+    ));
 
     // What: arm two, the boot-time reading, which is what a suspend puts ahead of the monotonic clock.
     // Why: it must stop the same unit, which proves the fixture can show the difference at all.
@@ -1123,12 +1135,7 @@ fn the_sweep_stops_asking_when_its_whole_budget_is_gone() {
     let total: Duration = Duration::from_millis(300);
     let started: std::time::Instant = std::time::Instant::now();
 
-    let report: SweepReport = sweep(&settings_within(
-        &manager,
-        &slice,
-        NOW,
-        total,
-    ));
+    let report: SweepReport = sweep(&settings_within(&manager, &slice, NOW, total));
     let took: Duration = started.elapsed();
 
     assert!(
@@ -1149,8 +1156,7 @@ fn the_sweep_stops_asking_when_its_whole_budget_is_gone() {
         report.lines
     );
     assert!(
-        report.lines[1].contains("stopped looking")
-            && report.lines[1].contains("2 of 3"),
+        report.lines[1].contains("stopped looking") && report.lines[1].contains("2 of 3"),
         "the line about the budget does not say how many scopes were left: {:?}",
         report.lines[1]
     );
@@ -1210,7 +1216,12 @@ fn a_unit_whose_stamp_the_clock_cannot_place_is_left() {
         "",
         "a unit whose stamp this machine's clock cannot place was stopped"
     );
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
+    );
 }
 
 /// A seventeenth control:
@@ -1240,7 +1251,12 @@ fn a_unit_whose_stamp_is_the_zero_the_manager_writes_is_left() {
         "",
         "a unit whose stamp the manager answered as zero was stopped"
     );
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
+    );
 }
 
 /// A sixteenth control:
@@ -1296,11 +1312,16 @@ fn a_stop_the_manager_refuses_is_one_warning_naming_the_command_that_ran() {
     );
     let said: &String = &report.lines[0];
     assert!(
-        said.contains("warning: the scope") && said.contains(unit) && said.contains("may still be loaded"),
+        said.contains("warning: the scope")
+            && said.contains(unit)
+            && said.contains("may still be loaded"),
         "the line does not name the unit and say the stop is not shown to have happened: {said}"
     );
     assert!(
-        said.contains("--user") && said.contains("--no-ask-password") && said.contains("stop") && said.contains(unit),
+        said.contains("--user")
+            && said.contains("--no-ask-password")
+            && said.contains("stop")
+            && said.contains(unit),
         "the line does not name the command that ran: {said}"
     );
     assert!(
@@ -1336,7 +1357,12 @@ fn a_member_the_last_look_finds_is_not_stopped_over() {
         "",
         "a unit the last look found a member in was stopped over"
     );
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
+    );
 }
 
 /// A nineteenth control:
@@ -1365,18 +1391,34 @@ fn the_settings_the_binary_sweeps_with_are_the_route_s_and_the_shipped_constants
     let from_the_route: SweepSettings = settings_of(&route);
     let after: Duration = super::monotonic_now();
 
-    assert_eq!(from_the_route.systemctl, route.systemctl, "the sweep asks another program than the route's");
-    assert_eq!(from_the_route.slice_dir, slice, "the sweep reads a slice the run's own scope is not in");
+    assert_eq!(
+        from_the_route.systemctl, route.systemctl,
+        "the sweep asks another program than the route's"
+    );
+    assert_eq!(
+        from_the_route.slice_dir, slice,
+        "the sweep reads a slice the run's own scope is not in"
+    );
     assert!(
         from_the_route.monotonic >= before && from_the_route.monotonic <= after,
         "the sweep reads a clock of its own: {:?} is not between {before:?} and {after:?}",
         from_the_route.monotonic
     );
-    assert_eq!(from_the_route.grace, SWEEP_GRACE, "the shipped grace is not what a run sweeps with");
-    assert_eq!(from_the_route.bound, SWEEP_BOUND, "the shipped bound is not what a run sweeps with");
-    assert_eq!(from_the_route.total, SWEEP_TOTAL_BOUND, "the shipped budget is not what a run sweeps with");
+    assert_eq!(
+        from_the_route.grace, SWEEP_GRACE,
+        "the shipped grace is not what a run sweeps with"
+    );
+    assert_eq!(
+        from_the_route.bound, SWEEP_BOUND,
+        "the shipped bound is not what a run sweeps with"
+    );
+    assert_eq!(
+        from_the_route.total, SWEEP_TOTAL_BOUND,
+        "the shipped budget is not what a run sweeps with"
+    );
     let a_directory_that_is_not_there: PathBuf = PathBuf::from("/a-directory-that-is-not-there");
-    let from_the_binary: std::io::Result<bool> = (from_the_route.last_look)(&a_directory_that_is_not_there);
+    let from_the_binary: std::io::Result<bool> =
+        (from_the_route.last_look)(&a_directory_that_is_not_there);
     let from_the_kernel: std::io::Result<bool> =
         crate::control_group_stop::populated_at(&a_directory_that_is_not_there);
     assert!(
@@ -1487,7 +1529,11 @@ fn the_line_for_a_group_that_held_a_process_does_not_claim_whose_run_left_it() {
 
     let report: SweepReport = sweep(&settings(&manager, &slice));
 
-    assert_eq!(stopped(&manager), format!("{unit}\n"), "the unit was not stopped");
+    assert_eq!(
+        stopped(&manager),
+        format!("{unit}\n"),
+        "the unit was not stopped"
+    );
     assert_eq!(report.lines.len(), 1, "the sweep said {:?}", report.lines);
     let said: &String = &report.lines[0];
     assert!(
@@ -1604,10 +1650,16 @@ fn a_unit_of_this_shape_in_another_slice_is_listed_and_left() {
         "",
         "a unit whose group is in another slice was stopped"
     );
-    assert_eq!(report.lines, Vec::<String>::new(), "the sweep said {:?}", report.lines);
+    assert_eq!(
+        report.lines,
+        Vec::<String>::new(),
+        "the sweep said {:?}",
+        report.lines
+    );
     assert_eq!(
         asked(&manager).lines().count(),
         1,
         "the manager was not asked once: {}",
-        asked(&manager)    );
+        asked(&manager)
+    );
 }

@@ -106,7 +106,9 @@ fn a_test_that_states_no_directory_has_none() {
 /// test('a test that states nothing is refused', () => { expect(() => stateDirectory()).toThrow('a test of this crate resolved this tool\'s own state directory'); });
 /// ```
 #[test]
-#[should_panic(expected = "a test of this crate resolved this tool's own state directory from its environment")]
+#[should_panic(
+    expected = "a test of this crate resolved this tool's own state directory from its environment"
+)]
 fn a_test_that_states_nothing_is_refused() {
     // What: `answer` is what the resolver answers, and the panic above ends the test before this line is reached.
     // Why: a value that came back at all is the finding, and the assertion names what a green run would have read.
@@ -116,7 +118,10 @@ fn a_test_that_states_nothing_is_refused() {
     // const answer = stateDirectory(); expect(answer).toBeUndefined();
     // ```
     let answer: Option<std::path::PathBuf> = crate::lean_progress::state_directory();
-    assert_eq!(answer, None, "the resolver read the environment instead of refusing it");
+    assert_eq!(
+        answer, None,
+        "the resolver read the environment instead of refusing it"
+    );
 }
 
 /// What:

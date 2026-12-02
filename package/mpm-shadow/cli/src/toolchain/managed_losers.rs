@@ -35,6 +35,11 @@
 /// the bundle of seams every question of the plan is asked through.
 use super::context::Context;
 
+/// Imports the older copies of one tool in one root from its own sibling file,
+/// the answer that decides whether a root is planned at all.
+use self::the_older_copies_in_a_root::older_copies_in;
+/// Imports the plan for one root from its own sibling file.
+use self::the_plan_for_one_root::plan_root;
 /// Imports `winning_copy` from the across roots module,
 /// the newest copy of a tool in either root.
 use super::across_roots::winning_copy;
@@ -50,12 +55,14 @@ use super::old_copy_places::{
     Places,
     places_of,
 };
-/// Imports the older copies of one tool in one root from its own sibling file,
-/// the answer that decides whether a root is planned at all.
-use self::the_older_copies_in_a_root::older_copies_in;
-/// Imports the plan for one root from its own sibling file.
-use self::the_plan_for_one_root::plan_root;
 
+/// The older finished copies of one tool in one root,
+/// newest first,
+/// each with the declared bins it really holds.
+mod the_older_copies_in_a_root;
+/// The plan for the older copies of one tool in one root,
+/// and the order two re-points are kept in.
+mod the_plan_for_one_root;
 /// The two shapes a plan is made of:
 /// one older copy of a tool in a root,
 /// and what the cleanup decided about the older copies of one tool in one root.
@@ -63,18 +70,11 @@ mod the_shapes_a_plan_is_made_of;
 /// Where one version's copy sits inside a toolchain root,
 /// and which file one declared bin of it has.
 mod where_a_versions_copy_sits_in_a_root;
-/// The older finished copies of one tool in one root,
-/// newest first,
-/// each with the declared bins it really holds.
-mod the_older_copies_in_a_root;
+/// Whether removing the versions a plan names leaves the root with no finished version of the tool.
+mod whether_a_removal_empties_the_root;
 /// Why the older copies of one tool in one root stay,
 /// asked before any link is looked at.
 mod why_the_older_copies_stay;
-/// The plan for the older copies of one tool in one root,
-/// and the order two re-points are kept in.
-mod the_plan_for_one_root;
-/// Whether removing the versions a plan names leaves the root with no finished version of the tool.
-mod whether_a_removal_empties_the_root;
 
 /// Re-exports the two shapes a plan is made of,
 /// so a caller names them where it names the cleanup.

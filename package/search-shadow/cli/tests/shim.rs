@@ -109,10 +109,10 @@ use std::process::{
     Stdio,
 };
 
-/// Imports the exit code for a missing real tool and the priority level the shim uses.
-use search_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// Imports the exit code for a real tool that was found but could not be started.
 use search_shadow::constants::EXEC_FAILED_EXIT_CODE;
+/// Imports the exit code for a missing real tool and the priority level the shim uses.
+use search_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// What:
 /// `use search_shadow::constants::SHADOWED_NAMES;` imports the names the `link` subcommand shadows,
 /// the same declaration that subcommand iterates.
@@ -1270,12 +1270,8 @@ fn runs_every_piped_spelling_that_hands_the_pipe_or_a_value_to_ripgrep() {
         &["--max-bytes", "10000", "needle"],
         &["--hostname-bin", "/usr/bin/hostname", "needle"],
     ] {
-        let output = run_rg_with_piped_stdin(
-            root.path(),
-            &texts(arguments),
-            &repository,
-            &path_variable,
-        );
+        let output =
+            run_rg_with_piped_stdin(root.path(), &texts(arguments), &repository, &path_variable);
         let stdout = String::from_utf8_lossy(&output.stdout).to_string();
         let stderr = String::from_utf8_lossy(&output.stderr).to_string();
 
@@ -1351,9 +1347,14 @@ fn refuses_a_wide_walk_whose_value_flag_sits_before_the_pattern() {
     assert_eq!(refused.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&refused.stderr).contains("refused"));
     assert!(refused.stdout.is_empty(), "the real tool must not have run");
-    assert!(String::from_utf8_lossy(&bounded.stdout).contains("REAL --hidden --max-bytes 100000 needle ."));
+    assert!(
+        String::from_utf8_lossy(&bounded.stdout)
+            .contains("REAL --hidden --max-bytes 100000 needle .")
+    );
     // A path list in a file names the paths, so the walk is bounded there too.
-    assert!(String::from_utf8_lossy(&listed.stdout).contains("REAL --hidden --in paths.txt needle"));
+    assert!(
+        String::from_utf8_lossy(&listed.stdout).contains("REAL --hidden --in paths.txt needle")
+    );
 }
 
 /// A pipe beside a path list that lives in a file is dropped there exactly as it is beside a named path,
@@ -1570,7 +1571,11 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
     );
     let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
 
-    assert_eq!(exec_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{line}");
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{line}"
+    );
     assert!(
         line.starts_with("search-shadow: could not start `rg` at "),
         "the line must name the tool a person typed and the program the lookup chose: {line}"
@@ -1702,7 +1707,9 @@ fn install_one_version(
     // What:     `version_directory.join(UNPACKED_FOLDER_NAME).join(PROGRAM_NAME)` is the program inside the folder the
     //           archive untarred into.
     // Why:      This is the path `env::current_exe()` answers for a run of the installed program.
-    let unpacked_program: PathBuf = version_directory.join(UNPACKED_FOLDER_NAME).join(PROGRAM_NAME);
+    let unpacked_program: PathBuf = version_directory
+        .join(UNPACKED_FOLDER_NAME)
+        .join(PROGRAM_NAME);
     // `copy_program` copies through a child process, so no thread's child can inherit a write descriptor.
     crate::through_a_child_process::copy_program(Path::new(SHADOW_EXECUTABLE), &unpacked_program);
     // What:     `symlink(UNPACKED_FOLDER_NAME, ...)` writes the version folder's version-independent name for the
@@ -1812,11 +1819,7 @@ fn run_through_the_link(
     link_directory: &Path,
     real_directory: &Path,
 ) -> Output {
-    let path_variable = format!(
-        "{}:{}",
-        link_directory.display(),
-        real_directory.display()
-    );
+    let path_variable = format!("{}:{}", link_directory.display(), real_directory.display());
     return Command::new(link)
         .arg("--version")
         .env_clear()
@@ -1865,8 +1868,16 @@ fn installed_with(version: &str) -> Installed {
     // What:     The stand-in real tool prints one version line and nothing else.
     // Why:      The shadow adds one line after it,
     //           which is how a run through a link proves the shadow ran and not the tool alone.
-    write_script(&real_directory, "rg", "printf 'ripgrep 16.0.0 (a stand-in)\n'");
-    let link_directory: PathBuf = root.path().join("worktree").join(".cache").join("search-shadow-bin");
+    write_script(
+        &real_directory,
+        "rg",
+        "printf 'ripgrep 16.0.0 (a stand-in)\n'",
+    );
+    let link_directory: PathBuf = root
+        .path()
+        .join("worktree")
+        .join(".cache")
+        .join("search-shadow-bin");
     return Installed {
         root,
         tool_directory,
@@ -1902,8 +1913,9 @@ fn a_link_written_in_a_version_folder_resolves_after_an_upgrade_removes_it() {
     point_current_at(&fixture.tool_directory, NEWER_VERSION);
     remove_one_version(&fixture.tool_directory, OLDER_VERSION);
 
-    let resolved = fs::canonicalize(&link)
-        .expect("the shadow link still resolves after the upgrade removed the folder it was written in");
+    let resolved = fs::canonicalize(&link).expect(
+        "the shadow link still resolves after the upgrade removed the folder it was written in",
+    );
     assert_eq!(
         resolved,
         fs::canonicalize(&newer_program).expect("resolve the program the upgrade installed"),
@@ -1988,7 +2000,10 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
     );
     assert_eq!(
         fs::read_link(&link).expect("read the repaired link"),
-        fixture.tool_directory.join(CURRENT_LINK_NAME).join(PROGRAM_NAME),
+        fixture
+            .tool_directory
+            .join(CURRENT_LINK_NAME)
+            .join(PROGRAM_NAME),
         "the repaired link must name the path that survives the next upgrade"
     );
     assert!(
@@ -2062,7 +2077,11 @@ fn refuses_a_wide_files_listing_beside_readable_standard_input() {
         &repository,
         &path_variable,
     );
-    assert_eq!(piped.status.code(), Some(2), "a pipe must not bound the listing");
+    assert_eq!(
+        piped.status.code(),
+        Some(2),
+        "a pipe must not bound the listing"
+    );
     assert!(String::from_utf8_lossy(&piped.stderr).contains("refused"));
     assert!(piped.stdout.is_empty(), "the real tool must not have run");
 
@@ -2267,7 +2286,10 @@ fn refuses_a_wide_walk_that_a_ripgrep_configuration_file_adds() {
         replaced_text.contains("could not be read"),
         "the message says what became of the file: {replaced_text}"
     );
-    assert!(replaced.stdout.is_empty(), "the real tool must not have run");
+    assert!(
+        replaced.stdout.is_empty(),
+        "the real tool must not have run"
+    );
 }
 
 /// What:
@@ -2315,7 +2337,10 @@ fn refuses_what_a_person_typed_though_the_configuration_file_fails(
         replaced_text.contains("RIPGREP_CONFIG_PATH"),
         "the message does not say what became of the file: {replaced_text}"
     );
-    assert!(replaced.stdout.is_empty(), "the real tool must not have run");
+    assert!(
+        replaced.stdout.is_empty(),
+        "the real tool must not have run"
+    );
 
     // The wide-walk refusal stands too.
     let widened = run_rg(

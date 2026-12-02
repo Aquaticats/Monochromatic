@@ -461,7 +461,10 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
     // What: `units_the_manager_loads(settings, settings.bound.min(settings.total))` asks the manager which units of this
     // kind exist, within the smaller of that question's own bound and what is left of the whole sweep's.
     // Why: a manager that cannot be asked leaves the line below and nothing else; no unit is guessed at.
-    let listed: Vec<Listed> = match units_the_manager_loads(settings, settings.bound.min(settings.total)) {
+    let listed: Vec<Listed> = match units_the_manager_loads(
+        settings,
+        settings.bound.min(settings.total),
+    ) {
         Ok(found) => found,
         Err(reason) => {
             return SweepReport {
@@ -535,7 +538,9 @@ pub(crate) fn sweep_with(settings: &SweepSettings) -> SweepReport {
         // says the unit was already gone.
         // Why: a line that claimed a stop this sweep did not make would be false, a collected unit needs no line, and a
         // stop must not outlast the whole step's budget.
-        if let Some(line) = stop_and_report(settings, &listed_unit.unit, &reason, RETIRE_BOUND.min(left)) {
+        if let Some(line) =
+            stop_and_report(settings, &listed_unit.unit, &reason, RETIRE_BOUND.min(left))
+        {
             lines.push(line);
         }
     }
@@ -751,9 +756,7 @@ fn stop_and_report(
     return match retire_unit(&settings.systemctl, unit, bound) {
         // What: `Ok(StopAnswer::Stopped)` is the manager saying this request ended the unit.
         // Why: that is the one answer a line may claim a stop for.
-        Ok(StopAnswer::Stopped) => {
-            Some(format!("cargo-shadow: stopped the scope {unit}: {why}"))
-        }
+        Ok(StopAnswer::Stopped) => Some(format!("cargo-shadow: stopped the scope {unit}: {why}")),
         // What: `Ok(StopAnswer::AlreadyNotLoaded)` is a unit the manager had collected before the request.
         // Why: nothing was stopped, and nothing is left to read, so the sweep says nothing.
         Ok(StopAnswer::AlreadyNotLoaded) => None,

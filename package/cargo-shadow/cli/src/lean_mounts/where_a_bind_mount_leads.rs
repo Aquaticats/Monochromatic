@@ -28,6 +28,17 @@
 //! ```
 
 /// What:
+/// `use super::declared_and_mounted::unescaped;` imports the function that undoes the octal escapes the kernel writes.
+/// Why:
+/// The fourth and fifth fields are escaped the same way,
+/// so a root whose name holds a space has to be read as the name the file system holds before it is joined to a mount point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unescaped } from './declared_and_mounted.ts'
+/// ```
+use super::declared_and_mounted::unescaped;
+/// What:
 /// `use std::collections::HashMap;` imports the hash table that answers, for one mount point, the folders a bind of it shows.
 /// Why:
 /// The rule asks that question once for every folder above every path,
@@ -59,17 +70,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-/// `use super::declared_and_mounted::unescaped;` imports the function that undoes the octal escapes the kernel writes.
-/// Why:
-/// The fourth and fifth fields are escaped the same way,
-/// so a root whose name holds a space has to be read as the name the file system holds before it is joined to a mount point.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { unescaped } from './declared_and_mounted.ts'
-/// ```
-use super::declared_and_mounted::unescaped;
 
 /// What:
 /// `pub(super) struct MountLine` is what one line of the mount table says about its mount:
@@ -319,7 +319,7 @@ impl WhereTheBindsLead {
             // ```
             None => {
                 return &[];
-            },
+            }
         };
     }
 }

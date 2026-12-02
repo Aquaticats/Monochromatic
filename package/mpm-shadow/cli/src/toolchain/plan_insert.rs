@@ -48,6 +48,13 @@ mod plan_insert_place;
 /// ```
 pub(crate) mod plan_insert_spans;
 
+/// Imports what this module uses from `self::plan_insert_place`.
+use self::plan_insert_place::{
+    ONE_LEVEL,
+    Place,
+    ToolsRecord,
+    tools_record,
+};
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports the declaration type the entry is built from.
@@ -62,13 +69,6 @@ use super::plan::parse_plan;
 /// Imports `ScopeKind` from `super::scope`,
 /// the scope whose plan the written text is read back as.
 use super::scope::ScopeKind;
-/// Imports what this module uses from `self::plan_insert_place`.
-use self::plan_insert_place::{
-    ONE_LEVEL,
-    Place,
-    ToolsRecord,
-    tools_record,
-};
 
 /// The text of one entry of `tools`:
 /// the id as the key and the fields `added_plan_entry_value` writes,

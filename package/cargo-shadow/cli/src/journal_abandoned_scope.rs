@@ -41,6 +41,13 @@ use std::time::Duration;
 /// Imports `std::time::Instant` for the deadline the whole step is counted from.
 use std::time::Instant;
 
+/// Imports the one stop request the end of a run already makes,
+/// its bound's sibling type and the answers it gives,
+/// so a recovery asks the manager in the same words and knows which one it got.
+use crate::control_group::retire::{
+    StopAnswer,
+    retire_unit,
+};
 /// Imports the launcher verdict,
 /// the record of a scope,
 /// the kernel's view of a recorded scope,
@@ -53,13 +60,6 @@ use crate::control_group::{
     launcher_state,
     parse_record,
     recorded_scope_state,
-};
-/// Imports the one stop request the end of a run already makes,
-/// its bound's sibling type and the answers it gives,
-/// so a recovery asks the manager in the same words and knows which one it got.
-use crate::control_group::retire::{
-    StopAnswer,
-    retire_unit,
 };
 /// Imports the name of the journal file that records a run's scopes.
 use crate::journal::GROUPS_FILE;
@@ -446,7 +446,9 @@ pub(crate) fn stop_abandoned_scopes(
         // ```ts
         // if (recordedScopeState(scope.namespace, scope.parentView, scope.path) !== 'empty') continue
         // ```
-        if recorded_scope_state(scope.namespace, scope.parent_view, &scope.path) != ScopeState::Empty {
+        if recorded_scope_state(scope.namespace, scope.parent_view, &scope.path)
+            != ScopeState::Empty
+        {
             continue;
         }
         let unit: String = match unit_name(&scope.path) {

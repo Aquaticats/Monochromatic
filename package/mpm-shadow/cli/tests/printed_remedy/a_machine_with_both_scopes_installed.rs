@@ -304,7 +304,9 @@ impl Machine {
         fs::create_dir_all(&refusing).expect("make the refusing program's directory");
         let path: PathBuf = refusing.join(program);
         fs::write(&path, "#!/bin/sh\nexit 1\n").expect("write the refusing program");
-        let mut permissions = fs::metadata(&path).expect("read the program's mode").permissions();
+        let mut permissions = fs::metadata(&path)
+            .expect("read the program's mode")
+            .permissions();
         std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
         fs::set_permissions(&path, permissions).expect("let the program run");
         return Command::new("/bin/sh")
@@ -313,7 +315,10 @@ impl Machine {
             .current_dir(self.elsewhere())
             .env_clear()
             .env("HOME", self.home())
-            .env("PATH", format!("{}:{}", refusing.display(), self.path(place)))
+            .env(
+                "PATH",
+                format!("{}:{}", refusing.display(), self.path(place)),
+            )
             .output()
             .expect("run the command");
     }
@@ -458,10 +463,7 @@ impl Machine {
         &self,
         bins: &[&str],
     ) {
-        let declared: Vec<String> = bins
-            .iter()
-            .map(|bin| return format!("\"{bin}\""))
-            .collect();
+        let declared: Vec<String> = bins.iter().map(|bin| return format!("\"{bin}\"")).collect();
         let plan: String = format!(
             "{{\n  \"schemaVersion\": 1,\n  \"tools\": {{\n    \"{TOOL_ID}\": {{\n      \"request\": \"cargo:{DEMO_CRATE}@{LOCKED}\",\n      \"route\": \"cargo-binstall\",\n      \"manager\": \"cargo\",\n      \"packageId\": \"{DEMO_CRATE}\",\n      \"bins\": [{}]\n    }}\n  }}\n}}\n",
             declared.join(", ")

@@ -201,12 +201,10 @@ fn a_line_of_the_record_names_the_folder_it_was_written_for() {
     // ```ts
     // const text = '# the record\n\nmount /a/folder\nmount /a folder with spaces\nmount /trailing \nmount 1800000000 /a/stamped/folder\nmount\nnot a mount line\n'; const [named, stamped] = mountPointsNamed(text); assert(stamped); assert([...named] === ['/a/folder', '/a folder with spaces', '/a/stamped/folder', '/trailing ']);
     // ```
-    let (named, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(
-        &format!(
-            "{}\n\nmount /a/folder\nmount /a folder with spaces\nmount /trailing \nmount 1800000000 /a/stamped/folder\nmount\nnot a mount line\n",
-            the_header()
-        ),
-    );
+    let (named, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&format!(
+        "{}\n\nmount /a/folder\nmount /a folder with spaces\nmount /trailing \nmount 1800000000 /a/stamped/folder\nmount\nnot a mount line\n",
+        the_header()
+    ));
     assert!(
         stamped,
         "one line carries a second in front of its folder, so the record is written again in the plain shape"
@@ -260,10 +258,7 @@ fn a_pass_keeps_the_mount_points_it_saw_and_the_line_a_person_wrote_before_it() 
         ),
     )
     .expect("what an earlier pass wrote");
-    let notes: Vec<String> = remember(Some(root.path()), &[
-        folder.clone(),
-        file.clone(),
-    ]);
+    let notes: Vec<String> = remember(Some(root.path()), &[folder.clone(), file.clone()]);
     assert_eq!(notes, Vec::<String>::new(), "the record was kept");
     let record: Record = read_apart(Some(root.path()));
     let points: BTreeSet<PathBuf> = record.points;
@@ -336,7 +331,9 @@ fn a_record_that_cannot_be_read_is_reported_and_never_overwritten() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].contains("mount record")
-            && notes[0].contains("nothing is removed or retired on an absence this pass could not qualify"),
+            && notes[0].contains(
+                "nothing is removed or retired on an absence this pass could not qualify"
+            ),
         "the line names the record and what the pass does without it: {notes:?}"
     );
     assert!(
@@ -412,7 +409,8 @@ fn a_line_whose_folder_went_with_its_dataset_is_kept_however_long_its_file_syste
 }
 
 #[test]
-fn a_line_a_build_of_the_withdrawn_shape_wrote_names_its_folder_and_is_written_back_in_the_plain_shape() {
+fn a_line_a_build_of_the_withdrawn_shape_wrote_names_its_folder_and_is_written_back_in_the_plain_shape()
+ {
     // What: a record a build that bounded the record wrote: one line a folder with the second a pass last saw a file
     // system mounted there in front of it, over a folder that is there and one that went with its dataset, and the
     // same folder named twice.
@@ -469,9 +467,10 @@ fn a_line_a_build_of_the_withdrawn_shape_wrote_names_its_folder_and_is_written_b
         .lines()
         .filter(|line| {
             let after_prefix: Option<&u8> = line.as_bytes().get("mount ".len());
-            return line.starts_with("mount ") && after_prefix.is_some_and(|byte| {
-                return byte.is_ascii_digit();
-            });
+            return line.starts_with("mount ")
+                && after_prefix.is_some_and(|byte| {
+                    return byte.is_ascii_digit();
+                });
         })
         .collect();
     assert!(
@@ -492,7 +491,8 @@ fn a_line_a_build_of_the_withdrawn_shape_wrote_names_its_folder_and_is_written_b
 }
 
 #[test]
-fn a_line_over_a_gone_folder_and_older_than_the_bar_keeps_a_ledger_path_below_it_reading_as_a_mount_a_pass_saw() {
+fn a_line_over_a_gone_folder_and_older_than_the_bar_keeps_a_ledger_path_below_it_reading_as_a_mount_a_pass_saw()
+ {
     // What: a record line written long before the bar the withdrawn bound weighed a line against, whose own mount
     // point folder went with its dataset, and a ledger's path below it in a pass that reads the record after that.
     // Why: the line is the one fact that tells a path below an unmounted dataset from a path a workspace was deleted
@@ -610,14 +610,12 @@ fn the_parser_of_the_last_published_alpha_reads_every_folder_this_writer_wrote()
         fs::create_dir_all(directory).expect("a folder");
     }
     assert_eq!(
-        remember(Some(root.path()), &[
-            folder.clone(),
-            spaced.clone(),
-        ]),
+        remember(Some(root.path()), &[folder.clone(), spaced.clone(),]),
         Vec::<String>::new(),
         "the record was kept"
     );
-    let text: String = fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
+    let text: String =
+        fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
     // What: `wanted` is the folders the writer was told about, which is what the record has to name.
     // Why: the comparison is between the writer's own input and the older reader's answer, so neither a line
     // shape nor a spelling can hide inside the assertion.
@@ -654,10 +652,7 @@ fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
     // writeFileSync(theRecord(root), `${header}\nmount /data/w\nmount /srv/long-na`); const record = readApart(root); assert(record.points.size === 0); assert(record.unread !== undefined);
     // ```
     let root = scratch();
-    let cut: String = format!(
-        "{}\nmount /data/w\nmount /srv/long-na",
-        the_header()
-    );
+    let cut: String = format!("{}\nmount /data/w\nmount /srv/long-na", the_header());
     fs::write(the_record(root.path()), &cut).expect("a record a stopped write left");
     let record: Record = read_apart(Some(root.path()));
     assert!(
@@ -680,7 +675,9 @@ fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].contains("mount record")
-            && notes[0].contains("nothing is removed or retired on an absence this pass could not qualify"),
+            && notes[0].contains(
+                "nothing is removed or retired on an absence this pass could not qualify"
+            ),
         "the line names the record and what the pass does without it: {notes:?}"
     );
     assert_eq!(
@@ -706,7 +703,8 @@ fn a_record_cut_between_its_lines_is_read_once_and_the_pass_writes_the_mark_into
     let root = scratch();
     let folder: PathBuf = root.path().join("data").join("w");
     let stopped: String = format!("{}\nmount {}\n", the_header(), folder.display());
-    fs::write(the_record(root.path()), &stopped).expect("a record a write stopped between two lines of");
+    fs::write(the_record(root.path()), &stopped)
+        .expect("a record a write stopped between two lines of");
     let record: Record = read_apart(Some(root.path()));
     let wanted: BTreeSet<PathBuf> = [folder.clone()].into_iter().collect();
     assert_eq!(
@@ -882,14 +880,12 @@ fn the_parser_of_0_1_5_alpha_30_reads_every_folder_this_writer_wrote_and_ignores
         fs::create_dir_all(directory).expect("a folder");
     }
     assert_eq!(
-        remember(Some(root.path()), &[
-            folder.clone(),
-            spaced.clone(),
-        ]),
+        remember(Some(root.path()), &[folder.clone(), spaced.clone(),]),
         Vec::<String>::new(),
         "the record was kept"
     );
-    let text: String = fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
+    let text: String =
+        fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
     assert!(
         text.ends_with(&format!("{}\n", the_mark())),
         "the writer's text ends with the mark this branch added: {text}"
@@ -1454,10 +1450,7 @@ fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said
     // ```ts
     // const notes = remember(root, [ordinary, odd])
     // ```
-    let notes: Vec<String> = remember(Some(root.path()), &[
-        ordinary.clone(),
-        odd.clone(),
-    ]);
+    let notes: Vec<String> = remember(Some(root.path()), &[ordinary.clone(), odd.clone()]);
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].contains("mount record") && notes[0].contains("line feed"),
@@ -1486,7 +1479,8 @@ fn a_mount_point_whose_path_holds_a_line_feed_is_left_out_of_the_record_and_said
     // ```ts
     // const text = readFileSync(theRecord(root), 'utf8')
     // ```
-    let text: String = fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
+    let text: String =
+        fs::read_to_string(the_record(root.path())).expect("the record a pass wrote");
     // What: `mount_lines` is the file's lines that name a mount point, in the order it holds them.
     // Why: one mount point is one line, and the folder the writer cannot hold must not appear as a line of its own.
     //

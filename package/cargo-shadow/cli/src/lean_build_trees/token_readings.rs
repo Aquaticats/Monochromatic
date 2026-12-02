@@ -249,7 +249,6 @@ pub(super) fn paths_of(listed: &[u8]) -> Vec<Prerequisite> {
     return paths;
 }
 
-
 /// What:
 /// `fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf>` is each token a rule broke into,
 /// as a path.
@@ -275,7 +274,6 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
     }
     return paths;
 }
-
 
 /// What:
 /// `fn c_readings(written: &[u8]) -> Vec<Vec<u8>>` is the path the bytes name under a C compiler's own escaping,
@@ -334,9 +332,12 @@ fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
             // if (c === 0x5c) { let run = 0; while (written[i + run] === 0x5c) run += 1; if (run % 2 === 0 && written[i + run] === 0x20) { push run/2 backslashes and a space; i += run + 1; changed = true; continue; } }
             // ```
             _ if byte == b'\\' => {
-                let run: usize = written[index..].iter().take_while(|found| {
-                    return **found == b'\\';
-                }).count();
+                let run: usize = written[index..]
+                    .iter()
+                    .take_while(|found| {
+                        return **found == b'\\';
+                    })
+                    .count();
                 if run % 2 == 0 && written.get(index + run) == Some(&SEPARATOR) {
                     reading.extend(std::iter::repeat_n(b'\\', run / 2));
                     reading.push(SEPARATOR);

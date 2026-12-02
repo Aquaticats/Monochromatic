@@ -1172,14 +1172,17 @@ fn a_manager_naming_the_root_group() -> std::path::PathBuf {
     // const keptDirectory = scratch()
     // ```
     static KEPT_DIRECTORY: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    let directory: &tempfile::TempDir =
-        KEPT_DIRECTORY.get_or_init(|| { return scratch(); });
+    let directory: &tempfile::TempDir = KEPT_DIRECTORY.get_or_init(|| {
+        return scratch();
+    });
     let program: std::path::PathBuf = directory.path().join("a-manager-naming-the-root-group");
-    let text: String =
-        "#!/bin/sh\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n".to_string();
+    let text: String = "#!/bin/sh\nprintf 'ControlGroup=/\\nJob=\\n'\nexit 0\n".to_string();
     std::fs::write(&program, text).expect("write the stand-in manager");
-    std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-        .expect("make the stand-in manager executable");
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the stand-in manager executable");
     return program;
 }
 

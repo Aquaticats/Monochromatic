@@ -162,7 +162,8 @@ pub fn claim_into_trash_unless_a_file_system_left(
     // ```ts
     // const left = theMountPointWhoseFileSystemLeft(mountPoints)
     // ```
-    let left: Option<PathBuf> = crate::lean_mounts::the_mount_point_whose_file_system_left(mount_points);
+    let left: Option<PathBuf> =
+        crate::lean_mounts::the_mount_point_whose_file_system_left(mount_points);
     if let Some(folder) = left {
         return Err(Refusal::AFileSystemLeft {
             path: item.path.clone(),

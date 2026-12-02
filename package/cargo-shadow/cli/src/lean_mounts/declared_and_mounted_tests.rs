@@ -84,7 +84,9 @@ fn a_mount_point_whose_name_holds_a_space_is_read_as_the_name_the_file_system_ho
     // ```
     let found: Vec<PathBuf> = named(declared_mounts("tank/x /mnt/a\\040b zfs defaults 0 0\n"));
     assert_eq!(found, vec![PathBuf::from("/mnt/a b")], "{found:?}");
-    let table: Vec<PathBuf> = named(mounted_mount_points("1 0 0:1 / /mnt/a\\040b rw - zfs tank/x rw\n"));
+    let table: Vec<PathBuf> = named(mounted_mount_points(
+        "1 0 0:1 / /mnt/a\\040b rw - zfs tank/x rw\n",
+    ));
     assert_eq!(table, vec![PathBuf::from("/mnt/a b")], "{table:?}");
 }
 

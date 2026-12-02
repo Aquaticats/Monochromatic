@@ -105,7 +105,10 @@ fn repoint(
         )),
         Err(error) => outcome.failed.push((
             label.to_string(),
-            format!("cannot re-point {}: {error}", shown_in_a_sentence(&link.link)),
+            format!(
+                "cannot re-point {}: {error}",
+                shown_in_a_sentence(&link.link)
+            ),
         )),
     }
 }

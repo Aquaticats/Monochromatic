@@ -23,7 +23,7 @@ fn linux() -> Host {
     return Host {
         platform: "linux-x64".to_string(),
         family: Some(OsFamily::Linux),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
 }
 
@@ -107,7 +107,8 @@ fn status_reports_drift_for_tools_a_fake_machine_lacks() {
         runner
             .lines()
             .iter()
-            .all(|line| return line.starts_with("rustup which --toolchain") || line.starts_with("git -C ")),
+            .all(|line| return line.starts_with("rustup which --toolchain")
+                || line.starts_with("git -C ")),
         "only read-only queries run: {:?}",
         runner.lines()
     );

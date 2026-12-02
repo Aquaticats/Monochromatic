@@ -9,7 +9,6 @@ use std::fs;
 
 use clap::Command;
 
-use super::scope::ScopeKind;
 use super::agree::compare;
 use super::commands::subcommands;
 use super::error::ErrorKind;
@@ -29,6 +28,7 @@ use super::plan::{
     Plan,
     parse_plan,
 };
+use super::scope::ScopeKind;
 use super::scope::{
     EnvMap,
     Scope,
@@ -611,8 +611,12 @@ fn offline_lock_and_the_gate_name_update_with_the_new_tool_id() {
             "{error}"
         );
     }
-    let loaded =
-        parse_lock(ScopeKind::Repo, &fs::read_to_string(&scope.lock_file).expect("read"), "lock").expect("parses");
+    let loaded = parse_lock(
+        ScopeKind::Repo,
+        &fs::read_to_string(&scope.lock_file).expect("read"),
+        "lock",
+    )
+    .expect("parses");
     let verdict = compare(&registry_plan_with_vite(), &loaded);
     assert_eq!(verdict.ids_needing_update(), vec!["npm:vite".to_string()]);
 }

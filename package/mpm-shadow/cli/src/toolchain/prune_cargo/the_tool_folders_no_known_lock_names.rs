@@ -193,7 +193,12 @@ pub(super) fn the_tool_folders_no_known_lock_names(
         // ```ts
         // if (existsSync(join(tool.directory, CURRENT_LINK_NAME))) continue;
         // ```
-        if tool.directory.join(CURRENT_LINK_NAME).symlink_metadata().is_ok() {
+        if tool
+            .directory
+            .join(CURRENT_LINK_NAME)
+            .symlink_metadata()
+            .is_ok()
+        {
             continue;
         }
         // What: the programs a known lock declares for this tool, which one question above a copy's finish reads.

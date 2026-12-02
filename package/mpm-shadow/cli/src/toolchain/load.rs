@@ -49,10 +49,10 @@ use super::scope::{
     Scope,
     ScopeKind,
 };
-/// Imports the builder of the command a remedy prints.
-use super::the_command_a_remedy_prints::the_command;
 /// Imports the check that every declared bin name fits the exposure folder's file system.
 use super::the_bin_names_the_exposure_folder_can_hold::refuse_bin_names_the_exposure_folder_cannot_hold;
+/// Imports the builder of the command a remedy prints.
+use super::the_command_a_remedy_prints::the_command;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

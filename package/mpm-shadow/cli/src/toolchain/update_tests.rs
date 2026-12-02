@@ -6,7 +6,6 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::scope::ScopeKind;
 use super::error::ErrorKind;
 use super::fakes::{
     FakeHttp,
@@ -37,6 +36,7 @@ use super::model::{
     Artifact,
     Request,
 };
+use super::scope::ScopeKind;
 use super::scope::{
     EnvMap,
     Scope,
@@ -103,7 +103,7 @@ pub(super) fn linux() -> super::context::Host {
     return super::context::Host {
         platform: "linux-x64".to_string(),
         family: Some(super::model::OsFamily::Linux),
-    rustup_host: std::cell::RefCell::new(None),
+        rustup_host: std::cell::RefCell::new(None),
     };
 }
 
@@ -120,7 +120,8 @@ pub(super) fn outcome_of<'a>(
 }
 
 pub(super) fn read_lock(scope: &Scope) -> Lock {
-    return parse_lock(ScopeKind::Repo, 
+    return parse_lock(
+        ScopeKind::Repo,
         &fs::read_to_string(&scope.lock_file).expect("read the lock"),
         "lock",
     )

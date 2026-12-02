@@ -213,12 +213,16 @@ fn run_in_its_own_folder(
     let root: tempfile::TempDir = scratch();
     let shadow_folder: PathBuf = root.path().join("shadow");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &shadow_folder.join(SHADOW_FILE),
+    );
     // The link named after the tool is what a person's `PATH` holds,
     // and it starts the shadow under the name `pnpm`.
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
-    let mut command: Command = command_with_arguments(&link, &[&shadow_folder, &real_folder], arguments);
+    let mut command: Command =
+        command_with_arguments(&link, &[&shadow_folder, &real_folder], arguments);
     // `.env` adds the marker to this one child's environment,
     // and the test process keeps none.
     command.env(ARRIVAL_VARIABLE, marker);
@@ -264,7 +268,8 @@ fn the_marker_the_real_tool_was_started_with(stdout: &str) -> &str {
 }
 
 #[test]
-fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it() {
+fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_replaces_it()
+ {
     let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "mpm");
 
     let output: Output = run_in_its_own_folder(&marker, PASS_THROUGH_ARGUMENTS);
@@ -288,7 +293,8 @@ fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_t
 }
 
 #[test]
-fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_waits_for_pnpm() {
+fn a_marker_naming_another_tool_lets_the_shadow_run_and_the_count_continues_on_the_route_that_waits_for_pnpm()
+ {
     let marker: String = marker_naming_a_tool(STARTER_ANOTHER_TOOL, 1, "mpm");
 
     // A lone version word is the route that waits for pnpm,
@@ -343,8 +349,9 @@ fn a_chain_one_start_below_the_limit_runs_and_writes_the_last_count() {
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
     assert!(
-        the_marker_the_real_tool_was_started_with(&stdout)
-            .ends_with(&format!(" {OWN_VERSION} hop={MAX_ARRIVAL_HOPS} tool={TOOL}")),
+        the_marker_the_real_tool_was_started_with(&stdout).ends_with(&format!(
+            " {OWN_VERSION} hop={MAX_ARRIVAL_HOPS} tool={TOOL}"
+        )),
         "the last start below the limit was not counted: {stdout}"
     );
 }
@@ -464,12 +471,16 @@ const THE_FIXTURES_OWN_BOUND: u32 = MAX_ARRIVAL_HOPS + 4;
 ///     The count is what ends that ring,
 /// and the line says the marker came through a program in between.
 #[test]
-fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints() {
+fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_line_the_rule_prints()
+ {
     let root: tempfile::TempDir = scratch();
     let shadow_folder: PathBuf = root.path().join("shadow");
     let scripts: PathBuf = root.path().join("scripts");
     let real_folder: PathBuf = root.path().join("real");
-    copy_program(Path::new(SHADOW_EXECUTABLE), &shadow_folder.join(SHADOW_FILE));
+    copy_program(
+        Path::new(SHADOW_EXECUTABLE),
+        &shadow_folder.join(SHADOW_FILE),
+    );
     let link: PathBuf = link_as_tool(&shadow_folder);
     write_real_script(&real_folder);
     std::fs::create_dir_all(&scripts).expect("make the folder");
@@ -488,8 +499,11 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
     );
     let written: PathBuf = scripts.join(TOOL);
     std::fs::write(&written, script).expect("write the script");
-    std::fs::set_permissions(&written, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-        .expect("make it executable");
+    std::fs::set_permissions(
+        &written,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make it executable");
 
     let command: Command = command_with_arguments(
         &link,
@@ -509,8 +523,7 @@ fn a_program_on_path_that_runs_this_shadow_as_a_child_ends_at_the_cap_with_the_l
         "the rule did not end the ring: {stderr}"
     );
     assert_eq!(
-        starts,
-        MAX_ARRIVAL_HOPS,
+        starts, MAX_ARRIVAL_HOPS,
         "the ring's starts on PATH: {starts}, stderr: {stderr}"
     );
     assert_eq!(output.status.code(), Some(2), "stderr: {stderr}");

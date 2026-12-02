@@ -21,14 +21,14 @@
 //! export function theEntryNoComparisonCanDecide(entry: Entry, whyNot: string | undefined): string | undefined;
 //! ```
 
+/// Imports `ScopeKind` from `super::super::super::scope`,
+/// the scope whose word the notice's command carries.
+use super::super::super::scope::ScopeKind;
 /// Imports the entry a keep is about.
 use super::super::the_record::{
     Entry,
     Manager,
 };
-/// Imports `ScopeKind` from `super::super::super::scope`,
-/// the scope whose word the notice's command carries.
-use super::super::super::scope::ScopeKind;
 /// Imports the two sentences,
 /// which the plan's notices and its lines about what stays are made of.
 use super::super::the_sentences::the_host_tuple_held_it_sentence;

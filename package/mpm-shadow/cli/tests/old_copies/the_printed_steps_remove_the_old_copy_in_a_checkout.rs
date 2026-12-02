@@ -39,8 +39,8 @@
 use std::fs;
 
 use crate::{
-    TOOL_ID,
     Fixture,
+    TOOL_ID,
     commands_printed_in,
     make_link,
     text,

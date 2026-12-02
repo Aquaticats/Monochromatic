@@ -38,6 +38,9 @@ use super::super::error::ToolchainError;
 /// Imports `the_deadline_failure` from `super::super::install_support`,
 /// the sentence such a question becomes.
 use super::super::install_support::the_deadline_failure;
+/// Imports uv's own name rule,
+/// which the listing and this lookup both use.
+use super::super::manager_installs::the_uv_name;
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
 /// Imports what this module uses from `super::super::parse_output`.
@@ -54,9 +57,6 @@ use super::super::runner::{
 };
 /// Imports `package_name` from this module's parent.
 use super::package_name;
-/// Imports uv's own name rule,
-/// which the listing and this lookup both use.
-use super::super::manager_installs::the_uv_name;
 
 /// What:
 /// The package key under `uv tool list`:

@@ -13,6 +13,8 @@
 //! expect(theCommand('repo', 'update', 'cargo:x')).toBe('mpm-shadow update cargo:x');
 //! ```
 
+/// Imports `ScopeKind` from `super::super::scope`.
+use super::super::scope::ScopeKind;
 /// Imports the two scopes and the command builders.
 use super::{
     PROGRAM_NAME,
@@ -21,8 +23,6 @@ use super::{
     the_command_in_a_checkout,
     the_steps_after_the_record_is_mended,
 };
-/// Imports `ScopeKind` from `super::super::scope`.
-use super::super::scope::ScopeKind;
 
 #[test]
 fn a_checkouts_command_names_the_verb_with_no_scope_word() {

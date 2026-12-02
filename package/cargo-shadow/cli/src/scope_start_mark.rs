@@ -33,6 +33,30 @@
 //! ```
 
 /// What:
+/// `use crate::bounded_io::collect;` imports the cancellable pipe reader the rest of a run uses.
+/// Why:
+/// The mark is read off a pipe like any other,
+/// so it is read by the one worker this crate already has instead of a second one that would have to be cancelled the same
+/// way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collect } from 'crate/bounded_io'
+/// ```
+use crate::bounded_io::collect;
+/// What:
+/// `use crate::bounded_run::READER_GRACE;` imports the span an output worker is given before its answer is taken as missing.
+/// Why:
+/// The mark's worker is one of those,
+/// so a channel that is still open after the launcher ended is read as an answer that could not be taken and not as a
+/// refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { READER_GRACE } from 'crate/bounded_run'
+/// ```
+use crate::bounded_run::READER_GRACE;
+/// What:
 /// `use std::io;` imports the standard library's input/output module so this file can name it unqualified.
 /// Why:
 /// The channel is a pipe of the operating system,
@@ -100,30 +124,6 @@ use std::sync::mpsc::{
     Receiver,
     RecvTimeoutError,
 };
-/// What:
-/// `use crate::bounded_io::collect;` imports the cancellable pipe reader the rest of a run uses.
-/// Why:
-/// The mark is read off a pipe like any other,
-/// so it is read by the one worker this crate already has instead of a second one that would have to be cancelled the same
-/// way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { collect } from 'crate/bounded_io'
-/// ```
-use crate::bounded_io::collect;
-/// What:
-/// `use crate::bounded_run::READER_GRACE;` imports the span an output worker is given before its answer is taken as missing.
-/// Why:
-/// The mark's worker is one of those,
-/// so a channel that is still open after the launcher ended is read as an answer that could not be taken and not as a
-/// refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { READER_GRACE } from 'crate/bounded_run'
-/// ```
-use crate::bounded_run::READER_GRACE;
 
 /// What:
 /// `pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";` is the program that writes the mark.
@@ -346,7 +346,9 @@ impl ScopeStartMark {
             Ok(Ok(bytes)) if !bytes.is_empty() => StartVerdict::Ran,
             Ok(Ok(_)) => StartVerdict::DidNotRun,
             Ok(Err(_)) => StartVerdict::Unknown,
-            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => StartVerdict::Unknown,
+            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
+                StartVerdict::Unknown
+            }
         };
     }
 }
@@ -530,7 +532,8 @@ pub(crate) fn the_line_of_a_start_not_run_again(
     // ```
     let sentence: String = match verdict {
         StartVerdict::Ran => {
-            "so the command itself printed those words, it ran once, and its own result stands".to_string()
+            "so the command itself printed those words, it ran once, and its own result stands"
+                .to_string()
         }
         StartVerdict::DidNotRun | StartVerdict::Unknown => format!(
             "so this tool did not run your command again; run {rerun} again if you cannot tell whether it already ran"

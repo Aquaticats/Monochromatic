@@ -203,7 +203,11 @@ fn copy_with_a_missing_loader(
         let replacement: PathBuf = loader.with_file_name("q".repeat(name.len()));
         assert!(!replacement.exists(), "the replacement path exists");
         let text: String = replacement.display().to_string();
-        assert_eq!(text.len(), named.len(), "the replacement must be the same length");
+        assert_eq!(
+            text.len(),
+            named.len(),
+            "the replacement must be the same length"
+        );
         // What:     `copy_from_slice` writes the replacement's bytes over the loader's, and the rest of the entry keeps
         // its zero bytes.
         // Why:      The path sits where the file says it sits, and every later offset has to stay where it was.
@@ -217,7 +221,9 @@ fn copy_with_a_missing_loader(
 #[test]
 fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
     let shadow: PathBuf = test_program();
-    let refusal = vet(&shadow, OsStr::new("rg")).err().expect("the test program is a shadow");
+    let refusal = vet(&shadow, OsStr::new("rg"))
+        .err()
+        .expect("the test program is a shadow");
 
     let line: String = refused_start(&shadow, StartFault::from(refusal)).line();
 
@@ -233,7 +239,10 @@ fn a_shadow_is_named_and_the_line_says_what_to_put_first_on_path() {
         line.contains("Put the real `rg` before the shadows on PATH"),
         "the line must say what to do about a shadow: {line}"
     );
-    assert!(!line.contains("chmod"), "a shadow is not a program fault: {line}");
+    assert!(
+        !line.contains("chmod"),
+        "a shadow is not a program fault: {line}"
+    );
 }
 
 #[test]
@@ -288,7 +297,10 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_there_by_name() {
         line.contains("Install the interpreter"),
         "the line must say what to install: {line}"
     );
-    assert!(!line.contains("/bin/sh:"), "no shell may speak here: {line}");
+    assert!(
+        !line.contains("/bin/sh:"),
+        "no shell may speak here: {line}"
+    );
 }
 
 #[test]
@@ -340,7 +352,10 @@ fn a_permission_refusal_says_what_to_change_and_what_to_run() {
         line.contains(&format!("chmod u+x {}", program.display())),
         "the line must say what to type: {line}"
     );
-    assert!(line.contains("noexec"), "the line must name the mount that refuses every program: {line}");
+    assert!(
+        line.contains("noexec"),
+        "the line must name the mount that refuses every program: {line}"
+    );
 }
 
 #[test]
@@ -362,7 +377,10 @@ fn a_file_the_kernel_refuses_says_which_shape_the_file_has() {
         compiled_line.contains("Exec format error (os error 8)"),
         "the system's own words stay in the line: {compiled_line}"
     );
-    assert!(compiled_line.contains("The kernel refuses this file"), "{compiled_line}");
+    assert!(
+        compiled_line.contains("The kernel refuses this file"),
+        "{compiled_line}"
+    );
     assert!(
         compiled_line.contains("ELF magic"),
         "a file that begins with the ELF magic is a damaged program, not a text file: {compiled_line}"
@@ -422,7 +440,10 @@ fn a_program_the_check_accepts_is_started_and_prints_no_line() {
     let folder = scratch();
     use_root_for_test(Some(RootChoice::Use(folder.path().join("start-names"))));
 
-    assert!(vet(real, OsStr::new("rg")).is_ok(), "a real program was refused");
+    assert!(
+        vet(real, OsStr::new("rg")).is_ok(),
+        "a real program was refused"
+    );
     // What: this thread states no folder again, so no later test of it is told a folder by this one.
     // Why: the choice is this thread's, and a test that reuses the thread must state its own.
     //

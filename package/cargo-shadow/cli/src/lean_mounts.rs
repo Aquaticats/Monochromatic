@@ -51,24 +51,6 @@
 //! ```
 
 /// What:
-/// `use std::sync::OnceLock;` imports the cell the mount table of one process is read into once.
-/// Why:
-/// Every tree of a pass asks about the table,
-/// so it is read once rather than once per question.
-/// What changes under a process is not the table but the file systems it names:
-/// a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
-/// and a file system unmounted in that time leaves its line in this table saying "mounted"
-/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
-/// So the reading answers what a folder was when the pass started,
-/// and every answer that rests on a folder being a mount point of a file system mounted now
-/// asks the kernel again through `src/lean_mounts/is_a_file_system_mounted_there_now.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let table: MountTable | undefined
-/// ```
-use std::sync::OnceLock;
-/// What:
 /// `use std::path::Path;` imports the borrowed path type a missing path is.
 /// Why:
 /// Both the question and the answer name a directory.
@@ -89,22 +71,25 @@ use std::path::Path;
 /// type PathBuf = string
 /// ```
 use std::path::PathBuf;
-
-/// The rule,
-/// the three answers it gives,
-/// and the two questions it asks of the folder above a missing path.
-mod absence;
-/// The walk over the folders above a path,
-/// which asks the three readings whether they name one of them.
+/// What:
+/// `use std::sync::OnceLock;` imports the cell the mount table of one process is read into once.
 /// Why:
-/// `absence.rs` has no code line left for it,
-/// and the walk is read by the rule alone.
+/// Every tree of a pass asks about the table,
+/// so it is read once rather than once per question.
+/// What changes under a process is not the table but the file systems it names:
+/// a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
+/// and a file system unmounted in that time leaves its line in this table saying "mounted"
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
+/// So the reading answers what a folder was when the pass started,
+/// and every answer that rests on a folder being a mount point of a file system mounted now
+/// asks the kernel again through `src/lean_mounts/is_a_file_system_mounted_there_now.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
+/// let table: MountTable | undefined
 /// ```
-mod the_walk_over_the_folders_above_a_path;
+use std::sync::OnceLock;
+
 /// One reading of mount points,
 /// with the lookups its lines answer built once when the reading is read.
 /// Why:
@@ -116,10 +101,35 @@ mod the_walk_over_the_folders_above_a_path;
 /// import { Reading } from './a_reading_prepared_for_the_match.ts'
 /// ```
 mod a_reading_prepared_for_the_match;
+/// The rule,
+/// the three answers it gives,
+/// and the two questions it asks of the folder above a missing path.
+mod absence;
+/// The mount points of the mount table whose own line is an automount trigger and over which no second line of the table is mounted.
+/// Why:
+/// The kernel answers that such a point is the root of a mount while the daemon that answers for every lookup below it may be gone,
+/// so an absence below one is no evidence that a workspace was deleted
+/// (L-1 of the second-pass read of `0.1.5-alpha.32`, issue 6892).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
+/// ```
+mod an_automount_point_nothing_is_mounted_over;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
-/// This tool's own record of the mount points a pass has seen a file system mounted at.
-mod remembered_mount_points;
+/// Whether a file system is mounted at a folder now,
+/// as the kernel answers it at the moment the question is asked.
+/// Why:
+/// The three readings are taken once when a pass starts and a pass may last five hours,
+/// so a folder a reading names as a mount point may have lost its file system since,
+/// and a reading may not answer a removal about it (H-1 of the second-pass read of `0.1.5-alpha.30`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+mod is_a_file_system_mounted_there_now;
 /// The question whether a mount point's line and the path a pass asks about name one folder when they are spelled differently,
 /// the folders a path stands at or above under both spellings,
 /// and the prepared lookups a reading answers it with.
@@ -133,18 +143,19 @@ mod remembered_mount_points;
 /// export { Spellings, ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 mod one_folder_in_two_spellings;
-/// Whether a file system is mounted at a folder now,
-/// as the kernel answers it at the moment the question is asked.
+/// This tool's own record of the mount points a pass has seen a file system mounted at.
+mod remembered_mount_points;
+/// The walk over the folders above a path,
+/// which asks the three readings whether they name one of them.
 /// Why:
-/// The three readings are taken once when a pass starts and a pass may last five hours,
-/// so a folder a reading names as a mount point may have lost its file system since,
-/// and a reading may not answer a removal about it (H-1 of the second-pass read of `0.1.5-alpha.30`).
+/// `absence.rs` has no code line left for it,
+/// and the walk is read by the rule alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// import { notMountedAtOrAbove } from './the_walk_over_the_folders_above_a_path.ts'
 /// ```
-mod is_a_file_system_mounted_there_now;
+mod the_walk_over_the_folders_above_a_path;
 /// What each line of the mount table says about the folder inside its file system that it shows,
 /// and where a bind mount's line leads.
 /// Why:
@@ -157,17 +168,6 @@ mod is_a_file_system_mounted_there_now;
 /// export { MountLine, WhereTheBindsLead, mountTableLines, whereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
 /// ```
 mod where_a_bind_mount_leads;
-/// The mount points of the mount table whose own line is an automount trigger and over which no second line of the table is mounted.
-/// Why:
-/// The kernel answers that such a point is the root of a mount while the daemon that answers for every lookup below it may be gone,
-/// so an absence below one is no evidence that a workspace was deleted
-/// (L-1 of the second-pass read of `0.1.5-alpha.32`, issue 6892).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
-/// ```
-mod an_automount_point_nothing_is_mounted_over;
 /// Re-exports the answer a control hands in for the question whether a file system is mounted at a folder now,
 /// and the install that makes it this process's.
 /// Why:
@@ -199,6 +199,17 @@ pub use self::is_a_file_system_mounted_there_now::{
 /// export { nearestExistingEntry, nearestExistingDirectory } from './lean_mounts/the_nearest_entry_that_is_there.ts'
 /// ```
 mod the_nearest_entry_that_is_there;
+/// Imports one reading of mount points,
+/// with the lookups its lines answer built once.
+/// Why:
+/// The table holds its three readings prepared,
+/// so no question of a pass scans a file again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reading } from './a_reading_prepared_for_the_match.ts'
+/// ```
+use self::a_reading_prepared_for_the_match::Reading;
 /// Imports the three answers a path's absence has,
 /// and the rule itself.
 ///
@@ -207,29 +218,6 @@ mod the_nearest_entry_that_is_there;
 /// import { Absence, WhyNotConfirmed, absenceOfThePath } from './lean_mounts/absence.ts'
 /// ```
 pub use self::absence::Absence;
-/// Imports the fact that leaves an absence open,
-/// which is the walk's answer about a folder.
-/// Why:
-/// It is re-exported with the three answers because a caller reads the two together,
-/// and it lives in the walk's file because that is the file that decides it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { WhyNotConfirmed } from './lean_mounts/the_walk_over_the_folders_above_a_path.ts'
-/// ```
-pub use self::the_walk_over_the_folders_above_a_path::WhyNotConfirmed;
-/// What:
-/// `pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;` is the record's own name inside the state directory,
-/// offered to the one place that has to know every name a pass stages a record under.
-/// Why:
-/// `lean_progress::remove_the_staging_files_of_processes_that_are_gone` reads a staging name by the record it is for,
-/// and this record's name is one of the four.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { MOUNT_RECORD_FILE_NAME } from './lean_mounts/remembered_mount_points.ts'
-/// ```
-pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;
 /// Imports the one rule the three answers are made by.
 /// Why:
 /// The table holds the readings and the rule decides,
@@ -250,17 +238,54 @@ use self::absence::absence_of_the_path;
 /// import { fileSystemNotMountedAt } from './lean_mounts/absence.ts'
 /// ```
 use self::absence::file_system_not_mounted_at;
-/// Imports one reading of mount points,
-/// with the lookups its lines answer built once.
+/// Imports the points of the mount table that are automount triggers nothing is mounted over.
 /// Why:
-/// The table holds its three readings prepared,
-/// so no question of a pass scans a file again.
+/// The mount table's reading is the one that carries them,
+/// and the same reading of its text is what tells them from a trigger a file system was mounted over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reading } from './a_reading_prepared_for_the_match.ts'
+/// import { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
 /// ```
-use self::a_reading_prepared_for_the_match::Reading;
+use self::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
+/// Imports the two answers those files give,
+/// and re-exports what a caller outside this module hands in.
+/// Why:
+/// A table built from three readings is the one thing a test constructs,
+/// so the kind of a reading is part of this module's own surface.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type DeclaredMounts = { kind: 'names'; names: string[] } | { kind: 'not-read'; why: string };
+/// ```
+pub use self::declared_and_mounted::DeclaredMounts;
+/// Imports the reading of each of the two files.
+/// Why:
+/// `MountTable::real` is the one caller,
+/// and the tests read the same two files through the same functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { declaredMounts, mountedMountPoints } from './declared_and_mounted.ts'
+/// ```
+use self::declared_and_mounted::{
+    declared_mounts,
+    mounted_mount_points,
+};
+/// Imports the kernel's answer about one folder,
+/// and the question that asks it.
+/// Why:
+/// The removal asks the kernel once more about the folders its reason rests on,
+/// as the last act before it renames the tree into the trash (issue 6856).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// ```
+use self::is_a_file_system_mounted_there_now::{
+    MountedNow,
+    is_a_file_system_mounted_there_now,
+};
 /// Imports the prepared mount points of one reading,
 /// which is what the question about the folders a removal rests on looks a folder up in.
 /// Why:
@@ -281,19 +306,43 @@ use self::one_folder_in_two_spellings::Spellings;
 /// import { ancestorsUnderEverySpelling } from './lean_mounts/one_folder_in_two_spellings.ts'
 /// ```
 use self::one_folder_in_two_spellings::ancestors_under_every_spelling;
-/// Imports the kernel's answer about one folder,
-/// and the question that asks it.
+/// What:
+/// `pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;` is the record's own name inside the state directory,
+/// offered to the one place that has to know every name a pass stages a record under.
 /// Why:
-/// The removal asks the kernel once more about the folders its reason rests on,
-/// as the last act before it renames the tree into the trash (issue 6856).
+/// `lean_progress::remove_the_staging_files_of_processes_that_are_gone` reads a staging name by the record it is for,
+/// and this record's name is one of the four.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MountedNow, isAFileSystemMountedThereNow } from './lean_mounts/is_a_file_system_mounted_there_now.ts'
+/// export { MOUNT_RECORD_FILE_NAME } from './lean_mounts/remembered_mount_points.ts'
 /// ```
-use self::is_a_file_system_mounted_there_now::{
-    MountedNow,
-    is_a_file_system_mounted_there_now,
+pub use self::remembered_mount_points::MOUNT_RECORD_FILE_NAME;
+/// Imports the fact that leaves an absence open,
+/// which is the walk's answer about a folder.
+/// Why:
+/// It is re-exported with the three answers because a caller reads the two together,
+/// and it lives in the walk's file because that is the file that decides it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WhyNotConfirmed } from './lean_mounts/the_walk_over_the_folders_above_a_path.ts'
+/// ```
+pub use self::the_walk_over_the_folders_above_a_path::WhyNotConfirmed;
+/// Imports where a bind mount of one of the mount table's mount points leads.
+/// Why:
+/// The mount table's reading is the one that carries it,
+/// and the two questions that build a reading here are the two that read that table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WhereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
+/// ```
+use self::where_a_bind_mount_leads::{
+    MountLine,
+    WhereTheBindsLead,
+    mount_table_lines,
+    where_the_binds_lead,
 };
 /// What:
 /// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with, and the empty mode a descriptor that opens nothing
@@ -335,55 +384,6 @@ use rustix::io::Errno;
 /// type OwnedFd = number
 /// ```
 use std::os::fd::OwnedFd;
-/// Imports where a bind mount of one of the mount table's mount points leads.
-/// Why:
-/// The mount table's reading is the one that carries it,
-/// and the two questions that build a reading here are the two that read that table.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WhereTheBindsLead } from './lean_mounts/where_a_bind_mount_leads.ts'
-/// ```
-use self::where_a_bind_mount_leads::{
-    MountLine,
-    WhereTheBindsLead,
-    mount_table_lines,
-    where_the_binds_lead,
-};
-/// Imports the points of the mount table that are automount triggers nothing is mounted over.
-/// Why:
-/// The mount table's reading is the one that carries them,
-/// and the same reading of its text is what tells them from a trigger a file system was mounted over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AutomountPointsNothingIsMountedOver } from './lean_mounts/an_automount_point_nothing_is_mounted_over.ts'
-/// ```
-use self::an_automount_point_nothing_is_mounted_over::AutomountPointsNothingIsMountedOver;
-/// Imports the two answers those files give,
-/// and re-exports what a caller outside this module hands in.
-/// Why:
-/// A table built from three readings is the one thing a test constructs,
-/// so the kind of a reading is part of this module's own surface.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type DeclaredMounts = { kind: 'names'; names: string[] } | { kind: 'not-read'; why: string };
-/// ```
-pub use self::declared_and_mounted::DeclaredMounts;
-/// Imports the reading of each of the two files.
-/// Why:
-/// `MountTable::real` is the one caller,
-/// and the tests read the same two files through the same functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { declaredMounts, mountedMountPoints } from './declared_and_mounted.ts'
-/// ```
-use self::declared_and_mounted::{
-    declared_mounts,
-    mounted_mount_points,
-};
 
 /// What:
 /// `pub struct MountTable` is the file systems this process sees mounted,
@@ -540,12 +540,7 @@ impl MountTable {
         &self,
         path: &Path,
     ) -> Absence {
-        return absence_of_the_path(
-            &self.mounted,
-            &self.declared,
-            &self.remembered,
-            path,
-        );
+        return absence_of_the_path(&self.mounted, &self.declared, &self.remembered, path);
     }
 
     /// What:
@@ -568,12 +563,7 @@ impl MountTable {
         &self,
         folder: &Path,
     ) -> Option<Absence> {
-        return file_system_not_mounted_at(
-            &self.mounted,
-            &self.declared,
-            &self.remembered,
-            folder,
-        );
+        return file_system_not_mounted_at(&self.mounted, &self.declared, &self.remembered, folder);
     }
 
     /// What:
@@ -796,7 +786,7 @@ fn read_mounted() -> (
                 where_the_binds_lead(&lines),
                 AutomountPointsNothingIsMountedOver::of(&lines),
             );
-        },
+        }
         // What: a table that could not be read names no folder, leads nowhere and calls no point a trigger, and the reason is the line a
         // person reads.
         // Why: the rule answers every absence under a table it could not read with that reason, and no folder of it may be
@@ -932,10 +922,7 @@ pub fn absent_file_system_at(folder: &Path) -> Option<Absence> {
 /// const confirmedGone = (path: string): boolean => absenceOf(path).kind === 'gone';
 /// ```
 pub fn confirmed_gone(path: &Path) -> bool {
-    return matches!(
-        absence_of(path),
-        Absence::Gone
-    );
+    return matches!(absence_of(path), Absence::Gone);
 }
 
 /// What:

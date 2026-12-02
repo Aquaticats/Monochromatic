@@ -31,12 +31,12 @@ use std::ffi::OsStr;
 /// whose borrowed sibling is `&OsStr`
 /// and whose text-only cousin is `String`.
 use std::ffi::OsString;
-/// Imports the borrowed path type
-/// (its owning sibling is `PathBuf`).
-use std::path::Path;
 /// Imports the trait that reads a byte list as operating-system text,
 /// so a fixture can hold the one byte no text encoding here produces.
 use std::os::unix::ffi::OsStrExt;
+/// Imports the borrowed path type
+/// (its owning sibling is `PathBuf`).
+use std::path::Path;
 /// Imports the captured output of a run.
 use std::process::Output;
 

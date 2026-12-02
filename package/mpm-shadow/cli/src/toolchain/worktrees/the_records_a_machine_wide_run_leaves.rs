@@ -28,20 +28,20 @@ use std::{
     path::PathBuf,
 };
 
-/// Imports the record of the locks this tool has read or written.
-use super::the_locks_this_tool_has_read::record;
+/// Imports `ToolchainError` from `super::super::error`,
+/// which the sentence about a record this run could not write is carried in.
+use super::super::error::ToolchainError;
 /// Imports the two scopes a run works in,
 /// because which lock is the machine-wide one depends on the scope's kind.
 use super::super::scope::{
     Scope,
     ScopeKind,
 };
-/// Imports `ToolchainError` from `super::super::error`,
-/// which the sentence about a record this run could not write is carried in.
-use super::super::error::ToolchainError;
 /// Imports the sentence a repair prints after a person has mended the record by hand,
 /// which names the command that records the machine-wide lock once more.
 use super::super::the_command_a_remedy_prints::the_steps_after_the_record_is_mended;
+/// Imports the record of the locks this tool has read or written.
+use super::the_locks_this_tool_has_read::record;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

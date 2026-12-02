@@ -329,8 +329,8 @@ fn status_counts_a_newer_repository_tool_as_satisfied_but_not_a_newer_third_part
         &["fd"],
     );
     let lock = lock_of(&rig, &[(PUBLISHED, "0.4.0"), (THIRD_PARTY, "1.2.3")]);
-    let observations =
-        observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools).expect("the observer answers");
+    let observations = observe_all(&context_of(&rig, &rig.scope, &lock), &lock.tools)
+        .expect("the observer answers");
     assert!(
         observations[0].in_sync,
         "the repository tool runs the newer install"

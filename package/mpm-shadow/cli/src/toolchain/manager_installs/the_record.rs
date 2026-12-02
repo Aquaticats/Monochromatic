@@ -41,12 +41,14 @@ pub(super) const INSTALLS_KEY: &str = "installs";
 /// as a list of entries.
 pub(super) const SUPERSEDED_KEY: &str = "superseded";
 
+/// The record of every checkout of this repository.
+mod the_records_a_run_judges;
 /// What the record's text is read and written through,
 /// and the records one run judges.
 mod the_text_of_the_file;
-/// The record of every checkout of this repository.
-mod the_records_a_run_judges;
 
+/// Re-exports the records one run judges.
+pub use self::the_records_a_run_judges::held_records;
 /// Re-exports the text reader and writer,
 /// and the warning an unreadable record earns.
 pub use self::the_text_of_the_file::{
@@ -55,8 +57,6 @@ pub use self::the_text_of_the_file::{
     write_record,
     write_record_at,
 };
-/// Re-exports the records one run judges.
-pub use self::the_records_a_run_judges::held_records;
 
 /// Imports the sorted map the entries are held in.
 use std::collections::BTreeMap;
@@ -73,10 +73,10 @@ use std::path::{
 use super::super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
 use super::super::error::ToolchainError;
-/// Imports the route a row installs by.
-use super::super::model::Route;
 /// Imports `LockedTool` and the text an observation is compared against.
 use super::super::model::LockedTool;
+/// Imports the route a row installs by.
+use super::super::model::Route;
 /// Imports `compared_with_lock` from `super::observe`.
 use super::super::observe::compared_with_lock;
 /// Imports `package_name` from `super::observe`.
