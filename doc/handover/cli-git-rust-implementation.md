@@ -8541,6 +8541,16 @@ and a copy that ended always leaves its record.
     (scratch until then,
     in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/`)
     and a third gate read follows it.
+    That round ended and is held unmerged at its tip `619f2d67b5`
+    (written at 2026-12-01T22:33:32-05:00):
+    its 25 entries each say only "Made.",
+    where its own report calls two of them made in another shape,
+    and most name no place in the page.
+    The session resumed it with a note,
+    queued at order 44 of the held batches:
+    each entry opens with one of the three verdicts and names the page's heading where the change stands,
+    and nothing else of the page changes.
+    The shadow tools' merge owner merges the second run when only that section differs from the held tip.
   - Two instructions of the owner of 2026-12-01T21:22:10-05:00 are in force
     (written at 2026-12-01T21:38:09-05:00):
     "Overflow writers to sonnet."
@@ -8725,6 +8735,89 @@ and a copy that ended always leaves its record.
     the read's findings go to rounds;
     the round on issue 6875;
     and the veto-open section on descriptor 9 in the questions file.
+    The round on issue 6857 merged as `edefcdce04` after the release
+    (written at 2026-12-01T22:21:37-05:00):
+    each arm of the question a pass puts to the kernel about a mount is held by a control,
+    and no arm answers differently.
+    It states one limit and does not close it:
+    a lookup below an automount point still triggers the automount,
+    which the crate's `README.md` now says.
+    That limit goes into the questions file beside descriptor 9,
+    as a stated limit the owner may keep or have mended.
+    Its merge released the round on issue 6856,
+    held at order 38 of the held batches at 22:18:56;
+    that round is held for the session's acceptance when it ends.
+    The second-pass read of `cargo-shadow` `0.1.5-alpha.31` came back
+    (written at 2026-12-01T22:56:06-05:00;
+    the reader finished at 2026-12-01T22:37:02-05:00):
+    one High,
+    two Medium and five Low,
+    so the release does not meet the bar and the cleanup timer stays off.
+    The read is in scratch,
+    at `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.31-2026-12-01/keep/review.md`,
+    and the round on issue 6878 keeps it in the repository as its first commit.
+    The High is issue 6878:
+    a workspace below a bind mount is judged gone when the record of mount points cannot be read.
+    The session read the arm at the tag and on `main`,
+    where the file is the same,
+    and it is as the read says.
+    The first Medium is issue 6879:
+    with descriptor 9 held by the caller and a manager that refuses `RuntimeMaxSec=`,
+    a bounded call runs its command no time.
+    The session takes the read's second way out,
+    with the owner's veto open:
+    the mark is written on a descriptor from 3 to 9 that the process does not hold.
+    Whether a refusal with no mark is remembered is laid out by that round and not built.
+    The second Medium was filed as issue 6880 and closed the same hour:
+    the round on issue 6857 had merged after the tag and holds that arm by a control,
+    corrects the page's kernel version and names the three arms in the README.
+    What a pass does on a kernel or file system that cannot answer the question is a stated limit for the owner.
+    One README sentence of that passage moved into issue 6881,
+    which also holds four lows and one carry-over.
+    The first text of issues 6879 and 6880 asked for more than the read did;
+    both were corrected before a round started.
+    The rounds on issues 6878 and 6879 were queued at orders 45 and 46 of the held batches,
+    with machine prefixes `ug` and `uh`;
+    both are held for the session's acceptance when they end.
+    The round on issue 6881,
+    prefix `ui`,
+    waits in the unit `hold-the-round-on-issue-6881-until-the-round-on-issue-6878-has-merged-2026-12-01`.
+    The next free order is 49 and the next free prefix is `uj`.
+    The merge of issue 6866 (`233df94496`) left the clippy task of `cargo-shadow` red on `main`,
+    because its round had not run it:
+    three match arms bound a name again that the crate's lint forbids binding again.
+    The session mended it in `1c83cc6e70`;
+    the clippy task exits 0 and the whole suite passed on that commit.
+    The shadow tools' merge owner now runs clippy on the dry-merged tree before a merge
+    whenever a report shows no clippy run after its last merge of `main`.
+    The same check showed that the format check fails in all four shadow crates,
+    which is issue 6877.
+    Every flagged file of `cargo-shadow` was changed or added after the whole-crate reformat `b4ae047c05`,
+    so the files moved and not the formatter.
+    One round lays the four crates out;
+    it waits in the unit `hold-the-round-on-issue-6877-until-every-round-in-the-four-shadow-crates-has-merged-2026-12-01`,
+    and after its merge the merge owner runs the format check on every round that changes Rust there.
+    Both merge owners were replaced when their contexts reached the mark:
+    the wrapper's is agent `abced3aed818fe9c8` and the shadow tools' is agent `ad881ee48a92a9c29`,
+    each started from its predecessor's brief.
+    The wrapper's merges of that hour:
+    the page on which process carries a removal's rest as `79e4cb1ee9`,
+    the question sections corrected against their sorting read as `8a95fab216`,
+    and issue 6864 as `a7f8b88850`.
+    The carrier page's second gate read waits until the two measuring rounds,
+    prefixes `uc` and `ud`,
+    have merged and a round has folded their results into the page:
+    one read of the final page,
+    because a read costs Sonnet quota the owner asked to spare.
+    Three points go to that reader from the correction round's report:
+    the base of 2026-11-12 no longer holds for a commit on Linux,
+    the duration rule was written for a command that writes a request,
+    and the page ranks three ways above the one the first reader put third.
+    The session owes the questions file three entries for `cargo-shadow`,
+    each a stated limit or a choice with the owner's veto open:
+    the descriptor of the scope start's mark with what issue 6879 builds,
+    the lookup below an automount point,
+    and the pass on a kernel that cannot answer the question about a mount.
   - The public OpenSnitch reproduction has its seventeenth commit,
     `1449a10` of 2026-12-01T16:56:17-05:00
     (state written at 2026-12-01T16:49:49-05:00).

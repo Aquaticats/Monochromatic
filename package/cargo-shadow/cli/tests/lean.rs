@@ -1014,11 +1014,139 @@ fn a_pass_keeps_the_mount_points_it_reads_and_prints_the_note_of_a_record_it_cou
     )
     .expect("the record a person can read again");
     assert_eq!(unreadable.status.code(), Some(0), "{printed}");
+    // What: the note says what is at the name, the mode that refuses this user the read, and what a person does about it.
+    // Why: the clause this control pinned before (`run the pass again where that file can be read`) sent a person to read the
+    // record somewhere else, and a record of this account inside this account's state directory is read nowhere else: the
+    // repair is the file's mode or its removal.
     assert!(
         printed.contains("mount record:")
             && printed.contains("lean-mount-points")
-            && printed.contains("run the pass again where that file can be read"),
-        "the pass prints the note of the record it could not read: {printed}"
+            && printed.contains("this user may not read")
+            && printed.contains("make it readable by you"),
+        "the pass prints the note of the record it could not read, with what a person does about the mode: {printed}"
+    );
+    assert!(
+        !printed.contains("run the pass again where that file can be read"),
+        "the note does not send a person to a place this record is read in: {printed}"
+    );
+}
+
+/// The note about a record of mount points that is a link,
+/// and the remedy it names,
+/// carried out.
+/// The record is read as a regular file and never through a link,
+/// so a file a person can read is refused for what it is:
+/// the line says so,
+/// says what a person does about it,
+/// and does not send them to read that file again.
+/// The remedy is then the state a pass reads:
+/// the text the link leads to is made the file at the record's name,
+/// the link goes,
+/// and the pass after that reads the record and writes nothing.
+#[test]
+fn the_note_of_a_record_that_is_a_link_names_the_remedy_and_the_pass_after_it() {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    pin_the_nightly(&world.repository);
+    // What: the first pass reads the mount table and writes the record, so the file under test is one this tool wrote.
+    // Why: a link at the name of a record no pass wrote would be the state of a first pass, and the issue is about the record
+    // a pass keeps.
+    let before: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let written: String = everything(&before);
+    assert_eq!(before.status.code(), Some(0), "{written}");
+    let record: PathBuf = the_mount_record(&world);
+    let text: String = std::fs::read_to_string(&record).expect("the record a pass wrote");
+    assert!(
+        text.ends_with("# end of the record: every line above it was written by one pass\n"),
+        "the record the pass wrote is a whole record: {text}"
+    );
+    // What: `elsewhere` is a file of the user's beside the state directory, holding the record's own text.
+    // Why: a person who keeps a record outside the state directory links to it, and that file is one the pass can read and
+    // refuses for the link rather than for the text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elsewhere = join(world.root(), 'a-record-of-the-users'); writeFileSync(elsewhere, text); unlinkSync(record)
+    // ```
+    let elsewhere: PathBuf = world.root().join("a-record-of-the-users");
+    std::fs::write(&elsewhere, &text).expect("a copy of the record beside the state directory");
+    std::fs::remove_file(&record).expect("the record goes, so the link can take its name");
+    // What: a symbolic link at the record's name that leads to that file.
+    // Why: it is the state the issue reports, and the pass has to be told about it by a file system rather than by a fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(elsewhere, record)
+    // ```
+    std::os::unix::fs::symlink(&elsewhere, &record).expect("a link at the record's name");
+    // What: `linked` is the pass that meets the link, and `printed` everything it said.
+    // Why: the note is the only place a person learns that the record was not read, and its words are the issue's subject.
+    let linked: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let printed: String = everything(&linked);
+    assert_eq!(linked.status.code(), Some(0), "{printed}");
+    assert!(
+        printed.contains("mount record:")
+            && printed.contains("lean-mount-points")
+            && printed.contains("is a symbolic link")
+            && printed.contains("never through a link"),
+        "the note names the record, what is at its name, and that this tool reads no record through a link: {printed}"
+    );
+    assert!(
+        printed.contains("the file the link leads to may be one you can read")
+            && printed.contains("copy its text into a file at the name and take the link away"),
+        "the note says a person can read the file the link leads to and what to do with it: {printed}"
+    );
+    assert!(
+        !printed.contains("run the pass again where that file can be read"),
+        "the note does not send a person to read a file that can be read and is refused for what it is: {printed}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&elsewhere).expect("the file the link leads to"),
+        text,
+        "the file the link leads to is left exactly as it was"
+    );
+    assert!(
+        std::fs::symlink_metadata(&record)
+            .expect("the entry at the record's name")
+            .file_type()
+            .is_symlink(),
+        "no pass writes through a link at the record's name"
+    );
+    // What: the remedy the note gives, carried out: the text the link leads to becomes the file at the record's name, and the
+    // link goes.
+    // Why: the note claims what a pass does then, and a claim about a pass is held by running one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlinkSync(record); writeFileSync(record, text); unlinkSync(elsewhere)
+    // ```
+    std::fs::remove_file(&record).expect("the link goes");
+    std::fs::write(&record, &text).expect("the text the link led to, as the file at the name");
+    std::fs::remove_file(&elsewhere)
+        .expect("the file beside the state directory goes with the link");
+    let after_remedy: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let read: String = everything(&after_remedy);
+    assert_eq!(after_remedy.status.code(), Some(0), "{read}");
+    assert!(
+        !read.contains("mount record:"),
+        "the pass after the remedy reads the record and says nothing about it: {read}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&record).expect("the record the remedy left"),
+        text,
+        "the record is read and no pass rewrites it, so the file a person put there is the file that is there"
     );
 }
 
