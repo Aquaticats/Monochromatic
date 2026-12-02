@@ -491,7 +491,8 @@ fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number(
 }
 
 /// What:
-/// `fn a_real_dash() -> Option<PathBuf>` is the `dash` on this host, or `None` where it has none.
+/// `fn a_real_dash() -> Option<PathBuf>` is the `dash` on this host,
+/// or `None` where it has none.
 /// Why:
 /// The mark's line is written for `/bin/sh`,
 /// and on Debian and Ubuntu that shell is dash;
@@ -500,7 +501,6 @@ fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number(
 /// This is a stand-in for nothing:
 /// it is the shell's own file,
 /// chosen only so a host that has dash runs the control and a host without it says why it did not.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function aRealDash(): string | undefined   // the first of the paths below that exists
@@ -508,7 +508,6 @@ fn the_numbers_a_command_holds_at_its_first_moment_are_below_the_markers_number(
 fn a_real_dash() -> Option<PathBuf> {
     // What:     `candidates` holds the two places a Debian or Ubuntu install keeps dash, and the name the `PATH` search uses.
     // Why:      Reading the file's own place is exact, and the name keeps a control working on a host that moved it.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const candidates = ['/bin/dash', '/usr/bin/dash']
@@ -519,7 +518,6 @@ fn a_real_dash() -> Option<PathBuf> {
         if path.is_file() {
             // What:     `Some(path)` is the present variant of `Option`, so the caller gets the file it found.
             // Why:      The first hit is the shell this host's installs use, and there is nothing to search further for.
-            //
             // In TS you'd write (pseudocode):
             // ```ts
             // return path
@@ -534,7 +532,9 @@ fn a_real_dash() -> Option<PathBuf> {
 /// `fn the_line_runs_under_dash_and_writes_the_byte()` is the control that needs the shell dash itself:
 /// the marker's own line is taken from `the_marker_script` as the run builds it,
 /// handed to a real `dash` with a pipe on the number the mark is given,
-/// and the control fails unless the byte arrives, the command runs, and the command holds no descriptor at that number.
+/// and the control fails unless the byte arrives,
+/// the command runs,
+/// and the command holds no descriptor at that number.
 /// Why:
 /// The defect of issue 6849 is dash's grammar and nothing else:
 /// `printf x 1>&200` is a redirection to a descriptor above 9,
@@ -545,7 +545,6 @@ fn a_real_dash() -> Option<PathBuf> {
 /// Where this host has no dash the control ends with the package's own `not run` line,
 /// which names it and says why,
 /// and the `test` task leaves it out of its totals by name.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('the marker line runs under a real dash', () => {
@@ -559,7 +558,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let Some(dash) = a_real_dash() else {
         // What:     `test` is the name the runner gave this thread, which is the name a reader of a failing run sees.
         // Why:      The note below names the control, and a line that named no test would be read as a note about the suite.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const test = expect.getState().currentTestName
@@ -572,9 +570,9 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
             });
         // What:     `eprintln!` writes one line to standard error and the test ends without an assertion.
         // Why:      This control is not a pass where it did not run: it says so, and this host's own `/bin/sh` is not dash, so no
-        //           shell here refuses the line whatever it names.
-        //           It fails here rather than passing quietly, which is what a reader of a green run must not be told.
-        //
+        // shell here refuses the line whatever it names.
+        // It fails here rather than passing quietly,
+        // which is what a reader of a green run must not be told.
         // In TS you'd write (pseudocode):
         // ```ts
         // console.error(`the line was not run under dash [${test}]: ...`)
@@ -592,7 +590,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let listing: PathBuf = directory.path().join("the-descriptors-of-the-command");
     // What:     `cancel` is the flag the channel's worker looks at, and this test never asks it to stop early.
     // Why:      `a_channel` is the run's own maker of the mark, so the control takes the descriptor number the run takes.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const cancel = { aborted: false }
@@ -600,9 +597,8 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let cancel: std::sync::Arc<std::sync::atomic::AtomicBool> =
         std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     // What:     `(mark, writing)` is the run's own pair: the reading end with its worker, and the write end at the number the
-    //           marker's line names.
+    // marker's line names.
     // Why:      A control of the line must take the number from the code that chooses it, never from a number typed here.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const [mark, writing] = aChannel(cancel)
@@ -615,7 +611,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     };
     // What:     `number` is the descriptor's number, which the marker's line names as text.
     // Why:      The control asserts two things about it: that the line names it, and that the command holds none at it.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const number = writing.fd
@@ -623,17 +618,15 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let number: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&writing);
     // What:     `line` is the marker's own line as the run builds it for that number.
     // Why:      The control must run the text the tool runs, not a copy of it (TAE).
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const line = theMarkerScript(number)
     // ```
     let line: String = super::the_marker_script(number);
     // What:     `calls` opens the descriptor for the shell: the run clears close-on-exec in the child between fork and exec, and
-    //           this control has no fork of its own to clear it in.
+    // this control has no fork of its own to clear it in.
     // Why:      Without the flag cleared the shell would start with the descriptor gone, the write would fail, and the control
-    //           would fail for a reason that is the control's and not the line's.
-    //
+    // would fail for a reason that is the control's and not the line's.
     // In TS you'd write (pseudocode):
     // ```ts
     // clearCloseOnExec(writing)
@@ -643,7 +636,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     cleared.expect("the mark's descriptor can be handed to the shell");
     // What:     `what_the_command_does` is the command's own work: it lists the descriptors it holds.
     // Why:      The listing is the evidence that the marker closed the descriptor before becoming the command.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const whatTheCommandDoes = `ls -l /proc/self/fd > '${listing}'`
@@ -651,7 +643,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     let what_the_command_does: String = format!("ls -l /proc/self/fd > '{listing}'", listing = listing.display());
     // What:     `shell` is the child: dash, the marker's line, the name the shell gives itself, and the command with its words.
     // Why:      That is the exact argv the crate's launcher builds (`control_group::launcher`), with dash where `/bin/sh` stands.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const shell = spawn(dash, ['-c', line, 'sh', 'sh', '-c', whatTheCommandDoes])
@@ -662,7 +653,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
         .expect("dash starts");
     // What:     `drop(writing)` closes this process's own copy of the write end.
     // Why:      The channel ends only when every process that could write it is gone, and this process is one of them.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // writing.close()
@@ -670,7 +660,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     drop(writing);
     // What:     `ended` is what the shell answered.
     // Why:      dash's refusal is a status and a line on standard error, so both are read.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const ended = await shell
@@ -681,8 +670,7 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
     };
     // What:     `verdict` is the run's own reading of the channel.
     // Why:      A control may not count bytes by hand where the run has a reading of them: the verdict is what decides whether a
-    //           command is started a second time.
-    //
+    // command is started a second time.
     // In TS you'd write (pseudocode):
     // ```ts
     // const verdict = mark.theVerdict()
@@ -706,8 +694,7 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
         .expect("the command the marker became ran and listed its descriptors");
     // What:     `held` is every descriptor the command holds, as `ls -l` printed it.
     // Why:      The line is evidence only while the command cannot write the mark, so no descriptor of the command may sit at the
-    //           number the mark is given.
-    //
+    // number the mark is given.
     // In TS you'd write (pseudocode):
     // ```ts
     // const held = text.split('\n').filter((one) => one.split(' -> ')[0].trim().split(/\s+/).at(-1) === String(number))
@@ -744,7 +731,6 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
 /// which is the text the launcher is given,
 /// and not from the constant:
 /// a line that named a number of its own would still be caught.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('every descriptor the marker line names is one a POSIX shell may name', () => {
@@ -757,16 +743,14 @@ fn the_line_runs_under_dash_and_writes_the_byte() {
 fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
     // What:     `line` is the marker's own line for the number the run gives the mark.
     // Why:      The control is about the text a `/bin/sh` is handed, so it reads the text and nothing else.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const line = theMarkerScript(THE_MARKERS_FIRST_DESCRIPTOR_NUMBER)
     // ```
     let line: String = super::the_marker_script(super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER);
     // What:     `written_to` is the number in the line's write redirection `1>&<number>`, and `closed` the two numbers of
-    //           `<number>&-`.
+    // `<number>&-`.
     // Why:      Those are the two places the line names a descriptor, and dash refuses both above 9.
-    //
     // In TS you'd write (pseudocode):
     // ```ts
     // const named = [...line.matchAll(/1>&(\d+)/g), ...line.matchAll(/(\d+)>&-/g)]
@@ -775,8 +759,7 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
     let mut rest: &str = line.as_str();
     // What:     `while let Some(at)` walks the line once for the write's number and then once for each close's number.
     // Why:      The line is short and fixed, and a walk of it keeps the numbers the control reads exactly the numbers the shell
-    //           reads.
-    //
+    // reads.
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const found of line.matchAll(/([0-9]+)>&-?/g)) named.push(Number(found[1]))
@@ -785,7 +768,6 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
         let before: &str = &rest[..at];
         // What:     `digits` is the run of digits before `>&`, which is the descriptor the shell reads a number in.
         // Why:      `1>&200` names 200 by its digits before `>&`, and `exec 200>&-` names 200 the same way.
-        //
         // In TS you'd write (pseudocode):
         // ```ts
         // const digits = before.match(/([0-9]+)$/)?.[1]
