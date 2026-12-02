@@ -2200,7 +2200,7 @@ fn a_commit_made_while_the_proof_runs_keeps_the_worktree() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let planted: PathBuf = worktree.clone();
-    stand.after_proof.borrow_mut().replace(Some(Box::new(move || {
+    *stand.after_proof.borrow_mut() = Some(Box::new(move || {
         git(planted.as_path(), &["checkout", "--quiet", "--detach"]);
         std::fs::write(planted.join("tracked.txt"), b"a commit made while the proof ran\n")
             .expect("an edit to a tracked file");
@@ -2213,7 +2213,7 @@ fn a_commit_made_while_the_proof_runs_keeps_the_worktree() {
                 "--message=made while the proof ran",
             ],
         );
-    })));
+    }));
     let outcome: RemoveOutcome = run(
         &stand,
         repo.as_path(),
@@ -2243,14 +2243,14 @@ fn a_hidden_edit_written_while_the_proof_runs_keeps_the_worktree() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let stand: Stand = Stand::new(vec![worktree.clone()]);
     let planted: PathBuf = worktree.clone();
-    stand.after_proof.borrow_mut().replace(Some(Box::new(move || {
+    *stand.after_proof.borrow_mut() = Some(Box::new(move || {
         git(
             planted.as_path(),
             &["update-index", "--assume-unchanged", "--", "tracked.txt"],
         );
         std::fs::write(planted.join("tracked.txt"), b"written while the proof ran\n")
             .expect("an edit to a tracked file");
-    })));
+    }));
     let outcome: RemoveOutcome = run(
         &stand,
         repo.as_path(),
