@@ -2619,9 +2619,6 @@ Six mechanisms
   a mount point that neither the register nor the record names,
   where a file system was mounted once and no pass of this tool ever saw it mounted,
   still reads as gone with whatever stands on it;
-  a path reached under another spelling through a bind mount,
-  which no fixture can build without mounting anything,
-  is not matched with the record at all;
   and a mount point whose folder went with its dataset and that no line of the record names reads as gone
   for a path a pass asks about only through a folder below it.
   What an earlier pass left open is answered:
@@ -2631,6 +2628,18 @@ Six mechanisms
   because the folders above the folder a link leads to are asked about as well as the folders the path spells,
   and a link that stands beside the mount point and points into a stray folder below it is answered by the mount point
   (H-2 of the second-pass read of `0.1.5-alpha.29`);
+  a path reached under another spelling through a bind mount is matched with the record by where the bind leads:
+  the table's line for a mount of a folder of a file system names that folder in its fourth field,
+  the folders at or above that folder of every mount of the same file system are asked about,
+  and a workspace below a bind mount of a folder the record names is kept while the file system it lies in is away
+  (`src/lean_mounts/where_a_bind_mount_leads.rs`,
+  H-2 of the second-pass read of `0.1.5-alpha.30`);
+  a bind mount of a folder of a file system that is mounted now answers nothing new,
+  so a workspace deleted from inside such a folder is still removed,
+  and one whose line no other mount of its file system places answers nothing either,
+  because a bind holds the file system it shows alive and what is missing below it is missing;
+  one bind is followed and no second one inside its folders,
+  so a bind mount that stands among the folders above where another bind leads is passed over as mounted;
   a link that leads nowhere keeps what lies under it and names the link;
   and the one folder a pass asks about on purpose,
   the build base,
@@ -2639,6 +2648,18 @@ Six mechanisms
   Asking about both spellings costs one resolution of the path and one of the folder that held it,
   each kept for the rest of the pass,
   and the folders the two spellings share are asked about once.
+  Asking about where a bind mount leads costs one lookup of the mount point in the table the pass read,
+  and five `statx` calls for a path a bind mount stands above:
+  one resolution of the folder where the bind leads,
+  and the kernel's answer about the folders above it,
+  each kept for the rest of the pass.
+  A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after,
+  because no bind mount stood above any of those trees,
+  and the pass with the match was 0.9256 to 1.0387 times the pass before it,
+  which is inside the spread of that machine's own arm against itself,
+  which was 593 to 645 ms
+  (`doc/the-workspace-reached-through-a-bind-mount-2026-12-01.md`,
+  section "Step 4").
   The record closes the first of those on any machine whose passes ran while the file system was mounted,
   which is every pass but the first after an outage here,
   and it does not close it for that first pass:
@@ -3323,6 +3344,29 @@ and each of the two long passes continues where it stopped:
   Both files are created readable and writable by this user alone (`0600`).
   A staging name that cannot be created is reported once and costs the run its position,
   never the run itself.
+  A write that fails after it created its staging name takes that file away again,
+  and a rename that fails does too,
+  so no failed write leaves one behind:
+  the name was made for that process and opened with `O_EXCL`,
+  so the file it removes is the file it created and never another program's.
+  A pass that was killed between its open and its rename leaves its staging file,
+  and no reader of a record opens one,
+  so the next pass that writes a record removes every staging file of the four records whose process the kernel
+  does not have any more (`/proc/<number>` is not there).
+  A file a process is still writing is not removed:
+  a staging file is a name its writer created with `O_EXCL` and named after its own process number,
+  so the file a live writer holds is a name whose number the kernel has.
+  What that leaves:
+  a staging file whose number a live process has taken since its writer died,
+  which stays for ever because nothing here can tell a number that was taken from one that was kept;
+  `lean-progress.new`,
+  which an older version staged the record under and which this version neither opens nor removes;
+  and one window the check cannot close,
+  between the kernel's answer about a number and the removal,
+  where a number given out in that moment belongs to a new process when the file goes.
+  That process cannot be writing the file the removal reaches,
+  because it only ever writes a name it created itself,
+  and a writer whose name went under it answers a failed rename and reports it as a record it could not write.
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
   holding the mount points a pass of this tool has seen a file system mounted at:
@@ -3339,6 +3383,26 @@ and each of the two long passes continues where it stopped:
   (Low 4 of the second-pass read of `0.1.5-alpha.27`).
   A pass that saw nothing new writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
+  The record is read as a regular file and never through a link,
+  as the three records above it are,
+  so a link at `lean-mount-points` is not the tool's file:
+  it is named in that one line,
+  its lines are no folder a pass saw a file system mounted at,
+  and nothing is written over it.
+  A folder that cannot stand on one line is left out of the record and named in one line instead:
+  a path that holds a line feed,
+  a path whose own last character is a carriage return,
+  which the reader of a line takes for part of the line's end,
+  and a name that is not valid UTF-8,
+  which no file of text can hold.
+  The line about it writes the path in a quoted form that turns that character into an escape,
+  so the very character the record cannot hold is not in the line that says the record cannot hold it.
+  Leaving it out is the only shape that keeps every other line one this release and `0.1.5-alpha.29` read as the folder
+  it was written for:
+  a line holding an escape would name,
+  to that release,
+  a folder whose name holds the escape,
+  which is a folder no pass saw mounted.
   The last line of the file is a line of its own,
   `# end of the record: every line above it was written by one pass`,
   so a text a write a power cut stopped inside its last line ends without a line feed,
@@ -3349,6 +3413,24 @@ and each of the two long passes continues where it stopped:
   What that leaves open is the line a write stopped at before this version ran:
   it is gone from the file,
   and the mark the pass writes says the rest of it was written whole.
+  The owner accepted that state on 2026-12-01 as a stated limit of the bar for turning the cleanup service on,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "An older release's record of mount points that a power loss cut between two lines",
+  recorded at 2026-12-01T16:05:08-05:00.
+  What it can cost,
+  in the owner's own words:
+  "on an account whose older record a power loss cut between two lines,"
+  trees below the lost folder can be removed while its file system is away,
+  and no line says so."
+  The section's own example of the state and of what it costs:
+  "a record lost its line for a drive's mount point in a power cut last month;
+  the drive is unplugged;
+  a tree whose workspace is on it has been idle eight days and is removed;
+  its next build compiles from scratch."
+  The bar for turning the cleanup service on now reads with one more exception,
+  beside the mount-point state and the three clock states.
   A record a build that bounded the record wrote is read as well:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the whole file again as one line a folder,
@@ -3378,12 +3460,23 @@ and each of the two long passes continues where it stopped:
   may hold a step this tool is counting:
   that pass weighs no age,
   so no mechanism of it removes or retires anything,
-  one line names the file and tells a person to check the machine's date and then remove it,
-  and the record is left as it was,
-  because no later pass reads a record cut short:
-  a text a power cut stopped inside the last line ends without a line feed,
-  and this version reads no such text as the record,
-  so every pass after a cut file keeps every age unweighed.
+  one line names the file and says this pass weighs no age and removes nothing,
+  and the record is left as it was.
+  What the line then asks of a person depends on why the read failed,
+  and the tool tells the two kinds apart (`src/lean_clock_record_reading.rs`):
+  a record cut short,
+  a file whose mode or kind refuses the read,
+  and a file read whole that is not this record cannot be read by any later pass,
+  so the line tells a person to check the machine's date,
+  put the clock right if it is wrong,
+  and then remove the file;
+  a read that failed because the process was out of descriptors,
+  or because the file system answered an input error,
+  is a failure of the moment and not of the record,
+  so that line says what happened and that the next pass reads the record again,
+  and asks nothing of a person.
+  Both kinds withhold every age,
+  and neither writes over the file.
   A record an older release wrote ends with a line feed,
   which is what a whole record ends with here,
   so a record a write that finished left is read as it wrote it,

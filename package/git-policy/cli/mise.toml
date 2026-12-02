@@ -215,10 +215,11 @@ run = "node bin/native-rented-machine.ts destroy"
 # made wider. `bin/native-rented-gate.ts` holds the call, `bin/native-rented-gate-script.ts` the one script the machine
 # runs, `bin/native-rented-gate-program.ts` the gate's own steps on a machine with no `systemd` unit around them, and
 # `bin/native-rented-gate-prepare.ts` what the machine needs beyond the shared preparation: a container engine, a Node, a
-# pnpm for the workspace and a `mise` for the three checks. A machine's name begins with the round's own prefix and no
-# round has used it before; a name outside the prefix is refused before anything reaches a provider.
+# pnpm for the workspace and a `mise` for the three checks. Every step gives the round's own prefix with `--prefix`, the
+# machine's name begins with it and no round has used it before; a call that gives no prefix, and a name outside the prefix
+# it gave, are refused before anything reaches a provider. No source file names a round's prefix.
 [tasks."native:rented:gate"]
-description = "Run the wrapper's whole release gate on a rented machine and end with the gate's own status: `-- [--backend <libvirt|ovh>] [--flavor <size>] [--checks-deadline-seconds <count>] <machine beginning with the round's prefix>`. Makes the machine when none of that name is listed, prepares it (the shared preparation, then the container engine, the Node, the pnpm and the `mise` a gate needs), pushes this worktree's tracked files, runs the gate's own four steps -- the base image, the test image with its compile, the suite and Clippy -- with the package's three TypeScript checks started beside them, streams the machine's output and prints each stage's length, the gate's wall time, its status and the machine's highest memory in use; `checks <machine>` runs only the checks on a machine that stands, and `destroy <machine>` takes it away"
+description = "Run the wrapper's whole release gate on a rented machine and end with the gate's own status: `-- [--backend <libvirt|ovh>] [--prefix <the round's prefix>] [--flavor <size>] [--checks-deadline-seconds <count>] <machine beginning with that prefix>`. Makes the machine when none of that name is listed, prepares it (the shared preparation, then the container engine, the Node, the pnpm and the `mise` a gate needs), pushes this worktree's tracked files, runs the gate's own four steps -- the base image, the test image with its compile, the suite and Clippy -- with the package's three TypeScript checks started beside them, streams the machine's output and prints each stage's length, the gate's wall time, its status and the machine's highest memory in use; `checks <machine>` runs only the checks, laying the pushed tree down itself, so it is a round's first call on a fresh machine too, and `destroy <machine>` takes it away"
 run = "node bin/native-rented-gate.ts"
 
 [tasks."test:download-control"]

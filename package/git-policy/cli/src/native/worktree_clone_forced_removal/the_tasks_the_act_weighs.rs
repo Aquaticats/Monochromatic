@@ -28,8 +28,9 @@
 //!  (`the_weighing_the_act_makes.rs` adds the set's half).
 //!  Nothing here signals,
 //!  stops or ends anything:
-//!  the answer is a list of the tasks the act may end,
+//!  the answer is the tasks the act may end,
 //!  with what each read showed,
+//!  the tasks a refused read kept it from weighing,
 //!  or the sentence that stops the removal.
 //!
 //! In TS you'd write (pseudocode):
@@ -45,6 +46,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 };
 
 use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
+use crate::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
 use crate::worktree_clone_forced_removal::holder_endings::{
     HolderKind,
     ending_of,
@@ -60,6 +65,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
     TaskHolds,
+    WhyTheTaskWasNotRead,
     the_number_of_a_process_folder,
 };
 use std::path::{
@@ -187,6 +193,104 @@ pub(crate) struct TheHoldersAReadWeighs<'a> {
 }
 
 /// What:
+///  One task of a holder namespace the act did not weigh,
+///  with the read that was refused and what the kernel answered.
+/// Why:
+///  The removal goes on without this task,
+///  signals nothing to it,
+///  and a person has to know it was passed over:
+///  a task it could not weigh may be the one that still holds the clone,
+///  whose last destroy then fails busy after the clone's history is gone
+///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "Four Low findings of the forced removal",
+///  the option the session took for issue 6821).
+///  So the number the task stands by,
+///  the namespace it was listed in,
+///  and the file and answer of the refused read are the whole of what its line needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ATaskTheActCouldNotWeigh = { pid; namespace; at; answer };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct ATaskTheActCouldNotWeigh {
+    /// The process number the task's own folder names.
+    pub(crate) pid: i32,
+    /// The mount namespace the scan named and the task was listed in.
+    pub(crate) namespace: String,
+    /// The file the refused read was made of,
+    /// which the line names.
+    pub(crate) at: String,
+    /// What the file or the kernel answered,
+    /// which the line names.
+    pub(crate) answer: String,
+}
+
+impl ATaskTheActCouldNotWeigh {
+    /// What:
+    ///  The line the removal's report prints about this task.
+    /// Why:
+    ///  It names the process,
+    ///  the namespace it was listed in,
+    ///  the file the read was made of,
+    ///  and what the kernel answered,
+    ///  and then says the two things a person acts on:
+    ///  that the removal did not end it,
+    ///  and that it may still hold the clone.
+    ///  The file and the answer are another program's text and enter the line
+    ///  through the escape for the backticks it wraps them in
+    ///  (`AGENTS.md` rule `SYB`),
+    ///  and the namespace is the scan's own value,
+    ///  shown as every other sentence of this act shows it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const line = `two forces were given, and task ${pid} of mount namespace ${namespace} could not be weighed: \`${at}\` answered \`${answer}\`, so this removal did not end it, and it may still hold the clone`;
+    /// ```
+    pub(crate) fn said(&self) -> String {
+        return format!(
+            "two forces were given, and task {} of mount namespace {} could not be weighed: `{}` answered `{}`, so this removal did not end it, and it may still hold the clone",
+            self.pid,
+            self.namespace,
+            shown_so_it_cannot_rewrite_the_line(
+                self.at.as_str(),
+                TheWrappingAroundTheName::Backticks,
+            ),
+            shown_so_it_cannot_rewrite_the_line(
+                self.answer.as_str(),
+                TheWrappingAroundTheName::Backticks,
+            ),
+        );
+    }
+}
+
+/// What:
+///  What one read of every holder namespace's tasks answered:
+///  the tasks the act may end,
+///  and the tasks whose placement it could not read.
+/// Why:
+///  The two travel together because they are one read of the same list:
+///  a task is either weighed or passed over,
+///  and a caller that took only the first would be back to a skip with no word
+///  (issue 6821).
+///  A caller that wants refusals alone,
+///  the read made before the unmount,
+///  drops the second and prints nothing,
+///  which is why the answer is a value and not a sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheTasksTheActWeighed = { weighed; couldNotWeigh };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct TheTasksTheActWeighed {
+    /// One entry per task something showed to hold the clone.
+    pub(crate) weighed: Vec<AHolderTheTaskWeighed>,
+    /// One entry per task a refused read kept the act from weighing.
+    pub(crate) could_not_weigh: Vec<ATaskTheActCouldNotWeigh>,
+}
+
+/// What:
 ///  Every task of every holder namespace,
 ///  with what each read showed,
 ///  or the sentence that stops the removal.
@@ -196,6 +300,13 @@ pub(crate) struct TheHoldersAReadWeighs<'a> {
 ///  and a kind the table does not end by ending its blockers each refuse
 ///  whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
+///  A task whose own namespace link or control-group line this account may not read is no refusal:
+///  the removal goes on as it did,
+///  signals nothing to that task,
+///  and answers it as one it could not weigh,
+///  whose line a person reads in the removal's report
+///  (issue 6821 and the record that decided it),
+///  while a read that answers that the task ended is churn and is skipped without a word.
 ///  Nothing here reads the command's own unit,
 ///  its caller or the never-end set,
 ///  so the same read runs twice:
@@ -206,7 +317,7 @@ pub(crate) struct TheHoldersAReadWeighs<'a> {
 ///
 /// # Errors
 /// A holder namespace whose tasks could not be listed,
-/// a task whose record or namespace could not be read,
+/// a task whose record could not be read,
 /// a namespace whose copy no task of it is shown to hold and the caller says
 /// that refuses,
 /// a locked holder that is a unit of the account's own manager,
@@ -214,18 +325,19 @@ pub(crate) struct TheHoldersAReadWeighs<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const proved = theTasksTheActWeighs({ slot, recordsRoot, holders }, readRecord, namespaces, anEmptyNamespace);
+/// const proved = theTasksTheActWeighs({ recordsRoot, holders }, readRecord, namespaces, anEmptyNamespace);
 /// ```
 pub(crate) fn the_tasks_the_act_weighs<Read>(
     request: &TheHoldersAReadWeighs<'_>,
     read: &Read,
     namespaces: &dyn AHolderNamespacesTasks,
     an_empty_namespace: AnEmptyNamespace,
-) -> Result<Vec<AHolderTheTaskWeighed>, AHolderItCannotEnd>
+) -> Result<TheTasksTheActWeighed, AHolderItCannotEnd>
 where
     Read: Fn(i32) -> ReadOutcome,
 {
     let mut weighed: Vec<AHolderTheTaskWeighed> = Vec::new();
+    let mut could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = Vec::new();
     for holder in request.holders {
         let tasks: Vec<PathBuf> = namespaces
             .the_processes_of(holder.namespace.as_str())
@@ -273,9 +385,13 @@ where
                     ));
                 }
             };
-            // What: the namespace the task is in now, and nothing when the task ended before this read.
+            // What: the namespace the task is in now,
+            //  why a refused read of it was refused,
+            //  and nothing when the task ended before this read.
             // Why:  a number that no longer names a task of the holder's namespace is not the holder the scan named,
             //  and a link that has gone is a task that ended, so neither is a signal.
+            //  A link this account may not read is a task the removal did not weigh: it is skipped as it was,
+            //  and its line says which process, which file and what the kernel answered (issue 6821).
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -283,7 +399,19 @@ where
             // ```
             let now: String = match namespaces.the_namespace_of(task.as_path()) {
                 Ok(now) => now,
-                Err(_ended) => continue,
+                Err(WhyTheTaskWasNotRead::TheTaskEnded) => continue,
+                Err(WhyTheTaskWasNotRead::Refused {
+                    at,
+                    answer,
+                }) => {
+                    could_not_weigh.push(ATaskTheActCouldNotWeigh {
+                        pid,
+                        namespace: holder.namespace.clone(),
+                        at,
+                        answer,
+                    });
+                    continue;
+                }
             };
             if now != holder.namespace {
                 continue;
@@ -304,16 +432,33 @@ where
                     ));
                     }
                 };
-            // What: the control-group line the task printed, or nothing when the task ended before this read.
+            // What: the control-group line the task printed,
+            //  or nothing when the task ended before this read,
+            //  and a task the read was refused for still goes on unweighed and named.
             // Why:  the sparing comparison must never be made against a line this act could not read: a task whose
             //  group is unknown could be one the removal never ends.
+            //  A read this account is refused is no reason to end the rest silently:
+            //  the task keeps its number and the report names it (issue 6821).
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const line = namespaces.theControlGroupLineOf(task); if (line === undefined) continue;
             // ```
-            let Ok(line) = namespaces.the_control_group_line_of(task.as_path()) else {
-                continue;
+            let line: String = match namespaces.the_control_group_line_of(task.as_path()) {
+                Ok(line) => line,
+                Err(WhyTheTaskWasNotRead::TheTaskEnded) => continue,
+                Err(WhyTheTaskWasNotRead::Refused {
+                    at,
+                    answer,
+                }) => {
+                    could_not_weigh.push(ATaskTheActCouldNotWeigh {
+                        pid,
+                        namespace: holder.namespace.clone(),
+                        at,
+                        answer,
+                    });
+                    continue;
+                }
             };
             if locked && names_the_accounts_own_unit(line.as_str()) {
                 return Err(cannot_end(
@@ -380,7 +525,10 @@ where
             ));
         }
     }
-    return Ok(weighed);
+    return Ok(TheTasksTheActWeighed {
+        weighed,
+        could_not_weigh,
+    });
 }
 /// What:
 ///  Whether one holder's control-group line names a unit of this account's own
@@ -480,6 +628,17 @@ fn the_mount_points(holder: &AHolderTheScanNamed) -> String {
 /// Why:
 ///  Every refusal here names the namespace and the read that stopped the act,
 ///  so a person knows which holder to look at and why nothing was ended.
+///  The sentence says nothing about the slot,
+///  because this read answers twice in one removal and the two answers leave different states:
+///  before the unmount the worktree stands at its slot with no plan written,
+///  and after it the clone has left its slot with its destruction plan standing.
+///  A sentence that named either state would be false in the other,
+///  so each caller states the one its own read leaves:
+///  `the_refusal_before_the_unmount` names the clone standing at its slot,
+///  and `the_refusal_after_the_plan` names the clone gone from it.
+///  The state each leaves is `the_refusal_sentences.rs`'s
+///  (the second-pass read of `0.6.1-alpha.59`,
+///  finding M2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -491,7 +650,7 @@ fn cannot_end(
 ) -> AHolderItCannotEnd {
     return AHolderItCannotEnd {
         said: format!(
-            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended and nothing else was changed"
+            "two forces were given, and this removal could not name the processes that hold the clone in mount namespace {namespace}: {reason}. Nothing was ended."
         ),
     };
 }

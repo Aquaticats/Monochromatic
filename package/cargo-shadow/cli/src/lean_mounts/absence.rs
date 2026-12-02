@@ -23,6 +23,12 @@
 //! (Medium 2 of the second-pass read of `0.1.5-alpha.27`,
 //! where a stray folder written into the bare mount point stood between the mount point and the path,
 //! and was the only folder the rule asked about).
+//! The first of those is asked of where a mount leads as well as of the folder itself:
+//! a bind mount's point is the root of a mount now,
+//! and the folders its line shows come from a file system that may be away,
+//! so the folders at or above where the bind leads are asked about rather than passed over
+//! (H-2 of the second-pass read of `0.1.5-alpha.30`,
+//! `src/lean_mounts/where_a_bind_mount_leads.rs`).
 //! It sits in a file of its own because `src/lean_mounts.rs` has no code line left for it (`rust/max-lines`,
 //! 300).
 //!
@@ -80,6 +86,7 @@ use super::a_reading_prepared_for_the_match::Reading;
 use super::the_walk_over_the_folders_above_a_path::{
     Readings,
     WhyNotConfirmed,
+    named_where_a_mount_leads,
     not_mounted_at_or_above,
 };
 /// Imports the question every folder at or above a path stands at,
@@ -401,16 +408,41 @@ pub(super) fn absence_of_the_path(
     // ```
     let point: Option<&Path> = readings.mounted.spellings().named_point(&folder);
     if let Some(named) = point {
-        // What: a folder a file system is mounted at now is a file system that is there, so an absence below it is an absence,
-        // however many entries the folder itself holds.
-        // Why: a mounted file system answers the same as one that is not mounted at an empty mount point, and only the kernel
-        // tells the two apart: a reading taken five hours ago cannot.
+        // What: `named_where_a_mount_leads(&readings, named)` is the folder the register or the record names at or above where this
+        // bind mount's line shows a folder of another file system.
+        // Why: a file system is mounted at the folder that held the path, so the kernel's answer is no evidence about the file
+        // system the folders come from: a bind mount made while that file system was away shows a folder of the one that is
+        // mounted, and a workspace missing below it is only away (H-2 of the second-pass read of `0.1.5-alpha.30`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (isAFileSystemMountedThereNow(named) === 'mounted') return { kind: 'gone' };
+        // if (isAFileSystemMountedThereNow(named) === 'mounted') { const leads = namedWhereAMountLeads(readings, named); if (leads !== undefined) return { kind: 'maybe-not-mounted', folder: leads[0], why: leads[1] }; return { kind: 'gone' }; }
         // ```
         if is_a_file_system_mounted_there_now(named) == MountedNow::Mounted {
+            // What: `leads` is the fact that leaves the absence open, when the folders this bind shows are under a folder whose file
+            // system is away.
+            // Why: the tree whose ledger names a workspace below the bind is then kept, and the line names the folder a person
+            // mounts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const leads = namedWhereAMountLeads(readings, named)
+            // ```
+            let leads: Option<(PathBuf, WhyNotConfirmed)> = named_where_a_mount_leads(&readings, named);
+            if let Some((named_folder, why)) = leads {
+                return Absence::MaybeNotMounted {
+                    folder: named_folder,
+                    why,
+                };
+            }
+            // What: `Absence::Gone` is the answer for a file system that is mounted at the folder and whose folders come from no file
+            // system that is away.
+            // Why: a workspace deleted from inside a mounted file system is gone, which is the removal this arm exists for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { kind: 'gone' }
+            // ```
             return Absence::Gone;
         }
         // What: the file system the reading named has left since the pass started, so the folder that held the path is a mount

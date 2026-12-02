@@ -107,6 +107,13 @@ over the folders at and above it:
    the table this pass read named it and the kernel says no file system is mounted at it now:
    **kept**,
    and the sentence says the file system left while the pass ran;
+   the mount's line mounts a folder of a file system rather than a whole one,
+   which is what a bind mount does,
+   and a register or the record names a folder at or above where that bind leads:
+   **kept**,
+   naming that folder,
+   because the bind holds a mount of its own while the file system its folders come from is away
+   (`src/lean_mounts/where_a_bind_mount_leads.rs`);
 4. a register of mounts names it:
    **kept**,
    and the sentence says a register names it;
@@ -140,6 +147,28 @@ and what it leaves open is the window between the question and the removal:
 the locks,
 the second activity read,
 the process scan and the rename all follow it.
+The third answer's last part is why a workspace reached through a bind mount is kept:
+the bind's mount point is the root of a mount now,
+so the kernel's answer about it says nothing about the file system its folders come from,
+and the fourth field of the table's line for it is the only place that file system's folder is named.
+The folders at or above where the bind leads are asked the same three questions,
+and the answer is one of the facts the rule already had,
+so the line names the folder a person mounts.
+A bind mount of a folder of a file system that is mounted now answers nothing new,
+because the folders where it leads are passed over as mounted,
+so a workspace deleted from inside it is still **gone**.
+What the match costs is one lookup of the mount point in the table the pass read,
+and five `statx` calls for a path a bind mount stands above:
+one resolution of the folder where the bind leads,
+and the kernel's answer about the folders above it,
+each kept for the rest of the pass.
+A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after the mend,
+because no bind mount stood above any of those trees,
+and the pass with the match was 0.9256 to 1.0387 times the pass before it,
+which is inside the spread of that machine's own arm against itself,
+which was 593 to 645 ms
+([the-workspace-reached-through-a-bind-mount-2026-12-01.md](the-workspace-reached-through-a-bind-mount-2026-12-01.md),
+section "Step 4").
 The sixth is the one the record adds,
 and it is what closes the first read's second state:
 a mount point that something wrote into while the dataset was away reads as a folder a workspace was deleted from,
@@ -182,6 +211,18 @@ so the file a person opens is one shape.
 A record this pass cannot read is not overwritten:
 it is named in one line,
 and every absence it would have qualified stays open.
+It is read as a regular file and never through a link,
+as the progress,
+clock and access records are,
+so a link at `lean-mount-points` is refused and named in that one line,
+and a folder whose path holds a line feed is left out of the record and named in a line of its own:
+one mount point is one line,
+and no escape is a folder `0.1.5-alpha.29` reads.
+The record's last line says the file is whole,
+so a text a write stopped inside its last line is refused;
+
+what no reader can settle is a text that ends at a line's end and carries no such mark,
+which is a whole record an older release wrote and also a record a power loss cut exactly between two lines.
 
 `pins_in_workspaces_of` asks two questions about the base before it reads a ledger:
 
@@ -199,6 +240,33 @@ and a base whose own folder is not there at all is a third answer of the same ki
 
 ## What this does not cover
 
+- A record an older release wrote that a power loss cut exactly between two lines is read as whole,
+  once,
+  and the pass writes the mark into it,
+  so the line that was lost is gone from the file for good.
+  The rule then reads the lost line's folder as gone,
+  and the build trees of the workspaces below it are removed once they are idle seven days while their file
+  system is away.
+  The owner accepted that state on 2026-12-01
+  as a stated limit of the bar for turning the cleanup service on,
+  and nothing about the rule changes.
+  The decision is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "An older release's record of mount points that a power loss cut between two lines",
+  recorded at 2026-12-01T16:05:08-05:00;
+  the owner chose `Stated limit (Recommended)`.
+  What it can cost,
+  in the owner's own words:
+  "on an account whose older record a power loss cut between two lines,"
+  trees below the lost folder can be removed while its file system is away,
+  and no line says so."
+  The state in the owner's example:
+  "a record lost its line for a drive's mount point in a power cut last month;
+  the drive is unplugged;
+  a tree whose workspace is on it has been idle eight days and is removed;
+  its next build compiles from scratch."
+  The bar for turning the cleanup service on now reads with one more exception,
+  beside the mount-point state and the three clock states.
 - A folder that holds entries,
   that a file system was mounted at once,
   and that no pass of this tool ever saw mounted,
@@ -227,11 +295,7 @@ and a base whose own folder is not there at all is a third answer of the same ki
   and a clock record that cannot be read (H-4).
   A fix round answers each of them,
   because that record's section "The cleanup timer's bar" sends each finding to a fix round and a new alpha.
-- A path reached under a bind mount of a path written another way is matched with no line of the record,
-  because a pass cannot make one without mounting anything,
-  so no fixture of that state exists here.
-  What an earlier pass left open is answered:
-  a path reached through a symbolic link is matched by the folder rather than by the bytes of its spelling
+- A path reached through a symbolic link is matched by the folder rather than by the bytes of its spelling
   (`src/lean_mounts/one_folder_in_two_spellings.rs`,
   which follows the links of the part of the path that is there and keeps the missing part as it was written),
   so an unmounted mount point that holds strays and that the record names keeps the trees whose workspaces lie
@@ -241,6 +305,16 @@ and a base whose own folder is not there at all is a third answer of the same ki
   and the folders above the folder a link leads to are asked about as well,
   so a link that leads to a folder below the mount point is answered by the mount point
   (H-2 of the second-pass read of `0.1.5-alpha.29`).
+- A path reached under a bind mount whose line no other mount of its file system places in this namespace is matched with no line of the record:
+  a bind mount holds the file system it shows alive,
+  so what is missing below it is missing rather than away,
+  and the pass answers as it did before that match.
+  The same is true one bind deep:
+  a bind mount that stands among the folders above where another bind leads is passed over as mounted,
+  because only the mount at the folder a path was asked about is followed.
+  A mount table line's root and the device it names are what places a bind,
+  and a file system that has no mount left in the table is placed by nothing
+  (`src/lean_mounts/where_a_bind_mount_leads.rs`).
 - A link that leads nowhere is a fact of its own rather than the kernel's answer that a folder was deleted:
   the rule keeps the absence under it and names the link,
   and a person mounts what it names or removes the link
