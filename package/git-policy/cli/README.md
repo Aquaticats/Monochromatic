@@ -1049,9 +1049,15 @@ Read-only commands,
      Three provisional limit rules send an add to Git's own checkout instead:
      a source with changes whose clones would copy fewer than 762,000,000 bytes on ZFS
      (and on a filesystem nobody measured),
-     a source with more changed tracked files than a quarter of its tracked paths,
+     a source with more changed tracked files than a hundredth of its tracked paths and more than 500,
      and a source with no tracked change whose mean tracked file is under its filesystem's measured edge,
-     which is 2,600 bytes on ZFS and the same value on a filesystem nobody measured.
+     which is 8,001 bytes on ZFS and 26,001 on every other filesystem.
+     Every one of them is judged by the ratio to the checkout a declined add runs, which is Git with the wrapper's
+     own `-c checkout.workers=0`, and the ratio to plain Git is reported beside it
+     (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`,
+     and the project's answer of 2026-12-02,
+     `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+     "The run a clone limit is judged against").
      The whole-tree sum counts the bytes the fence would carry and leaves out every path an attribute rule hands to Git,
      so a `filter=lfs` path's own bytes are not in it.
      A source whose only difference is an untracked file,
@@ -1073,6 +1079,8 @@ Read-only commands,
      a clean btrfs source clones as `main` does,
      whatever its files average.
      All are pinned in `src/native/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
+     and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
+     and left the whole-tree size where it was,
      and all are open to the project's veto,
      and the edge an unmeasured filesystem takes is itself open to the project's veto.
      It shares disk,
@@ -1328,7 +1336,8 @@ Read-only commands,
     the whole-tree limit says `copying the tracked files of <source> would have been slower than Git writing them:
    they come to <n> bytes, and a copy needs <limit> bytes or more to be quicker (an edge measured on ZFS)`;
     the mean-file limit says the same with `they average <mean> bytes a file, and a copy needs <edge> bytes a file or
-   more to be quicker (an edge measured on ZFS)`;
+   more to be quicker (an edge measured on ZFS)`, and names the filesystem whose measurement the edge is,
+   which is `XFS with reflink` for every source that is not on ZFS;
     and the changed-path cut says `<changed> of its <tracked> tracked files have changes, and a copy needs no more
    than <cut> of them changed to be quicker`.
   Such an add exits 0 and its worktree is whole:
