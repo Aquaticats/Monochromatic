@@ -33,20 +33,15 @@
  */
 import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';
 import {
-  randomBytes,
-} from 'node:crypto';
-import {
   mkdir,
 } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
 import {
   FOLDER_MODE,
-  HOST_COMMAND_TIMEOUT_MS,
 } from './mvm-guest-bounds.ts';
 import {
   type GuestBackend,
-  guestBackend,
   guestBackendWordOf,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
@@ -54,15 +49,15 @@ import { startDetachedGuestScript, } from './mvm-guest-detached-script.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { recipe as runRecipeStep, } from './mvm-guest-host-command.ts';
 import { runGuestRecipeStep, } from './mvm-guest-recipe-step.ts';
-import { captureHostCommand, } from './mvm-guest-step-command.ts';
 import {
-  type MemoryPeak,
   type RentedAction,
   actionScriptOf,
   cargoWordsOf,
-  peakMemoryOfSamples,
-  samplesReadLineOf,
 } from './native-rented-machine-command.ts';
+import {
+  peakMemoryOfTheMachine,
+  writeToThisCall,
+} from './native-rented-machine-peak-memory.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import {
   machineListing,
@@ -73,6 +68,11 @@ import {
   deleteRequestOf,
 } from './native-rented-machine-interrupt-notice.ts';
 import { followGuestLog, } from './native-rented-machine-log-follow.ts';
+import {
+  actionLogOf,
+  callTokenOf,
+  prepareLogOf,
+} from './native-rented-machine-log-names.ts';
 import {
   prepareScriptOf,
   RENTED_MACHINE_ACCOUNT,
@@ -118,31 +118,6 @@ const FILTERED_STEPS: ReadonlySet<RentedStep> = new Set<RentedStep>([
  `MVM_BACKEND`, and a call that names neither is refused before anything reaches a provider.
  */
 const BACKEND_WORD = '--backend';
-
-/**
- The prefix of the log one call's action writes inside the machine's shared folder.
-
- The name a call writes is the prefix, the action and that call's own token (`{@link actionLogOf}`): the machine's
- folder outlives many calls, and a name one call alone can be at is what keeps two calls from reading each other's lines
- and each other's status line (issue 6863).
- */
-const ACTION_LOG_PREFIX = 'rented-action';
-
-/**
- The prefix of the log one call's shared preparation writes inside the machine's shared folder.
-
- The preparation runs for every call, not once per machine, so two calls of one machine prepare at once and would read
- each other's status line the same way an action's log did (`{@link prepareLogOf}`).
- */
-const PREPARE_LOG_PREFIX = 'rented-prepare';
-
-/**
- The bytes of one call's token, which is the part of a log's name only that call has.
-
- Sixteen bytes is 128 random bits, so no two calls of a machine, of a worktree or of the whole project share a word; the
- token is written as hex, which every shell and every file system reads as one word.
- */
-const CALL_TOKEN_BYTES = 16;
 
 /**
  Milliseconds one action's own script may take inside the machine, which its own `timeout` is sized from.
@@ -333,149 +308,6 @@ export function rentedOptionsOf({ argv, }: { readonly argv: readonly string[]; }
   };
 }
 
-//region The names one call's logs have on the machine
-
-/**
- The word that tells one call from every other call, in the names of the logs it writes.
-
- A machine's shared folder outlives many calls: a round's second call finds it as the first left it, and another round
- may adopt the same machine. So the one thing that makes a log a call's own is a word only that call has, which is this
- token: 128 random bits, written as hex, so it is one word to every shell and one name to every file system.
-
- @returns the token this call's logs carry
-
- @example
- ```ts
- const callToken = callTokenOf(); // '9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f'
- ```
- */
-export function callTokenOf(): string {
-  return randomBytes(CALL_TOKEN_BYTES,)
-    .toString('hex',);
-}
-
-/**
- The log one call's action writes inside the machine's shared folder.
-
- The action is in the name so a person who reads a machine's folder knows what the file holds, and the call's own token
- is in it so no other call of this machine shares the path: two calls of one action write two files, and a call reads
- only the file its own step wrote.
-
- @param action - the action the call runs
-
- @param callToken - the word this call alone has
-
- @returns the log's name inside the machine's shared folder
-
- @example
- ```ts
- actionLogOf({ action: 'clippy', callToken: '9f2c' }); // 'rented-action-clippy-9f2c.log'
- ```
- */
-export function actionLogOf({
-  action,
-  callToken,
-}: {
-  readonly action: RentedAction;
-  readonly callToken: string;
-},): string {
-  return `${ACTION_LOG_PREFIX}-${action}-${callToken}.log`;
-}
-
-/**
- The log one call's shared preparation writes inside the machine's shared folder.
-
- The preparation runs for every call rather than once per machine, so two calls of one machine prepare at once, and each
- reads its own log's status line rather than the other's.
-
- @param callToken - the word this call alone has
-
- @returns the log's name inside the machine's shared folder
-
- @example
- ```ts
- prepareLogOf({ callToken: '9f2c' }); // 'rented-prepare-9f2c.log'
- ```
- */
-export function prepareLogOf({ callToken, }: { readonly callToken: string; },): string {
-  return `${PREPARE_LOG_PREFIX}-${callToken}.log`;
-}
-
-//endregion The names one call's logs have on the machine
-
-//region Reading the machine back
-
-/**
- The samples file's own text, read out of the machine.
-
- @param chosen - the machine the call drives
-
- @returns one memory reading per line, as the machine wrote them
-
- @example
- ```ts
- const text = await readTheSamples({ chosen });
- ```
- */
-async function readTheSamples({ chosen, }: { readonly chosen: GuestFacts; },): Promise<string> {
-  /**
-   The backend this call drives, which decides where the samples file is.
-   */
-  const backend = guestBackend();
-  return await captureHostCommand({
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'exec',
-      chosen.name,
-      '--',
-      samplesReadLineOf(),
-    ],
-    timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS,
-  },);
-}
-
-/**
- The memory one call's action read from the machine's own `/proc/meminfo` at its highest, in MiB.
-
- @param chosen - the machine the call drives
-
- @param readSamples - how the samples are read back, which a control replaces to read a fixture
-
- @returns the highest reading, or that the machine answered nothing
-
- @example
- ```ts
- const peak = await peakMemoryOfTheMachine({ chosen });
- ```
- */
-export async function peakMemoryOfTheMachine({
-  chosen,
-  readSamples = readTheSamples,
-}: {
-  readonly chosen: GuestFacts;
-  readonly readSamples?: (page: { readonly chosen: GuestFacts; },) => Promise<string>;
-},): Promise<MemoryPeak> {
-  return peakMemoryOfSamples({ text: await readSamples({ chosen, },), },);
-}
-
-/**
- Write the machine's own lines to this call's standard output as they arrive.
-
- @param text - the whole lines a page held
-
- @example
- ```ts
- writeToThisCall('compiling one\n');
- ```
- */
-function writeToThisCall(text: string,): void {
-  process.stdout
-    .write(text,);
-}
-
-//endregion Reading the machine back
-
 //region The steps of one call
 
 /**
@@ -530,7 +362,7 @@ export function asTheAccount({ backend, }: { readonly backend: GuestBackend; },)
 
  @example
  ```ts
- const status = await runInTheMachine({ chosen, script: prepareScriptOf({ pins }), log: prepareLogOf({ callToken: callTokenOf() }), timeoutMilliseconds: 1_800_000 });
+ const status = await runInTheMachine({ chosen, backend, script: prepareScriptOf({ pins }), log: prepareLogOf({ callToken: callTokenOf() }), timeoutMilliseconds: 1_800_000 });
  ```
  */
 export async function runInTheMachine({
@@ -538,13 +370,13 @@ export async function runInTheMachine({
   script,
   log,
   timeoutMilliseconds,
-  backend = guestBackend(),
+  backend,
 }: {
   readonly chosen: GuestFacts;
   readonly script: string;
   readonly log: string;
   readonly timeoutMilliseconds: number;
-  readonly backend?: GuestBackend;
+  readonly backend: GuestBackend;
 },): Promise<number> {
   await startDetachedGuestScript({
     chosen,
@@ -561,6 +393,7 @@ export async function runInTheMachine({
     log,
     finishTimeoutMilliseconds: timeoutMilliseconds + FOLLOW_FINISH_MARGIN_MS,
     write: writeToThisCall,
+    backend,
   },);
 }
 
@@ -571,18 +404,22 @@ export async function runInTheMachine({
 
  @param callToken - the word this call alone has, which its preparation's log carries
 
+ @param backend - the backend this call drives, which starts the preparation's script
+
  @throws RentedMachineError when the preparation exited nonzero, naming the machine and its log
 
  @example
  ```ts
- await prepareTheMachine({ chosen });
+ await prepareTheMachine({ chosen, backend });
  ```
  */
 export async function prepareTheMachine({
   chosen,
+  backend,
   callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
+  readonly backend: GuestBackend;
   readonly callToken?: string;
 },): Promise<void> {
   /**
@@ -598,15 +435,12 @@ export async function prepareTheMachine({
    */
   const status = await runInTheMachine({
     chosen,
+    backend,
     script: prepareScriptOf({ pins, },),
     log,
     timeoutMilliseconds: PREPARE_TIMEOUT_MS,
   },);
   if (status !== 0) {
-    /**
-     The backend this call drives, whose words the deletion line spells.
-     */
-    const backend = guestBackend();
     throw new RentedMachineError(
       `preparing '${chosen.name}' exited ${String(status,)}; see ${log} in the machine's shared folder, or delete the machine with ${deleteRequestOf({
         name: chosen.name,
@@ -627,28 +461,29 @@ export async function prepareTheMachine({
 
  @param callToken - the word this call alone has, which its action's log carries
 
+ @param backend - the backend this call drives, which decides where the pushed archive sits and how the action is
+   started
+
  @returns the status the action exited with
 
  @example
  ```ts
- const status = await runTheAction({ chosen, action: 'check' });
+ const status = await runTheAction({ chosen, action: 'check', backend });
  ```
  */
 export async function runTheAction({
   chosen,
   action,
+  backend,
   filterWords = [],
   callToken = callTokenOf(),
 }: {
   readonly chosen: GuestFacts;
   readonly action: RentedAction;
+  readonly backend: GuestBackend;
   readonly filterWords?: readonly string[];
   readonly callToken?: string;
 },): Promise<number> {
-  /**
-   The backend this call drives, which decides where the pushed archive sits.
-   */
-  const backend = guestBackend();
   return await runInTheMachine({
     chosen,
     // The crate's controls are written for an account that is not root, as the container gate's are, so the action
@@ -681,7 +516,8 @@ export async function runTheAction({
 
  @param chosen - the machine the call names and its host-side log folder
 
- @param backend - the backend whose listing answers and whose recipe step creates, which a control hands in
+ @param backend - the backend whose listing answers and whose recipe step creates, which every caller hands the backend
+   it resolved
 
  @param createWords - the words the recipe's `create` step takes beside the machine's name and log folder, which is where
    a caller chooses what the machine is made from; a call that names none leaves the recipe's own default
@@ -694,16 +530,16 @@ export async function runTheAction({
 
  @example
  ```ts
- const made = await makeTheMachineWhenNoneIsListed({ chosen });
+ const made = await makeTheMachineWhenNoneIsListed({ chosen, backend });
  ```
  */
 export async function makeTheMachineWhenNoneIsListed({
   chosen,
-  backend = guestBackend(),
+  backend,
   createWords = [],
 }: {
   readonly chosen: GuestFacts;
-  readonly backend?: GuestBackend;
+  readonly backend: GuestBackend;
   readonly createWords?: readonly string[];
 },): Promise<boolean> {
   /**
@@ -729,6 +565,7 @@ export async function makeTheMachineWhenNoneIsListed({
     logDirectory: chosen.logDir,
     step: 'create',
     extraArgumentWords: createWords,
+    backend,
   },);
   return true;
 }
@@ -758,8 +595,9 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   const options = rentedOptionsOf({ argv, },);
   /**
    The backend this call drives, read from this call's own words and the environment before anything reaches a
-   provider, so a call that names none or names one this package cannot drive is refused here. The steps below read the
-   same two inputs the same way (`bin/mvm-guest-backend.ts`), and in a run of this script the words are its own.
+   provider, so a call that names none or names one this package cannot drive is refused here. Every step below is handed
+   this record rather than reading the same two inputs again: a helper's own read cannot see a flag the line put first,
+   because `runArguments` reads the first word as the step (`bin/mvm-guest-options.ts`).
    */
   const backend = resolveGuestBackend({
     raw: guestBackendWordOf({ argv, },),
@@ -783,6 +621,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     await runRecipeStep({
       chosen,
       step: 'destroy',
+      backend,
     },);
     console.error(`git-policy rented machine: '${chosen.name}' is destroyed and nothing of it is left`,);
     return 0;
@@ -807,6 +646,7 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   console.error(`git-policy rented machine: preparing '${chosen.name}', whose log of this call is ${backend.guestSharedFolder}/${prepareLogOf({ callToken, },)}`,);
   await prepareTheMachine({
     chosen,
+    backend,
     callToken,
   },);
   console.error('git-policy rented machine: pushing the worktree\'s snapshot',);
@@ -824,13 +664,17 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   const status = await runTheAction({
     chosen,
     action: options.step,
+    backend,
     filterWords: options.filterWords,
     callToken,
   },);
   /**
    The highest memory the machine's own `/proc/meminfo` showed in use while the action ran.
    */
-  const peak = await peakMemoryOfTheMachine({ chosen, },);
+  const peak = await peakMemoryOfTheMachine({
+    chosen,
+    backend,
+  },);
   if (peak.found)
     console.error(`git-policy rented machine: '${chosen.name}' had ${String(peak.peakMib,)} MiB in use at its highest, from its own /proc/meminfo, sampled once a second`,);
   console.error(`git-policy rented machine: '${chosen.name}' stands with its build folder, so the next call compiles only what changed; delete it with: ${deleteRequestOf({

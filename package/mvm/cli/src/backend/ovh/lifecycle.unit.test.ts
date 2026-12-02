@@ -529,6 +529,97 @@ await describe({
       },
     },),
     it({
+      name: 'a create that names a size walks past a region that does not have it in stock and creates in the next one',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5', 'gra9',],),],
+          [`GET ${cloudPath('/region/gra9',)}`]: [jsonAnswer(regionAnswer({ name: 'gra9', },),),],
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({},),
+            flavorAnswer({
+              available: false,
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              vcpus: 4,
+            },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({
+            disk: 50,
+            id: 'd2-8',
+            ram: 8,
+            region: 'gra9',
+            vcpus: 4,
+          },),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({},),],),],
+          [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
+            region: 'gra9',
+            status: 'BUILD',
+          },),),],
+        },),);
+        await ovhCreate({
+          name: 'dev',
+          serverType: 'd2-8',
+        },);
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        /**
+         Body the create sent, as the schema names its fields.
+         */
+        const body = created.body as {
+          readonly flavorId: string;
+          readonly region: string;
+        };
+        expect(body.region,).toBe('gra9',);
+        expect(body.flavorId,).toBe('d2-8',);
+      },
+    },),
+    it({
+      name: 'a size named outright that no region has in stock is one refusal naming each region and what it has',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5', 'gra9',],),],
+          [`GET ${cloudPath('/region/gra9',)}`]: [jsonAnswer(regionAnswer({ name: 'gra9', },),),],
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer({},),],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({
+            id: 'b3-8',
+            region: 'gra9',
+          },),],),],
+        },),);
+        const error = await errorFrom({
+          run: () => ovhCreate({
+            name: 'dev',
+            serverType: 'd2-8',
+          },),
+        },);
+        /**
+         Sentence the create refused with.
+         */
+        const { message, } = error as Error;
+        expect(message,).toContain('no flavor named "d2-8" is in stock in region bhs5',);
+        expect(message,).toContain('no flavor named "d2-8" is in stock in region gra9',);
+        expect(message,).toContain('d2-2',);
+        expect(message,).toContain('b3-8',);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },),
+        ).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a create without numbers walks past a region whose in-stock sizes all belong to other families',
       fn: async () => {
         await using _env = await installEnv();

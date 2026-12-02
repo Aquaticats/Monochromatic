@@ -1,0 +1,808 @@
+# Routing the seven open Git-wrapper issues this round was handed
+
+Status:
+**unapproved and non-final**.
+The owner declares completion.
+This page decides what each issue of the list gets and gives the evidence for it.
+It changes no file of the repository and closes no issue.
+
+Read against `main` at `30f73c2802` (2026-12-02T05:28:36-05:00),
+re-checked after the last merge of `origin/main` into the worktree this round read in.
+Nothing was built,
+no test ran,
+no container started and no commit was made in any repository;
+where a verdict rests on reading alone,
+it says so.
+
+## The count, by verdict
+
+- `DONE`:
+  2 issues,
+  #6320 and #6290.
+- `PART`:
+  4 issues,
+  #6298,
+  #6293,
+  #6289 and #6286.
+- `BLOCKED`:
+  1 issue,
+  #6313.
+- `ROUND`:
+  0 issues.
+- `SENTENCE`:
+  0 issues.
+- `GONE`:
+  0 issues.
+
+Total: 7.
+
+The `PART` issues carry a second verdict for what is left,
+which is what the coordinating session acts on:
+#6298's remainder is a `ROUND`,
+and the remainders of #6293,
+#6289 and #6286 are `BLOCKED`,
+each on a named open question.
+
+## #6320 | DONE | the owner's chosen remedy holds; the plan ends with one line
+
+### 1. The issue, read whole
+
+`gh issue view 6320 --comments`,
+filed 2026-11-19.
+A commit in a third-party clone whose push URL is `DISABLED` (the way `AGENTS.md` rule `APQ` keeps a clone from pushing)
+queued an auto-push that could never land,
+and the service kept retrying it with growing pauses.
+The issue offers three directions and says the owner is to choose:
+treat such an address as "auto-push off for this remote" with no retry plan and one line;
+drop a planned retry once the remote already holds the commit;
+or a documented per-repository opt-out key.
+One comment adds that the retry notice was then printed into the output of later,
+unrelated commands,
+`git show` among them.
+
+### 2. What `main` does today
+
+`pushes whose failure the three settled causes do not explain` ask the address itself before any try of it is planned:
+`proved_awaiting` (`package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:439`,
+asked from `package/git-policy/cli/src/native/landing/service_work_pushes.rs:180`).
+Three facts decide it,
+none of them a guess (module doc,
+`:1` to `:44`):
+Git's own refusal `' does not appear to be a git repository`
+(`NO_REPOSITORY_AT_THE_ADDRESS`,
+`:107`),
+the address's shape as the repository's config gives it,
+and what the filesystem proves about the place a name below the worktree reaches.
+A URL,
+a path from the root of the filesystem and a `..`-climbing path keep their retries.
+A name below the worktree ends the plan only when the filesystem proves no later try could reach it.
+The verdict is `Verdict::NoRemoteAtTheAddress` (`package/git-policy/cli/src/native/landing/service_work_pushes.rs:187`),
+and the step that settles it ends the plan and writes the record and the journal line in one order
+(`package/git-policy/cli/src/native/landing/service_work_settling_a_verdict.rs:214`,
+`end_the_plan_in_the_journal` in `service_work_drains_awaiting_the_due_push_retries.rs:291`).
+The line a person reads is `worded_no_remote_address`
+(`package/git-policy/cli/src/native/push/push_failure_notice_words.rs:206`,
+text at `:219`):
+"auto-push is off for this clone while that address stands",
+plus "The commit is saved in this repository and nothing was lost",
+and no claim about what the remote may have taken.
+A record is shown once and removed once its words are out (`package/git-policy/cli/src/native/push/push_failure_notice.rs`),
+so a later read-only command carries the message once,
+not on every command.
+The behaviour is written for its readers at `package/git-policy/cli/README.md:4925` and `package/git-policy/cli/SPEC.md:12366`.
+The owner chose this shape on 2026-11-13,
+`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md:45`:
+"End the plan at once,
+say so once".
+
+### 3. Has a real run met it
+
+Yes.
+The issue's own evidence:
+2026-11-19,
+Git wrapper `monochromatic-git-policy-cli` as installed on `PATH` in that session,
+a commit in a clone whose push URL was `DISABLED`,
+whose output carried `the commit service tries this push again by itself in 80 seconds (try 5)` and
+`fatal: 'DISABLED' does not appear to be a git repository`;
+the comment adds a later `git show` in the same clone printing `in 600 seconds (try 8)`.
+So the state was met,
+and the fix came after it.
+
+### 4. What is lost when the state is met
+
+Time and a misleading line,
+no work:
+the commit was on the remote by another route,
+and what the retry loop spent was one try per pause with no end.
+The notice claimed the remote may or may not have taken the commit,
+which the new text does not claim.
+
+### 5. The verdict
+
+`DONE`.
+Every thing the issue asks for,
+as its text states it:
+
+- "Treat a push URL of `DISABLED` (or any push that Git refuses with `does not appear to be a git repository` for a
+  non-URL name) as 'auto-push off for this remote':
+  no retry plan,
+  one line saying auto-push is off here":
+  holds,
+  `package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:439` with
+  `package/git-policy/cli/src/native/push/push_failure_notice_words.rs:219`,
+  held by the controls
+  `only_a_name_below_the_worktree_ends_a_plan` (`push_address_that_cannot_be_a_remote_tests.rs:58`) and
+  `a_name_whose_place_the_filesystem_proves_still_ends_the_plan` (`:564`).
+- "Drop a planned retry once the remote already holds the commit":
+  not built,
+  and not the direction the owner chose.
+  The issue offers the three as alternatives for the owner,
+  and the record named above picks the first.
+- "A documented per-repository opt-out (a Git config key)":
+  not built,
+  and not chosen either.
+- The comment's complaint,
+  that the retry notice appears in later unrelated commands:
+  holds,
+  because the plan that produced a notice no longer exists and a record is shown once.
+- The retries an address that might come back keeps:
+  unchanged,
+  and held by
+  `a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve` (`:416`) and
+  `a_mount_point_whose_drive_is_away_keeps_the_retries` (`:524`).
+
+One narrowing arrived after the fix,
+`76c021bb21` (issue 6806):
+a name below the worktree ends a plan only when the filesystem proves no later try can reach it,
+which leaves the word `DISABLED` ending its plan and gives a link into a drive that is away its retries.
+
+### 6. The closing comment
+
+`keep/closing-comments/6320.md`.
+
+## #6313 | BLOCKED | no refusal exists; it waits on the owner's word on the ZFS route
+
+### 1. The issue, read whole
+
+`gh issue view 6313 --comments`,
+no comments.
+It asks the wrapper to refuse a `git worktree add` destination outside `.claude/worktrees/` in this repository,
+and to say where worktrees go and why.
+It names four open questions,
+all of them the owner's:
+where a per-repository place setting lives and what a repository without one gets;
+which add forms the refusal covers;
+what the refusal says,
+to rule `DGT`;
+and what `doctor` reports about worktrees already outside the place.
+It says it waits for the ZFS worktree route (`doc/planning/cli-git-zfs-worktree.md`).
+
+### 2. What `main` does today
+
+No part of the refusal exists.
+Measured here:
+`rg -l "claude/worktrees" package/git-policy/cli/src` answers 172 files,
+105 of them `_tests.rs`;
+`rg -n "WTU" package/git-policy/cli/SPEC.md package/git-policy/cli/README.md` answers nothing.
+The 67 source files that are left are the clone route's own records,
+the trash's parent name,
+the slot and mount machinery,
+and `doctor`'s clone checks;
+none of them reads a setting that names a place for worktrees.
+The one place rule in the code is the clone route's own shape check,
+`destination_is_the_routes_slot` (`package/git-policy/cli/src/native/worktree_clone_add_route/add_route_gate.rs:171`),
+which refuses a destination that is not a direct child of `<source>/.claude/worktrees` because the route keys its
+record by the slot's name;
+it fires only for that route,
+and that route only when the checkout is the design's ZFS dataset.
+A plain `git worktree add <path>` in this repository is accepted anywhere,
+today.
+What the one named merge did is write the design page:
+`4024799f1a` merged `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`,
+whose status line is "Non-final draft,
+written by an agent,
+unapproved.
+Nothing here is a decision."
+
+### 3. Has a real run met it
+
+No,
+and there is nothing for a run to meet:
+the issue asks for a refusal that does not exist.
+Its evidence is the rule `AGENTS.md` `WTU` (added in `d507a55f0e`) and the owner's choice of 2026-11-18,
+not a run.
+
+### 4. What is lost when the state is met
+
+Nothing yet:
+a worktree placed outside the place breaks a repository rule,
+and no work,
+time or record is lost by it.
+The clone route's slot rule is the only thing the wrapper enforces about the place today,
+and only for its own slots.
+
+### 5. The verdict
+
+`BLOCKED`,
+on two things,
+the first of which no round can settle.
+
+- The owner's word that the route has landed.
+  `doc/decision/cli-git-zfs-worktree-design.md:196` records the owner's answer of 2026-11-18 as the rule now and
+  "the wrapper refusal for later (issue 6313)";
+  the issue's own words make the route a condition ("the refusal to follow once the ZFS route lands").
+  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+  "Status and sources",
+  says of its steps that
+  "the checks of steps 20 and 21 are merged and no command reaches them" and "nothing of the route is installed".
+- The owner's pick among the candidates the design page puts,
+  where the page says only an explicit acceptance unlocks `doc/decision/` or code (`AGENTS.md` rule `DRR`).
+  The page keeps one question about the shape of the setting and one about `doctor`'s report.
+
+What would unblock it:
+the owner saying the route has landed,
+and answering those two questions.
+Then a round can build the refusal,
+its words and `doctor`'s report against the answers.
+
+### 6. The closing comment
+
+None:
+the issue stays open.
+
+## #6298 | PART | removal now finishes or says so; a prewarm can still put the folder back
+
+### 1. The issue, read whole
+
+`gh issue view 6298 --comments`,
+filed 2026-11-13,
+with two comments of 2026-11-23 and 2026-11-24.
+Twice that day,
+`git worktree remove --force <path>` through the wrapper returned success in a throwaway clone on btrfs
+and the folder was still there,
+holding `node_modules/.pnpm-store/v11` and nothing else;
+the next `git worktree add --detach <same path> <commit>` then failed with `fatal: '<path>' already exists`,
+while `git worktree list` showed the worktree gone.
+The issue's expectation:
+"After a `git worktree remove` that reports success,
+the folder is gone,
+or the command says
+that it could not remove it and why."
+The comments name a 2026-11-11 sighting on `0.6.1-alpha.10` (19:03:32 to 19:04:36,
+only Git's "failed to delete ...:
+Directory not empty",
+cleared by hand with `btrfs subvolume delete`) and two unmerged fix branches of that week.
+
+### 2. What `main` does today
+
+A removal reports success only for a folder that is gone (`package/git-policy/cli/README.md:1396`,
+`package/git-policy/cli/SPEC.md:4465`).
+After Git's walk or the destroy,
+the removal looks at the name once more through the descriptor of the directory that holds it,
+takes what stands there with the trash's own walk,
+and answers with one line instead of success when a folder stays:
+`the_folder_a_removal_left` (`package/git-policy/cli/src/native/worktree/worktree_removal_the_folder_a_removal_left.rs:648`)
+and `a_folder_that_came_back_report` (`package/git-policy/cli/src/native/worktree/worktree_remove_reports.rs:504`).
+Two writers prove before they write:
+the ignored-state copy proves before every batch that the directory it fills is the worktree it was made for
+(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_install.rs:327` to `:343`,
+with the reason naming this issue),
+and the relink proves before its first tool and before every tool after it
+(`package/git-policy/cli/src/native/repair/package_repair_relink_job_worktree_proof.rs:75`,
+`registration_of_pointer`).
+One writer does not:
+the package-state prewarm reads no registration before it makes directories
+(`package/git-policy/cli/src/native/repair/package_repair_prewarm_job_names.rs:429`,
+`create_dir_all(parent)`,
+reached from `prewarm_awaiting_with` in `package/git-policy/cli/src/native/repair/package_repair_prewarm_job.rs`),
+so a prewarm drained after its worktree was removed makes the folder again at the name a removal freed.
+That is the half the merge itself leaves open:
+`33ce3ebb66` says "a prewarm that writes after its worktree is gone is left open".
+
+### 3. Has a real run met it
+
+Yes,
+three times.
+2026-11-13,
+twice,
+at 14:06 and 14:49 local time:
+a script that adds a worktree,
+runs `git apply --index` and `git write-tree` for a few seconds,
+removes it with `git worktree remove --force`,
+three times at three paths;
+two runs out of about eight left a folder,
+each time the first of the three.
+2026-11-11 on `0.6.1-alpha.10`,
+19:03:32 to 19:04:36:
+a `git worktree remove` of a worktree added about a minute before printed only Git's "failed to delete ...:
+Directory not empty",
+dropped the registration and left the folder.
+The prewarm half the merge left open has not been met by any run recorded in the issue;
+it is the same symptom through a different writer.
+
+### 4. What is lost when the state is met
+
+Time,
+and a hand cleanup:
+the folder stays,
+the next add at that path fails,
+and the person deletes the path and runs `git worktree prune` (the workaround the issue records).
+No committed work is lost:
+the worktree's registration is gone
+and the repository holds the commits.
+
+### 5. The verdict
+
+`PART`.
+The issue's own expectation holds for the copy and for the relink,
+and holds for the removal itself:
+success means the folder is gone,
+and a folder that stays makes the command say so with the writer's record named.
+What is left is the prewarm,
+and it is sized `ROUND`:
+a real run met the symptom,
+and the change is one file's proof.
+
+- Smallest change:
+  the prewarm proves,
+  before it makes any directory and before every workspace it fills,
+  that the directory its record names is still a registration of this repository,
+  the way the relink already does;
+  when the proof refuses,
+  the item settles as refused and writes nothing.
+- Files it would touch,
+  from this read of `main`:
+  `package/git-policy/cli/src/native/repair/package_repair_prewarm_job.rs` (the proof,
+  before the fill loop) and
+  `package/git-policy/cli/src/native/repair/package_repair_prewarm_job_names.rs:429` (the `create_dir_all` that runs
+  today with nothing behind it),
+  plus the package's `README.md` and `SPEC.md` paragraphs that say which writers prove.
+- Controls,
+  red first:
+  (a) a prewarm whose worktree is removed between the queue and the drain leaves the name absent,
+  asserted from outside the job,
+  in the prewarm's own test module;
+  (b) the positive control beside it,
+  a prewarm whose worktree still stands fills it,
+  so (a) cannot pass by filling nothing.
+- A real file system or mount:
+  none.
+  The crate's fixtures carry it:
+  a fixture repository,
+  a worktree at a temporary path,
+  and a removal between the two steps.
+  No btrfs subvolume is needed,
+  because the symptom is a directory that is made again and not a volume that cannot be deleted;
+  the btrfs arm belongs to the removal's own controls,
+  which already exist without one (`33ce3ebb66` says "no btrfs control run").
+
+### 6. The closing comment
+
+None:
+the issue stays open.
+
+## #6293 | PART | push plan ends; the bus boundary waits on issue 6386
+
+### 1. The issue, read whole
+
+`gh issue view 6293 --comments`,
+filed 2026-11-13,
+with three comments (2026-11-13 twice and 2026-11-24).
+An agent ran plain `git` in a disposable third-party clone with its own `HOME` and `XDG_RUNTIME_DIR` under its run
+folder and its push address set to `DISABLED`;
+the account's real user manager still got a commit-service unit for that clone,
+its journal landed under the real state directory,
+and it retried the push to `DISABLED`.
+The first comment reads the source and names the route:
+`DBUS_SESSION_BUS_ADDRESS` is read and preferred over `$XDG_RUNTIME_DIR/bus`,
+so a run that changes two variables and inherits the third still speaks to the real manager.
+The second comment records the owner's decision of 2026-11-13,
+both halves:
+"Private runtime dir is the boundary" and "End the plan at once,
+say so once".
+
+### 2. What `main` does today
+
+The second half holds,
+and it is `#6320`'s change:
+a push to an address that cannot be a remote ends its plan with one
+line (`package/git-policy/cli/src/native/push/push_address_that_cannot_be_a_remote.rs:439`,
+`package/git-policy/cli/src/native/landing/service_work_settling_a_verdict.rs:214`).
+The first half does not hold.
+The route still takes the bus address first and falls back to the runtime directory only when the address names no
+usable path:
+`session_bus_path(inputs.bus_address, Some(runtime_dir))`
+(`package/git-policy/cli/src/native/landing/service_route.rs:323`,
+the reading at `package/git-policy/cli/src/native/service/systemd_dbus_session_address.rs`,
+`fn session_bus_path`),
+and nothing compares the bus's directory with `XDG_RUNTIME_DIR`.
+What the wrapper does about the mismatch is refuse,
+and it does it after the unit exists:
+`refuse_a_service_that_listens_elsewhere`
+(`package/git-policy/cli/src/native/service/service_provision_refusals_before_the_wait.rs:183`) reads the manager's
+`Listen` property and answers `ClientFailure::ServiceElsewhere` (`:206`) with the words at
+`package/git-policy/cli/src/native/landing/service_messages_of_a_start_that_cannot_come.rs:55`.
+A manager that holds no such unit yet "proves nothing either way" (`:192`),
+so on the first commit in such a clone the start is asked and the unit is made,
+and the refusal comes at the next poll.
+So a throwaway clone with a runtime directory of its own still gets a commit-service unit in the account's manager;
+what changed since the issue was filed is that the unit's push plan ends instead of retrying for ever,
+and that a failure record reaches a person once rather than on every command.
+
+### 3. Has a real run met it
+
+Yes.
+The issue's own evidence:
+2026-11-13,
+an agent's commands from its feed
+(`~/temp/agent/pi-runs/optique-two-remaining-copies-prototype-1/feed.jsonl`),
+run in
+`/home/user/temp/agent/upstream-prototype.3lsGY9v7/optique` with `HOME=$PWD/home` and `XDG_RUNTIME_DIR=$PWD/xdg`;
+afterwards `systemctl --user list-units 'monochromatic-git-policy-cli@*'` listed
+`monochromatic-git-policy-cli@<32 hex digits, masked>.service` and its socket active in the account's manager,
+with its journal under the real `~/.local/state/...` and a push plan at attempt 6.
+The issue's third comment says the whole of it was read from the source and not run in a fixture.
+
+### 4. What is lost when the state is met
+
+Time,
+and a unit in the owner's manager for each throwaway clone until the clone is deleted and the sweep ends it;
+and on the recorded run,
+a push plan that could never succeed plus a notice on every later `git` command in that clone,
+both of which are now gone.
+No work is lost.
+
+### 5. The verdict
+
+`PART`.
+What is left is the owner's boundary half,
+and it is sized `BLOCKED`,
+on issue **6386**,
+which is open
+("Review and merge the Git wrapper commit service that needs no service manager (held)").
+The issue's own comment says so:
+"Not started yet:
+the first part builds on the branch that makes the service start without a manager",
+and the record it cites is
+`doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md:36` to `:44`:
+"When `XDG_RUNTIME_DIR` is not the directory the inherited bus belongs to,
+the wrapper does not use that bus and runs its commit service inside the private directory".
+A commit with no bus at all is refused today,
+`a_commit_with_no_service_manager_stops_plainly_and_changes_nothing`
+(`package/git-policy/cli/src/native/binary/binary_service_no_manager_tests.rs:83`),
+which is why unsetting the third variable alone is not the boundary.
+Issue 6386 is held under the owner's 2026-11-18 hold on heavy worktree use.
+What would unblock it:
+6386 merged,
+or the owner lifting the hold and the boundary built on that branch.
+
+### 6. The closing comment
+
+None:
+the issue stays open.
+
+## #6290 | DONE | refusal names the built commit; Git's summary stays first by record
+
+### 1. The issue, read whole
+
+`gh issue view 6290 --comments`,
+filed 2026-11-12,
+no comments.
+A refused commit printed Git's summary for a new commit,
+with a hash and the changed files,
+and only then the wrapper's sentence that the commit was not made;
+a reader who stops at the first lines,
+or a script that looks for the `[branch hash]` line,
+takes the commit as made.
+The refusal ended "Nothing in the repository changed."
+while the commit object was in the store
+(`git cat-file -t a9d4453ba4` answered `commit`).
+It says which step printed the summary was not traced,
+and offers two directions and picks neither:
+hold the summary
+until the service answers "landed",
+or have the refusal say the lines before it describe a commit that was built and set aside,
+name its hash,
+and say how to recover it.
+
+### 2. What `main` does today
+
+The second direction is built.
+`ClientFailure::Unavailable` carries the name of the commit Git built when the build made one,
+or nothing when the
+service was to build the commit itself (`package/git-policy/cli/src/native/landing/service_messages.rs:342` to `:356`).
+For a built commit the refusal reads "The commit service could not finish this commit,
+so it did not land.
+The commit `<name>` was built and is in this repository,
+and no branch names it:
+`git show <name>` reads it,
+and `git update-ref refs/heads/<the name you want> <name>` gives it a branch",
+and `Nothing in the repository changed.` is never printed beside an object that exists.
+The order the issue reports still holds,
+and it is the project's decision:
+`package/git-policy/cli/SPEC.md:22352` records the owner's answer of 2026-11-03 verbatim as
+"Add a wrapper note (Recommended)" and states "Git's output stays untouched";
+`:22361` to `:22367` state what a refusal after Git's own lines says of the commit Git built,
+with the issue's number on it (`:22367`).
+The fix is `31659dfbf3`,
+merged by `6f31a14a77`.
+
+### 3. Has a real run met it
+
+Yes.
+2026-11-12,
+the whole output of one `git commit --message … -- <three paths>` on `main`,
+exit status 1,
+quoted in the issue:
+`[main a9d4453ba4] docs(troubleshooting): Optique 1.4 short-option scoping cost, ...`,
+then `2 files changed, 432 insertions(+), 20 deletions(-)`,
+then `The commit service could not finish this commit, so it was not made. ... Nothing in the repository changed.`;
+after it `git log` showed `main` unmoved at `bdaed2c06d` and `git cat-file -t a9d4453ba4` answered `commit`.
+
+### 4. What is lost when the state is met
+
+Nothing but a line that misleads:
+the commit object was in the store and no work was lost.
+What the person lost was the name of the object and a true sentence about it,
+and both are now in the refusal.
+
+### 5. The verdict
+
+`DONE`,
+against each thing the issue's text asks for:
+
+- "A reader who stops at the first lines ... takes the commit as made":
+  the order is unchanged,
+  by the owner's answer above;
+  what no longer holds is the false sentence after it,
+  which is the issue's own complaint about the store.
+- "The refusal ends with 'Nothing in the repository changed.'
+  while the commit object ... is in the object store":
+  does not hold any more for a built commit (`service_messages.rs:348`),
+  and the control asserts `!refusal.contains(NOTHING_CHANGED)`.
+- "the refusal could say that the lines before it describe a commit that was built and then set aside,
+  and name its hash
+  so it can be recovered":
+  holds,
+  `service_messages.rs:348` to `:356`,
+  with both recovery commands run by the control.
+- "Which step prints the summary line before the service answers was not traced":
+  now traced and held by a control:
+  Git's summary comes from the build step that runs with the terminal attached,
+  and the control reads both streams
+  through one pipe and asserts the order (`binary_refused_commit_tells_what_stands_tests.rs`,
+  the doc block at `:280` to `:296`,
+  the assertion at `:325`).
+- The control is `a_commit_git_builds_that_the_service_refuses_says_what_stands_of_it`
+  (`package/git-policy/cli/src/native/binary/binary_refused_commit_tells_what_stands_tests.rs:299`),
+  with `a_commit_the_service_builds_and_refuses_keeps_the_sentence_without_a_commit` (`:443`) for the other arm.
+
+The one thing the project decided against is the issue's first direction,
+holding the summary until the service answers.
+That is an owner answer of 2026-11-03 recorded in `SPEC.md`,
+not a defect left open.
+
+### 6. The closing comment
+
+`keep/closing-comments/6290.md`.
+
+## #6289 | PART | journal names the OS answer; landing anyway is the owner's open question
+
+### 1. The issue, read whole
+
+`gh issue view 6289 --comments`,
+filed 2026-11-12,
+no comments.
+The commit service keeps a request's admission record in the `busy` folder of its journal under the wrapper's state
+folder;
+when that record cannot be written the request is answered `Unavailable` and the person reads "The commit
+service could not finish this commit,
+so it was not made."
+On 2026-11-12 the disk under the home folder was full while the repository's disk had 559G free,
+and a commit of three documentation files was refused this way;
+the journal line carried no OS error.
+Its "Possible directions":
+log the error's kind and text in the journal line,
+and decide whether a request whose admission record cannot be written should be landed anyway.
+
+### 2. What `main` does today
+
+The journal line names what the write met.
+`GroupAdmission.unavailable` holds `RefusedAdmission { id, why }`
+(`package/git-policy/cli/src/native/service/service_busy_answers_and_name_checks.rs:81`),
+whose doc says the group carried the identity alone and the write's own answer was dropped until 2026-11-30,
+against `AGENTS.md` rule `LG2`.
+The line is written at `package/git-policy/cli/src/native/service/service_server_landing_one_group.rs:120` to `:125`,
+"the request {} could not be admitted to its group ({}),
+so it is answered with a failure and not landed",
+the second field being the operating system's text,
+its error kind and the decision file's path.
+The merge is `b41dfd629e`,
+with one control red then green.
+The other direction is undecided and the code states the project's answer today:
+`begin_group` (`package/git-policy/cli/src/native/service/service_busy.rs:362`,
+its doc at `:332` to `:348`) decides each request under the rule the crate states at `:74`:
+nothing is "landed on a decision that was not made".
+The person's own sentence for this ending still names no cause
+(`ClientFailure::Unavailable { built: None }`,
+`package/git-policy/cli/src/native/landing/service_messages.rs:359`),
+which the issue did not ask about and which no record decides.
+
+### 3. Has a real run met it
+
+Yes.
+2026-11-12:
+the journal,
+read with `journalctl --user --unit 'monochromatic-git-policy-cli@*.service'`,
+held
+"the request <an identifier, masked> could not be admitted to its group (the record of the landing thread
+cannot be written),
+so it is answered with a failure and not landed" at `at_ms=1794517571324`,
+and `df` within minutes
+read `/dev/dm-0 1.9T 1.8T 148K 100% /var/home` beside `/dev/mapper/crypt_sda 3.7T 3.0T 559G 85% /var/mnt/encrypted`.
+The same command,
+run again about two minutes later with the disk still at 100%,
+landed as `067029ad7e`.
+
+### 4. What is lost when the state is met
+
+Time:
+a commit refused,
+then made two minutes later by the same command;
+nothing that cannot be made again,
+because the index and worktree stay as they were and the person's commit is simply not made.
+The refusal's cause cost the person the source read and the `df` above.
+
+### 5. The verdict
+
+`PART`.
+What is left is the issue's second direction,
+the decision whether such a request should be landed anyway,
+and it is sized `BLOCKED` on the owner:
+no record under `doc/decision/` speaks of it,
+and no `doc/handover/questions-for-the-owner.md` entry carries it.
+The merge's own message says the question "is left to the owner".
+What would unblock it:
+the owner answering it.
+If the answer is "land it anyway",
+the change is in `package/git-policy/cli/src/native/service/service_busy.rs` and its admission path,
+with a control that writes a request
+whose record cannot be written and asserts the commit still lands.
+
+### 6. The closing comment
+
+None:
+the issue stays open.
+
+## #6286 | PART | no manager-wide reload remains; the proof's control arm waits on the owner
+
+### 1. The issue, read whole
+
+`gh issue view 6286 --comments`,
+filed 2026-11-12,
+with four comments.
+The wrapper could ask the shared systemd user manager for a manager-wide reload while provisioning or recovering its
+commit service;
+on 2026-11-12 one such reload took 139770 ms,
+a reply to KWin's unit expired,
+and the graphical session ended.
+It lists the wrapper paths to examine,
+an isolated container reproduction,
+and five required outcomes with their verification,
+including "Include a positive failure control for the original behavior" and "Stand-in manager tests that
+merely record a `Reload` call cannot verify desktop-session survival".
+The comments measure the reloads (208 of them,
+median 1635 ms,
+40 over 3 s,
+12 over 10 s,
+longest 139770 ms) and rank three directions in `doc/planning/git-wrapper-reload-remedy.md` without choosing one.
+
+### 2. What `main` does today
+
+The reload is gone from the wrapper.
+`package/git-policy/cli/src/native/service/systemd_dbus.rs:23` states "`Reload` is deliberately absent" and `:28`
+"Nothing here may ask for it".
+The members the wrapper may call are `Hello`,
+`StartUnit`,
+`RestartUnit`,
+`StopUnit`,
+`ResetFailedUnit`,
+`GetUnit` and
+the property reads (`package/git-policy/cli/src/native/service/systemd_dbus_manager_calls_and_error_names.rs`).
+A source guard holds the absence over every release line:
+`no_release_code_line_makes_the_manager_read_every_unit_it_holds`
+(`package/git-policy/cli/src/native/source_guard/no_start_at_login_tests.rs:866`),
+which refuses a `Reload` member,
+a `DaemonReload`,
+a `reload` call and a `daemon-reload` anywhere in release code.
+A manager that may hold a unit at an older text is made to let that unit go and start it again,
+which touches this
+worktree's units alone (`package/git-policy/cli/src/native/service/service_provision_instance_unloaded.rs:1`,
+`UNLOAD_WAIT` at `:60`).
+A greeting that is late is not read as a service stopped inside its own process:
+`START_CEILING` (`package/git-policy/cli/src/native/service/wait_ceilings.rs:78`) is where the one restart of this
+worktree's own unit happens (`package/git-policy/cli/src/native/service/service_client_reach_service.rs:63`),
+and the ceiling's doc records this incident.
+The verification exists as a task:
+`test:service-manager` (`package/git-policy/cli/mise.toml:11`) runs
+`package/git-policy/cli/bin/service-manager-proof.ts`,
+described at `package/git-policy/cli/README.md:8818`,
+which runs two arms on two disposable container machines with a real user manager,
+about 1,500 units and a `Type=dbus` desktop stand-in bound to a target,
+and whose `main_` reads "the release from main asked for no reload,
+so this fixture would prove nothing about it" (`package/git-policy/cli/bin/service-manager-proof.ts:430`) and
+"the release from main did not end the unrelated desktop,
+so this fixture does not reproduce the harm" (`:433`).
+That task cannot pass today.
+`doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md` records a run of 2026-11-27 that ended at exactly those two lines.
+No release this host holds is from before the remedy:
+`0.6.1-alpha.20` is the first release that contains `ef1bbc27b6`.
+The remedy itself is `33ba2a906b`,
+which merged the work of that pass.
+
+### 3. Has a real run met it
+
+Yes,
+and it is the most expensive state in this list.
+2026-11-12 at 01:22:34 systemd recorded a reload request from PID 750614,
+`monochromatic-g`,
+in an agent service;
+at 01:24:54 the user manager emitted `Reloading finished in 139770 ms.` and then
+`plasma-kwin_wayland.service: Unexpected error response on installing NameOwnerChanged signal match: Method call timed
+out`;
+the workspace targets stopped,
+display clients reported broken connections,
+and the old login session ended at 01:25:07.
+The container reproduction at 2026-11-12T10:22:16Z held the manager inside a reload and saw the same diagnostic and the
+same death of an unrelated `Type=dbus` service and its bound target,
+with a delayed arm and a control arm.
+
+### 4. What is lost when the state is met
+
+The desktop session and every application in it,
+with whatever those applications held unsaved.
+The investigation also lost the person a reboot that stopped it.
+
+### 5. The verdict
+
+`PART`.
+The behaviour the issue asks for holds:
+installation,
+version changes and startup recovery are confined to the wrapper's own units,
+a late greeting escalates to one restart of that unit and never to a manager-wide operation,
+and a source guard keeps it that way.
+What is left is the issue's verification requirement,
+the positive failure control that proves the fixture would catch the harm,
+and it is sized `BLOCKED` on the owner:
+`doc/planning/git-wrapper-reload-proofs-control-arm-without-a-pre-remedy-release.md` (proposal of
+2026-11-27T10:05:00-05:00,
+"**Not approved and not final**") records that the `main` arm cannot reproduce the harm with
+any release this host holds,
+ranks three ways to fix it (C > A > B) and one separable question (D),
+and asks the owner to pick one or reject all.
+What would unblock it:
+the owner's pick.
+Then the arm is changed as the page describes and the task's description,
+the README's section and the proof's own docblock follow.
+No round can close that gap,
+and no round should attempt the reload against the owner's live manager.
+
+### 6. The closing comment
+
+None:
+the issue stays open.
+
+## How the readings were made, and what they do not rest on
+
+No build,
+no test,
+no container and no guest ran.
+The readings are `git show origin/main:<path>` and `git grep -n` against `origin/main`,
+plus `gh issue view <number> --json`,
+and nothing here rests on a stand-in's words.
+The one measurement taken for issue 6313 was run here:
+`rg -l "claude/worktrees" package/git-policy/cli/src | wc -l` answers 172,
+of which `rg -l "claude/worktrees" package/git-policy/cli/src | rg -c "_tests\.rs$"` answers 105,
+and `rg -n "WTU" package/git-policy/cli/SPEC.md package/git-policy/cli/README.md | wc -l` answers 0.
+Every other claim about behaviour rests on the source line or the control named beside it,
+and no control was run.
