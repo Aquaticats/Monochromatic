@@ -792,6 +792,10 @@ Read-only commands,
   source or stage whose path holds bytes that are not text is named in every record by those bytes,
   so recovery fills and reaps exactly that directory and no other,
   and a record written by an earlier release is still read.
+  A claim is released only once its stage folder is gone or a pending journal names that folder,
+  so a kill inside a release leaves the folder's records and the claim for the next command
+  rather than a claim whose records went first;
+  the next command then keeps that folder and names the entry a person put in it.
   A stage a killed `git worktree add` left beside its destination is removed by the next command
   that runs the recovery,
   with one line saying what went,
