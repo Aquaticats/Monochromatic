@@ -2700,7 +2700,8 @@ Six mechanisms
   That is a stated limit,
   and the ways to close it and what each gives up are in
   [doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md)
-  (L-11 of the second-pass read of `0.1.5-alpha.29`, and the carry-over of issue 6881).
+  (L-11 of the second-pass read of `0.1.5-alpha.29`,
+  and the carry-over of issue 6881).
   That is the stated limit,
   and it is a person's decision about a file system the tool cannot see
   (Low 4 of the second-pass read of `0.1.5-alpha.27`):
@@ -2817,7 +2818,8 @@ Six mechanisms
   A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
   because a pass of this tool adds a line and drops none and a person removes one when nothing will be mounted there again
   (Low 4 of the second-pass read of `0.1.5-alpha.27`;
-  the one state in which a line is lost is two passes at once on one state directory, which the passage on the record states),
+  the one state in which a line is lost is two passes at once on one state directory,
+  which the passage on the record states),
   and a pass whose record or table cannot be read keeps everything and says which file it was,
   where a register it cannot read keeps nothing:
   one line names the register,

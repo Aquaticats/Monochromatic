@@ -177,7 +177,7 @@ and its allowance list names each of the three files with the reader it may name
   `whether_a_later_pass_can_read_it`).
   A read that answered any other number,
   among them a file system's input error (`EIO`),
-  a stale network file handle (`ESTALE`)
+  a stale network file handle (`ESTALE`),
   and a socket at the name (`ENXIO`),
   is one the tool knows neither way,
   so the line says that a later pass printing the same line is the sign to look at the file,

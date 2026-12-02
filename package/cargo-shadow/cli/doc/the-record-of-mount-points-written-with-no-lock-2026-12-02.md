@@ -11,13 +11,15 @@ on the tree of commit `1e7b3756120c4712cdedc93ae04e8eef80cc07d5`.
 `lean-mount-points` in the tool's state directory holds one mount point a line,
 and a pass of this tool adds the mount points of the table it read and removes none
 (`src/lean_mounts/remembered_mount_points.rs`).
-Every write is atomic: the whole text goes into a staging name this pass made for itself
+Every write is atomic:
+the whole text goes into a staging name this pass made for itself
 (`<record>.<process number>-<count>.new`,
 created with `O_EXCL`),
 and one `rename` gives it the record's name,
 so a reader never sees half a record and two passes never share a staging file.
 
-The read, the extension and the write are three steps and no lock stands between them.
+The read,
+the extension and the write are three steps and no lock stands between them.
 Two passes on one state directory can therefore both read the record,
 each add a point the other did not see,
 and write in turn,
@@ -27,7 +29,9 @@ the point the earlier pass added is gone.
 This is L-11 of the second-pass read of `0.1.5-alpha.29`,
 marked left there and by the read of `0.1.5-alpha.31`,
 and the carry-over of issue 6881.
-`README.md` said no pass drops a line, and said it twice, so the sentence and the code disagreed.
+`README.md` said no pass drops a line,
+and said it twice,
+so the sentence and the code disagreed.
 
 Two passes at once on one state directory are what `L-1` of the same read reaches across PID namespaces:
 two copies of the tool in two containers that share the home folder.
@@ -58,17 +62,17 @@ so a person no longer reads one file,
 and a release before the change reads nothing at that name,
 which is why the migration of an existing `lean-mount-points` into the folder would have to be carried by the
 same release;
-the frozen parsers this crate keeps for its own earlier releases
-(`the_parser_of_0_1_5_alpha_30_reads_every_folder_this_writer_wrote_and_ignores_the_mark`
-and the one beside it,
-issue 6844)
-cannot read a folder at all;
+the frozen parsers this crate keeps for its own earlier releases cannot read a folder at all,
+which is `the_parser_of_0_1_5_alpha_30_reads_every_folder_this_writer_wrote_and_ignores_the_mark`
+and the one beside it (issue 6844);
 a host with thousands of mounts gets thousands of files in one folder,
 each with a staging name the reaper has to know;
 and the mark of a whole record loses its meaning,
 because a file written by one rename is whole whatever happens.
 
-Cost: a round of its own, and one that reopens the states issue 6844 closed.
+Cost:
+a round of its own,
+and one that reopens the states issue 6844 closed.
 
 ### An append-only record
 
@@ -88,7 +92,9 @@ Moving the mark to the front,
 or giving every line a length,
 is a format change no earlier release reads.
 
-Cost: a round, and a format no earlier release reads.
+Cost:
+a round,
+and a format no earlier release reads.
 
 ### A lock beside the record
 
@@ -105,9 +111,12 @@ a lock is what `AGENTS.md` rule `NLK` ranks after lock-free,
 the lock file is one more name the reaper has to read and remove,
 and its liveness read is the one `L-1` of the same second-pass read shows is wrong across PID namespaces,
 so a lock broken while its writer lives lets two writers in again.
-A pass also waits for another, which nothing does today.
+A pass also waits for another,
+which nothing does today.
 
-Cost: a smaller change than the two above, and a lock this repository's rule asks to avoid.
+Cost:
+a smaller change than the two above,
+and a lock this repository's rule asks to avoid.
 
 ### Re-read before the rename and check after it
 
@@ -119,16 +128,19 @@ reads the file back,
 and repeats while a point it wrote is missing.
 
 What it gives up:
-the window, and not the property.
+the window,
+and not the property.
 Written out,
-the four steps of two passes can stand in the order
-read, read, write, write,
-and the second writer verifies its own line and finishes while the first writer's line is gone,
+two passes can both read the record before either of them writes,
+and then write one after the other,
+so the second writer verifies its own line and finishes while the first writer's line is gone,
 which is the loss this page is about.
-The way buys a smaller window, and it costs one more read of the record every pass that writes,
+The way buys a smaller window,
+and it costs one more read of the record every pass that writes,
 and a bounded number of retries that has to say something when it runs out.
 
-Cost: a smaller window and no proof.
+Cost:
+a smaller window and no proof.
 
 ### State the limit
 
@@ -143,7 +155,9 @@ and a mount point lost that way is a folder this tool no longer knows:
 the pass that runs while its file system is away reads the workspaces below it as gone,
 and a tree idle past its bar is removed.
 
-Cost: none in code, and the loss stays.
+Cost:
+none in code,
+and the loss stays.
 
 ## What was taken, and why
 
@@ -161,10 +175,14 @@ and in the doc comment of `remember` in `src/lean_mounts/remembered_mount_points
 
 ## What this page does not say
 
-- No control carries the statement: a lost line is a race, and a control that produced it by repeating two
-  passes would be the repeated-load loop this machine bans.
+- No control carries the statement:
+  a lost line is a race,
+  and a control that produced it by repeating two passes would be the repeated-load loop this machine bans.
 - The loss was not produced here.
-  It is traced from the source: the read of the record in `read_apart`, the merge in `remember`, and the one
-  `rename` in `save_staged` (`src/lean_progress.rs`), with nothing between them that a second pass must respect.
+  It is traced from the source:
+  the read of the record in `read_apart`,
+  the merge in `remember`,
+  and the single `rename` in `save_staged` (`src/lean_progress.rs`),
+  with nothing between them that a second pass must respect.
 - Two passes at once on one state directory were not run,
   in this host's namespaces or across two of them.
