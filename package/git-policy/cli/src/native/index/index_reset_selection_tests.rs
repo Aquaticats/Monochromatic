@@ -59,6 +59,25 @@ fn selection_entries() -> Vec<FullEntry> {
     ];
 }
 
+/// What:
+///  The paths in one order,
+///  so a control compares what a selection takes and not the order it answers in.
+/// Why:
+///  The reset sorts the paths it appends before it uses them,
+///  so the selection's order is not part of what it promises,
+///  and two rules that take the same set may hand it back in different orders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inOneOrder = (paths: Uint8Array[]): Uint8Array[] => [...paths].sort(byteOrder);
+/// ```
+fn in_one_order(paths: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+    // The same paths in path order, which is the one order a control compares in.
+    let mut ordered: Vec<Vec<u8>> = paths;
+    ordered.sort();
+    return ordered;
+}
+
 /// The change list the two set and count controls ask with:
 /// a file's name,
 /// a directory's name,
@@ -126,10 +145,13 @@ fn the_selection_takes_what_the_rule_of_every_entry_against_every_name_took() {
     // The change list, unsorted and holding a repeat, which a caller's list may be.
     let names: Vec<Vec<u8>> = selection_names();
     // The set the selection takes.
-    let taken: Vec<Vec<u8>> = selected_paths(entries.as_slice(), names.as_slice());
+    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(entries.as_slice(), names.as_slice()));
     assert_eq!(
         taken,
-        selected_by_the_rule_that_asked_every_entry(entries.as_slice(), names.as_slice()),
+        in_one_order(selected_by_the_rule_that_asked_every_entry(
+            entries.as_slice(),
+            names.as_slice()
+        )),
         "the selection takes a different set than the rule it replaces"
     );
     // And the set a reader of the list expects: the file `a` itself, the two files below `d`, and `z`, while `a.txt`
@@ -225,10 +247,10 @@ fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
         "the name `a` takes `a/x` and not `a.txt`"
     );
     // The same shape at a name a checkout holds beside a lock file.
-    let taken: Vec<Vec<u8>> = selected_paths(
+    let taken: Vec<Vec<u8>> = in_one_order(selected_paths(
         a_lock_file_beside_the_directory().as_slice(),
         &[b"package".to_vec()],
-    );
+    ));
     assert_eq!(
         taken,
         vec![b"package/x".to_vec()],
@@ -256,8 +278,11 @@ fn a_name_is_taken_below_a_file_whose_name_begins_with_it() {
         ),
     ] {
         assert_eq!(
-            selected_paths(entries.as_slice(), names.as_slice()),
-            selected_by_the_rule_that_asked_every_entry(entries.as_slice(), names.as_slice()),
+            in_one_order(selected_paths(entries.as_slice(), names.as_slice())),
+            in_one_order(selected_by_the_rule_that_asked_every_entry(
+                entries.as_slice(),
+                names.as_slice()
+            )),
             "the selection and the rule it replaces answer differently for {:?} and {:?}",
             entries
                 .iter()
@@ -365,8 +390,11 @@ fn the_selection_takes_what_the_rule_took_over_paths_with_a_byte_below_the_slash
             names.push(name);
         }
         assert_eq!(
-            selected_paths(entries.as_slice(), names.as_slice()),
-            selected_by_the_rule_that_asked_every_entry(entries.as_slice(), names.as_slice()),
+            in_one_order(selected_paths(entries.as_slice(), names.as_slice())),
+            in_one_order(selected_by_the_rule_that_asked_every_entry(
+                entries.as_slice(),
+                names.as_slice()
+            )),
             "case {} of {} drawn with seed {}: the selection and the rule differ for {:?} and {:?}",
             case,
             DRAWN_CASES,
