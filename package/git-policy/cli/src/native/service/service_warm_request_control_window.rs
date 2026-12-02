@@ -9,11 +9,14 @@
 //! (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 //! the FUSE incident),
 //! so a control holds the request at this point instead of poisoning a process.
-//!  The point is compiled into the release executable and only the explicit variable arms it,
-//! as `service_fault.rs` does with its own,
-//! and a request that carries no variable reads one environment variable and goes on at once.
-//!  A release build holds no read of the variable at all,
-//! so only a build made for a control can park the answer.
+//!  The call that makes the request wait at this point stands in the release executable
+//!  and the read of the variable does not:
+//!  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+//!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
+//!  as `service_fault.rs` reads its own,
+//!  so a release build holds no read of the variable at all
+//!  and a request takes that nothing and goes on at once.
+//!  Only a build made for a control can park the answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
