@@ -9382,11 +9382,10 @@ and a copy that ended always leaves its record.
     a round on issue 6897:
     the unit run of `package/mvm/cli` takes about half an hour,
     because one file sits idle after its cases pass.
-    Issue 6896's mend is shown by three controls,
-    the package's type check,
-    and one real create that walked past a region without the size;
-    the package's whole unit run has not answered yet,
-    and the issue closes when it has.
+    Issue 6896 is closed:
+    its closing comment holds the three controls red and green,
+    the package's whole unit run,
+    and the one real create that walked past a region without the size.
     The wrapper's `0.6.1-alpha.60` is published
     (written at 2026-12-02T09:25:23-05:00):
     dry run 46900108769,
@@ -9397,15 +9396,38 @@ and a copy that ended always leaves its record.
     an alpha is not sent to crates.io.
     Its Rust outside test files measures 334,828 lines of code in 2,642 files by the guide's `tokei` command,
     the same on `main` and at the tag.
-    Two second-pass reads of the release run on Sonnet subagents,
-    split as the reads of `0.6.1-alpha.59` were:
-    the removal and what ends processes,
-    and commits,
-    pushes,
-    merges and the rest.
-    Each writes `keep/review.md` in a scratch folder whose name begins
-    `second-pass-read-of-the-wrappers-0.6.1-alpha.60-`;
-    the session commits both texts under `package/git-policy/cli/doc/` when they return and routes their findings.
+    Its two second-pass reads are in,
+    each a same-vendor read and not an independent review,
+    and each stands under `package/git-policy/cli/doc/` as its reader wrote it
+    (written at 2026-12-02T09:58:36-05:00):
+    `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-the-removal-and-what-ends-processes.md`
+    and `second-pass-read-of-0.6.1-alpha.60-of-2026-12-02-commits-pushes-merges-and-the-rest.md`.
+    The first found two High findings,
+    neither met by a real run on record,
+    and the session read their source lines at the tag:
+    a command that gives up waiting for its detached child releases the slot's claim over the child (issue 6899),
+    and the test for a locked holder namespace reads the scan's evidence process without checking it is still in that namespace (issue 6900).
+    Each has a fix round queued at order 116,
+    sized as the cheapest safe change with one control.
+    Its two Medium findings are states the build plan already gives to rounds C5 and C6,
+    whose briefs carry them.
+    Its finding L1 is the session's own mistake:
+    the release commit's subject says three things that are merged and called by no command,
+    and a corrective comment stands on that commit.
+    The second read found no High and no Medium.
+    The Low findings of both reads are not routed yet:
+    one page that gives each a state,
+    and one round for those that need one,
+    are owed.
+    Round C4 of the unmount build plan merged as `4c248fb9ff`,
+    and the hold unit released round E1 into the queue.
+    The wrapper area's merge owner was replaced at its context bound;
+    the new one started from
+    `~/temp/agent/merge-owner-digest-2026-11-29/the-sessions-start-prompt-for-a-fresh-wrapper-merge-owner-of-2026-12-02-eighth-context.txt`.
+    The round on issue 6385 was told to destroy its machine and take a prefix the tree does not hold,
+    because a page on `main` quotes a destroyed machine's labels of its old prefix and the branch scan read them as live.
+    The drafting round for the owner's questions returned:
+    its draft is in scratch and no fact of it has been checked by the session yet.
     The gate's verdict,
     recorded at 2026-12-02T09:33:39-05:00:
     green.
