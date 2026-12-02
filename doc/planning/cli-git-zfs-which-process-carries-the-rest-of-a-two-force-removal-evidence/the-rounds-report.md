@@ -634,11 +634,8 @@ code block or table broke.
 
 ## What changed, and nothing else
 
-Four commits carried the work before this report,
-the commit that adds this report is the fifth,
-and the last merge of `origin/main` is the sixth;
-the branch's own log names the tip.
-All of them are pushed.
+The branch's log from `328036081b` to its tip lists these commits,
+all of them pushed:
 
 - `aeae63ea5a`,
   the review kept beside the page:
@@ -647,18 +644,26 @@ All of them are pushed.
   the page corrected and the evidence folder:
   9 files.
 - `42c31121e1`,
-  the merge of `origin/main` at `85ce34dfd5`.
+  the first merge of `origin/main`,
+  which was at `85ce34dfd5`.
 - `b5e620baaf`,
-  the checkers re-run at the merged tree:
+  the checkers re-run at that merged tree:
   1 file of the evidence folder.
-- the commit that adds this report:
-  1 file of the evidence folder.
-- the last merge of `origin/main` at `1c83cc6e70`,
-  after which the three checkers were run once more and `the-checkers-run.txt` keeps those runs.
+- `51b0f690ed`,
+  the last merge of `origin/main`,
+  which was at `1c83cc6e70`.
+- `1edd38798a`,
+  the checkers re-run once more at that tree,
+  and the report's own base corrected:
+  2 files of the evidence folder.
+- and the commit that carries this text,
+  which is the branch's tip:
+  `git log -1` names it,
+  and it is 1 file of the evidence folder.
 
 Nothing but the page and its evidence folder changed:
 `git show --stat` on each commit of this round lists nothing else,
-the merge changed neither,
+neither merge changed either of them,
 and the working tree is clean.
 
 ## What I did not verify, and why
