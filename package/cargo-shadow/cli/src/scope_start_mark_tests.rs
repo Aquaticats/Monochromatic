@@ -802,3 +802,231 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
         super::THE_MARKERS_FIRST_DESCRIPTOR_NUMBER
     );
 }
+
+/// What:
+/// `fn a_start_without_a_channel_runs_the_command_once()` is the control of the first way a mark cannot be written:
+/// a channel that cannot be given the number the marker's line names at all.
+/// The test takes descriptor 9 in its own process,
+/// so the run's own `a_channel` cannot put the mark there,
+/// and then asks what the run does with a command whose start it can tell nothing about.
+/// Why:
+/// The number is low on purpose,
+/// and a process that already holds it is the case that low number costs (issue 6849).
+/// What must hold is that the command still runs,
+/// once:
+/// a start that cannot be marked loses the evidence and not the command,
+/// and `Unknown` is the answer that never runs a command twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a start without a channel runs the command once', () => {
+///   const held = dup2(devNull, 9)
+///   assert(aChannel(cancel)[1] === undefined)
+///   assert(aChannel(cancel)[0].theVerdict() === 'unknown')
+/// })
+/// ```
+#[test]
+fn a_start_without_a_channel_runs_the_command_once() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    let directory: tempfile::TempDir = scratch();
+    // What:     `held` is a file this test opens so that descriptor 9 is taken when the run asks for it.
+    // Why:      `F_DUPFD` answers the lowest free number at or above the one asked for, so a process that holds 9 makes the run's
+    //           request answer 10, which is the state this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = openSync('/dev/null', 'r')
+    // dup2Sync(held, 9)
+    // ```
+    let held: std::fs::File = std::fs::File::open("/dev/null").expect("/dev/null opens");
+    // What:     `taken` is the descriptor 9 itself, which this test keeps open for as long as it lives.
+    // Why:      Keeping it open is the whole state under test: while this process holds 9, the run's own request for 9 answers a
+    //           higher number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const taken = fcntlDupFdCloexec(held, 9)
+    // ```
+    let taken: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(&held, 9).expect("this test can take descriptor 9");
+    assert_eq!(
+        <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&taken),
+        9,
+        "this test did not manage to take descriptor 9, so it cannot ask what the run does when that number is gone"
+    );
+    // What:     `cancel` is the flag the channel's worker reads, and this control never asks it to stop early.
+    // Why:      `a_channel` is the run's own maker of the mark, so the control asks the code the run asks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cancel = { aborted: false }
+    // ```
+    let cancel: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // What:     `(mark, writing)` is the pair the run makes: with descriptor 9 taken, the write end is not at the number the line
+    //           names, so the run must answer no channel at all.
+    // Why:      A mark at a number the line cannot name is a start whose launcher would fail under dash, which is the defect this
+    //           round mends; no channel is the safe answer, and this is the control of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [mark, writing] = aChannel(cancel)
+    // ```
+    let (mark, writing) = super::a_channel(std::sync::Arc::clone(&cancel));
+    assert!(
+        writing.is_none(),
+        "the run gave the mark a descriptor where this process already holds descriptor 9, which is the number the line names"
+    );
+    // What:     `verdict` is what the run can tell about a start that had no channel.
+    // Why:      The answer must be the open question and not `DidNotRun`, because a verdict of `DidNotRun` is the one that lets a
+    //           command be started a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verdict = mark.theVerdict()
+    // ```
+    let verdict: super::StartVerdict = mark.the_verdict();
+    assert_eq!(
+        verdict,
+        super::StartVerdict::Unknown,
+        "a start with no channel answered something other than the open question"
+    );
+    // What:     `marks` is the file the command appends one line to for every run of itself.
+    // Why:      The count of lines is the only evidence of how often the command ran, and this control is about that count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const marks = join(dir, 'every-run-of-the-command')
+    // ```
+    let marks: PathBuf = directory.path().join("every-run-of-the-command");
+    // What:     `script` is the command: it appends its line and exits 0.
+    // Why:      Nothing about the command's own words is under test here, so it does one observable thing and succeeds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = `printf 'ran\\n' >> '${marks}'`
+    // ```
+    let script: String = format!("printf 'ran\\n' >> '{marks}'\n", marks = marks.display());
+    let _ = take_trace_for_test();
+    let run = output_within(Command::new("sh").args(["-c", &script]), None, &a_bound());
+    let trace: Vec<String> = take_trace_for_test();
+    let ran = run.unwrap_or_else(|error| {
+        panic!("a start with no channel failed the run instead of ending it: {error}");
+    });
+    let count: usize = std::fs::read_to_string(&marks)
+        .map(|text| return text.lines().count())
+        .unwrap_or(0);
+    assert_eq!(
+        count, 1,
+        "the command ran {count} times where the start had no mark: the command must run once, and only a start shown not to have run it may run it again"
+    );
+    assert!(
+        ran.status.success(),
+        "the run did not end with the command's own status: {ran:?}"
+    );
+    let said: Vec<String> = trace
+        .into_iter()
+        .filter(|event| return event.starts_with("start not run again "))
+        .collect();
+    assert!(
+        said.is_empty(),
+        "the run gave {} lines about a start it did not repeat where nothing was refused: {said:?}",
+        said.len()
+    );
+}
+
+/// What:
+/// `fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs()` is the control of the second way a mark cannot be
+/// written:
+/// the marker's line runs, and the write of its byte fails.
+/// The test gives the line a number no descriptor of the child is at,
+/// so `printf x 1>&<number>` fails,
+/// and `|| exit 1` must end the start before the command's own first instruction.
+/// Why:
+/// This is the one case in which the answer is `DidNotRun` and not `Unknown`:
+/// the marker program ran and refused,
+/// so no process reached the command,
+/// and the reading of a channel that ended without a byte is exactly that.
+/// A line that ran the command after a failed write would leave a start whose mark is missing and whose command ran anyway,
+/// which no reading could tell from a command that never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a mark whose write fails ends the start before the command runs', () => {
+///   const line = 'printf x 1>&200 || exit 1; exec 200>&-; exec "$@"'
+///   spawn('/bin/sh', ['-c', line, 'sh', 'sh', '-c', 'printf ran > listing'])
+///   assert(status === 1); assert(verdict === 'did-not-run'); assert(!exists(listing))
+/// })
+/// ```
+#[test]
+fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs() {
+    let directory: tempfile::TempDir = scratch();
+    // What:     `listing` is the file the command would write when it runs, and the absence of it is this control's other half.
+    // Why:      A status alone does not show that the command did not run; the missing file does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = join(dir, 'the-command-ran')
+    // ```
+    let listing: PathBuf = directory.path().join("the-command-ran");
+    let (mark, writing) = super::a_channel(std::sync::Arc::new(
+        std::sync::atomic::AtomicBool::new(false),
+    ));
+    let Some(writing) = writing else {
+        panic!("the run could not make the mark's channel on this host");
+    };
+    // What:     `number` is the descriptor the line will name, taken from the run's own choice.
+    // Why:      The control must fail the write on the number the tool really uses, or it would prove nothing about the line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = writing.fd
+    // ```
+    let number: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&writing);
+    // What:     `line` is the marker's own line for that number.
+    // Why:      The text under test is the text the tool runs (TAE).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theMarkerScript(number)
+    // ```
+    let line: String = super::the_marker_script(number);
+    // What:     `drop(writing)` closes this process's only copy, and it is dropped before the shell starts, so no descriptor of the
+    //           child is at that number.
+    // Why:      That is the failed write: `printf x 1>&<number>` has nothing to write on, and `|| exit 1` is what must follow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writing.close()
+    // ```
+    drop(writing);
+    // What:     `what_the_command_does` writes the file this control looks for.
+    // Why:      The command must not run, and a file it did write is the proof that it did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whatTheCommandDoes = `printf ran > '${listing}'`
+    // ```
+    let what_the_command_does: String = format!("printf ran > '{listing}'", listing = listing.display());
+    let ended: std::process::Output = Command::new("/bin/sh")
+        .args(["-c", &line, "sh", "sh", "-c", &what_the_command_does])
+        .output()
+        .expect("the marker's line can be started");
+    let verdict: super::StartVerdict = mark.the_verdict();
+    assert_eq!(
+        verdict,
+        super::StartVerdict::DidNotRun,
+        "a line that could not write its byte was not read as a start that did not run the command: {}",
+        String::from_utf8_lossy(&ended.stderr)
+    );
+    assert!(
+        !listing.exists(),
+        "the command ran although the marker could not write its byte: {}",
+        String::from_utf8_lossy(&ended.stderr)
+    );
+    assert_eq!(
+        ended.status.code(),
+        Some(1),
+        "the line's own `|| exit 1` did not end the start with status 1: {}",
+        String::from_utf8_lossy(&ended.stderr)
+    );
+}
