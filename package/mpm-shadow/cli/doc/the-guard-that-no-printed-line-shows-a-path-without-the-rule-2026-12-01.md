@@ -189,7 +189,7 @@ and the report says so rather than letting the guard look complete:
 
 ## Step 3: the guard red, and green after each mend
 
-Four states were run,
+Five runs were made,
 and each red keeps its whole output in the round's `keep` folder under a name of its own.
 
 The walk against the tree with an empty table was red on 117 lines of 244 shipped files,
@@ -750,5 +750,9 @@ whose machine label this report does not name.
   docs:
   this report written,
   and the dated correction added to the earlier round's report.
-- The last commit of the branch holds the edits this report needed after the second merge,
-  and its body carries `Closes #6871`.
+- `31d7fd4318` (2026-12-01T23:50:16-05:00),
+  docs:
+  the edits this report needed after the second merge,
+  and the body that carries `Closes #6871`.
+- The commits after it add the branch scan's measurement to this report and this list,
+  and none of them carries a closing word.
