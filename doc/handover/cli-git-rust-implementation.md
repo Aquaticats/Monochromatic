@@ -9146,35 +9146,148 @@ and a copy that ended always leaves its record.
     and the listing then showed no machine without a running round;
     the gate's worktree stays until the release,
     and the gate's logs are under `~/temp/agent/whole-gate-of-main-for-the-wrappers-alpha-60-2026-12-02/keep/`.
-    The round on issue 6892 merged as `62fe449fb1`
-    (cargo-shadow's suite 1452 passed and 29 skipped);
-    the round on issue 6891 still runs and was told to merge `main` again.
-    Thirteen of the fifteen routing tables are acted on
-    (written at 2026-12-02T07:18:05-05:00):
-    63 issues closed on them,
-    and 56 left open with a verdict in the ledger beside the tool
-    (14 that wait on the owner or on another issue,
-    24 partly done,
-    9 sized as fixes,
-    8 that get one stated sentence,
-    1 with no verdict reached).
-    Five more fix rounds are queued at orders 91 to 95 with the prefixes `xa` to `xe`,
-    for issues 6420 (the checkout migration loses a person's data in four ways),
-    6380,
-    6648,
-    6665 and 6296;
-    each brief quotes its routing table's section whole as a reading to confirm.
-    Six closing comments are held for a read by hand,
-    because they cite commits that exist only on unmerged branches
-    (issues 6384,
-    6383,
-    6381,
-    6379,
-    6376 and 6373);
-    issue 6373,
-    on a removal that can destroy work,
-    is read first.
-    The next free order is 96 and the next free prefix is `xf`.
+    Both cargo-shadow fix rounds on the read of 0.1.5-alpha.32 are merged,
+    issue 6892 as `62fe449fb1` and issue 6891 as `6ded959952`
+    (the crate's suite on the merged tree:
+    1453 passed and 29 skipped),
+    and both issues are closed.
+    `monochromatic-cargo-shadow` 0.1.5-alpha.33 is released at `256951ca2c`
+    (written at 2026-12-02T07:35:13-05:00):
+    in both published archives the two guard sentences count 0 and the control sentence counts 1.
+    Its one release read,
+    by Claude Sonnet,
+    says DOES NOT MEET THE BAR
+    (written at 2026-12-02T07:59:36-05:00;
+    0 High,
+    0 Medium,
+    3 Low;
+    kept at `~/temp/agent/second-pass-read-of-cargo-shadow-0.1.5-alpha.33-2026-12-02/keep/review.md`).
+    One finding counts,
+    at one fault:
+    the walk that measures a unit counts what a mount inside it shows,
+    so the size cap can remove older units on that figure;
+    what is lost is compiler output a build makes again,
+    and no run has met it.
+    Both findings of the read before are mended.
+    Issue 6895 holds the findings,
+    and one fix round is queued at order 101 with the prefix `xg`;
+    it also lists every walk of the crate once,
+    so that the next read finds no third walk that crosses a mount.
+    The cleanup timer stays off,
+    and the owner is not asked
+    (the standing answer:
+    asked again only if the pool passes 75% full).
+    Both merge owners were replaced with fresh ones on Claude Sonnet:
+    the wrapper area's passed 250,000 tokens,
+    and the shadow tools' had been ended while no shadow round ran.
+    Their start prompts are kept beside their briefs.
+    Six closing comments that cite commits of unmerged branches were read by hand
+    (written at 2026-12-02T07:35:13-05:00),
+    and four of the six verdicts did not stand.
+    Issue 6384 is closed:
+    its fix came to `main` with issue 6795's round on 2026-11-30,
+    red first.
+    Issues 6373 (a landed worktree's removal can destroy work) and 6383 (the guard against discarding work) are not closed:
+    every control the routing round named was on `main` before the issue or its branches existed,
+    so two read-only survey rounds at orders 96 and 97 compare the unmerged branches with `main` state by state,
+    and a fix round follows each table.
+    Issue 6379 waits on 6373;
+    issue 6381 is not closed,
+    because the prune command the round named predates the issue;
+    issue 6376 waits for one timed dry run.
+    An audit of every issue closed on a routing table today,
+    by whether its comment cites a commit later than the issue's filing,
+    is kept beside the tool as `keep/audit-of-todays-closings-by-date-of-the-cited-commits.txt`:
+    two closed issues cite none,
+    6396 (a limit the project decided to record) and 6424 (its fix is of 2026-11-30,
+    named without a hash),
+    and both closings stand.
+    Four of the five new fix rounds were sent the project records that bear on their subjects,
+    kept under `~/temp/agent/notes-to-held-rounds-2026-12-01/`.
+    Three more rounds are queued
+    (written at 2026-12-02T07:40:46-05:00).
+    At order 98,
+    the round on issue 6893 that makes the session's tools for starting,
+    holding and waiting for rounds into tested commands of `package/pi-shared/subagent-driver`;
+    it switches nothing over,
+    and the session switches its units after the merge.
+    At order 99 with the prefix `xf`,
+    a fix round on issue 6385
+    (the gate's throwaway checkout is built by a fixture Git,
+    and no control hands its service the machine's journal).
+    At order 100,
+    a third read-only survey,
+    on issue 6381:
+    which of the rules the project decided on 2026-11-15 for removing old tool versions `mpm-shadow` applies on `main`,
+    where removals run,
+    and where the measured cost of the unmerged branch came from.
+    Round E2 of the unmount build plan merged as `ed1e6867ff`
+    (written at 2026-12-02T07:47:18-05:00):
+    every ending a forced removal makes is also filed as one journal entry.
+    Round C4 still runs,
+    and round E1 stays held until it merges;
+    E1's brief gained a step for the two things E2 left,
+    which the plan's hand notes name.
+    The merge owner of the shadow tools was told to end,
+    since no shadow round runs.
+    All fifteen routing tables are in
+    (written at 2026-12-02T07:59:36-05:00).
+    The last two,
+    over held work of November,
+    close nothing by themselves:
+    nine issues are sized as fixes
+    (6446,
+    6445,
+    6441,
+    6439,
+    6435,
+    6358,
+    6355,
+    6353 and 6316),
+    three done or gone verdicts wait for a read by hand
+    (6347,
+    6426 and 6428),
+    and six wait on the owner or on another issue.
+    The session read both tables without posting
+    (`keep/dry-*.txt` beside the tool).
+    A machine prefix the session handed out,
+    `xb`,
+    was also the example label `main` prints in the wrapper's README and in `bin/native-rented-gate*.ts`,
+    so the branch scan read `main`'s own example as a standing machine's name.
+    The round on issue 6380 was told to destroy its machine and take `xh`,
+    the example on `main` stays,
+    and the session's allocator now skips every label the tree holds.
+    From the last two tables the session queued,
+    at orders 102 to 111
+    (written at 2026-12-02T08:03:56-05:00):
+    seven wrapper fix rounds
+    (issues 6355,
+    6353,
+    6441,
+    6445,
+    6446,
+    6435 and 6358,
+    with the prefixes `xi`,
+    `xj`,
+    `ya`,
+    `yb`,
+    `yc`,
+    `ye` and `yf`),
+    one cargo-shadow fix round
+    (issue 6439,
+    prefix `yg`),
+    and two more read-only surveys
+    (issues 6426 and 6428,
+    whose gone verdicts the session did not accept).
+    Issue 6347 is closed as a limit the project decided to record.
+    Issue 6316 waits for a design talk with the owner,
+    which the owner's own comment on it asks for;
+    its steps are in the session's task list and no round is started for it.
+    The batch starter stood at its cap of 25 rounds when these were queued,
+    so they start as running rounds end.
+    The next free order is 112;
+    the next free prefix is whatever the brief helper's `fresh()` hands out,
+    which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
     (issue 6890,
     commits `e984765fbb` and `f2e05db225`):
