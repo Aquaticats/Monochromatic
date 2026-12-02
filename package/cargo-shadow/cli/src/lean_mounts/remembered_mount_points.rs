@@ -42,6 +42,11 @@
 //! as a regular file this user alone wrote,
 //! so a link at its name is refused rather than followed,
 //! and the pass says one line about the file it could not read.
+//! That line carries the reason and what a person can do about it,
+//! because the kinds are not one:
+//! a link, a folder, a pipe, a device, a socket, a mode and bytes that are not text are refused for what they are and no later
+//! pass reads them differently,
+//! while a read that failed for a moment is read again by the next pass.
 //! A folder that cannot stand on one line is left out of the record and named in one line instead,
 //! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
 //! (L-2 of the second-pass read of `0.1.5-alpha.30`).
@@ -165,7 +170,8 @@ pub(super) struct Record {
     /// and is what makes that pass write the mark into the file even when it saw nothing new.
     pub(super) unmarked: bool,
     /// The reason the record could not be read as whole,
-    /// when it is there and denies the way or is a text no whole record has.
+    /// when it is there and denies the way or is a text no whole record has,
+    /// with what a person can do about that reason.
     pub(super) unread: Option<String>,
 }
 
@@ -354,6 +360,165 @@ fn why_not_whole(
 }
 
 /// What:
+/// `fn why_the_record_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason the read of the record
+/// answered with, and what a person can do about that reason.
+/// Why:
+/// The record is read as a regular file and never through a link,
+/// so the read is refused for what is at the name and not only for what reading it would have given:
+/// a link, a folder, a pipe, a device and a socket are refused as they stand,
+/// and no later pass reads them differently,
+/// so a sentence that sends a person to read the file again sends them nowhere (issue 6866).
+/// What is at the name is what those kinds differ in,
+/// and the kernel answers that without following it,
+/// so one question is asked before the sentence is chosen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyTheRecordCouldNotBeRead = (file: string, error: Error): string => { const at = lstatSync(file, { throwIfNoEntry: false })?.fileType(); if (at?.isSymbolicLink()) return `${file} is a symbolic link, ...`; if (at?.isDirectory()) return `${file} is a folder, ...`; if (at?.isFile()) return whyARegularFileCouldNotBeRead(file, error); if (at !== undefined) return `${file} is not a regular file but a pipe, a device or a socket, ...`; return `${file} could not be read (${error}), ...`; };
+/// ```
+fn why_the_record_could_not_be_read(
+    file: &Path,
+    error: &std::io::Error,
+) -> String {
+    // What: `at_the_name` is the kernel's own answer about the entry at the record's name, read without following a link, or
+    // `None` when even that could not be answered.
+    // Why: the entry's kind is the one fact the read's error does not carry for a folder, a pipe, a device and a socket, which
+    // all answer one refusal the reader writes itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const atTheName = lstatSync(file, { throwIfNoEntry: false })?.fileType()
+    // ```
+    let at_the_name: Option<std::fs::FileType> =
+        std::fs::symlink_metadata(file).ok().map(|entry| {
+            return entry.file_type();
+        });
+    return match at_the_name {
+        // What: a symbolic link at the name is refused by the open that may not follow it, and the file it leads to may be one a
+        // person can read.
+        // Why: this is the kind the issue reports: the file can be read, and the pass refuses it for what it is, so the sentence
+        // says what to do with the text the link leads to rather than sending a person to read it again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // at?.isSymbolicLink() => `${file} is a symbolic link, ... copy its text into a file at the name and take the link away ...`
+        // ```
+        Some(at_the_name) if at_the_name.is_symlink() => format!(
+            "{} is a symbolic link, and this tool reads its record from a regular file at that name and never through a link (the file the link leads to may be one you can read: if it holds a record this tool wrote, copy its text into a file at the name and take the link away; if it holds no record this tool wrote, take the link away, and a pass with no record there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+        // What: a folder at the name holds no record, and the reader refuses it before reading anything.
+        // Why: a folder is a state a person made by hand or a stray write left, so the sentence says to move it away rather than to
+        // read it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // at?.isDirectory() => `${file} is a folder, ... move it away or remove it ...`
+        // ```
+        Some(at_the_name) if at_the_name.is_dir() => format!(
+            "{} is a folder, and this tool reads its record from a regular file at that name (if the folder is not the record this tool wrote, move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+        // What: a regular file is the one entry kind that can hold a record, so the reason is the read's own.
+        // Why: a mode that refuses the read, bytes that are not text and a read that failed for a moment are three repairs, and
+        // only the last of them is a pass that comes again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // at?.isFile() => whyARegularFileCouldNotBeRead(file, error)
+        // ```
+        Some(at_the_name) if at_the_name.is_file() => {
+            why_a_regular_file_could_not_be_read(file, error)
+        }
+        // What: a pipe, a device or a socket is not a regular file, and the reader refuses it by the kind of the entry it opened.
+        // Why: the three are refused for what they are as well, so the sentence names all three and says what a person does about
+        // them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // at !== undefined => `${file} is not a regular file but a pipe, a device or a socket, ... move it away or remove it ...`
+        // ```
+        Some(_) => format!(
+            "{} is not a regular file but a pipe, a device or a socket, and this tool reads its record from a regular file at that name (if what is at the name is not the record this tool wrote, move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+        // What: the entry itself could not be looked at, so the answer is the read's error and the two things a person can look at.
+        // Why: a folder on the way that is not a folder and a name too long are refused by every pass, and neither a removal nor a
+        // mode is the repair, so the sentence names the file and the folders that lead to it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undefined => `${file} could not be read (${error}), ... a record is a regular file of text at that name ...`
+        // ```
+        None => format!(
+            "{} could not be read ({error}), and what is at that name could not be looked at either (look at the file and at the folders that lead to it: a record is a regular file of text at that name, and a pass with nothing there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+    };
+}
+
+/// What:
+/// `fn why_a_regular_file_could_not_be_read(file: &Path, error: &std::io::Error) -> String` is the reason a regular file at the
+/// record's name answered with, and what a person can do about that reason.
+/// Why:
+/// Three states are left once the entry is a regular file,
+/// and they are the three the read's own error tells apart:
+/// a mode that refuses this user the read,
+/// bytes that are not text,
+/// and a read that failed for a moment.
+/// The first two are the file's own state, which a person changes once,
+/// and the third is the state of the moment, which the next pass reads again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyARegularFileCouldNotBeRead = (file: string, error: Error): string => { if (error.kind === 'permission-denied') return `${file} is a regular file this user may not read, ...`; if (error.kind === 'invalid-data') return `${file} holds bytes that are not text, ...`; return `${file} could not be read (${error}), ... the next pass reads that file again ...`; };
+/// ```
+fn why_a_regular_file_could_not_be_read(
+    file: &Path,
+    error: &std::io::Error,
+) -> String {
+    return match error.kind() {
+        // What: a mode that refuses this user the read is a property of the file, and the trace of the read is what says so.
+        // Why: the record is this account's own inside this account's state directory, so a pass elsewhere reads nothing, and the
+        // repair is a mode or a removal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // 'permission-denied' => `${file} is a regular file this user may not read (make it readable by you ...)`
+        // ```
+        std::io::ErrorKind::PermissionDenied => format!(
+            "{} is a regular file this user may not read (make it readable by you if it is the record this tool wrote, or move it away, and a pass with no record there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+        // What: bytes that are not UTF-8 are the one `InvalidData` this reader answers, because it is the one reader of a record
+        // that takes no bound on the length it reads.
+        // Why: a record of this tool is text, so a file of bytes no pass wrote is a file to take away and not to read again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // 'invalid-data' => `${file} holds bytes that are not text (move it away or remove it ...)`
+        // ```
+        std::io::ErrorKind::InvalidData => format!(
+            "{} holds bytes that are not text, and every record this tool writes is text (move it away or remove it, and a pass with no record there writes a new one from the mount table it reads)",
+            file.display()
+        ),
+        // What: every other failure of a read of a regular file is the moment's, among them a process out of descriptors and a file
+        // system's input error.
+        // Why: the next pass opens the same file again and reads the record this one would have, so the sentence asks nothing of a
+        // person and says what the pass left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // _ => `${file} could not be read (${error}), which is a failure of the read and not of the file (the next pass reads that file again, and this pass leaves it exactly as it was)`
+        // ```
+        _ => format!(
+            "{} could not be read ({error}), which is a failure of the read and not of the file (the next pass reads that file again, and this pass leaves it exactly as it was)",
+            file.display()
+        ),
+    };
+}
+
+/// What:
 /// `pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool` is this version's answer about a text
 /// that ends with a line feed and whose last line is not the mark of a whole record.
 /// Why:
@@ -403,7 +568,7 @@ pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readApart = (state: string | undefined): Record => { if (state === undefined) return { points: new Set(), stamped: false, unmarked: false, unread: undefined }; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const text = readFileSync(file, 'utf8'); const found = notWhole(text); if (found === undefined) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: false, unread: undefined }; } if (found === 'unmarked' && aRecordThatCarriesNoMarkIsReadAsWhole()) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: true, unread: undefined }; } return { points: new Set(), stamped: false, unmarked: false, unread: whyNotWhole(file, found) }; } catch (error) { const unread = error.code === 'ENOENT' ? undefined : `${file}: ${error}`; return { points: new Set(), stamped: false, unmarked: false, unread }; } };
+/// const readApart = (state: string | undefined): Record => { if (state === undefined) return { points: new Set(), stamped: false, unmarked: false, unread: undefined }; const file = join(state, MOUNT_RECORD_FILE_NAME); try { const text = readFileSync(file, 'utf8'); const found = notWhole(text); if (found === undefined) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: false, unread: undefined }; } if (found === 'unmarked' && aRecordThatCarriesNoMarkIsReadAsWhole()) { const [points, stamped] = mountPointsNamed(text); return { points, stamped, unmarked: true, unread: undefined }; } return { points: new Set(), stamped: false, unmarked: false, unread: whyNotWhole(file, found) }; } catch (error) { const unread = error.code === 'ENOENT' ? undefined : whyTheRecordCouldNotBeRead(file, error); return { points: new Set(), stamped: false, unmarked: false, unread }; } };
 /// ```
 pub(super) fn read_apart(state: Option<&Path>) -> Record {
     let Some(directory) = state else {
@@ -498,7 +663,7 @@ pub(super) fn read_apart(state: Option<&Path>) -> Record {
             points: BTreeSet::new(),
             stamped: false,
             unmarked: false,
-            unread: Some(format!("{}: {error}", file.display())),
+            unread: Some(why_the_record_could_not_be_read(&file, &error)),
         },
     };
 }

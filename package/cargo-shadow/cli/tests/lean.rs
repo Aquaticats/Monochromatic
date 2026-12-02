@@ -1128,7 +1128,8 @@ fn the_note_of_a_record_that_is_a_link_names_the_remedy_and_the_pass_after_it() 
     // ```
     std::fs::remove_file(&record).expect("the link goes");
     std::fs::write(&record, &text).expect("the text the link led to, as the file at the name");
-    std::fs::remove_file(&elsewhere).expect("the file beside the state directory goes with the link");
+    std::fs::remove_file(&elsewhere)
+        .expect("the file beside the state directory goes with the link");
     let after_remedy: Output = run(
         &world,
         &world.repository,
