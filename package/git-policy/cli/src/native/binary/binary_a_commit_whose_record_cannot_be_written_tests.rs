@@ -48,7 +48,13 @@ use std::path::{
 /// an ordinary message and one named path,
 /// which the service builds itself,
 /// so no commit object exists for the refusal to name.
-const A_COMMIT_THE_SERVICE_BUILDS: &[&str] = &["commit", "--quiet", "--message=record refused", "--", "a.txt"];
+const A_COMMIT_THE_SERVICE_BUILDS: &[&str] = &[
+    "commit",
+    "--quiet",
+    "--message=record refused",
+    "--",
+    "a.txt",
+];
 
 /// The mode of a folder that takes no new file,
 /// which is what a full file system,
@@ -97,8 +103,11 @@ fn keep_the_folder_from_taking_a_file(fixture: &Fixture) -> PathBuf {
     let folder: PathBuf = record_folder(fixture);
     std::fs::write(folder.join("a-record-an-earlier-run-left"), b"withdrawn\n")
         .expect("an entry the folder keeps");
-    std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(NO_NEW_FILES))
-        .expect("make the record's folder take no new file");
+    std::fs::set_permissions(
+        folder.as_path(),
+        std::fs::Permissions::from_mode(NO_NEW_FILES),
+    )
+    .expect("make the record's folder take no new file");
     return folder;
 }
 
@@ -154,8 +163,11 @@ fn a_commit_whose_record_the_folder_refused_says_why_and_changes_nothing() {
     let before_head: String = head_of(&fixture, repo.as_path());
     let before_status: String = porcelain(&fixture, repo.as_path());
     let shown: Observed = run_commit(&fixture, repo.as_path(), A_COMMIT_THE_SERVICE_BUILDS);
-    std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(OWNER_WRITES_AGAIN))
-        .expect("let the fixture be emptied again");
+    std::fs::set_permissions(
+        folder.as_path(),
+        std::fs::Permissions::from_mode(OWNER_WRITES_AGAIN),
+    )
+    .expect("let the fixture be emptied again");
     let words: String = stderr_of(&shown);
     println!("the command printed: {words}");
     assert_eq!(

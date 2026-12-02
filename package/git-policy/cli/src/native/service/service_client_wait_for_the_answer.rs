@@ -351,7 +351,7 @@ impl TheWaitForTheAnswer<'_> {
                     cause,
                     ..
                 }) => {
-                    return TheEndOfTheWait::Answered(Err(failure_for(code, self.request, cause)))
+                    return TheEndOfTheWait::Answered(Err(failure_for(code, self.request, cause)));
                 }
                 Heard::Message(ServiceMessage::Waiting {
                     text,

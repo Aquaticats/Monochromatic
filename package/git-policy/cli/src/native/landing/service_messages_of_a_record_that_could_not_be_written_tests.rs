@@ -22,7 +22,8 @@ use crate::service_messages_what_a_failure_gives_a_person::{
 
 /// The folder a person's state folder holds the record in,
 /// as the sentence names it.
-const THE_FOLDER: &str = "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy";
+const THE_FOLDER: &str =
+    "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy";
 
 /// What:
 ///  The cause the service states for a full disk under its state folder,
@@ -69,7 +70,9 @@ fn a_record_that_could_not_be_written_names_the_cause_and_the_remedy() {
         "the cause names the operating system's own answer: {words}"
     );
     assert!(
-        words.contains("Free space on the disk that holds that folder, or make that folder writable"),
+        words.contains(
+            "Free space on the disk that holds that folder, or make that folder writable"
+        ),
         "the sentence says what to do about it: {words}"
     );
     assert!(
