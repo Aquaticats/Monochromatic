@@ -1,0 +1,42 @@
+# The three checkers run on the page, at the last merge of `origin/main` into its fourth revision
+
+Run from the worktree root as
+
+```sh
+python3 -I doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/check-the-quotations.py doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md
+python3 -I doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/check-the-inline-quotations.py doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md \
+  328036081b:doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md
+python3 -I doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/check-the-citations.py doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md
+```
+
+A quotation is found only when the quoted words occur whole in the cited range of the cited file,
+with every run of whitespace on both sides read as one space, so where a quotation wraps differently
+from its source it is still found and where the words differ it fails.
+The inline checker also reads the page as it stood at `328036081b`, which is the revision the section
+"What the gate read of 2026-12-01 found, and what this revision did with each" quotes when it says what
+the page used to say.
+A citation is resolved to a file, its last cited line is checked to exist, and every number is read in
+the tree the run stands in.
+
+The outputs below are the runs on this revision, after the last merge of `origin/main`, written once.
+
+## The fenced-quotation checker
+
+```text
+checked doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md:392 -> package/git-policy/cli/src/native/worktree_clone_forced_removal/the_detached_child.rs:62-64
+checked doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md:402 -> package/git-policy/cli/src/native/worktree_clone_forced_removal/the_detached_child.rs:57-58
+checked doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md:410 -> doc/planning/cli-git-no-self-invocation.md:36-41
+quotations checked: 3, failed: 0
+```
+
+## The inline-quotation checker
+
+```text
+inline quotations checked: 135, not found: 0, section names skipped: 27, quotations with an ellipsis: 0
+```
+
+## The citation checker
+
+```text
+citations checked: 336, unresolved: 0, past the end: 0, drifted: 0
+```
