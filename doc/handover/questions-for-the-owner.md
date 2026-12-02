@@ -4440,7 +4440,7 @@ picked) yourself from now on for this session."
   The limit it leaves:
   a tree whose workspace was deleted below a dataset's bare mount point and is shown through a bind is kept until a person removes the record's line.
   This applies the rule the owner kept on 2026-12-01,
-  "B: keep the rule, accept the limit (Recommended)",
+  the option labelled `B: keep the rule, accept the limit (Recommended)`,
   to a path that reaches a recorded mount point through a bind,
   and keeps no absence that the record does not name.
   Say "undo" to have the bind's source left out of the comparison again.
