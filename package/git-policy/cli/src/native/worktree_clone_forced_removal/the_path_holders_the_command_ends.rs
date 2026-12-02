@@ -228,7 +228,7 @@ pub(super) struct TheWeighingThisReadMade {
 ///  Every holder is weighed before any signal,
 ///  and nothing is signalled here at all.
 ///
-/// # Throws The act's sentence for a holder the set spares or the command may not end.
+/// # Throws The act's sentence for a holder the set spares or the command may not end
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

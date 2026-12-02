@@ -10,8 +10,9 @@
 //!  so a refusal at the read leaves that lock where it is,
 //!  and the endings after the last refusal
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "The order of a two-force removal (issue 6793)" and
-//!  "Points of the unmount question's draft taken by the session, with the owner's veto open").
+//!  "The order of a two-force removal (issue 6793)",
+//!  and "Points of the unmount question's draft taken by the session,
+//!  with the owner's veto open").
 //!  So a stop at the read leaves the clone mounted at its slot,
 //!  the snapshots,
 //!  bookmarks and registration as they were,

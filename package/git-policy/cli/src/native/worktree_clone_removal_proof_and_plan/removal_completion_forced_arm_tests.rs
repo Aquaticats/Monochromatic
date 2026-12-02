@@ -2016,7 +2016,8 @@ fn assert_that_nothing_was_ended(
 ///  refused at its own proof,
 ///  and ended nothing,
 ///  and the stop's sentence names no ending.
-///  Red first, against the tree that asks the position that ends the holders at the read's own site:
+///  Red first,
+///  against the tree that asks the position that ends the holders at the read's own site:
 ///  that tree ends the holder before the snapshot rule refuses,
 ///  so this control fails on the count of asks and on the holder's own state.
 #[test]
@@ -2064,7 +2065,8 @@ fn the_position_that_ends_the_holders_is_asked_only_after_the_last_refusal_a_rea
 ///  so a refusal at that read leaves the lock where the person wrote it:
 ///  a stop after the deletion tells a person nothing was changed while their lock is gone,
 ///  which is finding M1 of the second-pass read of `0.6.1-alpha.60`.
-///  Red first, against the tree that answers the lock before it reads:
+///  Red first,
+///  against the tree that answers the lock before it reads:
 ///  that tree deletes the lock and this control fails on the file's own state.
 #[test]
 fn a_persons_lock_stands_when_the_read_before_it_refuses() {
@@ -2149,7 +2151,8 @@ fn a_removal_that_nothing_holds_pays_the_read_and_reaches_the_staging_folder() {
 ///  so a removal whose read refused must have made neither:
 ///  that is the state the owner's "Refuse first" chose,
 ///  with a person's lock standing and every process alive.
-///  Red first, against the tree that reads after the folder is made:
+///  Red first,
+///  against the tree that reads after the folder is made:
 ///  that tree makes the folder and this control fails on its count.
 #[test]
 fn a_refusal_at_the_read_leaves_no_staging_folder_and_no_plan() {

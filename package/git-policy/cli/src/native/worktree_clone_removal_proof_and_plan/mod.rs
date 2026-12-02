@@ -151,8 +151,10 @@
 //!   and the reads that left a namespace's mounts unknown.
 //! - `the_holder_refusals_before_the_unmount.rs`:
 //!   the two positions a two-force removal asks the forced arm at before the clone leaves its slot:
-//!   the read and every refusal it makes, before a person's lock is answered,
-//!   and the endings in place of the holders that read passed, after the last refusal.
+//!   the read and every refusal it makes,
+//!   before a person's lock is answered,
+//!   and the endings in place of the holders that read passed,
+//!   after the last refusal.
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
 //!   the staging folder the handler binds,

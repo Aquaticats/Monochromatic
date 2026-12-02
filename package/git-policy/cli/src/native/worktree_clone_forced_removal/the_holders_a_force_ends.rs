@@ -21,8 +21,10 @@
 //!  before the removal answers a person's lock and before it asks for the unmount,
 //!  so a refusal leaves the worktree mounted where it stands,
 //!  the person's lock where they wrote it and no plan written,
-//!  and a holder that command may not end is refused by name with the line to run again;
-//!  `end_the_holders_the_read_passed` ends in place, after the last refusal,
+//!  and a holder that command may not end is refused by name,
+//!  with the line to run again;
+//!  `end_the_holders_the_read_passed` ends in place,
+//!  after the last refusal,
 //!  the path holders of the command's own namespace that force may end;
 //!  and `before_the_removal_acts` asks the act's own caller,
 //!  which weighs every holder the fresh scan named and ends the ones the table ends,
@@ -217,9 +219,10 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     /// Why:
     ///  A refusal here leaves the worktree mounted where it stands,
     ///  the person's lock where they wrote it and no plan written,
-    ///  and a holder the command may not end is named with the line to run again rather than handed to a program
-    ///  of the removal's own.
-    ///  The endings belong to the second position, which reads the same rows again,
+    ///  and a holder the command may not end is named,
+    ///  with the line to run again rather than handed to a program of the removal's own.
+    ///  The endings belong to the second position,
+    ///  which reads the same rows again,
     ///  so nothing this call decides is carried into a signal.
     ///
     /// In TS you'd write (pseudocode):

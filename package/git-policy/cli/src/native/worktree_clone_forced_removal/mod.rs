@@ -27,7 +27,8 @@
 //!  through the same arm's `the_read_and_its_refusals_before_the_locks_answer`:
 //!  a holder a read proves the removal cannot finish with refuses it while the worktree
 //!  still stands mounted at its slot,
-//!  with a person's lock standing, no plan written and no process ended,
+//!  with a person's lock standing,
+//!  no plan written and no process ended,
 //!  and the endings come after the last of them,
 //!  through that arm's `end_the_holders_the_read_passed`
 //!  (`the_holder_refusals_before_the_unmount.rs`,
@@ -292,12 +293,14 @@
 //!   weighed against the never-end set,
 //!   refused by name when the command may not end one,
 //!   and answered with the act's own two lines for each ending it makes;
-//!   the weighing and the ending are two answers, because the removal asks them at two positions.
+//!   the weighing and the ending are two answers,
+//!   because the removal asks them at two positions.
 //! - `the_holders_the_arm_ends_before_the_plan.rs`:
 //!   the arm's whole work before the plan,
 //!   at the two positions the order puts it in:
 //!   the refusals a read can make before a person's lock is answered,
-//!   and the endings of the holders that read passed, after the last refusal.
+//!   and the endings of the holders that read passed,
+//!   after the last refusal.
 //! - `the_holders_a_force_ends.rs`:
 //!   the arm this build answers a two-force removal with:
 //!   its `the_read_and_its_refusals_before_the_locks_answer`,

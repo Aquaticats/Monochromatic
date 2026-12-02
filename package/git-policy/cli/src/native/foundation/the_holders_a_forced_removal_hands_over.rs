@@ -31,8 +31,9 @@
 //!  before the deletion of a person's lock and the endings after the last refusal a read can make,
 //!  so the arm is asked twice for what used to be one question
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//!  "The order of a two-force removal (issue 6793)" and
-//!  "Points of the unmount question's draft taken by the session, with the owner's veto open").
+//!  "The order of a two-force removal (issue 6793)",
+//!  and "Points of the unmount question's draft taken by the session,
+//!  with the owner's veto open").
 //!  The lines the endings leave travel back through this seam as `TheEndingsItMade`,
 //!  because the removal's folder may not read the forced folder's own shapes.
 //!

@@ -184,9 +184,12 @@ pub(super) enum TheReadOfTheCommandsOwnHolders<'a> {
         ///  which no holder's ending speaks for.
         blind: Vec<String>,
         ///  The holders and the reads that decide what may be done with each.
-        ///  Why `Box<TheHoldersThisReadSees<'a>>` and not a bare value, or an `Rc` or an `Arc`:
-        ///  the value is larger than the enum's other two variants and is moved once from this answer to its caller,
-        ///  so one heap move keeps the enum small, while the two shared pointers buy sharing this read has no use for.
+        ///  The field is a `Box<TheHoldersThisReadSees<'a>>` rather than a bare value.
+        ///  Its siblings an `Rc` and an `Arc` would share it,
+        ///  and this read shares it with nobody;
+        ///  the value is larger than the enum's other two variants,
+        ///  and it is moved once from this answer to its caller,
+        ///  so one heap move keeps the enum small.
         seen: Box<TheHoldersThisReadSees<'a>>,
     },
 }
@@ -232,7 +235,7 @@ pub(super) struct TheHoldersThisReadSees<'a> {
 ///  this read is the one the two positions share,
 ///  so a removal reads the process table and the walk once per position and no more.
 ///
-/// # Throws The arm's own sentence for a walk or a requester this command could not prove.
+/// # Throws The arm's own sentence for a walk or a requester this command could not prove
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

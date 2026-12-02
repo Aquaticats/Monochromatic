@@ -7352,10 +7352,8 @@ and it ends in place the holders that read passed,
 after the last refusal the removal can make from a read and before it asks for the unmount,
 weighing each holder again from its own record so that nothing a read refused by name is ended,
 and answering the lines the removal's report prints for what it ended.
-A sentence a read prints before the unmount says the worktree stands mounted
-at its slot with no plan written,
-while one printed after the plan says the clone has left its slot and that the
-plan stands.
+A sentence a read prints before the unmount says the worktree stands mounted at its slot with no plan written,
+while one printed after the plan says the clone has left its slot and that the plan stands.
 A refusal at the read leaves the worktree mounted at its slot,
 a person's lock standing where they wrote it,
 with no destruction plan written and no process ended,
