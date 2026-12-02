@@ -3917,6 +3917,21 @@ with the same force:
   what stands in that folder is treated as this program's,
   and a volume beside it is refused.
 
+One state this route meets without serving the removal and without handing it to Git is a worktree and registration that
+are both gone by the time it would start Git:
+the command answers success and one line that says nothing was removed here and names the worktree,
+because the removal the person asked for is the state.
+The worktree a removal was planned for can be gone that way before Git starts,
+since the commit service removes a landed worktree in its own round and another command of the repository can remove one
+sooner,
+and Git's own answer for a name no registration holds,
+`fatal: '<path>' is not a working tree`,
+is the failure of a removal that happened (issue 6648).
+A registration that still stands is not that state:
+Git empties it and answers zero,
+so that removal stays Git's,
+as does one whose folder still stands and one whose spelling this route does not serve.
+
 Accepted risk,
 stated to the person who runs the command:
 the check and the destroy are not one step,
@@ -3980,6 +3995,26 @@ A worktree whose branch a merge landed is removed by those same routes,
  because a batch can meet a reference lock in the whole window and not only before the hand-over.
  The registration the record names must still be the one standing beside that path,
  which is what the next paragraph says the record carries.
+ The time a worktree was made decides every process whose working folder or descriptor table this account may not
+ read,
+ and it is read from the record Git wrote as it added that worktree:
+ the birth time of the registration under `<common Git directory>/worktrees`
+ (`src/native/worktree/worktree_removal_second_look.rs`,
+ `worktree_age`).
+ The worktree folder's own birth time is never that time.
+ A btrfs snapshot keeps the birth time of the subvolume it was taken from,
+ so a worktree this program made as a snapshot reads as old as the checkout it came from,
+ and every process of this account that started after that checkout and before the worktree,
+ the account's service manager above all,
+ kept it for as long as that process lived
+ (reported on 2026-11-13:
+ a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`,
+ five days before it was made).
+ The registration is a directory of the repository's own Git directory,
+ written as Git adds the worktree and outside every snapshot of the checkout,
+ so its birth time is the add's.
+ A file system that records no birth time for it says nothing,
+ and the worktree is then kept as it is kept when a process's own start cannot be read.
  A worktree the service keeps is named in a record under the common Git directory,
  `monochromatic-git-policy-cli/kept-worktree-notices`,
  which the next wrapper command in any worktree of that repository shows once,
@@ -4023,6 +4058,17 @@ inode and
  and a mismatch leaves the worktree and names it.
  The record's own name keeps that earlier spelling for the same reason,
  because a record queued while that release ran must still be the record this one finds under its id.
+ Two landings of one worktree are one record only while nothing moved the registration's change time between them.
+ The hand-over writes nothing beside a registration that already holds its records,
+ so a landing straight after another finds the first one's record under its name,
+ while a Git command run in the worktree writes the worktree's own index inside the registration
+ and moves that change time,
+ and a landing handed over after one is keyed by another name and queues a second record for one worktree.
+ That second record is a second removal and not a repeat of the first:
+ whichever record the service takes first removes the worktree,
+ and every later one finds the path gone and settles `done`,
+ so what a second landing after a Git command costs is one look and one `done` record per extra name,
+ and no worktree is removed twice and no other worktree is touched.
  The worktree the ignored files were compared with is written beside the registration as well
  (the file `monochromatic-git-policy-cli-removal-compared-with`):
  no command of the merge is there any more to name it,
@@ -29004,7 +29050,11 @@ Before release readiness:
   (the owner's standing rule of 2026-11-11,
   "make the release pipeline avoid running any extra work for alphas"),
   and a `--dry-run` skips the controls and starts the workflow's dry run instead;
-- the release executable builds with `cargo build --release --locked --bin monochromatic-git-policy-cli`;
+- the release executable builds through `mise run //package/git-policy/cli:build`,
+  which removes this crate's own build units and the program at the path before it runs
+  `cargo build --release --locked --offline --bin monochromatic-git-policy-cli`,
+  and fails naming the path and Cargo's directories when the program at
+  `target/release/monochromatic-git-policy-cli` is not the one that build compiled;
 - the `git` that `PATH` resolves first leads to `monochromatic-git-policy-cli`
   (`readlink --canonicalize "$(command -v git)"`);
 - the wrapper and all management commands run through the installed executable;
