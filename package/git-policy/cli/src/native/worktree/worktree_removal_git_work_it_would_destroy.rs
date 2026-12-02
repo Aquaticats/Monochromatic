@@ -17,15 +17,22 @@
 //! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::current_step_record::CurrentStepRecord;
-use crate::transaction_git::GitContext;` imports how a Git is started.
+// What:     `use crate::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
+// Why:      A Git this question starts carries that record, so a step's bound and its announcement are read from the
+//           context every face of the removal is handed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CurrentStepRecord } from '../current_step_record';
+// ```
+use crate::current_step_record::CurrentStepRecord;
+// What:     `use crate::transaction_git::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::current_step_record::CurrentStepRecord;
 use crate::transaction_git::GitContext;
 // What:     `use crate::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
