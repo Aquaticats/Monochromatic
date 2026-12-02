@@ -1049,7 +1049,9 @@ fn a_worktree_removal_record_is_keyed_by_its_path_and_registration_and_names_git
 ///  The identity the hand-over writes beside the registration decides which worktree a record may remove,
 ///  so the second record removes nothing:
 ///  it finds the path gone and settles `done`.
-///  This is the state a service met on 2026-11-22 `git merge`, `git status --short`, `git reset --hard HEAD~1`
+///  This is the state a service met on 2026-11-22 `git merge`,
+///  `git status --short`,
+///  `git reset --hard HEAD~1`
 ///  and the same merge again,
 ///  and the code's own doc of `removal_key` says so in those words.
 #[test]
@@ -1741,7 +1743,8 @@ fn put_a_record(
 ///  The service proves which worktree a record is about from the identity the hand-over writes beside the registration,
 ///  so the name a record was queued under decides nothing about whether the removal runs;
 ///  the name is the queue's idempotency key alone.
-///  This is the issue's third arm, another id after a file made inside the registration,
+///  This is the issue's third arm,
+///  another id after a file made inside the registration,
 ///  taken one step further to the removal it would have cost.
 #[test]
 fn a_record_named_by_another_computation_still_removes_its_worktree() {
