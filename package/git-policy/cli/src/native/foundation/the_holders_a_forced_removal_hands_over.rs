@@ -117,7 +117,10 @@ pub struct TheHoldersAForceAsksAbout<'a> {
     /// The mount namespace this command runs in,
     /// as the removal's own scan read it,
     /// or nothing when that read could not be made.
-    pub own_namespace: Option<&'a str>,
+    /// Why a crate's reach rather than a published one:
+    ///  the removal's folder is the one caller that builds this question,
+    ///  and a caller outside this crate never names a mount namespace of this machine's own.
+    pub(crate) own_namespace: Option<&'a str>,
     /// Every mount of the clone in that namespace,
     /// which is what a holder of it reaches through a path.
     /// Why a crate's reach rather than a published one:
