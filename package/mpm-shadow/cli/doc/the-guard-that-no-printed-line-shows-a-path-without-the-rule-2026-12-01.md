@@ -11,9 +11,8 @@ every sentence of that issue's "Done means" holds on this branch.
 The issue starts from the earlier round's finding
 (`package/mpm-shadow/cli/doc/paths-in-the-lines-this-tool-prints-2026-12-01.md`):
 228 places route a path through `shown_in_a_sentence` and 8 through `quoted_for_a_shell`,
-and nothing fails when a new line interpolates a path without either,
-so the rule that no printed path can carry a line end or a terminal control
-holds only by discipline at those places,
+and nothing fails when a new line interpolates a path without either:
+the rule holds only by discipline at those places,
 and a probe named 48 `.display()` sites that nobody had classified.
 
 The work rests on `main` at `88c4b70e2f`

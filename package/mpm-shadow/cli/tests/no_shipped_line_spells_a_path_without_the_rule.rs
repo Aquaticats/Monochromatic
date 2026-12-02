@@ -327,9 +327,7 @@ fn shipped_sources(
         // ```ts
         // const child = join(folder, entry.name)
         // ```
-        let child = entry
-            .expect("read a directory entry")
-            .path();
+        let child = entry.expect("read a directory entry").path();
         // What: `child.is_dir()` asks the file system whether this path is a folder, following links.
         // Why: A folder is walked and a file is read; the two cases are the whole of the walk.
         //
@@ -475,11 +473,18 @@ fn listed_sites() -> Vec<AListedSite> {
         // const lines = Number.parseInt(columns[1], 10)
         // if (Number.isNaN(lines)) throw new Error(`row ${index + 1} has no number in its second column`)
         // ```
-        let lines: usize = columns[1]
-            .parse::<usize>()
-            .unwrap_or_else(|_| panic!("row {} holds no number in its second column: {}", index + 1, columns[1]));
+        let lines: usize = columns[1].parse::<usize>().unwrap_or_else(|_| {
+            panic!(
+                "row {} holds no number in its second column: {}",
+                index + 1,
+                columns[1]
+            )
+        });
         if lines == 0 {
-            panic!("row {} stands for no line of the source, which accounts for nothing", index + 1);
+            panic!(
+                "row {} stands for no line of the source, which accounts for nothing",
+                index + 1
+            );
         }
         // What: `columns[3]` is the kind of route, and it has to be one of the three this check knows.
         // Why: A mistyped kind would otherwise be a row the check reads and never asks about.
@@ -488,7 +493,8 @@ fn listed_sites() -> Vec<AListedSite> {
         // ```ts
         // if (![SHOWN_AT_THE_LINE, NOT_PRINTED, NOT_A_PATH].includes(columns[3])) throw new Error(`row ${index + 1} names no kind of route`)
         // ```
-        if columns[3] != SHOWN_AT_THE_LINE && columns[3] != NOT_PRINTED && columns[3] != NOT_A_PATH {
+        if columns[3] != SHOWN_AT_THE_LINE && columns[3] != NOT_PRINTED && columns[3] != NOT_A_PATH
+        {
             panic!(
                 "row {} names the route `{}`, and a row names `{SHOWN_AT_THE_LINE}`, `{NOT_PRINTED}` or \
                  `{NOT_A_PATH}`",
