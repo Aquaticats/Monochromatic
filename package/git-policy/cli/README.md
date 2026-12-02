@@ -8330,6 +8330,7 @@ mise run //package/git-policy/cli:native:rented:test:binary -- <machine> <test n
 mise run //package/git-policy/cli:native:rented:destroy -- <machine>
 mise run //package/git-policy/cli:native:release:host-controls
 mise run //package/git-policy/cli:native:test:container
+mise run //package/git-policy/cli:native:test:container -- --test-filter <test name filter>
 mise run //package/git-policy/cli:native:ts-checks
 mise run //package/git-policy/cli:native:install -- --dry-run <version>
 ```
@@ -8652,6 +8653,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   the exit status is still non-zero,
   and nextest prints its summary and the list of failed tests
   last.
+  `--test-filter <name>` after the `--` of the task narrows that run to the tests nextest's own name filter matches,
+  in the same image and with the same build (`bin/native-gate-test-filter.ts`):
+  the filter is appended to the image's own `CMD` words as one argument,
+  so a filtered run compiles and starts what the whole gate compiles and starts.
+  It changes no other step,
+  so Clippy still runs and still fails the gate,
+  and a control that failed once in a gate is rerun in that gate's image
+  rather than against the host's Git (see issue 6438 entry 1).
+  Without the option the task gives the suite's container exactly the arguments it gave before,
+  and the whole gate runs.
+  A filter with no value,
+  an empty one,
+  and an option the task does not know are refused with the option named.
   The image build is layered so that a rebuild reuses everything the change did not reach,
   with no network and
   `--locked` throughout (`bin/native-layered-build.ts`,
@@ -10009,6 +10023,9 @@ mise run //package/git-policy/cli:test:git-image -- --memory 4g
 
 - `native:test:container` accepts all three options,
   and so do `native:mutation:scoped` and `test:git-image`.
+- `native:test:container` also takes `--test-filter <name>` after the `--`,
+  which is not a bound:
+  the `native:test:container` bullet under "Development" describes what it narrows and what it leaves running.
 - `native:mutation` runs the gate and then the mutation step,
   and mise passes the options to the mutation step only,
   so the gate runs at the defaults.
