@@ -1377,6 +1377,7 @@ Taking 2A does not settle Question 1,
   the local date of its own measurements is the clock's,
   and the page says so where it cites them.
 - It ran the crate's own `native:rented:check` and `native:rented:clippy` on one of its machines,
+  both exit 0,
   to show that the tree it measured against builds and lints there,
   and its logs are in this page's evidence folder;
   neither of those runs is a whole gate,

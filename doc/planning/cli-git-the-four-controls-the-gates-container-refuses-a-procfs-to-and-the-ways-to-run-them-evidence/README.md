@@ -133,10 +133,17 @@ Nothing else was changed,
   one `native:rented:test` call each.
   Each is trimmed to the call's own lines,
   with the byte count of the whole beside them.
-- `machine-ubuntu-26-04-rented-check.out`,
-  `machine-ubuntu-26-04-rented-clippy.out` and `machine-ubuntu-26-04-rented-test-one-filter.out`:
-  the package's own check,
-  clippy and one filtered test on that machine.
+- `machine-ubuntu-26-04-rented-check.out` and `machine-ubuntu-26-04-rented-clippy.out`:
+  the package's own `native:rented:check` and `native:rented:clippy` on that machine,
+  both exit 0.
+- `machine-ubuntu-26-04-rented-test-one-filter.out`:
+  one `native:rented:test` call whose filter named `the_stage_ends_nothing_whose_number_another_task_took`,
+  which is an `#[ignore]`d inner half,
+  so the run started no test and ended nonzero:
+  `Summary [   0.010s] 0 tests run: 0 passed, 12122 skipped`.
+  It is kept as it ran.
+  The four controls this page measured are the four outer names that `run-four-controls-on-the-machine.sh` runs,
+  and each of those passed.
 - `machine-fedora-43-arms-and-mounts.out`:
   `probe-fedora.sh` on a machine of `Fedora 43`,
   which boots `7.1.5-101.fc43.x86_64`,
