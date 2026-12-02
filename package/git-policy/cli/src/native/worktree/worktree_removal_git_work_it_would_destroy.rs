@@ -17,13 +17,15 @@
 //! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::transaction_git::GitContext;` imports how a Git is started.
+// What:     `use crate::current_step_record::CurrentStepRecord;
+use crate::transaction_git::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
+use crate::current_step_record::CurrentStepRecord;
 use crate::transaction_git::GitContext;
 // What:     `use crate::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
@@ -48,6 +50,14 @@ use crate::worktree_removal_keeps_git_work::{
     git_work_a_removal_would_strand,
     the_worktrees_it_takes,
 };
+// What:     `use std::ffi::OsString;` imports owned operating-system text.
+// Why:      The overlay a Git starts with is pairs of `OsString`, because a value may hold bytes no `String` can.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent — a string is text; an environment value is bytes.
+// ```
+use std::ffi::OsString;
 // What:     `use std::path::Path;` imports the borrowed path type.
 // Why:      The worktree and its Git directory are lent to the question, never kept.
 //
@@ -150,5 +160,50 @@ pub(crate) fn typed_refusal(
         "{PREFIX}{} keeps Git work that a removal would destroy, so nothing was removed: {reason}. If it must go \
          anyway, `git worktree remove --force -- {quoted}` runs as real Git runs it and deletes all of it.",
         target.display()
+    );
+}
+
+/// What:
+///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
+///  or nothing when Git may have the command.
+/// Why:
+///  The command the copy run does not carry out is handed to real Git as it stands,
+///  and Git's own removal deletes a commit only the worktree's `HEAD` names and an edit a mark hides without a word.
+///  The decision holds for the person's own command as it does for the two landed routes
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+///  "Same rule for both"),
+///  so the question is asked here,
+///  where every such command passes before it is forwarded.
+///  A directory no registration names is no question:
+///  Git words that refusal itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = aTypedRemovalOfGitWorkRefused(realGit, overlay, common, target); // string | undefined
+/// ```
+#[cfg(target_os = "linux")]
+pub(crate) fn a_typed_removal_of_git_work_refused(
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    common: &Path,
+    target: &Path,
+) -> Option<String> {
+    let registration = crate::worktree_remove_registry::registered_worktree(common, target).ok()?;
+    let context: GitContext = GitContext {
+        real_git: real_git.to_path_buf(),
+        overlay: overlay.to_vec(),
+        global_prefix: Vec::new(),
+        common_dir: Some(common.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    let reason: String =
+        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            &context,
+            common,
+            target,
+            registration.admin.as_path(),
+        )?;
+    return Some(
+        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str()),
     );
 }
