@@ -1301,6 +1301,10 @@ Read-only commands,
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
+     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
+   before it makes any directory there and again before every workspace it fills,
+     and settles as skipped when it is not,
+     so a worktree a removal took between the queue and the drain does not get its folder put back.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,

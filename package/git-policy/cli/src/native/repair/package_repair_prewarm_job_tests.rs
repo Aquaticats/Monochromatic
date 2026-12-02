@@ -1581,8 +1581,8 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "../worktree"],
     );
-    let worktree: PathBuf = std::fs::canonicalize(root.join("worktree"))
-        .expect("the worktree Git registered");
+    let worktree: PathBuf =
+        std::fs::canonicalize(root.join("worktree")).expect("the worktree Git registered");
     let entry: PrewarmEntry = PrewarmEntry {
         root: worktree.join("package/example"),
         from: Some(root.join("source-build")),
@@ -1592,8 +1592,11 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     };
     let source: &Path = entry.from.as_deref().expect("the source's build directory");
     std::fs::create_dir_all(source.join("debug/deps")).expect("the source's dependency build");
-    std::fs::write(source.join("debug/deps/libserde.rlib"), b"a dependency build")
-        .expect("the dependency");
+    std::fs::write(
+        source.join("debug/deps/libserde.rlib"),
+        b"a dependency build",
+    )
+    .expect("the dependency");
     std::fs::create_dir_all(entry.root.as_path()).expect("the workspace the clean runs in");
     // The stand-in Cargo the service's own search path holds, so a refusal this control reads is the proof's and never
     //  a program the service could not find.
@@ -1714,8 +1717,7 @@ fn a_prewarm_whose_worktree_still_stands_fills_it() {
         "the worktree a registration names is filled"
     );
     assert_eq!(
-        std::fs::read(scene.entry.to.join("debug/deps/libserde.rlib"))
-            .expect("the published copy"),
+        std::fs::read(scene.entry.to.join("debug/deps/libserde.rlib")).expect("the published copy"),
         b"a dependency build",
         "the copy of the source's build directory stands under the worktree's name"
     );
