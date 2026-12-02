@@ -317,7 +317,7 @@ pub fn preview_lines(plans: &OldCopyPlans) -> Vec<String> {
     for plan in &plans.plans {
         let mut links: Vec<String> = Vec::new();
         for link in &plan.repoints {
-            links.push(link.link.display().to_string());
+            links.push(shown_in_a_sentence(&link.link));
         }
         let moves: String = if links.is_empty() {
             "no link to re-point".to_string()
