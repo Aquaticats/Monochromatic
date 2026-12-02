@@ -39,20 +39,18 @@ The seven partly made corrections and its eighteen findings are taken one at a t
 and what this revision did with each".
 
 **Where citations resolve.**
-Every `path:line` citation in this page was resolved against the tree of the commit that carries this text,
-which is this branch's last merge of `origin/main`,
+Every `path:line` citation in this page was resolved against the tree of a commit,
+and re-checked on every tree this branch has had since,
 by a script that printed the line each one names.
-That commit cannot name itself in a file it carries,
-so its hash is in its own commit message,
-and it was re-checked on every tree this branch has had since.
-The tree the check last ran on is the one that carries this text,
-whose `main` is named in that commit's own message;
-before it,
-the check ran on the tree of `05088fce8e`,
-which merges `main` at `4aee36e92f`,
-and the merges after that one touched no file this page cites:
-`git diff --stat 4aee36e92f 85ce34dfd5` names one file,
-`doc/handover/cli-git-rust-implementation.md`.
+The last tree it ran on is the one that carries this text;
+that tree's last merge of `main` is `c2b593d620`,
+which merges `main` at `85ce34dfd5`,
+and the check before it ran on `05088fce8e`,
+which merges `main` at `4aee36e92f`.
+The merge between those two touched one file,
+`doc/handover/cli-git-rust-implementation.md`,
+which this page does not cite,
+and `git diff --stat 4aee36e92f 85ce34dfd5` is the command that answers so.
 That `main` rewrote `src/lean_clock.rs` heavily since the tree the first revision cited
 (722 lines against 782,
 with the record's reader moved to `src/lean_clock_record_reading.rs`),
