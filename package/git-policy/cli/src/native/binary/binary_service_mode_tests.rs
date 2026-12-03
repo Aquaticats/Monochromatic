@@ -102,13 +102,10 @@ fn a_start_with_no_socket_and_no_address_is_refused_and_creates_nothing() {
         if let (Some(pid), Some(fds)) = (listen_pid.as_ref(), listen_fds.as_ref()) {
             command.env("LISTEN_PID", pid).env("LISTEN_FDS", fds);
         }
-        let output: Output = finished(
-            command
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .expect("the wrapper starts"),
-        );
+        command
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let output: Output = finished(spawn_owned(&mut command).expect("the wrapper starts"));
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(
             output.status.code(),
@@ -125,14 +122,14 @@ fn a_start_with_no_socket_and_no_address_is_refused_and_creates_nothing() {
         );
     }
     // Also without any option: the refusal names the manager, not a missing option.
-    let bare: Output = finished(
+    let refused: Child = spawn_owned(
         wrapped(&fixture)
             .args(["monochromatic-git-policy-cli", "service", "run"])
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the wrapper starts"),
-    );
+            .stderr(Stdio::piped()),
+    )
+    .expect("the wrapper starts");
+    let bare: Output = finished(refused);
     assert!(
         String::from_utf8_lossy(&bare.stderr).contains("started by the service manager"),
         "{}",
@@ -151,7 +148,7 @@ fn the_words_behind_a_global_option_start_no_server() {
     let fixture: Fixture = fixture("service-mode-behind-option");
     let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
     let socket: PathBuf = fixture.root.join("stray.sock");
-    let output: Output = finished(
+    let refused: Child = spawn_owned(
         wrapped(&fixture)
             .arg("-C")
             .arg(&repo)
@@ -165,10 +162,10 @@ fn the_words_behind_a_global_option_start_no_server() {
             .arg("--path")
             .arg(&socket)
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the wrapper starts"),
-    );
+            .stderr(Stdio::piped()),
+    )
+    .expect("the wrapper starts");
+    let output: Output = finished(refused);
     assert!(
         !output.status.success(),
         "{}",
@@ -194,7 +191,7 @@ fn run_with_git(
     label: &str,
 ) -> (Output, PathBuf) {
     let socket: PathBuf = fixture.root.join(format!("{label}.sock"));
-    let output: Output = finished(
+    let service: Child = spawn_owned(
         service_command()
             .arg("--journal")
             .arg(fixture.root.join(format!("journal-{label}")))
@@ -205,10 +202,10 @@ fn run_with_git(
             .env_clear()
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the service mode starts"),
-    );
+            .stderr(Stdio::piped()),
+    )
+    .expect("the service mode starts");
+    let output: Output = finished(service);
     return (output, socket);
 }
 

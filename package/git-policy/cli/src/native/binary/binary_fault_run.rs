@@ -42,6 +42,7 @@ use super::support::{
     hermetic,
     read_from_start,
     service_runtime,
+    spawn_owned,
     wrapper_first_path,
 };
 use std::os::unix::process::CommandExt;
@@ -305,17 +306,12 @@ pub(super) fn spawn_watched_with(
         tempfile::tempfile_in(&fixture.root).expect("a file for standard output");
     let stderr: std::fs::File =
         tempfile::tempfile_in(&fixture.root).expect("a file for standard error");
-    let child: Child = command
+    command
         .process_group(0)
         .stdin(Stdio::null())
-        .stdout(Stdio::from(
-            stdout.try_clone().expect("standard output file"),
-        ))
-        .stderr(Stdio::from(
-            stderr.try_clone().expect("standard error file"),
-        ))
-        .spawn()
-        .expect("the wrapper starts");
+        .stdout(Stdio::from(stdout.try_clone().expect("standard output file")))
+        .stderr(Stdio::from(stderr.try_clone().expect("standard error file")));
+    let child: Child = spawn_owned(command).expect("the wrapper starts");
     let group: i32 = i32::try_from(child.id()).expect("a process ID fits");
     let started: u64 = stat_of(group)
         .expect("the wrapper that just started to be running")

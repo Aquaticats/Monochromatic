@@ -39,6 +39,7 @@ use super::support::{
     observe,
     pseudo_terminal_slave_name,
     repository,
+    spawn_owned,
     without_hint_fields,
     without_wait_notices,
 };
@@ -320,11 +321,12 @@ fn saved_merge_record(
         repo,
         &["update-ref", "refs/cli-git/kept/1", merge.as_str()],
     );
-    let mut ended: Child = Command::new("/bin/sh")
-        .arg("-c")
-        .arg("exit 0")
-        .spawn()
-        .expect("a process that ends");
+    let mut ended: Child = spawn_owned(
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg("exit 0"),
+    )
+    .expect("a process that ends");
     let gone: i64 = i64::from(ended.id());
     ended.wait().expect("it ends");
     let intent: MergeIntent = MergeIntent {
@@ -1363,12 +1365,11 @@ fn observe_releasing_on_notice(
         BufRead,
         Read,
     };
-    let mut child = command
+    command
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .expect("process starts");
+        .stderr(std::process::Stdio::piped());
+    let mut child = spawn_owned(command).expect("process starts");
     let mut standard_output = child.stdout.take().expect("piped stdout");
     // Read concurrently, so a full pipe never blocks the child while this thread waits on its standard error.
     let output_reader = std::thread::spawn(move || {
@@ -2152,15 +2153,16 @@ fn run_on(
     editor: &Path,
 ) -> Observed {
     let (input, output) = streams;
-    let finished = wrapped_in(fixture, repo, arguments)
-        .env("GIT_EDITOR", editor)
-        .stdin(input)
-        .stdout(output)
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .expect("process starts")
-        .wait_with_output()
-        .expect("process finishes");
+    let finished = spawn_owned(
+        wrapped_in(fixture, repo, arguments)
+            .env("GIT_EDITOR", editor)
+            .stdin(input)
+            .stdout(output)
+            .stderr(std::process::Stdio::piped()),
+    )
+    .expect("process starts")
+    .wait_with_output()
+    .expect("process finishes");
     return Observed {
         code: finished.status.code(),
         stdout: finished.stdout,

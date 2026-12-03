@@ -32,6 +32,7 @@ use crate::support::{
     executable,
     fixture,
     remove,
+    spawn_owned,
 };
 /// The wait itself and what it answers,
 /// for the controls that give a wait a child of their own,
@@ -296,13 +297,12 @@ fn awaited_event(waited_for: (&Path, &str)) {
 /// with its pipes,
 /// ready for `wait_under_bound`.
 fn spawned_beside_the_control(command: &mut Command) -> (Child, libc::pid_t) {
-    let child: Child = command
+    command
         .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the command starts");
+        .stderr(Stdio::piped());
+    let child: Child = spawn_owned(command).expect("the command starts");
     let group: libc::pid_t =
         libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
     return (child, group);
@@ -625,10 +625,8 @@ fn the_signal_at_the_bound_reaches_the_command_and_no_other_process() {
     let mut beside: Command = Command::new("/usr/bin/sleep");
     beside.arg(HOLDS_SECONDS.to_string());
     beside.current_dir(made.root.as_path());
-    let mut untouched: Child = beside
-        .process_group(0)
-        .spawn()
-        .expect("the second child starts");
+    beside.process_group(0);
+    let mut untouched: Child = spawn_owned(&mut beside).expect("the second child starts");
     let answer = wait_under_bound(
         child,
         Some(group),

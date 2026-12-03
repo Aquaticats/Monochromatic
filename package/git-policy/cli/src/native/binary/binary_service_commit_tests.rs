@@ -27,6 +27,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
     start_fixture_service,
 };
 use git_policy_cli::service_instance::{
@@ -227,38 +228,39 @@ fn serve_into(
     let mut sockets: Vec<PathBuf> = Vec::new();
     for git_dir in git_dirs {
         let socket: PathBuf = socket_for(runtime, git_dir.as_path());
-        let child: Child = super::support::service_command()
-            .args([
-                "--journal",
-                journal.to_str().expect("UTF-8"),
-                "--path",
-                socket.to_str().expect("UTF-8"),
-            ])
-            .args(["--instance", instance_of(git_dir.as_path()).as_str()])
-            .args(
-                release
-                    .map(|text| {
-                        return ["--release", text];
-                    })
-                    .into_iter()
-                    .flatten(),
-            )
-            .env_clear()
-            .env("PATH", "/usr/bin:/bin")
-            .env("HOME", root.join("home"))
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-            // The road of the service's own entries to the journal's native socket, which this environment clears
-            //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
-            .env(
-                git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
-                super::support::journal_nobody_listens_at(),
-            )
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(super::support::the_stream_a_fixture_service_writes_to())
-            .spawn()
-            .expect("the service starts");
+        let child: Child = spawn_owned(
+            super::support::service_command()
+                .args([
+                    "--journal",
+                    journal.to_str().expect("UTF-8"),
+                    "--path",
+                    socket.to_str().expect("UTF-8"),
+                ])
+                .args(["--instance", instance_of(git_dir.as_path()).as_str()])
+                .args(
+                    release
+                        .map(|text| {
+                            return ["--release", text];
+                        })
+                        .into_iter()
+                        .flatten(),
+                )
+                .env_clear()
+                .env("PATH", "/usr/bin:/bin")
+                .env("HOME", root.join("home"))
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+                // The road of the service's own entries to the journal's native socket, which this environment clears
+                //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
+                .env(
+                    git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+                    super::support::journal_nobody_listens_at(),
+                )
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(super::support::the_stream_a_fixture_service_writes_to()),
+        )
+        .expect("the service starts");
         running.children.push(child);
         sockets.push(socket);
     }

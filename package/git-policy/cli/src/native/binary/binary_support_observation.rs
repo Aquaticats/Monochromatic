@@ -48,6 +48,19 @@ use crate::support_program_names_and_time_bound::{
     REAL_GIT,
     TIME_BOUND_SECONDS,
 };
+/// What:
+///  `spawn_owned` starts this file's command in a process group of its own,
+///  and hands that group to the test thread's fixtures,
+///  so a failing assertion cannot leave the command or what it starts running.
+/// Why:
+///   The group this file states on the command already makes what it starts die with it;
+///  the thread's fixtures are what end both however the control ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnOwned } from './binary_support_fixture_directories.ts';
+/// ```
+use crate::support_fixture_directories::spawn_owned;
 use std::ffi::{
     OsStr,
     OsString,
@@ -463,12 +476,11 @@ fn observe_with(
     let spelled: String = spelled_command(command);
     let directory: Option<PathBuf> = command.get_current_dir().map(Path::to_path_buf);
     command.process_group(0);
-    let child: Child = command
+    command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("process starts");
+        .stderr(Stdio::piped());
+    let child: Child = spawn_owned(&mut command).expect("process starts");
     let child_id: u32 = child.id();
     // What: the control's own limits, entered for this command before any look of the monitor judges it.
     // Why:  the monitor finds the commands the tests share by their own line and watches them under the shared

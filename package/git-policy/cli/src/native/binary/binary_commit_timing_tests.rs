@@ -166,26 +166,27 @@ fn spawn_service_with_stderr(
     stderr: Stdio,
 ) -> Held {
     std::fs::create_dir_all(places.socket.parent().expect("parent")).expect("socket directory");
-    let child: Child = super::support::service_command()
-        .args(["--journal"])
-        .arg(root.join("journal"))
-        .arg("--path")
-        .arg(&places.socket)
-        .args(["--idle-seconds", idle_seconds])
-        .args(extra)
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("HOME", root.join("home"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .envs(environment.iter().map(|(name, value)| {
-            return (*name, value.as_str());
-        }))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(stderr)
-        .spawn()
-        .expect("the service starts");
+    let child: Child = spawn_owned(
+        super::support::service_command()
+            .args(["--journal"])
+            .arg(root.join("journal"))
+            .arg("--path")
+            .arg(&places.socket)
+            .args(["--idle-seconds", idle_seconds])
+            .args(extra)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", root.join("home"))
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .envs(environment.iter().map(|(name, value)| {
+                return (*name, value.as_str());
+            }))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(stderr),
+    )
+    .expect("the service starts");
     let held: Held = Held(child);
     let began: Instant = Instant::now();
     while std::os::unix::net::UnixStream::connect(&places.socket).is_err() {

@@ -26,6 +26,7 @@ use super::support::{
     git,
     repository,
     short_runtime_directory,
+    spawn_owned,
     start_fixture_service,
     start_fixture_service_in,
 };
@@ -342,9 +343,8 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(super::support::the_stream_a_fixture_service_writes_to());
-            let child: Child = command
-                .spawn()
-                .expect("the service the stand-in manager starts");
+            let child: Child =
+                spawn_owned(&mut command).expect("the service the stand-in manager starts");
             started.lock().expect("the started services").push(child);
         })
     };
