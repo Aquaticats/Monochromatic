@@ -702,14 +702,11 @@ fn find(
         let candidate: Option<f32> = match wanted {
             // What:
             // four rows begin at the app's smallest window,
-            // and the smallest width whose control takes at most two rows says whether that window is past them.
+            // because the narrowest window is where a label has the least room.
             // Why:
-            // the checks below verify the arrangement itself,
-            // so this only has to offer the likeliest width.
-            Arrangement::OnePerRow => match measured_width(WidthQuery::AtMostTwoRows, text_scale) {
-                Some(width) if width <= MIN_WINDOW_PX => None,
-                _ => Some(MIN_WINDOW_PX),
-            },
+            // the check below builds that one window and says whether the text scale reaches the arrangement there,
+            // and a larger text scale is the only thing that can bring it back.
+            Arrangement::OnePerRow => Some(MIN_WINDOW_PX),
             Arrangement::TwoByTwo => measured_width(WidthQuery::AtMostTwoRows, text_scale),
             Arrangement::OneRow => measured_width(WidthQuery::OneRow, text_scale),
             Arrangement::SharedLine => measured_width(WidthQuery::SharedLine, text_scale),
@@ -773,7 +770,7 @@ fn two_by_two_wider() -> Placement {
     };
     assert!(
         Arrangement::TwoByTwo.holds_for(&deck_at_size(window_px, narrow.text_scale, REFERENCE_FOLDER, 1)),
-        "{} is not {}: the search found the block from {} px",
+        "{} is not {}: the search found the block at {}",
         describe(placement),
         Arrangement::TwoByTwo.name(),
         describe(narrow)
@@ -830,7 +827,7 @@ fn one_row_wider() -> Placement {
     };
     assert!(
         Arrangement::OneRow.holds_for(&deck_at_size(window_px, narrow.text_scale, REFERENCE_FOLDER, 1)),
-        "{} is not {}: the search found the own row from {} px",
+        "{} is not {}: the search found the own row at {}",
         describe(placement),
         Arrangement::OneRow.name(),
         describe(narrow)
