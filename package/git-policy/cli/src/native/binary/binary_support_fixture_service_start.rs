@@ -17,20 +17,6 @@
 //! const service = spawn(SERVICE_PROGRAM, [...SERVICE_WORDS, '--journal', journal, '--path', socket]);
 //! ```
 
-/// What:
-///  `spawn_owned` is the one shape a helper process of these controls is started with:
-///  a process group of its own that the starting thread's fixtures end however the test ends.
-/// Why:
-///  The service this file starts must outlive the control thread that asked for it,
-///  and it must not outlive the run:
-///  this file starts it in that group,
-///  and the control that asked for it hands the number to the same owner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnOwned } from './binary_support_fixture_directories.ts';
-/// ```
-use crate::support_fixture_directories::spawn_owned;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
@@ -211,9 +197,6 @@ pub fn short_runtime_directory(fixture: &Fixture) -> PathBuf {
 /// This
 ///  thread ends only with the process,
 /// which is the moment the signal is meant for.
-///  The child leads a process group of its own (`spawn_owned`),
-///  and the control that asked for it hands that group to the test thread's fixtures,
-///  so a failing assertion ends the service and what it started.
 pub fn spawn_for_the_process_lifetime(command: Command) -> std::io::Result<Child> {
     type Job = (Command, std::sync::mpsc::Sender<std::io::Result<Child>>);
     static SPAWNER: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Job>>> =
@@ -222,7 +205,7 @@ pub fn spawn_for_the_process_lifetime(command: Command) -> std::io::Result<Child
         let (sender, receiver) = std::sync::mpsc::channel::<Job>();
         std::thread::spawn(move || {
             for (mut job, reply) in receiver {
-                let _sent = reply.send(spawn_owned(&mut job));
+                let _sent = reply.send(job.spawn());
             }
         });
         return std::sync::Mutex::new(sender);
