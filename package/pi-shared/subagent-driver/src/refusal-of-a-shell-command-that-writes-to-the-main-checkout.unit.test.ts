@@ -199,6 +199,15 @@ const REFUSED_COMMANDS: readonly ACommandCase[] = [
     },
   },
   {
+    name: 'refuses an mv whose source is a path of the main checkout, which the move removes there',
+    command: function aMoveOut(folders,) {
+      return `mv '${join(folders.main, 'package', A_FILE_NAME,)}' '${join(folders.scratch, A_FILE_NAME,)}'`;
+    },
+    names: function theSource(folders,) {
+      return join(folders.main, 'package', A_FILE_NAME,);
+    },
+  },
+  {
     name: 'refuses a tee whose operand is a path of the main checkout',
     command: function aTee(folders,) {
       return `printf 'x\\n' | tee '${join(folders.main, 'package', A_FILE_NAME,)}'`;
@@ -328,6 +337,15 @@ const ALLOWED_COMMANDS: readonly ACommandCase[] = [
     },
     names: function theFile(folders,) {
       return join(folders.main, 'package', A_FILE_NAME,);
+    },
+  },
+  {
+    name: 'allows an mv whose every operand lies outside the main checkout',
+    command: function aMoveBesideTheCheckout(folders,) {
+      return `mv '${join(folders.worktree, 'package', A_FILE_NAME,)}' '${join(folders.scratch, A_FILE_NAME,)}'`;
+    },
+    names: function theMovedFile(folders,) {
+      return join(folders.scratch, A_FILE_NAME,);
     },
   },
   {

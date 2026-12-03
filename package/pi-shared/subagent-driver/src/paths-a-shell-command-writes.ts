@@ -2,10 +2,11 @@
  The paths one shell command writes, read from its own words with the analyzer this repository ships
  (`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`).
 
- What counts as a write is named rather than guessed: a redirect that writes a file, the destination of `cp` or `mv`, every operand
- of `tee` and `touch`, the files an in-place `sed` rewrites, and the folder a mutating `git -C` names. Every other word of a command
- is a read, which is why `cat`, `grep`, `git -C <folder> status` and `cp <folder>/x <worktree>/y` are taken as reads of whatever they
- name.
+ What counts as a write is named rather than guessed: a redirect that writes a file, the destination of `cp`, every operand of `mv`,
+ `tee` and `touch`, the files an in-place `sed` rewrites, and the folder a mutating `git -C` names. Every other word of a command is a
+ read, which is why `cat`, `grep`, `git -C <folder> status` and `cp <folder>/x <worktree>/y` are taken as reads of whatever they
+ name. `mv` is the one program whose sources are writes: moving a file out of the main checkout deletes it there, where `cp` of the
+ same file only reads it.
 
  A relative path is read from the folder the command is in when it reaches that word: the one `cd` the command itself made before it,
  or the folder the session starts in. A `cd` whose word the shell computes leaves that folder unknown, and every relative path after
@@ -82,20 +83,18 @@ const TARGET_FOLDER_OPTIONS: readonly string[] = [
 const GIT_FOLDER_OPTIONS: readonly string[] = ['-C',];
 
 /**
- The programs whose every operand is a path they write.
+ The programs whose every operand is a path they write, `mv` among them because its sources are removed where they stand.
  */
 const PROGRAMS_THAT_WRITE_EVERY_OPERAND: ReadonlySet<string> = new Set([
+  'mv',
   'tee',
   'touch',
 ]);
 
 /**
- The programs whose last operand, or whose target-folder option, is the path they write.
+ The programs whose last operand, or whose target-folder option, is the only path they write.
  */
-const PROGRAMS_THAT_WRITE_ONE_DESTINATION: ReadonlySet<string> = new Set([
-  'cp',
-  'mv',
-]);
+const PROGRAMS_THAT_WRITE_ONE_DESTINATION: ReadonlySet<string> = new Set(['cp',]);
 
 /**
  The option word that means `sed` rewrites its file operands in place, short of the forms the check below reads beside it.
@@ -379,6 +378,9 @@ function sedWrites(words: readonly string[],): readonly string[] {
 
 /**
  Reads the paths `cp`, `mv`, `tee` or `touch` writes, each program with the words its own spelling gives it.
+
+ `cp` writes its destination and reads every other word, which is why a copy out of the main checkout is allowed; `mv` writes every
+ word, because it removes each source where it stands.
 
  @param info - one command of the analyzer's reading
 

@@ -653,7 +653,8 @@ each a test of its own in the file beside this one,
 - a redirect that writes a file,
   `>` and `>>` alike,
   whose target lies there;
-- the destination of `cp` or `mv`,
+- the destination of `cp`, and every operand of `mv`,
+  the source among them because a move removes it where it stands,
   including the one a `-t` or `--target-directory` names;
 - every operand of `tee` and of `touch`;
 - the files an in-place `sed` rewrites,
@@ -681,6 +682,7 @@ each a test of its own in the same file:
 `git -C <main checkout> status`,
 `sed` without in-place,
 `cp <main checkout>/x <worktree>/y`,
+`mv <worktree>/x <scratch>/y`,
 every path of some worktree of the repository,
 the run's scratch folder,
 a folder whose name merely begins with the checkout's,

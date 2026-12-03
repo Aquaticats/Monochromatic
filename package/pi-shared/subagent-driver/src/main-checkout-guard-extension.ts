@@ -8,7 +8,7 @@
 
  A shell command is read with the analyzer this repository ships, because a command that reads the checkout is what a brief tells a
  run to do and telling a read from a write needs the shell grammar read as a whole: the redirects that write a file, the destination
- of `cp` or `mv`, every operand of `tee` and `touch`, the files an in-place `sed` rewrites, the folder a mutating `git -C` names, and
+ of `cp`, every operand of `mv`, `tee` and `touch`, the files an in-place `sed` rewrites, the folder a mutating `git -C` names, and
  any of those reached after the command changes into the main checkout. What that reading still lets through is named in `README.md`,
  "What the shell guard refuses, and what it still does not".
 
