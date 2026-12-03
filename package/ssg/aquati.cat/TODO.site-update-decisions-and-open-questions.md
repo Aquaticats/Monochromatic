@@ -91,7 +91,8 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   the music player (`package/music-player`),
   the typeface (`package/typeface/aquaticat`)
   and the Figma to Penpot converter (`package/figma/to-penpot` with `package/figma/kiwi`).
-  The client website work is not mentioned.
+  The client website work is not mentioned
+  (superseded by the seventh round: it is listed everywhere the site lists work).
 - Engineering work the pages mention:
   the self-hosting and CDN setup (the Hetzner server with Coolify and Caddy,
   the npm registry at `pnpr.c.aquati.cat`,
@@ -102,7 +103,8 @@ Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
   Translation repair is not mentioned.
   The wrapper's README calls it unfinished,
   so the pages describe it as work in progress.
-- The pages keep presenting the owner as a UI/UX designer and developer.
+- The pages keep presenting the owner as a UI/UX designer and developer
+  (superseded by the seventh round: the headline and facts follow the resume).
 - The resume PDF:
   "I'm working on it and I'll give you as soon as I have it."
   The publish at the end waits for it.
@@ -113,7 +115,9 @@ Answered by the owner through the question tool at 2026-12-02T22:29:51-05:00,
 on the research proposal `package/ssg/aquati.cat/PROPOSAL.deploy-to-the-origin-and-both-mirrors.md`
 (commit `e7ba82900d` on branch `docs/ssg-aquati.cat-deploy-and-mirror-own-copies-research-2026-12-02`, unapproved).
 
-- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls.
+- The origin gets each build as a GitHub release asset that a timer on the Hetzner server pulls
+  (the tag-prefix mechanism below is superseded by the eighth and ninth rounds:
+  `systemd-sysupdate` reads the separate builds repository's `/releases/latest/download`).
   The session had recommended pulling from the mirror bucket,
   because this repository already publishes crate and npm releases
   and nobody has measured whether the server's outbound firewall reaches the host that serves release assets.
@@ -207,7 +211,9 @@ the owner may veto any.
   the Fastly Compute service and token,
   the server's timer and Caddy block)
   are the owner's to run from a runbook,
-  since no host, AWS, Fastly or DNS credential is shared with agents.
+  since no host, AWS, Fastly or DNS credential is shared with agents
+  (amended by the seventh round: the owner gives agents short-lived access limited to throwaway AWS and Fastly resources;
+  every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
 ## Decisions of the ninth round, on where the server reads builds
@@ -296,7 +302,8 @@ Answered by the owner through the question tool at 2026-12-02T23:17:37-05:00.
   and its timer.
   We own no program on the server.
   Because `url-tar` reads every version from one address plus `/SHA256SUMS`,
-  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`),
+  site builds go into one GitHub release whose tag never changes (for example `site-aquati.cat`)
+  (superseded by the ninth round: immutable releases forbid that here, so builds go to a separate repository, one release each),
   each build adding `aquati.cat_<version>.tar` and an updated `SHA256SUMS`;
   it is never marked the latest release.
   Whether the server has `systemd-sysupdate` is to be checked during setup.
@@ -359,9 +366,10 @@ Answered by the owner through the question tool at 2026-12-02T23:09:36-05:00.
 
 ## The resume and CV the owner supplied
 
-Given by the owner at 2026-12-02T23:05-05:00 as two paths:
-`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
-and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+Given by the owner at 2026-12-02T23:05-05:00 as two paths on this machine
+(a folder outside the repository; its name is not recorded here, because it names the college the owner chose to withhold):
+`resume-aquaticat.pdf` (one page)
+and `cv-aquaticat.pdf` (six pages),
 both made with Typst 0.15.1 and dated 2026-12-01.
 Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
 each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",
