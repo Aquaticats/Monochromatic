@@ -160,3 +160,10 @@ The owner gave all of it to this session.
   "Also make our Claude Code block an identical command called within no other events of another saying "poll blocked"."
   A writer builds it in the guardrail plugin;
   nothing of it is merged.
+  The owner decided its two open points the same evening:
+  it covers every tool,
+  and any entry at all between the two calls lets the second one through
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  section "Two answers of 2026-12-02 on the guardrail's block of polls").
+  A count of that day's transcripts found 6,209 identical consecutive tool calls with nothing between them but the first call's own result,
+  which is the shape the block denies.
