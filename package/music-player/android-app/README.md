@@ -371,6 +371,67 @@ spans the pane from edge to edge,
 and its text starts in the column of the subfolder headings and the title bar
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
+The same split carries the tabletop band.
+In tabletop posture the half-opened device puts a hinge band across the window (E3).
+The same `FoldingFeature` list carries it:
+a fold the platform reports horizontal and separating is the band,
+and one that separates nothing (a flip opened flat) is not.
+Which way the fold lies is the window's business, not the device's:
+half-opened in a portrait window the Fold reports the panel's hinge as a vertical crease at x = 1038,
+which is E2's case and moves text sideways,
+and the same posture in a landscape window reports `orientation=HORIZONTAL` at y = 1038,
+which is E3's case.
+A reported band of no height is widened to D110's physical floor,
+`max(7.5 mm, folded width)` shared half above and half below the fold,
+by `tabletopDodgeBand` in
+[`core/CreaseReading.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/CreaseReading.kt).
+
+[`core/TabletopRowHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowHop.kt)
+holds E3's rule:
+a row whose text the band would touch is placed past the band,
+and every row after it moves by the same distance,
+so the list stays continuous with an empty strip at the hinge.
+The row moves whole:
+its box,
+its fill,
+its state layers,
+its ring and its tap target go with its text,
+so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
+Which row hops is decided by its **text** (D130):
+the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
+so that text comes to rest on the band's bottom edge and the row's own padding still reaches the band.
+A band that falls in the gap between two rows' text touches no glyph and moves nothing,
+which is also what the opened posture does,
+where the platform reports no band at all.
+The strip is a placement offset,
+`Modifier.tabletopRowOffset()` in
+[`TabletopChildHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TabletopChildHop.kt),
+so the list's own layout keeps its offsets and the rule never reads back what it moved.
+
+What a reader sees is the accepted cost of the option the owner chose:
+a row past the hinge holds still for one row of scroll and then moves up by one row,
+and the row leaving the hinge jumps by the band's height plus its own text's height.
+`TabletopHopMotionTest` measures both in the Fold's pixels
+(one-line rows: a hold of 117 px and a jump of 117 px for a row past the hinge,
+169 px for the row leaving it;
+rows with a supporting line: 175 px and 213 px),
+and `TabletopRowHopTest` pins that no two boxes overlap and that a band touching no text moves nothing.
+Bands measured from the drawn text alone,
+which is what the second build did,
+are rejected:
+they left a title 26 px inside the box of the row below it,
+so it read as that row's second line and took that row's taps.
+Every text surface E3 names moves its rows this way:
+the track list's rows and subfolder headers,
+the folder grid's cells,
+the alphabet rail's cells,
+and the deck,
+which does not scroll and so moves its three groups whole rather than laying its texts over each other.
+The band reaches every surface through the `LocalTabletopBand` composition local
+([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
+which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
+widens to the floor and provides.
+
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.
