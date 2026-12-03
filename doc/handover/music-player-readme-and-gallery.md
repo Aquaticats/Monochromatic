@@ -604,6 +604,12 @@ Given through the question tool in the session that recorded the note under "Sta
     A gap of the nested test session;
     why `zenity` ended at once is not in the log.
 
+- Pi reviews (owner, 2026-12-02T23:16-05:00):
+  "For this session, treat any pi review as non-blocking. Lets continue."
+  The design review run goes on;
+  its findings are folded in when it reports,
+  and implementation starts without waiting for it.
+
 Adopted without a question,
 because the facts decide them:
 every image is retaken from one commit
