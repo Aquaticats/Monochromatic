@@ -9973,6 +9973,14 @@ and a copy that ended always leaves its record.
       it reads what merged or was briefed since,
       and writes a brief only for what is still owed.
       Each file of briefs is read by the session before its briefs are queued.
+    - The second merge lane has an owner again
+      (written at 2026-12-02T20:30:22-05:00):
+      agent `a4157e30aa11a8487`,
+      started when the second run of round E1 ended at 20:28:48.
+      That run is its first read,
+      and it owes the line on the forced-removal and lock modules built on a tree that holds both High mends.
+      The round on issue 6373 goes on as its third run and the landing's stat-data round as its second;
+      the session waits on each.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
