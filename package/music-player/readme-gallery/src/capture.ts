@@ -6,7 +6,12 @@
  ```ts
  import { captureDesktopGallery, } from './capture.ts';
 
- const pngs = await captureDesktopGallery({ appDir: '../desktop-app', outRoot: 'target/gallery', only: '', },);
+ const pngs = await captureDesktopGallery({
+   appDir: '../desktop-app',
+   outRoot: 'target/gallery',
+   scratchRoot: '/work/scratch',
+   only: '',
+ },);
  ```
 
  @packageDocumentation
@@ -69,7 +74,12 @@ import {
 
  @example
  ```ts
- const pngs = await captureDesktopGallery({ appDir: '../desktop-app', outRoot: 'target/gallery', only: '', },);
+ const pngs = await captureDesktopGallery({
+   appDir: '../desktop-app',
+   outRoot: 'target/gallery',
+   scratchRoot: '/work/scratch',
+   only: '',
+ },);
  ```
  */
 export async function captureDesktopGallery(request: CaptureRequest,): Promise<readonly CapturedPng[]> {
@@ -99,14 +109,14 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
    Where the sessions' own logs, sockets and scratch homes go.
    */
   const sessions = join(
-    request.outRoot,
+    request.scratchRoot,
     SESSION_DIRECTORY,
   );
   /**
    The app data home every session shares, which holds its peak cache.
    */
   const sharedData = join(
-    request.outRoot,
+    request.scratchRoot,
     SHARED_DATA_DIRECTORY,
   );
   /**
@@ -114,15 +124,15 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
    */
   const libraries = {
     gallery: join(
-      request.outRoot,
+      request.scratchRoot,
       LIBRARY_DIRECTORY,
     ),
     loose: join(
-      request.outRoot,
+      request.scratchRoot,
       LOOSE_LIBRARY_DIRECTORY,
     ),
     empty: join(
-      request.outRoot,
+      request.scratchRoot,
       EMPTY_LIBRARY_DIRECTORY,
     ),
   };

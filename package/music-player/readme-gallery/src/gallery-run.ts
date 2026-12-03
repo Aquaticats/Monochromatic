@@ -124,7 +124,7 @@ export async function runLibrary(): Promise<void> {
   const gallery = await buildLibrary({
     entries: galleryEntries(),
     root: join(
-      paths.buildRoot,
+      paths.scratchRoot,
       LIBRARY_DIRECTORY,
     ),
   },);
@@ -134,7 +134,7 @@ export async function runLibrary(): Promise<void> {
   const loose = await buildLibrary({
     entries: looseOnlyEntries(),
     root: join(
-      paths.buildRoot,
+      paths.scratchRoot,
       LOOSE_LIBRARY_DIRECTORY,
     ),
   },);
@@ -235,6 +235,7 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
     appDir: paths.appDirectory,
     only,
     outRoot: paths.buildRoot,
+    scratchRoot: paths.scratchRoot,
   },);
   /**
    What the app was built from and which compositor hosted it, for the record and the list.
@@ -374,7 +375,7 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
    Where the candidates are worked in.
    */
   const workRoot = join(
-    paths.buildRoot,
+    paths.scratchRoot,
     AVIF_WORK_DIRECTORY,
   );
   await mkdir(

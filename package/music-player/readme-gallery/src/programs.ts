@@ -50,7 +50,23 @@ export const PROGRAMS = {
 } as const;
 
 /**
- Milliseconds after which a `--version` probe is killed. A probe that has not answered in this long is a program that
+ The flag each program prints its version with, by the name it is found under.
+
+ `ffmpeg` reads `-version` alone: handed `--version` it prints the same text and then exits 8, which a probe that reads
+ only the exit status reports as a program that cannot start. Measured on this machine 2026-12-03 with `ffmpeg n9.1`:
+ `ffmpeg --version >/dev/null` ended 8, `ffmpeg -version >/dev/null` ended 0.
+ */
+export const VERSION_ARGS: Readonly<Record<string, readonly string[]>> = {
+  [PROGRAMS.ffmpeg]: ['-version',],
+};
+
+/**
+ The arguments a probe of one program uses when the caller names none.
+ */
+export const DEFAULT_VERSION_ARGS: readonly string[] = ['--version',];
+
+/**
+ Milliseconds after which a version probe is killed. A probe that has not answered in this long is a program that
  will not start.
  */
 export const VERSION_PROBE_TIMEOUT_MS = 20_000;
@@ -60,7 +76,8 @@ export const VERSION_PROBE_TIMEOUT_MS = 20_000;
 
  @param program - name or path of the program
 
- @param args - the arguments that make it print its version; `--version` when absent
+ @param args - the arguments that make it print its version; the program's own flag when absent, `--version` for a
+ program that has none listed
 
  @returns true when the program ran and exited zero
 
@@ -72,7 +89,7 @@ export const VERSION_PROBE_TIMEOUT_MS = 20_000;
 export async function isAvailable(
   {
     program,
-    args = ['--version',],
+    args = VERSION_ARGS[program] ?? DEFAULT_VERSION_ARGS,
   }: {
     readonly args?: readonly string[];
     readonly program: string;
