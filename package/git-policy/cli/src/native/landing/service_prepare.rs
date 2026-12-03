@@ -307,6 +307,8 @@ pub fn prepare<F: RepositoryFacts>(
         && !setup.selection.concludes_sequencer;
     part.next("treeCheck");
     if eligible && !setup.unborn {
+        // A test removes the private index here, between the presence question above and the tree read below.
+        reach_service_phase(Phase::ServiceTreeRead)?;
         let intended: String = write_private_tree(
             context,
             cwd,

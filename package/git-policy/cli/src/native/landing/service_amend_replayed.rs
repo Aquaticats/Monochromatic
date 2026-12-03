@@ -40,10 +40,12 @@ use crate::service_prepare_ready_shapes::{
     Ready,
 };
 use crate::service_protocol::CommitRequest;
+use crate::service_pruned::reach_service_phase;
 use crate::transaction_git::{
     GitRequest,
     run_git_checked,
 };
+use crate::transaction_phase::Phase;
 
 /// What:
 ///  The request for a commit that Git built in the shadow,
