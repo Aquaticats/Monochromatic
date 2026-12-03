@@ -72,6 +72,13 @@ export type ObservedPiRun = {
   readonly settledCount: () => number;
   readonly turnCount: () => number;
   readonly lastAssistantText: () => string;
+
+  /**
+   Whether the run's last assistant message said nothing, which no earlier message's text can answer: a run that answered with no
+   words at the end may have words from earlier, and `lastAssistantText` would show them.
+   */
+  readonly lastAnswerWasEmpty: () => boolean;
+
   readonly unrecoveredModelError: () => RunFailure;
 
   /**
@@ -152,6 +159,11 @@ export function startObservingPiRun({
     lastAssistantText: string;
 
     /**
+     Whether the last assistant message said nothing, which is what a run whose agent answered with no words ends as.
+     */
+    lastAnswerWasEmpty: boolean;
+
+    /**
      The error of the last assistant message, which is a model error only if nothing after it succeeds.
      */
     pendingModelError?: string;
@@ -186,6 +198,7 @@ export function startObservingPiRun({
     settled: 0,
     turns: 0,
     lastAssistantText: '',
+    lastAnswerWasEmpty: false,
     compaction: { compacting: false, },
   };
 
@@ -205,6 +218,9 @@ export function startObservingPiRun({
     if (message.text !== '') {
       state.lastAssistantText = message.text;
     }
+    // The text kept above is the last message that held any, because a reader of the summary wants the run's last words; whether the
+    // very last message held any words is asked apart from it, and it is what tells a run that answered with nothing.
+    state.lastAnswerWasEmpty = (message.text === '');
     /**
      Whether the message ended in an error, which is a model error only when nothing after it recovers.
      */
@@ -410,6 +426,9 @@ export function startObservingPiRun({
     },
     lastAssistantText: function lastAssistantText(): string {
       return state.lastAssistantText;
+    },
+    lastAnswerWasEmpty: function lastAnswerWasEmpty(): boolean {
+      return state.lastAnswerWasEmpty;
     },
     unrecoveredModelError: function unrecoveredModelError(): RunFailure {
       return (state.unrecoveredModelError === undefined) ? NO_RUN_FAILURE : {

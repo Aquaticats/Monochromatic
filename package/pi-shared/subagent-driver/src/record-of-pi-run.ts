@@ -337,6 +337,7 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
     millisecondsSoFar,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {

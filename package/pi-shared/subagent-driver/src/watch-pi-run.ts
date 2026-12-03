@@ -424,7 +424,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       if (asked !== 'nothing') {
         continue;
       }
-      return 'idle';
+      // An agent that ended its turn having said nothing has not answered, so the run is no run that came back: its reason says so
+      // rather than the `idle` a coordinator reads as an agent whose work is done and readable.
+      return watch.record
+        .lastAnswerWasEmpty() ? 'empty-answer' : 'idle';
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
