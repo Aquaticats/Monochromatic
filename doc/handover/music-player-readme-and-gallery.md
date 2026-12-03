@@ -1010,6 +1010,11 @@ its findings that change the design are recorded here and in D135 to D139).
         the set-media-item command and a manifest media-button receiver,
         both of which media3 1.11.1 requires);
         the session repeats the run on the merged build.
+        On the device the merged fix still plays nothing (2026-12-03T06:23-05:00):
+        the media key reaches the app and the saved track loads paused in the engine,
+        but the player media3 sees reports no rows,
+        so media3's play acts on an empty queue;
+        the same writer round fixes that from the app's own log.
         The first repeat (2026-12-03T06:16-05:00) stopped before any step:
         the phone was dozing behind its lock screen,
         and nothing on it changed;
