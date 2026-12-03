@@ -1002,8 +1002,8 @@ class PlayerController(private val engine: AudioEngine) {
     fun resumeTrack(uri: String, positionSecs: Double) {
         // What:     `val index: Int = uris.indexOf(uri)` is the track's load-order position in the library, or -1 when
         //           the library does not hold that URI (a scan still running, or a file the device no longer lists).
-        // Why:      The queue's selection and the timeline can only name a track the library holds, so the detached case
-        //           below is told apart by this one number.
+        // Why:      The queue's selection and the timeline can only name a track the library holds, so the detached
+        //           case below is told apart by this one number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1246,9 +1246,9 @@ class PlayerController(private val engine: AudioEngine) {
         // if (play) { ... } else { this.engine.pause(); }
         // ```
         if (play) {
-            // What:     `if (resumesLoadedTrack(loadedUri, currentUri())) { engine.play() } else { playCurrent() }` is the
-            //           same "already-loaded?" rule as in `togglePlay`: resume the engine's track if it is the current
-            //           one, or if no scan has made one current yet, else load and play.
+            // What:     `if (resumesLoadedTrack(loadedUri, currentUri())) { engine.play() } else { playCurrent() }` is
+            //           the same "already-loaded?" rule as in `togglePlay`: resume the engine's track if it is the
+            //           current one, or if no scan has made one current yet, else load and play.
             // Why:      Resume cheaply when possible; otherwise load and play. URI identity
             //           (not index) survives a rescan reshuffling the load order.
             //
@@ -1855,8 +1855,8 @@ class PlayerController(private val engine: AudioEngine) {
     private fun loadTrack(index: Int, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false) {
         // What:     `loadTrackUri(uri = uris[index], ...)` delegates to the URI load below with the library's URI for
         //           `index`.
-        // Why:      Every caller that names a load-order index keeps working, and the one load that starts from a URI the
-        //           library may not hold yet (a resume) shares the same bookkeeping.
+        // Why:      Every caller that names a load-order index keeps working, and the one load that starts from a URI
+        //           the library may not hold yet (a resume) shares the same bookkeeping.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1865,8 +1865,8 @@ class PlayerController(private val engine: AudioEngine) {
         loadTrackUri(uri = uris[index], play = play, origin = origin, continuesWalk = continuesWalk)
     }
 
-    // What:     `private fun loadTrackUri(uri: String, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false)`
-    //           records the track being loaded by its URI and hands it to the engine.
+    // What:     `private fun loadTrackUri(uri: String, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean =
+    //           false)` records the track being loaded by its URI and hands it to the engine.
     // Why:      One place records the URI in flight, the origin and the play intent, so a failure that arrives later is
     //           answered the same way whether the track came from the library or from the saved session.
     //

@@ -643,12 +643,12 @@ class PlaybackService : MediaSessionService() {
         controller.searchHost = searchHost
         scanner = LibraryScanner(controller, searchHost)
         // What:     `val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(controller = controller,
-        //           savedSession = { SessionStore.load(this@PlaybackService) })` builds the app's answer to a Play request
-        //           that reaches the session holding no current track: the brain that loads the track, and a lambda that
-        //           reads the saved session when the request arrives (so it always sees the latest save).
-        // Why:      D86 restores the saved folder, track and position with no setting, and after the system restarts this
-        //           service a Play key arrives before any library scan has finished; the media session needs one answer
-        //           to hand back when that happens.
+        //           savedSession = { SessionStore.load(this@PlaybackService) })` builds the app's answer to a Play
+        //           request that reaches the session holding no current track: the brain that loads the track, and a
+        //           lambda that reads the saved session when the request arrives (so it always sees the latest save).
+        // Why:      D86 restores the saved folder, track and position with no setting, and after the system restarts
+        //           this service a Play key arrives before any library scan has finished; the media session needs one
+        //           answer to hand back when that happens.
         //
         // In TS you'd write (pseudocode):
         // ```ts

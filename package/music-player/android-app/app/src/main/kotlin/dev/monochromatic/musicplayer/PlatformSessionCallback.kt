@@ -129,12 +129,12 @@ private const val TAG: String = "PlatformSessionCallback"
 /** Milliseconds in one second, as the float that keeps a fractional second. */
 private const val MILLIS_PER_SEC: Double = 1000.0
 
-// What:     `class PlatformSessionCallback(private val savedSession: SavedSessionResumption) : MediaSession.Callback { ... }`
-//           declares a class that implements the `MediaSession.Callback` interface (the `:` after the constructor list
-//           means "extends or implements"), holding the app's answer to a Play request as its one dependency.
-//           `private val` on the constructor parameter makes it also a private read-only field. media3 calls the
-//           callback when a controller connects, and when a Play request reaches a session holding no current track.
-//           `@OptIn(UnstableApi::class)` acknowledges the unstable media3 members it uses.
+// What:     `class PlatformSessionCallback(private val savedSession: SavedSessionResumption) : MediaSession.Callback {
+//           ... }` declares a class that implements the `MediaSession.Callback` interface (the `:` after the
+//           constructor list means "extends or implements"), holding the app's answer to a Play request as its one
+//           dependency. `private val` on the constructor parameter makes it also a private read-only field. media3
+//           calls the callback when a controller connects, and when a Play request reaches a session holding no current
+//           track. `@OptIn(UnstableApi::class)` acknowledges the unstable media3 members it uses.
 // Why:      The system notification controller, which media3 connects for the platform session, gets every command
 //           except the timeline read. That makes media3 skip converting the whole playing queue to the platform
 //           queue on each timeline change, the measured cost of a 10 000-track queue. Android Auto, Wear and other
@@ -221,14 +221,15 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
 
     // What:     `override fun onPlaybackResumption(session: MediaSession, controller: MediaSession.ControllerInfo,
     //           isForPlayback: Boolean): ListenableFuture<MediaSession.MediaItemsWithStartPosition>` overrides media3's
-    //           resumption hook. `MediaItemsWithStartPosition` is media3's record of "these items, start at this index and
-    //           this position"; `isForPlayback` says whether playback follows or only the item's metadata is wanted.
-    // Why:      media3 calls this instead of `player.play()` when a Play request reaches a session whose player holds no
-    //           current item, which is exactly the state of a playback service the system has just restarted (D86 wants
-    //           the saved folder, track and position back). Its default answer is a failed future, so without this
-    //           override the media Play key starts nothing.
-    // Gotcha:   media3 only asks when the player offers `COMMAND_GET_CURRENT_MEDIA_ITEM` and `COMMAND_SET_MEDIA_ITEM` or
-    //           `COMMAND_CHANGE_MEDIA_ITEMS`; `BrainPlayer` advertises the first two.
+    //           resumption hook. `MediaItemsWithStartPosition` is media3's record of "these items, start at this index
+    //           and this position"; `isForPlayback` says whether playback follows or only the item's metadata is
+    //           wanted.
+    // Why:      media3 calls this instead of `player.play()` when a Play request reaches a session whose player holds
+    //           no current item, which is exactly the state of a playback service the system has just restarted (D86
+    //           wants the saved folder, track and position back). Its default answer is a failed future, so without
+    //           this override the media Play key starts nothing.
+    // Gotcha:   media3 only asks when the player offers `COMMAND_GET_CURRENT_MEDIA_ITEM` and `COMMAND_SET_MEDIA_ITEM`
+    //           or `COMMAND_CHANGE_MEDIA_ITEMS`; `BrainPlayer` advertises the first two.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -238,17 +239,17 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
     // }
     // ```
     /**
-     * Answers a Play request that found no current track with the saved track and position, or with an empty answer when
-     * there is nothing to resume. The track itself was loaded paused by the app's answer, so the play media3 sends next
-     * starts it from the saved second.
+     *           Answers a Play request that found no current track with the saved track and position, or with an empty
+     *           answer when there is nothing to resume. The track itself was loaded paused by the app's answer, so the
+     *           play media3 sends next starts it from the saved second.
      */
     override fun onPlaybackResumption(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        // What:     `val answer: Resumption = savedSession.answer(startPlayback = isForPlayback)` asks the app what this
-        //           request resumes, passing media3's flag by name.
+        // What:     `val answer: Resumption = savedSession.answer(startPlayback = isForPlayback)` asks the app what
+        //           this request resumes, passing media3's flag by name.
         // Why:      The app restores the track only when playback is wanted, so a metadata-only ask describes the item
         //           without starting audio.
         //
@@ -267,8 +268,8 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
         // console.info(`[${TAG}] onPlaybackResumption playback=${isForPlayback}`);
         // ```
         Log.i(TAG, "onPlaybackResumption playback=$isForPlayback")
-        // What:     `return Futures.immediateFuture(startPositionFor(answer))` wraps the built record in an already-resolved
-        //           promise, the same helper the connection answer above uses.
+        // What:     `return Futures.immediateFuture(startPositionFor(answer))` wraps the built record in an
+        //           already-resolved promise, the same helper the connection answer above uses.
         // Why:      The answer is known at once, so media3 can go on to set the item and play it.
         //
         // In TS you'd write (pseudocode):
@@ -282,8 +283,8 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
 // What:     `internal fun startPositionFor(answer: Resumption): MediaSession.MediaItemsWithStartPosition` turns one
 //           resumption answer into media3's item list plus start index and start position in milliseconds.
 // Why:      media3 needs all three together, and the two "resume nothing" answers are spelled with its own sentinels so
-//           it changes nothing on the player instead of failing. `internal` rather than `private` so the unit test beside
-//           this file pins the mapping without building a media session.
+//           it changes nothing on the player instead of failing. `internal` rather than `private` so the unit test
+//           beside this file pins the mapping without building a media session.
 // Gotcha:   A list with one item and `startIndex` 0 makes media3 set that one item; an empty list with `C.INDEX_UNSET`
 //           leaves the player as it is, which is what "nothing to resume" must do.
 //
@@ -291,11 +292,23 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
 // ```ts
 // function startPositionFor(answer: Resumption): MediaItemsWithStartPosition {
 //   switch (answer) {
-//     case "resume": return { mediaItems: [item(answer.uri)], startIndex: 0, startPositionMs: answer.positionSecs * 1000 };
-//     default: return { mediaItems: [], startIndex: C.INDEX_UNSET, startPositionMs: C.TIME_UNSET };
+//           case "resume": return { mediaItems: [item(answer.uri)], startIndex: 0, startPositionMs: answer.positionSecs
+//           * 1000 }; default: return { mediaItems: [], startIndex: C.INDEX_UNSET, startPositionMs: C.TIME_UNSET };
 //   }
 // }
 // ```
+// What:     `@OptIn(UnstableApi::class)` is an ANNOTATION on the function below; it acknowledges that the media3
+//           members used inside it are experimental, as the class above does for its own uses.
+// Why:      `MediaItemsWithStartPosition` is marked `@UnstableApi`, and Android lint fails the build on its use
+//           without this acknowledgement (lint error `UnsafeOptInUsageError`).
+// Gotcha:   The class's own `@OptIn` does NOT cover a top-level function; the acknowledgement belongs on each
+//           declaration that needs it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // @OptIn(UnstableApi) applied to the function declaration
+// ```
+@OptIn(UnstableApi::class)
 /** The item list media3 should hold for [answer]: the saved track at its saved second, or nothing at all. */
 internal fun startPositionFor(answer: Resumption): MediaSession.MediaItemsWithStartPosition = when (answer) {
     // What:     `is Resumption.Resume -> MediaSession.MediaItemsWithStartPosition(mediaItems = listOf(
@@ -308,7 +321,8 @@ internal fun startPositionFor(answer: Resumption): MediaSession.MediaItemsWithSt
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // { mediaItems: [MediaItem.fromUri(answer.uri)], startIndex: 0, startPositionMs: Math.trunc(answer.positionSecs * MILLIS_PER_SEC) }
+    //           { mediaItems: [MediaItem.fromUri(answer.uri)], startIndex: 0, startPositionMs:
+    //           Math.trunc(answer.positionSecs * MILLIS_PER_SEC) }
     // ```
     is Resumption.Resume -> MediaSession.MediaItemsWithStartPosition(
         listOf(MediaItem.fromUri(answer.uri)),

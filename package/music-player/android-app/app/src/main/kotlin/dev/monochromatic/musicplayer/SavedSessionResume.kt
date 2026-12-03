@@ -1,10 +1,10 @@
 // The app's answer to a Play request that reached the media session holding no current track: the saved session's track
 // and position, restored paused, or a log line saying why nothing is resumed (D11, D86 keep resume always on).
 
-// What:     `package dev.monochromatic.musicplayer` places this beside PlaybackService, which installs the answer on its
-//           media session, and beside PlayerController, which loads the track.
-// Why:      It reads the Android preference store through the service and drives the controller directly, so it lives in
-//           the Android package rather than the pure `core` one.
+// What:     `package dev.monochromatic.musicplayer` places this beside PlaybackService, which installs the answer on
+//           its media session, and beside PlayerController, which loads the track.
+// Why:      It reads the Android preference store through the service and drives the controller directly, so it lives
+//           in the Android package rather than the pure `core` one.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -22,7 +22,8 @@ package dev.monochromatic.musicplayer
 // ```
 import android.util.Log
 
-// What:     `import dev.monochromatic.musicplayer.core.Resumption` imports the closed set of answers this class returns.
+// What:     `import dev.monochromatic.musicplayer.core.Resumption` imports the closed set of answers this class
+//           returns.
 // Why:      The media session's callback needs to tell "play this track" from the two "resume nothing" cases.
 //
 // In TS you'd write (pseudocode):
@@ -61,10 +62,11 @@ import dev.monochromatic.musicplayer.core.resumptionFor
 /** Log tag of the resumption lines. */
 private const val TAG: String = "SavedSessionResume"
 
-// What:     `interface SavedSessionResumption` declares the one thing the media session's callback needs from the app: an
-//           answer to "what does this Play request resume?". An interface lets a test hand the callback a fixed answer.
-// Why:      The callback is media3's object and the answer needs the controller and the preference store; the interface is
-//           the seam between them, so neither side reaches into the other.
+// What:     `interface SavedSessionResumption` declares the one thing the media session's callback needs from the app:
+//           an answer to "what does this Play request resume?". An interface lets a test hand the callback a fixed
+//           answer.
+// Why:      The callback is media3's object and the answer needs the controller and the preference store; the interface
+//           is the seam between them, so neither side reaches into the other.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -74,8 +76,8 @@ private const val TAG: String = "SavedSessionResume"
 // ```
 /** What a Play request that reached a session holding nothing resumes. */
 interface SavedSessionResumption {
-    // What:     `fun answer(startPlayback: Boolean): Resumption` declares the one method: `startPlayback` is true when the
-    //           controller asked for playback and false when it only asked for the item's metadata.
+    // What:     `fun answer(startPlayback: Boolean): Resumption` declares the one method: `startPlayback` is true when
+    //           the controller asked for playback and false when it only asked for the item's metadata.
     // Why:      media3 asks twice in different situations, and a metadata-only ask must not start audio.
     //
     // In TS you'd write (pseudocode):
@@ -89,14 +91,14 @@ interface SavedSessionResumption {
     fun answer(startPlayback: Boolean): Resumption
 }
 
-// What:     `class SavedSessionResume(private val controller: PlayerController, private val savedSession: () -> Session)`
-//           implements the interface from the two things it needs: the brain that loads tracks, and a function returning
-//           the session as last saved. `() -> Session` is a function type, Kotlin's "a value that is called to give a
-//           `Session`" (the sibling `Session` would be a value read once at construction).
+// What:     `class SavedSessionResume(private val controller: PlayerController, private val savedSession: () ->
+//           Session)` implements the interface from the two things it needs: the brain that loads tracks, and a
+//           function returning the session as last saved. `() -> Session` is a function type, Kotlin's "a value that is
+//           called to give a `Session`" (the sibling `Session` would be a value read once at construction).
 // Why:      The saved session changes as the person uses the app, so it is read at each request rather than captured;
 //           and the class holds one dependency that decides everything, which a test supplies with a fixed session.
-// Gotcha:   The class takes a `PlayerController` rather than an `AudioEngine`, because a resume must also select the saved
-//           track in the queue when the library holds it.
+// Gotcha:   The class takes a `PlayerController` rather than an `AudioEngine`, because a resume must also select the
+//           saved track in the queue when the library holds it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -105,8 +107,8 @@ interface SavedSessionResumption {
 // }
 // ```
 /**
- * Answers a Play request from the saved session: the track and position it holds, restored paused when playback is asked
- * for, or a log line saying there is nothing to resume.
+ *           Answers a Play request from the saved session: the track and position it holds, restored paused when
+ *           playback is asked for, or a log line saying there is nothing to resume.
  *
  * @param controller brain that loads the resumed track and holds the library the decision reads
  * @param savedSession session as last written by [SessionStore], read at each request
@@ -115,8 +117,8 @@ class SavedSessionResume(
     private val controller: PlayerController,
     private val savedSession: () -> Session,
 ) : SavedSessionResumption {
-    // What:     `override fun answer(startPlayback: Boolean): Resumption` implements the interface's method; `override` is
-    //           what marks it as the implementation of a declared member.
+    // What:     `override fun answer(startPlayback: Boolean): Resumption` implements the interface's method; `override`
+    //           is what marks it as the implementation of a declared member.
     // Why:      Every Play request that reached the session holding nothing goes through this one decision, so its log
     //           line is the record of what happened.
     //
@@ -138,9 +140,10 @@ class SavedSessionResume(
         // ```
         /** The session as last saved: selected track URI, resume position and playback settings. */
         val session: Session = savedSession()
-        // What:     `val libraryUris: List<String>? = if (controller.uiState.loading) null else controller.urisSnapshot()`
-        //           reads the library's URIs, or null while a scan is still running. `uiState.loading` is the brain's flag
-        //           for a load in flight, and `urisSnapshot()` copies the URI list.
+        // What:     `val libraryUris: List<String>? = if (controller.uiState.loading) null else
+        //           controller.urisSnapshot()` reads the library's URIs, or null while a scan is still running.
+        //           `uiState.loading` is the brain's flag for a load in flight, and `urisSnapshot()` copies the URI
+        //           list.
         // Why:      A scan in flight may simply not have reached the saved track yet, so "the library does not hold it"
         //           would be wrong then; null tells the pure rule that the answer is unknown.
         // Gotcha:   The ternary is spelled `if (cond) a else b` in Kotlin, an EXPRESSION that yields a value, so it can
@@ -154,8 +157,8 @@ class SavedSessionResume(
         // ```
         /** The library's URIs, or null while a scan has not delivered one. */
         val libraryUris: List<String>? = if (controller.uiState.loading) null else controller.urisSnapshot()
-        // What:     `val resumption: Resumption = resumptionFor(session = session, libraryUris = libraryUris)` runs the pure
-        //           rule with both inputs passed by name.
+        // What:     `val resumption: Resumption = resumptionFor(session = session, libraryUris = libraryUris)` runs the
+        //           pure rule with both inputs passed by name.
         // Why:      One decision, so the log line and the load below always describe the same case.
         //
         // In TS you'd write (pseudocode):
@@ -198,8 +201,8 @@ class SavedSessionResume(
                 )
                 // What:     `if (startPlayback) { controller.resumeTrack(...) }` loads the saved track only when the
                 //           controller asked for playback, with the URI and second passed by name.
-                // Why:      A metadata-only ask describes the item; starting audio then would be the opposite of what was
-                //           requested.
+                // Why:      A metadata-only ask describes the item; starting audio then would be the opposite of what
+                //           was requested.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -209,8 +212,8 @@ class SavedSessionResume(
                     controller.resumeTrack(uri = resumption.uri, positionSecs = resumption.positionSecs)
                 }
             }
-            // What:     `Resumption.NothingSaved -> Log.i(...)` is the arm for a store that names no selected track: the
-            //           arrow `->` separates the pattern from the code that runs for it.
+            // What:     `Resumption.NothingSaved -> Log.i(...)` is the arm for a store that names no selected track:
+            //           the arrow `->` separates the pattern from the code that runs for it.
             // Why:      The request resumes nothing, and saying so in the log is how a reader tells this apart from a
             //           disk read that failed.
             //
@@ -219,23 +222,24 @@ class SavedSessionResume(
             // case "nothingSaved": console.info(`[${TAG}] play request resumes nothing: no session is saved`); break;
             // ```
             Resumption.NothingSaved -> Log.i(TAG, "play request resumes nothing: no session is saved")
-            // What:     `is Resumption.SavedTrackGone -> Log.i(...)` is the arm for a saved track the finished scan does not
-            //           list, and it interpolates that track's URI.
+            // What:     `is Resumption.SavedTrackGone -> Log.i(...)` is the arm for a saved track the finished scan
+            //           does not list, and it interpolates that track's URI.
             // Why:      Nothing is loaded for a file the device no longer has, and the log names which file went away.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "savedTrackGone": console.info(`[${TAG}] play request resumes nothing: uri=${resumption.uri}`); break;
+            //           case "savedTrackGone": console.info(`[${TAG}] play request resumes nothing:
+            //           uri=${resumption.uri}`); break;
             // ```
             is Resumption.SavedTrackGone -> Log.i(
                 TAG,
                 "play request resumes nothing: the saved track is gone uri=${resumption.uri}",
             )
         }
-        // What:     `return resumption` hands the same value back as the method's tail, so the caller can build the media
-        //           session's item list from it.
-        // Why:      The media session needs the URI and position to describe what it will play, and the value is already
-        //           computed here.
+        // What:     `return resumption` hands the same value back as the method's tail, so the caller can build the
+        //           media session's item list from it.
+        // Why:      The media session needs the URI and position to describe what it will play, and the value is
+        //           already computed here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
