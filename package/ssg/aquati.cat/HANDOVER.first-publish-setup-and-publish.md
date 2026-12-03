@@ -1354,8 +1354,8 @@ and it is the only one.
     Released <build id> into Aquaticats/aquati.cat-builds with aquati.cat_<build id>.tar, SHA256SUMS and SHA256SUMS.gpg.
     ```
     On the first publish,
-    expect the `aws` job to stop before the origin question is settled:
-    see step 17's first item.
+    the `aws` job may still stop on a call the task refuses:
+    step 17's first item says which two refusals mean the workflow and the task have drifted apart.
 
 #### Step 15. Enable the origin's timer, at the first publish only
 
@@ -1435,17 +1435,20 @@ so none of these steps runs again.
 **Runs in the AWS console and on your workstation.**
 
 1.  Read this first,
-    because the first publish's `aws` job may have stopped.
-    That job runs:
+    because the first publish's `aws` job is where a stopped run shows.
+    That job runs, from the repository root of the runner:
     ```sh
-    mise run //package/ssg/aquati.cat:publish:aws -- --build <build id>
+    task-run //package/ssg/aquati.cat:publish:aws -- \
+      --build <build id> --bucket <vars.AWS_SITE_BUCKET> \
+      --release-assets <the site-release-assets artifact's folder>
     ```
-    and the task refuses that command line with
-    `UsageError: --release-assets is required, and this command line did not give it`,
-    exiting 1.
-    If the job's log holds that line,
-    stop here and return to the session:
-    the fix belongs to `.github/workflows/site-publish.yml`,
+    and the three options are the three the task refuses to run without.
+    A log holding `UsageError: --bucket is required` or
+    `UsageError: --release-assets is required`
+    means the workflow and the task have drifted apart again:
+    stop here and return to the session,
+    because the fix belongs to `.github/workflows/site-publish.yml`
+    and to the suite that compares the two,
     not to this runbook,
     and nothing of steps 17 to 19 can be proven until the job writes the bucket.
 2.  Save the live distribution's configuration before changing anything,
@@ -1836,10 +1839,15 @@ Do them in any order except where an item says otherwise.
 - **The two secrets of step 8's hand-over** are the first credentials an agent of this project is given.
   The mechanism named there is `aws sts assume-role`,
   and no run has used it for a site publish.
-- **The first publish's `aws` job** runs `publish:aws` without the `--release-assets` the task requires,
-  which is recorded in step 17's first item and in the report of the run that wrote this file.
-  Until the workflow passes it,
-  steps 17 to 19 cannot be proven.
+- **The first publish's `aws` job** passes `publish:aws` the `--bucket` and
+  `--release-assets` the task requires,
+  and the folder it hands over is the `site-release-assets` artifact the `release` job uploads.
+  No run has dispatched that workflow,
+  so the call is read from the file and from the tasks' own parsers,
+  and `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`
+  is the control that keeps the two agreeing.
+  The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
+  with the very command line the job builds (245 commands, no bucket touched).
 - **The Fastly certificate's carry-over.**
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.

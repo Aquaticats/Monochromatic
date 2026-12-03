@@ -4,7 +4,7 @@
 (`../DESIGN.site-update-of-2026-12.md`, Part 2 step 8 and Part 3) is itself
 unapproved, and no task here has been run against a live resource.
 
-Four `mise` tasks write and check one build of the site. They are TypeScript run
+Five `mise` tasks write and check one build of the site. They are TypeScript run
 through `mise` (`AGENTS.md` rule `CM3`), and every one of them is driven by the
 tests beside them: no test reaches AWS, Fastly, CloudFront or the network beyond
 a server the test itself starts on loopback.
@@ -72,15 +72,17 @@ Writes one build to the S3 bucket CloudFront reads, in this order:
 **`--release-assets` is required, and that is a seam the design left open.** Step
 6 names `builds/<build>/SHA256SUMS`, which only the release's own assets provide,
 so the caller places those three files in a directory before this task runs. The
-workflow's `aws` job fetches them with `curl --location` from the public builds
-repository's release for that version; a person running the task by hand fills the
-directory the same way. Nothing here reaches GitHub itself.
+workflow's `release` job uploads them as the `site-release-assets` workflow
+artifact, and its `aws` job downloads that artifact to `release-assets/` under the
+workspace root and passes that absolute path, because a relative one is resolved
+against this package. A person running the task by hand fills the directory the
+same way. Nothing here reaches GitHub itself.
 
-The bucket and the region come from the caller: the workflow passes
-`vars.AWS_SITE_BUCKET` as `--bucket` and sets `AWS_REGION` for the CLI, and both
-overrides Part 2 step 12 needs are those same options pointed at a throwaway
-bucket. `--region` is accepted and validated, but every `aws` call reads its
-region from the environment the caller set up.
+The bucket comes from the caller too: the workflow passes `vars.AWS_SITE_BUCKET` as
+`--bucket` and sets `AWS_REGION` for the CLI, and both overrides Part 2 step 12
+needs are those same options pointed at a throwaway bucket. `--region` is accepted
+and validated, but every `aws` call reads its region from the environment the
+caller set up.
 
 ## `publish:cloudfront-function`
 
@@ -91,9 +93,20 @@ build output and never edited by hand: `test:cloudfront-function` fails when the
 two disagree, which is what makes a language added to the content reach the
 distribution in the same publish.
 
+## `publish:fastly -- --build <id> [--service <id>] [--local]`
+
+Publishes `dist/` into the Fastly KV Store as a collection named for the build,
+promotes that collection to `live`, then deletes the collections that expired. The
+three steps run inside one program, `fastly-task.ts`, because the publisher's own
+`clean` must never run beside a publish. `--service` names the Fastly service to
+purge and defaults to the repository variable `FASTLY_SERVICE`; `--local`
+rehearses against the simulated store instead of the KV Store. The app and its
+tests are `../fastly-serve/`, whose README holds the detail.
+
 ## What these tasks do not do
 
-- `publish:fastly` and the Fastly Compute app belong to another round.
+- The Fastly Compute app itself is `../fastly-serve/`, and the local serve that
+  reads the three cache classes back is that app's own suite.
 - Nothing here rolls a name back. Part 3's rollback is `publish:aws -- --build
   <older>` against the rollback copy this task writes, plus a symlink move on the
   server for the origin; the older build's files have to be fetched into a `dist/`
