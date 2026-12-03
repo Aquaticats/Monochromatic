@@ -7,6 +7,13 @@
 use super::*;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// The longest this control waits for anything of its own.
+/// Why a named window:
+///  the control's own wait is for a state its first taker reaches in a few instructions, and this window is what keeps
+///  a taker that never reaches it from holding the suite.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// What:
 ///  Every kind of address is named in words a person can act on,
@@ -66,45 +73,45 @@ fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
     // Why:  A refused socket file is the state a service killed at any instruction leaves behind.
     drop(UnixListener::bind(path.as_path()).expect("a socket a service left"));
 
-    // What: A barrier the first taker stands at once it holds the claim and has been refused, and one it leaves
-    //       on.
-    // Why:  The second taker must run its whole takeover while the first holds the claim, and only a barrier makes
-    //       the control wait for that state rather than for a guess about timing.
+    // What: A channel the first taker tells this control it stands inside the takeover through, and one the
+    //       control releases it on.
+    // Why:  The second taker must run its whole takeover while the first holds the claim, and a channel is what
+    //       lets the control wait for that state, bounded, rather than for a guess about timing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const reached = new Barrier(2); const go = new Barrier(2);
+    // const [told, heard] = channel(); const [letGo, waitHere] = channel();
     // ```
-    let reached: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(2));
-    let go: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::new(std::sync::Barrier::new(2));
+    let (told, heard) = std::sync::mpsc::channel::<()>();
+    let (let_go, wait_here) = std::sync::mpsc::channel::<()>();
     // The address the first taker is handed, which it owns because the thread outlives this scope.
     let first_path: PathBuf = path.clone();
-    // The first taker's share of the two barriers, cloned so each thread holds its own handle.
-    let first_reached: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&reached);
-    let first_go: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&go);
     // What: The first taker, a thread whose body is one bind at the seam.
     // Why:  The control's own thread cannot stand inside the seam it must let another taker act beside.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const first = startThread(() => bindPathSeamed(path, () => { reached.wait(); go.wait(); }));
+    // const first = startThread(() => bindPathSeamed(path, () => { told.send(); waitHere.recv(); }));
     // ```
     let first = std::thread::spawn(move || {
-        return bind_path_seamed(first_path.as_path(), &mut || {
-            // Tell this control the first taker is inside its takeover.
-            first_reached.wait();
+        return bind_path_seamed(first_path.as_path(), &mut move || {
+            // Tell this control the first taker stands inside its takeover.
+            let _told = told.send(());
             // Wait until the second taker has run its whole takeover.
-            first_go.wait();
+            let _released = wait_here.recv();
         });
     });
-    // Wait for the first taker to be inside its takeover, refused and claimed.
-    reached.wait();
+    // What: Wait for the first taker to stand inside its takeover, refused and claimed.
+    // Why:  A first taker that failed before its seam would never send, and the control must fail at its own bound
+    //       rather than hold the suite for a state that is not coming.
+    heard
+        .recv_timeout(PATIENCE)
+        .expect("the first taker stands inside its takeover");
     // What: The second taker's whole takeover, run while the first holds the claim.
     // Why:  Its answer is what the control is about: it must take nothing over.
     let second: std::io::Result<UnixListener> = bind_path(path.as_path());
     // Let the first taker finish its own takeover.
-    go.wait();
+    let _go = let_go.send(());
     // The address the first taker bound, once its thread ended.
     let winner: UnixListener = first
         .join()
