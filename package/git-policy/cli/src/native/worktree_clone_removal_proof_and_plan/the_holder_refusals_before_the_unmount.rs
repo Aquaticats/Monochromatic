@@ -52,12 +52,14 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheEndingsItMade,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
+    WhatTheRemovalChangedBeforeTheRefusal,
 };
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::{
     FreshHolderScan,
     the_holder_lines,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
+use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about_it::{
@@ -79,7 +81,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_scan_as_the_arm_asks_about
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHoldersABriefReadSees = { slot; clone; holders; forcedArm; force };
+/// type TheHoldersABriefReadSees = { slot; clone; holders; forcedArm; force; changed };
 /// ```
 pub(crate) struct TheHoldersABriefReadSees<'a> {
     /// The slot the removal is about,
@@ -97,6 +99,9 @@ pub(crate) struct TheHoldersABriefReadSees<'a> {
     pub(crate) forced_arm: Option<&'a dyn TheHoldersAForceEnds>,
     /// How many forces the command carried.
     pub(crate) force: RemovalForce,
+    /// What this removal had already changed when this position asked,
+    /// which decides what a refusal's sentence may say was changed.
+    pub(crate) changed: WhatTheRemovalChangedBeforeTheRefusal,
 }
 
 /// What:
@@ -157,7 +162,7 @@ pub(crate) struct TheHoldersItsReadFound {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone, holders, forcedArm, force });
+/// const found = theHoldersAReadSeesBeforeTheLocksAnswer({ slot, clone, holders, forcedArm, force, changed });
 /// ```
 pub(crate) fn the_holders_a_read_sees_before_the_locks_answer(
     the: &TheHoldersABriefReadSees<'_>
@@ -174,7 +179,7 @@ pub(crate) fn the_holders_a_read_sees_before_the_locks_answer(
         own_mounts,
         holders: rows,
     };
-    the_refusals_the_read_makes(&found, the.forced_arm)?;
+    the_refusals_the_read_makes(&found, the.forced_arm, the.changed)?;
     return Ok(Some(found));
 }
 
@@ -203,12 +208,13 @@ pub(crate) fn the_holders_a_read_sees_before_the_locks_answer(
 pub(crate) fn end_the_holders_the_read_passed(
     found: Option<&TheHoldersItsReadFound>,
     forced_arm: Option<&dyn TheHoldersAForceEnds>,
+    changed: WhatTheRemovalChangedBeforeTheRefusal,
 ) -> Result<TheEndingsItMade, RemovalStop> {
     let (Some(the_found), Some(the_arm)) = (found, forced_arm) else {
         return Ok(TheEndingsItMade::default());
     };
     let answer: Result<TheEndingsItMade, AHolderItCannotEnd> =
-        the_arm.end_the_holders_the_read_passed(&the_question(the_found));
+        the_arm.end_the_holders_the_read_passed(&the_question(the_found, changed));
     return match answer {
         Ok(made) => Ok(made),
         Err(refusal) => Err(RemovalStop::TheForcedArmMadeNoEnding {
@@ -266,15 +272,46 @@ fn the_rows_the_scan_named(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const question = { slot, dataset, holders, ownNamespace, ownMounts };
+/// const question = { slot, dataset, holders, ownNamespace, ownMounts, changed };
 /// ```
-fn the_question(found: &TheHoldersItsReadFound) -> TheHoldersAForceAsksAbout<'_> {
+fn the_question(
+    found: &TheHoldersItsReadFound,
+    changed: WhatTheRemovalChangedBeforeTheRefusal,
+) -> TheHoldersAForceAsksAbout<'_> {
     return TheHoldersAForceAsksAbout {
         slot: found.slot.as_str(),
         dataset: found.dataset.as_str(),
         holders: found.holders.as_slice(),
         own_namespace: found.own_namespace.as_deref(),
         own_mounts: found.own_mounts.as_slice(),
+        changed,
+    };
+}
+
+/// What:
+///  What the removal had already changed when it asked the arm at one of its two positions,
+///  read from the one fact the entry knows and the acts of force it has made.
+/// Why:
+///  The two positions ask the same question at two moments of one removal,
+///  and the answer differs by what happened between them:
+///  a person's lock two forces delete stands behind the first position and not behind the second,
+///  so a sentence that said nothing was changed after it would be false.
+///  A plan an earlier run left is the fact no read of this removal answers,
+///  so the entry states it and this builder turns it and the acts into the one state both positions use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const changed = theStateTheArmIsTold(anEarlierRunsPlanStands, acts);
+/// ```
+pub(crate) fn the_state_the_arm_is_told(
+    an_earlier_runs_plan_stands: bool,
+    acts: &ForcedActs,
+) -> WhatTheRemovalChangedBeforeTheRefusal {
+    if !an_earlier_runs_plan_stands && acts.lines.is_empty() {
+        return WhatTheRemovalChangedBeforeTheRefusal::NothingYet;
+    }
+    return WhatTheRemovalChangedBeforeTheRefusal::TheCloneStandsAtItsSlot {
+        an_earlier_runs_plan_stands,
     };
 }
 
@@ -295,12 +332,13 @@ fn the_question(found: &TheHoldersItsReadFound) -> TheHoldersAForceAsksAbout<'_>
 fn the_refusals_the_read_makes(
     found: &TheHoldersItsReadFound,
     forced_arm: Option<&dyn TheHoldersAForceEnds>,
+    changed: WhatTheRemovalChangedBeforeTheRefusal,
 ) -> Result<(), RemovalStop> {
     let Some(the_arm) = forced_arm else {
         return Ok(());
     };
     return the_arm
-        .the_read_and_its_refusals_before_the_locks_answer(&the_question(found))
+        .the_read_and_its_refusals_before_the_locks_answer(&the_question(found, changed))
         .map_err(|refusal| {
             return RemovalStop::TheForcedArmMadeNoEnding {
                 said: refusal.said,
