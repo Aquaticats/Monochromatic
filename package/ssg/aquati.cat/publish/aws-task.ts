@@ -1,0 +1,98 @@
+/**
+ `publish:aws`: write one build to the S3 bucket CloudFront reads.
+
+ The bucket and the region come from the repository variables the runbook sets
+ (`vars.AWS_SITE_BUCKET`, `vars.AWS_SITE_REGION`), which the workflow passes as
+ `--bucket` and `AWS_REGION`; the two overrides Part 2 step 12 needs are those
+ same options pointed at a throwaway bucket.
+
+ `--release-assets` names a directory holding the release's three assets, which
+ this task copies into the bucket's rollback prefix. The publish reads
+ `builds/<build>/SHA256SUMS` back after the prune, so the assets have to be there
+ before it runs; the workflow's own job downloads them, and a person running this
+ by hand passes a directory they filled.
+
+ Run through
+`mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <bucket> --release-assets <dir>`.
+ */
+
+import { resolve, } from 'node:path';
+
+import spawn from 'nano-spawn';
+
+import {
+  awsPublishOptions,
+  runAwsPublish,
+} from './aws-publish.ts';
+
+//region Names
+
+/**
+ Default build output directory, relative to this package.
+ */
+const DEFAULT_DIST_DIR = 'dist';
+
+/**
+ The package directory, which every default path is resolved against.
+ */
+const PACKAGE_ROOT = resolve(
+  import.meta.dirname,
+  '..',
+);
+
+//endregion Names
+
+/**
+ Run one `aws` invocation, answering its standard output.
+
+ @param argv - the argument vector, whose first word is the program
+
+ @returns the command's standard output
+
+ @throws Error when the CLI exits nonzero, with its own message as the cause
+ */
+async function awsRunner(argv: readonly string[],): Promise<string> {
+  /**
+   The CLI's answer, or the failure it raised.
+   */
+  const answer = await spawn(
+    argv[0] ?? 'aws',
+    argv.slice(1,),
+    {
+      // The CLI reads its region and its credential chain from the environment
+      // the workflow set up; nothing here adds a credential of its own.
+      cwd: PACKAGE_ROOT,
+    },
+  );
+  return answer.stdout;
+}
+
+/**
+ The publish's own options, read from this task's command line.
+ */
+const options = awsPublishOptions({ argv: process.argv
+  .slice(2,), },);
+
+/**
+ Every command the publish sent, in order, printed as one line each so a failed
+ run names the step it stopped at.
+ */
+const sent = await runAwsPublish({
+  options: {
+    ...options,
+    releaseAssets: resolve(
+      PACKAGE_ROOT,
+      options.releaseAssets,
+    ),
+  },
+  distDir: resolve(
+    PACKAGE_ROOT,
+    DEFAULT_DIST_DIR,
+  ),
+  run: awsRunner,
+},);
+
+for (const argv of sent) {
+  console.log(argv.join(' ',),);
+}
+console.log(`${String(sent.length,)} aws commands sent for build ${options.build} into ${options.bucket}`,);

@@ -9,4 +9,15 @@
       "mdx",
     ],
   },
+  // `include` is replaced, not merged, across `extends`, so this repeats the
+  // base's own patterns: the build and the site under `src`, the package's
+  // rolldown configs, and `publish/`, where the publish tasks and their suite
+  // live. The base's `.astro` patterns are left out because this package has no
+  // Astro file.
+  "include": [
+    "${configDir}/src/**/*.ts",
+    "${configDir}/src/**/*.mdx",
+    "${configDir}/*.config.ts",
+    "${configDir}/publish/**/*.ts",
+  ],
 }

@@ -311,3 +311,12 @@ mutants.out.old/
 !/package/music-player/design/candidates/support.js
 !/package/music-player/design/candidates/artists.js
 !/package/music-player/design/candidates/buckets.js
+
+# The CloudFront viewer-request function is JavaScript the distribution runs, and
+# the site-update design names both files at this path: the template a render
+# reads and the rendered function a person uploads. They are tracked source, not
+# build output, so the blanket `*.js` ignore must not hide them
+# (doc/decision/gitignore-negations.md records the same collision for KWin and the
+# music player's design runtime).
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.template.js
+!/package/ssg/aquati.cat/cloudfront/clean-url-rewrite.js
