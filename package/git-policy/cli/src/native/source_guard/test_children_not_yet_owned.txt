@@ -12,7 +12,6 @@ binary/binary_client_service_tests.rs | the binary folder is not moved yet; a la
 binary/binary_client_service_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_commit_timing_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_commit_when_the_service_stops_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
-binary/binary_coordination_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_fault_run.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_forwarding_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
 binary/binary_forwarding_tests.rs | the binary folder is not moved yet; a later round takes it folder by folder
