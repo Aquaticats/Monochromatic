@@ -291,10 +291,17 @@ export type { Logger, } from './lib/types.ts';
 
 /**
  Root index page: the language picker.
-
+ 
  @internal
  */
 export { indexPage, } from './page/index.ts';
+
+/**
+ The site's own not-found page, served for every missing address.
+ 
+ @internal
+ */
+export { notFoundPage, } from './page/not-found.ts';
 
 /**
  Full post page and its missing-translation fallback.

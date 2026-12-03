@@ -21,6 +21,8 @@ export type Label =
     | 'searchPlaceholder'
     | 'postNotInLang'
     | 'redirectingToLangChooser'
+    | 'notFoundTitle'
+    | 'notFoundBody'
     | 'themeToggle'
     | 'langSwitcher'
     | 'published'

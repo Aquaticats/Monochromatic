@@ -10,6 +10,8 @@ const ca: Record<Label, string> = {
   searchPlaceholder: 'Cerca paraula clau, tema, text',
   postNotInLang: 'La publicació no existeix en l\'idioma especificat',
   redirectingToLangChooser: 'Tria un idioma per a',
+  notFoundTitle: 'Pàgina no trobada',
+  notFoundBody: 'Aquesta pàgina no és en aquest lloc. Pot haver canviat de nom o ja no existir.',
   themeToggle: 'Inverteix el tema',
   langSwitcher: 'Canvia d\'idioma',
   published: 'Publicat',

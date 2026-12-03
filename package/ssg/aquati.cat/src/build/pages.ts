@@ -17,6 +17,7 @@ import type { Logger, } from '../lib/types.ts';
 import { indexPage, } from '../page/index.ts';
 import { langPage, } from '../page/lang.ts';
 import { namePage, } from '../page/name.ts';
+import { notFoundPage, } from '../page/not-found.ts';
 import { postPage, } from '../page/post.ts';
 import { tagPage, } from '../page/tag.ts';
 import { writePage, } from './write-page.ts';
@@ -105,6 +106,12 @@ export async function generatePages(
         langs: validLangs,
         canonicalUrl: `${siteUrl}/`,
       },),
+    },),
+    // The server answers every missing address with this one file and no locale
+    // of its own, so it is written once beside the root index and never per language.
+    writePage({
+      relativePath: '404.html',
+      content: notFoundPage({ canonicalUrl: `${siteUrl}/404.html`, },),
     },),
     ...validLangs.flatMap(function langWrites(lang,) {
       /**

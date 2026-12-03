@@ -303,12 +303,33 @@ HTML (entry points),
  `manifest.webmanifest` (rewritten but not renamed,
  since PWA expects a stable URL).
 
-**Cache headers** (configured in `Caddyfile`):
+**Cache headers**,
+set by the server block at [`caddy-site-block/Caddyfile`](caddy-site-block/Caddyfile):
 
 - Fingerprinted assets:
    `Cache-Control: public, max-age=31536000, immutable`
-- HTML:
+- Everything else,
+   HTML included:
    `Cache-Control: no-cache` (revalidate with ETag every request)
+- An error response:
+   `Cache-Control: no-store`,
+   so a missing fingerprinted name is not pinned for a year
+
+That file is the block the origin's Caddy holds;
+only its content is pasted there,
+never the `tls13` stand-in beside it,
+which exists so `caddy adapt` resolves the import.
+The package's own `Caddyfile` carries the same shape over `dist/` for a local preview.
+
+`mise run test:caddy-block` serves the block with Caddy over a throwaway `dist/`
+and asserts each class above,
+plus the not-found page,
+as responses.
+
+A missing or removed address answers `dist/404.html`
+(`src/page/not-found.ts`),
+written once and in English,
+since the server cannot know the language of a reader who asked for nothing.
 
 Stale fingerprinted files from previous builds are cleaned up automatically
 before each fingerprinting run.
