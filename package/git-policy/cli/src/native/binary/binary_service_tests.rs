@@ -156,6 +156,24 @@ impl Drop for Service {
     }
 }
 
+/// What:
+///  The abstract socket name one fixture's service listens at.
+/// Why:
+///   The name is the machine's, not the fixture's,
+///  and the kernel bounds an abstract name at 107 bytes,
+///  the whole `sun_path` less its leading end:
+///  the prefix, the fixture's own folder name and the label share that room,
+///  so a control keeps its fixture name short.
+///  A name past the bound makes the service exit before it listens,
+///  and a control that waits for it then fails after its own patience
+///  (measured on this host and on a rented machine,
+///  2026-12-03,
+///  with a fixture name 39 bytes long and a seven-digit process number).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// address(fixture, 'prune-shared'); // 'cli-git-service-test-native-unit-4242-0-prune-shared'
+/// ```
 fn address(
     fixture: &Fixture,
     label: &str,
@@ -1228,7 +1246,7 @@ fn the_settle_command_is_not_held_by_an_unrelated_program_whose_journal_folder_i
 ///  whichever way its word was spelled.
 #[test]
 fn the_settle_command_is_not_held_by_a_program_whose_relative_journal_folder_is_gone() {
-    let fixture: Fixture = fixture("service-settle-beside-a-relative-journal");
+    let fixture: Fixture = fixture("settle-relative-journal");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     let instance: String = instance_of(repo.join(".git").as_path());
     let earlier: PathBuf = fixture
