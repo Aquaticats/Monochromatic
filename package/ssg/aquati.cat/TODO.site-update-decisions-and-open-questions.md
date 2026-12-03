@@ -209,6 +209,26 @@ the owner may veto any.
   since no host, AWS, Fastly or DNS credential is shared with agents.
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## The resume and CV the owner supplied
+
+Given by the owner at 2026-12-02T23:05-05:00 as two paths:
+`/home/user/Plain/Text/Docs/Algonquin/MTM6461/resume-aquaticat.pdf` (one page)
+and `/home/user/Plain/Text/Docs/Algonquin/MTM6461/cv-aquaticat.pdf` (six pages),
+both made with Typst 0.15.1 and dated 2026-12-01.
+Read whole by text and by a rendering of every page at 2026-12-02T23:06-05:00:
+each is marked "Sanitized copy: identifying details removed. Full version on request: an@aquati.cat",
+holds no photograph,
+names the college only as "Ontario college (name withheld in this copy)",
+and its document information names only the author "Aquaticat".
+(`pdfimages` and `pdfdetach` were refused with "Permission denied" by this machine's confinement, so embedded images and attachments were judged from the rendered pages.)
+Facts in them that differ from the site's pages today:
+the headline "Front-End Developer · UI/UX Designer · TypeScript, Rust, AI Coding-Agent Tooling";
+"Mandarin Chinese (Fluent)" where the about page says "(Native)";
+freelance work for a named client (Oct to Nov 2026);
+the college name withheld;
+the repository at `github.com/Aquaticats/Monochromatic`;
+and no Frontend Masters line.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -262,7 +282,8 @@ the owner may veto any.
 Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
-- The path of the new resume PDF, once the owner has it.
+- Which URLs the resume and CV get, and how the site pages follow the facts that differ in them.
+- The design review findings put to the owner in the seventh round.
 
 ## Stated without a question
 
