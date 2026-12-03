@@ -7,7 +7,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
 import { discoverSensors, } from './hwmon.ts';
-import { resolveLimits, resolveThermalTuning, } from './paths.ts';
+import { resolveLimits, resolveSessionLimits, resolveThermalTuning, } from './paths.ts';
 import { NO_READING, } from './power.ts';
 import {
   describeHardware,
@@ -19,8 +19,10 @@ import {
 import { INITIAL_STREAKS, } from './streak.ts';
 import {
   makeHost,
+  notificationRecorder,
   recordingLogger,
   type RecordingLogger,
+  TOOL_CGROUP_LEAF,
 } from './test-fixture.ts';
 import type { WatchState, } from './types.ts';
 
@@ -61,6 +63,8 @@ async function makeInputs({ env, cpuPressure, }: Readonly<{
       limits: resolveLimits(env,),
       ...resolveThermalTuning(env,),
       totalThreads: 32,
+      sessionLimits: resolveSessionLimits(env,),
+      notify: notificationRecorder().notify,
       l,
     },
     [Symbol.asyncDispose]: async function removeHostFixture(): Promise<void> {
@@ -135,9 +139,9 @@ await describe({
          */
         const state = await runPasses({ inputs, passes: 5, start: FRESH, },);
         expect(state.iteration,).toBe(5,);
-        expect(await readFile(join(root, 'cgroup', 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
-        expect(await readFile(join(root, 'cgroup', 'io.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
-        expect(await readFile(join(root, 'cgroup', 'io.bfq.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.bfq.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
         expect(l.messages.warn,).toEqual([],);
         expect(l.messages.error,).toEqual([],);
         /**
@@ -156,14 +160,14 @@ await describe({
          */
         await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
         const { inputs, l, root, } = fixture;
-        await rm(join(root, 'cgroup', 'io.weight',),);
-        await rm(join(root, 'cgroup', 'io.bfq.weight',),);
+        await rm(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.weight',),);
+        await rm(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.bfq.weight',),);
         /**
          State after one pass.
          */
         const state = await runPass({ state: FRESH, inputs, now: INTERVAL_MS, },);
         expect(state.iteration,).toBe(1,);
-        expect(await readFile(join(root, 'cgroup', 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
         expect(l.messages.warn,).toHaveLength(1,);
         expect(l.messages.warn[0],).toContain('IO-WEIGHT-UNAVAILABLE',);
         expect(l.messages.error,).toEqual([],);
@@ -177,15 +181,15 @@ await describe({
          */
         await using fixture = await makeInputs({ env: {}, cpuPressure: 0, },);
         const { inputs, l, root, } = fixture;
-        await rm(join(root, 'cgroup', 'io.weight',),);
-        await mkdir(join(root, 'cgroup', 'io.weight',),);
+        await rm(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.weight',),);
+        await mkdir(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.weight',),);
         /**
          State after one pass.
          */
         const state = await runPass({ state: FRESH, inputs, now: INTERVAL_MS, },);
         expect(state.iteration,).toBe(1,);
-        expect(await readFile(join(root, 'cgroup', 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
-        expect(await readFile(join(root, 'cgroup', 'io.bfq.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'io.bfq.weight',), 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
         expect(l.messages.error,).toHaveLength(1,);
         expect(l.messages.error[0],).toContain('IO-WEIGHT-FAILED',);
       },

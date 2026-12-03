@@ -70,7 +70,7 @@ await describe({
         expect(text,).toContain('CAP-APPLIED',);
         expect(text,).toContain('IO-WEIGHT-APPLIED',);
         expect(text,).toContain('WATCHER-STOPPED',);
-        expect(await readFile(join(root, 'cgroup', 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
+        expect(await readFile(join(root, 'cgroup', TOOL_CGROUP_LEAF, 'cpu.max',), 'utf8',),).toBe(`${28 * PERIOD_USEC} ${PERIOD_USEC}`,);
         // Both weight files of the fixture were written; the live cgroup is never touched by this test.
         expect(await readFile(paths.ioBfqWeightFile, 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);
         expect(await readFile(paths.ioWeightFile, 'utf8',),).toBe(`default ${DEFAULT_IO_WEIGHT}`,);

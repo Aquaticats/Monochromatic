@@ -8,6 +8,7 @@ import {
 import type {
   Limits,
   Paths,
+  SessionLimits,
 } from './types.ts';
 
 /**
@@ -78,6 +79,59 @@ export function resolveLimits(env: Readonly<NodeJS.ProcessEnv>,): Limits {
       env,
       name: 'LAG',
       fallback: 250,
+    },),
+  };
+}
+
+/**
+ Builds the limits of the session watch and of the host's memory, each bad at or above its value.
+
+ Every value stands beside the measurement or the record that set it (rule `LQM` of `AGENTS.md`).
+
+ - `processes` 600: the most descendants one session held in a measurement of four sessions over 464 samples at 1 s
+   (2026-12-02T22:59:15-05:00 to 23:08:16-05:00) was 15, and the tool cgroup `claude-code-bash` reported a `pids.peak` of 612
+   for every session together since it was made (read 2026-12-02T23:10:21-05:00).
+ - `residentMib` 8192: the same measurement's largest summed resident memory of one session's descendants was 253 MiB, and the
+   tool cgroup's `memory.peak` read 3,622,117,376 bytes (3.4 GiB) (read 2026-12-02T23:10:21-05:00).
+   The pile of 2026-12-02 was about 34 GiB for each of four sessions if every run of 850 MiB had stayed resident, and most of its
+   101 GiB was swap, so resident memory under-reads that pile.
+ - `hookRunAgeSeconds` 30: no hook run lived longer than the 50 ms poll of a 150 s watch of four sessions
+   (2026-12-02T23:01:21-05:00 to 23:03:51-05:00), the slowest run of the incident took 0.65 s on a quiet host, and the pile lived
+   minutes (`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
+ - `memoryTakenPercent` 85: of the 61.7 GiB this host has, the measurement above saw at most 52.9 percent taken (29.7 GiB of room),
+   and during the guest stall of 2026-11-30T05:50:15-05:00 `MemAvailable` moved between 4.0 GB and 9.8 GB, which is 84 to 93.5
+   percent taken (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`, "After the limit was raised").
+
+ @param env - environment with optional `CPU_WATCH_LIMIT_*` overrides
+
+ @returns limits of the session watch and of the host's memory
+
+ @example
+ ```ts
+ resolveSessionLimits({},).hookRunAgeSeconds; // 30
+ ```
+ */
+export function resolveSessionLimits(env: Readonly<NodeJS.ProcessEnv>,): SessionLimits {
+  return {
+    processes: limitFromEnv({
+      env,
+      name: 'SESSION_PROCESSES',
+      fallback: 600,
+    },),
+    residentMib: limitFromEnv({
+      env,
+      name: 'SESSION_RESIDENT_MIB',
+      fallback: 8_192,
+    },),
+    hookRunAgeSeconds: limitFromEnv({
+      env,
+      name: 'SESSION_HOOK_RUN_AGE_S',
+      fallback: 30,
+    },),
+    memoryTakenPercent: limitFromEnv({
+      env,
+      name: 'MEMORY_TAKEN_PERCENT',
+      fallback: 85,
     },),
   };
 }
