@@ -205,6 +205,53 @@ function lockedProgram(
 
 //endregion Reading the lock
 
+//region Reading the row's compile switches
+
+/**
+ Read whether the crate's row asks for its default features off, which the installer passes as `--no-default-features`.
+
+ `cargo-binstall` takes effect with that flag only when it compiles the crate, and {@link BINSTALL_FLAGS} turns
+compiling off, so this route's install of an archived crate is the same either way. It is still passed: one row then means
+one thing on the local sync, which does compile crates with no archive, and in CI, and a row that asked for the switch is not
+silently ignored here. A row that leaves the field out installs with its default features on, which is what every row did
+before the field existed, so a missing field is `false` and not an error.
+
+ @param lock - Parsed `toolchain.lock.json`
+
+ @param crate - Crate name, whose row is `cargo:<crate>`
+
+ @returns Whether the lock records the switch for this crate
+
+ @example
+ ```ts
+ const off = cargoNoDefaultFeatures({ lock, crate: 'ssimulacra2_rs', },); // true
+ ```
+ */
+function cargoNoDefaultFeatures(
+  {
+    lock,
+    crate,
+  }: {
+    readonly lock: unknown;
+    readonly crate: string;
+  },
+): boolean {
+  // The lock writes the switch as a JSON boolean (`mpm-shadow/src/toolchain/model_encode.rs`), so any other kind
+  // reads as `false`: a text `"true"` is what a hand edit of the lock would leave, and the compile it asks for is not
+  // one this route can prove.
+  return jsonAt({
+    value: lock,
+    keys: [
+      'tools',
+      `cargo:${crate}`,
+      'options',
+      'cargoNoDefaultFeatures',
+    ],
+  },) === true;
+}
+
+//endregion Reading the row's compile switches
+
 //region Checking an archive whose program sits at its root
 
 /**
@@ -360,6 +407,14 @@ export async function installCargoInstallTool(
     crate,
   },);
   /**
+   Whether the crate's row asks for its default features off, which decides whether the compile fallback builds the
+   crate the way the row's crate needs.
+   */
+  const noDefaultFeatures = cargoNoDefaultFeatures({
+    lock,
+    crate,
+  },);
+  /**
    Folder the installer is unpacked into.
    */
   const installerFolder = join(
@@ -389,6 +444,9 @@ export async function installCargoInstallTool(
       version,
       '--root',
       cabinet,
+      // The switch sits before the crate name, the way `cargo install` and `cargo-binstall` both read their own
+      // arguments; the list is spread so a row without it passes nothing.
+      ...(noDefaultFeatures ? ['--no-default-features',] : []),
       crate,
     ],
     cwd: process.cwd(),

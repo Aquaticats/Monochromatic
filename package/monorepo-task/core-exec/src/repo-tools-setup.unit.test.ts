@@ -303,10 +303,12 @@ function cargoInstallLock(
     archive,
     version = NEXTEST_VERSION,
     program = NEXTEST_CRATE,
+    noDefaultFeatures = false,
   }: {
     readonly archive: { readonly path: string; readonly sha256: string; };
     readonly version?: string;
     readonly program?: string;
+    readonly noDefaultFeatures?: boolean;
   },
 ): unknown {
   return {
@@ -320,6 +322,11 @@ function cargoInstallLock(
       [`cargo:${NEXTEST_CRATE}`]: {
         version,
         bins: [program,],
+        // A row that does not ask for the switch writes no `options` at all, as `mpm-shadow` renders a row whose
+        // default features stay on.
+        ...(noDefaultFeatures
+          ? { options: { cargoNoDefaultFeatures: true, }, }
+          : {}),
       },
     },
   };
@@ -825,6 +832,46 @@ await describe({
         expect(run.githubPath,).toBe(
           `${join(fixture.runnerTemp, 'repo-tools-bin',)}\n${join(fixture.runnerTemp, 'repo-tools-cargo', 'bin',)}\n`,
         );
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'passes the recorded default-features switch to the installer',
+      fn: async function installsWithoutDefaultFeatures() {
+        await using fixture = await createStepFixture();
+        const archive = await fixture.makeArchive({
+          name: 'cargo-binstall.tgz',
+          top: '',
+          members: { 'cargo-binstall': binstallSource(), },
+        },);
+        await fixture.writeLock(cargoInstallLock({ archive, noDefaultFeatures: true, },),);
+        await fixture.answerCurl([
+          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({
+          fixture,
+          tools: 'nextest',
+          platform: 'Linux-X64',
+          extra: { FAKE_BINSTALL_PROGRAM: NEXTEST_CRATE, },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(await binstallCalls(fixture,),).toEqual([
+          {
+            args: [
+              '--no-confirm',
+              '--disable-strategies',
+              'compile,quick-install',
+              '--version',
+              NEXTEST_VERSION,
+              '--root',
+              join(fixture.runnerTemp, 'repo-tools-cargo',),
+              '--no-default-features',
+              NEXTEST_CRATE,
+            ],
+            tokenPresent: true,
+          },
+        ],);
+        expect(run.stdout,).toContain(`${NEXTEST_CRATE} 9.9.9-fake\n`,);
         expectNoSecret(run,);
       },
     },),

@@ -183,6 +183,54 @@ fn a_lock_without_a_digest_is_reported_as_not_written_by_mpm_shadow() {
     assert!(problem.contains("no digest"), "{problem}");
 }
 
+/// The lock records the row's default-features switch,
+/// so a lock check reads the same choice the plan makes and CI installs the crate the same way the local install does.
+#[test]
+fn the_lock_records_the_default_features_switch_and_reads_it_back() {
+    // What: the sample lock with the switch set on one `cargo-binstall` row,
+    //  which stands for a plan row that asks for its default features off.
+    // Why: rendering and parsing it again shows the field survives the lock,
+    //  where a lock check and the CI installer both read it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = sampleLock(); const tool = lock.tools.find(t => t.id === 'cargo:fd-find'); tool.options.cargoNoDefaultFeatures = true;
+    // ```
+    let mut lock = sample_lock();
+    let index: usize = lock
+        .tools
+        .iter()
+        .position(|tool| return tool.declaration.id == "cargo:fd-find")
+        .expect("the sample lock holds the cargo row");
+    lock.tools[index].declaration.options.cargo_no_default_features = true;
+    // What: the lock's own JSON, as `jq` readers in CI select fields from it.
+    // Why: the key's name and its `true` are what a CI step looks for,
+    //  so the test asserts them beside the model round trip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = JSON.parse(renderLock(lock));
+    // ```
+    let value: Value = serde_json::from_str(&render_lock(&lock)).expect("the rendered lock is JSON");
+    assert_eq!(
+        value["tools"]["cargo:fd-find"]["options"]["cargoNoDefaultFeatures"],
+        Value::Bool(true)
+    );
+    // What: the lock parsed back from its own bytes.
+    // Why: an install and a lock check both start there, so the field has to arrive in the model.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = parseLock('repo', renderLock(lock), 'toolchain.lock.json');
+    // ```
+    let parsed = parse_lock(ScopeKind::Repo, &render_lock(&lock), "toolchain.lock.json")
+        .expect("the rendered lock parses");
+    assert!(parsed.lock.tools[index]
+        .declaration
+        .options
+        .cargo_no_default_features);
+}
+
 #[test]
 fn a_current_lock_agrees_with_its_plan() {
     let parsed = parse_lock(

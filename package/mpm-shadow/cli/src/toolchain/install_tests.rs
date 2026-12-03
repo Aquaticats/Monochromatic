@@ -114,6 +114,46 @@ fn cargo_binstall_runs_with_the_locked_version_the_features_and_the_token() {
 }
 
 #[test]
+fn cargo_binstall_runs_without_the_default_features_when_the_row_asks_for_that() {
+    // What: one `cargo-binstall` row whose `cargoNoDefaultFeatures` is set, installed through the fake runner.
+    // Why: the switch decides whether a crate whose default features link an absent library builds at all,
+    //  so the line `cargo binstall` is given is what this test asserts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rig.lock.tools[6].declaration.options.cargoNoDefaultFeatures = true;
+    // ```
+    let mut rig = Rig::new();
+    // What: a token in the rig's environment, as a machine with `gh` signed in answers,
+    //  which keeps the run from asking `gh auth token` and recording that line first.
+    // Why: the asserted lines hold the installer's own command and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rig.env = rig.env.with('GITHUB_TOKEN', 'secret-token');
+    // ```
+    rig.env = rig.env.with("GITHUB_TOKEN", "secret-token");
+    rig.lock.tools[6].declaration.options.cargo_no_default_features = true;
+    let tool = rig.tool("cargo:fd-find");
+    install_tool(&rig.context(), &tool).expect("installed");
+    // What: the version-keyed cargo root the install was given, built from the disposable scope's own root.
+    // Why: the asserted line holds it, so the test reads the same path the installer computed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = versionDirectory(rig.scope.toolchainRoot, 'fd-find', '1.2.3');
+    // ```
+    let root = version_directory(&rig.scope.toolchain_root, "fd-find", "1.2.3");
+    assert_eq!(
+        rig.runner.lines(),
+        vec![format!(
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --no-default-features fd-find",
+            root.display()
+        )]
+    );
+}
+
+#[test]
 fn a_failed_install_names_the_step_the_tool_and_the_programs_message() {
     let rig = Rig::new();
     rig.runner.fail("cargo binstall", "crate not found");

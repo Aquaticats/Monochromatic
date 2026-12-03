@@ -207,6 +207,49 @@ fn reading_a_plan_file_decodes_it() {
     assert_eq!(plan, sample_plan());
 }
 
+/// A `cargo-binstall` row may switch the compiler's default features off with `cargoNoDefaultFeatures`,
+/// and a row that leaves the field out keeps them on:
+/// a crate whose default features link a library the machine no longer exports builds only with them off,
+/// and the field is a switch, so a text is refused where it is written.
+#[test]
+fn a_cargo_row_reads_the_default_features_switch_and_a_row_without_it_keeps_them() {
+    // What: one plan holding two `cargo-binstall` rows, the first with the switch set and the second without it.
+    // Why: the two rows together show that absent means "default features on" and not "no compile".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = `{"schemaVersion": 1, "tools": {
+    //   "cargo:off": {"request": "cargo:off@latest", "route": "cargo-binstall", "bins": ["off"], "options": {"cargoNoDefaultFeatures": true}},
+    //   "cargo:on": {"request": "cargo:on@latest", "route": "cargo-binstall", "bins": ["on"]}}}`;
+    // ```
+    let source: &str = "{\"schemaVersion\": 1, \"tools\": {\n\
+        \"cargo:off\": {\"request\": \"cargo:off@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"off\"], \
+        \"options\": {\"cargoNoDefaultFeatures\": true}},\n\
+        \"cargo:on\": {\"request\": \"cargo:on@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"on\"]}\n\
+        }}";
+    let plan = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
+        .expect("both cargo rows decode");
+    assert!(plan.tools[0].options.cargo_no_default_features);
+    assert!(!plan.tools[1].options.cargo_no_default_features);
+}
+
+/// The switch takes `true` or `false` and nothing else,
+/// so a row that writes the text `"true"` fails where a person can see it instead of installing with the
+/// default features on.
+#[test]
+fn a_text_in_the_default_features_switch_is_refused_with_its_path() {
+    let source = "{\"schemaVersion\": 1, \"tools\": {\"cargo:off\": {\"request\": \"cargo:off@latest\", \"route\": \"cargo-binstall\", \"bins\": [\"off\"], \"options\": {\"cargoNoDefaultFeatures\": \"true\"}}}}";
+    let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
+        .expect_err("a text is not a switch");
+    assert_eq!(error.kind, ErrorKind::Config);
+    assert!(
+        error
+            .message
+            .contains("tools.cargo:off.options.cargoNoDefaultFeatures must be a boolean"),
+        "{error}"
+    );
+}
+
 /// The machine-global plan keeps the id `cargo:monochromatic-git-policy-cli` for an entry that moved to the `archive` route
 /// and reads its releases through `options.tagPrefix`;
 /// a binary that reported `tools.cargo:monochromatic-git-policy-cli.options.tagPrefix is not a known field` predated the option

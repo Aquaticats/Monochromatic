@@ -239,6 +239,17 @@ fn changed_fields(
     if plan.options.cargo_features != locked.options.cargo_features {
         projection.push("options.cargoFeatures".to_string());
     }
+    // What: name the default-features switch when the plan and the lock disagree about it.
+    // Why: a lock written before the row asked for it would otherwise install with the default features on,
+    //  and the drift list is where a person reads what the next `install` would change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (plan.options.cargoNoDefaultFeatures !== locked.options.cargoNoDefaultFeatures) projection.push('options.cargoNoDefaultFeatures');
+    // ```
+    if plan.options.cargo_no_default_features != locked.options.cargo_no_default_features {
+        projection.push("options.cargoNoDefaultFeatures".to_string());
+    }
     if plan.options.allow_builds != locked.options.allow_builds {
         projection.push("options.allowBuilds".to_string());
     }
