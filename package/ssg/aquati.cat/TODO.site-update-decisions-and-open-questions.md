@@ -216,6 +216,36 @@ the owner may veto any.
   every live step stays the owner's).
 - Fastly's static publisher is a new dependency and goes through the repository's technology vetting before it is built on.
 
+## Where the build stands, 2026-12-03T07:35:00-05:00
+
+Every code and content step of the design's Part 2 is on main, each built by a Pi run on DeepSeek in its own worktree
+and merged by the session (unapproved and non-final):
+the held quiz-colour branch, the line-wrapping rule and the lines it broke, the updated-date rule,
+the not-found page and the tested Caddy block, search, the quiz's second channel and callout accents,
+the smaller visible fixes, the type-check fix, the content pass, the build manifest and publish tasks,
+the publish workflow and the Fastly app, the sweep, and the design's two correction passes.
+Checked on main at 2026-12-03T07:35-05:00:
+`build:js:node`, `lint:types`, `test:unit` (no failure), `test:caddy-block`, `test:cloudfront-function`,
+`test:sweep:control` and `publish:verify -- --only-content` all exit 0;
+`test:sweep` over a fresh build of main measured 114 pages at 320 and 1280 in both schemes (456 loads)
+and found nothing fatal, only 540 duplicate accessible names it reports without failing.
+Nothing live has changed.
+
+Open, in order:
+
+- The owner's one-time setup (design Part 4, "Once"), which the owner chose to start once the tooling was merged.
+- The agents' throwaway publishes on the short-lived AWS and Fastly access the owner issues (design Part 4, step 8 onward).
+- The publish itself, started by the owner, then the live switches of the two mirrors.
+
+Choices the tooling rounds made that no decision records, open to the owner's veto:
+the Fastly app is a pnpm workspace member, which adds a 256-entry tree to the lock;
+a Fastly collection other than `live` expires after 30 days;
+the Fastly mirror serves the `.mdx` sources as `text/markdown`;
+`@fastly/js-compute` 4.4.2 is in `minimumReleaseAgeExclude` because it was published less than a day before the vetting approved it;
+the workflow's `sweep` job runs on `ubuntu-latest`, because the repository's Playwright image has no Caddy or agent-browser.
+Not checked: the workflow on a runner, the release step's real `gpg` (this machine's confinement refused `gpg-agent` to the run that wrote it),
+and anything on AWS, Fastly or the server.
+
 ## Found while building
 
 - 2026-12-03T04:55-05:00, the vetting of Fastly's static publisher
