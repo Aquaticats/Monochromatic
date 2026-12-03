@@ -328,10 +328,9 @@ fn note_refusal(
 ///  The mark a tree a command holds is judged by is a reading of the clocks that a time sync cannot step
 ///  (`nothing_holds`,
 ///  `claim_time.rs`),
-///  so a wall clock that jumps forward as a machine resumes,
-///  cannot make a live tree read as an abandoned one;
-///  a tree that no renewal has written a reading for,
-///  is judged by its own modification time,
+///  so a wall clock that jumps forward cannot make a live tree read as abandoned,
+///  which is what a machine resuming from a longer suspend gives it;
+///  a tree that no renewal named is judged by its own modification time,
 ///  as every drawn tree was before this reading existed.
 ///  Nothing else reaches a drawn tree:
 ///  no sweep of the repository scratch directory,
@@ -451,7 +450,7 @@ fn sweep_drawn_folder(
 ///  makes a tree a live command holds read as abandoned (`claim_time.rs`).
 ///  A tree no renewal named is judged by its own modification time as before,
 ///  which is the tree the service drew and no command took yet,
-///  and the tree a release before this reading drew.
+///  and the tree that a release before this reading drew.
 ///  A tree whose age cannot be told,
 ///  or one dated in the future,
 ///  is never old enough:
