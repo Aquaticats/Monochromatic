@@ -552,9 +552,32 @@ pub fn stop_the_unit(
         // ```ts
         // sleep(Math.min(pause, deadline - Date.now()));
         // ```
-        std::thread::sleep(pause.min(deadline.saturating_duration_since(Instant::now())));
+        the_pause_before_the_next_look(
+            pause.min(deadline.saturating_duration_since(Instant::now())),
+        );
     };
     return Err(not_yet);
+}
+
+/// What:
+///  The pause a stop of a locked holder's unit makes before the next look at it,
+///  and before the look the signal stage takes after each signal it sends.
+/// Why:
+///  The pause is made on the thread the stop runs on,
+///  which is the forced removal's command and no worker of the async runtime
+///  (`source_guard`'s runtime guard records that reason beside its `blocking-sleep` line for this file),
+///  so one function here says where every wait of a locked holder's stop is spent.
+///  A wait the runtime could end is a task,
+///  and the removal's order is a synchronous step
+///  (`doc/planning/git-policy-cli-full-tokio.md`),
+///  so nothing of this module's start is polled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePauseBeforeTheNextLook(pause: Duration): void { threadSleep(pause); }
+/// ```
+pub(crate) fn the_pause_before_the_next_look(pause: Duration) {
+    std::thread::sleep(pause);
 }
 
 /// What:

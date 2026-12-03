@@ -14,6 +14,7 @@
 use crate::diagnostic::{
     Diagnostic,
     Severity,
+    Span,
 };
 /// Import the edit and fix types that every finding constructor attaches to a diagnostic.
 use crate::edits::{
@@ -54,13 +55,41 @@ pub(crate) fn finding(
     message: String,
     edit: Option<Edit>,
 ) -> Diagnostic {
-    let mut diagnostic = Diagnostic::new(
+    return finding_at(
+        context,
+        context.node_span(id),
         rule,
         severity,
         message,
-        context.filename.clone(),
-        context.node_span(id),
+        edit,
     );
+}
+
+/// What:
+///  Build an owned diagnostic at an explicit source range.
+/// Why:
+///  A rule can point at bytes inside a node:
+///  an HTML attribute's destination sits in a tag whose own start is where the node begins,
+///  and a reader looking for the finding should land on the tag it belongs to
+///  rather than on the start of a whole HTML block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findingAt({ context, span, rule, severity, message, edit }): Diagnostic;
+/// ```
+pub(crate) fn finding_at(
+    context: &MarkdownSource,
+    span: Span,
+    rule: &str,
+    severity: Severity,
+    message: String,
+    edit: Option<Edit>,
+) -> Diagnostic {
+    // What: the finding as the wire carries it, before any fix is attached.
+    // Why: every rule of this crate builds one through this function,
+    //  so filename, severity and code are settled in one place.
+    let mut diagnostic: Diagnostic =
+        Diagnostic::new(rule, severity, message, context.filename.clone(), span);
     if let Some(source_edit) = edit {
         // Every rule built through this constructor rewrites a token or deletes one;
         //  the line-break rule builds its own whitespace fix.

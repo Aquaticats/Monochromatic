@@ -14,10 +14,12 @@ package dev.monochromatic.musicplayer.wiring
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
@@ -29,11 +31,14 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.coverTopRow
 import dev.monochromatic.musicplayer.transportDeck
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +67,29 @@ private const val EDGE_SLACK_DP: Float = 0.6f
 
 /** Tallest the folder trigger may be for a one-line title at large text: the 48 dp target with room to round. */
 private const val ONE_LINE_TRIGGER_MAX_DP: Float = 60f
+
+/**
+ * Qualifier of a window whose transport buttons no longer fit beside the mode control, so the mode control gets a row
+ * of its own, while the four segments still fit one row inside it.
+ */
+private const val OWN_ROW_QUALIFIER = "w650dp-h1000dp-mdpi"
+
+/** Font scale of the ordinary text size the own-row cases render at. */
+private const val ORDINARY_TEXT_SCALE: Float = 1f
+
+/** One dp of overlap between two neighbouring mode segments, which shares their outlines' hairline. */
+private const val SEGMENT_OVERLAP_DP: Float = 1f
+
+/** Shared edges of the four mode segments in one row: three. */
+private const val SHARED_EDGE_COUNT: Float = 3f
+
+/** Spoken name of each mode segment, in the control's order, which the geometry cases read. */
+private val SEGMENT_LABELS: List<String> = listOf(
+    "Repeat track",
+    "Play in order",
+    "Shuffle $SHORT_FOLDER",
+    "Shuffle all folders",
+)
 
 /** Name of the invented folder, short enough to fit one line at large text. */
 private const val SHORT_FOLDER = "Music"
@@ -141,7 +169,7 @@ class PhoneBarsWiringTest {
         .boundsInRoot
 
     @Test
-    fun theDeckKeepsAGutterBesideTheClocksAndTheModeControl() {
+    fun theModeControlOuterEdgesMatchTheClocks() {
         renderPhoneScreen()
         val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
         val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
@@ -155,13 +183,14 @@ class PhoneBarsWiringTest {
             "total clock ends ${PHONE_WIDTH_DP - total.right.value} dp from the edge",
             PHONE_WIDTH_DP - total.right.value >= DECK_GUTTER_DP - EDGE_SLACK_DP,
         )
+        // D136: the mode control's outer edges line up with the clocks' outer edges, not merely with the gutter.
         assertTrue(
-            "mode control starts ${firstSegment.left} dp from the edge",
-            firstSegment.left >= DECK_GUTTER_DP - EDGE_SLACK_DP,
+            "mode control starts at ${firstSegment.left}, the elapsed clock at ${elapsed.left}",
+            abs(firstSegment.left - elapsed.left.value) <= EDGE_SLACK_DP,
         )
         assertTrue(
-            "mode control ends ${PHONE_WIDTH_DP - lastSegment.right} dp from the edge",
-            PHONE_WIDTH_DP - lastSegment.right >= DECK_GUTTER_DP - EDGE_SLACK_DP,
+            "mode control ends at ${lastSegment.right}, the total clock at ${total.right}",
+            abs(lastSegment.right - total.right.value) <= EDGE_SLACK_DP,
         )
     }
 
@@ -209,5 +238,148 @@ class PhoneBarsWiringTest {
         val trigger = composeTestRule.onNodeWithContentDescription("Folder: $SHORT_FOLDER").getUnclippedBoundsInRoot()
         val height = trigger.bottom.value - trigger.top.value
         assertTrue("folder trigger is $height dp tall for a one-line title", height <= ONE_LINE_TRIGGER_MAX_DP)
+    }
+}
+
+// What:     `class DeckOwnRowWiringTest` groups the D136 cases of a deck whose mode control has its own row.
+// Why:      The mode control spans the seek row only where the transport buttons no longer share a line with it, and
+//           the one-row arrangement inside it can then be measured.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// describe("own-row mode control", () => { /* rendered in a window that stacks the two groups */ });
+// ```
+/** Renders the deck in a window wide enough for one mode row and too narrow for the shared transport line. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = OWN_ROW_QUALIFIER)
+class DeckOwnRowWiringTest {
+    /** Compose test rule that hosts each case's content in an empty activity. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Renders the deck across the whole window at ordinary text, with [mode] in effect. */
+    private fun renderDeck(mode: PlaybackMode) {
+        composeTestRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
+                ) {
+                    transportDeck(
+                        model = TransportDeckModel(
+                            title = "",
+                            subtitle = "",
+                            positionSec = 0.0,
+                            durationSec = 0.0,
+                            playing = false,
+                            mode = mode,
+                            shuffleFolderLabel = SHORT_FOLDER,
+                        ),
+                        actions = TransportDeckActions(
+                            onSeek = { },
+                            onPrevious = { },
+                            onTogglePlay = { },
+                            onNext = { },
+                            onSelectMode = { },
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Returns the bounds in pixels (dp here) of the one node labelled [description] that the screen shows. */
+    private fun placedBounds(description: String): Rect = composeTestRule
+        .onAllNodesWithContentDescription(description)
+        .fetchSemanticsNodes()
+        .single { node -> node.layoutInfo.isPlaced }
+        .boundsInRoot
+
+    @Test
+    fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
+        renderDeck(mode = PlaybackMode.IN_ORDER)
+        val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
+        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val repeat = placedBounds("Repeat track")
+        val inOrder = placedBounds("Play in order")
+        val shuffle = placedBounds("Shuffle $SHORT_FOLDER")
+        val shuffleAll = placedBounds("Shuffle all folders")
+        val next = placedBounds("Next track")
+        // The case only measures what D136 describes when the mode control has a row of its own.
+        assertTrue("transport ends at ${next.bottom}, segments start at ${repeat.top}", next.bottom < repeat.top)
+        // One row: every segment shares the row's top edge.
+        for ((name, segment) in listOf("Repeat" to repeat, "In order" to inOrder, "Shuffle" to shuffle, "all" to shuffleAll)) {
+            assertTrue(
+                "$name starts at ${segment.top} dp, the row at ${repeat.top} dp",
+                abs(segment.top - repeat.top) <= EDGE_SLACK_DP,
+            )
+        }
+        // D136: the row spans the deck's content width, so its outer edges are the clocks' outer edges.
+        assertTrue(
+            "row starts at ${repeat.left}, the elapsed clock at ${elapsed.left}",
+            abs(repeat.left - elapsed.left.value) <= EDGE_SLACK_DP,
+        )
+        assertTrue(
+            "row ends at ${shuffleAll.right}, the total clock at ${total.right}",
+            abs(shuffleAll.right - total.right.value) <= EDGE_SLACK_DP,
+        )
+        // D136: Repeat, In order and Shuffle all keep natural widths and Shuffle takes what they leave. The row's
+        // segments overlap at each shared edge.
+        val rowWidth = total.right.value - elapsed.left.value
+        val others = repeat.width + inOrder.width + shuffleAll.width
+        assertEquals(
+            "shuffle takes ${shuffle.width} dp of a $rowWidth dp row",
+            rowWidth - others + SEGMENT_OVERLAP_DP * SHARED_EDGE_COUNT,
+            shuffle.width,
+            2 * EDGE_SLACK_DP,
+        )
+        assertTrue(
+            "shuffle takes ${shuffle.width} dp, more than In order's ${inOrder.width} dp",
+            shuffle.width > inOrder.width,
+        )
+    }
+
+    @Test
+    fun theSegmentsKeepTheirWidthsWhenTheModeChanges() {
+        val mode = mutableStateOf(PlaybackMode.IN_ORDER)
+        composeTestRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
+                ) {
+                    transportDeck(
+                        model = TransportDeckModel(
+                            title = "",
+                            subtitle = "",
+                            positionSec = 0.0,
+                            durationSec = 0.0,
+                            playing = false,
+                            mode = mode.value,
+                            shuffleFolderLabel = SHORT_FOLDER,
+                        ),
+                        actions = TransportDeckActions(
+                            onSeek = { },
+                            onPrevious = { },
+                            onTogglePlay = { },
+                            onNext = { },
+                            onSelectMode = { },
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        val before: Map<String, Float> = SEGMENT_LABELS.associateWith { label -> placedBounds(label).width }
+        composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_ALL }
+        for (label in SEGMENT_LABELS) {
+            val after: Float = placedBounds(label).width
+            assertEquals(
+                "$label changes width when the mode moves",
+                before.getValue(label),
+                after,
+                2 * EDGE_SLACK_DP,
+            )
+        }
     }
 }

@@ -192,6 +192,53 @@ fn a_linked_worktree_does_not_inherit_the_enclosing_checkout() {
     );
 }
 
+/// What:
+///  Every HTML image attribute the rule rewrites is resolved before the rule runs.
+/// Why:
+///  The rule decides a fix from this context and never reads the disk,
+///  so a destination the preparation did not resolve reads as missing there
+///  and a broken `src` or `srcset` URL stays broken on GitHub.
+///  The three attribute forms a picture is written with are the ones checked:
+///  an `img`'s `src`,
+///  an `img`'s `srcset`,
+///  and a `source`'s `srcset`,
+///  whose candidates are one destination each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // prepareLfsImageContext({ repo, filePath, document: '<img src=...><source srcset="..., ...">' }).targets
+/// ```
+#[test]
+fn html_destinations_are_resolved_before_the_rule_runs() {
+    let fixture: Fixture = Fixture::new();
+    write_tree(&fixture.path);
+    let repo: LfsImageRepo = repository(&fixture.path);
+    let file: PathBuf = fixture.path.join("pkg/README.md");
+    // What: one picture whose three destinations are a tracked image, a plain file and a missing one.
+    // Why: the tracked one proves a rewrite can happen, and the other two prove nothing is invented.
+    let source: &str = "<picture>\n  <source srcset=\"asset/shot.png 1x, asset/plain.svg 2x\">\n  <img src=\"asset/gone.png\" srcset=\"asset/shot.png\">\n</picture>\n";
+    let context: LfsImageContext =
+        prepare_lfs_image_context(&repo, &file, &document(source), DEFAULT_MAX_IMAGE_BYTES)
+            .expect("context");
+    assert_eq!(
+        context.resolve_target("pkg/asset/shot.png"),
+        LfsImageTarget::Lfs {
+            oid: String::from(IMAGE_OID)
+        }
+    );
+    assert_eq!(
+        context.resolve_target("pkg/asset/plain.svg"),
+        LfsImageTarget::Plain
+    );
+    assert_eq!(
+        context.resolve_target("pkg/asset/gone.png"),
+        LfsImageTarget::Missing
+    );
+    // The missing file is still a prepared entry: the preparation read it and answered "missing",
+    // rather than never having seen the destination at all.
+    assert_eq!(context.targets.len(), 3);
+}
+
 /// Without a configuration,
 ///  or with one that declares no endpoint,
 ///  the rule has no repository.

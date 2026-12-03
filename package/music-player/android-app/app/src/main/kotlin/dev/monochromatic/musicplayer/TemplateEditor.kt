@@ -17,6 +17,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
+import dev.monochromatic.musicplayer.core.TEMPLATE_FIELD_NO_VALUE_TEXT
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorFieldEntry
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -282,15 +283,16 @@ internal fun templateEditorEditOf(value: TextFieldValue): TemplateEditorEdit = T
 )
 
 // What:     `internal fun templateEditorFieldValueText(value: String): String` names a field with no value.
-// Why:      A blank value in the list would read as a missing row, so the list says so in words.
+// Why:      A blank value in the list would read as a missing row, so the list says so in words, and D137 makes
+//           those words say the field is empty for the example track rather than still loading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const fieldValueText = (value: string) => value === "" ? "No value yet" : value;
+// const fieldValueText = (value: string) => value === "" ? "None for this track" : value;
 // ```
-/** The line the field list shows for a field's value, naming a field that has none. */
+/** The line the field list shows for a field's value, naming a field the example track has none of. */
 internal fun templateEditorFieldValueText(value: String): String = if (value.isEmpty()) {
-    "No value yet"
+    TEMPLATE_FIELD_NO_VALUE_TEXT
 } else {
     value
 }
