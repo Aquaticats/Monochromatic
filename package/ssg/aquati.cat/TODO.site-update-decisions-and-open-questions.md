@@ -83,6 +83,30 @@ with the graduation answer corrected in plain text right after
 - The owner graduated in April 2026.
   The Dean's Honours List of 2024 Fall stays the only honour shown.
 
+## Decisions of the fourth round
+
+Answered by the owner through the question tool at 2026-12-02T20:59:35-05:00.
+
+- Design work the pages mention:
+  the music player (`package/music-player`),
+  the typeface (`package/typeface/aquaticat`)
+  and the Figma to Penpot converter (`package/figma/to-penpot` with `package/figma/kiwi`).
+  The client website work is not mentioned.
+- Engineering work the pages mention:
+  the self-hosting and CDN setup (the Hetzner server with Coolify and Caddy,
+  the npm registry at `pnpr.c.aquati.cat`,
+  the CloudFront and Fastly mirrors),
+  the agent tooling (the Claude Code,
+  Pi and Codex plugins and the subagent driver),
+  and the Git policy wrapper (`package/git-policy/cli`).
+  Translation repair is not mentioned.
+  The wrapper's README calls it unfinished,
+  so the pages describe it as work in progress.
+- The pages keep presenting the owner as a UI/UX designer and developer.
+- The resume PDF:
+  "I'm working on it and I'll give you as soon as I have it."
+  The publish at the end waits for it.
+
 ## Facts measured on 2026-12-02
 
 - The live homepage answers with `Last-Modified: Tue, 12 May 2026 18:15:37 GMT`
@@ -129,8 +153,6 @@ Asked in the next round of grilling;
 this list is replaced by the answers as they arrive.
 
 - The path of the new resume PDF, once the owner has it.
-- Which work since April the pages mention:
-  the session proposes a list from the repository.
 - The deploy and mirror design:
   waits on a research run (`pi-ssg-aquati-cat-deploy-and-mirror-own-copies-research-2026-12-02`).
 - Which visible defects to fix:
