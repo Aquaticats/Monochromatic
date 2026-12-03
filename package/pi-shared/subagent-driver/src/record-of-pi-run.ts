@@ -26,9 +26,9 @@ import {
   startFeed,
 } from './feed-of-a-run.ts';
 import {
-  type ObservedPiRun,
   startObservingPiRun,
 } from './observe-pi-events.ts';
+import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import {
   isRateLimit,
@@ -337,6 +337,7 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
     millisecondsSoFar,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {

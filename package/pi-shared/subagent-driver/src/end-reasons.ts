@@ -21,6 +21,16 @@ export const CLEAN_END_REASONS: ReadonlySet<string> = new Set<string>([
 ],);
 
 /**
+ Reasons a failure the run learns of only at its end replaces: the ends a run chooses, and the empty answer of a run whose agent
+ said nothing. An empty answer is no failure of the driver's own, so it is no reason to stop asking whether Pi's leaving could be
+ confirmed or whether a session still holds a value; it is still no clean end, so it fails the unit as the words it lacks deserve.
+ */
+const END_REASONS_A_LATER_FAILURE_REPLACES: ReadonlySet<string> = new Set<string>([
+  ...CLEAN_END_REASONS,
+  'empty-answer',
+],);
+
+/**
  The reason a run finally ends with, once the failures that only show at the end are known. A run whose Pi outlived every
  signal, whose last assistant message ended in a model error nothing recovered from, whose feed could not be written, or whose
  Pi left with a failing status did not end on its own terms, so none of those may pass for `idle`.
@@ -73,7 +83,7 @@ export function finalEndReason(
     readonly sessionAtRest: RunFailure;
   },
 ): EndReason {
-  if (!CLEAN_END_REASONS.has(endReason,)) {
+  if (!END_REASONS_A_LATER_FAILURE_REPLACES.has(endReason,)) {
     return endReason;
   }
   if (!stopped) {
