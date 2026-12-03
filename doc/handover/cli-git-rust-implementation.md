@@ -9790,6 +9790,38 @@ and a copy that ended always leaves its record.
       because the round stands on the first owner's held list.
       Its merged tree holds both High mends and round C5,
       so its logs are asked for as the first build on both.
+    - The docs round on the routing tables' stated sentences merged as `f3a66c20ad` at 19:12:55,
+      and the session closed its twelve issues by hand at 19:15,
+      each with a comment that names where its sentence stands
+      (written at 2026-12-02T19:15:34-05:00):
+      2052,
+      630,
+      6364,
+      6389,
+      6427,
+      6429,
+      6678,
+      6723,
+      6745,
+      6788,
+      6791 and 6808.
+      That round left one thing for the owner,
+      which the questions round at order 137 already carries:
+      two lines of the wrapper's SPEC that still say a process whose working folder cannot be read keeps its worktree,
+      against the age rule.
+    - The round on issue 6373 was held by the second merge owner:
+      Git merges it with no conflict,
+      but the merged tree does not type-check,
+      because the round on issue 6355 changed a parameter of a function the branch calls once more.
+      The owner found it by reading the merged file,
+      not by a build.
+      It is returned with a note and resumed as its second run at order 146.
+      Rounds that ended at midday rest on a `main` many merges old,
+      so each is read against the merged tree before it merges,
+      and the resumed runs of round E1 and of this round are the first builds on a tree that holds both High mends.
+    - Round C9 of the unmount build plan,
+      the measurement of what the read costs,
+      is queued at order 145.
     - Owed next,
       in this order:
       read the merge owner's messages as they come;
@@ -9838,7 +9870,7 @@ and a copy that ended always leaves its record.
     and the lint exits 0.
     The session still runs wrapper `0.6.1-alpha.57`,
     the release `toolchain.lock.json` names.
-    The next free order is 145;
+    The next free order is 147;
     the next free prefix is whatever the brief helper's `fresh()` hands out,
     which now skips every label the tree holds.
     A defect that stalled every rented call of the wrapper's tasks was mended on `main` on 2026-12-02
