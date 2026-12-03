@@ -970,20 +970,36 @@ its findings that change the design are recorded here and in D135 to D139).
 4.  One capture shows D137's "None for this track":
     the template editor over a library of loose files only,
     where D138 falls back to tracks without a folder.
-5.  Blocked since 2026-12-03T02:25-05:00:
-    the Pixel 6 is not on USB (`lsusb` lists no Google device,
-    `adb devices` lists none),
-    so the scripted check (`~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check.ts`,
-    scratch) ran no step on the phone and changed nothing there.
-    It lowers media volume to 0 first and restores it,
-    adds and removes a temporary folder of three 8 s tones,
-    and installs and removes the `.debug` build beside the release.
-    The Pixel 6 runs of the paths the targetSdk check left out
-    (the next track at a track's end in the background,
-    audio focus after a call,
-    the notification buttons after the process is killed),
-    with a debug build installed beside the release (`-PdebugApplicationIdSuffix=.debug`),
-    once the stack round lands.
+5.  The Pixel 6 runs of the paths the targetSdk check left out,
+    2026-12-03T04:34-05:00 to 04:36-05:00,
+    with the `.debug` build at targetSdk 37 beside the release
+    (script `~/temp/agent/pixel-6-target-sdk-37-background-paths-2026-12-03/check2.ts`, scratch;
+    media volume lowered to 0 and restored to 11,
+    the temporary tone folder and the debug build removed,
+    the release app still installed):
+    -   the next track at a track's end with the app in the background:
+        works (`zz check 1` to `zz check 2`,
+        state PLAYING;
+        no audio hardening line for the app);
+    -   Play after the system kills the paused app:
+        fails;
+        Android restarted the process at once,
+        the restarted session held nothing (state NONE),
+        and the media Play key started nothing,
+        because the app implements no playback resumption
+        although D86 restores folder,
+        track and position at launch.
+        A writer round fixes it
+        (`music-player-android-app-playback-resumption-after-process-death-2026-12-03`);
+        the session repeats the run after its merge.
+    -   Audio focus after a call:
+        needs a real call,
+        so it stays for the owner.
+    Two lessons for the script,
+    kept here because they cost runs:
+    `cmd media_session volume --set` is accepted and ignored on this Pixel (keys work);
+    and `am kill` leaves a process with a foreground service alive,
+    so the kill is `run-as <package> kill -9 <pid>`.
 6.  The README rewrite (people trying the app first,
     the gallery layout of the owner's delegation,
     no repetition of component READMEs),
