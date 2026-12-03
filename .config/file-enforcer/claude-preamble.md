@@ -46,6 +46,12 @@ RPW:
 The helper and the cause:
 `doc/troubleshooting/claude-code-code-mode-asks-for-poll-while-the-one-second-bash-clamp-backgrounds-each-repl-command.md`.
 
+RPQ:
+ Never call `Poll` after a REPL call:
+ the harness delivers each script's result when it ends.
+A wait loop checks its done-file at most every five seconds:
+ each check is a tool call that starts hooks.
+
 RZN:
  Claude Code may restart at any moment,
  unasked;
