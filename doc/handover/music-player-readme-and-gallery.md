@@ -585,8 +585,11 @@ Given through the question tool in the session that recorded the note under "Sta
     which the nested session (and a desktop without XWayland) does not have.
     With the feature its default wait is `foreground(false)` (`wayland.rs` line 65),
     so the copied text outlives the `Clipboard`.
-    Planned fix:
-    `arboard` with `features = ["wayland-data-control"]` for the Linux build.
+    Fixed (`arboard` with `features = ["wayland-data-control"]` for the Linux build,
+    with its lock entries):
+    after it `row/ctrl-shift-c` and `click-through/toast-wide` each passed alone in the nested session
+    (1 passed, 0 failed),
+    where every earlier run of this evening had failed them.
   - `click-through/toast-wide` follows from the clipboard failure:
     the check raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`,
     5,200 ms (`desktop-e2e/src/wide-interaction.ts` line 71),
