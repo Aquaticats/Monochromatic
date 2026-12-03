@@ -54,6 +54,11 @@ The corrections came from
 `package/ssg/aquati.cat/REVIEW.site-update-mended-design-gate-read-on-sonnet-2026-12-03.md`
 (a same-vendor second pass, unapproved and non-final), and that read stays in the package as the record
 of what they were.
+A cross-vendor advisor read of the folded text (a model of another vendor, consulted through this run's advisor
+tool) found contradictions in the runbook's order that the fold itself introduced: the throwaway Fastly service
+deleted before the domain moved onto it, the timer enabled before the release it fetches existed, and the renewal
+step needing a secret key nothing kept. Each is mended in the text it lives in, and no other review of this fold
+was run.
 
 Where each folded correction lives:
 
