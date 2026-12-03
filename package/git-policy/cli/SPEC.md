@@ -11076,9 +11076,18 @@ It is written as one fixed line grammar in
 whose size bound is derived from the scan's own detail bound and the bound of
 every field the writer fills,
 so a result the writer wrote is one the reader accepts.
-Every control byte in a path is escaped as an octal escape the reader decodes,
+Every control character in a path,
+and every character that would move or split it,
+is escaped as the octal escape of each byte it is written with,
+which the reader decodes,
 so a mount point an account names cannot carry a terminal escape sequence or a
 line break into the text a later step prints.
+Every other character of a path,
+a letter outside ASCII among them,
+is written as that character,
+which is the spelling the line about a program that is not this install writes
+(`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
+so the two files spell one path alike and a person reads the name the folder has.
 `parse_holder_scan` reads it back key by key:
 a truncated,
 reordered,
