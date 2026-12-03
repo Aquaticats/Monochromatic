@@ -1,0 +1,3 @@
+warning: re-init: ignored --initial-branch=mainrepository /home/ubuntu/readsize/fixture/repository
+slot /home/ubuntu/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02
+b2b2674 fixtureINPUT MADE
