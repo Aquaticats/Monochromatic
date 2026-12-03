@@ -401,9 +401,8 @@ and each log is in this run's `keep/`.
 - `monochromatic-lint` over every file this round changed:
   `keep/linter-on-changed-files.log` is the first sweep (exit 2),
   whose findings on the lines this round wrote were mended until none stood;
-  `keep/linter-on-changed-files-final.log`,
-  `keep/linter-on-changed-files-final-2.log` and `keep/linter-on-changed-files-final-3.log` are the same sweep on the final tree,
-  the last after this page's final text,
+  `keep/linter-on-changed-files-final*.log` are the same sweep on the final tree,
+  the last of them after this page's final text,
   and none holds a finding on a line this round wrote.
   What still stands is on `main`'s lines:
   `rust/folder-uses-links` in the `invocation`,
