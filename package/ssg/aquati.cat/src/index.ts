@@ -31,6 +31,17 @@ export {
 } from './build/compress-lib.ts';
 
 /**
+ Web app manifest the favicon generator writes.
+
+ @internal
+ */
+export {
+  WEB_MANIFEST_BACKGROUND_COLOR,
+  type WebManifest,
+  webManifest,
+} from './build/favicon.ts';
+
+/**
  Fingerprinted-filename primitives.
 
  @internal
@@ -147,11 +158,22 @@ export {
 } from './component/site-header.ts';
 
 /**
- Search widget styles.
+ Search widget styles and markup, for the font token, the phone-width dock and
+ the lines the client shows in place of results.
 
  @internal
  */
-export { css as siteSearchStyles, } from './component/site-search.ts';
+export {
+  css as siteSearchStyles,
+  html as siteSearchHtml,
+} from './component/site-search.ts';
+
+/**
+ Clean-URL rewrite the search dropdown applies to Pagefind result links.
+
+ @internal
+ */
+export { cleanResultUrl, } from './client/search-result-url.ts';
 
 /**
  Locale registry and the label vocabulary the pages render.
@@ -171,6 +193,17 @@ export {
  @internal
  */
 export { LANG_NAMES, } from './i18n/lang-names.ts';
+
+/**
+ Tag display names per locale, and the lookup that fails loudly on a gap.
+
+ @internal
+ */
+export {
+  MissingTagNameError,
+  TAG_NAMES,
+  tagName,
+} from './i18n/tag-names.ts';
 
 /**
  Content loading, frontmatter parsing, and post grouping.
@@ -304,11 +337,28 @@ export { indexPage, } from './page/index.ts';
 export { notFoundPage, } from './page/not-found.ts';
 
 /**
+ Post language chooser page.
+
+ @internal
+ */
+export { namePage, } from './page/name.ts';
+
+/**
  Full post page and its missing-translation fallback.
 
  @internal
  */
-export { postPage, } from './page/post.ts';
+export {
+  postPage,
+  type PostTranslation,
+} from './page/post.ts';
+
+/**
+ Per-tag post listing page.
+
+ @internal
+ */
+export { tagPage, } from './page/tag.ts';
 
 /**
  Shared CSS-side constants.
@@ -316,6 +366,13 @@ export { postPage, } from './page/post.ts';
  @internal
  */
 export { FONT_WEIGHT_EMPHASIS, } from './style/constants.ts';
+
+/**
+ Global base styles, for the body rule that names the body font token.
+
+ @internal
+ */
+export { resetStyles, } from './style/global.ts';
 
 /**
  Colour tokens and the brand hexes the head metadata interpolates.
@@ -328,6 +385,26 @@ export {
   darkModeTokenStyles,
   tokenStyles,
 } from './style/tokens.ts';
+
+/**
+ The remembered theme's storage key, attribute, value, and the head script that
+ applies them before the first paint.
+
+ @internal
+ */
+export {
+  prepaintThemeScript,
+  THEME_ATTRIBUTE,
+  THEME_INVERT_VALUE,
+  THEME_STORAGE_KEY,
+} from './lib/theme-storage.ts';
+
+/**
+ The whole site stylesheet, as the build writes it.
+
+ @internal
+ */
+export { generateSiteCss, } from './style/base.ts';
 
 /**
  `<head>` template the pages compose.
@@ -561,3 +638,13 @@ export {
   HeadCommitError,
   readHeadCommit,
 } from '../publish/git-commit.ts';
+
+/**
+ Date rendering: the bare `<time>` element and the unbreakable run around it.
+
+ @internal
+ */
+export {
+  prettyDate,
+  prettyDateRun,
+} from './template/pretty-date.ts';

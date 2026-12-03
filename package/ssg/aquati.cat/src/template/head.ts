@@ -11,6 +11,7 @@ import {
   i18n,
   type Locale,
 } from '../i18n/index.ts';
+import { prepaintThemeScript, } from '../lib/theme-storage.ts';
 import {
   PRIMARY_DARK,
   PRIMARY_LIGHT,
@@ -126,6 +127,12 @@ export function headFragment(
           name: 'viewport',
           content: 'width=device-width, initial-scale=1',
         },
+      },),
+      //endregion
+      //region Remembered theme, applied before the first paint
+      h({
+        tag: 'script',
+        html: prepaintThemeScript(),
       },),
       //endregion
       //region Capo.js priority 10: title

@@ -97,6 +97,26 @@ export async function generatePages(
     );
 
   /**
+   Titles each post slug carries in each language, so a page for a post with no
+   translation can link the languages it does exist in by title.
+   */
+  const translationsByName = Object.fromEntries(
+    Object.entries(byName,)
+      .map(function pickTranslations([name, namePosts,],) {
+        return [
+          name,
+          namePosts.map(function translationOf(p,) {
+            return {
+              lang: p.lang,
+              title: p.data
+                .title,
+            };
+          },),
+        ] as const;
+      },),
+  );
+
+  /**
    Flat list of write promises gathered before the single Promise.all flush at the end.
    */
   const writes = [
@@ -153,6 +173,8 @@ export async function generatePages(
               ...(html !== undefined ? { renderedHtml: html, } : {}),
               canonicalUrl: `${siteUrl}/${lang}/${name}`,
               availableInLangs: availableLangsByName[name]
+                ?? [],
+              translations: translationsByName[name]
                 ?? [],
             },),
           },);

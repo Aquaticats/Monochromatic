@@ -18,6 +18,12 @@
 // restart (the grant persists) or on the activity's signal after a fresh grant,
 // whichever comes first.
 //
+// A Play request that arrives before any of that (the system restarted this
+// service, so the session holds no current track) is answered by media3's
+// playback-resumption callback with the saved session's track and position
+// (D86): `SavedSessionResume` reads the store and loads the track paused, and
+// the Play that follows starts it from the saved second.
+//
 // Threading note for a TS reader: this service does real multithreading that
 // has no clean JS analogue. It keeps a coroutine SCOPE on the main thread for
 // the library-load work and cancels it on destroy; treat the `scope`/`launch`/
@@ -636,25 +642,46 @@ class PlaybackService : MediaSessionService() {
         controller.onPersist = { saveSession() }
         controller.searchHost = searchHost
         scanner = LibraryScanner(controller, searchHost)
+        // What:     `val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(controller = controller,
+        //           savedSession = { SessionStore.load(this@PlaybackService) })` builds the app's answer to a Play
+        //           request that reaches the session holding no current track: the brain that loads the track, and a
+        //           lambda that reads the saved session when the request arrives (so it always sees the latest save).
+        // Why:      D86 restores the saved folder, track and position with no setting, and after the system restarts
+        //           this service a Play key arrives before any library scan has finished; the media session needs one
+        //           answer to hand back when that happens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const savedSessionAnswer: SavedSessionResumption = new SavedSessionResume(
+        //   this.controller,
+        //   () => SessionStore.load(this),
+        // );
+        // ```
+        /** Answers a Play request that finds no current track, from the saved session. */
+        val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(
+            controller = controller,
+            savedSession = { SessionStore.load(this@PlaybackService) },
+        )
         // What:     `val built: MediaSession = MediaSession.Builder(this, brainPlayer).setCallback(...).build()`
         //           declares a read-only `MediaSession` local `built`. `MediaSession.Builder(this, brainPlayer)`
         //           constructs a builder seeded with the service context and the projected
-        //           player; `.setCallback(PlatformSessionCallback())` installs the connection policy;
-        //           `.build()` finalises it into the immutable `MediaSession`.
+        //           player; `.setCallback(PlatformSessionCallback(savedSessionAnswer))` installs the connection policy
+        //           and the resumption answer; `.build()` finalises it into the immutable `MediaSession`.
         // Why:      Create the session that exposes the brain to the system. The callback keeps the playing queue
-        //           out of the platform session, so a track change does not copy a 10 000-track queue.
+        //           out of the platform session, so a track change does not copy a 10 000-track queue, and it resumes
+        //           the saved session when a Play request arrives before the library is back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const built: MediaSession = new MediaSession.Builder(this, this.brainPlayer)
-        //   .setCallback(new PlatformSessionCallback()).build();
+        //   .setCallback(new PlatformSessionCallback(savedSessionAnswer)).build();
         // ```
         /**
          * Defines built value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
         val built: MediaSession = MediaSession.Builder(this, brainPlayer)
-            .setCallback(PlatformSessionCallback())
+            .setCallback(PlatformSessionCallback(savedSessionAnswer))
             .build()
         // What:     `session = built` stores the freshly built session into the nullable
         //           `session` field.

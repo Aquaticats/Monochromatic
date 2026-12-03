@@ -818,6 +818,23 @@ this behaviour is Android-only by nature.
  Splitting the screen into list-above / controls-below at the hinge
 (tabletop-a),
  and a posture-agnostic layout (tabletop-b).
+**Amended 2026-12-03 by the human.**
+Asked after a first build hid the text of the row on the hinge instead of moving the row,
+the human answered "Row hops the hinge, but only the edge of text avoids hinge",
+and chose "All text keeps off the hinge" over the track list only.
+So in tabletop posture a row hops past the hinge only when its text would touch the hinge band,
+and the clearance is measured from the text's edges:
+the row's box,
+fill,
+state layers and ring may still cross the hinge (D130).
+The same holds for every text the hinge crosses:
+the track list,
+the folder grid,
+the alphabet rail and the player deck.
+The band is the platform's fold bounds widened to D110's 7.5 mm floor (110 px on the Fold's inner display),
+because the platform reports the half-opened hinge as a line of no height:
+adopted from the first build,
+open to the human's veto.
 
 ---
 

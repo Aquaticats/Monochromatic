@@ -46,35 +46,6 @@ export function namePage(
   },
 ): string {
   /**
-   Main element tree composed before the page layout wraps it with `<head>` and friends.
-   */
-  const content = h({
-    tag: 'main',
-    children: [
-      h({
-        tag: 'h1',
-        text: name,
-      },),
-      h({
-        tag: 'ul',
-        children: posts.map(function langVariant(post,) {
-          return h({
-            tag: 'li',
-            children: [
-              h({
-                tag: 'a',
-                attrs: { href: `/${post.lang}/${post.name}`, },
-                text: post.data
-                  .title,
-              },),
-            ],
-          },);
-        },),
-      },),
-    ],
-  },);
-
-  /**
    Default to the first available translation's language, falling back to 'en'.
    */
   const [firstPost,] = posts;
@@ -84,6 +55,47 @@ export function namePage(
   const lang: Locale = (firstPost !== undefined) && isLocale(firstPost.lang,)
     ? firstPost.lang
     : 'en';
+
+  /**
+   Heading and tab title: the post's title in that first language, never the raw
+   slug, which a visitor read as a heading with no meaning.
+   */
+  const title = firstPost !== undefined
+    ? firstPost.data
+      .title
+    : name;
+
+  /**
+   Main element tree composed before the page layout wraps it with `<head>` and friends.
+   */
+  const content = h({
+    tag: 'main',
+    children: [
+      h({
+        tag: 'h1',
+        text: title,
+      },),
+      h({
+        tag: 'ul',
+        children: posts.map(function langVariant(post,) {
+          return h({
+            tag: 'li',
+            children: [
+              h({
+                tag: 'a',
+                attrs: {
+                  href: `/${post.lang}/${post.name}`,
+                  lang: post.lang,
+                },
+                text: post.data
+                  .title,
+              },),
+            ],
+          },);
+        },),
+      },),
+    ],
+  },);
 
   /**
    Use the first post's description when available, otherwise the slug name.
@@ -101,7 +113,7 @@ export function namePage(
   },);
 
   return pageLayout({
-    title: name,
+    title,
     lang,
     content,
     description,
