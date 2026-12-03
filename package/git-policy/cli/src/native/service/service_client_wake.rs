@@ -227,6 +227,7 @@ fn send_to_a_running_service(
         // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
         return Err(ClientFailure::Unavailable {
             built: None,
+            cause: None,
         });
     }
     wait_for_the_close(config, &mut reader);
@@ -275,6 +276,7 @@ fn send_one(
         // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
         return Err(ClientFailure::Unavailable {
             built: None,
+            cause: None,
         });
     }
     // The service closes the connection after it has read the line, and that close is the confirmation.

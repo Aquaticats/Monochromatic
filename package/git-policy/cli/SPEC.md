@@ -11652,6 +11652,12 @@ a pathspec Git itself refuses for matching nothing
 issue 6283),
 and a content
 conflict no resolver settles (the merge stops with the conflict recorded).
+One cause is the owner's explicit exception to "Commits should never fail.":
+a commit whose admission record cannot be written is refused,
+and the sentence names that folder and the operating system's answer there
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A commit whose admission record cannot be written is refused, and the refusal names the cause",
+issue 6289).
 A commit that names a conflicted path is not a refusal:
 owner,
 verbatim,

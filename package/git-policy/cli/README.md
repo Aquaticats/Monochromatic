@@ -6532,6 +6532,20 @@ none is waited out or retried on the moved head yet:
   so a commit whose branch write a reference lock refuses cannot be made durable
   (see "A commit held behind a reference lock").
   A reference lock that nothing proves gone is otherwise no longer one of these.
+- The record that admits a commit cannot be written,
+  so the commit is refused and nothing lands
+  (the owner's exception of 2026-12-02 to "Commits should never fail.",
+  issue 6289).
+  The sentence names the folder the record was to be written in and the operating system's own answer there,
+  such as `No space left on device` or `Permission denied`,
+  says that nothing in the repository changed,
+  and says what to do:
+  free space on the disk that holds that folder, or make that folder writable,
+  then run the same command.
+  The folder sits under the wrapper's state folder
+  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
+  so the command no longer sends the person to the service's log for a cause it knows.
+  The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
 - A named path an ignore rule matches while no index entry tracks it.
   The commit is not made,

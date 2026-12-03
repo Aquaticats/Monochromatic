@@ -134,9 +134,28 @@ fn samples() -> Vec<ClientFailure> {
         },
         ClientFailure::Unavailable {
             built: None,
+            cause: None,
         },
         ClientFailure::Unavailable {
             built: Some(String::from("7c1ed35")),
+            cause: None,
+        },
+        // What: a refusal the service explained itself, with the cause the service states for a record it could not
+        //       write.
+        // Why:  the sample gives the deny list and the action check the sentence this round adds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // { kind: 'unavailable', built: undefined, cause: theRecordThatCouldNotBeWritten() }
+        // ```
+        ClientFailure::Unavailable {
+            built: None,
+            cause: Some(crate::service_busy::the_record_that_could_not_be_written(
+                std::path::Path::new(
+                    "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy",
+                ),
+                &std::io::Error::from_raw_os_error(libc::ENOSPC),
+            )),
         },
         ClientFailure::ProgramMissing(String::from(
             "/opt/monochromatic-git-policy-cli/cli-git-service",
@@ -526,7 +545,8 @@ fn messages_quote_their_constants_and_facts() {
     );
     assert!(
         render(&ClientFailure::Unavailable {
-            built: None
+            built: None,
+            cause: None
         })
         .contains(LOG_COMMAND)
     );
@@ -537,6 +557,7 @@ fn messages_quote_their_constants_and_facts() {
     //  above it.
     let refused: String = render(&ClientFailure::Unavailable {
         built: Some(String::from("7c1ed35")),
+        cause: None,
     });
     assert!(refused.contains("7c1ed35"), "{refused}");
     assert!(refused.contains("git update-ref"), "{refused}");
@@ -714,7 +735,7 @@ fn only_the_unsure_failure_does_not_claim_nothing_changed() {
                 // A commit object exists, so "Nothing in the repository changed." is false of the store: the refusal says
                 //  what stands instead (`service_messages.rs`, issue 6290). The sentence stays for a refusal of a commit no
                 //  object was built for, which the sample beside this one covers.
-                | ClientFailure::Unavailable { built: Some(_) }
+                | ClientFailure::Unavailable { built: Some(_), .. }
         );
         assert_eq!(!claims, may_have_landed, "{failure:?}");
     }

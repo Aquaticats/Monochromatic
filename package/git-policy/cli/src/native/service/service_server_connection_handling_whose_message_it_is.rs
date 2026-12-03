@@ -108,6 +108,7 @@ pub(crate) async fn refuse_a_message_for(
         &ServiceMessage::Failed {
             id: String::new(),
             code: FailureCode::Rejected,
+            cause: None,
         },
     )
     .await;
@@ -120,6 +121,7 @@ pub(crate) async fn tell_unavailable(write_half: &mut OwnedWriteHalf) {
         &ServiceMessage::Failed {
             id: String::new(),
             code: FailureCode::Unavailable,
+            cause: None,
         },
     )
     .await;
