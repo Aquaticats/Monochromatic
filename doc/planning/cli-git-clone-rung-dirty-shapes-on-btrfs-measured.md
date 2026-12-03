@@ -610,11 +610,13 @@ and the disagreement is named on that page as what it does not show.
 What did move is the changed-path cut,
 which applies on every filesystem:
 btrfs's own reading at 4,249 changed paths of this repository's tree,
-a quarter of it,
+an eighth of it,
 took **1.219** of the deciding
 checkout (0 of 8 counted rounds at or below 1.0),
 where ZFS at the same count took 0.936,
 so btrfs takes the hundredth and the floor of 500 that XFS's measurement puts the copy under,
-and ZFS keeps its quarter.
+and ZFS keeps the quarter it stood at before the round,
+which the round measured only up to that same eighth of the tree,
+leaving the span from 4,250 to 8,498 changed paths unmeasured.
 What this page can add is that the exemptions' ground is unaffected by the owner's change of arm,
 because on btrfs the deciding checkout is plain Git's on exactly the shapes the exemptions were decided on.

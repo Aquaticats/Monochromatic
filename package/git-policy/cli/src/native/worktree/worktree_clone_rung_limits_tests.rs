@@ -41,7 +41,10 @@ use std::path::PathBuf;
 /// The deciding comparison of 2026-12-02 measured the copy slower at 1,000 and 2,000 changed paths of 33,994 on XFS,
 /// and no slower at 250 and 500,
 /// so XFS takes a hundredth of the tree with a floor that keeps a tree of few paths and many bytes cloning,
-/// while ZFS lost nothing up to a quarter of the same tree and keeps its quarter
+/// while ZFS keeps the quarter it stood at before that round,
+/// which the round measured only up to 4,249 changed paths,
+///  an eighth of the same tree,
+/// and not from 4,250 to 8,498
 /// (`doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`).
 /// A control that stales here says the shape moved.
 ///
@@ -80,7 +83,7 @@ fn the_cut_is_a_hundredth_of_the_tracked_paths_and_never_below_five_hundred_but_
     assert_eq!(
         the_changed_file_cut(33_994, FilesystemKind::Zfs),
         8_498,
-        "ZFS keeps the quarter its own measurement supports"
+        "ZFS keeps the quarter it stood at before the round, which measured only up to an eighth of the tree"
     );
     assert_eq!(
         the_changed_file_cut(33_994, FilesystemKind::Btrfs),

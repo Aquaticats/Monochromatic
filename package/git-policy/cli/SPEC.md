@@ -3433,11 +3433,16 @@ with the counted rounds at or below 1.0 in brackets:
 0.956 at 2,000 (6 of 8) and 0.936 at 4,249
 (6 of 8) on ZFS,
 where the checkout took 3,832 ms against XFS's 2,059,
-so nothing up to a quarter of the tree lost
-there;
+and where the round measured up to 4,249 changed paths,
+an eighth of the tree,
+while the quarter it keeps,
+8,498,
+is the value it stood at before the round and the span from 4,250 to 8,498 was not
+measured;
 and 1.219 at 4,249 (0 of 8) on btrfs,
 whose own reading requires the more careful cut it takes.
-The copy's write of the changed paths costs about half a millisecond a path whatever the tree holds,
+Between the round's two XFS states separated by 997 changed paths,
+the copy paid about half a millisecond for each,
 while the checkout grows with the filesystem's own speed,
 which is why the count a copy still serves differs by
 filesystem as the mean edge does.

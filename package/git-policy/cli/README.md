@@ -1102,7 +1102,9 @@ Read-only commands,
      All are pinned in `src/native/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
      and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
      on every filesystem but ZFS,
-     where a quarter of the tree lost to nothing the round ran,
+     where the round measured up to an eighth of the tree's paths changed and the quarter it keeps is the value that
+     stood before,
+     with the span between them unmeasured,
      and left the whole-tree size where it was,
      and all are open to the project's veto,
      and the edge an unmeasured filesystem takes is itself open to the project's veto.

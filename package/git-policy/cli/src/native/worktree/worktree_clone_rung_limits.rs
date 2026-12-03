@@ -48,7 +48,8 @@
 //! on XFS,
 //! btrfs and ZFS,
 //! is `doc/planning/cli-git-clone-rung-limits-judged-by-the-declined-adds-checkout-measured.md`:
-//! it moved the mean edge and the changed-path cut and left the whole-tree size where it was.
+//! it moved the mean edge and gave the changed-path cut a count of its own on every filesystem but ZFS,
+//! and it left the whole-tree size and ZFS's quarter of the tracked paths where they were.
 //! A clean tree this rung declines measured 1.07 to 1.24 times Git's own checkout in the recheck's guest,
 //! the source check and,
 //! on some,
@@ -315,24 +316,32 @@ const THE_SMALLEST_MEAN_TRACKED_FILE_ON_XFS: u64 = 26_001;
 ///  The changed paths the clone rung still clones a source with,
 /// chosen by the source's filesystem:
 /// a quarter of its tracked paths on ZFS,
-///  where the round of 2026-12-02 measured no loss up to a quarter,
+///  which the round of 2026-12-02 left as it stood,
 /// and a hundredth of them,
 ///  never fewer than 500,
 ///  elsewhere,
 /// where the copy lost every counted round at 1,000 changed paths of this repository's tree.
 /// Why:
-///   The deciding comparison measures the copy's own write step at about half a millisecond a changed path,
-/// whatever the tree holds,
+///   In the round's two XFS states separated by 997 changed paths,
+/// the deciding comparison's copy paid about half a millisecond for each,
 /// while the checkout it is judged against grows with the filesystem's own speed,
 /// so the count a copy still serves differs by filesystem as the mean edge does.
 /// On ZFS the checkout of this repository's tree took 3,832 ms against XFS's 2,059,
-/// and the copy stayed at or below parity up to 4,249 changed paths there:
+/// and the round measured the copy up to 4,249 changed paths,
+/// which is an eighth of that tree:
 ///  0.717 at 250,
 /// 0.923 at 500,
 ///  0.880 at 1,000,
-///  0.956 at 2,000 and 0.936 at 4,249.
-/// So ZFS keeps the quarter its own figures support,
-///  and every other filesystem takes the more careful
+///  0.956 at 2,000 and 0.936 at 4,249,
+/// 8,
+///  8,
+///  7,
+///  6 and 6 of 8 rounds at or below 1.0.
+/// The quarter the code keeps on ZFS,
+/// 8,498 of the tree,
+/// is the value it stood at before that round and is not changed by it,
+/// and the span from 4,250 to 8,498 changed paths was not measured.
+/// Every other filesystem takes the more careful
 /// XFS measurement,
 ///  which is also the one btrfs's single reading requires
 /// (a quarter of this repository's tree copied 1.219 times the checkout there,
@@ -397,13 +406,20 @@ const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_DIVISOR: usize = 100;
 /// as `1 / this`,
 /// which is the conversion fence's own decline share.
 ///
-/// Measured 2026-12-02 on this repository's tree:
+/// Measured 2026-12-02 on this repository's tree,
+/// up to 4,249 changed paths,
+/// an eighth of it:
 /// the copy took 0.717 times the deciding checkout at 250 changed
 /// paths,
 /// 0.923 at 500,
 /// 0.880 at 1,000,
 /// 0.956 at 2,000 and 0.936 at 4,249,
-/// so nothing up to a quarter of the tree lost to it there.
+/// 8,
+/// 8,
+/// 7,
+/// 6 and 6 of 8 rounds at or below 1.0.
+/// The quarter this share keeps is the value that stood before that round and is not changed by it,
+/// and the span from 4,250 to 8,498 changed paths was not measured.
 const THE_SHARE_OF_TRACKED_PATHS_A_CLONE_STILL_SERVES_ON_ZFS_DIVISOR: usize = 4;
 
 /// What:

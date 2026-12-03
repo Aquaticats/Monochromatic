@@ -375,13 +375,13 @@ The XFS edge moves to the smallest whole number above the last mean the copy los
 26,001.
 
 The cost this pins is named beside the value and here:
-a clean tree of 33,994 paths averaging 25,509 bytes a file,
+a clean tree of 33,994 paths averaging 25,838 bytes a file,
 which is this repository's own tree,
 would now be declined although the same tree with three changed paths measured
 **0.910** of the checkout above.
 The mean is a blunt scalar:
 two trees with nearly the same mean,
-25,509 with 33,994
+25,838 with 33,994
 paths and 26,000 with 10,002,
 give opposite verdicts,
 and no single mean places both.
@@ -631,14 +631,19 @@ where the deciding checkout took 3,832 ms for the 33,994 paths against XFS's 2,0
   **0.936** (0.906 to 1.112),
   6 of 8.
 
-So ZFS is where the cut's own figures keep a quarter:
-nothing up to 4,249 changed paths,
-a quarter of this tree,
-lost every counted round there,
-and the copy still took 0.88 to 0.96 of the checkout.
+What these readings cover is an eighth of this tree:
+4,249 of its 33,994 paths.
+No count the round measured lost every counted round on ZFS,
+and the copy still took 0.88 to 0.96 of the checkout at 1,000,
+2,000 and 4,249 changed paths.
+The quarter the code keeps on ZFS,
+8,498 changed paths,
+is the value ZFS stood at before this round and the round did not
+change it;
+the span from 4,250 to 8,498 changed paths was not measured.
 
-So the copy's write of the changed paths costs about half a millisecond a path,
-whatever the tree holds,
+Between the round's two XFS states separated by 997 changed paths,
+the copy paid about half a millisecond for each,
 while the checkout it is judged against grows with the filesystem's own speed.
 On XFS and on btrfs the old cut of a quarter let a tree with 1,000 changed paths through,
 where the copy lost every
@@ -649,8 +654,10 @@ the last counted count the copy did not clearly lose at,
 still clones and the first it lost every round at,
 1,000,
 declines.
-ZFS keeps the quarter,
-because its own reading finds no loss there.
+ZFS keeps the quarter it stood at before this round:
+the round measured it only up to an eighth of the tree,
+and the span from 4,250 to 8,498 changed paths is unmeasured,
+so the quarter rests on the earlier pin and not on this round's readings.
 The floor exists because a share alone would decline a tree of few paths and many bytes at its first changed path,
 where the copy wins:
 
@@ -691,14 +698,16 @@ where the copy wins:
   a quarter of the tracked paths to a hundredth with a floor of 500 paths on XFS,
   btrfs,
   overlayfs and any filesystem nobody measured,
-  and a quarter kept on ZFS.**
+  and a quarter unchanged on ZFS.**
   On XFS the copy lost every counted round from 1,000 changed paths of 33,994 up,
   and on btrfs at the quarter,
   1.219;
-  on ZFS nothing up to 4,249 lost every counted round,
-  and its checkout is the slower one there
-  (3,832 ms against 2,059),
-  so its own figures keep the quarter.
+  on ZFS the round measured up to 4,249 changed paths,
+  an eighth of the tree,
+  where no count lost every counted round and the copy took 0.717 to 0.936 of the checkout,
+  and its checkout is the slower one there (3,832 ms against 2,059);
+  the quarter it keeps is the value that stood before the round,
+  and the span from 4,250 to 8,498 changed paths was not measured.
 
 ## What a person meets now
 
@@ -717,10 +726,12 @@ where the copy wins:
   so the floor of 500 is the cut),
   where before the clone ran up to 8,498.
 - A **dirty** source above it on ZFS:
-  unchanged;
-  the quarter stands,
-  and the copy took 0.717 to 0.936 of the checkout
-  at 250 to 4,249 changed paths.
+  unchanged,
+  because the quarter the code keeps there is the value it stood at before this round;
+  the round measured up to 4,249 changed paths,
+  an eighth of this tree,
+  where the copy took 0.717 to 0.936 of the checkout,
+  and the span from 4,250 to 8,498 changed paths was not measured.
 - A **dirty** source above the byte limit with **500 changed paths or fewer**:
   still cloned,
   as before,
@@ -734,7 +745,7 @@ where the copy wins:
   less**:
   newly declined (before:
   cloned from 2,600 bytes a file up).
-  This repository's own clean tree averages 25,509 bytes a file,
+  This repository's own clean tree averages 25,838 bytes a file,
   so a clean add of it is now declined although the
   same tree with three changed paths measured 0.910 of the checkout.
   That is the cost of the edge,
@@ -755,14 +766,14 @@ where the copy wins:
 - **A second shape for every mean.**
   The XFS edge of 26,001 rests on one tree of 10,002 paths at three means,
   and the
-  repository's own clean tree at 25,509 bytes a file and 33,994 paths measured 0.910 of the checkout with three changes.
+  repository's own clean tree at 25,838 bytes a file and 33,994 paths measured 0.910 of the checkout with three changes.
   The mean is not the quantity that decides,
   and this round did not find one that is.
 - **Overlayfs.**
   It takes 26,001 bytes a file like XFS does,
   and nothing here measured it.
 - **A machine of another size.**
-  Eight vCPUs made the parallel checkout 0.275 to 0.407 of plain Git on XFS;
+  Eight vCPUs made the parallel checkout 0.276 to 0.409 of plain Git on XFS;
   a four-vCPU machine would move every deciding ratio,
   and the fields of the shapes' content (a delta-compressed slice
   against each file's own random bytes) moved the 260 MB dirty ratio by 0.034.

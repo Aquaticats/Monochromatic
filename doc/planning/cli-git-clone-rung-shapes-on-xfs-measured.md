@@ -781,8 +781,11 @@ For the cut that round measured this repository's tree at 250,
 0.923,
 0.880,
 0.956 and 0.936),
-so XFS takes a hundredth of the tracked paths with a floor of 500 and ZFS
-keeps its quarter;
+so XFS takes a hundredth of the tracked paths with a floor of 500,
+and ZFS keeps the quarter it stood at before the round,
+whose own measurement ran only up to 4,249 changed paths,
+an eighth of that tree,
+with the span from 4,250 to 8,498 unmeasured;
 the cut is now per filesystem,
 as the mean edge already was.
 The page's other open point,
