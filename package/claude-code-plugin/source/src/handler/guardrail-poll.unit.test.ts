@@ -210,8 +210,12 @@ await describe({
           name: 'an identical call when the transcript is a sparse file far larger than what the hook reads',
           fn: async () => {
             const thread = await freshThread();
-            await using handle = await open(thread.transcript, 'r+',);
-            await handle.truncate(1_073_741_824,);
+            {
+              await using handle = await open(thread.transcript, 'r+',);
+              await handle.truncate(1_073_741_823,);
+            }
+            // A transcript always ends at a row boundary.
+            await appendFile(thread.transcript, '\n',);
             await hook({ thread, tool: 'Bash', input: BASH, id: 'first', },);
             await append(thread, [...ownRows('first', 'Bash', BASH,),],);
             expect(await hook({ thread, tool: 'Bash', input: BASH, id: 'second', },),).toMatch(/^poll blocked: /v,);
@@ -319,8 +323,8 @@ await describe({
             } finally {
               process.stderr.write = original;
             }
-            // Other tests of this suite log to the same stream, so only this check's own line is counted.
-            expect(lines.join('',).split('\n',).filter((line,) => line.includes('poll check skipped',),).length,).toBe(1,);
+            // Other tests of this suite log to the same stream, so only the line that names this transcript is counted.
+            expect(lines.join('',).split('\n',).filter((line,) => line.includes('missing.jsonl',),).length,).toBe(1,);
           },
         },),
       ],

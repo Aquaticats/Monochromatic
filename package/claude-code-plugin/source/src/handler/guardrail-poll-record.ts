@@ -18,8 +18,14 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+
+/**
+ Module logger for records the pruning cannot read.
+ */
+const loggerForRecords = tagged({ tag: 'guardrail-poll-record', },);
 
 /**
  What the hook remembers of a thread's previous tool call.
@@ -117,12 +123,20 @@ async function readPreviousCall(path: string,): Promise<PreviousCall | undefined
  */
 async function pruneStaleRecords(folder: string,): Promise<void> {
   for (const name of await readdir(folder,)) {
+    // A temporary file belongs to a writer that is renaming it right now.
+    if (!name.endsWith('.json',))
+      continue;
     const path = join(folder, name,);
-    // eslint-disable-next-line no-await-in-loop -- one small folder, once per new thread
-    const { mtimeMs, } = await stat(path,);
-    if (Date.now() - mtimeMs > RECORD_MAX_AGE_MS)
-      // eslint-disable-next-line no-await-in-loop -- same
-      await rm(path, { force: true, },);
+    try {
+      // eslint-disable-next-line no-await-in-loop -- one small folder, once per new thread
+      const { mtimeMs, } = await stat(path,);
+      if (Date.now() - mtimeMs > RECORD_MAX_AGE_MS)
+        // eslint-disable-next-line no-await-in-loop -- same
+        await rm(path, { force: true, },);
+    } catch (error) {
+      // Another hook replaced or removed the file between the listing and the read: nothing to prune.
+      loggerForRecords.debug(`record skipped while pruning: ${String(error,)}`,);
+    }
   }
 }
 

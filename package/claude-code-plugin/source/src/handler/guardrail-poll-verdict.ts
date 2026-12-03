@@ -12,6 +12,7 @@ import { dirname, join, } from 'node:path';
 import type { ReadonlyDeep, } from 'type-fest';
 
 import { callKeyOf, } from './guardrail-poll-call-key.ts';
+import { DELTA_MAX_BYTES, onlyOwnRowsAdded, } from './guardrail-poll-transcript-delta.ts';
 import {
   readPreviousCall,
   recordFileName,
@@ -91,8 +92,19 @@ async function pollReasonOf(event: ReadonlyDeep<PreToolUseInput>,): Promise<stri
       isNewThread: previous === undefined,
       call: { callKey, toolUseId: event.tool_use_id, transcriptBytes: size, },
     },);
-    // Naive first version: ignores what the transcript holds between the two calls.
-    return (previous?.callKey === callKey) ? POLL_BLOCKED_REASON : undefined;
+    if (previous?.callKey !== callKey)
+      return undefined;
+    // A transcript that shrank was rewritten, and one that grew past the cap holds more than the call's own rows.
+    if (size < previous.transcriptBytes || size - previous.transcriptBytes > DELTA_MAX_BYTES)
+      return undefined;
+    return (await onlyOwnRowsAdded({
+      transcript,
+      fromByte: previous.transcriptBytes,
+      toByte: size,
+      toolUseId: previous.toolUseId,
+    },))
+      ? POLL_BLOCKED_REASON
+      : undefined;
   } catch (error) {
     loggerForPoll.warn(`poll check skipped, the call goes through: ${String(error,)}`,);
     return undefined;
