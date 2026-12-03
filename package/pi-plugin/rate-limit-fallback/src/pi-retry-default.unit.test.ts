@@ -1,41 +1,38 @@
 /**
- The count of tries Pi's own retry makes, which the pool's budget for a request's waits rests on: the
- shipped constant copies the count the installed release states, because that release does not export
- it.
+ The budget one request may spend waiting out provider windows, held against the count of tries and the
+ delay cap the installed Pi resolves from its own defaults: the pool reads both from Pi at run time, so
+ a release whose defaults move, or a copy of one typed into this package, fails here.
  @module
  */
 
 import { expect, it, describe, } from '@monochromatic-dev/test-harness-core/ts';
-import { PI_DEFAULT_RETRY_MAX_RETRIES, } from '../dist/final/node/index.mjs';
+import { SettingsManager, } from '@earendil-works/pi-coding-agent';
+import { requestWaitBudget, } from '../dist/final/node/index.mjs';
 
 await describe({
-  name: 'PI_DEFAULT_RETRY_MAX_RETRIES',
+  name: requestWaitBudget.name,
   children: [
     it({
-      name: 'is the count of tries the installed release states for a request',
-      fn: async function installedCount() {
+      name: 'is the count of tries and the delay cap the installed release resolves from its defaults',
+      fn: async function installedDefaults() {
         /**
-         Entry the installed release exports, from which its defaults module is reached.
+         Pi's own retry policy with every field its own defaults fill in, resolved by the release the
+         pool runs against rather than by a value read out of one of its files.
          */
-        const entry = new URL(import.meta.resolve('@earendil-works/pi-coding-agent',),);
+        const pi = SettingsManager.inMemory()
+          .getRetrySettings();
+        // This case's own control: the installed release resolves a whole count of tries and a positive
+        // delay cap, so a release that stops resolving them fails here instead of leaving the comparison
+        // below to pass on two undefined values.
+        expect(Number.isInteger(pi.maxRetries,),).toBe(true,);
+        expect(pi.maxRetries,).toBeGreaterThan(0,);
+        expect(pi.maxAgentDelayMs,).toBeGreaterThan(0,);
         /**
-         Pi's own defaults module: `SETTINGS_DEFAULTS.retry.maxRetries` lives there, and the release's
-         exports map reaches its root entry alone.
+         What the pool allows a request whose host names no retry policy.
          */
-        const defaults: unknown = await import(new URL('core/settings-defaults.js', entry,).href,);
-        /**
-         The default policy that module states, absent when its shape moved.
-         */
-        const retry = (defaults as { SETTINGS_DEFAULTS?: { retry?: { maxRetries?: number } } }).SETTINGS_DEFAULTS
-          ?.retry;
-        /**
-         Count of tries the installed release states, which the constant must copy exactly.
-         */
-        const stated = retry?.maxRetries;
-        // This case's own control: the installed release states a count, so the read can report one and
-        // a release that stops stating it fails here instead of leaving the copy unread.
-        expect(Number.isInteger(stated,),).toBe(true,);
-        expect(PI_DEFAULT_RETRY_MAX_RETRIES,).toBe(stated,);
+        const budget = requestWaitBudget({},);
+        expect(budget.waits,).toBe(pi.maxRetries,);
+        expect(budget.totalMs,).toBe(pi.maxRetries * pi.maxAgentDelayMs,);
       },
     },),
   ],

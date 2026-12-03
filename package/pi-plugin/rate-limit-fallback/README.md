@@ -228,8 +228,10 @@ Those values are the ones `retryDelayMs` holds one delay under
 (`@earendil-works/pi-ai` `dist/utils/retry.js`),
 defaulting to `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
 which Pi exports,
-and to the count Pi's own `SETTINGS_DEFAULTS.retry` names,
-which no release exports and `src/pi-retry-default.unit.test.ts` reads from the installed file.
+and to the count Pi's own settings manager resolves from its defaults,
+`SettingsManager.inMemory().getRetrySettings()` from `@earendil-works/pi-coding-agent`,
+read at run time when the host's settings name no count of tries,
+so no number of this package stands in for it.
 A host that turns retry down shortens the pool's waiting with it,
 and a request whose host names no retries waits for nothing.
 One request may take one wait for each try Pi's retry makes,
@@ -1210,9 +1212,9 @@ a member's own non-size error still ends the turn at that member either way.
   ending it in one failure naming every member and the time waited;
   and a cancellation during a wait,
   ending that wait at once.
-  `src/pi-retry-default.unit.test.ts` holds the count of tries the pool's budget rests on.
-  It reads that count from the installed release,
-  and fails when the two part company.
+  `src/pi-retry-default.unit.test.ts` holds the count of tries and the delay cap the pool's budget rests on.
+  It reads both from the installed release as Pi resolves them at run time,
+  and fails when the pool's numbers and Pi's own part company.
   `src/provider-window-wait.unit.test.ts` holds the rest of that rule:
   the window that ends first;
   what the pool reports when its budget cannot reach it;
