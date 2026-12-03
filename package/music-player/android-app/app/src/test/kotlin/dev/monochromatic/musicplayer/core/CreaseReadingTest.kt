@@ -208,4 +208,23 @@ class CreaseReadingTest {
             tabletopDodgeBand(band = TabletopBand(topPx = 1037, bottomPx = 1038), floorPx = 110f),
         )
     }
+
+    // What:     `aPopupsOwnBandIsTheHostsBandLessItsOrigin` checks the translation the track menu's hop reads (E3).
+    // Why:      The menu draws in a window of its own placed at an offset, so its children's bounds start at that
+    //           window's zero; a band compared untranslated would move the menu's rows at the wrong place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("band in a popup", () => {
+    //   expect(tabletopBandInPopup({ topPx: 983, bottomPx: 1093 }, 400)).toEqual({ topPx: 583, bottomPx: 693 });
+    // });
+    // ```
+    /** Confirms the band is said in the popup window's own pixels, which start where the menu was placed. */
+    @Test
+    fun aPopupsOwnBandIsTheHostsBandLessItsOrigin() {
+        assertEquals(
+            TabletopBand(topPx = 983 - 400, bottomPx = 1093 - 400),
+            tabletopBandInPopup(band = TabletopBand(topPx = 983, bottomPx = 1093), originY = 400),
+        )
+    }
 }

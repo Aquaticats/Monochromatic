@@ -169,6 +169,25 @@ internal data class CreaseState(
     val widthPxOrNull: Float? get() = if (present) reportedWidthPx else null
 }
 
+// What:     `internal fun tabletopBandInPopup(band, originY)` moves the band into a popup window's own pixels.
+// Why:      The track menu draws in a window of its own placed at an offset, and its children report bounds in that
+//           window's pixels, so the band has to be said in the same space before the two can be compared (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const tabletopBandInPopup = (band, originY) => ({ topPx: band.topPx - originY, bottomPx: band.bottomPx - originY });
+// ```
+/**
+ * Returns [band] in the pixels of a window placed at [originY] inside the window the band was measured in.
+ *
+ * @param band the hinge band in the host window's pixels.
+ * @param originY top edge of the other window in the host window's pixels, which is where its own zero is.
+ */
+internal fun tabletopBandInPopup(band: TabletopBand, originY: Int): TabletopBand = TabletopBand(
+    topPx = band.topPx - originY,
+    bottomPx = band.bottomPx - originY,
+)
+
 // What:     `internal fun resolveCrease(folds, hingeSensorPresent)` decides the two crease answers of one window.
 // Why:      `folds` is null until the layout API has reported once, and only then does the hinge-angle system feature
 //           stand in. After a report, a vertical fold means a sideways crease (a flat unfolded Fold reports

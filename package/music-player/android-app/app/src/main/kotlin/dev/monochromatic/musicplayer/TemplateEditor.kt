@@ -24,6 +24,16 @@ import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateHelp
 import dev.monochromatic.musicplayer.core.TemplatePreviewRow
 
+// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip the editor opens at the band.
+// Why:      Each block is drawn under that strip, and takes it back out of the bounds it reports (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TabletopRowHop } from "dev.monochromatic.musicplayer/core/TabletopRowHop";
+// ```
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
+
 // What:     Imports from `androidx.compose.foundation` bring in backgrounds, clicks, scrolling and the text
 //           keyboard options.
 // Why:      The editor scrolls its whole page so the lines under the field can be reached with the keyboard open.
@@ -74,6 +84,35 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+
+// What:     `import androidx.compose.runtime.SideEffect` runs a block after every successful composition.
+// Why:      The editor forgets the bounds of a block it no longer draws after composing, never during it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// useEffect(() => retain(children), [children]);
+// ```
+import androidx.compose.runtime.SideEffect
+
+// What:     `import androidx.compose.runtime.derivedStateOf` keeps a value that is recomputed only when its
+//           inputs change.
+// Why:      A typed template changes the editor's layout, and only a changed hinge strip may recompose it (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hop = computed(() => textHop.hop(band));
+// ```
+import androidx.compose.runtime.derivedStateOf
+
+// What:     `import androidx.compose.runtime.getValue` lets a value be read through `by`.
+// Why:      The hinge strip is read as a plain value while it is held as state (E3).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hop = hopState.value;
+// ```
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 // What:     Imports from `androidx.compose.ui` bring in modifiers, alignment, focus, colour and semantics.
 // Why:      The page marks headings and buttons for assistive technology and reads focus from the field.
@@ -366,47 +405,151 @@ fun templateEditor(
             modifier = Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            destinationSectionHeading(text = "Preview", bottom = DESTINATION_HEADING_GAP, startInset = startInset)
+            // What:     The scrolling editor keeps every block's text off the hinge band of tabletop posture (E3).
+            // Why:      Its headings, preview rows, notes, the template field, its field rows and the reset button are
+            //           the children the strip moves, so the block the band would cut lands below it and the blocks
+            //           after it follow in the same order they always had.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const textHop = useMemo(() => new TabletopChildHop(), []);
+            // const hop = useDerived(() => textHop.hop(band));
+            // ```
+            /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+            val tabletopBand: TabletopBand? = LocalTabletopBand.current
+            /** Where the editor's own blocks laid out, and the strip it opens at the hinge band (E3). */
+            val textHop = remember { TabletopChildHop() }
+            /** The strip this editor opens, from the text of every block it has laid out. */
+            val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+                derivedStateOf { textHop.hop(band = tabletopBand) }
+            }
             /** The preview rows the state yields from the last template that applied. */
             val rows: List<TemplatePreviewRow> = state.previewRows
-            for (row in rows) {
-                templateEditorPreviewRowView(row = row, startInset = startInset)
-                HorizontalDivider(thickness = DESTINATION_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            for (note in state.previewNotes) {
-                Text(
-                    text = note,
-                    modifier = Modifier.padding(
-                        start = DESTINATION_SIDE_INSET + startInset,
-                        end = DESTINATION_SIDE_INSET,
-                        top = DESTINATION_SMALL_GAP,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            templateEditorTemplateField(state = state, actions = actions, startInset = startInset)
-            destinationSectionHeading(text = "Fields", bottom = DESTINATION_HEADING_GAP, startInset = startInset)
             /** The insertable fields of the open template with their values. */
             val entries: List<TemplateEditorFieldEntry> = state.fields
-            for (entry in entries) {
-                templateEditorFieldRow(
-                    entry = entry,
+            // What:     The blocks are numbered across the whole editor in the order it draws them (E3).
+            // Why:      The strip goes before one block and every block after it follows, so one number space covers
+            //           the headings, the preview, the field and the reset button.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const previewHeading = 0; const previewRowAt = (i) => 1 + i; const noteAt = (j) => 1 + rows.length + j;
+            // const templateField = 1 + rows.length + notes.length; const fieldsHeading = templateField + 1;
+            // const fieldAt = (k) => fieldsHeading + 1 + k; const reset = fieldsHeading + 1 + entries.length;
+            // ```
+            /** Child index of the Preview heading, which is the editor's first block. */
+            val previewHeadingChild: Int = 0
+            /** Child index of one preview row, which follows the Preview heading. */
+            val previewRowAt: (Int) -> Int = { index -> previewHeadingChild + 1 + index }
+            /** Child index of the first preview note, which follows the last preview row. */
+            val firstNoteChild: Int = previewHeadingChild + 1 + rows.size
+            /** Child index of one preview note, counted from the first one. */
+            val noteAt: (Int) -> Int = { index -> firstNoteChild + index }
+            /** Child index of the template field, which follows the last preview note. */
+            val templateFieldChild: Int = firstNoteChild + state.previewNotes.size
+            /** Child index of the Fields heading, which follows the template field. */
+            val fieldsHeadingChild: Int = templateFieldChild + 1
+            /** Child index of the first field row, which follows the Fields heading. */
+            val firstFieldChild: Int = fieldsHeadingChild + 1
+            /** Child index of one field row, counted from the first one. */
+            val fieldAt: (Int) -> Int = { index -> firstFieldChild + index }
+            /** Child index of the Reset to default button, which follows the last field row. */
+            val resetChild: Int = firstFieldChild + entries.size
+            SideEffect {
+                textHop.retain(children = (previewHeadingChild..resetChild).toSet())
+            }
+            Box(modifier = Modifier.tabletopRowOffset(child = previewHeadingChild, hop = hop)) {
+                destinationSectionHeading(
+                    text = "Preview",
+                    bottom = DESTINATION_HEADING_GAP,
                     startInset = startInset,
-                    onInsert = { actions.onInsertField(entry.mode) },
+                    textBounds = Modifier.tabletopChildBounds(
+                        child = previewHeadingChild,
+                        hop = textHop,
+                        drawnUnder = hop,
+                    ),
                 )
+            }
+            for ((index, row) in rows.withIndex()) {
+                /** Child index of this preview row among the editor's children (E3). */
+                val child: Int = previewRowAt(index)
+                Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                    templateEditorPreviewRowView(
+                        row = row,
+                        startInset = startInset,
+                        textBounds = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop),
+                    )
+                }
+                HorizontalDivider(thickness = DESTINATION_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            for ((index, note) in state.previewNotes.withIndex()) {
+                /** Child index of this preview note among the editor's children (E3). */
+                val child: Int = noteAt(index)
+                Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                    Text(
+                        text = note,
+                        // The note measures its own glyph box, before the space above it (E3).
+                        modifier = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop)
+                            .padding(
+                                start = DESTINATION_SIDE_INSET + startInset,
+                                end = DESTINATION_SIDE_INSET,
+                                top = DESTINATION_SMALL_GAP,
+                            ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Box(modifier = Modifier.tabletopRowOffset(child = templateFieldChild, hop = hop)) {
+                templateEditorTemplateField(
+                    state = state,
+                    actions = actions,
+                    startInset = startInset,
+                    textBounds = Modifier.tabletopChildBounds(
+                        child = templateFieldChild,
+                        hop = textHop,
+                        drawnUnder = hop,
+                    ),
+                )
+            }
+            Box(modifier = Modifier.tabletopRowOffset(child = fieldsHeadingChild, hop = hop)) {
+                destinationSectionHeading(
+                    text = "Fields",
+                    bottom = DESTINATION_HEADING_GAP,
+                    startInset = startInset,
+                    textBounds = Modifier.tabletopChildBounds(
+                        child = fieldsHeadingChild,
+                        hop = textHop,
+                        drawnUnder = hop,
+                    ),
+                )
+            }
+            for ((index, entry) in entries.withIndex()) {
+                /** Child index of this field row among the editor's children (E3). */
+                val child: Int = fieldAt(index)
+                Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                    templateEditorFieldRow(
+                        entry = entry,
+                        startInset = startInset,
+                        textBounds = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop),
+                        onInsert = { actions.onInsertField(entry.mode) },
+                    )
+                }
                 HorizontalDivider(thickness = DESTINATION_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant)
             }
             if (state.canReset) {
-                TextButton(
-                    onClick = actions.onReset,
-                    modifier = Modifier.padding(
-                        start = DESTINATION_SIDE_INSET - BUTTON_LABEL_INSET + startInset,
-                        top = DESTINATION_SMALL_GAP,
-                        bottom = DESTINATION_SIDE_INSET,
-                    ).defaultMinSize(minHeight = DESTINATION_TOUCH_TARGET).focusRing(CircleShape),
-                ) {
-                    Text(text = "Reset to default")
+                Box(modifier = Modifier.tabletopRowOffset(child = resetChild, hop = hop)) {
+                    TextButton(
+                        onClick = actions.onReset,
+                        modifier = Modifier.padding(
+                            start = DESTINATION_SIDE_INSET - BUTTON_LABEL_INSET + startInset,
+                            top = DESTINATION_SMALL_GAP,
+                            bottom = DESTINATION_SIDE_INSET,
+                        ).defaultMinSize(minHeight = DESTINATION_TOUCH_TARGET).focusRing(CircleShape)
+                            .tabletopChildBounds(child = resetChild, hop = textHop, drawnUnder = hop),
+                    ) {
+                        Text(text = "Reset to default")
+                    }
                 }
             }
         }
@@ -468,10 +611,22 @@ internal fun destinationHeader(
 // ```
 /** Draws one section heading in the label role, marked as a heading. */
 @Composable
-internal fun destinationSectionHeading(text: String, bottom: Dp, startInset: Dp = 0.dp) {
+internal fun destinationSectionHeading(
+    text: String,
+    bottom: Dp,
+    startInset: Dp = 0.dp,
+    textBounds: Modifier = Modifier,
+) {
     Text(
         text = text,
-        modifier = Modifier.padding(
+        // What:     `textBounds` measures the heading's own glyph box for the hinge strip (E3).
+        // Why:      It sits before the padding, so the strip is answered by the text and not by the space around it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <h2 ref={measure}>{text}</h2>
+        // ```
+        modifier = textBounds.padding(
             start = DESTINATION_SIDE_INSET + startInset,
             end = DESTINATION_SIDE_INSET,
             top = DESTINATION_SECTION_GAP,
@@ -492,7 +647,11 @@ internal fun destinationSectionHeading(text: String, bottom: Dp, startInset: Dp 
 // ```
 /** Draws one preview row: the title, and under it the supporting line when the template yields one. */
 @Composable
-private fun templateEditorPreviewRowView(row: TemplatePreviewRow, startInset: Dp) {
+private fun templateEditorPreviewRowView(
+    row: TemplatePreviewRow,
+    startInset: Dp,
+    textBounds: Modifier = Modifier,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().heightIn(min = ROW_MIN_HEIGHT)
             .padding(
@@ -500,7 +659,15 @@ private fun templateEditorPreviewRowView(row: TemplatePreviewRow, startInset: Dp
                 end = DESTINATION_SIDE_INSET,
                 top = ROW_VERTICAL_PADDING,
                 bottom = ROW_VERTICAL_PADDING,
-            ),
+            )
+            // What:     The row's own two lines are the text the hinge strip is answered from (E3).
+            // Why:      The row is taller than its text, and only glyphs may not sit on the band (D130).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <div ref={measure}>{title}{supporting}</div>
+            // ```
+            .then(textBounds),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
@@ -535,6 +702,7 @@ private fun templateEditorTemplateField(
     state: TemplateEditorState,
     actions: TemplateEditorActions,
     startInset: Dp,
+    textBounds: Modifier = Modifier,
 ) {
     /** The mistake lines of the field's current text, empty when it applies. */
     val mistakes: List<String> = state.mistakeLines
@@ -543,7 +711,15 @@ private fun templateEditorTemplateField(
         onValueChange = { value -> actions.onEdit(templateEditorEditOf(value)) },
         modifier = Modifier.fillMaxWidth()
             .padding(start = DESTINATION_SIDE_INSET + startInset, end = DESTINATION_SIDE_INSET)
-            .onFocusChanged { focusState -> actions.onFocusChanged(focusState.isFocused) },
+            .onFocusChanged { focusState -> actions.onFocusChanged(focusState.isFocused) }
+            // What:     The field, its label and its supporting lines are the text the strip is answered from (E3).
+            // Why:      A field is text all through, so its own box is the text the band may not cut.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <TextField ref={measure} />
+            // ```
+            .then(textBounds),
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
         label = { Text(text = "Template") },
         supportingText = templateEditorSupporting(mistakes = mistakes, help = state.help),
@@ -657,7 +833,12 @@ private fun templateEditorHelpLines(help: TemplateHelp) {
 // ```
 /** Draws one field row: its name, its value for the first preview track, and the call a tap inserts. */
 @Composable
-private fun templateEditorFieldRow(entry: TemplateEditorFieldEntry, startInset: Dp, onInsert: () -> Unit) {
+private fun templateEditorFieldRow(
+    entry: TemplateEditorFieldEntry,
+    startInset: Dp,
+    textBounds: Modifier = Modifier,
+    onInsert: () -> Unit,
+) {
     ListItem(
         modifier = Modifier.fillMaxWidth()
             .padding(
@@ -668,7 +849,15 @@ private fun templateEditorFieldRow(entry: TemplateEditorFieldEntry, startInset: 
             .focusRing(RectangleShape, placement = FocusRingPlacement.INSIDE)
             .clickable(role = Role.Button, onClick = onInsert)
             // The crease moves the text only: the row's box, state layer and inside ring keep the pane edge (D130).
-            .padding(start = startInset),
+            .padding(start = startInset)
+            // What:     The row's own label, value and call are the text the strip is answered from (E3).
+            // Why:      The row's touch target is taller than its text, and only glyphs may not sit on the band (D130).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <li ref={measure}><span>{label}</span><span>{value}</span></li>
+            // ```
+            .then(textBounds),
         supportingContent = {
             Text(
                 text = templateEditorFieldValueText(entry.value),

@@ -22,6 +22,8 @@ import dev.monochromatic.musicplayer.core.FirstRunCopy
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
 import dev.monochromatic.musicplayer.core.SETTINGS_LABEL
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
 import dev.monochromatic.musicplayer.core.firstRunCopy
 
 // What:     Imports from `androidx.compose.foundation` bring in layout, insets, and scrolling.
@@ -32,6 +34,7 @@ import dev.monochromatic.musicplayer.core.firstRunCopy
 // import { Column, verticalScroll } from "compose/foundation";
 // ```
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -65,6 +68,10 @@ import androidx.compose.material3.Text
 // import { Composable, Modifier, dp } from "compose";
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -292,6 +299,55 @@ fun firstRunPane(
         } else {
             firstRunStartPadding(maxWidth = maxWidth)
         }
+        // What:     The first-run pane keeps each of its blocks off the hinge band of tabletop posture (E3).
+        // Why:      This pane is the whole screen before a folder is opened, so the band crosses its copy on the Fold;
+        //           each block is one child of the scrolling column, and the block the band would cut hops whole.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const textHop = useMemo(() => new TabletopChildHop(), []);
+        // const hop = useDerived(() => textHop.hop(band));
+        // ```
+        /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
+        val tabletopBand: TabletopBand? = LocalTabletopBand.current
+        /** Where the pane's own blocks laid out, and the strip it opens at the hinge band (E3). */
+        val textHop = remember { TabletopChildHop() }
+        /** The strip this pane opens, from the text of every block it has laid out. */
+        val hop: TabletopRowHop by remember(textHop, tabletopBand) {
+            derivedStateOf { textHop.hop(band = tabletopBand) }
+        }
+        /** Filled action label, or null when the state draws no filled action. */
+        val primary: String? = copy.primaryAction
+        // What:     The blocks are numbered down the pane in the order it draws them (E3).
+        // Why:      The strip goes before one block and every block after it follows, so one number space covers the
+        //           copy and the actions alike.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const titleChild = 0; const bodyChild = 1; const actionBase = 2 + (primary ? 1 : 0);
+        // const analysisHeading = actionBase + secondaryActions.length;
+        // ```
+        /** Child index of the pane's title. */
+        val titleChild: Int = 0
+        /** Child index of the pane's body copy, which follows the title. */
+        val bodyChild: Int = titleChild + 1
+        /** Child index of the filled action, or null when the state draws none. */
+        val primaryChild: Int? = if (primary == null) null else bodyChild + 1
+        /** Child index of the first outlined action, which follows the filled one when it is drawn. */
+        val firstSecondaryChild: Int = bodyChild + 1 + (if (primary == null) 0 else 1)
+        /** Child index of one outlined action, counted from the first one. */
+        val secondaryChildAt: (Int) -> Int = { index -> firstSecondaryChild + index }
+        /** Child index of the analysis heading, which follows the last outlined action. */
+        val analysisHeadingChild: Int = firstSecondaryChild + copy.secondaryActions.size
+        /** Child index of the analysis explanation, which follows its heading. */
+        val analysisExplanationChild: Int = analysisHeadingChild + 1
+        SideEffect {
+            textHop.retain(
+                children = (
+                    titleChild..(if (copy.explainsAnalysis) analysisExplanationChild else analysisHeadingChild - 1)
+                    ).toSet(),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -300,31 +356,79 @@ fun firstRunPane(
                 .padding(vertical = EDGE_PADDING),
             verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
         ) {
-            Text(copy.title, style = MaterialTheme.typography.headlineSmall)
-            Text(copy.body, style = MaterialTheme.typography.bodyLarge)
-            /** Filled action label, or null when the state draws no filled action. */
-            val primary: String? = copy.primaryAction
+            Box(modifier = Modifier.tabletopRowOffset(child = titleChild, hop = hop)) {
+                Text(
+                    copy.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.tabletopChildBounds(child = titleChild, hop = textHop, drawnUnder = hop),
+                )
+            }
+            Box(modifier = Modifier.tabletopRowOffset(child = bodyChild, hop = hop)) {
+                Text(
+                    copy.body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.tabletopChildBounds(child = bodyChild, hop = textHop, drawnUnder = hop),
+                )
+            }
             if (primary != null) {
                 /** Callback for the filled action. */
                 val onPrimary: () -> Unit = callbackFor(firstRunActionTargetFor(primary), actions)
-                Button(
-                    onClick = onPrimary,
-                    modifier = Modifier.defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
-                        .focusRing(CircleShape),
-                ) { Text(primary) }
+                /** Child index of the filled action among the pane's children (E3). */
+                val child: Int = primaryChild ?: titleChild
+                Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                    Button(
+                        onClick = onPrimary,
+                        modifier = Modifier.defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
+                            .focusRing(CircleShape),
+                    ) {
+                        Text(
+                            text = primary,
+                            modifier = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop),
+                        )
+                    }
+                }
             }
-            copy.secondaryActions.forEach { label ->
+            copy.secondaryActions.forEachIndexed { index, label ->
                 /** Callback for one outlined action. */
                 val onSecondary: () -> Unit = callbackFor(firstRunActionTargetFor(label), actions)
-                OutlinedButton(
-                    onClick = onSecondary,
-                    modifier = Modifier.defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
-                        .focusRing(CircleShape),
-                ) { Text(label) }
+                /** Child index of this outlined action among the pane's children (E3). */
+                val child: Int = secondaryChildAt(index)
+                Box(modifier = Modifier.tabletopRowOffset(child = child, hop = hop)) {
+                    OutlinedButton(
+                        onClick = onSecondary,
+                        modifier = Modifier.defaultMinSize(minWidth = MIN_TARGET, minHeight = MIN_TARGET)
+                            .focusRing(CircleShape),
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.tabletopChildBounds(child = child, hop = textHop, drawnUnder = hop),
+                        )
+                    }
+                }
             }
             if (copy.explainsAnalysis) {
-                Text(ANALYSIS_HEADING, style = MaterialTheme.typography.titleMedium)
-                Text(ANALYSIS_EXPLANATION, style = MaterialTheme.typography.bodyLarge)
+                Box(modifier = Modifier.tabletopRowOffset(child = analysisHeadingChild, hop = hop)) {
+                    Text(
+                        text = ANALYSIS_HEADING,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.tabletopChildBounds(
+                            child = analysisHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
+                Box(modifier = Modifier.tabletopRowOffset(child = analysisExplanationChild, hop = hop)) {
+                    Text(
+                        text = ANALYSIS_EXPLANATION,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.tabletopChildBounds(
+                            child = analysisExplanationChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
             }
         }
     }
