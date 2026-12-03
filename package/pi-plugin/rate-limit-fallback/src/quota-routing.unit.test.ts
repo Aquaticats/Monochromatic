@@ -71,6 +71,8 @@ const RECORDED_DELAY_MS = 1_000;
 
  The cases that read what a hold records are not about the wait: with no wait a request whose only
  member is held is answered by the pool's own failure, and the case finishes without holding the turn.
+ The two cases that read the cap a refusal reports need the same, because the refusal they replay names
+ a one-second hold of its own and the pool would otherwise wait it out before the case can read the cap.
  */
 const NO_WAIT_SETTINGS = { retry: { maxAgentDelayMs: 0, }, } as const;
 
@@ -663,6 +665,7 @@ await describe({
         const { provider, calls, options, } = await fixture({
           extension,
           models: [NEURALWATT_FLEX,],
+          settings: NO_WAIT_SETTINGS,
           play({ model, }) {
             if (calls.length === FIRST_ATTEMPT)
               return immediate({ model, errorMessage: OVERAGE_REFUSAL, },);
@@ -736,6 +739,7 @@ await describe({
         const { provider, calls, options, } = await fixture({
           extension,
           models: [NEURALWATT_FLEX,],
+          settings: NO_WAIT_SETTINGS,
           play({ model, }) {
             if (calls.length === FIRST_ATTEMPT)
               return immediate({ model, errorMessage: OVERAGE_REFUSAL, },);

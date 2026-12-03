@@ -755,9 +755,11 @@ Read-only commands,
    at most ten times.
   A conflict is reported with the conflicting paths and publishes nothing,
   after the same second pass.
-  The checked-out branch follows the published merge under the same conditions as after a commit;
-   a detached HEAD stays where it is,
-  and the report says so.
+  The branch the push updated follows the published merge when this worktree has it checked out at the pushed tip
+   and no uncommitted change is on a path the merge writes;
+   any other branch stays where it is,
+  and the report says so,
+   naming the command that brings it to the merge from a checkout of that branch.
   Forced,
   deleting,
   mirroring,
@@ -1857,6 +1859,72 @@ A held record this program cannot read still names its batch in its own file nam
  and the record is named with the path it is at;
  when nothing can be read for such a record,
  the worktree stays and the notice says which record and where.
+
+**Git work a removal never destroys.**
+Whatever else goes,
+no removal destroys Git work:
+not the automatic one a landing makes,
+not the one the commit service carries out,
+and not a `git worktree remove` you type without `--force`.
+Git work is a commit no name that outlives the worktree reaches,
+and an edit to a tracked file,
+however it is hidden.
+So every one of those removals keeps the worktree when it would leave a commit named by nothing,
+and the reason names the object and the one command that keeps it,
+which is `git -C <worktree> branch <a name you choose> <the commit>`.
+The names a removal deletes with a worktree's own Git directory are the ones it asks about:
+a detached `HEAD`,
+the references Git keeps per worktree (`refs/worktree/`,
+`refs/bisect/`,
+`refs/rewritten/`),
+the logs below `logs`,
+and the records an operation leaves
+(`ORIG_HEAD`,
+`MERGE_HEAD`,
+`CHERRY_PICK_HEAD`,
+`REVERT_HEAD`,
+`REBASE_HEAD`,
+`MERGE_AUTOSTASH`,
+`BISECT_LOG`,
+`BISECT_EXPECTED_REV`,
+`BISECT_START`,
+`FETCH_HEAD`,
+and the files of `rebase-merge/`,
+`rebase-apply/` and `sequencer/`).
+What outlives the removal is read beside them:
+every reference outside those three namespaces,
+and every object a reflog under the repository's `logs` directory names,
+so the commits an amend or a rebase took off a branch stay named by that branch's reflog.
+A commit nothing else reaches is what `git gc --prune=now` would take,
+which is why it keeps the worktree.
+The same holds for an edit to a tracked file that a mark hides from Git:
+`git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
+rather than the file,
+so `git status` calls the worktree clean and Git's own removal deletes the edit without a word.
+The file's bytes are compared with the blob its index entry names,
+and a file that differs keeps the worktree,
+with the reason naming the file and the mark and the two ways forward:
+commit it,
+or remove the mark.
+Both questions are asked again in the moment before anything is destroyed,
+because the proof of cleanliness starts Git and walks every tracked file,
+and a commit or an edit made in that window would otherwise go with the worktree.
+A forced removal asks neither question:
+`--force` is Git's own instruction to delete what Git would keep,
+and a person who types it gets exactly what real Git does.
+A `git worktree remove` you type without `--force` prints real Git's own
+ `git worktree remove --force <path>` in its refusal,
+which runs as real Git runs it.
+The commits of a worktree this repository registers inside the one being removed are asked about too,
+and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A name that differs from the registered path only by case is Git's own to resolve:
+this repository does not set `core.ignorecase`,
+and where a checkout's file system sets it,
+the wrapper reads the registration of the worktree Git picks for the operand as typed.
+A nested repository that goes with the worktree is not guarded either:
+the decision says it goes,
+and nothing here names its branch tips,
+which is the one part of such a repository that no later command can find again.
 
 **What a worktree left behind says.**
 Every merge that lands a branch names each worktree it kept,
@@ -3061,6 +3129,11 @@ and those are the reads `the_tasks_the_act_weighs` makes
 (`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
 no requester and no plan.
+The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
+where it stands before that entry's own preparation rewrites anything:
+a removal that adopts a plan asks for the unmount a second time,
+and the read and every refusal it makes come before that preparation,
+with the endings after the last refusal it can make and before that request.
 The second position is the endings in place
 (`end_the_holders_the_read_passed`),
 which stand after the last refusal the removal can make from a read and before the unmount,
@@ -3083,6 +3156,9 @@ and prints `git worktree remove --force --force <slot>`
 to run again from a shell whose own working directory is outside the worktree.
 A sentence a read prints before the unmount says the worktree stands mounted at
 its slot with no plan written,
+one a resumed removal prints before its second unmount says the worktree stands
+mounted at its slot and that the destruction plan an earlier run left stands and
+this removal did not rewrite it,
 and one printed after the plan says the clone has left its slot and that the
 plan stands.
 After the entry unmounted the clone and wrote the plan,
@@ -11261,6 +11337,14 @@ and a commit that ends there names the journal command.
 - The service exits after three hours with nothing to do (Bazel's server has the same default);
   the next commit starts it
   again.
+  A service on its way out does not wait for the syncs of the records of the landings it already answered:
+  those writes are in the page cache,
+  they reach the disk with the operating system's write-back,
+  and a power cut loses them as it loses any write the page cache held,
+  so the next commit in the worktree lands again.
+  A batch of those syncs waits on the whole volume's dirty data,
+  which on a disk other sessions write to is not this landing's work,
+  so a service asked to retire leaves at once instead of making the client that asked it wait.
   A service started from another release of the wrapper is asked to finish its batch and exit,
   and the next commit
   reaches the current one;

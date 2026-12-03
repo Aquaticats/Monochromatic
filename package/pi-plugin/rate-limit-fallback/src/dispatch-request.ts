@@ -17,12 +17,16 @@ import {
   poolMembers,
   type Member,
 } from './model-pools.ts';
-import type {
-  PoolObservations,
-  TerminalError,
+import {
+  type PoolObservations,
+  refusalOutranksWindows,
+  type TerminalError,
 } from './pool-observations.ts';
 import {
+  canWaitForWindow,
   earliestRetryWindow,
+  NO_WAITS_TAKEN,
+  type RequestWaitsTaken,
   waitDuration,
   waitForRetryWindow,
 } from './provider-window-wait.ts';
@@ -140,90 +144,30 @@ export async function* dispatchRequest({
   /**
    What this request has done so far, held in one object so no name leaks past its step.
    */
-  const progress = {
+  const progress: {
+    attempts: number;
+    waited: RequestWaitsTaken;
+  } = {
     attempts: 0,
-    waited: false,
+    waited: NO_WAITS_TAKEN,
   };
   /**
    Options to share with request preparation, omitting an absent argument.
    */
   const supplied = options === undefined ? {} : { options, };
-  for (const member of members) {
-    if (yield* attemptOf({
-      member,
-      askHeld: false,
-      session,
-      poolId: id,
-      requestTokens,
-      context,
-      observations: unavailable,
-      deferred,
-      progress,
-      ...supplied,
-    },))
-      return;
-  }
-  // No member was dispatched at all: ask the ones held after an undelivered request, so a request no
-  // member answered still ends on the refusal that member gave.
-  if ((progress.attempts === 0) && (deferred.length > 0)) {
-    for (const member of deferred) {
+  for (;;) {
+    /**
+     Members this request had dispatched before this round, so what this round asked is the difference.
+     */
+    const askedBefore = progress.attempts;
+    // Every round reports the state the pool finds now: a member asked in an earlier round that refused
+    // was held by that refusal without becoming an admission stop, so its window is read here.
+    unavailable.admissionStops = [];
+    unavailable.retryWindows = [];
+    unavailable.everyStopTooLarge = true;
+    for (const member of members) {
       if (yield* attemptOf({
         member,
-        askHeld: true,
-        session,
-        poolId: id,
-        requestTokens,
-        context,
-        observations: unavailable,
-        deferred,
-        progress,
-        ...supplied,
-      },))
-        return;
-    }
-  }
-  for (const settled of answerOf({
-    observations: unavailable,
-    requestTokens,
-    poolId: id,
-    attempts: progress.attempts,
-  },)) {
-    yield settled;
-    return;
-  }
-  // Every member able to hold this request named a time its provider will serve again, and this
-  // request met no refusal of its own to hand back. Pi repeats only the failures it classifies as
-  // transient, so handing it a routing failure ends the run; instead the pool waits for the window
-  // that ends first, bounded by the wait Pi's own retry takes between two tries, and asks that member
-  // once the window has ended. Nothing else is waited for: a member whose window ends later is only
-  // named in the failure, if one is raised.
-  /**
-   Window that ends first among the members this request could not ask for a provider's own timing, as
-   a list of one or none.
-   */
-  const [waiting,] = earliestRetryWindow(unavailable.retryWindows,);
-  if ((progress.attempts === 0) && (waiting !== undefined)) {
-    /**
-     Longest wait Pi's own retry takes between two tries of one request, read when the wait is decided.
-     */
-    const ceilingMs = session.waits
-      .longestRetryWaitMs();
-    /**
-     Time until the window that ends first has ended, measured from now.
-     */
-    const waitMs = Math.max(
-      0,
-      waiting.until - Date.now(),
-    );
-    if (waitMs <= ceilingMs) {
-      rl.info(`${id}: every member able to hold this request is inside a provider-reported window; waiting ${waitDuration(waitMs,)} for ${waiting.label} to be asked again`,);
-      progress.waited = true;
-      await waitForRetryWindow({
-        window: waiting,
-        ...(signal === undefined ? {} : { signal, }),
-      },);
-      if (yield* attemptOf({
-        member: waiting.member,
         askHeld: false,
         session,
         poolId: id,
@@ -235,29 +179,160 @@ export async function* dispatchRequest({
         ...supplied,
       },))
         return;
-      for (const settled of answerOf({
-        observations: unavailable,
-        requestTokens,
-        poolId: id,
-        attempts: progress.attempts,
-      },)) {
-        yield settled;
-        return;
+    }
+    // No member was dispatched in this round: ask the ones held after an undelivered request, so a
+    // request no member answered still ends on the refusal that member gave.
+    if ((progress.attempts === askedBefore) && (deferred.length > 0)) {
+      for (const member of deferred) {
+        if (yield* attemptOf({
+          member,
+          askHeld: true,
+          session,
+          poolId: id,
+          requestTokens,
+          context,
+          observations: unavailable,
+          deferred,
+          progress,
+          ...supplied,
+        },))
+          return;
       }
     }
-  }
-  if (unavailable.admissionStops
-    .length
-    > 0)
-    throw new PoolDispatchError(noEligibleMemberMessage({
+    /**
+     What Pi's own retry would spend on one request, read when a wait is decided so a setting changed
+     mid-session is obeyed by the next wait.
+     */
+    const { waits } = session;
+    /**
+     The total time and the count of waits one request may take.
+     */
+    const budget = waits.requestWaitBudget();
+    for (const settled of settledOf({
+      observations: unavailable,
+      requestTokens,
       poolId: id,
-      admissionStops: unavailable.admissionStops,
-      retryWindows: unavailable.retryWindows,
-      ceilingMs: session.waits
-        .longestRetryWaitMs(),
+      attempts: progress.attempts,
+    },)) {
+      yield settled;
+      return;
+    }
+    /**
+     The reasons this round found, kept because the pass below reports the state as it stands now and a
+     seat that freed in between would otherwise leave the failure with no member to name.
+     */
+    const roundStops = [...unavailable.admissionStops,];
+    /**
+     The provider windows this round found, kept for the same reason.
+     */
+    const roundWindows = [...unavailable.retryWindows,];
+    // What every member's own state is right now, without asking any of them: a member this round asked
+    // and that answered a refusal is held by it, and only an admission says so. The wait and the failure
+    // are both decided from this one view, so the failure names the same state the wait was measured
+    // against.
+    unavailable.admissionStops = [];
+    unavailable.retryWindows = [];
+    unavailable.everyStopTooLarge = true;
+    for (const member of members)
+      yield* attemptOf({
+        member,
+        askHeld: false,
+        reportOnly: true,
+        session,
+        poolId: id,
+        requestTokens,
+        context,
+        observations: unavailable,
+        deferred,
+        progress,
+        ...supplied,
+      },);
+    /**
+     Window that ends first among the members this request cannot ask for a provider's own timing, as a
+     list of one or none.
+     */
+    const [waiting,] = earliestRetryWindow(unavailable.retryWindows,);
+    if (waiting !== undefined) {
+      /**
+       Time until the window that ends first has ended, measured from now.
+       */
+      const waitMs = Math.max(
+        0,
+        waiting.until - Date.now(),
+      );
+      // A window Pi's own retry would have waited on this request is waited out, whoever answered in
+      // this round: the member that refused with a renewed window is held by that window now, and a
+      // request that stopped at the first renewal is what ended a run of 2026-12-02.
+      if (canWaitForWindow({
+        remainingMs: waitMs,
+        budget,
+        waited: progress.waited,
+      },)) {
+        rl.info(`${id}: every member able to hold this request is inside a provider-reported window; waiting ${waitDuration(waitMs,)} for ${waiting.label} to be asked again`,);
+        /**
+         When this wait began, so the record holds the time it really took rather than the time it aimed
+         at.
+         */
+        const startedAt = Date.now();
+        // oxlint-disable-next-line no-await-in-loop -- one request waits out one window at a time, and the next wait depends on what the member answers once this one has ended
+        await waitForRetryWindow({
+          window: waiting,
+          ...(signal === undefined ? {} : { signal, }),
+        },);
+        /**
+         What this request has spent waiting once this wait was over.
+         */
+        const spent = progress.waited;
+        progress.waited = {
+          count: spent.count + 1,
+          totalMs: spent.totalMs + (Date.now() - startedAt),
+        };
+        continue;
+      }
+    }
+    // Nothing left to wait for: hand back the refusal this request met, as it arrived, so Pi's own retry
+    // sees the status that caused it, or raise the one failure that names each member.
+    /**
+     Windows every able member is inside now, as they stand after this round.
+     */
+    const windows = unavailable.retryWindows;
+    /**
+     Last refusal this request met.
+     */
+    const { lastRefusal, } = unavailable;
+    if ((lastRefusal !== undefined) && refusalOutranksWindows({
+      windowsStand: windows.length > 0,
       waited: progress.waited,
-    },),);
-  throw new PoolDispatchError(`No ${id} member is registered in Pi. Check the member model catalogs.`,);
+    },)) {
+      yield lastRefusal;
+      return;
+    }
+    /**
+     Reasons the pass just written found, and the provider windows among them.
+     */
+    const reportedStops = unavailable.admissionStops;
+    /**
+     Provider windows the pass just written found.
+     */
+    const reportedWindows = unavailable.retryWindows;
+    /**
+     Reasons the failure names: the state now, and the state this round found when that pass saw nothing.
+     */
+    const stopped = reportedStops.length > 0 ? reportedStops : roundStops;
+    /**
+     Provider windows the failure names, by the same rule.
+     */
+    const windowsNamed = reportedWindows.length > 0 ? reportedWindows : roundWindows;
+    if (stopped.length > 0)
+      throw new PoolDispatchError(noEligibleMemberMessage({
+        poolId: id,
+        admissionStops: stopped,
+        retryWindows: windowsNamed,
+        budget,
+        waited: progress.waited,
+      },),);
+    throw new PoolDispatchError(`No ${id} member is registered in Pi. Check the member model catalogs.`,);
+  }
 }
 
 //endregion Request stream
@@ -265,12 +340,13 @@ export async function* dispatchRequest({
 //region What one request can already answer
 
 /**
- Hand back the answer this request already holds, if it holds one.
+ Hand back the failure this request already holds, if it holds one.
 
- Three failures are answered here and none of them may be replaced by a later one: a policy stop the
- pool set aside ends the run where it arrived, a request no member's window can hold is raised in the
- wording Pi reads as an overflow, and otherwise the last refusal is returned exactly as it arrived, so
- Pi's own retry repeats the status that caused it.
+ Two failures are answered here and neither may be replaced by a later one: a policy stop the pool set
+ aside ends the run where it arrived, and a request no member's window can hold is raised in the wording
+ Pi reads as an overflow. A refusal the pool set aside is handed back by the caller once every window
+ the request may still wait out has run out, because until then the member that answered it may serve
+ the request again.
 
  Yields the one terminal event this request owes, if it owes one, so a caller reads the absence as an
  empty stream: `AGENTS.md` rule `no-nullish-union` keeps absence out of this package's types.
@@ -296,13 +372,13 @@ export async function* dispatchRequest({
 
  @example
  ```ts
- for (const settled of answerOf({ observations, requestTokens: 1_000, poolId: 'writer-pool', attempts: 1 })) {
+ for (const settled of settledOf({ observations, requestTokens: 1_000, poolId: 'writer-pool', attempts: 1 })) {
    yield settled;
    return;
  }
  ```
  */
-function* answerOf({
+function* settledOf({
   observations,
   requestTokens,
   poolId,
@@ -349,10 +425,7 @@ function* answerOf({
       poolId,
       answers: observations.completionFailures,
     },),);
-  if (observations.lastRefusal === undefined)
-    return false;
-  yield observations.lastRefusal;
-  return true;
+  return false;
 }
 
 //endregion What one request can already answer
