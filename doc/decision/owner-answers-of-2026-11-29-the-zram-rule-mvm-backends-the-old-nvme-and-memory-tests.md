@@ -7421,7 +7421,21 @@ which would be the first time the wrapper starts its own executable.
 
 The owner chose "One exception (Recommended)":
 
- + wrap(O) + 
+"How it works:
+the guard's allowed list in `source_guard/no_self_invocation_rules_tests.rs` gains one entry for the one file that runs the server,
+named by an argument and never by the file name it was started as;
+a record says why;
+`doc/planning/cli-git-no-self-invocation.md` and the README sentence "the wrapper never starts it" are corrected.
+Changes for good:
+the base of the rebuild can be built;
+the rule keeps its force for every other file.
+Gives up:
+the rule's first clause,
+for the first time.
+Example:
+on a fresh Alpine container with no systemd,
+`git commit --message "fix typo"` makes the commit,
+and `<instance>.sock` and `<instance>.log` appear under the runtime folder."
 
 The other options were "Fork,
 no exec",
@@ -7470,7 +7484,24 @@ The reader wrote that with such a mount ruled out its read names nothing else at
 The owner chose "Not counted,
 state it (Recommended)":
 
- + wrap(O) + 
+"How it works:
+a mount placed inside a build tree is recorded as a state the bar does not count;
+the README says in one sentence that the tool does not look for a file mounted over a unit's file and what the size cap does then.
+With that,
+alpha.34's read names nothing at no fault or one fault,
+so I install alpha.34,
+run `lean run` as a dry run on the real build folder in a unit of its own,
+and turn the cleanup timer on if that dry run names no removal it should not.
+Changes for good:
+one sentence in the README,
+one line in the decision record,
+the timer on.
+Gives up:
+if a file is ever bind-mounted over a unit's file,
+the size cap can remove older units on a figure that includes bytes it cannot free.
+Example:
+nothing is mounted below this machine's build folder today;
+the timer runs and removes units by age and size as the README says."
 
 The other options were "Count it,
 fix again" and "State it,
@@ -7525,7 +7556,22 @@ The owner chose "Force,
 as built",
 against that ranking:
 
- + wrap(O) + 
+"How it works:
+the round merges as it is:
+`git worktree remove --force` after 24 hours,
+no status read;
+the branch and its commits stay,
+uncommitted and untracked files are deleted with the folder.
+Changes for good:
+nothing beyond the round's diff,
+plus one README sentence that says uncommitted entries are lost.
+Gives up:
+whatever a dead run left uncommitted,
+unseen by anyone;
+today that is the content of 6 worktrees.
+Example:
+`.claude/worktrees/pi-foo` with a modified `Cargo.lock` and an untracked `fixtures/` folder is gone on Wednesday;
+the branch `pi-foo` is still there without those files."
 
 The other options were "Save,
 then remove (Recommended)" and "Keep when dirty".

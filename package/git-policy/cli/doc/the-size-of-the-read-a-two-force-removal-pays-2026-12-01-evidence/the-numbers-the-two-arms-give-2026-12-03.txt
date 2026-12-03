@@ -1,0 +1,41 @@
+## the spread on unchanged input, 42 readings of each arm
+base whole read: 10.192 ms, from 10.066 to 10.413, the largest over the smallest 1.035
+old whole read: 2.092 ms, from 2.064 to 2.217, the largest over the smallest 1.074
+base scan: 2.125 ms (2.097 to 2.257), pass: 8.047 ms (7.965 to 8.316)
+old scan: 2.092 ms (2.064 to 2.217)
+
+## the ratio of the two arms, round by round, on unchanged input
+spread-1: base 10.226 ms over old 2.145 ms = 4.768
+spread-2: base 10.129 ms over old 2.088 ms = 4.850
+spread-3: base 10.115 ms over old 2.085 ms = 4.852
+spread-4: base 10.246 ms over old 2.077 ms = 4.934
+spread-5: base 10.134 ms over old 2.083 ms = 4.864
+spread-6: base 10.264 ms over old 2.147 ms = 4.780
+median 4.851, from 4.768 to 4.934 over 6 rounds
+
+## how the number moves with the account's process count
+0 sleeping fixture processes: base 10.192 ms (pass 8.047 ms), old 2.092 ms, ratio 4.871; the machine held 198 process records, 4 of this account
+32 sleeping fixture processes: base 26.959 ms (pass 24.347 ms), old 2.529 ms, ratio 10.659; the machine held 232 process records, 36 of this account
+128 sleeping fixture processes: base 78.29 ms (pass 74.087 ms), old 3.866 ms, ratio 20.251; the machine held 329 process records, 132 of this account
+512 sleeping fixture processes: base 287.368 ms (pass 277.094 ms), old 8.944 ms, ratio 32.128; the machine held 713 process records, 516 of this account
+base pass at 128 over the same at 0: 9.207
+
+## the two terms of the pass
+sleepers-32 (this account, in this namespace): 232 records, 36 of this account, pass 24.347 ms, 16.3 ms over the pass at the machine's own count
+sleepers-128 (this account, in this namespace): 329 records, 132 of this account, pass 74.087 ms, 66.04 ms over the pass at the machine's own count
+other-namespace-64 (this account, in another namespace): 265 records, 68 of this account, pass 12.085 ms, 4.038 ms over the pass at the machine's own count
+
+## the parts, on the same input
+the scan alone: 2.131 ms; one pass alone: 4.132 ms
+the scan and two passes added by the reader: 10.396 ms
+measured base whole read on the same input: 10.192 ms, so the residual is -0.204 ms
+
+## the positive control: one holder of the fixture's own
+base: with the holder standing, holders 1,1,1,1,1,1,1,1,1,1,1,1,1,1; with nothing holding the slot, holders 0
+old: with the holder standing, holders 0,0,0,0,0,0,0,0,0,0,0,0,0,0; with nothing holding the slot, holders 0
+with one holder: base 10.371 ms, old 2.212 ms, ratio 4.688
+the one holder's own share of the base pass: 0.171 ms over the pass with nothing holding it
+
+## the blind reads, which no run of this round made
+base: blind 0
+old: blind 0

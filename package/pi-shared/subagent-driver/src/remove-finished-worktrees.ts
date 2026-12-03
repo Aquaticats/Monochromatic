@@ -36,6 +36,11 @@ import {
   entriesOrNothingIn,
   isThere,
 } from './newest-finished-run-of-a-name.ts';
+import { sightingsFolderOf, } from './a-record-of-a-first-sighting.ts';
+import {
+  dropStaleSightings,
+  sightingOf,
+} from './a-worktree-no-run-folder-claims.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
 import { fieldsOf, } from './read-pi-fields.ts';
@@ -220,6 +225,16 @@ const worktreesRoot = join(
 );
 
 /**
+ The folder this pass reads and writes the records of first sightings in, below the checkout the worktrees belong to.
+ */
+const sightingsFolder = sightingsFolderOf({ checkoutFolder: options.checkoutFolder, },);
+
+/**
+ The instant this pass reads from the clock, which every bound it reads and every record it writes is counted from.
+ */
+const now = Date.now();
+
+/**
  The names that were paused, which count only while their latest run did not end idle.
  */
 const paused = (options.pausedFile === '')
@@ -284,6 +299,27 @@ for (const worktree of runWorktreesIn({
     runsFolder: options.runsFolder,
     runName: name,
   },);
+  /**
+   What this pass does about a worktree at a run's name that no run folder claims, which is what a start that lost its worktree
+   leaves behind: it reads and writes the record of the first sighting, and removes the worktree once the bound has run out.
+   */
+  const sighting = await sightingOf({
+    runName: name,
+    worktree: worktree.path,
+    claimed: attempts.length > 0,
+    now,
+    sightingsFolder,
+    workingFolders,
+    apply: options.apply,
+    checkoutFolder: options.checkoutFolder,
+  },);
+  if (!sighting.claimed) {
+    printed.push(...sighting.lines,);
+    if (sighting.removed) {
+      removedNames.push(name,);
+    }
+    continue;
+  }
   /**
    The newest attempt that wrote a summary, or that there is none.
    */
@@ -442,6 +478,16 @@ for (const worktree of runWorktreesIn({
     ?? ''}`}`,);
 }
 /* oxlint-enable eslint/no-await-in-loop */
+/**
+ The lines to print about the records of first sightings this pass drops, which are the records of a name a run folder claims now
+ and of a name whose worktree is gone.
+ */
+printed.push(...await dropStaleSightings({
+  sightingsFolder,
+  runsFolder: options.runsFolder,
+  worktreesShown: listed.stdout,
+  worktreeFolder: worktreesRoot,
+},),);
 /**
  How many worktrees were removed.
  */
