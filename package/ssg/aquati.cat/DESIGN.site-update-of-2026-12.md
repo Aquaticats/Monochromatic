@@ -107,7 +107,7 @@ and the control named under each correction is what keeps them true after its pr
 Where each correction lives:
 
 - the three versions the record approved are pinned exactly in the app's `package.json`,
-  and Part 2 step 11 says which four of the record's seven conditions this design carries;
+  and Part 2 step 11 says which five of the record's seven conditions this design carries;
 - all three cache classes are set by the Compute app's own code because the publisher can express none,
   as Part 1 and Part 3 "The Fastly side" say;
 - `.zst` companions are left out of the Fastly publish,
@@ -797,15 +797,15 @@ Every hard gate it set passed,
 and it loses on two measured criteria,
 of which the first is the cache policy this document had wrongly expected from configuration alone (Part 1),
 and of which the second is how much of the publisher there is to read (its criterion on human-auditability).
-Four of its conditions are this design's and are written where they belong in Part 3:
+Five of its conditions are this design's and are written where they belong in Part 3 and the runbook:
 the three versions pinned exactly,
 the `.zst` exclusion,
 the cleanup,
-and the deploy and store binding before the first publish.
-The other three belong to the publish task and to the runbook,
-and they are named here so that none of them goes missing quietly:
-a `contentTypes` entry for `.webmanifest`,
-the token passed as `FASTLY_API_TOKEN` rather than as `--fastly-api-token`,
+the deploy and store binding before the first publish,
+and the token passed as `FASTLY_API_TOKEN` rather than as `--fastly-api-token`.
+The other two belong to the publish task and to the runbook,
+and they are named here so that neither of them goes missing quietly:
+a `contentTypes` entry for `.webmanifest` beside a decision on the `.mdx` policy,
 and the purge permission with its silent failure written into the runbook.
 
 - If the owner does not adopt it,
